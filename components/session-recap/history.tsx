@@ -14,6 +14,8 @@ import {
 } from '../ui/dialog';
 import { type Recap, roleColor, gameDuration } from './shared.tsx';
 import { PlayerDetails } from './details.tsx';
+import { RecapRating } from '../social/rate-storyteller';
+import { winnerSentence } from '@/lib/game/winner';
 export function SessionRecaps({
   game,
   expanded = false,
@@ -94,8 +96,9 @@ export function SessionRecaps({
                   : (mine?.role ?? 'Not in this session')}
               </span>
             </summary>
+            {!game.host && <RecapRating game={r.id} />}
             <div className="recap-heading">
-              <h3>{r.winner} wins</h3>
+              <h3>{winnerSentence(r.winner)}</h3>
               <span>{gameDuration(r)}</span>
             </div>
             <p className="muted">{SCRIPTS[r.script]}</p>

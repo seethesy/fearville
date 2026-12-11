@@ -1,7 +1,9 @@
 // Serve the compiled API worker directly, avoiding Wrangler's development
 // proxy restarts on Windows. Miniflare is supplied by the locked Wrangler tree.
 // Run `npm run build` first. Uses only the project's local D1 database.
-// PORT overrides the default 3001 (used by scripts/run-integration.mjs).
+// PORT overrides the default 3001 (used by scripts/local-worker.mjs).
+// Static files in dist/client are served ahead of the Worker, as Cloudflare
+// does in production, so pages hydrate (browser suite, FEAR-7).
 import { Miniflare } from 'miniflare';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,6 +32,10 @@ const worker = new Miniflare({
     process.env.CT_D1_PERSIST || '.wrangler/state',
     'v3/do',
   ),
+  assets: {
+    directory: path.resolve('dist/client'),
+    routerConfig: { has_user_worker: true },
+  },
   port: Number(process.env.PORT) || 3001,
 });
 console.log('Local production API worker:', String(await worker.ready));

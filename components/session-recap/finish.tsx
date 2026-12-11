@@ -11,8 +11,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from '../ui/dialog';
-import { gameDuration, roleColor } from './shared.tsx';
+import { gameDuration, lightColors, roleColor } from './shared.tsx';
 import { InlineFeedback } from '../feedback/inline';
+import { RecapRating } from '../social/rate-storyteller';
+import { winnerSentence } from '@/lib/game/winner';
 export function GameEndPopup({
   game,
   refresh,
@@ -101,9 +103,10 @@ export function GameEndPopup({
         <TutorialHold name="game-end" active />
         <DialogHeader>
           <div className="recap-heading">
-            <DialogTitle>{recap.winner} wins</DialogTitle>
+            <DialogTitle>{winnerSentence(recap.winner)}</DialogTitle>
             <span aria-label="Game duration">{gameDuration(recap)}</span>
           </div>
+          <RecapRating game={recap.id} explain />
           <DialogDescription>
             Choose your MVP{game.host ? 's' : ''}.{' '}
             {limit - recap.myVotes.length} of {limit} votes remaining.{' '}
@@ -163,7 +166,7 @@ export function GameEndPopup({
                   {p.name}
                   {p.id === game.me ? ' · you' : ''}
                 </strong>
-                <small style={{ color: roleColor(p) }}>
+                <small style={{ color: roleColor(p, lightColors) }}>
                   {p.role || 'Unassigned'}
                 </small>
               </span>

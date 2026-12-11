@@ -23,7 +23,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | `lib/` | Domain and server logic, one folder per domain below |
 | `db/` | D1 accessor (`db/index.ts`) and Drizzle schema (`db/schema.ts`) |
 | `drizzle/` | Numbered additive SQL migrations |
-| `tests/` | `*.test.ts` unit (node:test) and `*-integration.mjs` HTTP suites |
+| `tests/` | `*.test.ts` unit (node:test), `*-integration.mjs` HTTP suites, `browser/` Playwright smoke suite (`playwright.config.ts`) |
 | `scripts/` | Check/test runners, generators, deploy and staging tooling |
 | `mobile/` | Capacitor iOS shell, native plugins, offline assets |
 | `public/` | Static branding, fonts, illustrations, Rite art |
@@ -95,7 +95,8 @@ linked files. Behaviour and rationale live in the linked docs, not here.
   resolve, and every folder under `lib/`, `app/`, `app/api/` and
   `components/` appears on this page. CI runs it on every pull request.
 - One unit file: `npm run test:unit -- tests/<name>.test.ts`. Integration
-  suites run in CI ([docs/testing.md](docs/testing.md)).
+  suites and the browser smoke suite (`npm run test:browser`) run in CI
+  ([docs/testing.md](docs/testing.md)).
 - Generated files (do not hand-edit): `lib/rite/bank-data.ts`
   (`scripts/generate-rite-bank.mjs`), `lib/rite/art-assets.ts`
   (`scripts/import-rite-art.mjs`; [night-rite-art](docs/night-rite-art.md#regenerating-exports)),
@@ -115,7 +116,7 @@ folder, so import from the entry.
   - `types.ts` → `types/`: role catalogs, setup/counts, night orders, state/factories.
   - `table-object.ts` (Durable Object) → `table-object/`: host class, typed context, storage/authentication, persistence, actions, socket handlers.
   - `store.ts`: table credentials (`authMember`, `auth`), table-action limit (`limitTableAction`), D1 reads/writes. `saved-state.ts`: older saved tables.
-  - `lobby.ts`, `join.ts`, `membership.ts`, `sandbox.ts`: lobby, joining, seats, sandbox tables. `scoped-update.ts`, `concurrency.ts`: concurrent writes.
+  - `lobby.ts`, `join.ts`, `membership.ts`, `sandbox.ts`: lobby, joining, seats, sandbox tables. `winner.ts`: game-end winner label and the sentence every screen shows. `scoped-update.ts`, `concurrency.ts`: concurrent writes.
 - `lib/rite/`
   - `types.ts`: `DEFAULT_CONFIG` (opening night, `lockSeconds`, `windowSeconds` = puzzle window, threshold) and patterns.
   - `engine.ts` → `engine/`: setup/configuration, night dealing and turn order/handoff (`nextTurn`), lifecycle/deadlines, actions (`riteAction`).
@@ -126,4 +127,4 @@ folder, so import from the entry.
 - `lib/tutorials/content.ts` → `content/`: walkthroughs, help sections, Rite guides, host tour/sections, lookup.
 - `components/rite/night-rite.tsx` → `night-rite/`: shell, setup, pattern controls, host vigil. `components/rite/art.tsx` → `art/`: one module per pattern.
 - `components/session-recap.tsx` → `session-recap/`: shared formatting, finish popup, player details, history.
-- CSS: `app/globals.css` imports `app/styles/globals/` (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.
+- CSS: `app/globals.css` holds the global rules itself (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/styles/globals/` holds older copies that nothing imports, so edit `app/globals.css`; `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.

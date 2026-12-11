@@ -9,6 +9,7 @@ import { NightIntroduction } from '@/components/night-introduction';
 import { SphinxGlimpse } from '@/components/sphinx-glimpse';
 import { TableDawn } from '@/components/table-dawn';
 import { GameEndPopup, SessionRecaps } from '@/components/session-recap';
+import { winnerSentence } from '@/lib/game/winner';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { TableAtmosphere } from '@/components/table-atmosphere';
 import { SettingsPanel } from '@/components/hub/settings';
@@ -162,7 +163,7 @@ export function TableScreen({
                   {game.phase === 'lobby'
                     ? 'Gather your town.'
                     : game.phase === 'ended'
-                      ? game.winner + ' wins.'
+                      ? winnerSentence(game.winner) + '.'
                       : `${game.phaseLabel}${game.phase === 'night' ? ' ' + game.night : game.day ? ' · Day ' + game.day : ''}`}
                 </h1>
               </div>

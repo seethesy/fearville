@@ -29,6 +29,7 @@ jobs:
       actions: write
     outputs:
       code: ${{ steps.changes.outputs.code }}
+      ui: ${{ steps.changes.outputs.ui }}
       formatted: ${{ steps.format.outputs.pushed }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -43,10 +44,16 @@ jobs:
         id: changes
         run: |
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.ref_name }}" = "main" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "code=true" >> "$GITHUB_OUTPUT"; echo "ui=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           base=$(git merge-base origin/main HEAD)
           git diff --name-only --diff-filter=ACMR "$base" HEAD > changed.txt
+          # Browser smoke suite (FEAR-7): only PRs that touch screens.
+          if grep -qE '^(app|components|hooks)/' changed.txt; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ui=false" >> "$GITHUB_OUTPUT"
+          fi
           if grep -qvE '^(docs/|Claude outputs/)|\.md$' changed.txt; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
@@ -152,4 +159,37 @@ jobs:
           path: |
             integration.log
             work/integration-logs/
+          retention-days: 7
+
+  # Browser smoke suite (FEAR-7): Playwright + Chromium against the compiled
+  # Worker. Runs only on PRs that touch app/, components/ or hooks/; skipped
+  # otherwise (a skipped job counts as passing if it is made required).
+  browser:
+    needs: prepare
+    if: needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke suite
+        env:
+          CI: 'true'
+        run: |
+          set -o pipefail
+          npm run --silent test:browser 2>&1 | tee browser.log
+      - name: Upload evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-logs
+          path: |
+            browser.log
+            work/browser-logs/
           retention-days: 7
