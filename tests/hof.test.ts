@@ -327,11 +327,18 @@ void test('random assignment deals valid setups for 5–18 players', () => {
       const cursed = HOF_COUNTS[n][1];
       const detective = g.players.some((p) => p.role === 'detective');
       assert.ok(g.players.every((p) => !p.curse) && !g.redHerring);
-      if (cursed) assert.match(summary!, new RegExp(`${cursed} curses? on different Villagers`));
+      if (cursed)
+        assert.match(
+          summary!,
+          new RegExp(`${cursed} curses? on different Villagers`),
+        );
       if (detective) assert.match(summary!, /the Detective’s Sinful Villager/);
       assert.equal(
         issues.length,
-        (n >= 7 ? 1 : 0) + charged.length + (cursed ? 1 : 0) + (detective ? 1 : 0),
+        (n >= 7 ? 1 : 0) +
+          charged.length +
+          (cursed ? 1 : 0) +
+          (detective ? 1 : 0),
         `${n} players, seed ${k}: ${issues.join(' ')}`,
       );
       if (n >= 7) assert.match(summary!, /Still to choose: Horror bluffs/);
@@ -793,7 +800,14 @@ void test('a Hunter killed at night may take a Haunt', () => {
 });
 
 void test('the Sphinx sees every role until the night-choice timer ends', () => {
-  const g = game(['sphinx', 'doctor', 'watchman', 'judge', 'monster', 'hunter']);
+  const g = game([
+    'sphinx',
+    'doctor',
+    'watchman',
+    'judge',
+    'monster',
+    'hunter',
+  ]);
   P(g, 6).curse = 'drunk';
   const v = view(g, as(g, 1), 1, clock);
   assert.ok(v.glimpse);
@@ -823,16 +837,27 @@ void test('curses: the Storyteller places every curse and the Sinful Villager be
     'basilisk',
     'monster',
   ].map((r, i) => ({ ...newPlayer('P' + (i + 1), i + 1), role: r, shown: r }));
-  const bluffs = { bluff1: 'sheriff', bluff2: 'hoflibrarian', bluff3: 'vigilante' };
+  const bluffs = {
+    bluff1: 'sheriff',
+    bluff2: 'hoflibrarian',
+    bluff3: 'vigilante',
+  };
   const charge = { ['charge_' + P(g, 8).id]: P(g, 1).id };
   const start = (picks: Record<string, string>) =>
-    execute(g, host, { action: 'start', ...bluffs, ...charge, ...picks }, later());
+    execute(
+      g,
+      host,
+      { action: 'start', ...bluffs, ...charge, ...picks },
+      later(),
+    );
   const form = startForm(g);
   for (const k of ['drunk', 'vengeful', 'sinful', 'fractured', 'amnesiac']) {
     const field = form.fields.find((f) => f.key === 'curse_' + k)!;
     assert.equal(field.value, '', `${k} is not preselected`);
     assert.ok(
-      !field.options!.some((o) => [P(g, 8).id, P(g, 9).id, P(g, 10).id].includes(o.value)),
+      !field.options!.some((o) =>
+        [P(g, 8).id, P(g, 9).id, P(g, 10).id].includes(o.value),
+      ),
       'only Villagers are offered',
     );
   }
@@ -881,7 +906,11 @@ void test('curses: the Storyteller places every curse and the Sinful Villager be
   assert.equal(P(g, 3).curse, 'vengeful');
   assert.equal(g.redHerring, P(g, 4).id);
   // Shown curses are told to their holder at the start.
-  const told = (n: number) => g.messages.filter((m) => m.to === P(g, n).id).map((m) => m.text).join('\n');
+  const told = (n: number) =>
+    g.messages
+      .filter((m) => m.to === P(g, n).id)
+      .map((m) => m.text)
+      .join('\n');
   assert.match(told(3), /You are Vengeful/);
   assert.match(told(1), /You are Fractured/);
   assert.match(told(1), /Doctor/);
@@ -912,7 +941,8 @@ void test('curses: a Sinful Villager reads as Evil to the Judge and a Horror to 
   choose(g, 5, { target: P(g, 2).id, target2: P(g, 1).id });
   choose(g, 6, { target: P(g, 2).id, target2: P(g, 1).id });
   runNight(g);
-  const last = (n: number) => g.messages.filter((m) => m.to === P(g, n).id).at(-1)!.text;
+  const last = (n: number) =>
+    g.messages.filter((m) => m.to === P(g, n).id).at(-1)!.text;
   assert.match(last(5), /: Yes\./);
   assert.match(last(6), /different alignments/);
   assert.equal(view(g, as(g, 2), 1, clock).character?.alignment, 'good');
@@ -928,7 +958,13 @@ void test('curses: a Vengeful player killed at night declares next morning; a Go
   runNight(g);
   assert.equal(P(g, 2).alive, false);
   assert.throws(
-    () => execute(g, as(g, 2), { action: 'hagDeclare', target: P(g, 6).id }, later()),
+    () =>
+      execute(
+        g,
+        as(g, 2),
+        { action: 'hagDeclare', target: P(g, 6).id },
+        later(),
+      ),
     /morning/,
   );
   execute(g, host, { action: 'dawn' }, later());
@@ -954,7 +990,9 @@ void test('curses: an executed Vengeful player declares at once; an Evil or Neut
   settle(g);
   assert.ok(P(g, 3).alive, 'an Evil target survives');
   assert.ok(
-    g.log.some((l) => l.public && /survives P6’s Vengeful declaration/.test(l.text)),
+    g.log.some(
+      (l) => l.public && /survives P6’s Vengeful declaration/.test(l.text),
+    ),
     'the public log says so',
   );
 });
@@ -974,7 +1012,10 @@ void test('curses: a Fractured player is told each night which role they have; t
   toNight(g);
   const keys = tasks(g).map((t) => t.key);
   assert.ok(keys.includes('fractured:' + P(g, 1).id));
-  assert.ok(!keys.some((k) => k === 'doctor:' + P(g, 1).id), 'no role until told');
+  assert.ok(
+    !keys.some((k) => k === 'doctor:' + P(g, 1).id),
+    'no role until told',
+  );
   // Night 2: the Storyteller says they have the Doctor (their dealt role).
   resolve(g, { role: 'doctor' });
   assert.match(
@@ -984,9 +1025,12 @@ void test('curses: a Fractured player is told each night which role they have; t
   assert.ok(tasks(g).some((t) => t.key === 'doctor:' + P(g, 1).id));
   // Their role's night choice opens only now, with its own timer.
   choose(g, 1, { target: P(g, 2).id });
-  clock = Math.max(...Object.values(g.nightChoiceDeadlines ?? {}), clock) + 1000;
+  clock =
+    Math.max(...Object.values(g.nightChoiceDeadlines ?? {}), clock) + 1000;
   runNight(g);
-  assert.ok(g.hms?.history?.some((v) => v.from === P(g, 1).id && v.role === 'doctor'));
+  assert.ok(
+    g.hms?.history?.some((v) => v.from === P(g, 1).id && v.role === 'doctor'),
+  );
   execute(g, host, { action: 'dawn' }, later());
   toNight(g);
   assert.equal(P(g, 1).fracturedTonight, undefined, 'told again each night');
@@ -999,8 +1043,13 @@ void test('curses: a Fractured player is told each night which role they have; t
     'the other role acts',
   );
   assert.ok(!tasks(g).some((t) => t.key === 'doctor:' + P(g, 1).id));
-  clock = Math.max(...Object.values(g.nightChoiceDeadlines ?? {}), clock) + 1000;
-  for (let t = tasks(g).find((t) => !t.done); t && t.role !== 'mortician'; t = tasks(g).find((t) => !t.done))
+  clock =
+    Math.max(...Object.values(g.nightChoiceDeadlines ?? {}), clock) + 1000;
+  for (
+    let t = tasks(g).find((t) => !t.done);
+    t && t.role !== 'mortician';
+    t = tasks(g).find((t) => !t.done)
+  )
     execute(g, host, { action: 'nightSkip' }, after(g));
   assert.equal(view(g, host, 1, clock).nightConfirmation?.impaired, true);
 });
@@ -1062,7 +1111,10 @@ void test('curses: a table saved with a Drunk or Lost Wanderer still plays', () 
   toNight(g);
   const keys = tasks(g).map((t) => t.key);
   assert.ok(keys.includes('lostwanderer:' + P(g, 1).id));
-  assert.ok(keys.includes('doctor:' + P(g, 7).id), 'the legacy Drunk acts as their shown role');
+  assert.ok(
+    keys.includes('doctor:' + P(g, 7).id),
+    'the legacy Drunk acts as their shown role',
+  );
   runNight(g);
   execute(g, host, { action: 'dawn' }, later());
   assert.equal(g.phase, 'discovery');

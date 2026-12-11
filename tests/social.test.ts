@@ -27,7 +27,13 @@ function game(roles: string[]) {
 }
 
 void test('nothing is recorded before a game ends or for an abandoned lobby', () => {
-  const g = game(['mortician', 'hoflibrarian', 'teacher', 'basilisk', 'monster']);
+  const g = game([
+    'mortician',
+    'hoflibrarian',
+    'teacher',
+    'basilisk',
+    'monster',
+  ]);
   assert.equal(deriveResult(g, 1, 2), null);
   execute(g, host, { action: 'end', winner: 'good' }, 100);
   assert.equal(g.phase, 'ended');
@@ -35,7 +41,13 @@ void test('nothing is recorded before a game ends or for an abandoned lobby', ()
 });
 
 void test('a finished game records final alignment, roles, and the winner', () => {
-  const g = game(['mortician', 'hoflibrarian', 'teacher', 'basilisk', 'monster']);
+  const g = game([
+    'mortician',
+    'hoflibrarian',
+    'teacher',
+    'basilisk',
+    'monster',
+  ]);
   execute(g, host, { action: 'start' }, 100);
   g.players[2].alive = false;
   execute(g, host, { action: 'end', winner: 'evil' }, 200);

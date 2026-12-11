@@ -259,7 +259,11 @@ function openFracturedChoice(g: Game, p: Player, now: number) {
   const t = hofTasks(g).find(
     (t) => t.player === p.id && t.role === p.fracturedTonight,
   );
-  if (!t || !choiceSpec(g, t) || g.nightChoiceTasks?.some((x) => x.key === t.key))
+  if (
+    !t ||
+    !choiceSpec(g, t) ||
+    g.nightChoiceTasks?.some((x) => x.key === t.key)
+  )
     return;
   (g.nightChoiceTasks ??= []).push(t);
   (g.nightChoiceDeadlines ??= {})[t.key] =

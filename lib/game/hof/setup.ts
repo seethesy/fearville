@@ -35,12 +35,7 @@ import {
 } from '../types.ts';
 import { nameOf, message, requireThat, alignment } from '../engine.ts';
 import { hms, team } from '../hms.ts';
-import {
-  isHof,
-  isHofRole,
-  clean,
-  detectiveInPlay,
-} from './shared.ts';
+import { isHof, isHofRole, clean, detectiveInPlay } from './shared.ts';
 // ---------------------------------------------------------------- setup
 
 // Bluffs: three distinct out-of-play good characters, or as many as remain

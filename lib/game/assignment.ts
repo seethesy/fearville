@@ -15,9 +15,20 @@ import {
 // The engine rotates it only when a deal is committed to the saved game.
 export function assignRandomRoles(g: Game, requested?: unknown): string {
   const configured = setupCounts(g);
-  if (!configured || TEAM_ORDER.reduce((total, team) => total + configured[team], 0) !== g.players.length)
-    throw Error(`Join ${playerRange(g.script)} players before assigning roles.`);
-  const counts = [configured.townsfolk, configured.outsider, configured.minion, configured.demon];
+  if (
+    !configured ||
+    TEAM_ORDER.reduce((total, team) => total + configured[team], 0) !==
+      g.players.length
+  )
+    throw Error(
+      `Join ${playerRange(g.script)} players before assigning roles.`,
+    );
+  const counts = [
+    configured.townsfolk,
+    configured.outsider,
+    configured.minion,
+    configured.demon,
+  ];
   let seed = 2166136261;
   for (const char of g.assignmentSeed ?? g.players.map((p) => p.id).join(''))
     seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
@@ -56,7 +67,9 @@ function stillToChoose(g: Game, bluffs: boolean) {
   if (g.script !== 'holyMoonStars') {
     const cursed = cursedCount(g);
     if (cursed)
-      picks.push(`${cursed} curse${cursed === 1 ? '' : 's'} on different Villagers`);
+      picks.push(
+        `${cursed} curse${cursed === 1 ? '' : 's'} on different Villagers`,
+      );
     if (g.players.some((p) => p.role === 'detective'))
       picks.push('the Detective’s Sinful Villager');
   }
@@ -119,8 +132,13 @@ function assignHms(
       ...minions,
       ...pool('demon').slice(0, counts[3]),
     ];
-    if (selected.length !== g.players.length || new Set(selected).size !== selected.length)
-      throw Error('This distribution cannot be dealt randomly with the available characters. Choose characters manually.');
+    if (
+      selected.length !== g.players.length ||
+      new Set(selected).size !== selected.length
+    )
+      throw Error(
+        'This distribution cannot be dealt randomly with the available characters. Choose characters manually.',
+      );
   }
   const deal = shuffle(selected);
   const moon = selected.includes('moonshiner');
@@ -163,7 +181,11 @@ function assignHof(
   const expected = setupCounts(g)!;
   const team = (id: string) => role(id)?.team;
   const pool = (t: string) =>
-    shuffle(scriptRoles(g.script).filter((r) => r.team === t).map((r) => r.id));
+    shuffle(
+      scriptRoles(g.script)
+        .filter((r) => r.team === t)
+        .map((r) => r.id),
+    );
   let selected: string[];
   if (requested !== undefined) {
     if (
@@ -214,7 +236,9 @@ function assignHof(
   g.redHerring = '';
   return (
     'Assign this random setup (characters remain private until the game starts):\n' +
-    ordered.map((p) => `${p.seat}. ${p.name}: ${role(p.role)!.name}`).join('\n') +
+    ordered
+      .map((p) => `${p.seat}. ${p.name}: ${role(p.role)!.name}`)
+      .join('\n') +
     stillToChoose(g, true) +
     '\nYou can change individual assignments in Seats before starting.'
   );

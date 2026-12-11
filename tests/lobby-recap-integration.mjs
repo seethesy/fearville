@@ -36,7 +36,10 @@ const claims = await Promise.all(
     .slice(0, 2)
     .map((m) => call('/api/game', m.token, { action: 'claimSeat', seat: 1 })),
 );
-assert.deepEqual(claims.map((r) => r.status).sort((a, b) => a - b), [200, 400]);
+assert.deepEqual(
+  claims.map((r) => r.status).sort((a, b) => a - b),
+  [200, 400],
+);
 const loser = claims.findIndex((r) => r.status !== 200);
 await ok('/api/game', members[loser].token, { action: 'claimSeat', seat: 2 });
 for (let i = 2; i < 5; i++)
@@ -103,7 +106,10 @@ const votes = await Promise.all(
     }),
   ),
 );
-assert.deepEqual(votes.map((r) => r.status).sort((a, b) => a - b), [200, 400]);
+assert.deepEqual(
+  votes.map((r) => r.status).sort((a, b) => a - b),
+  [200, 400],
+);
 for (let i = 0; i < 3; i++)
   await act({ action: 'mvpVote', recap, player: ids[i] });
 assert.equal(

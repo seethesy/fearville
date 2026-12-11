@@ -30,9 +30,15 @@ function table(script: RoleScript, n: number, seeded = true): Game {
 }
 
 void test('AC1: the lobby offers the three scripts and saves the choice', () => {
-  assert.deepEqual(Object.keys(SCRIPTS), ['horrors', 'horrorsPlus', 'holyMoonStars']);
+  assert.deepEqual(Object.keys(SCRIPTS), [
+    'horrors',
+    'horrorsPlus',
+    'holyMoonStars',
+  ]);
   const g = table('horrors', 8);
-  const control = view(g, host, 1, 1).controls.find((c) => c.action === 'setScript')!;
+  const control = view(g, host, 1, 1).controls.find(
+    (c) => c.action === 'setScript',
+  )!;
   assert.deepEqual(
     control.fields[0].options!.map((o) => o.label),
     [
@@ -62,15 +68,27 @@ void test('AC2: an 11th player can’t sit at Standard, nor a 21st at Plus', () 
     g.players.pop();
     const extra = g.players.at(-1)!;
     // Seats run 1..cap; seat cap + 1 does not exist.
-    execute(g, { id: extra.id, host: false }, { action: 'claimSeat', seat: cap }, 1);
+    execute(
+      g,
+      { id: extra.id, host: false },
+      { action: 'claimSeat', seat: cap },
+      1,
+    );
     assert.throws(
       () =>
-        execute(g, { id: g.players[0].id, host: false }, { action: 'claimSeat', seat: cap + 1 }, 2),
+        execute(
+          g,
+          { id: g.players[0].id, host: false },
+          { action: 'claimSeat', seat: cap + 1 },
+          2,
+        ),
       /valid seat/,
     );
     assert.throws(
       () => execute(g, host, { action: 'addDummy', name: 'One too many' }, 3),
-      new RegExp(`This table is full: ${SCRIPTS[script]} seats up to ${cap} players`),
+      new RegExp(
+        `This table is full: ${SCRIPTS[script]} seats up to ${cap} players`,
+      ),
     );
   }
 });
@@ -93,7 +111,10 @@ void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal a
       const g = table('horrors', n);
       g.assignmentSeed = `std-${n}-${k}`;
       execute(g, host, { action: 'randomAssign' }, 1);
-      assert.ok(g.players.every((p) => !role(p.role)!.plus), `${n} players`);
+      assert.ok(
+        g.players.every((p) => !role(p.role)!.plus),
+        `${n} players`,
+      );
     }
   for (let n = 8; n <= 18; n++)
     for (let k = 0; k < 6; k++) {
@@ -106,15 +127,28 @@ void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal a
   // A Plus-only role can't be assigned at a Standard table.
   const g = table('horrors', 8);
   assert.throws(
-    () => execute(g, host, { action: 'assignRole', player: g.players[0].id, role: 'vigilante' }, 1),
+    () =>
+      execute(
+        g,
+        host,
+        { action: 'assignRole', player: g.players[0].id, role: 'vigilante' },
+        1,
+      ),
     /this script/,
   );
   // One left over from Plus shows as a setup issue.
   g.script = 'horrorsPlus';
-  execute(g, host, { action: 'assignRole', player: g.players[0].id, role: 'vigilante' }, 2);
+  execute(
+    g,
+    host,
+    { action: 'assignRole', player: g.players[0].id, role: 'vigilante' },
+    2,
+  );
   g.script = 'horrors';
   assert.ok(
-    view(g, host, 1, 3).issues.some((i) => /Vigilante is a Horrors of Fearville Plus role/.test(i)),
+    view(g, host, 1, 3).issues.some((i) =>
+      /Vigilante is a Horrors of Fearville Plus role/.test(i),
+    ),
   );
 });
 
@@ -130,7 +164,8 @@ void test('AC4: with 12 seated, switching to Standard is refused with a message'
   // Holy Moon and Stars refuses 19 (AC6).
   const big = table('horrorsPlus', 19);
   assert.throws(
-    () => execute(big, host, { action: 'setScript', script: 'holyMoonStars' }, 3),
+    () =>
+      execute(big, host, { action: 'setScript', script: 'holyMoonStars' }, 3),
     /Holy Moon and Stars seats at most 18 players/,
   );
 });
@@ -145,7 +180,10 @@ void test('AC5: Plus deals and starts every table size from 8 to 18; Plus refuse
     // Plus shares the Horrors tips catalog.
     const p = g.players[0];
     assert.deepEqual(
-      view(g, { id: p.id, host: false }, 1, 3).character?.tips?.slice(0, roleTips('horrors', p.role).length),
+      view(g, { id: p.id, host: false }, 1, 3).character?.tips?.slice(
+        0,
+        roleTips('horrors', p.role).length,
+      ),
       roleTips('horrors', p.role),
     );
   }
@@ -178,7 +216,10 @@ void test('AC6: Holy Moon and Stars still caps at 18', () => {
 });
 
 void test('AC7: the admin switch can turn Plus off without affecting Standard', () => {
-  const flags = { ...DEFAULT_FLAGS, switches: { 'script.horrorsPlus': 'off' as const } };
+  const flags = {
+    ...DEFAULT_FLAGS,
+    switches: { 'script.horrorsPlus': 'off' as const },
+  };
   const standard = table('horrors', 8);
   applyStartFlags(standard, flags, 1);
   const plus = table('horrorsPlus', 8);

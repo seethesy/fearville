@@ -65,7 +65,7 @@ for (const script of ['horrors', 'holyMoonStars'] as const) {
     );
     assert.match(
       playerView(haunt.id).nightIntroduction!.text,
-        /Your Horror is Seat 7/,
+      /Your Horror is Seat 7/,
     );
     assert.equal(playerView(horror.id).nightIntroduction, null);
     execute(g, host, { action: 'night', task: 'demoninfo' }, now + 1);

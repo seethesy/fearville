@@ -46,7 +46,10 @@ export function storytellerPicks(g: Game) {
     const sinful = fields.find((f) => f.key === 'redHerring');
     if (sinful && !values.redHerring)
       values.redHerring = villagers.find(
-        (id) => !Object.entries(values).some(([k, v]) => k.startsWith('curse_') && v === id),
+        (id) =>
+          !Object.entries(values).some(
+            ([k, v]) => k.startsWith('curse_') && v === id,
+          ),
       );
   } else {
     const sinful = fields.find((f) => f.key === 'redHerring');

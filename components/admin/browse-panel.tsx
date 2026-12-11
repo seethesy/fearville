@@ -16,7 +16,9 @@ const SCRIPTS = [
 
 export function BrowsePanel() {
   const [catalog, setCatalog] = useState<BrowseCatalog | null>(null),
-    [script, setScript] = useState<'horrors' | 'horrorsPlus' | 'holyMoonStars'>('horrorsPlus'),
+    [script, setScript] = useState<'horrors' | 'horrorsPlus' | 'holyMoonStars'>(
+      'horrorsPlus',
+    ),
     [fixture, setFixture] = useState('lobby'),
     [seats, setSeats] = useState(12),
     [code, setCode] = useState(''),

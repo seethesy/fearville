@@ -97,7 +97,13 @@ export function hofNightFields(
           }))
         : [];
       fields.push(
-        select('role', 'Role they have tonight', none.concat(options), '', true),
+        select(
+          'role',
+          'Role they have tonight',
+          none.concat(options),
+          '',
+          true,
+        ),
       );
       notes.push(
         `Tell ${p?.name} which of their two roles they have tonight. They choose after you confirm. On nights they use the role they were not dealt, it works like fear.`,

@@ -414,10 +414,7 @@ function characterView(g: Game, me: Player) {
       name: both.map((r) => r.name).join(' or '),
       description: both.map((r) => `${r.name}: ${r.description}`).join(' '),
       alignment: side,
-      tips: [
-        ...both.flatMap((r) => roleTips('horrors', r.id)),
-        ...curseTips,
-      ],
+      tips: [...both.flatMap((r) => roleTips('horrors', r.id)), ...curseTips],
       curse: shownCurse,
       roles: both.map((r) => ({
         id: r.id,

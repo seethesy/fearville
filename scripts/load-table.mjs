@@ -502,7 +502,9 @@ export async function runLoad(
       signal: AbortSignal.timeout(20000),
     });
     if (!response.ok)
-      throw Error(`Load session setScript failed with HTTP ${response.status}.`);
+      throw Error(
+        `Load session setScript failed with HTTP ${response.status}.`,
+      );
   }
   try {
     const health = await fetch(base + '/api/health', {

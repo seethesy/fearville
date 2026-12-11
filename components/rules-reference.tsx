@@ -231,9 +231,11 @@ function HorrorsOfFearville() {
         <article>
           <h3>First night</h3>
           <ol>
-            {HOF_FIRST.filter((id) => id !== 'deaths' && !retired(id)).map((id) => (
-              <li key={id}>{step(id)}</li>
-            ))}
+            {HOF_FIRST.filter((id) => id !== 'deaths' && !retired(id)).map(
+              (id) => (
+                <li key={id}>{step(id)}</li>
+              ),
+            )}
           </ol>
         </article>
         <article>
@@ -340,10 +342,7 @@ export function RulesReference({
         )}
         {riteGuides.length > 0 && <a href="#night-rite">Night Rite</a>}
         {teamsFor(script ?? 'horrors').map((team) => (
-          <a
-            key={team.id}
-            href={`#roles-${catalogScript(script)}-${team.id}`}
-          >
+          <a key={team.id} href={`#roles-${catalogScript(script)}-${team.id}`}>
             {team.name}
           </a>
         ))}
@@ -443,9 +442,9 @@ export function RulesReference({
           <li>
             <strong>Join and prepare.</strong> One Storyteller creates a room
             for {script ? playerRange(script) : '5–20'} players (Horrors of
-            Fearville 5–10, Plus 8–20, Holy Moon and Stars 5–18). They assign roles randomly or manually,
-            review setup, and start the game. Your character stays hidden until
-            you reveal it on your own screen.
+            Fearville 5–10, Plus 8–20, Holy Moon and Stars 5–18). They assign
+            roles randomly or manually, review setup, and start the game. Your
+            character stays hidden until you reveal it on your own screen.
           </li>
           <li>
             <strong>Follow Game flow.</strong> Discovery, discussion,

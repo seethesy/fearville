@@ -145,7 +145,9 @@ export function dealShortage(g: Game): string | undefined {
   const counts = setupCounts(g);
   if (!counts) return;
   for (const team of TEAM_ORDER) {
-    const available = scriptRoles(g.script).filter((r) => r.team === team).length;
+    const available = scriptRoles(g.script).filter(
+      (r) => r.team === team,
+    ).length;
     if (counts[team] > available)
       return `${SCRIPTS[(g.script ?? 'horrors') as RoleScript] ?? 'This script'} has only ${available} ${TEAM_NAMES[team]}, and a ${g.players.length}-player table needs ${counts[team]}. Remove players or set a custom distribution.`;
   }

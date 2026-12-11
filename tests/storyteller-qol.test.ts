@@ -36,7 +36,8 @@ void test('pre-deal popup contains editable script decisions and a rules overrid
   assert.ok(
     defaultStart.fields
       .filter(
-        (field) => field.key.startsWith('bluff') || field.key.startsWith('curse_'),
+        (field) =>
+          field.key.startsWith('bluff') || field.key.startsWith('curse_'),
       )
       .every((field) => field.value === ''),
   );
@@ -48,7 +49,11 @@ void test('pre-deal popup contains editable script decisions and a rules overrid
     (control) => control.action === 'start',
   )!;
   assert.ok(start.fields.some((field) => field.key === 'bluff1'));
-  assert.ok(start.fields.some((field) => field.key === 'override' && field.type === 'checkbox'));
+  assert.ok(
+    start.fields.some(
+      (field) => field.key === 'override' && field.type === 'checkbox',
+    ),
+  );
   assert.ok(!start.fields.some((field) => field.key === 'reason'));
   execute(
     g,
@@ -84,7 +89,11 @@ void test('night task UI hides its task selector, shows statuses, and defers pri
     'hidden',
   );
   assert.ok(gameView.nightConfirmation?.ability);
-  assert.ok(gameView.nightConfirmation?.statuses.every((status) => !['Poisoned', 'Infected'].includes(status.name)));
+  assert.ok(
+    gameView.nightConfirmation?.statuses.every(
+      (status) => !['Poisoned', 'Infected'].includes(status.name),
+    ),
+  );
   assert.ok(
     gameView.controls.some((control) => control.action === 'nightDefer'),
   );
@@ -101,8 +110,32 @@ void test('Storyteller can correct fear from a status bubble and fear disables a
   execute(g, host, { action: 'start', override: true }, 1);
   const doctor = g.players[1];
   const player = { id: doctor.id, host: false };
-  assert.throws(() => execute(g, player, { action: 'setPlayerStatus', player: doctor.id, status: 'feared', active: true }, 2), /Storyteller/);
-  execute(g, host, { action: 'setPlayerStatus', player: doctor.id, status: 'feared', active: true }, 3);
+  assert.throws(
+    () =>
+      execute(
+        g,
+        player,
+        {
+          action: 'setPlayerStatus',
+          player: doctor.id,
+          status: 'feared',
+          active: true,
+        },
+        2,
+      ),
+    /Storyteller/,
+  );
+  execute(
+    g,
+    host,
+    {
+      action: 'setPlayerStatus',
+      player: doctor.id,
+      status: 'feared',
+      active: true,
+    },
+    3,
+  );
   assert.equal(doctor.feared, true);
   assert.equal(doctor.poisoned, false);
   g.night = 2;
@@ -115,12 +148,45 @@ void test('Storyteller can correct fear from a status bubble and fear disables a
   const confirmation = view(g, host, 2, 4).nightConfirmation;
   assert.equal(confirmation?.playerId, doctor.id);
   assert.equal(confirmation?.impaired, true);
-  assert.ok(confirmation?.statuses.some((status) => status.key === 'feared' && status.active));
-  execute(g, host, { action: 'setPlayerStatus', player: doctor.id, status: 'feared', active: false }, 5);
+  assert.ok(
+    confirmation?.statuses.some(
+      (status) => status.key === 'feared' && status.active,
+    ),
+  );
+  execute(
+    g,
+    host,
+    {
+      action: 'setPlayerStatus',
+      player: doctor.id,
+      status: 'feared',
+      active: false,
+    },
+    5,
+  );
   assert.equal(doctor.feared, false);
   assert.equal(view(g, host, 3, 5).nightConfirmation?.impaired, false);
-  execute(g, host, { action: 'setPlayerStatus', player: doctor.id, status: 'protected', active: true }, 6);
-  assert.equal(preventedBy(g, { id: 'manual', player: doctor.id, cause: 'attack', ready: true, night: true }), 'Storyteller protection');
+  execute(
+    g,
+    host,
+    {
+      action: 'setPlayerStatus',
+      player: doctor.id,
+      status: 'protected',
+      active: true,
+    },
+    6,
+  );
+  assert.equal(
+    preventedBy(g, {
+      id: 'manual',
+      player: doctor.id,
+      cause: 'attack',
+      ready: true,
+      night: true,
+    }),
+    'Storyteller protection',
+  );
 });
 
 void test('Nightmare state bubbles can bind and redirect a player', () => {
@@ -128,19 +194,64 @@ void test('Nightmare state bubbles can bind and redirect a player', () => {
   g.script = 'holyMoonStars';
   g.phase = 'night';
   g.night = 2;
-  g.players = ['mystic', 'astrologist', 'nightmare', 'miasma', 'werewolf'].map((id, index) => ({
-    ...newPlayer(`P${index + 1}`, index + 1), role: id, shown: id,
-  }));
+  g.players = ['mystic', 'astrologist', 'nightmare', 'miasma', 'werewolf'].map(
+    (id, index) => ({
+      ...newPlayer(`P${index + 1}`, index + 1),
+      role: id,
+      shown: id,
+    }),
+  );
   hms(g).nightmare = { player: g.players[2].id, bound: '', used: false };
   const subject = g.players[0];
   const target = g.players[1];
-  execute(g, host, { action: 'setPlayerStatus', player: subject.id, status: 'haunted', active: true }, 1);
+  execute(
+    g,
+    host,
+    {
+      action: 'setPlayerStatus',
+      player: subject.id,
+      status: 'haunted',
+      active: true,
+    },
+    1,
+  );
   assert.equal(g.hms?.nightmare?.bound, subject.id);
-  execute(g, host, { action: 'setPlayerStatus', player: subject.id, status: 'redirected', active: true, target: target.id }, 2);
+  execute(
+    g,
+    host,
+    {
+      action: 'setPlayerStatus',
+      player: subject.id,
+      status: 'redirected',
+      active: true,
+      target: target.id,
+    },
+    2,
+  );
   assert.equal(g.hms?.nightmareRedirectTarget, target.id);
-  execute(g, host, { action: 'setPlayerStatus', player: subject.id, status: 'redirected', active: false }, 3);
+  execute(
+    g,
+    host,
+    {
+      action: 'setPlayerStatus',
+      player: subject.id,
+      status: 'redirected',
+      active: false,
+    },
+    3,
+  );
   assert.equal(g.hms?.nightmareRedirectTarget, undefined);
-  execute(g, host, { action: 'setPlayerStatus', player: subject.id, status: 'haunted', active: false }, 4);
+  execute(
+    g,
+    host,
+    {
+      action: 'setPlayerStatus',
+      player: subject.id,
+      status: 'haunted',
+      active: false,
+    },
+    4,
+  );
   assert.equal(g.hms?.nightmare?.bound, '');
 });
 
@@ -161,9 +272,17 @@ void test('day confirmation automatically executes the ballot leader and checks 
   const finish = controls(g, host).find(
     (control) => control.action === 'finishDay',
   )!;
-  assert.deepEqual(finish.fields.filter((f) => f.type !== 'hidden'), []);
+  assert.deepEqual(
+    finish.fields.filter((f) => f.type !== 'hidden'),
+    [],
+  );
   execute(g, host, { action: 'finishDay' }, 5);
-  execute(g, host, { action: 'resolveDeath', death: g.hms!.deathQueue[0].id }, 6);
+  execute(
+    g,
+    host,
+    { action: 'resolveDeath', death: g.hms!.deathQueue[0].id },
+    6,
+  );
   execute(g, host, { action: 'finishDay' }, 7);
   assert.equal(g.players[0].alive, false);
   assert.equal(g.execution, g.players[0].id);
@@ -171,7 +290,13 @@ void test('day confirmation automatically executes the ballot leader and checks 
 });
 
 void test('Storyteller override controls never ask for a reason', () => {
-  const g: Game = horrors(['mortician', 'teacher', 'judge', 'basilisk', 'monster']);
+  const g: Game = horrors([
+    'mortician',
+    'teacher',
+    'judge',
+    'basilisk',
+    'monster',
+  ]);
   beginNight(g, 1);
   assert.ok(
     controls(g, host)

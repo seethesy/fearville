@@ -29,7 +29,10 @@ for (const script of ['horrors', 'holyMoonStars']) {
         name: `Intro ${i + 1}`,
       }),
     );
-  await claimSeats(base, seats.map((s) => s.token));
+  await claimSeats(
+    base,
+    seats.map((s) => s.token),
+  );
   let g = await call('/api/game', host.token);
   async function act(c) {
     g = (await call('/api/game', host.token, { ...c, version: g.version }))

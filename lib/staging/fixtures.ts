@@ -301,7 +301,9 @@ export function buildFixture(
   if (!fixtureScripts(id).includes(script))
     throw Error('That state is not available for this script.');
   if (seats < minPlayers(script) || seats > maxPlayers(script))
-    throw Error(`Choose ${playerRange(script)} players for ${SCRIPTS[script]}.`);
+    throw Error(
+      `Choose ${playerRange(script)} players for ${SCRIPTS[script]}.`,
+    );
   const d = new Driver(
     options.code ?? f.code,
     now,
