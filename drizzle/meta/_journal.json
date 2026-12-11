@@ -134,6 +134,13 @@
       "when": 1792077048686,
       "tag": "0016_ui_text_wiki",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797026188976,
+      "tag": "0019_avatar_catalog",
+      "breakpoints": true
     }
   ]
 }

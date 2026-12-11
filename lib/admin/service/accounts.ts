@@ -1,6 +1,6 @@
 import { statsFor } from '@/lib/social/stats';
 import { levelProgress } from '@/lib/social/progression';
-import { ITEM_CATALOG } from '../catalog';
+import { ITEM_CATALOG, RETIRED_ITEMS } from '../catalog';
 import { adminAllowlist } from '../access';
 import { allowlisted } from '../policy';
 import { assertSQL, removalPlan } from '../lobbies';
@@ -123,7 +123,10 @@ export async function accountPlan(name: string, args: Args): Promise<Plan> {
     }
   } else if (name === 'grant' || name === 'revoke') {
     const item = String(args.item);
-    if (!ITEM_CATALOG.some((x) => x.id === item))
+    if (
+      !ITEM_CATALOG.some((x) => x.id === item) &&
+      !(name === 'revoke' && RETIRED_ITEMS.some((x) => x.id === item))
+    )
       throw Error('Unknown item. Use catalog for valid IDs.');
     plan.statements.push(
       name === 'grant'

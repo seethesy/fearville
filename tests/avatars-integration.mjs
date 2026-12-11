@@ -1,6 +1,6 @@
 import { hostFixtureFetch } from './host-fixture.mjs';
 import assert from 'node:assert/strict';
-import { AVATARS } from '../lib/game/avatars.ts';
+import { AVATARS, AVATAR_COLORS, presetAvatar } from '../lib/game/avatars.ts';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token, body) {
   const r = await hostFixtureFetch(base + path, {
@@ -36,9 +36,10 @@ assert.equal(
   game.players.length,
 );
 const ids = game.players.slice(0, 2).map((p) => p.id);
-const free = AVATARS.find((a) =>
-  game.players.every((p) => p.avatar !== a.id),
-).id;
+// FEAR-44: a preset is an avatar and color pair; find one nobody uses.
+const free = AVATARS.flatMap((a) =>
+  AVATAR_COLORS.map((c) => presetAvatar(a.id, c.id)),
+).find((preset) => game.players.every((p) => p.avatar !== preset));
 const race = await Promise.all(
   ids.map((pov) =>
     call('/api/game', token, {
@@ -66,6 +67,13 @@ const duplicate = await call('/api/game', token, {
 });
 assert.equal(duplicate.status, 400);
 assert.match(duplicate.data.error, /already taken/);
+// The same avatar on another color is allowed.
+const [freeAvatar] = free.split(':');
+const otherColor = AVATAR_COLORS.map((c) =>
+  presetAvatar(freeAvatar, c.id),
+).find((preset) => game.players.every((p) => p.avatar !== preset));
+await act({ action: 'setAvatar', avatar: otherColor, pov: loser.id });
+assert.equal(game.players.find((p) => p.id === loser.id).avatar, otherColor);
 await act({ action: 'overridePhase', phase: 'night' });
 const locked = await call('/api/game', token, {
   action: 'setAvatar',

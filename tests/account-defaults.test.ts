@@ -1,35 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { availableAvatar, AVATARS } from '../lib/game/avatars.ts';
+import {
+  availableAvatar,
+  AVATARS,
+  AVATAR_COLORS,
+} from '../lib/game/avatars.ts';
 import {
   defaultPreferences,
   normalizePreferences,
 } from '../lib/accounts/preferences.ts';
-void test('preset collisions choose an available icon without changing existing or saved choices', () => {
+void test('preset collisions keep the avatar on a free color without changing existing or saved choices', () => {
   const players = [
     { id: 'one', avatar: 'ghost' },
-    { id: 'two', avatar: 'raven' },
+    { id: 'two', avatar: 'scarf:gold' },
   ];
   const before = structuredClone(players);
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const result = availableAvatar('ghost', players);
-    assert.ok(AVATARS.some((a) => a.id === result));
-    assert.ok(!players.some((p) => p.avatar === result));
-  }
+  // ghost is the retired preset for scarf:sea, which seat one already shows.
+  const result = availableAvatar('scarf:sea', players);
+  assert.match(result, /^scarf:/);
+  assert.ok(!['scarf:sea', 'scarf:gold'].includes(result));
   assert.deepEqual(players, before);
-  assert.equal(availableAvatar('moon', players), 'moon');
+  assert.equal(availableAvatar('witch:moss', players), 'witch:moss');
 });
 void test('photo defaults can repeat and a full preset pool fails explicitly', () => {
   const photo = 'data:image/jpeg;base64,/9j/AA==';
   assert.equal(availableAvatar(photo, [{ id: 'photo', avatar: photo }]), photo);
-  assert.throws(
-    () =>
-      availableAvatar(
-        'ghost',
-        AVATARS.map((a) => ({ id: a.id, avatar: a.id })),
-      ),
-    /No preset/,
+  const full = AVATARS.flatMap((a) =>
+    AVATAR_COLORS.map((c) => ({ id: a.id + c.id, avatar: `${a.id}:${c.id}` })),
   );
+  assert.throws(() => availableAvatar('scarf:sea', full), /No preset/);
+  // Eight seats on one avatar: the joiner falls back to another free pair.
+  const wizards = full.filter((p) => p.avatar.startsWith('wizard:'));
+  assert.equal(availableAvatar('wizard:gold', wizards), 'horned:gold');
 });
 void test('preferences normalize partial input without accepting invalid volumes or booleans', () => {
   assert.deepEqual(normalizePreferences({}), defaultPreferences);

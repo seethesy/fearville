@@ -14,9 +14,6 @@
   .hub-nav a {
     padding: 10px 14px;
   }
-  .preset-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
   .hub .stat-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -180,9 +177,6 @@
   .profile-identity h2 {
     font-size: 1.65rem;
     word-break: break-word;
-  }
-  .preset-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .effect-options {
     grid-template-columns: 1fr;

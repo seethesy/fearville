@@ -1,5 +1,9 @@
 import { database } from '@/db';
-import { validAvatar } from '@/lib/game/avatars';
+import {
+  DEFAULT_AVATAR,
+  normalizeAvatar,
+  validAvatar,
+} from '@/lib/game/avatars';
 import { validDeathEffect } from '@/lib/game/cosmetics';
 import {
   defaultPreferences,
@@ -25,6 +29,8 @@ export async function profileDefaults(
   return row
     ? {
         ...row,
+        // Retired presets read as their mapped avatar and color (FEAR-44).
+        avatar: normalizeAvatar(row.avatar) ?? DEFAULT_AVATAR,
         deathEffect: validDeathEffect(row.deathEffect)
           ? row.deathEffect
           : 'spirit',
@@ -33,7 +39,7 @@ export async function profileDefaults(
       }
     : {
         lobbyName: fallbackName,
-        avatar: 'ghost',
+        avatar: DEFAULT_AVATAR,
         deathEffect: 'spirit',
         settings: { ...defaultPreferences },
       };
@@ -53,7 +59,12 @@ export async function saveProfile(
     .prepare(
       'INSERT INTO account_profiles(account,lobby_name,avatar,death_effect) VALUES (?,?,?,?) ON CONFLICT(account) DO UPDATE SET lobby_name=excluded.lobby_name,avatar=excluded.avatar,death_effect=excluded.death_effect',
     )
-    .bind(account, name, value.avatar as string, value.deathEffect as string)
+    .bind(
+      account,
+      name,
+      normalizeAvatar(value.avatar)!,
+      value.deathEffect as string,
+    )
     .run();
   return profileDefaults(account);
 }

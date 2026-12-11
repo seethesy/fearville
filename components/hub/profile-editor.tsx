@@ -1,17 +1,19 @@
 'use client';
 import { useState } from 'react';
-import { ITEM_CATALOG } from '@/lib/admin/catalog';
+import { itemName } from '@/lib/admin/catalog';
 import { Upload } from 'lucide-react';
 import { useAccount, accountAction } from './account-context';
-import { AVATARS } from '@/lib/game/avatars';
+import { DEFAULT_AVATAR, normalizeAvatar } from '@/lib/game/avatars';
 import { type DeathEffectId } from '@/lib/game/cosmetics';
 import { HANDLE_COOLDOWN } from '@/lib/accounts/preferences';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { DeathEffectPicker } from '@/components/death-effect-picker';
-import { portrait } from '@/components/avatar-picker';
+import { AvatarChoices, portrait } from '@/components/avatar-picker';
 export function ProfileEditor() {
   const { state, refresh } = useAccount();
-  const [avatar, setAvatar] = useState(state?.profile?.avatar || 'ghost');
+  const [avatar, setAvatar] = useState(
+    normalizeAvatar(state?.profile?.avatar) ?? DEFAULT_AVATAR,
+  );
   const [deathEffect, setDeathEffect] = useState<DeathEffectId>(
     state?.profile?.deathEffect || 'spirit',
   );
@@ -66,9 +68,7 @@ export function ProfileEditor() {
           <h3>Awarded items</h3>
           <ul>
             {state.items.map((id) => (
-              <li key={id}>
-                {ITEM_CATALOG.find((item) => item.id === id)?.name ?? id}
-              </li>
+              <li key={id}>{itemName(id)}</li>
             ))}
           </ul>
         </section>
@@ -138,22 +138,12 @@ export function ProfileEditor() {
           </p>
           <fieldset>
             <legend>Default avatar</legend>
-            <div className="preset-grid">
-              {AVATARS.map((a) => (
-                <button
-                  type="button"
-                  key={a.id}
-                  className={avatar === a.id ? 'selected' : ''}
-                  aria-label={a.name}
-                  title={a.name}
-                  aria-pressed={avatar === a.id}
-                  onClick={() => setAvatar(a.id)}
-                >
-                  <PlayerAvatar id={'preset-' + a.id} avatar={a.id} />
-                  <span>{a.name}</span>
-                </button>
-              ))}
-            </div>
+            <AvatarChoices
+              value={avatar}
+              previewId="profile-preview"
+              disabled={busy}
+              onChange={setAvatar}
+            />
             <label className="secondary upload-button">
               <Upload size={17} />
               Upload a photo
@@ -181,8 +171,9 @@ export function ProfileEditor() {
               />
             </label>
             <p className="hint">
-              JPG, PNG, or WebP, up to 8 MB. Preset collisions get a temporary
-              random icon for that lobby. Your saved default stays the same.
+              JPG, PNG, or WebP, up to 8 MB. If someone at a table already has
+              your avatar and color, you keep the avatar and get a free color
+              for that table. Your saved default stays the same.
             </p>
           </fieldset>
           <fieldset>

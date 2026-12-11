@@ -1,7 +1,15 @@
 'use client';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { useState } from 'react';
-import { AVATARS, defaultAvatar } from '@/lib/game/avatars';
+import {
+  AVATARS,
+  AVATAR_COLORS,
+  defaultAvatar,
+  normalizeAvatar,
+  parsePreset,
+  presetAvatar,
+  type AvatarId,
+} from '@/lib/game/avatars';
 import type { GameView } from '@/lib/game/view';
 import { PlayerAvatar } from './player-avatar';
 import { type DeathEffectId } from '@/lib/game/cosmetics';
@@ -42,6 +50,95 @@ export async function portrait(file: File) {
   }
 }
 
+// FEAR-44: pick one of four avatars and one of eight background colors.
+// `takenBy` names the other seat already using a combination, if any.
+export function AvatarChoices({
+  value,
+  previewId,
+  takenBy = () => undefined,
+  disabled = false,
+  onChange,
+}: {
+  value: string;
+  previewId: string;
+  takenBy?: (preset: string) => string | undefined;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const current = parsePreset(value);
+  // Keep the chosen color when switching avatar, unless that pair is taken.
+  const pairFor = (avatar: AvatarId) =>
+    [...(current ? [current.color] : []), ...AVATAR_COLORS]
+      .map((c) => presetAvatar(avatar, c.id))
+      .find((preset) => !takenBy(preset));
+  return (
+    <>
+      <p className="avatar-choice-label">Avatar</p>
+      <fieldset className="avatar-options" aria-label="Avatar">
+        {AVATARS.map((a) => {
+          const next = pairFor(a.id);
+          return (
+            <button
+              type="button"
+              className="secondary"
+              key={a.id}
+              aria-pressed={current?.avatar.id === a.id}
+              disabled={disabled || !next}
+              title={next ? a.name : `Every color of ${a.name} is taken`}
+              onClick={() => next && onChange(next)}
+            >
+              <PlayerAvatar
+                avatar={next ?? presetAvatar(a.id, AVATAR_COLORS[0].id)}
+                id={previewId}
+              />
+              <span>{a.name}</span>
+              {!next && <small>Every color is taken</small>}
+            </button>
+          );
+        })}
+      </fieldset>
+      <p className="avatar-choice-label">Background color</p>
+      <fieldset
+        className="avatar-options avatar-colors"
+        aria-label="Background color"
+      >
+        {AVATAR_COLORS.map((c) => {
+          const preset = current && presetAvatar(current.avatar.id, c.id);
+          const owner = preset ? takenBy(preset) : undefined;
+          return (
+            <button
+              type="button"
+              className="secondary"
+              key={c.id}
+              aria-pressed={current?.color.id === c.id}
+              aria-label={owner ? `${c.name}, taken by ${owner}` : c.name}
+              disabled={disabled || !preset || !!owner}
+              title={
+                owner
+                  ? `Taken by ${owner}`
+                  : preset
+                    ? c.name
+                    : 'Choose an avatar to pick its color'
+              }
+              onClick={() => preset && onChange(preset)}
+            >
+              <PlayerAvatar
+                avatar={preset ?? presetAvatar(AVATARS[0].id, c.id)}
+                id={previewId}
+              />
+              <span>{c.name}</span>
+              {owner && <small>Taken by {owner}</small>}
+            </button>
+          );
+        })}
+      </fieldset>
+      {!current && (
+        <p className="hint">Choose an avatar to pick a background color.</p>
+      )}
+    </>
+  );
+}
+
 export function AvatarPicker({
   game,
   refresh,
@@ -73,10 +170,14 @@ export function AvatarPicker({
         </p>
       </section>
     );
-  const selected = choice ?? me.avatar ?? defaultAvatar(me.id);
+  const saved = normalizeAvatar(me.avatar) ?? defaultAvatar(me.id);
+  const selected = choice ?? saved;
+  // Photos may repeat; an avatar and color pair belongs to one seat.
   const ownerOf = (avatar: string) =>
-    AVATARS.some((a) => a.id === avatar)
-      ? game.players.find((p) => p.id !== me.id && p.avatar === avatar)
+    parsePreset(avatar)
+      ? game.players.find(
+          (p) => p.id !== me.id && normalizeAvatar(p.avatar) === avatar,
+        )?.name
       : undefined;
   const selectedEffect = effect ?? me.deathEffect;
   async function save() {
@@ -112,8 +213,9 @@ export function AvatarPicker({
     <section className="panel avatar-picker">
       <h2>Your appearance</h2>
       <p className="muted">
-        Choose a face for the town. Each preset belongs to one seat. Appearance
-        locks when the game starts.
+        Choose a face for the town. Players can share an avatar, but each avatar
+        and color pair belongs to one seat. Appearance locks when the game
+        starts.
       </p>
       <div className="avatar-preview">
         <div className="cosmetic-preview-stage">
@@ -121,27 +223,17 @@ export function AvatarPicker({
         </div>
         <strong>{me.name}</strong>
       </div>
-      <fieldset className="avatar-options" aria-label="Preset avatars">
-        {AVATARS.map((a) => (
-          <button
-            type="button"
-            className="secondary"
-            key={a.id}
-            aria-pressed={selected === a.id}
-            disabled={busy || !!ownerOf(a.id)}
-            title={ownerOf(a.id) ? `Taken by ${ownerOf(a.id)!.name}` : a.name}
-            onClick={() => {
-              setChoice(a.id);
-              setNotice('');
-              setError('');
-            }}
-          >
-            <PlayerAvatar avatar={a.id} id={me.id} />
-            <span>{a.name}</span>
-            {ownerOf(a.id) && <small>Taken by {ownerOf(a.id)!.name}</small>}
-          </button>
-        ))}
-      </fieldset>
+      <AvatarChoices
+        value={selected}
+        previewId={me.id}
+        takenBy={ownerOf}
+        disabled={busy}
+        onChange={(value) => {
+          setChoice(value);
+          setNotice('');
+          setError('');
+        }}
+      />
       <label className="field">
         Upload a photo
         <input
@@ -169,7 +261,7 @@ export function AvatarPicker({
       </label>
       <p className="hint">
         JPG, PNG, or WebP, up to 8 MB. Photos are center-cropped; only the small
-        portrait is saved. Pick a preset to replace your photo.
+        portrait is saved. Pick an avatar to replace your photo.
       </p>
       <fieldset>
         <legend>Death animation</legend>
@@ -189,8 +281,7 @@ export function AvatarPicker({
         disabled={
           busy ||
           !!ownerOf(selected) ||
-          (selected === (me.avatar ?? defaultAvatar(me.id)) &&
-            selectedEffect === me.deathEffect)
+          (selected === saved && selectedEffect === me.deathEffect)
         }
         onClick={() => void save()}
       >

@@ -1,5 +1,6 @@
 import {
   validAvatar,
+  normalizeAvatar,
   isPresetAvatar,
   resolvedAvatars,
   assignAvatars,
@@ -141,16 +142,18 @@ export function executeSeatCommand(
       c.deathEffect === undefined || validDeathEffect(c.deathEffect),
       'Choose a death effect.',
     );
+    // Retired preset ids from older clients become their mapped preset.
+    const avatar = normalizeAvatar(c.avatar)!;
     const avatars = resolvedAvatars(g.players);
     requireThat(
-      !isPresetAvatar(c.avatar) ||
+      !isPresetAvatar(avatar) ||
         !g.players.some(
-          (p) => p.id !== player.id && avatars.get(p.id) === c.avatar,
+          (p) => p.id !== player.id && avatars.get(p.id) === avatar,
         ),
-      'That preset avatar is already taken. Choose an available preset or upload a photo.',
+      'That avatar and color are already taken. Choose another color or upload a photo.',
     );
     assignAvatars(g.players);
-    player.avatar = c.avatar;
+    player.avatar = avatar;
     if (validDeathEffect(c.deathEffect)) player.deathEffect = c.deathEffect;
     return 'Avatar updated.';
   }
