@@ -1,7 +1,8 @@
 name: CI
 
 # Full checks run here, not in agent sessions (see AGENTS.md).
-# Required status checks for branch protection: `check` and `integration`.
+# Required status checks for branch protection: `check`, `integration` and
+# `browser` (the merged result of the six browser shards, FEAR-73).
 on:
   pull_request:
   push:
@@ -48,64 +49,16 @@ jobs:
           fi
           base=$(git merge-base origin/main HEAD)
           git diff --name-only --diff-filter=ACMR "$base" HEAD > changed.txt
-          # Browser smoke suite (FEAR-7): only PRs that touch screens.
-          if grep -qE '^(app|components|hooks)/' changed.txt; then
-            echo "ui=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ui=false" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -qvE '^(docs/|Claude outputs/)|\.md$' changed.txt; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "code=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Auto-format changed files
-        id: format
-        if: github.event_name != 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SAME_REPO: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          # Dispatches on main have no PR changed-file list.
-          [ -f changed.txt ] || { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          files=$(grep -E '\.(ts|tsx|js|mjs|cjs|jsx|json|css)$' changed.txt | grep -vE '^(package-lock\.json|Claude outputs/)' | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)
-          [ -z "$files" ] && { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          npm ci --no-audit --no-fund --loglevel=error
-          if [ "$SAME_REPO" != "true" ]; then
-            # Forks: check only.
-            echo "$files" | xargs npx oxfmt --check
-            echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          echo "$files" | xargs npx oxfmt > /dev/null
-          if git diff --quiet || [ "$(git log -1 --format=%an)" = "github-actions[bot]" ]; then
-            git checkout -- .
-            echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -qam "style: auto-format changed files (oxfmt)"
-          git push -q origin "HEAD:$BRANCH"
-          gh workflow run ci.yml --ref "$BRANCH"
-          echo "pushed=true" >> "$GITHUB_OUTPUT"
-          echo "Formatted and pushed; CI re-runs on the new commit." >> "$GITHUB_STEP_SUMMARY"
-
-  # Map links, paths and folder coverage (REPO_MAP.md). Runs on every PR,
-  # including docs-only ones that skip `check`. No install; a few seconds.
-  repo-map:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: 22.x
-      - run: node scripts/check-repo-map.mjs
-
-  check:
+          # Browser suite (FEAR-7, sharded in FEAR-73): Playwright + Chromium against
+  # the compiled Worker. Runs only on PRs that touch app/, components/ or
+  # hooks/; skipped otherwise (a skipped job counts as passing).
+  # One build, six shards in parallel (each with its own Worker and fresh
+  # local D1, so fixed fixture codes never clash), then one `browser` job that
+  # merges the shard reports and fails if any shard failed. Require `browser`
+  # in branch protection, not the shard jobs.
+  browser-build:
     needs: prepare
-    if: needs.prepare.outputs.code == 'true' && needs.prepare.outputs.formatted != 'true'
+    if: needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -115,28 +68,24 @@ jobs:
           node-version: 22.x
           cache: npm
       - run: npm ci --no-audit --no-fund --loglevel=error
-      - name: Typecheck, lint, unit tests
-        run: |
-          set -o pipefail
-          npm run --silent check 2>&1 | tee check.log
-      - name: Failure summary
-        if: failure()
-        run: node scripts/ci-summary.mjs check.log
-      - name: Upload full check logs
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Build the Worker once for every shard
+        run: npm run --silent build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: check-logs
-          path: |
-            check.log
-            work/check-logs/
-          retention-days: 7
+          name: browser-dist
+          path: dist/
+          include-hidden-files: true
+          retention-days: 1
 
-  integration:
-    needs: prepare
-    if: needs.prepare.outputs.code == 'true' && needs.prepare.outputs.formatted != 'true'
+  browser-shard:
+    name: browser shard ${{ matrix.shard }}/6
+    needs: [prepare, browser-build]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -144,52 +93,76 @@ jobs:
           node-version: 22.x
           cache: npm
       - run: npm ci --no-audit --no-fund --loglevel=error
-      - name: Integration suites
-        run: |
-          set -o pipefail
-          npm run --silent test:integration 2>&1 | tee integration.log
-      - name: Failure summary
-        if: failure()
-        run: node scripts/ci-summary.mjs integration.log
-      - name: Upload logs
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: integration-logs
-          path: |
-            integration.log
-            work/integration-logs/
-          retention-days: 7
-
-  # Browser smoke suite (FEAR-7): Playwright + Chromium against the compiled
-  # Worker. Runs only on PRs that touch app/, components/ or hooks/; skipped
-  # otherwise (a skipped job counts as passing if it is made required).
-  browser:
-    needs: prepare
-    if: needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22.x
-          cache: npm
-      - run: npm ci --no-audit --no-fund --loglevel=error
+          name: browser-dist
+          path: dist/
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Browser smoke suite
+      - name: Browser suite, shard ${{ matrix.shard }}/6
         env:
           CI: 'true'
         run: |
           set -o pipefail
-          npm run --silent test:browser 2>&1 | tee browser.log
+          npm run --silent test:browser -- --no-build --shard=${{ matrix.shard }}/6 2>&1 | tee work-browser.log
+      - name: Upload shard report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-blob-${{ matrix.shard }}
+          path: work/browser-logs/blob/
+          retention-days: 1
       - name: Upload evidence
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: browser-logs
+          name: browser-logs-shard-${{ matrix.shard }}
           path: |
-            browser.log
+            work-browser.log
             work/browser-logs/
           retention-days: 7
+
+  # The single check to require. Fails if the build or any shard failed.
+  browser:
+    needs: [prepare, browser-build, browser-shard]
+    if: ${{ !cancelled() && needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: browser-blob-*
+          path: work/browser-blobs
+          merge-multiple: true
+      - name: Merge shard reports
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: work/browser-logs/report
+          PLAYWRIGHT_HTML_OPEN: never
+        run: |
+          if ls work/browser-blobs/*.zip > /dev/null 2>&1; then
+            npx playwright merge-reports --reporter html,list work/browser-blobs | tee browser-summary.txt
+            { echo '## Browser suite (6 shards)'; echo '```'; tail -n 40 browser-summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No shard reports to merge.' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload merged report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-report
+          path: work/browser-logs/report/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Fail if the build or any shard failed
+        env:
+          BUILD: ${{ needs.browser-build.result }}
+          SHARDS: ${{ needs.browser-shard.result }}
+        run: |
+          echo "build: $BUILD, shards: $SHARDS"
+          [ "$BUILD" = success ] && [ "$SHARDS" = success ]

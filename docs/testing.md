@@ -19,7 +19,7 @@ npm test                                   # unit + integration
 
 Install Chromium once with `npx playwright install chromium`. Where that download is blocked, set `PW_CHROMIUM_EXECUTABLE` to a local Chrome or Chromium binary (local runs only). Failure evidence goes to `work/browser-logs/`: traces, screenshots and videos, the HTML report and the worker's `server.log`.
 
-CI runs it as the `browser` job only on pull requests that change `app/`, `components/` or `hooks/`, and uploads `work/browser-logs/` as the `browser-logs` artifact when it fails.
+CI runs it only on pull requests that change `app/`, `components/` or `hooks/`, as 6 parallel shards (FEAR-73): `browser-build` builds `dist/` once and uploads it, six `browser shard i/6` jobs each start their own Worker with a fresh local D1 and run `playwright test --shard=i/6` (one worker per shard, because fixture tables have fixed codes), and the `browser` job merges the shards' blob reports into one HTML report (`browser-report` artifact) and fails if the build or any shard failed. `browser` is the check to require. A failing shard uploads its evidence as `browser-logs-shard-<i>`. Re-run one shard locally with `npm run test:browser -- --shard=2/6`; with `CI` set the suite writes a blob report to `work/browser-logs/blob/` instead of the HTML report.
 
 For API verification on Windows, build first and run `node scripts/local-api-test-server.mjs`. This serves the compiled worker directly at `http://127.0.0.1:3001`, avoiding development proxy restarts. Set `CT_TEST_URL` to that URL when running HTTP suites (`$env:CT_TEST_URL='http://127.0.0.1:3001'` in PowerShell). The fixture database stays local. Use the normal development server for browser checks.
 
