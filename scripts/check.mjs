@@ -1,4 +1,4 @@
-// Fast local check for agents and CI: typecheck, lint, unit tests.
+// Fast local check for agents and CI: typecheck, lint, unit tests, repo map.
 // Prints one line per step; output is shown only for a failing step.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -21,6 +21,7 @@ const steps = [
     ],
   ],
   ['unit', ['scripts/run-unit.mjs']],
+  ['map', ['scripts/check-repo-map.mjs']],
 ];
 let failed = false;
 for (const [name, args] of steps) {
@@ -32,11 +33,11 @@ for (const [name, args] of steps) {
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (result.status === 0) {
     const summary =
-      name === 'unit'
+      name === 'unit' || name === 'map'
         ? output
             .split('\n')
             .at(-1)
-            .replace(/^unit: /, '')
+            .replace(/^(unit|repo map): /, '')
         : 'ok';
     console.log(`${name}: ${summary} (${seconds}s)`);
   } else {
