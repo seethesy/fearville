@@ -41,4 +41,6 @@ export const voteChoice = (
   votes: Record<string, boolean | null> | undefined,
   player: string | undefined,
 ) =>
-  String(player && votes && Object.hasOwn(votes, player) ? votes[player] : null);
+  String(
+    player && votes && Object.hasOwn(votes, player) ? votes[player] : null,
+  );
