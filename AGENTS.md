@@ -4,6 +4,10 @@ Guide for coding agents (Codex, Claude Code). Read this instead of README.md.
 Spend tokens on code: CI tests and deploys, so don't explore beyond the files
 a ticket names.
 
+Work is tracked as Linear issues (`FEAR-123`). Before implementing one, read and
+follow [docs/agents-workflow.md](docs/agents-workflow.md): branches, worktrees,
+PRs and issue statuses.
+
 ## Architecture
 
 Fearville is a companion app for an in-person social deduction game: a
@@ -54,7 +58,7 @@ Update docs in the same change as the behaviour they describe.
 
 ## Rules
 
-- One Git branch per Jira ticket: `FEAR-<key>-short-name`, branched from `main`. Open a PR; don't commit to `main`.
+- One Git branch per Linear issue, named and based as [docs/agents-workflow.md](docs/agents-workflow.md#2-branches-and-worktrees) says. Open a PR; don't commit to `main`.
 - **Never deploy, never run mobile builds (`xcodebuild`, Gradle), never edit secret values or credential files.** Non-secret `.env.example` documentation may be updated for a ticket.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
 - API and view-model changes are additive: add optional fields; never rename or remove a field in the same release.
