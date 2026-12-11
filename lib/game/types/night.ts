@@ -12,7 +12,9 @@
 // Basilisk's included (FEAR-40). The Succubus (FEAR-42) visits every night,
 // after the Lost Wanderer slot; the Ghoul kills with the Monster and Wraith.
 // The Apothecary resolves after fear is applied and the Tracker after every
-// other visit is known. Retired roles (Lost Wanderer, Sheriff, Psychic) keep
+// other visit is known. The Hexer and then the Exorcist (FEAR-43) act
+// before any information role, so a curse placed or lifted affects that
+// night's information. Retired roles (Lost Wanderer, Sheriff, Psychic) keep
 // their slots only for tables saved mid-game.
 export const HOF_FIRST = [
   'fractured',
@@ -21,6 +23,8 @@ export const HOF_FIRST = [
   'basilisk',
   'lostwanderer',
   'succubus',
+  'hexer',
+  'exorcist',
   'sheriff',
   'hoflibrarian',
   'teacher',
@@ -40,6 +44,8 @@ export const HOF_OTHER = [
   'bodydouble',
   'basilisk',
   'lostwanderer',
+  'hexer',
+  'exorcist',
   'doctor',
   'monster',
   'wraith',

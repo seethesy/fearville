@@ -87,6 +87,8 @@ export const TARGETING = [
   // FEAR-42
   'succubus',
   'ghoul',
+  'exorcist',
+  'hexer',
 ];
 // Abilities the Medium can grant to a dead player. Start-of-game abilities
 // count as already used, so those players only receive the channel.

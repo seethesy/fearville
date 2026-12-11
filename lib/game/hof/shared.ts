@@ -46,6 +46,11 @@ export const detectiveInPlay = (g: Game) =>
       (p.curse === 'fractured' && p.fractured === 'detective'),
   );
 export const isAmnesiac = (p: Player | undefined) => p?.curse === 'amnesiac';
+// The curse a player carries, counting the Detective's Sinful Villager as
+// Sinful (FEAR-43: the Exorcist can lift it and the Hexer can't curse them).
+export const curseOf = (g: Game, p: Player) =>
+  p.curse ??
+  (g.redHerring && p.id === g.redHerring ? ('sinful' as const) : undefined);
 export const DAY = [
   'discovery',
   'discussion',
@@ -80,11 +85,12 @@ export function pick<T>(items: T[], salt: string): T | undefined {
 // ---------------------------------------------------------------- Medium
 
 // Day abilities (FEAR-41). A woken player may use them the day after the
-// Medium visits. Append the Magistrate here when it lands (FEAR-42).
-export const HOF_DAY_ABILITIES = ['vigilante'];
+// Medium visits: the Vigilante's declaration and the Magistrate's pardon
+// (FEAR-42).
+export const HOF_DAY_ABILITIES = ['vigilante', 'magistrate'];
 // Once-per-game abilities that p.used marks as spent. A woken player may use
 // an unused one (which spends it), never a spent one.
-export const HOF_ONCE = ['vigilante'];
+export const HOF_ONCE = ['vigilante', 'magistrate', 'exorcist', 'hexer'];
 // Abilities the Medium can wake: every night ability with a slot after the
 // first night, and the day abilities. Starting abilities (night 1 only) and
 // on-death abilities (Hunter, Banshee) do nothing.
@@ -122,5 +128,8 @@ export function canAct(g: Game, p: Player, r: string) {
   if (r === 'mortician' || r === 'hofmedium')
     return hms(g).nightStartDead.length > 0;
   if (r === 'psychic') return g.players.some((q) => q.id !== p.id && q.alive);
+  // Once-per-game night abilities (FEAR-43); the Night Rite reward resets
+  // p.used.
+  if (r === 'exorcist' || r === 'hexer') return !p.used;
   return true;
 }

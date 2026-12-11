@@ -122,7 +122,7 @@ export function hofControls(
     const pending = s?.magistrate;
     const doomed = aboutToBeExecuted(g);
     const magistrates = g.players.filter(
-      (q) => canPardon(q) || q.id === pending?.player,
+      (q) => canPardon(g, q) || q.id === pending?.player,
     );
     if (day && magistrates.length && (pending || doomed)) {
       const p = g.players.find((q) => q.id === pending?.player);
@@ -220,7 +220,7 @@ export function hofControls(
       true,
     );
   const doomed = aboutToBeExecuted(g);
-  if (day && canPardon(me) && doomed)
+  if (day && canPardon(g, me) && doomed)
     add(
       'magistrateDeclare',
       amnesiac ? 'Pardon' : 'Pardon (Magistrate)',

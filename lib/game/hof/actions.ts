@@ -169,7 +169,7 @@ export function hofAction(
     case 'magistrateDeclare': {
       requireThat(!actor.host, 'Use “Resolve the Magistrate’s pardon”.');
       const me = person(g, actor.id);
-      requireThat(canPardon(me), 'You cannot pardon.');
+      requireThat(canPardon(g, me), 'You cannot pardon.');
       requireThat(isDay(g), 'Pardons are made during the day.');
       const target = aboutToBeExecuted(g);
       requireThat(target, 'Nobody is about to be executed.');
@@ -193,7 +193,7 @@ export function hofAction(
       const declared = pending?.player === p.id;
       const target = declared ? pending.target : aboutToBeExecuted(g);
       if (!declared) {
-        enforce(canPardon(p), 'This player cannot pardon.', c);
+        enforce(canPardon(g, p), 'This player cannot pardon.', c);
         requireThat(target, 'Nobody is about to be executed.');
       }
       const works = pardonWorks(p);

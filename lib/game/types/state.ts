@@ -92,6 +92,7 @@ export type NightChoice = {
   pass?: boolean;
   flag?: boolean; // optional yes/no (Wraith: stay hidden)
   fearTarget?: string; // Monster's choice of a neighbor to fear if their victim dies
+  pick?: string; // value from the spec's pick list (Hexer: the curse, FEAR-43)
 };
 export type DeathItem = {
   id: string;

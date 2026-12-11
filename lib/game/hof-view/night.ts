@@ -2,6 +2,8 @@
 import {
   role,
   TEAM_NAMES,
+  CURSES,
+  curseDef,
   type Game,
   type Field,
   type Option,
@@ -26,6 +28,8 @@ import {
   wakesAbility,
   bodyDoubleFor,
   pastorFor,
+  exorcistAnswer,
+  hexable,
 } from '../hof.ts';
 import { select, check, none, text, roles } from './fields.ts';
 // Night task fields for Horrors of Fearville abilities. Target selects for
@@ -388,6 +392,74 @@ export function hofNightFields(
       notes.push(
         `Held by Good players: ${holders.join(', ') || 'none'}. Horror masks: ${g.bluffs.map((id) => role(id)?.name).join(', ') || 'none chosen'}.`,
         'The Mayor sees the three roles in alphabetical order, so the order never shows which one is the mask.',
+      );
+      break;
+    }
+    case 'exorcist': {
+      // FEAR-43: the calculated answer is the target's curse, or none.
+      const target = chosen('target');
+      const actual = target ? exorcistAnswer(g, target) : '';
+      const label = (id: string) =>
+        id === 'none' ? 'No curse' : (curseDef(id)?.name ?? id);
+      fields.push(
+        select(
+          'info',
+          'Answer (blank uses the calculation)',
+          [
+            {
+              value: '',
+              label: `Use calculated (${actual ? label(actual) : '…'})`,
+            },
+            { value: 'none', label: 'No curse' },
+            ...CURSES.map((k) => ({ value: k.id, label: k.name })),
+          ],
+          '',
+        ),
+      );
+      if (target)
+        notes.push(
+          actual === 'none'
+            ? `${target.name} carries no curse.`
+            : `${target.name} carries the ${label(actual)} curse${g.redHerring === target.id ? ' (the Detective’s Sinful Villager)' : ''}: a healthy Exorcist lifts it${curseDef(actual)?.hidden ? '' : ' and the player is told'}.`,
+        );
+      notes.push(
+        'Once per game; blank target to pass. Impaired, nothing is lifted and you may give any answer; the ability is spent either way.',
+      );
+      break;
+    }
+    case 'hexer': {
+      // FEAR-43: confirm the Hexer's curse; pick the second role for
+      // Fractured. Only an uncursed Villager is cursed.
+      const target = chosen('target');
+      const picked = choice?.pick ?? '';
+      fields.push(
+        select(
+          'curse',
+          'Curse',
+          none.concat(CURSES.map((k) => ({ value: k.id, label: k.name }))),
+          picked,
+        ),
+        select(
+          'fracturedRole',
+          'Second role if Fractured (an out-of-play Villager)',
+          none.concat(
+            roles((x) => x === 'townsfolk').filter(
+              (o) => !g.players.some((q) => q.role === o.value),
+            ),
+          ),
+          '',
+        ),
+      );
+      if (picked)
+        notes.push(`The Hexer chose ${curseDef(picked)?.name ?? picked}.`);
+      if (target)
+        notes.push(
+          hexable(g, target)
+            ? `${target.name} is an uncursed Villager: a healthy Hexer’s curse takes hold.`
+            : `${target.name} is ${team(target.role) === 'townsfolk' ? 'already cursed' : 'not a Villager'}: nothing happens.`,
+        );
+      notes.push(
+        'Once per game; blank target to pass. The Hexer is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.',
       );
       break;
     }

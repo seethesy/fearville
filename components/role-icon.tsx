@@ -62,6 +62,9 @@ const paths: Record<string, string> = {
   bodydouble:
     'M9 7m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M3 20v-2a5 5 0 0 1 10 0v2 M15 4a3 3 0 0 1 0 6 M17 20v-2a5 5 0 0 0-3-4.6',
   pastor: 'M12 3v8 M9 6h6 M5 21v-4a7 7 0 0 1 14 0v4',
+  // FEAR-43: a cross with rays (lifts curses).
+  exorcist:
+    'M12 4v16 M8 9h8 M4 4l2.5 2.5 M20 4l-2.5 2.5 M4 20l2.5-2.5 M20 20l-2.5-2.5',
   hag: 'M12 3l7 12H5z M3 15h18 M8 19a4 4 0 0 0 8 0',
   lostwanderer:
     'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11 M10 9q2-3 4 0t-2 3v1 M12 16h.01',
@@ -73,6 +76,9 @@ const paths: Record<string, string> = {
     'M7 21V10a5 5 0 0 1 10 0v11l-2-2-3 2-3-2z M10 10h.01 M14 10h.01 M10 14q2 2 4 0',
   basilisk: 'M4 18q4-8 8-4t8-6 M18 6l2 2-2 2 M6 18h.01',
   sphinx: 'M3 20h18 M6 20V11l6-7 6 7v9 M10 13h.01 M14 13h.01 M10 17h4',
+  // FEAR-43: a five-pointed hex star in a circle (places curses).
+  hexer:
+    'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0 M12 3l5.3 16.3L3.4 9.2h17.2L6.7 19.3z',
   monster:
     'M4 21V10l4-6 4 4 4-4 4 6v11 M8 13h.01 M16 13h.01 M8 17l2 1 2-1 2 1 2-1',
   wraith:

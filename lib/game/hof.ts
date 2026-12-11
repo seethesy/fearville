@@ -33,6 +33,8 @@ export {
   detectiveAnswer,
   judgeAnswer,
   mayorGoodRoles,
+  exorcistAnswer,
+  hexable,
   type ResolveContext,
   hofResolve,
 } from './hof/night.ts';

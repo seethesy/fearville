@@ -66,6 +66,9 @@ export function TableNightChoice({
       ?.neighbors ?? [];
   const [question, setQuestion] = useState(prompt.choice?.text ?? '');
   const [flag, setFlag] = useState(!!prompt.choice?.flag);
+  // A list to pick one value from (Hexer: the curse, FEAR-43).
+  const pickList = prompt.pick ?? null;
+  const [pick, setPick] = useState(prompt.choice?.pick ?? '');
   const [guessRows, setGuessRows] = useState<
     { player: string; role: string }[]
   >(() =>
@@ -85,6 +88,7 @@ export function TableNightChoice({
       !fearChoices.length ||
       fearChoices.includes(fearTarget)) &&
     (!prompt.text || question.trim().length > 0) &&
+    (!pickList || !!pick) &&
     (!prompt.guesses ||
       (prompt.guesses === 'members'
         ? filledGuesses.length === prompt.members.length
@@ -119,6 +123,7 @@ export function TableNightChoice({
                 ...(prompt.fearOptions ? { fearTarget } : {}),
                 ...(prompt.text ? { text: question.trim() } : {}),
                 ...(prompt.flag ? { flag } : {}),
+                ...(pickList ? { pick } : {}),
                 ...(prompt.guesses ? { guesses: filledGuesses } : {}),
               }),
         }),
@@ -142,6 +147,7 @@ export function TableNightChoice({
     (!prompt.fearOptions || fearTarget === (prompt.choice.fearTarget ?? '')) &&
     (!prompt.text || question.trim() === prompt.choice.text) &&
     (!prompt.flag || flag === !!prompt.choice.flag) &&
+    (!pickList || pick === (prompt.choice.pick ?? '')) &&
     (!prompt.guesses ||
       JSON.stringify(filledGuesses) === JSON.stringify(prompt.choice.guesses));
   if (expired) return null;
@@ -350,6 +356,26 @@ export function TableNightChoice({
               </NativeSelect>
             </label>
           )}
+          {pickList && (
+            <label className="field">
+              {pickList.label}
+              <NativeSelect
+                value={pick}
+                disabled={busy}
+                onChange={(e) => {
+                  setPick(e.target.value);
+                  setError('');
+                }}
+              >
+                <NativeSelectOption value="">Choose…</NativeSelectOption>
+                {pickList.options.map((o) => (
+                  <NativeSelectOption key={o.value} value={o.value}>
+                    {o.label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+          )}
           {prompt.flag && (
             <label className="check-field">
               <Checkbox
@@ -374,7 +400,9 @@ export function TableNightChoice({
                     ? `Select ${prompt.count - picked.length} more player${prompt.count - picked.length === 1 ? '' : 's'}.`
                     : prompt.text && !question.trim()
                       ? 'Write your question.'
-                      : 'Complete your guesses.'}
+                      : pickList && !pick
+                        ? `${pickList.label}.`
+                        : 'Complete your guesses.'}
           </output>
           {error && (
             <>

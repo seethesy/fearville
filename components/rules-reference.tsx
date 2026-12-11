@@ -252,7 +252,7 @@ function HorrorsOfFearville() {
       >
         <h3 id="hof-curses-title">Curses</h3>
         <p className="muted">
-          <GlossaryText text="There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the setup counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse." />
+          <GlossaryText text="There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the setup counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse. In Plus, the Hexer can place a curse on an uncursed Villager during play and the Exorcist can lift one." />
         </p>
         <div className="reference-role-grid">
           {CURSES.map((c) => (

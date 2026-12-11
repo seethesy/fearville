@@ -60,7 +60,13 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   )
     chosen[0] = s.nightmareRedirectTarget;
   if (count) {
-    const once = ['gravedigger', 'priest', 'necromancer'].includes(r);
+    const once = [
+      'gravedigger',
+      'priest',
+      'necromancer',
+      'exorcist',
+      'hexer',
+    ].includes(r);
     for (let i = 0; i < count; i++)
       fields.push(
         select(

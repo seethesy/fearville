@@ -189,6 +189,9 @@ export const HOF_PLUS = [
   'magistrate',
   'juror',
   'ghoul',
+  // FEAR-43
+  'exorcist',
+  'hexer',
 ];
 export const HOF_ROLES: RoleDef[] = [
   [
@@ -294,6 +297,12 @@ export const HOF_ROLES: RoleDef[] = [
     'Once per game, during the day, you may pardon the player about to be executed. They are not executed today.',
   ],
   [
+    'exorcist',
+    'Exorcist',
+    'townsfolk',
+    'Once per game, at night, visit a player. If they are cursed, the curse is lifted and you learn which curse it was.',
+  ],
+  [
     'executioner',
     'Executioner',
     'traveler',
@@ -341,6 +350,12 @@ export const HOF_ROLES: RoleDef[] = [
     'Succubus',
     'minion',
     'Every night, visit a player. Tomorrow, their vote on each nomination is replaced by yours. If they are dead, a replaced yes spends their ghost vote.',
+  ],
+  [
+    'hexer',
+    'Hexer',
+    'minion',
+    'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
   ],
   [
     'monster',

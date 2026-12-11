@@ -91,6 +91,8 @@ export function view(
                 : [],
             optional: 'optional' in choiceTask ? !!choiceTask.optional : false,
             flag: 'flag' in choiceTask ? (choiceTask.flag ?? null) : null,
+            // A list to pick one value from (Hexer: the curse, FEAR-43).
+            pick: 'pick' in choiceTask ? (choiceTask.pick ?? null) : null,
             label: 'label' in choiceTask ? (choiceTask.label ?? '') : '',
             options: choiceTask.options.map((p) => ({
               ...p,

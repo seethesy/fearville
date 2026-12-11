@@ -5,7 +5,7 @@
 import { type Game, type Player, type Nomination } from '../types.ts';
 import { nameOf, log, message, candidate, healthy } from '../engine.ts';
 import { hms, actsAs } from '../hms.ts';
-import { isHof, isDay, roleName } from './shared.ts';
+import { isHof, isDay, roleName, isWoken } from './shared.ts';
 import { winTraveler } from './death.ts';
 // ---------------------------------------------------------------- Succubus
 
@@ -45,8 +45,12 @@ export function succubusVote(
 
 // Whether a player can still pardon: the Magistrate's alive and once-per-game
 // checks live here only.
-export const canPardon = (p: Player) =>
-  actsAs(p) === 'magistrate' && p.alive && !p.departed && !p.used;
+// A dead Magistrate the Medium woke may pardon too (FEAR-41).
+export const canPardon = (g: Game, p: Player) =>
+  actsAs(p) === 'magistrate' &&
+  (p.alive || isWoken(g, p)) &&
+  !p.departed &&
+  !p.used;
 // A working pardon today: nobody is executed for the rest of the day.
 export const pardonedToday = (g: Game) =>
   isHof(g) && g.hms?.pardon?.day === g.day;

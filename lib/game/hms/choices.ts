@@ -38,6 +38,8 @@ export type ChoiceSpec = {
   optional: boolean;
   label: string;
   flag?: string; // label of an optional yes/no the player may tick
+  // A list the player picks one value from (Hexer: the curse, FEAR-43).
+  pick?: { label: string; options: { value: string; label: string }[] };
   eligible: (q: Player) => boolean;
 };
 export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
@@ -271,6 +273,14 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
     ];
   }
   if (spec.flag) choice.flag = c.flag === true;
+  if (spec.pick) {
+    const value = clean(c.pick);
+    requireThat(
+      spec.pick.options.some((o) => o.value === value),
+      `${spec.pick.label}.`,
+    );
+    choice.pick = value;
+  }
   if (spec.text) {
     const text = clean(c.text, 500);
     requireThat(text, 'Write your question.');

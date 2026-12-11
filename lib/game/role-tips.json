@@ -127,6 +127,14 @@
     "magistrate": [
       "Save your pardon for a Good player about to be executed by mistake; it cancels the day’s execution.",
       "Pardoning is public, so Evil will know who you are. Use it when the vote looks most wrong."
+    ],
+    "hexer": [
+      "Curse an uncursed Villager whose ability hurts your team; a Drunk curse silently ruins their results.",
+      "You aren’t told if the curse fails, and a shown curse tells its target, so a hidden curse is the quieter choice."
+    ],
+    "exorcist": [
+      "Use your one visit on a player whose results seem wrong; if they are cursed, the curse ends and you learn which.",
+      "A “no curse” answer says nothing about alignment, so that player may still be Evil."
     ]
   },
   "holyMoonStars": {

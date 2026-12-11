@@ -99,8 +99,10 @@ void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal a
   // FEAR-40 to 43 added the Plus roster.
   assert.deepEqual(plusOnly.sort(), [
     'bodydouble',
+    'exorcist',
     'ghoul',
     'guardian',
+    'hexer',
     'hofmedium',
     'juror',
     'magistrate',
@@ -206,7 +208,7 @@ void test('AC5: Plus deals and starts every table size from 8 to 18; Plus refuse
   );
 });
 
-// FEAR-42: the Succubus is the fourth Plus Haunt, so 19 and 20 now deal.
+// FEAR-42/43: the Succubus and Hexer give Plus five Haunts, so 19 and 20 deal.
 void test('Plus at 19 or 20 players deals four Haunts and starts', () => {
   for (const n of [19, 20]) {
     const g = table('horrorsPlus', n);
@@ -216,7 +218,6 @@ void test('Plus at 19 or 20 players deals four Haunts and starts', () => {
       g.players.filter((p) => role(p.role)!.team === 'minion').length,
       4,
     );
-    assert.ok(g.players.some((p) => p.role === 'succubus'));
     assert.ok(!view(g, host, 1, 1).issues.some((i) => /has only/.test(i)));
     execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
     assert.equal(g.phase, 'night', `${n} players`);

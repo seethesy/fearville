@@ -18,6 +18,8 @@ import { refreshedInfoRoles } from '../../rite/engine.ts';
 //   3. Death, then triggers: Executioner, Banshee, Hag, Hunter, Monster.
 import {
   TEAM_NAMES,
+  CURSES,
+  curseDef,
   HOF_FIRST,
   HOF_OTHER,
   type Game,
@@ -26,7 +28,14 @@ import {
   type NightChoice,
   type Team,
 } from '../types.ts';
-import { requireThat, person, nameOf, alignment, message, healthy } from '../engine.ts';
+import {
+  requireThat,
+  person,
+  nameOf,
+  alignment,
+  message,
+  healthy,
+} from '../engine.ts';
 import {
   hms,
   seats,
@@ -51,8 +60,10 @@ import {
   isWoken,
   wakesAbility,
   HOF_DAY_ABILITIES,
+  curseOf,
 } from './shared.ts';
 import { hofPrevented } from './death.ts';
+import { hofCharacterText } from './setup.ts';
 // The role a player acts as tonight. A Fractured player acts only after the
 // Storyteller has told them which of their two roles they have (FEAR-33).
 export const hofActs = (p: Player) =>
@@ -116,6 +127,7 @@ const AMNESIAC_LABELS: Record<string, string> = {
   apothecary: 'Choose a living player.',
   tracker: 'Choose a living player.',
   bodydouble: 'Choose a living player.',
+  exorcist: 'Choose a living player, or pass.',
 };
 export function hofChoiceSpec(
   g: Game,
@@ -203,6 +215,30 @@ function roleChoiceSpec(
         label:
           'Choose a player to stand in for tonight. Evil players who visit them visit you instead.',
         eligible: (q) => living(q) && notMe(q),
+      };
+    // Once per game (FEAR-43): the player may pass to keep the ability.
+    case 'exorcist':
+      return {
+        ...base,
+        optional: true,
+        label:
+          'Once per game: choose a player to lift their curse, if they have one, or pass to save it.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    case 'hexer':
+      return {
+        ...base,
+        optional: true,
+        label:
+          'Once per game: choose a Villager and a curse they carry for the rest of the game, or pass to save it.',
+        eligible: (q) => living(q) && notMe(q),
+        pick: {
+          label: 'Choose a curse',
+          options: CURSES.map((k) => ({
+            value: k.id,
+            label: `${k.name} (${k.hidden ? 'hidden' : 'shown'})`,
+          })),
+        },
       };
     case 'mortician':
       if (!hms(g).nightStartDead.length) return null;
@@ -359,6 +395,55 @@ export function detectiveAnswer(g: Game, a: Player, b: Player) {
 // A Sinful Villager registers as Evil to the Judge.
 export const judgeAnswer = (g: Game, a: Player, b: Player) =>
   checkedAlignment(g, a) === checkedAlignment(g, b) ? 'Yes' : 'No';
+// The Exorcist's true answer (FEAR-43): the curse a player carries, or
+// 'none'.
+export const exorcistAnswer = (g: Game, q: Player) => curseOf(g, q) ?? 'none';
+const curseLabel = (id: string) =>
+  id === 'none' ? 'No curse' : (curseDef(id)?.name ?? id);
+// Whether the Hexer's curse takes hold (FEAR-43): only on an uncursed
+// Villager (the Detective's Sinful Villager counts as cursed).
+export const hexable = (g: Game, q: Player) =>
+  team(q.role) === 'townsfolk' && !curseOf(g, q);
+// Lifts a player's curse (FEAR-43). A shown curse tells its holder; a
+// hidden one never does. A former Fractured player keeps their dealt role
+// and may choose with it tonight; a former Amnesiac sees their role name.
+function liftCurse(g: Game, q: Player, now: number) {
+  const curse = curseDef(curseOf(g, q));
+  if (!curse) return;
+  if (!q.curse) g.redHerring = '';
+  delete q.curse;
+  const tonight = q.fracturedTonight;
+  if (curse.id === 'fractured') {
+    delete q.fractured;
+    delete q.fracturedTonight;
+  }
+  if (curse.hidden) return;
+  const own = roleName(q.shown || q.role);
+  message(
+    g,
+    q.id,
+    `Your ${curse.name} curse is lifted.` +
+      (curse.id === 'vengeful' ? '' : ` Your role is the ${own}.`),
+    now,
+  );
+  if (curse.id === 'fractured' && tonight && tonight !== q.role)
+    openRoleChoice(g, q, q.role, now);
+}
+// Places the Hexer's curse (FEAR-43). A shown curse tells its holder, with
+// the same text as a curse placed at setup.
+function placeCurse(
+  g: Game,
+  q: Player,
+  curse: string,
+  second: string,
+  now: number,
+) {
+  const k = curseDef(curse)!;
+  q.curse = k.id;
+  if (k.id === 'fractured') q.fractured = second;
+  if (k.hidden) return;
+  message(g, q.id, `You are now cursed. ${hofCharacterText(g, q)}`, now);
+}
 // After the Storyteller tells a Fractured player tonight's role, or the
 // Medium wakes a dead player, open that role's night choice with its own
 // timer.
@@ -681,6 +766,67 @@ export function hofResolve(
         `${listed}.`,
       );
       return `Mayor learns ${listed} (Horror mask: ${roleName(mask)}).`;
+    }
+    case 'exorcist': {
+      if (ctx.pass) {
+        send('You did not use your ability tonight.');
+        return 'Exorcist passed.';
+      }
+      const actual = exorcistAnswer(g, target);
+      const given = clean(c.info) || actual;
+      requireThat(
+        given === 'none' || !!curseDef(given),
+        'Choose a curse or “no curse”.',
+      );
+      enforce(
+        !fine || given === actual,
+        'This differs from the actual curse.',
+        c,
+      );
+      // Spent whether or not it works.
+      ctx.once();
+      if (fine) liftCurse(g, target, ctx.now);
+      const text =
+        given === 'none'
+          ? `${target.name}: no curse.`
+          : `${target.name} was cursed: ${curseLabel(given)}. The curse is lifted.`;
+      send(text, `${target.name}: ${curseLabel(given)}.`);
+      return fine && actual !== 'none'
+        ? `Exorcist lifts ${target.name}’s ${curseLabel(actual)} curse.`
+        : `Exorcist visits ${target.name}: ${curseLabel(given)}.${impaired}`;
+    }
+    case 'hexer': {
+      if (ctx.pass) return 'Hexer passed.';
+      const curse = clean(c.curse) || ctx.choice?.pick || '';
+      requireThat(curseDef(curse), 'Choose a curse.');
+      enforce(
+        !ctx.choice?.pick || curse === ctx.choice.pick,
+        'The Hexer chose a different curse.',
+        c,
+      );
+      const takes = fine && hexable(g, target);
+      const second = clean(c.fracturedRole);
+      if (takes && curse === 'fractured') {
+        requireThat(
+          isHofRole(second) &&
+            team(second) === 'townsfolk' &&
+            second !== target.role,
+          `Choose a second Villager role for ${target.name} (Fractured).`,
+        );
+        enforce(
+          !g.players.some((q) => q.role === second),
+          'Choose an out-of-play Villager role.',
+          c,
+        );
+      }
+      // Spent whether or not it works. The Hexer is never told whether the
+      // curse took hold.
+      ctx.once();
+      if (takes) placeCurse(g, target, curse, second, ctx.now);
+      const name = curseLabel(curse);
+      return takes
+        ? `Hexer curses ${target.name}: ${name}${curse === 'fractured' ? ` (second role: ${roleName(second)})` : ''}.`
+        : `Hexer visits ${target.name} with ${name}: no effect (${!fine ? 'the Hexer is impaired' : team(target.role) !== 'townsfolk' ? 'not a Villager' : 'already cursed'}).`;
     }
     case 'teacher': {
       const near = seatNeighbors(g, p);
