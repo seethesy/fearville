@@ -22,5 +22,5 @@ For API verification on Windows, build first and run `node scripts/local-api-tes
 - 18 engine tests, 7 account cryptography tests, and 6 social result-derivation tests passed.
 - Multi-client API integration tests (session, accounts, social) passed against the local D1-backed server.
 - TypeScript checking, app/domain lint, and the production build passed.
-- `npm run lint` covers `app lib components db tests`; the unmodified starter catalog in `components/ui` is excluded in `.oxlintrc.json`.
+- `npm run lint` covers `app lib components db tests hooks scripts worker.ts`; `scripts/check.mjs` reads the same path list from the `lint` script in `package.json`. The shadcn primitives in `components/ui` are excluded in `.oxlintrc.json`.
 

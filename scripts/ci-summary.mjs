@@ -1,9 +1,8 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { stripVTControlCharacters } from 'node:util';
 const file = process.argv[2];
 const lines = existsSync(file)
-  ? readFileSync(file, 'utf8')
-      .replace(/\u001b\[[0-9;]*m/g, '')
-      .split(/\r?\n/)
+  ? stripVTControlCharacters(readFileSync(file, 'utf8')).split(/\r?\n/)
   : ['Dependency installation or setup failed before the test runner.'];
 const failures = lines.filter((line) => /^(FAIL |\w+: FAILED)/.test(line));
 const first = lines.findIndex((line) => /^(FAIL |\w+: FAILED)/.test(line));
