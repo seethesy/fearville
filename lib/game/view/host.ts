@@ -15,7 +15,7 @@ import {
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { isHof, defaultCharge } from '../hof.ts';
+import { isHof } from '../hof.ts';
 import {
   type AddControl,
   input,
@@ -106,6 +106,7 @@ export function hostPhaseControls(
       const outOfPlayGood = SR.filter(
         (r) =>
           ['townsfolk', 'outsider'].includes(r.team) &&
+          r.id !== 'atheist' &&
           !g.players.some((p) => p.role === r.id),
       ).map((r) => ({ value: r.id, label: r.name }));
       const outOfPlayVillagers = SR.filter(
@@ -148,13 +149,13 @@ export function hostPhaseControls(
       const bluffDefaults: string[] = [];
       for (let i = 0; i < 3; i++) {
         const current = g.bluffs[i];
+        // Horror bluffs are the Storyteller's pick: keep a valid choice, never fill one in.
         const value = bluffPool.some(
           (option) =>
             option.value === current && !bluffDefaults.includes(current),
         )
           ? current
-          : (bluffPool.find((option) => !bluffDefaults.includes(option.value))
-              ?.value ?? '');
+          : '';
         bluffDefaults.push(value);
       }
       if (!g.players.some((p) => p.role === 'atheist'))
@@ -234,21 +235,20 @@ export function hostPhaseControls(
           const options = ps.filter(
             (o) =>
               o.value !== p.id &&
-              (p.role !== 'executioner' ||
-                g.players.some(
-                  (q) => q.id === o.value && role(q.role)?.team !== 'demon',
-                )),
+              g.players.some(
+                (q) => q.id === o.value && role(q.role)?.team !== 'demon',
+              ),
           );
           setupFields.push(
             select(
               'charge_' + p.id,
               p.role === 'executioner'
                 ? `${p.name} · Executioner’s target (never the Horror)`
-                : `${p.name} · Guardian’s ward`,
+                : `${p.name} · Guardian’s ward (never the Horror)`,
               options,
               p.charge && options.some((o) => o.value === p.charge)
                 ? p.charge
-                : defaultCharge(g, p),
+                : '',
               true,
             ),
           );
@@ -259,13 +259,13 @@ export function hostPhaseControls(
         'randomAssign',
         'Randomly assign roles',
         isHof(g)
-          ? `Apply the Horrors of Fearville role breakdown for 5–${MAX_PLAYERS} players. Replaces all assigned characters, the Drunk’s shown Villager, Horror bluffs and the Detective’s false positive. You can edit individual roles in Seats afterward.`
-          : `Apply a balanced Holy Moon and Stars setup for 5–${MAX_PLAYERS} players (never an Atheist). Replaces all assigned characters, hidden Villagers and Horror bluffs. You can edit individual roles in Seats afterward.`,
+          ? `Apply the Horrors of Fearville role breakdown for 5–${MAX_PLAYERS} players. Replaces all assigned characters, the Drunk’s shown Villager and the Detective’s false positive, and clears Horror bluffs, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
+          : `Apply a balanced Holy Moon and Stars setup for 5–${MAX_PLAYERS} players (never an Atheist). Replaces all assigned characters and hidden Villagers, and clears Horror bluffs for you to choose. You can edit individual roles in Seats afterward.`,
       );
       add(
         'start',
         'Deal roles & begin night',
-        'Review the script-specific setup decisions below. Defaults are ready, but you can change them before private characters are sent. ' +
+        'Review the script-specific setup decisions below. Horror bluffs and picks that name a player are never filled in: choose them yourself. ' +
           (setupIssues(g).join(' ') || 'Setup is ready.'),
         [...setupFields, ...overrideFields],
       );

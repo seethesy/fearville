@@ -38,6 +38,21 @@ export function assignRandomRoles(g: Game, requested?: unknown): string {
   return assignHof(g, requested, shuffle);
 }
 
+// Setup picks a random deal leaves empty for the Storyteller (see "Storyteller
+// picks" in docs/game-engine.md): Horror bluffs and picks that name a player.
+function stillToChoose(g: Game, bluffs: boolean) {
+  const picks = g.players
+    .slice()
+    .sort((a, b) => a.seat - b.seat)
+    .filter((p) => p.role === 'executioner' || p.role === 'guardian')
+    .map(
+      (p) =>
+        `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
+    );
+  if (bluffs && g.players.length >= 7) picks.unshift('Horror bluffs');
+  return picks.length ? '\nStill to choose: ' + picks.join(', ') : '';
+}
+
 // Holy Moon and Stars: never deals an Atheist at random (it replaces the evil
 // team), though the Storyteller may request one. The Moonshiner swaps a
 // Villager for a Fool; Dazed, Lost Soul and Moonshiner Fools receive distinct
@@ -111,19 +126,7 @@ function assignHms(
     } else if (p.role === 'dazed' || (moon && team(p.role) === 'outsider'))
       p.shown = hidden.shift() ?? p.role;
   });
-  const atheist = selected.includes('atheist');
-  g.bluffs = atheist
-    ? []
-    : shuffle(
-        HMS_ROLES.filter(
-          (r) =>
-            ['townsfolk', 'outsider'].includes(r.team) &&
-            r.id !== 'atheist' &&
-            !g.players.some(
-              (p) => p.role === r.id || p.shown === r.id || p.acts === r.id,
-            ),
-        ).map((r) => r.id),
-      ).slice(0, 3);
+  g.bluffs = [];
   g.redHerring = '';
   return (
     'Assign this random setup (characters remain private until the game starts):\n' +
@@ -133,17 +136,15 @@ function assignHms(
           `${p.seat}. ${p.name}: ${role(p.role)!.name}${p.acts ? ` (acts as ${role(p.acts)!.name})` : p.shown !== p.role ? ` (shown ${role(p.shown)!.name})` : ''}`,
       )
       .join('\n') +
-    (g.bluffs.length
-      ? '\nHorror bluffs: ' + g.bluffs.map((r) => role(r)!.name).join(', ')
-      : '') +
+    stillToChoose(g, !selected.includes('atheist')) +
     '\nYou can change individual assignments in Seats before starting.'
   );
 }
 
 // Horrors of Fearville: the script's role breakdown, with Travelers. The
 // Drunk is shown an out-of-play Villager; one Villager is the Detective's
-// false positive. Executioner targets and Guardian wards are chosen when the
-// game starts (and can be changed in the start form).
+// false positive. Horror bluffs, Executioner targets and Guardian wards are
+// left empty for the Storyteller to choose in the start form.
 function assignHof(
   g: Game,
   requested: unknown,
@@ -191,13 +192,7 @@ function assignHof(
     delete p.acts;
     delete p.charge;
   });
-  g.bluffs = shuffle(
-    HOF_ROLES.filter(
-      (r) =>
-        ['townsfolk', 'outsider'].includes(r.team) &&
-        !g.players.some((p) => p.role === r.id || p.shown === r.id),
-    ).map((r) => r.id),
-  ).slice(0, 3);
+  g.bluffs = [];
   const villagers = g.players.filter((p) => team(p.role) === 'townsfolk');
   g.redHerring = shuffle(villagers)[0]?.id ?? '';
   return (
@@ -208,9 +203,7 @@ function assignHof(
           `${p.seat}. ${p.name}: ${role(p.role)!.name}${p.role === 'drunk' ? ` (shown ${role(p.shown)?.name})` : ''}`,
       )
       .join('\n') +
-    (g.bluffs.length
-      ? '\nHorror bluffs: ' + g.bluffs.map((r) => role(r)!.name).join(', ')
-      : '') +
+    stillToChoose(g, true) +
     (g.redHerring
       ? '\nDetective’s false positive: ' +
         g.players.find((p) => p.id === g.redHerring)!.name

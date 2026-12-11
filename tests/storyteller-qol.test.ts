@@ -31,10 +31,11 @@ void test('pre-deal popup contains editable script decisions and a rules overrid
   const defaultStart = controls(defaults, host).find(
     (control) => control.action === 'start',
   )!;
+  // FEAR-34: Horror bluffs are the Storyteller's pick, never preselected.
   assert.ok(
     defaultStart.fields
       .filter((field) => field.key.startsWith('bluff'))
-      .every((field) => field.value),
+      .every((field) => field.value === ''),
   );
   assert.ok(
     defaultStart.fields.find(

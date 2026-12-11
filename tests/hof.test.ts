@@ -15,6 +15,7 @@ import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { deriveResult } from '../lib/social/derive.ts';
 import { ROLE_TIPS, roleTips } from '../lib/game/role-tips.ts';
+import { startForm, storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -214,6 +215,78 @@ void test('tips cover both scripts and the player receives only their perceived 
   );
 });
 
+void test('the Storyteller must choose the Executioner’s target and the Guardian’s ward', () => {
+  const g = newGame('PICK', 'Host');
+  g.script = 'horrors';
+  g.players = [
+    'doctor',
+    'watchman',
+    'bodyguard',
+    'psychic',
+    'hag',
+    'executioner', // 6
+    'guardian', // 7
+    'basilisk',
+    'monster', // 9
+  ].map((r, i) => ({ ...newPlayer('P' + (i + 1), i + 1), role: r, shown: r }));
+  g.roleDistribution = {
+    townsfolk: 4,
+    outsider: 1,
+    traveler: 2,
+    minion: 1,
+    demon: 1,
+  };
+  const bluffs = { bluff1: 'judge', bluff2: 'mortician', bluff3: 'sheriff' };
+  const [exec, guard, horror] = [P(g, 6), P(g, 7), P(g, 9)];
+  g.bluffs = Object.values(bluffs);
+  const start = (picks: Record<string, string>) =>
+    execute(g, host, { action: 'start', ...bluffs, ...picks }, later());
+  // AC1: no target or ward is preselected, and the form names what is missing.
+  const form = startForm(g);
+  for (const p of [exec, guard]) {
+    const field = form.fields.find((f) => f.key === 'charge_' + p.id)!;
+    assert.equal(field.value, '');
+    assert.ok(field.required);
+    assert.ok(
+      !field.options!.some((o) => [p.id, horror.id].includes(o.value)),
+      'the Horror and the role holder are not offered',
+    );
+  }
+  assert.deepEqual(view(g, host, 1, 1).issues, [
+    'Choose a target for P6 (Executioner).',
+    'Choose a ward for P7 (Guardian).',
+  ]);
+  assert.match(form.description, /Choose a target for P6 \(Executioner\)/);
+  assert.throws(() => start({}), /Choose a target for P6/);
+  assert.throws(
+    () => start({ ['charge_' + exec.id]: P(g, 1).id }),
+    /Choose a ward for P7/,
+  );
+  // AC2: never the Horror, never the role holder.
+  for (const [p, bad] of [
+    [exec, horror],
+    [exec, exec],
+    [guard, horror],
+    [guard, guard],
+  ])
+    assert.throws(
+      () =>
+        start({
+          ['charge_' + exec.id]: P(g, 1).id,
+          ['charge_' + guard.id]: P(g, 2).id,
+          ['charge_' + p.id]: bad.id,
+        }),
+      /needs a (target|ward) who is not the Horror or themself/,
+    );
+  start({
+    ['charge_' + exec.id]: P(g, 1).id,
+    ['charge_' + guard.id]: P(g, 2).id,
+  });
+  assert.equal(g.phase, 'night');
+  assert.equal(exec.charge, P(g, 1).id);
+  assert.equal(guard.charge, P(g, 2).id);
+});
+
 void test('random assignment deals valid setups for 5–18 players', () => {
   for (let n = 5; n <= 18; n++)
     for (let k = 0; k < 10; k++) {
@@ -223,22 +296,48 @@ void test('random assignment deals valid setups for 5–18 players', () => {
       g.players = Array.from({ length: n }, (_, i) =>
         newPlayer('P' + i, i + 1),
       );
-      execute(g, host, { action: 'randomAssign' }, 1);
-      assert.deepEqual(
-        view(g, host, 1, 1).issues,
-        [],
-        `${n} players, seed ${k}`,
+      const summary = execute(g, host, { action: 'randomAssign' }, 1);
+      // FEAR-34: the deal leaves bluffs, targets and wards to the Storyteller.
+      const charged = g.players.filter((p) =>
+        ['executioner', 'guardian'].includes(p.role),
       );
+      const issues = view(g, host, 1, 1).issues;
+      assert.deepEqual(g.bluffs, []);
+      assert.ok(charged.every((p) => !p.charge));
+      assert.equal(
+        issues.length,
+        (n >= 7 ? 1 : 0) + charged.length,
+        `${n} players, seed ${k}: ${issues.join(' ')}`,
+      );
+      if (n >= 7) assert.match(summary!, /Still to choose: Horror bluffs/);
+      for (const p of charged) {
+        assert.ok(
+          issues.some((i) => i.includes(p.name)),
+          `${n} players, seed ${k}`,
+        );
+        assert.ok(
+          summary!.includes(
+            `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
+          ),
+        );
+      }
       const counts = TEAM_ORDER.map(
         (t) => g.players.filter((p) => role(p.role)?.team === t).length,
       );
       assert.deepEqual(counts, HOF_COUNTS[n]);
-      const start = view(g, host, 1, 1).controls.find(
-        (c) => c.action === 'start',
-      )!;
-      const values = Object.fromEntries(
-        start.fields.map((f) => [f.key, f.value]),
+      const form = startForm(g).fields;
+      assert.ok(
+        form
+          .filter((f) => /^(bluff|charge_)/.test(f.key))
+          .every((f) => f.value === ''),
+        'no bluff, target or ward is preselected',
       );
+      if (issues.length)
+        assert.throws(
+          () => execute(g, host, { action: 'start' }, 2),
+          /Horror bluffs|Choose a (target|ward)/,
+        );
+      const values = storytellerPicks(g);
       execute(g, host, { ...values, action: 'start' }, 2);
       for (const p of g.players.filter((p) =>
         ['executioner', 'guardian'].includes(p.role),
@@ -260,12 +359,10 @@ void test('tables seat up to 18 players in every script', () => {
     g.script = script;
     g.players = Array.from({ length: 18 }, (_, i) => newPlayer('P' + i, i + 1));
     execute(g, host, { action: 'randomAssign' }, 1);
-    assert.deepEqual(setupIssuesOf(g), [], script);
-    execute(g, host, { action: 'start' }, 2);
+    execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
     assert.equal(g.phase, 'night');
   }
 });
-const setupIssuesOf = (g: Game) => view(g, host, 1, 1).issues;
 
 void test('night order follows the Horrors of Fearville sheet', () => {
   const g = game([

@@ -4,7 +4,7 @@
 // switch to any seat's point of view from the table screen.
 import { eligibleVoters, execute, tasks, tick } from '../game/engine.ts';
 import { newSandboxGame } from '../game/sandbox.ts';
-import { role, type Command, type Game } from '../game/types.ts';
+import { role, scriptRoles, type Command, type Game } from '../game/types.ts';
 import { configureRite } from '../rite/engine.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
 
@@ -182,14 +182,35 @@ class Driver {
     this.run({ action: 'randomAssign' });
     prepare?.();
     const g = this.g;
+    // FEAR-34: a random deal leaves Horror bluffs, Executioner targets and
+    // Guardian wards to the Storyteller, so the fixture picks them here.
+    const used = (id: string) =>
+      g.players.some((p) => [p.role, p.shown, p.acts].includes(id));
+    const bluffs = scriptRoles(g.script)
+      .filter(
+        (r) =>
+          ['townsfolk', 'outsider'].includes(r.team) &&
+          r.id !== 'atheist' &&
+          !used(r.id),
+      )
+      .map((r) => r.id);
+    const charges = Object.fromEntries(
+      g.players
+        .filter((p) => p.role === 'executioner' || p.role === 'guardian')
+        .map((p) => [
+          'charge_' + p.id,
+          g.players.find((q) => q.id !== p.id && teamOf(q.role) !== 'demon')!
+            .id,
+        ]),
+    );
     this.run({
       action: 'configure',
-      bluff1: g.bluffs[0],
-      bluff2: g.bluffs[1],
-      bluff3: g.bluffs[2],
+      bluff1: bluffs[0],
+      bluff2: bluffs[1],
+      bluff3: bluffs[2],
       redHerring: g.redHerring,
     });
-    this.run({ action: 'start' });
+    this.run({ action: 'start', ...charges });
   }
   finishNight() {
     for (let guard = 0; guard < 60; guard++) {

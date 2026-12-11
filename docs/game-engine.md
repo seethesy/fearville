@@ -49,6 +49,15 @@ Observed in code:
 - **Scripts.** `SCRIPTS` in `lib/game/types/setup.ts` has `holyMoonStars` and
   `horrors`; `scriptRoles()` picks the role catalog. Horrors-only behaviour is
   gated with `isHof(g)` inside the shared `hms/` modules.
+- **Storyteller picks.** Wherever a game decision names a player, the
+  Storyteller picks it, in every script: nothing is preselected, defaulted or
+  randomized. Today that covers the Executioner's target and the Guardian's
+  ward (never the Horror, never the role holder) and the Horror bluffs
+  (required from 7 players). `randomAssign` deals roles to seats at random but
+  leaves these empty and lists them as still to choose; the start form shows
+  them blank and `start` refuses until each is made (`hofSetupIssues`,
+  `bluffIssue`). New roles follow the same rule. Roles shown to hidden
+  characters (Drunk, Dazed, Lost Soul) are role picks, not player picks.
 - **Hidden information.** Only `lib/game/view/` decides what a viewer sees.
   Storyteller POV switching goes through `povViewer` (`lib/game/pov.ts`);
   admin observers are read-only (`OBSERVER_READ_ONLY`).

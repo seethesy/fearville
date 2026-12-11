@@ -77,7 +77,8 @@ void test('Storyteller can publish and reset a custom role distribution', () => 
   assert.ok(publicView.players.every((seat) => !('role' in seat)));
   assert.deepEqual(savedGame(JSON.stringify(g)).roleDistribution, counts);
   execute(g, host, { action: 'randomAssign' }, 3);
-  assert.deepEqual(setupIssues(g), []);
+  // FEAR-34: only the Traveler's target or ward is left to choose.
+  assert.ok(setupIssues(g).every((issue) => /^Choose a (target|ward) for /.test(issue)));
   execute(g, host, { action: 'resetRoleDistribution' }, 4);
   assert.equal(view(g, player, 3, 4).customRoleDistribution, false);
   assert.deepEqual(view(g, player, 3, 4).roleDistribution, view(g, player, 3, 4).standardCounts);

@@ -22,13 +22,12 @@ import {
   HOF_ROLES,
   MAX_PLAYERS,
   type Game,
-  type Player,
   type Command,
   type Team,
 } from '../types.ts';
 import { nameOf, message } from '../engine.ts';
 import { hms, actsAs, team } from '../hms.ts';
-import { isHofRole, pick, clean } from './shared.ts';
+import { isHofRole, clean } from './shared.ts';
 // ---------------------------------------------------------------- setup
 
 // Bluffs: three distinct out-of-play good characters, or as many as remain
@@ -84,16 +83,16 @@ export function hofSetupIssues(g: Game) {
         issues.push(`Show ${p.name} (Drunk) an out-of-play Villager.`);
     } else if (p.shown && p.shown !== p.role)
       issues.push(`${p.name} should be shown their own character.`);
-    if (p.role === 'executioner' && p.charge) {
-      const target = g.players.find((q) => q.id === p.charge);
-      if (!target || target.id === p.id || team(target.role) === 'demon')
+    // The Storyteller always chooses these; nothing fills them in.
+    if (p.role === 'executioner' || p.role === 'guardian') {
+      const kind = p.role === 'executioner' ? 'target' : 'ward';
+      const who = `${p.name} (${p.role === 'executioner' ? 'Executioner' : 'Guardian'})`;
+      const charge = g.players.find((q) => q.id === p.charge);
+      if (!charge) issues.push(`Choose a ${kind} for ${who}.`);
+      else if (charge.id === p.id || team(charge.role) === 'demon')
         issues.push(
-          `${p.name} (Executioner) needs a target who is not the Horror.`,
+          `${who} needs a ${kind} who is not the Horror or themself.`,
         );
-    }
-    if (p.role === 'guardian' && p.charge) {
-      if (!g.players.some((q) => q.id === p.charge && q.id !== p.id))
-        issues.push(`${p.name} (Guardian) needs a ward.`);
     }
   }
   if (
@@ -112,15 +111,6 @@ export function hofSetupIssues(g: Game) {
   if (issue) issues.push(issue);
   return issues;
 }
-// Default Executioner target and Guardian ward. Deterministic for a deal so
-// the start form and the game agree.
-export function defaultCharge(g: Game, p: Player) {
-  const pool = g.players.filter(
-    (q) =>
-      q.id !== p.id && (p.role !== 'executioner' || team(q.role) !== 'demon'),
-  );
-  return pick(pool, (g.assignmentSeed ?? '') + p.id)?.id ?? '';
-}
 export function hofStartState(g: Game, c: Command) {
   for (const p of g.players) {
     delete p.acts;
@@ -128,7 +118,7 @@ export function hofStartState(g: Game, c: Command) {
     p.feared = false;
     delete p.fearNight;
     if (p.role === 'executioner' || p.role === 'guardian')
-      p.charge = clean(c['charge_' + p.id]) || p.charge || defaultCharge(g, p);
+      p.charge = clean(c['charge_' + p.id]) || p.charge;
     else delete p.charge;
   }
   g.hms = undefined;

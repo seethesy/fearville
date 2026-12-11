@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { startForm, storytellerPicks } from './setup-picks.ts';
 const host = { id: 'host', host: true };
 void test('new tables use requested default phase times and 30-second Add Time', () => {
   const g = lobby();
@@ -90,7 +91,7 @@ void test('only the Storyteller may randomize, only in a supported lobby', () =>
       /5–18/,
     );
   execute(g, host, { action: 'randomAssign' }, 100);
-  execute(g, host, { action: 'start' }, 101);
+  execute(g, host, { ...storytellerPicks(g), action: 'start' }, 101);
   assert.throws(
     () => execute(g, host, { action: 'randomAssign' }, 102),
     /lobby/,
@@ -103,4 +104,74 @@ void test('older lobbies without a saved seed still have stable previews', () =>
     execute(structuredClone(g), host, { action: 'randomAssign' }, 100),
     execute(structuredClone(g), host, { action: 'randomAssign' }, 101),
   );
+});
+void test('a random deal leaves every Storyteller pick empty in both scripts', () => {
+  const seen = new Set<string>();
+  for (const script of ['horrors', 'holyMoonStars'] as const)
+    for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      const g = lobby(9);
+      g.script = script;
+      g.assignmentSeed = seed;
+      if (script === 'horrors')
+        g.roleDistribution = {
+          townsfolk: 4,
+          outsider: 1,
+          traveler: 2,
+          minion: 1,
+          demon: 1,
+        };
+      // Roles are still dealt at random; the picks are not.
+      const summary = execute(g, host, { action: 'randomAssign' }, 100)!;
+      assert.deepEqual(g.bluffs, [], script);
+      assert.match(summary, /\nStill to choose: Horror bluffs/);
+      assert.doesNotMatch(summary, /\nHorror bluffs:/);
+      const charged = g.players.filter((p) =>
+        ['executioner', 'guardian'].includes(p.role),
+      );
+      if (script === 'holyMoonStars') assert.equal(charged.length, 0);
+      for (const p of charged) {
+        seen.add(p.role);
+        assert.equal(p.charge, undefined);
+        assert.match(
+          summary,
+          new RegExp(
+            `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
+          ),
+        );
+      }
+      const form = startForm(g).fields;
+      assert.ok(
+        form
+          .filter((f) => /^(bluff|charge_)/.test(f.key))
+          .every((f) => f.value === ''),
+        `${script}: no bluff, target or ward is preselected`,
+      );
+      // AC4: a 7+ player game can't start until the bluffs are chosen.
+      assert.ok(
+        view(g, host, 1, 1).issues.some((i) => /Horror bluffs/.test(i)),
+      );
+      assert.throws(
+        () => execute(g, host, { action: 'start' }, 101),
+        /Horror bluffs/,
+      );
+      execute(g, host, { ...storytellerPicks(g), action: 'start' }, 102);
+      assert.equal(g.phase, 'night');
+      assert.equal(g.bluffs.length, 3);
+    }
+  assert.deepEqual([...seen].sort(), ['executioner', 'guardian']);
+});
+void test('a 7-player Holy Moon and Stars game needs the Storyteller’s bluffs', () => {
+  const g = lobby(7);
+  g.script = 'holyMoonStars';
+  execute(g, host, { action: 'randomAssign' }, 100);
+  assert.deepEqual(view(g, host, 1, 1).issues, [
+    'Choose three distinct, out-of-play good characters as Horror bluffs.',
+  ]);
+  assert.throws(
+    () => execute(g, host, { action: 'start' }, 101),
+    /Horror bluffs/,
+  );
+  const picks = storytellerPicks(g);
+  execute(g, host, { ...picks, action: 'start' }, 102);
+  assert.deepEqual(g.bluffs, [picks.bluff1, picks.bluff2, picks.bluff3]);
 });

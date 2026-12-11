@@ -2,7 +2,6 @@ export { isHof } from './hof/shared.ts';
 export {
   bluffIssue,
   hofSetupIssues,
-  defaultCharge,
   hofStartState,
   hofAnnounceCharges,
 } from './hof/setup.ts';
