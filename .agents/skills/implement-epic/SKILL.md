@@ -1,6 +1,6 @@
 ---
 name: implement-epic
-description: Implement the eligible unfinished coding issues in a Linear project as a coordinated epic. Resolve dependencies, execute independent work in parallel when safe, preserve repository conventions and architecture, verify acceptance criteria, integrate changes, and report incomplete work. Use when asked to implement, execute, or resume a Linear project or epic; not for planning-only requests, single-issue work, audits, or unspecified projects.
+description: Implement the eligible unfinished coding issues in a Linear project as a coordinated epic. Resolve dependencies, execute independent work in parallel when safe, preserve repository conventions and architecture, verify acceptance criteria, integrate everything on one epic branch, deliver it as a single PR, and report incomplete work. Use when asked to implement, execute, or resume a Linear project or epic; not for planning-only requests, single-issue work, audits, or unspecified projects.
 ---
 
 # Implement Epic
@@ -8,6 +8,8 @@ description: Implement the eligible unfinished coding issues in a Linear project
 ## Purpose and Triggers
 
 Implement a Linear project's existing requirements end to end, optimizing for correct, maintainable code, implementation throughput, and minimal coordination overhead. Treat the project as a dependency graph, not an ordered checklist. A project is the scope boundary; its issues are the units of implementation and traceability.
+
+**One epic, one branch, one PR.** Deliver the whole project on a single epic branch and publish it as a single pull request that references every issue in the project. Do not open per-issue, stacked, or dependency-ordered PRs for an epic, even when the repository's general multi-issue guidance would allow them. Parallel workers are fine, but their work is merged into the epic branch before the PR is opened. Never merge the PR yourself: in Fearville a merge to `main` is a production release and needs Art's explicit go-ahead.
 
 Use for explicit requests to implement or resume a Linear project or epic, including a specified subset of its issues. Do not use to create a project, refine requirements, audit without implementation, or implement a single issue. Do not interpret a request for a plan or progress report as permission to change code.
 
@@ -59,19 +61,24 @@ Use the least costly strategy that preserves isolation, traceability, and qualit
 
 | Situation | Strategy |
 |---|---|
-| Small epic or tightly coupled work | Execute sequentially on the integration branch; maintain issue-scoped commits |
-| Independent issues with disjoint write surfaces | Run bounded parallel workers in isolated worktrees from a verified integration SHA |
+| Small epic or tightly coupled work | Execute sequentially on the epic branch; maintain issue-scoped commits |
+| Independent issues with disjoint write surfaces | Run bounded parallel workers in isolated worktrees, each on a local worker branch cut from a verified epic-branch SHA; the coordinator merges them back into the epic branch |
 | Closely related small issues | Batch in one worker only if dependency order, issue-level acceptance evidence, and commit traceability remain clear |
 | Shared schema, migrations, contracts, lockfiles, or high-conflict files | Serialize conflicting work; integrate shared foundations before consumers |
 | Cross-repository dependency | Coordinate in graph order; verify compatible contracts and required cross-repo integration or release evidence |
 
-Default to one integration branch per repository based on the authorized target branch. Use project/issue identifiers and established branch naming conventions. Default to one reviewable epic PR per repository when publication is permitted and the repository allows grouped PRs; use smaller dependency-ordered or stacked PRs when required by repository policy, reviewability, release boundaries, or risk. Never bypass protected branches or merge requirements. If using separate PRs, ensure downstream work actually has access to prerequisite code and document merge order.
+Delivery is fixed: one epic branch and one epic PR per repository, whatever the epic's size, risk or internal dependencies. Do not split the epic into per-issue, stacked, or dependency-ordered PRs for reviewability, release boundaries or risk; keep it reviewable through issue-scoped commits and a per-issue PR body instead. If repository policy or branch protection would force more than one PR, stop before publishing and report it rather than splitting. Never bypass protected branches or merge requirements.
+
+- **Epic branch.** Create it once from the authorized, synchronized base. In Fearville that is the agent's persistent base (`claude` or `codex`) fast-forwarded to `origin/main`, as [docs/agents-workflow.md](../../../docs/agents-workflow.md#2-branches-and-worktrees) describes. Name it `claude-epic-<slug>` or `codex-epic-<slug>`, where `<slug>` is the project's `epic-*` label without the prefix (for example `claude-epic-voting`). Put no single issue key in the branch name, since Linear would link the branch to that one issue only. On resume, reuse the existing epic branch.
+- **Commits.** Make at least one commit per issue and start each subject with its key (`FEAR-18: ...`). Keep commits issue-scoped so each issue's change can be reviewed and reverted on its own; shared foundations go in their own commit under the issue that needs them first.
+- **Worker branches** are local and temporary. Workers never push them or open PRs; the coordinator merges them into the epic branch (step 5).
+- If more than one repository is explicitly in scope, the rule applies per repository: one epic branch and one PR each, with cross-repository merge order stated in both PR bodies.
 
 If subagents are available, use fresh context for independent batches when helpful. Bound concurrency by actual capacity, conflict risk and integration throughput; do not spawn a worker merely because a node is ready. If unsupported, execute the same workflow sequentially. No mandatory dependency on a named `tdd`, `code-review`, or other skill: invoke verified available capabilities when beneficial, otherwise perform the equivalent work directly.
 
 ### 4. Implement ready issues
 
-The coordinator owns the ledger, issue assignment within the run, and integration. A worker receives the issue IDs, authoritative context pointers, approved base SHA, scope and acceptance criteria, relevant repository rules, expected write surfaces, test commands, and required return format. Share pointers rather than repeatedly transmitting project documentation.
+The coordinator owns the ledger, issue assignment within the run, integration, and the epic PR. A worker never pushes, opens a PR, or comments on one. A worker receives the issue IDs, authoritative context pointers, approved base SHA, scope and acceptance criteria, relevant repository rules, expected write surfaces, test commands, and required return format. Share pointers rather than repeatedly transmitting project documentation.
 
 Each worker must:
 
@@ -87,7 +94,7 @@ If an issue needs a material developer decision or reveals an unapproved prerequ
 
 ### 5. Integrate and advance the frontier
 
-- Only the coordinator (or a designated single integration owner) updates an integration branch. Workers do not merge concurrently into it. Verify the worker's actual diff and test evidence, and the latest integration tip, before incorporating changes.
+- Only the coordinator (or a designated single integration owner) updates the epic branch. Workers do not merge concurrently into it. Every worker's verified commits must be on the epic branch before the PR is opened; work left on a worker branch is not delivered. Verify the worker's actual diff and test evidence, and the latest integration tip, before incorporating changes.
 - Integrate in dependency order using repository-approved merge/cherry-pick conventions. Resolve conflicts in a controlled isolated context, preserve both intended behaviors, and rerun affected tests after conflict resolution or base changes. Do not assume worker-level green tests establish integrated correctness.
 - Run targeted integration checks for each change/batch. If integration fails, isolate or repair the failing change within scope; leave the shared branch at a known good checkpoint if repair is not possible. Do not unlock dependent issues until their prerequisites are integrated and verified. Never discard other contributors' commits to recover.
 - Update the ledger with actual integration SHA, acceptance evidence, and remaining work. Refresh Linear state and relevant linked PRs before dispatching new batches and before publication; avoid duplicate work or acting on stale requirements. Record material additions or revisions and replan within approved scope; do not silently absorb scope added after the snapshot. Newly discovered scope requires approval unless already necessary for an existing acceptance criterion and authorized by that issue.
@@ -105,17 +112,21 @@ Fix verified in-scope defects, re-review affected areas, and rerun invalidated c
 
 ### 7. Handle incomplete work and publish
 
-- Distinguish implemented and verified, implemented but unverified, already satisfied, partial, blocked, externally in progress, deferred, and excluded issues. Partial work may be integrated only if independently safe, tests pass for that slice, and it cannot misleadingly close the original issue. Otherwise retain it on an isolated branch.
+- Distinguish implemented and verified, implemented but unverified, already satisfied, partial, blocked, externally in progress, deferred, and excluded issues. Partial work may be integrated only if independently safe, tests pass for that slice, and it cannot misleadingly close the original issue. Otherwise retain it on an isolated local branch, outside the epic PR, and report it.
 - For necessary unresolved implementation work, search for an existing follow-up; if authorized by the user or established workflow, create a narrowly scoped Linear issue in the appropriate project/team, link it as blocking the original when it is required to fulfill existing acceptance criteria, and record the new ID. Include remaining requirements, verified technical context, acceptance checks, and blocker evidence; use `needs-decision` for unresolved developer decisions according to workspace policy. Do not create duplicate or speculative follow-ups. If issue writing is unavailable or unauthorized, provide a ready-to-publish draft and record that the dependency is not yet linked.
 - Do not manually transition Linear issue/project statuses or reassign issues, except where repository instructions define a manual transition (in Fearville, `docs/agents-workflow.md`), which you follow. Otherwise use the established PR-to-issue automation for completion. Do not treat follow-up creation as completion of the original issue.
-- Publish branches/PRs only when authorized by the implementation request and repository workflow; otherwise return local refs and a proposed PR body. If publishing, reuse a matching owned PR when possible; open a draft once there is a safe reviewable integrated diff if useful. Include only verified fully implemented issues in completion-triggering references, and confirm Linear's configured linkage and merge behavior; use non-closing references for partial or blocked work and avoid any automation that would close them accidentally (including branch/title conventions). If safe linkage cannot be verified, leave a draft and report the risk. Never automatically merge to the target, deploy, enable auto-merge, or bypass review/check policies without separate explicit authorization.
-- Mark a PR ready for review only when the included scope is independently complete, its required local checks and review pass, and repository policy permits it; disclose any required remote checks still pending. Keep unsafe or unverified work out of a ready PR. An independently complete subset may be reviewable even if the epic is blocked; label its scope accurately. Do not claim that opening a PR equals merging it or closing Linear work.
+- Publish only when authorized by the implementation request and repository workflow; otherwise return the local epic branch and a proposed PR body. Fearville's workflow authorizes pushing the epic branch and opening its PR.
+- Open the epic's one PR at the end of the run, after every worker's work is integrated on the epic branch and step 6 has passed. Push the epic branch, then open a single PR from it to the target branch. If a PR for this epic branch already exists (from an earlier run), push to it and update its body instead of opening another. If the run stops early with verified, independently safe work integrated, still deliver it through this one PR and label its scope accurately; a later resume adds to the same branch and PR.
+- **Title:** the project name and its epic label, for example `Voting on phones (epic-voting)`. Leave issue keys out of the title and branch name so no issue is linked or closed by them.
+- **Body:** reference every issue in the project exactly once, on its own line, with Linear's magic words. Use a closing word (`Fixes FEAR-18`) only for issues fully implemented and verified in this PR. Use `Part of FEAR-19` (links without closing) for partial work, and `Related to FEAR-20` (reference only, no status change) for blocked, excluded or already-satisfied issues with no change in this PR; follow each with the reason and any follow-up issue. Under each issue, list its commits and acceptance evidence. Confirm Linear has linked the PR to each referenced issue; if it has not, report it.
+- Open the PR as ready for review (non-draft) when the included scope is verified and required local checks and review pass; disclose remote checks still pending. Use a draft only when required checks fail or the integrated work is not yet safe to review, and say why in the body. Then make the issue status moves [docs/agents-workflow.md](../../../docs/agents-workflow.md#statuses) defines for epic PRs; otherwise use the established PR-to-issue automation.
+- Never merge the PR, enable auto-merge, deploy, or bypass review/check policies. Merging waits for Art's explicit go-ahead. Do not claim that opening a PR equals merging it or closing Linear work.
 
 ### 8. Checkpoint, resume, and clean up
 
 At each integration checkpoint and on interruption, save the ledger, branch/commit refs, outstanding tests, blockers, and next ready frontier in the permitted scratch location. If persistence is unavailable, include enough information in the final report for the user to resume; do not claim a background task will continue.
 
-On resume, re-read live Linear state, repository refs, existing PRs, and the checkpoint. Reconcile scope changes, verify prior acceptance evidence against current code and SHAs, and requeue only invalidated or unfinished work. Avoid duplicate issues, branches, commits, and PRs.
+On resume, re-read live Linear state, repository refs, existing PRs, and the checkpoint. Reconcile scope changes, verify prior acceptance evidence against current code and SHAs, and requeue only invalidated or unfinished work. Continue on the existing epic branch and PR. Avoid duplicate issues, branches, commits, and PRs.
 
 Remove only owned, clean temporary worktrees that contain no unintegrated work and are no longer needed. Preserve integration branches, partial work, dirty worktrees, and checkpoints needed for recovery. Report retained worktrees and unresolved conflicts. Never delete unrelated branches or force-push by default.
 
@@ -125,7 +136,7 @@ Do not require a separate planning artifact or user approval of the graph before
 
 **Epic result**
 
-- Project: name, ID/link; repository and target/integration refs; final SHA(s); PR link(s) or local-only status.
+- Project: name, ID/link; repository and target/integration refs; final SHA(s); the epic PR link (one per repository) or local-only status.
 - Implementation: `Complete` (all in-scope implementation requirements verified, including already-satisfied work), `Partial` (some useful progress but requirements/checks outstanding), `Blocked` (no safe progress possible), or `No changes needed` (all eligible requirements already verified or no eligible coding work; explain which). Use `Partial` or `Blocked` if outstanding required work exists, even when all ready nodes are exhausted.
 - Delivery: `Local only`, `Draft PR`, `Ready for review`, or `Merged` (only if directly verified); report per repository/PR when mixed. Separately report actual Linear status; never equate implementation with closure.
 - Coverage: counts of all original in-scope issues by disposition, newly discovered work separately, and the material assumptions or scope decisions.
@@ -151,7 +162,7 @@ An implementation is verified only if all applicable criteria hold:
 - **Architecture and code:** Changes adhere to governing repository conventions, preserve relevant contracts and boundaries, reuse suitable existing code, and introduce no known unjustified complexity or duplication.
 - **Correctness and testing:** Each acceptance criterion has observable evidence; affected regressions are covered; required checks and final integrated review pass on the reported head. Baseline failures, unavailable checks, and pending CI remain visible and are not passes.
 - **Safety:** Existing work and secrets are protected; no unauthorized destructive changes, publication, manual tracker transitions, or production actions occur; incomplete issues cannot be auto-closed by the agent's delivery references.
-- **Delivery and recovery:** Commit/PR/checkpoint references are real and traceable; partial work and blockers remain discoverable; independent work continued where safe; resume does not duplicate work.
+- **Delivery and recovery:** The epic is delivered as one branch and one PR per repository, with issue-scoped commits; commit/PR/checkpoint references are real and traceable; partial work and blockers remain discoverable; independent work continued where safe; resume does not duplicate work.
 - **Efficiency:** Context is retrieved selectively, stable context is reused, concurrency is justified by actual independence, and expensive checks are scheduled sensibly without sacrificing mandatory verification. Report measured metrics only when available.
 
 If evidence is incomplete, downgrade the affected issue and overall result as appropriate. A green test suite alone does not establish scope completion, nor does a Linear status alone establish implementation correctness.

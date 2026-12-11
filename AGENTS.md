@@ -58,7 +58,7 @@ Update docs in the same change as the behaviour they describe.
 
 ## Rules
 
-- One Git branch per Linear issue, named and based as [docs/agents-workflow.md](docs/agents-workflow.md#2-branches-and-worktrees) says. Open a PR; don't commit to `main`.
+- One Git branch per Linear issue, named and based as [docs/agents-workflow.md](docs/agents-workflow.md#2-branches-and-worktrees) says. An epic (Linear project) is the exception: one branch and one PR for all its issues ([Epics](docs/agents-workflow.md#epics-one-branch-one-pr-required)). Open a PR; don't commit to `main`.
 - **Never deploy, never run mobile builds (`xcodebuild`, Gradle), never edit secret values or credential files.** Non-secret `.env.example` documentation may be updated for a ticket.
 - **A merge to `main` is a production release.** CI deploys every green main commit to staging, then production, with no manual approval ([docs/deploy-pipeline.md](docs/deploy-pipeline.md)). Merge only what is ready for players.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
