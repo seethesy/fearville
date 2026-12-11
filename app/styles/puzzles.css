@@ -148,6 +148,7 @@
   min-width: 0;
 }
 .puzzle-play-heading {
+  scroll-margin-top: 12px;
   display: flex;
   gap: 18px;
   align-items: start;

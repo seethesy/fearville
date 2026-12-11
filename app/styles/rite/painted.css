@@ -118,6 +118,78 @@
 .sphinx-street-content {
   min-width: 560px;
 }
+/* FEAR-22: fade and arrow at each edge that hides part of the street. */
+.street-scroll {
+  position: relative;
+  min-width: 0;
+}
+.street-cue {
+  position: absolute;
+  top: 0;
+  bottom: 8px;
+  width: 52px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.street-cue-west {
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(to right, rgb(8 18 14 / 0.92), rgb(8 18 14 / 0));
+}
+.street-cue-east {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to left, rgb(8 18 14 / 0.92), rgb(8 18 14 / 0));
+}
+.street-cue > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-inline: 4px;
+  border: 1px solid #b69b5c;
+  border-radius: 50%;
+  background: #14291f;
+  color: #f2d279;
+  font-size: 22px;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+}
+.street-scroll[data-more-west] .street-cue-west,
+.street-scroll[data-more-east] .street-cue-east {
+  opacity: 1;
+}
+.street-scroll[data-more-west] .street-cue-west > span {
+  animation: street-cue-nudge-west 1.4s ease-in-out 3;
+}
+.street-scroll[data-more-east] .street-cue-east > span {
+  animation: street-cue-nudge-east 1.4s ease-in-out 3;
+}
+@keyframes street-cue-nudge-west {
+  50% {
+    transform: translateX(-4px);
+  }
+}
+@keyframes street-cue-nudge-east {
+  50% {
+    transform: translateX(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .street-cue,
+  .street-scroll .street-cue > span {
+    animation: none;
+    transition: none;
+  }
+}
+.reduce-motion .street-cue,
+.reduce-motion .street-scroll .street-cue > span {
+  animation: none !important;
+  transition: none !important;
+}
 .sphinx-puzzle .town-map {
   padding: 16px;
   border: 0;
