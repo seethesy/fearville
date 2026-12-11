@@ -1,4 +1,13 @@
-import { authMember, json, errorResponse, checkOrigin } from '@/lib/game/store';
+import { database } from '@/db';
+import {
+  authMember,
+  json,
+  errorResponse,
+  checkOrigin,
+  hash,
+  tokenOf,
+} from '@/lib/game/store';
+import { LOBBY_CLOSED, wasClosed } from '@/lib/game/closures';
 import { requireThat } from '@/lib/game/engine';
 import { tableView } from '@/lib/game/visible-view';
 import { table } from '@/lib/game/table-client';
@@ -24,7 +33,20 @@ export async function GET(r: Request) {
       ),
     );
   } catch (e) {
+    // FEAR-28: tell a seated player that the lobby closed rather than that
+    // their credential expired. `reason` is additive; `error` stays readable.
+    if (e instanceof Error && e.message === 'AUTH' && (await closedFor(r)))
+      return json({ error: LOBBY_CLOSED, reason: 'lobbyClosed' }, 401);
     return errorResponse(e);
+  }
+}
+async function closedFor(r: Request) {
+  const token = tokenOf(r);
+  if (!token || token.length > 200) return false;
+  try {
+    return await wasClosed(database(), await hash(token), Date.now());
+  } catch {
+    return false;
   }
 }
 export async function POST(r: Request) {

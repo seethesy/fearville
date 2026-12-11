@@ -985,6 +985,10 @@ footer {
 .entry-panel .field {
   margin-top: 25px;
 }
+.entry-panel .quiet-link {
+  display: block;
+  width: fit-content;
+}
 .table-shell footer {
   margin-top: 32px;
 }

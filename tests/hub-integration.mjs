@@ -242,6 +242,15 @@ try {
   await ok(call('/api/session', '', { action: 'leaveLobby' }, a.token));
   assert.equal((await call('/api/game', '', undefined, a.token)).status, 401);
   await ok(call('/api/session', '', { action: 'deleteLobby' }, host.token));
+  // FEAR-28: a still-seated player learns the lobby closed; a player who
+  // left earlier just has an invalid credential.
+  const closed = await call('/api/game', '', undefined, b.token);
+  assert.equal(closed.status, 401);
+  assert.equal(closed.data.reason, 'lobbyClosed');
+  assert.equal(
+    (await call('/api/game', '', undefined, a.token)).data.reason,
+    undefined,
+  );
   assert.equal(
     (
       await ok(
