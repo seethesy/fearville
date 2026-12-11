@@ -74,7 +74,8 @@ export function tally(g: Game, at: number) {
     at,
     true,
   );
-  g.nominationRemaining += 30;
+  // FEAR-71: every finished vote restarts nominations at the full time.
+  g.nominationRemaining = g.timers.nomination;
   setPhase(g, 'nomination', at, g.nominationRemaining);
   if (g.nominationRemaining <= 0) setPhase(g, 'dayReview', at);
 }

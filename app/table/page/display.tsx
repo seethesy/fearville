@@ -2,6 +2,7 @@
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { type TableState } from './state.tsx';
+import { formatTimer } from '@/lib/game/timer-format';
 export function tableDisplay(state: TableState & { game: GameView }) {
   const { game, now, offset, open, socket, busy, activeTab } = state;
 
@@ -22,9 +23,7 @@ export function tableDisplay(state: TableState & { game: GameView }) {
     ),
   );
 
-  const clock = `${Math.floor(seconds / 60)
-    .toString()
-    .padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+  const clock = formatTimer(seconds);
 
   const name = (id: string) =>
     game.players.find((p) => p.id === id)?.name || 'Storyteller';

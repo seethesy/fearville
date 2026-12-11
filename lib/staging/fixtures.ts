@@ -185,7 +185,7 @@ class Driver {
   rite(patterns: Pattern[]) {
     configureRite(this.g, {
       action: 'configureRite',
-      config: { ...DEFAULT_CONFIG, patterns },
+      config: { ...DEFAULT_CONFIG, enabled: true, patterns },
     });
   }
   start(prepare?: () => void) {

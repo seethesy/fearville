@@ -1,6 +1,6 @@
 # Night Rite and Puzzle Room
 
-The Storyteller enables Night Rite in the lobby's Flow screen. Existing saved tables without `Game.rite` stay disabled. The setup offers all four patterns, automatic assignment, manual team and pattern overrides, timing, threshold and private completion notifications. Divination-only setup requires a count divisible by three. Every nondeparted seat participates, including dead players. Assignment does not inspect alignment.
+Night Rite is off for every new table (`DEFAULT_CONFIG.enabled` is false); the Storyteller enables it in the lobby's Flow screen. Existing saved tables without `Game.rite` stay disabled. The setup offers all four patterns, automatic assignment, manual team and pattern overrides, timing, threshold and private completion notifications. Divination-only setup requires a count divisible by three. Every nondeparted seat participates, including dead players. Assignment does not inspect alignment.
 
 Night 2 opens the puzzles. Each interactive night starts with a 30-second view-only lock, which caps the usual night-choice window. The following window lasts 60 seconds. Escape and Laboratory give each member one turn in a hidden, newly shuffled order: 5 seconds for one slide, 8 seconds for one pour, with 750 ms of server-side latency grace. Turn completion hands off immediately; only the active member receives a deadline and turn token. After a turn, the player keeps a frozen snapshot. By day, vigil members see the saved board.
 
