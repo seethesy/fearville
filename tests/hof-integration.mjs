@@ -51,9 +51,10 @@ async function action(payload, token = host) {
 }
 await action({ action: 'setScript', script: 'horrors' });
 assert.equal(state.scriptName, 'Horrors of Fearville');
-assert.deepEqual(state.standardCounts, { townsfolk: 5, outsider: 1, traveler: 1, minion: 1, demon: 1 });
-// 9 players: 5 Villagers, 1 Fool, 1 Traveler, 1 Haunt, 1 Horror.
-const roles = ['watchman', 'doctor', 'detective', 'judge', 'vigilante', 'lostwanderer', 'guardian', 'sphinx', 'wraith'];
+assert.deepEqual(state.standardCounts, { townsfolk: 6, outsider: 0, traveler: 1, minion: 1, demon: 1 });
+assert.equal(state.cursedCount, 1);
+// 9 players: 6 Villagers (1 Cursed), 1 Traveler, 1 Haunt, 1 Horror (FEAR-33).
+const roles = ['watchman', 'doctor', 'detective', 'judge', 'vigilante', 'mortician', 'guardian', 'sphinx', 'wraith'];
 const seats = state.players.slice().sort((a, b) => a.seat - b.seat);
 for (let i = 0; i < 9; i++)
   await action({ action: 'edit', player: seats[i].id, name: seats[i].name, seat: seats[i].seat, role: roles[i], alive: true, ghost: true });
@@ -64,7 +65,8 @@ const ids = seats.map((p) => p.id);
 await action({ action: 'configure', nightChoice: 5, discovery: 5, discussion: 5, nomination: 30, defense: 5, voting: 5, bluff1: 'bodyguard', bluff2: 'psychic', bluff3: 'hunter', redHerring: ids[1] });
 const start = state.controls.find((c) => c.action === 'start');
 const values = Object.fromEntries(start.fields.map((f) => [f.key, f.value]));
-await action({ ...values, action: 'start', ['charge_' + ids[6]]: ids[3] });
+// The Storyteller places the curse and picks the Sinful Villager (FEAR-33).
+await action({ ...values, action: 'start', ['charge_' + ids[6]]: ids[3], curse_vengeful: ids[5] });
 assert.deepEqual(state.issues ?? [], []);
 
 // The Guardian learns their ward; the Traveler is neutral.
@@ -102,7 +104,7 @@ async function resolveAll() {
 }
 await resolveAll();
 const detective = (await call('/api/game', T[2])).data;
-assert.ok(detective.messages.some((m) => /Townie 2 and Townie 4: Yes\./.test(m.text)), 'false positive');
+assert.ok(detective.messages.some((m) => /Townie 2 and Townie 4: Yes\./.test(m.text)), 'Sinful Villager');
 await action({ action: 'dawn' });
 assert.equal(state.phase, 'discovery');
 

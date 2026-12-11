@@ -3,8 +3,13 @@ export {
   type RoleDef,
   HMS_ROLES,
   HOF_ROLES,
+  HOF_RETIRED_ROLES,
   ALL_ROLES,
   role,
+  type Curse,
+  type CurseDef,
+  CURSES,
+  curseDef,
 } from './types/roles.ts';
 export {
   MIN_PLAYERS,
@@ -15,6 +20,7 @@ export {
   TEAM_NAMES,
   standardCounts,
   setupCounts,
+  cursedCount,
   SCRIPTS,
   type RoleScript,
   scriptRoles,

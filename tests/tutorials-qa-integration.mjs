@@ -63,15 +63,17 @@ const ROLES = [
   'watchman',
   'psychic',
   'judge',
-  'drunk',
-  'hag',
+  'hunter',
+  'mortician',
   'vigilante',
   'teacher',
   'basilisk',
   'sphinx',
   'monster',
 ];
-const BELIEVED = { drunk: 'hunter' };
+const BELIEVED = {};
+// FEAR-33: the Hunter carries the hidden Drunk curse.
+const CURSED = { hunter: 'drunk' };
 const host = await call('/api/session', '', {
     action: 'create',
     name: 'Tutorials QA',
@@ -111,6 +113,7 @@ const raw = assembleGame(stored.state, JSON.parse(stored.parts)).game;
 raw.players.forEach((p, i) => {
   p.role = ROLES[i];
   p.shown = BELIEVED[ROLES[i]] ?? ROLES[i];
+  if (CURSED[ROLES[i]]) p.curse = CURSED[ROLES[i]];
 });
 function persist() {
   sql(

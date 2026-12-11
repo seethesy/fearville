@@ -5,6 +5,7 @@ import { SCRIPTS, type Game, type Player, type SessionRecap } from './types.ts';
 const GAME_KEYS = new Set<string>(
   Object.keys({
     roleDistribution: true,
+    cursed: true,
     rite: true,
     ranked: true,
     progression: true,
@@ -84,6 +85,9 @@ const PLAYER_KEYS = new Set<string>(
     feared: true,
     fearNight: true,
     charge: true,
+    curse: true,
+    fractured: true,
+    fracturedTonight: true,
   } satisfies Record<keyof Player, true>),
 );
 const RECAP_PLAYER_KEYS = new Set<string>(

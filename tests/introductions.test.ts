@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer, type RoleScript } from '../lib/game/types.ts';
 import { beginNight, execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 function setup(script: RoleScript) {
@@ -15,7 +16,7 @@ function setup(script: RoleScript) {
           'hoflibrarian',
           'teacher',
           'doctor',
-          'lostwanderer',
+          'watchman',
           'basilisk',
           'monster',
         ]
@@ -37,7 +38,7 @@ function setup(script: RoleScript) {
     script === 'horrors'
       ? ['bodyguard', 'judge', 'vigilante']
       : ['astrologist', 'mystic', 'priest'];
-  execute(g, host, { action: 'start' }, 100);
+  execute(g, host, { action: 'start', ...storytellerPicks(g) }, 100);
   return g;
 }
 for (const script of ['horrors', 'holyMoonStars'] as const) {

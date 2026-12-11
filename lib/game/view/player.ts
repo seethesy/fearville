@@ -4,10 +4,13 @@ import {
   SCRIPTS,
   standardCounts,
   setupCounts,
+  cursedCount,
   role,
+  curseDef,
   phaseName,
   type Game,
   type Actor,
+  type Player,
 } from '../types.ts';
 import {
   tasks,
@@ -31,7 +34,7 @@ import {
 import { recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
 import { BASE_XP, mvpShares } from '../../social/progression.ts';
-import { isHof, sphinxGlimpse } from '../hof.ts';
+import { isHof, sphinxGlimpse, fracturedRoles } from '../hof.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
@@ -71,7 +74,8 @@ export function view(
       choiceTask?.player === a.id &&
       now < nightChoiceDeadlineFor(g, choiceTask)
         ? {
-            task: choiceTask.key,
+            // An Amnesiac's task key would name their role (FEAR-33).
+            task: maskedTaskKey(me, choiceTask.key),
             deadline: g.sandbox ? null : nightChoiceDeadlineFor(g, choiceTask),
             conditional: false,
             round: choiceTask.round,
@@ -138,8 +142,12 @@ export function view(
                       key: 'drunk',
                       name: 'Drunk',
                       active:
-                        !!actingPlayer.drunk || actingPlayer.role === 'drunk',
-                      locked: actingPlayer.role === 'drunk',
+                        !!actingPlayer.drunk ||
+                        actingPlayer.role === 'drunk' ||
+                        actingPlayer.curse === 'drunk',
+                      locked:
+                        actingPlayer.role === 'drunk' ||
+                        actingPlayer.curse === 'drunk',
                     },
                     {
                       key: 'protected',
@@ -181,6 +189,8 @@ export function view(
     standardCounts: standardCounts(g.script, g.players.length),
     roleDistribution: setupCounts(g),
     customRoleDistribution: !!g.roleDistribution,
+    // Horrors of Fearville: how many Villagers are cursed (public count).
+    cursedCount: isHof(g) ? cursedCount(g) : null,
     channel:
       !a.host &&
       g.phase === 'night' &&
@@ -312,23 +322,15 @@ export function view(
               protected: p.protected,
               used: p.used,
               feared: !!p.feared,
+              curse: p.curse ?? null,
+              fractured: p.fractured ?? null,
             }
           : {}),
         nominated: g.nominees.includes(p.id),
         hasNominated: g.nominators.includes(p.id),
       })),
     character:
-      !a.host && g.phase !== 'lobby' && me
-        ? {
-            // FEAR-173: the viewer's own (perceived) role id, so the client
-            // can show edited name/ability text. Same info as `name`.
-            id: me.shown || me.role,
-            name: role(me.shown || me.role)?.name,
-            description: role(me.shown || me.role)?.description,
-            alignment: alignment({ ...me, role: me.shown || me.role }),
-            tips: roleTips(g.script ?? 'horrors', me.shown || me.role),
-          }
-        : null,
+      !a.host && g.phase !== 'lobby' && me ? characterView(g, me) : null,
     tasks: a.host && g.phase === 'night' ? tasks(g) : [],
     issues: a.host && g.phase === 'lobby' ? setupIssues(g) : [],
     hints: a.host ? winHints(g) : [],
@@ -374,6 +376,65 @@ export function view(
       history: a.host ? feedPage(g, a, 'history').before : null,
     },
     controls: controls(g, a),
+  };
+}
+// The night choice key a player posts back. Task keys start with the role
+// id, so an Amnesiac gets an opaque key instead (see the nightChoice command).
+export const AMNESIAC_TASK = 'choice';
+function maskedTaskKey(me: Player | undefined, key: string) {
+  return me?.curse === 'amnesiac' ? AMNESIAC_TASK : key;
+}
+// The viewer's own character card. Hidden curses (Drunk, Sinful) never
+// appear; shown curses add their text and tips. An Amnesiac never sees their
+// role's name or tips, and a Fractured player sees both roles in name order.
+function characterView(g: Game, me: Player) {
+  const perceived = me.shown || me.role;
+  const side = alignment({ ...me, role: perceived });
+  const curse = isHof(g) ? curseDef(me.curse) : undefined;
+  const shownCurse =
+    curse && !curse.hidden
+      ? { id: curse.id, name: curse.name, description: curse.description }
+      : null;
+  const curseTips = shownCurse ? roleTips('horrors', shownCurse.id) : [];
+  if (shownCurse?.id === 'amnesiac')
+    return {
+      id: '',
+      name: 'Unknown role',
+      description: shownCurse.description,
+      alignment: side,
+      tips: curseTips,
+      curse: shownCurse,
+      roles: null,
+    };
+  const both =
+    shownCurse?.id === 'fractured' && me.fractured ? fracturedRoles(me) : null;
+  if (both)
+    return {
+      id: '',
+      name: both.map((r) => r.name).join(' or '),
+      description: both.map((r) => `${r.name}: ${r.description}`).join(' '),
+      alignment: side,
+      tips: [
+        ...both.flatMap((r) => roleTips('horrors', r.id)),
+        ...curseTips,
+      ],
+      curse: shownCurse,
+      roles: both.map((r) => ({
+        id: r.id,
+        name: r.name,
+        description: r.description,
+      })),
+    };
+  return {
+    // FEAR-173: the viewer's own (perceived) role id, so the client
+    // can show edited name/ability text. Same info as `name`.
+    id: perceived,
+    name: role(perceived)?.name,
+    description: role(perceived)?.description,
+    alignment: side,
+    tips: [...roleTips(g.script ?? 'horrors', perceived), ...curseTips],
+    curse: shownCurse,
+    roles: null as { id: string; name: string; description: string }[] | null,
   };
 }
 export type GameView = ReturnType<typeof view> & {

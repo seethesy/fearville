@@ -8,9 +8,11 @@ import {
   HMS_FIRST,
   HMS_OTHER,
   HOF_ROLES,
+  HOF_RETIRED_ROLES,
   HOF_FIRST,
   HOF_OTHER,
   MAX_PLAYERS,
+  CURSES,
   scriptRoles,
   role,
   type RoleScript,
@@ -53,6 +55,7 @@ const teams = [
 ];
 
 const STEP_NAMES: Record<string, string> = {
+  fractured: 'Fractured players learn which of their two roles they have',
   minioninfo: 'Haunts learn the Horror (7+ players)',
   demoninfo: 'Horror learns Haunts and bluffs (7+ players)',
   plague: 'Last night’s plague victim dies; their neighbors are poisoned',
@@ -165,6 +168,8 @@ function MoonAndStars() {
   );
 }
 
+// Retired roles stay in the night order only for tables saved mid-game.
+const retired = (id: string) => HOF_RETIRED_ROLES.some((r) => r.id === id);
 function HorrorsOfFearville() {
   const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
   return (
@@ -181,7 +186,7 @@ function HorrorsOfFearville() {
         <article>
           <h3>Declarations</h3>
           <p>
-            <GlossaryText text="The Vigilante, the Researcher and a killed Hag act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
+            <GlossaryText text="The Vigilante, the Researcher and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
           </p>
         </article>
         <article>
@@ -206,7 +211,7 @@ function HorrorsOfFearville() {
         <article>
           <h3>First night</h3>
           <ol>
-            {HOF_FIRST.filter((id) => id !== 'deaths').map((id) => (
+            {HOF_FIRST.filter((id) => id !== 'deaths' && !retired(id)).map((id) => (
               <li key={id}>{step(id)}</li>
             ))}
           </ol>
@@ -214,13 +219,33 @@ function HorrorsOfFearville() {
         <article>
           <h3>Other nights</h3>
           <ol>
-            {HOF_OTHER.map((id) => (
+            {HOF_OTHER.filter((id) => !retired(id)).map((id) => (
               <li key={id}>{step(id)}</li>
             ))}
           </ol>
         </article>
       </div>
       <RoleTeams script="horrors" />
+      <section
+        id="hof-curses"
+        className="reference-section"
+        aria-labelledby="hof-curses-title"
+      >
+        <h3 id="hof-curses-title">Curses</h3>
+        <p className="muted">
+          <GlossaryText text="There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the setup counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse." />
+        </p>
+        <div className="reference-role-grid">
+          {CURSES.map((c) => (
+            <article key={c.id} id={`curse-${c.id}`}>
+              <h4>
+                {c.name} · {c.hidden ? 'hidden' : 'shown'}
+              </h4>
+              <p>{c.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
       <section
         id="role-tips"
         className="reference-section"
@@ -249,6 +274,21 @@ function HorrorsOfFearville() {
             </div>
           </div>
         ))}
+        <div className="role-tips-group">
+          <h3>Curses</h3>
+          <div className="reference-role-grid">
+            {CURSES.filter((c) => !c.hidden).map((c) => (
+              <article key={c.id}>
+                <h4>{c.name}</h4>
+                <ul>
+                  {roleTips('horrors', c.id).map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </div>
       </section>
     </section>
   );

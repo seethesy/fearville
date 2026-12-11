@@ -52,12 +52,21 @@ Observed in code:
 - **Storyteller picks.** Wherever a game decision names a player, the
   Storyteller picks it, in every script: nothing is preselected, defaulted or
   randomized. Today that covers the Executioner's target and the Guardian's
-  ward (never the Horror, never the role holder) and the Horror bluffs
-  (required from 7 players). `randomAssign` deals roles to seats at random but
+  ward (never the Horror, never the role holder), the Horror bluffs
+  (required from 7 players), Horrors of Fearville curses (`curse_<id>` start
+  fields, the Fractured second role) and the Detective's Sinful Villager
+  (`g.redHerring`). `randomAssign` deals roles to seats at random but
   leaves these empty and lists them as still to choose; the start form shows
   them blank and `start` refuses until each is made (`hofSetupIssues`,
-  `bluffIssue`). New roles follow the same rule. Roles shown to hidden
-  characters (Drunk, Dazed, Lost Soul) are role picks, not player picks.
+  `bluffIssue`, `curseIssues`). New roles follow the same rule. Roles shown to
+  hidden characters (Dazed, Lost Soul) are role picks, not player picks.
+- **Curses (Horrors of Fearville).** `Player.curse` (with `fractured` and
+  `fracturedTonight` for the Fractured curse). Impairment goes through
+  `healthy()`; alignment checks use `checkedAlignment()` / `isSinful()` in
+  `lib/game/hof/shared.ts`, which later alignment-checking roles must reuse.
+  Hidden curses never reach a player view; an Amnesiac's prompts, results,
+  character card and night-choice key never name their role. Retired Fools
+  (`HOF_RETIRED_ROLES`) stay resolvable for saved tables only.
 - **Hidden information.** Only `lib/game/view/` decides what a viewer sees.
   Storyteller POV switching goes through `povViewer` (`lib/game/pov.ts`);
   admin observers are read-only (`OBSERVER_READ_ONLY`).

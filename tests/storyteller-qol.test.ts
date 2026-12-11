@@ -18,49 +18,36 @@ function horrors(roles: string[]) {
 }
 
 void test('pre-deal popup contains editable script decisions and a rules override', () => {
-  const defaults = horrors([
+  const roles = [
     'sheriff',
     'teacher',
     'judge',
-    'drunk',
-    'hag',
+    'doctor',
+    'watchman',
     'basilisk',
     'monster',
-  ]);
-  defaults.players[3].shown = 'drunk';
+  ];
+  const defaults = horrors(roles);
   const defaultStart = controls(defaults, host).find(
     (control) => control.action === 'start',
   )!;
   // FEAR-34: Horror bluffs are the Storyteller's pick, never preselected.
+  // FEAR-33: so are curses.
   assert.ok(
     defaultStart.fields
-      .filter((field) => field.key.startsWith('bluff'))
+      .filter(
+        (field) => field.key.startsWith('bluff') || field.key.startsWith('curse_'),
+      )
       .every((field) => field.value === ''),
   );
-  assert.ok(
-    defaultStart.fields.find(
-      (field) => field.key === `shown_${defaults.players[3].id}`,
-    )?.value,
-  );
+  assert.ok(defaultStart.fields.some((field) => field.key === 'curse_drunk'));
 
-  const g = horrors([
-    'sheriff',
-    'teacher',
-    'judge',
-    'drunk',
-    'hag',
-    'basilisk',
-    'monster',
-  ]);
-  g.players[3].shown = 'doctor';
-  g.bluffs = ['watchman', 'bodyguard', 'hunter'];
+  const g = horrors(roles);
+  g.bluffs = ['detective', 'bodyguard', 'hunter'];
   const start = controls(g, host).find(
     (control) => control.action === 'start',
   )!;
   assert.ok(start.fields.some((field) => field.key === 'bluff1'));
-  assert.ok(
-    start.fields.some((field) => field.key === `shown_${g.players[3].id}`),
-  );
   assert.ok(start.fields.some((field) => field.key === 'override' && field.type === 'checkbox'));
   assert.ok(!start.fields.some((field) => field.key === 'reason'));
   execute(
@@ -69,19 +56,20 @@ void test('pre-deal popup contains editable script decisions and a rules overrid
     {
       action: 'start',
       override: true,
-      bluff1: 'watchman',
+      bluff1: 'detective',
       bluff2: 'bodyguard',
       bluff3: 'vigilante',
-      [`shown_${g.players[3].id}`]: 'doctor',
+      curse_drunk: g.players[3].id,
     },
     10,
   );
   assert.equal(g.phase, 'night');
+  assert.equal(g.players[3].curse, 'drunk');
 });
 
 void test('night task UI hides its task selector, shows statuses, and defers privately', () => {
-  const g = horrors(['sheriff', 'drunk', 'hag', 'basilisk', 'monster']);
-  g.players[1].shown = 'teacher';
+  const g = horrors(['sheriff', 'teacher', 'judge', 'basilisk', 'monster']);
+  g.players[1].curse = 'drunk';
   g.bluffs = ['doctor', 'watchman', 'bodyguard'];
   execute(g, host, { action: 'start', override: true }, 1);
   g.nightChoiceDeadline = 2;
@@ -109,7 +97,7 @@ void test('night task UI hides its task selector, shows statuses, and defers pri
 });
 
 void test('Storyteller can correct fear from a status bubble and fear disables abilities', () => {
-  const g = horrors(['sheriff', 'doctor', 'hag', 'basilisk', 'monster']);
+  const g = horrors(['sheriff', 'doctor', 'judge', 'basilisk', 'monster']);
   execute(g, host, { action: 'start', override: true }, 1);
   const doctor = g.players[1];
   const player = { id: doctor.id, host: false };

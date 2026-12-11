@@ -114,8 +114,8 @@ void test('a random deal leaves every Storyteller pick empty in both scripts', (
       g.assignmentSeed = seed;
       if (script === 'horrors')
         g.roleDistribution = {
-          townsfolk: 4,
-          outsider: 1,
+          townsfolk: 5,
+          outsider: 0,
           traveler: 2,
           minion: 1,
           demon: 1,

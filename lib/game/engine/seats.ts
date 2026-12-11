@@ -198,7 +198,9 @@ export function executeSeatCommand(
       !actor.host &&
         task &&
         task.player === actor.id &&
-        task.key === c.task &&
+        // An Amnesiac posts an opaque key that does not name their role.
+        (task.key === c.task ||
+          (person(g, actor.id).curse === 'amnesiac' && c.task === 'choice')) &&
         task.round === c.round,
       'This night choice is no longer available.',
     );

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute, tick, candidate } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { storytellerPicks } from './setup-picks.ts';
 const host = { id: 'host', host: true };
 void test('Storyteller can assign and swap script roles in the lobby', () => {
   const g = newGame('ASSIGN', 'Host');
@@ -34,7 +35,7 @@ function game(
     'hoflibrarian',
     'teacher',
     'judge',
-    'lostwanderer',
+    'watchman',
     'basilisk',
     'monster',
   ],
@@ -163,7 +164,7 @@ void test('private messages are restricted to recipient and Storyteller', () => 
 });
 void test('undo restores game decisions without pretending to unsend information', () => {
   const g = game();
-  execute(g, host, { action: 'start' }, 100);
+  execute(g, host, { action: 'start', ...storytellerPicks(g) }, 100);
   assert.equal(g.phase, 'night');
   execute(g, host, { action: 'undo' }, 200);
   assert.equal(g.phase, 'lobby');

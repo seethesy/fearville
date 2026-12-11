@@ -100,12 +100,13 @@ export function TableHeader({
             />
           </strong>
           <small>
-            {TEAM_ORDER.filter(
-              (t) => t !== 'traveler' || game.script === 'horrors',
+            {TEAM_ORDER.filter((t) =>
+              // Horrors of Fearville has Travelers and no Fools (FEAR-33).
+              game.script === 'horrors' ? t !== 'outsider' : t !== 'traveler',
             )
               .map(
                 (t) =>
-                  `${game.roleDistribution![t]} ${game.roleDistribution![t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}`,
+                  `${game.roleDistribution![t]} ${game.roleDistribution![t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' && game.cursedCount ? ` (${game.cursedCount} Cursed)` : ''}`,
               )
               .join(' · ')}
           </small>

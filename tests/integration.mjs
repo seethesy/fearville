@@ -50,7 +50,7 @@ const roleIDs = [
   'hoflibrarian',
   'teacher',
   'judge',
-  'lostwanderer',
+  'watchman',
   'basilisk',
   'monster',
 ];
@@ -75,11 +75,12 @@ await action({
   defense: 5,
   voting: 5,
   bluff1: 'doctor',
-  bluff2: 'watchman',
+  bluff2: 'mortician',
   bluff3: 'bodyguard',
   redHerring: state.players[0].id,
 });
-await action({ action: 'start' });
+// FEAR-33: the Storyteller places the 7-player table's one curse.
+await action({ action: 'start', curse_sinful: state.players[3].id });
 const playerStates = await Promise.all(tokens.map((t) => call('/api/game', t)));
 assert.ok(playerStates.every((r) => r.data.character));
 for (const r of playerStates) {

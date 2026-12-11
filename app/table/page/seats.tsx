@@ -4,7 +4,7 @@ import { RolePicker } from '@/components/role-picker';
 import { RoleAssignmentPalette } from '@/components/role-assignment-palette';
 import { RoleIcon } from '@/components/role-icon';
 import { PlayerAvatar } from '@/components/player-avatar';
-import { role, scriptRoles } from '@/lib/game/types';
+import { role, curseDef, scriptRoles } from '@/lib/game/types';
 import { TabsContent } from '@/components/ui/tabs';
 import { TableMembership } from '@/components/table-membership';
 import { type TableContext } from './display.tsx';
@@ -187,6 +187,15 @@ export function TableSeats({
                       {role(p.role ?? '')?.name || 'Assign a character'})
                       {p.role === 'drunk' && (
                         <small>Shown {role(p.shown ?? '')?.name || '—'}</small>
+                      )}
+                      {p.curse && (
+                        <small>
+                          {' '}
+                          · {curseDef(p.curse)?.name} curse
+                          {p.curse === 'fractured' && p.fractured
+                            ? ` (also ${role(p.fractured)?.name})`
+                            : ''}
+                        </small>
                       )}
                     </p>
                   )}

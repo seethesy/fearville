@@ -2,6 +2,8 @@ import {
   scriptRoles,
   SCRIPTS,
   setupCounts,
+  cursedCount,
+  CURSES,
   TEAM_ORDER,
   TEAM_NAMES,
   MAX_PLAYERS,
@@ -22,6 +24,7 @@ import {
   select,
   num,
   overrideFields,
+  optional as none,
 } from './fields.ts';
 export function hostPhaseControls(
   g: Game,
@@ -83,8 +86,8 @@ export function hostPhaseControls(
           'setRoleDistribution',
           'Change role distribution',
           'Set the number of characters in each group. The totals are shown to every player. Counts must add up to the number of players.',
-          TEAM_ORDER.filter((team) => SR.some((r) => r.team === team)).map(
-            (team) =>
+          TEAM_ORDER.filter((team) => SR.some((r) => r.team === team)).flatMap(
+            (team) => [
               num(
                 team,
                 TEAM_NAMES[team],
@@ -92,6 +95,19 @@ export function hostPhaseControls(
                 0,
                 g.players.length,
               ),
+              // Horrors of Fearville: cursed Villagers are a sub-count.
+              ...(team === 'townsfolk' && isHof(g)
+                ? [
+                    num(
+                      'cursed',
+                      'of which Cursed',
+                      cursedCount(g),
+                      0,
+                      CURSES.length,
+                    ),
+                  ]
+                : []),
+            ],
           ),
         );
         if (g.roleDistribution)
@@ -132,8 +148,6 @@ export function hostPhaseControls(
       };
       const hiddenDefaults = new Map<string, string>();
       for (const p of g.players) {
-        if (p.role === 'drunk')
-          hiddenDefaults.set('shown_' + p.id, hiddenDefault(p.shown));
         if (
           p.role === 'dazed' ||
           (g.players.some((q) => q.role === 'moonshiner') &&
@@ -170,16 +184,6 @@ export function hostPhaseControls(
             ),
           );
       for (const p of g.players) {
-        if (p.role === 'drunk')
-          setupFields.push(
-            select(
-              'shown_' + p.id,
-              `${p.name} · Drunk’s shown Villager`,
-              outOfPlayVillagers,
-              hiddenDefaults.get('shown_' + p.id) ?? '',
-              true,
-            ),
-          );
         if (
           p.role === 'dazed' ||
           (g.players.some((q) => q.role === 'moonshiner') &&
@@ -206,29 +210,45 @@ export function hostPhaseControls(
           );
       }
       if (isHof(g)) {
-        if (
+        // Curses (FEAR-33): the Storyteller names the Villager who carries
+        // each curse. Nothing is pre-filled or placed at random.
+        const villagers = ps.filter((option) =>
           g.players.some(
-            (p) => p.role === 'detective' || p.shown === 'detective',
-          )
-        ) {
-          const villagers = ps.filter((option) =>
-            g.players.some(
-              (p) =>
-                p.id === option.value && role(p.role)?.team === 'townsfolk',
-            ),
-          );
+            (p) => p.id === option.value && role(p.role)?.team === 'townsfolk',
+          ),
+        );
+        const cursed = cursedCount(g);
+        if (cursed) {
+          for (const k of CURSES)
+            setupFields.push(
+              select(
+                'curse_' + k.id,
+                `${k.name} curse (${k.hidden ? 'hidden' : 'shown'}) · Villager`,
+                none.concat(villagers),
+                g.players.find((p) => p.curse === k.id)?.id ?? '',
+              ),
+            );
           setupFields.push(
             select(
-              'redHerring',
-              'Detective’s false positive (a Villager)',
-              villagers,
-              villagers.some((o) => o.value === g.redHerring)
-                ? g.redHerring
-                : (villagers[0]?.value ?? ''),
-              true,
+              'fracturedRole',
+              'Fractured player’s second role (an out-of-play Villager)',
+              none.concat(outOfPlayVillagers),
+              g.players.find((p) => p.curse === 'fractured')?.fractured ?? '',
             ),
           );
         }
+        if (cursed || g.players.some((p) => p.role === 'detective'))
+          setupFields.push(
+            select(
+              'redHerring',
+              'Detective’s Sinful Villager (an uncursed Villager, when a Detective is in play)',
+              none.concat(villagers),
+              villagers.some((o) => o.value === g.redHerring)
+                ? g.redHerring
+                : '',
+              g.players.some((p) => p.role === 'detective'),
+            ),
+          );
         for (const p of g.players.filter((p) =>
           ['executioner', 'guardian'].includes(p.role),
         )) {
@@ -259,13 +279,16 @@ export function hostPhaseControls(
         'randomAssign',
         'Randomly assign roles',
         isHof(g)
-          ? `Apply the Horrors of Fearville role breakdown for 5–${MAX_PLAYERS} players. Replaces all assigned characters, the Drunk’s shown Villager and the Detective’s false positive, and clears Horror bluffs, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
+          ? `Apply the Horrors of Fearville role breakdown for 5–${MAX_PLAYERS} players. Replaces all assigned characters, and clears curses, the Detective’s Sinful Villager, Horror bluffs, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
           : `Apply a balanced Holy Moon and Stars setup for 5–${MAX_PLAYERS} players (never an Atheist). Replaces all assigned characters and hidden Villagers, and clears Horror bluffs for you to choose. You can edit individual roles in Seats afterward.`,
       );
       add(
         'start',
         'Deal roles & begin night',
-        'Review the script-specific setup decisions below. Horror bluffs and picks that name a player are never filled in: choose them yourself. ' +
+        (isHof(g) && cursedCount(g)
+          ? `Place ${cursedCount(g)} curse${cursedCount(g) === 1 ? '' : 's'} on different Villagers below. `
+          : '') +
+          'Review the script-specific setup decisions below. Curses, Horror bluffs and picks that name a player are never filled in: choose them yourself. ' +
           (setupIssues(g).join(' ') || 'Setup is ready.'),
         [...setupFields, ...overrideFields],
       );

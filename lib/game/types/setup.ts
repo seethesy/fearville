@@ -20,23 +20,36 @@ export const COUNTS: Record<number, number[]> = {
   17: [11, 2, 3, 1],
   18: [11, 2, 4, 1],
 };
-// Horrors of Fearville role breakdown, in TEAM_ORDER:
-// Villagers, Fools, Travelers, Haunts, Horrors.
-export const HOF_COUNTS: Record<number, number[]> = {
+// Horrors of Fearville role breakdown (FEAR-33): Villagers, of which Cursed,
+// Travelers, Haunts, Horrors. Cursed Villagers are counted inside the
+// Villagers column. There is no Fools team. Rows 19 and 20 take effect when
+// the player cap rises (FEAR-35).
+export const HOF_COUNTS: Record<
+  number,
+  [
+    villagers: number,
+    cursed: number,
+    travelers: number,
+    haunts: number,
+    horrors: number,
+  ]
+> = {
   5: [3, 0, 0, 1, 1],
   6: [4, 0, 0, 1, 1],
-  7: [4, 1, 0, 1, 1],
-  8: [5, 1, 0, 1, 1],
-  9: [5, 1, 1, 1, 1],
-  10: [6, 0, 1, 2, 1],
-  11: [6, 1, 1, 2, 1],
-  12: [6, 1, 2, 2, 1],
-  13: [6, 2, 2, 2, 1],
-  14: [7, 2, 2, 2, 1],
-  15: [8, 1, 2, 3, 1],
-  16: [8, 2, 2, 3, 1],
-  17: [9, 2, 2, 3, 1],
-  18: [10, 2, 2, 3, 1],
+  7: [5, 1, 0, 1, 1],
+  8: [5, 1, 1, 1, 1],
+  9: [6, 1, 1, 1, 1],
+  10: [7, 2, 1, 1, 1],
+  11: [7, 1, 1, 2, 1],
+  12: [8, 2, 1, 2, 1],
+  13: [8, 2, 2, 2, 1],
+  14: [9, 2, 2, 2, 1],
+  15: [9, 1, 2, 3, 1],
+  16: [10, 2, 2, 3, 1],
+  17: [10, 2, 3, 3, 1],
+  18: [11, 3, 3, 3, 1],
+  19: [11, 2, 3, 4, 1],
+  20: [12, 4, 3, 4, 1],
 };
 export const TEAM_ORDER: Team[] = [
   'townsfolk',
@@ -58,11 +71,11 @@ export function standardCounts(
   players: number,
 ): Record<Team, number> | null {
   if (script !== 'holyMoonStars') {
-    const c = HOF_COUNTS[players];
+    const c = players <= MAX_PLAYERS ? HOF_COUNTS[players] : undefined;
     return c
       ? {
           townsfolk: c[0],
-          outsider: c[1],
+          outsider: 0,
           traveler: c[2],
           minion: c[3],
           demon: c[4],
@@ -82,6 +95,15 @@ export function standardCounts(
 }
 export function setupCounts(g: Game): Record<Team, number> | null {
   return g.roleDistribution ?? standardCounts(g.script, g.players.length);
+}
+// Horrors of Fearville: how many Villagers the Storyteller must curse. A
+// custom distribution may set its own number (Game.cursed).
+export function cursedCount(g: Game): number {
+  if (g.script === 'holyMoonStars') return 0;
+  const standard =
+    g.players.length <= MAX_PLAYERS ? HOF_COUNTS[g.players.length]?.[1] : 0;
+  const villagers = setupCounts(g)?.townsfolk ?? 0;
+  return Math.min(g.cursed ?? standard ?? 0, villagers);
 }
 export const SCRIPTS = {
   holyMoonStars: 'Holy Moon and Stars',

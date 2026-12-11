@@ -22,12 +22,27 @@ import {
   type Player,
   type Command,
 } from '../types.ts';
-import { requireThat } from '../engine.ts';
+import { requireThat, alignment } from '../engine.ts';
 import { hms } from '../hms.ts';
 export const isHof = (g: Game) => g.script === 'horrors';
 export const roleName = (id: string) => role(id)?.name ?? id;
 export const isHofRole = (id: string | undefined) =>
   !!id && HOF_ROLES.some((r) => r.id === id);
+// Sinful (FEAR-33): a Villager with the Sinful curse, or the Detective's
+// Sinful Villager (g.redHerring), registers as Evil to every alignment check
+// and as a Horror to the Detective. Team and win condition do not change.
+export const isSinful = (g: Game, p: Player) =>
+  p.curse === 'sinful' || (!!g.redHerring && p.id === g.redHerring);
+export const checkedAlignment = (g: Game, p: Player) =>
+  isSinful(g, p) ? 'evil' : alignment(p);
+// A Detective is in play when dealt or as a Fractured player's second role.
+export const detectiveInPlay = (g: Game) =>
+  g.players.some(
+    (p) =>
+      p.role === 'detective' ||
+      (p.curse === 'fractured' && p.fractured === 'detective'),
+  );
+export const isAmnesiac = (p: Player | undefined) => p?.curse === 'amnesiac';
 export const DAY = [
   'discovery',
   'discussion',

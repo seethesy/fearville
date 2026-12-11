@@ -4,7 +4,13 @@
 // switch to any seat's point of view from the table screen.
 import { eligibleVoters, execute, tasks, tick } from '../game/engine.ts';
 import { newSandboxGame } from '../game/sandbox.ts';
-import { role, scriptRoles, type Command, type Game } from '../game/types.ts';
+import {
+  role,
+  scriptRoles,
+  cursedCount,
+  type Command,
+  type Game,
+} from '../game/types.ts';
 import { configureRite } from '../rite/engine.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
 
@@ -203,14 +209,36 @@ class Driver {
             .id,
         ]),
     );
+    // FEAR-33: Horrors of Fearville curses and the Detective's Sinful
+    // Villager are the Storyteller's picks too, placed on the last-seated
+    // Villagers here.
+    const curses: Record<string, string> = {};
+    let sinful = '';
+    if (g.script !== 'holyMoonStars') {
+      const villagers = g.players
+        .filter((p) => teamOf(p.role) === 'townsfolk')
+        .sort((a, b) => b.seat - a.seat);
+      const order = ['vengeful', 'sinful', 'drunk', 'amnesiac', 'fractured'];
+      order.slice(0, cursedCount(g)).forEach((id, i) => {
+        curses['curse_' + id] = villagers[i].id;
+      });
+      if (curses.curse_fractured)
+        curses.fracturedRole = scriptRoles(g.script).find(
+          (r) => r.team === 'townsfolk' && !used(r.id),
+        )!.id;
+      if (g.players.some((p) => p.role === 'detective'))
+        sinful =
+          villagers.find((p) => !Object.values(curses).includes(p.id))?.id ??
+          '';
+    }
     this.run({
       action: 'configure',
       bluff1: bluffs[0],
       bluff2: bluffs[1],
       bluff3: bluffs[2],
-      redHerring: g.redHerring,
+      redHerring: sinful || g.redHerring,
     });
-    this.run({ action: 'start', ...charges });
+    this.run({ action: 'start', ...charges, ...curses });
   }
   finishNight() {
     for (let guard = 0; guard < 60; guard++) {

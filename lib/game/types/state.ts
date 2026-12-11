@@ -1,4 +1,4 @@
-import { type Team } from './roles.ts';
+import { type Team, type Curse } from './roles.ts';
 import { type RoleScript } from './setup.ts';
 export type Phase =
   | 'lobby'
@@ -54,6 +54,9 @@ export type Player = {
   feared?: boolean; // ability malfunctions tonight (like poison)
   fearNight?: number; // carried fear: feared when this night begins
   charge?: string; // Executioner's target or Guardian's ward
+  curse?: Curse; // FEAR-33: placed by the Storyteller on a Villager at setup
+  fractured?: string; // Fractured curse: the second role (not dealt)
+  fracturedTonight?: string; // Fractured curse: the role picked for tonight
 };
 export type Nomination = {
   id: string;
@@ -195,6 +198,7 @@ export type SessionRecap = {
 };
 export type Game = {
   roleDistribution?: Record<Team, number>;
+  cursed?: number; // Horrors of Fearville: custom number of cursed Villagers
   rite?: import('../../rite/types.ts').RiteState;
   ranked?: boolean;
   progression?: import('../../social/progression.ts').ProgressionSnapshot;

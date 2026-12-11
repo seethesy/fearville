@@ -75,6 +75,9 @@ export function returnToLobby(g: Game, now: number) {
       feared: undefined,
       fearNight: undefined,
       charge: undefined,
+      curse: undefined,
+      fractured: undefined,
+      fracturedTonight: undefined,
     }));
   assignAvatars(fresh.players);
   for (const key of Object.keys(g))

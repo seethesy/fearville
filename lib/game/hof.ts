@@ -1,7 +1,18 @@
-export { isHof } from './hof/shared.ts';
+export {
+  isHof,
+  isSinful,
+  checkedAlignment,
+  detectiveInPlay,
+  isAmnesiac,
+} from './hof/shared.ts';
 export {
   bluffIssue,
   hofSetupIssues,
+  curseIssues,
+  hofApplyCurses,
+  hofCharacterText,
+  fracturedRoles,
+  HOF_TEAMS,
   hofStartState,
   hofAnnounceCharges,
 } from './hof/setup.ts';

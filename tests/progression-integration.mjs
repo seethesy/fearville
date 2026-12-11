@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { startPicks } from './start-picks.mjs';
 const base = process.env.CT_TEST_URL ?? 'http://localhost:3000';
 const prefix = 'progress-' + randomBytes(4).toString('hex');
 const ids = Array.from({ length: 7 }, (_, i) => `${prefix}-${i}`);
@@ -238,7 +239,10 @@ try {
   await action(first, { action: 'setRanked', ranked: false });
   await action(first, { action: 'randomAssign' });
   const priorElo = me.stats.elo;
-  await action(first, { action: 'start' });
+  await action(first, {
+    action: 'start',
+    ...startPicks(await ok(call('/api/game', '', undefined, first.host))),
+  });
   await action(first, { action: 'end', winner: 'good' });
   me = await ok(social(1));
   assert.equal(me.stats.games, 3);

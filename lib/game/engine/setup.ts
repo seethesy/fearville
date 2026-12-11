@@ -8,6 +8,7 @@ import {
   TEAM_ORDER,
   TEAM_NAMES,
   standardCounts,
+  CURSES,
   type Team,
   type Game,
   type Actor,
@@ -56,7 +57,10 @@ export function setupCommand(
         c.script === 'holyMoonStars' || c.script === 'horrors',
         'Choose a valid role script.',
       );
-      if (g.script !== c.script) delete g.roleDistribution;
+      if (g.script !== c.script) {
+        delete g.roleDistribution;
+        delete g.cursed;
+      }
       g.script = c.script;
       log(g, 'Updated role script.', now, true);
       return 'Role script updated.';
@@ -73,10 +77,11 @@ export function setupCommand(
       );
       const distribution = {} as Record<Team, number>;
       for (const team of TEAM_ORDER) {
-        const count =
-          team === 'traveler' && g.script === 'holyMoonStars'
-            ? 0
-            : Number(c[team]);
+        // Teams the script does not use (Holy Moon and Stars Travelers,
+        // Horrors of Fearville Fools) stay at zero.
+        const count = scriptRoles(g.script).some((r) => r.team === team)
+          ? Number(c[team])
+          : 0;
         requireThat(
           Number.isInteger(count) && count >= 0 && count <= g.players.length,
           `Choose a valid ${TEAM_NAMES[team]} count.`,
@@ -95,6 +100,16 @@ export function setupCommand(
           g.players.length,
         'Role counts must add up to the number of players.',
       );
+      if (g.script !== 'holyMoonStars' && c.cursed !== undefined) {
+        const cursed = Number(c.cursed);
+        requireThat(
+          Number.isInteger(cursed) &&
+            cursed >= 0 &&
+            cursed <= Math.min(distribution.townsfolk, CURSES.length),
+          'Choose a valid number of cursed Villagers.',
+        );
+        g.cursed = cursed;
+      }
       g.roleDistribution = distribution;
       log(g, 'Updated the public role distribution.', now, true);
       return 'Role distribution updated for everyone.';
@@ -106,6 +121,7 @@ export function setupCommand(
         'Change the distribution before starting the game.',
       );
       delete g.roleDistribution;
+      delete g.cursed;
       log(g, 'Restored the standard role distribution.', now, true);
       return 'Standard role distribution restored for everyone.';
     }
@@ -143,6 +159,8 @@ export function setupCommand(
         target.shown = id;
         delete target.acts;
         delete target.charge;
+        delete target.curse;
+        delete target.fractured;
         target.drunk = false;
         target.feared = false;
       };
@@ -175,8 +193,8 @@ export function setupCommand(
       g.redHerring = clean(c.redHerring);
       log(g, 'Updated timers and setup reminders.', now);
       return g.sandbox
-        ? 'Save Horror bluffs and the red herring. Sandbox timers stay disabled.'
-        : 'Save timers, Horror bluffs, and red herring. Active timers keep their current time.';
+        ? 'Save Horror bluffs and the Sinful Villager. Sandbox timers stay disabled.'
+        : 'Save timers, Horror bluffs, and the Sinful Villager. Active timers keep their current time.';
     }
   }
 }

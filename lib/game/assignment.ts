@@ -5,6 +5,7 @@ import {
   TEAM_NAMES,
   MAX_PLAYERS,
   setupCounts,
+  cursedCount,
   role,
   type Game,
 } from './types.ts';
@@ -50,6 +51,14 @@ function stillToChoose(g: Game, bluffs: boolean) {
         `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
     );
   if (bluffs && g.players.length >= 7) picks.unshift('Horror bluffs');
+  // Horrors of Fearville curses and the Detective's Sinful Villager (FEAR-33).
+  if (g.script !== 'holyMoonStars') {
+    const cursed = cursedCount(g);
+    if (cursed)
+      picks.push(`${cursed} curse${cursed === 1 ? '' : 's'} on different Villagers`);
+    if (g.players.some((p) => p.role === 'detective'))
+      picks.push('the Detective’s Sinful Villager');
+  }
   return picks.length ? '\nStill to choose: ' + picks.join(', ') : '';
 }
 
@@ -141,10 +150,10 @@ function assignHms(
   );
 }
 
-// Horrors of Fearville: the script's role breakdown, with Travelers. The
-// Drunk is shown an out-of-play Villager; one Villager is the Detective's
-// false positive. Horror bluffs, Executioner targets and Guardian wards are
-// left empty for the Storyteller to choose in the start form.
+// Horrors of Fearville: the script's role breakdown, with Travelers. Deals
+// roles only: curses, the Detective's Sinful Villager, Horror bluffs,
+// Executioner targets and Guardian wards are left empty for the Storyteller
+// to choose in the start form (FEAR-33, FEAR-34).
 function assignHof(
   g: Game,
   requested: unknown,
@@ -174,7 +183,9 @@ function assignHof(
     )
       throw Error(
         'Choose ' +
-          TEAM_ORDER.map((t) => `${expected[t]} ${TEAM_NAMES[t]}`).join(', ') +
+          TEAM_ORDER.filter((t) => t !== 'outsider')
+            .map((t) => `${expected[t]} ${TEAM_NAMES[t]}`)
+            .join(', ') +
           ' for this setup.',
       );
     selected = (requested as string[]).slice();
@@ -184,30 +195,21 @@ function assignHof(
       throw Error('This distribution cannot be dealt with the available characters.');
   }
   const deal = shuffle(selected);
-  const shown = pool('townsfolk').find((r) => !selected.includes(r)) ?? '';
   const ordered = g.players.slice().sort((a, b) => a.seat - b.seat);
   ordered.forEach((p, i) => {
     p.role = deal[i];
-    p.shown = p.role === 'drunk' ? shown : p.role;
+    p.shown = p.role;
     delete p.acts;
     delete p.charge;
+    delete p.curse;
+    delete p.fractured;
   });
   g.bluffs = [];
-  const villagers = g.players.filter((p) => team(p.role) === 'townsfolk');
-  g.redHerring = shuffle(villagers)[0]?.id ?? '';
+  g.redHerring = '';
   return (
     'Assign this random setup (characters remain private until the game starts):\n' +
-    ordered
-      .map(
-        (p) =>
-          `${p.seat}. ${p.name}: ${role(p.role)!.name}${p.role === 'drunk' ? ` (shown ${role(p.shown)?.name})` : ''}`,
-      )
-      .join('\n') +
+    ordered.map((p) => `${p.seat}. ${p.name}: ${role(p.role)!.name}`).join('\n') +
     stillToChoose(g, true) +
-    (g.redHerring
-      ? '\nDetective’s false positive: ' +
-        g.players.find((p) => p.id === g.redHerring)!.name
-      : '') +
     '\nYou can change individual assignments in Seats before starting.'
   );
 }

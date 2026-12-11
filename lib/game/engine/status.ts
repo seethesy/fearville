@@ -7,7 +7,12 @@ import {
   type Command,
 } from '../types.ts';
 import { isMoon, applyStartState } from '../hms.ts';
-import { isHof, hofAnnounceCharges } from '../hof.ts';
+import {
+  isHof,
+  hofAnnounceCharges,
+  hofApplyCurses,
+  hofCharacterText,
+} from '../hof.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
 import {
   requireThat,
@@ -164,7 +169,8 @@ export function statusCommand(
         message(
           g,
           p.id,
-          `Your character is ${role(p.shown)?.name}. Your alignment is ${alignment(p)}.`,
+          hofCharacterText(g, p) ??
+            `Your character is ${role(p.shown)?.name}. Your alignment is ${alignment(p)}.`,
           now,
         );
       log(
@@ -247,6 +253,7 @@ export function statusCommand(
             c['charge_' + p.id]
           )
             p.charge = clean(c['charge_' + p.id]);
+      if (isHof(g)) hofApplyCurses(g, c);
       enforce(setupIssues(g).length === 0, setupIssues(g).join(' '), c);
       applyStartState(g, c);
       g.gameStartedAt = now;
@@ -263,7 +270,8 @@ export function statusCommand(
         message(
           g,
           p.id,
-          `Your character is ${role(p.shown || p.role)?.name}. Your alignment is ${alignment(p)}.\n${role(p.shown || p.role)?.description}`,
+          hofCharacterText(g, p) ??
+            `Your character is ${role(p.shown || p.role)?.name}. Your alignment is ${alignment(p)}.\n${role(p.shown || p.role)?.description}`,
           now,
         ),
       );

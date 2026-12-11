@@ -26,7 +26,7 @@ import {
   type NightChoice,
   type Team,
 } from '../types.ts';
-import { requireThat, person, nameOf, alignment } from '../engine.ts';
+import { requireThat, person, nameOf } from '../engine.ts';
 import {
   hms,
   seats,
@@ -36,18 +36,40 @@ import {
   taskFor,
   actsAs,
   team,
+  choiceSpec,
   type Task,
   type ChoiceSpec,
 } from '../hms.ts';
-import { canAct, roleName, pick, clean, enforce, isHofRole } from './shared.ts';
+import {
+  canAct,
+  roleName,
+  pick,
+  clean,
+  enforce,
+  isHofRole,
+  isSinful,
+  checkedAlignment,
+} from './shared.ts';
 import { hofPrevented } from './death.ts';
+// The role a player acts as tonight. A Fractured player acts only after the
+// Storyteller has told them which of their two roles they have (FEAR-33).
+export const hofActs = (p: Player) =>
+  p.curse === 'fractured' && p.fractured
+    ? (p.fracturedTonight ?? '')
+    : actsAs(p);
 export function hofTasks(g: Game): Task[] {
   const s = hms(g);
   const order =
     g.night === 1 ? HOF_FIRST : [...refreshedInfoRoles(g), ...HOF_OTHER];
   const out: Task[] = [];
-  const special = (key: string, name: string) =>
-    out.push({ key, role: key, player: '', name, done: g.done.includes(key) });
+  const special = (key: string, name: string, player = '') =>
+    out.push({
+      key,
+      role: key.split(':')[0],
+      player,
+      name,
+      done: g.done.includes(key),
+    });
   for (const r of order) {
     if (r === 'minioninfo' || r === 'demoninfo') {
       if (g.players.length >= 7)
@@ -60,17 +82,47 @@ export function hofTasks(g: Game): Task[] {
     // Carried fear is applied when the night begins; the Sphinx's glimpse is
     // an automatic popup. Neither needs the Storyteller.
     if (r === 'fear' || r === 'sphinx') continue;
+    if (r === 'fractured') {
+      for (const p of seats(g))
+        if (p.curse === 'fractured' && p.fractured && p.alive)
+          special('fractured:' + p.id, 'Fractured · ' + p.name, p.id);
+      continue;
+    }
     if (r === 'deaths') {
       if (s.deathQueue.some((d) => d.night) || g.done.includes('deaths'))
         special('deaths', 'Resolve night deaths');
       continue;
     }
     for (const p of seats(g))
-      if (actsAs(p) === r && canAct(g, p, r)) out.push(taskFor(r, p, g.done));
+      if (hofActs(p) === r && canAct(g, p, r)) out.push(taskFor(r, p, g.done));
   }
   return out;
 }
+// An Amnesiac's prompt names only how many players to choose and whether
+// they are alive or dead, never the ability (FEAR-33).
+const AMNESIAC_LABELS: Record<string, string> = {
+  doctor: 'Choose a living player.',
+  watchman: 'Choose a living player.',
+  detective: 'Choose two players.',
+  judge: 'Choose two players.',
+  mortician: 'Choose a dead player, or pass.',
+};
 export function hofChoiceSpec(
+  g: Game,
+  t: Task,
+  me: Player,
+  base: Omit<ChoiceSpec, 'label' | 'eligible'>,
+): ChoiceSpec | null {
+  const spec = roleChoiceSpec(g, t, me, base);
+  if (!spec || me.curse !== 'amnesiac') return spec;
+  return {
+    ...spec,
+    label:
+      AMNESIAC_LABELS[t.role] ??
+      (spec.count === 2 ? 'Choose two players.' : 'Choose a player.'),
+  };
+}
+function roleChoiceSpec(
   g: Game,
   t: Task,
   me: Player,
@@ -148,6 +200,7 @@ export function hofBeginNight(g: Game) {
   s.saves = [];
   delete s.wanderer;
   for (const p of g.players) {
+    delete p.fracturedTonight;
     p.feared = p.fearNight === g.night;
     if ((p.fearNight ?? 0) <= g.night) delete p.fearNight;
   }
@@ -191,13 +244,27 @@ export function psychicSuggestion(g: Game, p: Player) {
   );
   return pick(pool, `${g.code}:${g.night}:${p.id}`)?.id ?? '';
 }
+// A Sinful Villager counts as a Horror for the Detective (FEAR-33).
 export function detectiveAnswer(g: Game, a: Player, b: Player) {
-  return [a, b].some((q) => team(q.role) === 'demon' || q.id === g.redHerring)
+  return [a, b].some((q) => team(q.role) === 'demon' || isSinful(g, q))
     ? 'Yes'
     : 'No';
 }
-export const judgeAnswer = (a: Player, b: Player) =>
-  alignment(a) === alignment(b) ? 'Yes' : 'No';
+// A Sinful Villager registers as Evil to the Judge.
+export const judgeAnswer = (g: Game, a: Player, b: Player) =>
+  checkedAlignment(g, a) === checkedAlignment(g, b) ? 'Yes' : 'No';
+// After the Storyteller tells a Fractured player tonight's role, open that
+// role's night choice with its own timer.
+function openFracturedChoice(g: Game, p: Player, now: number) {
+  const t = hofTasks(g).find(
+    (t) => t.player === p.id && t.role === p.fracturedTonight,
+  );
+  if (!t || !choiceSpec(g, t) || g.nightChoiceTasks?.some((x) => x.key === t.key))
+    return;
+  (g.nightChoiceTasks ??= []).push(t);
+  (g.nightChoiceDeadlines ??= {})[t.key] =
+    now + (g.timers.nightChoice ?? 60) * 1000;
+}
 export type ResolveContext = {
   p: Player;
   H: Player[];
@@ -206,6 +273,7 @@ export type ResolveContext = {
   pass: boolean;
   send: (text: string) => void;
   once: () => void;
+  now: number;
 };
 // Resolves one Horrors of Fearville night ability. Returns the Storyteller
 // summary; information for the player goes through ctx.send.
@@ -216,10 +284,26 @@ export function hofResolve(
   ctx: ResolveContext,
 ): string {
   const s = hms(g);
-  const { p, H, fine, send } = ctx;
+  const { p, H, fine } = ctx;
+  // An Amnesiac's results give only the raw answer, never the ability.
+  const send = (text: string, raw = text) =>
+    ctx.send(p.curse === 'amnesiac' ? raw : text);
   const impaired = fine ? '' : ' Impaired: no effect.';
   const target = H[0];
   switch (t.role) {
+    case 'fractured': {
+      const picked = clean(c.role);
+      requireThat(
+        p.curse === 'fractured' &&
+          !!p.fractured &&
+          [p.role, p.fractured].includes(picked),
+        'Choose one of the Fractured player’s two roles.',
+      );
+      p.fracturedTonight = picked;
+      send(`Tonight you have the ${roleName(picked)}.`);
+      openFracturedChoice(g, p, ctx.now);
+      return `${p.name} has the ${roleName(picked)} tonight${picked === p.role ? ' (their dealt role)' : ' (not their dealt role: it works like fear)'}.`;
+    }
     case 'basilisk':
       if (fine) {
         target.feared = true;
@@ -234,7 +318,10 @@ export function hofResolve(
     case 'doctor':
       requireThat(target.id !== p.id, 'Players can never save themselves.');
       if (fine) (s.saves ??= []).push(target.id);
-      send(`You visit ${target.name} to save them tonight.`);
+      send(
+        `You visit ${target.name} to save them tonight.`,
+        `You visit ${target.name} tonight.`,
+      );
       return `Doctor saves ${target.name} tonight.${impaired}`;
     case 'monster':
     case 'wraith':
@@ -261,7 +348,9 @@ export function hofResolve(
     case 'judge': {
       const [a, b] = H;
       const actual =
-        t.role === 'detective' ? detectiveAnswer(g, a, b) : judgeAnswer(a, b);
+        t.role === 'detective'
+          ? detectiveAnswer(g, a, b)
+          : judgeAnswer(g, a, b);
       const given = clean(c.info) || actual;
       requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
       enforce(
@@ -273,7 +362,7 @@ export function hofResolve(
         t.role === 'detective'
           ? `${a.name} and ${b.name}: ${given}.`
           : `${a.name} and ${b.name} are ${given === 'Yes' ? 'the same alignment' : 'different alignments'}.`;
-      send(text);
+      send(text, `${a.name} and ${b.name}: ${given}.`);
       return text;
     }
     case 'watchman': {
