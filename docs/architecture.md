@@ -86,6 +86,7 @@ Details, retention, alarms and the D1 compatibility projection:
 |---|---|---|
 | Live game state (`Game`) | `GameTable` Durable Object storage | Split into parts (`lib/game/parts.ts`); D1 keeps a projection for admin, lobby indexes, recaps and social queries |
 | Membership credentials | D1 `members` | Stored as SHA-256 hashes; see [features.md](features.md) |
+| Closed-lobby tombstones | D1 `lobby_closures` (`lib/game/closures.ts`) | Hashes of seated credentials whose lobby the Storyteller closed, kept until they would expire, so `GET /api/game` can answer 401 with `reason: 'lobbyClosed'` (FEAR-28) |
 | Accounts, identities, sessions | D1 (`lib/accounts/`) | Google/Apple OIDC: [account-setup.md](account-setup.md) |
 | Game records, ratings, friends, invites | D1 (`lib/social/`) | Survive table deletion: [social-system.md](social-system.md) |
 | Trust wallet, cosmetics | D1 (`lib/trust/`) | [trust-economy.md](trust-economy.md) |

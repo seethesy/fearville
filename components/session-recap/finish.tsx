@@ -205,7 +205,7 @@ export function GameEndPopup({
             disabled={busy}
             onClick={() => void act('returnLobby')}
           >
-            Return to Lobby
+            Return to lobby
           </button>
         </div>
       </DialogContent>

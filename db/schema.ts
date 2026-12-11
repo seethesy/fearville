@@ -60,6 +60,13 @@ export const members = sqliteTable(
   },
   (t) => [index('idx_members_code').on(t.code)],
 );
+// FEAR-28: member credentials of lobbies the Storyteller closed, kept until
+// they would have expired so the table can say the lobby closed.
+export const lobbyClosures = sqliteTable('lobby_closures', {
+  tokenHash: text('token_hash').primaryKey(),
+  closed: integer('closed').notNull(),
+  expires: integer('expires').notNull(),
+});
 export const rateLimits = sqliteTable('rate_limits', {
   key: text('key').primaryKey(),
   count: integer('count').notNull(),

@@ -26,6 +26,8 @@ export function voteCommand(
   switch (c.action) {
     case 'nominate': {
       requireThat(g.phase === 'nomination', 'Nominations are not open.');
+      if (actor.host) requireThat(c.by, 'Choose a nominator.');
+      requireThat(c.target, 'Choose a nominee.');
       const by = person(g, actor.host ? c.by : actor.id);
       if (isMoon(g) && c.target === ST) {
         enforce(

@@ -13,6 +13,8 @@ export function useTableState() {
     [error, setError] = useState(''),
     [connectionError, setConnectionError] = useState(''),
     [authError, setAuthError] = useState(false),
+    // FEAR-28: the server said this credential's lobby was closed.
+    [lobbyClosed, setLobbyClosed] = useState(false),
     [online, setOnline] = useState(true),
     [now, setNow] = useState(() => Date.now()),
     [offset, setOffset] = useState(0),
@@ -108,15 +110,22 @@ export function useTableState() {
               signal: controller.signal,
             },
           );
-          const d = (await r.json()) as GameView & { error?: string };
+          const d = (await r.json()) as GameView & {
+            error?: string;
+            reason?: string;
+          };
           if (number !== requestNumber.current) return;
           if (!r.ok) {
-            if (r.status === 401) setAuthError(true);
+            if (r.status === 401) {
+              setAuthError(true);
+              setLobbyClosed(d.reason === 'lobbyClosed');
+            }
             throw Error(d.error || 'Cannot connect to the table.');
           }
           applyGame(d);
           setOnline(true);
           setAuthError(false);
+          setLobbyClosed(false);
           setConnectionError('');
         } catch (e) {
           if (number !== requestNumber.current) return;
@@ -148,6 +157,7 @@ export function useTableState() {
       applyGame(incoming);
       setOnline(true);
       setAuthError(false);
+      setLobbyClosed(false);
       setConnectionError('');
     },
     [applyGame],
@@ -280,6 +290,7 @@ export function useTableState() {
   }
   return {
     authError,
+    lobbyClosed,
     connectionError,
     assignSeatRole,
     game,

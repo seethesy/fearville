@@ -184,11 +184,18 @@ export function TableSeats({
                       )}
                     </p>
                   )}
-                  <p className="muted">
-                    {p.ghost ? 'Dead vote available' : 'Dead vote spent'}
-                    {p.nominated ? ' · Nominated today' : ''}
-                    {p.hasNominated ? ' · Nomination used' : ''}
-                  </p>
+                  {(!p.alive || p.nominated || p.hasNominated) && (
+                    <p className="muted">
+                      {[
+                        !p.alive &&
+                          (p.ghost ? 'Dead vote available' : 'Dead vote spent'),
+                        p.nominated && 'Nominated today',
+                        p.hasNominated && 'Nomination used',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                   {game.host && (
                     <>
                       {game.phase === 'lobby' && (

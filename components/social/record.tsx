@@ -1,16 +1,12 @@
 'use client';
 import { useState } from 'react';
 import { load, when } from './api';
-import { SCRIPTS } from '@/lib/game/types';
+import { SCRIPTS, TEAM_NAMES } from '@/lib/game/types';
+import { countOf } from '@/lib/utils';
 import { HistoryRecap } from '@/components/hub/history-recap';
 import type { Stats, RecentGame, Breakdown } from '@/lib/social/stats';
 export type { Stats, RecentGame } from '@/lib/social/stats';
-const names: Record<string, string> = {
-  townsfolk: 'Villagers',
-  outsider: 'Fools',
-  minion: 'Haunts',
-  demon: 'Horrors',
-};
+const names: Record<string, string | undefined> = TEAM_NAMES;
 const number = (n: number) =>
   n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 const pct = (n: number | null) => (n === null ? '—' : n + '%');
@@ -19,8 +15,8 @@ export const stars = (value: number | null) =>
 function Summary({ value }: { value: Breakdown }) {
   return (
     <p className="breakdown-summary">
-      {value.played} played · {value.wins} wins · {value.losses} losses ·{' '}
-      {pct(value.winRate)} won
+      {value.played} played · {countOf(value.wins, 'win')} ·{' '}
+      {countOf(value.losses, 'loss', 'losses')} · {pct(value.winRate)} won
       <br />
       Opponent Elo {value.averageOpponentElo ?? '—'} · Teammate Elo{' '}
       {value.averageTeamElo ?? '—'}
