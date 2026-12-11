@@ -22,6 +22,8 @@ import {
   isSinful,
   checkedAlignment,
   mayorGoodRoles,
+  isWoken,
+  wakesAbility,
 } from '../hof.ts';
 import { select, check, none, text, roles } from './fields.ts';
 // Night task fields for Horrors of Fearville abilities. Target selects for
@@ -46,6 +48,10 @@ export function hofNightFields(
   if (p?.fracturedTonight && p.fracturedTonight !== p.role)
     notes.push(
       `${p.name} is Fractured and uses the role they were not dealt tonight: it works like fear.`,
+    );
+  if (p && isWoken(g, p))
+    notes.push(
+      `${p.name} is dead, but the Medium woke them: they use this ability as if alive.`,
     );
   if (p?.curse === 'amnesiac')
     notes.push(
@@ -105,6 +111,19 @@ export function hofNightFields(
       );
       notes.push(
         `Tell ${p?.name} which of their two roles they have tonight. They choose after you confirm. On nights they use the role they were not dealt, it works like fear.`,
+      );
+      break;
+    }
+    case 'hofmedium': {
+      const target = chosen('target');
+      if (target)
+        notes.push(
+          wakesAbility(target)
+            ? `${target.name} (${role(target.role)?.name}) wakes: a night ability acts in its own slot tonight, a day ability can be used tomorrow. They are told.`
+            : `${target.name} (${role(target.role)?.name}) has a starting, on-death or spent ability: waking them does nothing, and they are not told.`,
+        );
+      notes.push(
+        'Any dead player can be woken, Evil included. Until the end of tomorrow they use their ability as if alive, but stay dead for votes and nominations. Curses and fear still apply; an impaired Medium wakes nobody.',
       );
       break;
     }

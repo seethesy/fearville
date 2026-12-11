@@ -8,6 +8,7 @@ import {
 } from '../types.ts';
 import { nameOf, healthy } from '../engine.ts';
 import { actsAs } from '../hms.ts';
+import { isWoken } from '../hof.ts';
 import { DAY, check, select, none, roles } from './fields.ts';
 export function hofControls(
   g: Game,
@@ -77,7 +78,7 @@ export function hofControls(
     if (!running) return;
     const vigilantes = g.players.filter(
       (q) =>
-        (actsAs(q) === 'vigilante' && q.alive && !q.used) ||
+        (actsAs(q) === 'vigilante' && (q.alive || isWoken(g, q)) && !q.used) ||
         q.id === s?.vigilante?.player,
     );
     if (day && vigilantes.length) {
@@ -168,7 +169,7 @@ export function hofControls(
   if (
     day &&
     actsAs(me) === 'vigilante' &&
-    me.alive &&
+    (me.alive || isWoken(g, me)) &&
     !me.used &&
     !s?.vigilante
   )

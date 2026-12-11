@@ -52,6 +52,9 @@ const paths: Record<string, string> = {
   teacher: 'M3 6h18v10H3z M7 20l2-4 M17 20l-2-4 M7 10h6',
   carpenter: 'M3 6h12v5H3z M15 7q4 0 6 3 M8 11v10 M10 11v10 M8 21h2',
   mayor: 'M8 3h8v9H8z M5 12h14 M8 8h8 M7 16q5 5 10 0 M12 18.5v2.5',
+  // A candle beside a crystal ball.
+  hofmedium:
+    'M14 10m-6 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0 M9 19h10 M10 16l-1 3 M18 16l1 3 M4 21V13 M2 21h4 M4 9.5q-1 1 0 2 1-1 0-2',
   hunter: 'M4 20L20 4 M15 4h5v5 M4 15l5 5 M9 9l-5-1 M15 15l1 5',
   apothecary: 'M3 11h18 M5 11a7 7 0 0 0 14 0 M9 21h6 M12 18v3 M14 11l5-8',
   tracker:

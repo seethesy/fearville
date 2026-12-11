@@ -4,6 +4,8 @@ export {
   checkedAlignment,
   detectiveInPlay,
   isAmnesiac,
+  isWoken,
+  wakesAbility,
 } from './hof/shared.ts';
 export {
   bluffIssue,

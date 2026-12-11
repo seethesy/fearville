@@ -156,6 +156,8 @@ export type HmsState = {
     { guesses: { player: string; role: string }[]; correct: boolean }
   >;
   executed?: string[]; // everyone executed this game (Executioner)
+  // the dead player the Medium woke on this night (FEAR-41)
+  woken?: { medium: string; target: string; night: number };
   travelerWins?: string[]; // Travelers who met their win condition
 };
 export type Notebook = {

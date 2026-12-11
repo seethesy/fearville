@@ -35,6 +35,7 @@ import {
   isHof,
   hash,
   checkedAlignment,
+  isWoken,
 } from './shared.ts';
 // ---------------------------------------------------------------- day
 
@@ -74,7 +75,7 @@ export function hofAction(
       requireThat(!actor.host, 'Use “Resolve Vigilante declaration”.');
       const me = person(g, actor.id);
       requireThat(
-        actsAs(me) === 'vigilante' && me.alive && !me.used,
+        actsAs(me) === 'vigilante' && (me.alive || isWoken(g, me)) && !me.used,
         'You cannot declare a kill.',
       );
       requireThat(isDay(g), 'Declarations are made during the day.');
@@ -112,7 +113,7 @@ export function hofAction(
       const declared = s.vigilante?.player === p.id;
       if (!declared)
         enforce(
-          actsAs(p) === 'vigilante' && p.alive && !p.used,
+          actsAs(p) === 'vigilante' && (p.alive || isWoken(g, p)) && !p.used,
           'This player cannot use the Vigilante ability.',
           c,
         );
@@ -286,13 +287,18 @@ export function hofAction(
 // glimpse.
 export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
   if (!isHof(g) || g.phase !== 'night' || !me || me.departed) return null;
-  if (me.role !== 'sphinx' || !me.alive) return null;
-  const deadline = g.nightChoiceDeadline ?? 0;
+  // A Gargoyle the Medium woke (FEAR-41) gets its own timer from then.
+  const woken = isWoken(g, me);
+  if (me.role !== 'sphinx' || !(me.alive || woken)) return null;
+  const deadline =
+    (woken ? g.nightChoiceDeadlines?.['sphinx:' + me.id] : undefined) ??
+    g.nightChoiceDeadline ??
+    0;
   if (!g.sandbox && now >= deadline) return null;
   const basilisk = g.players.find(
     (q) =>
       actsAs(q) === 'basilisk' &&
-      q.alive &&
+      (q.alive || isWoken(g, q)) &&
       healthy(q) &&
       Object.entries(g.nightChoices ?? {}).some(
         ([key, choice]) =>

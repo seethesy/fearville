@@ -96,7 +96,12 @@ void test('AC2: an 11th player can’t sit at Standard, nor a 21st at Plus', () 
 void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal any Horrors role', () => {
   const plusOnly = HOF_ROLES.filter((r) => r.plus).map((r) => r.id);
   // FEAR-38 retired the Bodyguard, Psychic, Sheriff and Researcher.
-  assert.deepEqual(plusOnly.sort(), ['guardian', 'mayor', 'vigilante']);
+  assert.deepEqual(plusOnly.sort(), [
+    'guardian',
+    'hofmedium',
+    'mayor',
+    'vigilante',
+  ]);
   assert.ok(scriptRoles('horrors').every((r) => !r.plus));
   assert.equal(scriptRoles('horrorsPlus').length, HOF_ROLES.length);
   const seenPlus = new Set<string>();

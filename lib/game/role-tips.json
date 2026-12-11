@@ -99,6 +99,10 @@
       "Two of your three roles belong to Good players and one is a Horror mask. Anyone claiming one of them could be the Horror.",
       "Ask who holds each role. When two claims check out, whoever claims the third role is lying.",
       "Completing the Night Rite can refresh your starting clue."
+    ],
+    "hofmedium": [
+      "Wake the dead player whose ability helps most tonight or tomorrow; a dead Vigilante who never fired gets one more chance.",
+      "You can wake any dead player, Evil included, so choose carefully. A spent once-per-game ability stays spent."
     ]
   },
   "holyMoonStars": {

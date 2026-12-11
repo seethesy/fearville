@@ -33,7 +33,7 @@ import {
 import { recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
 import { BASE_XP, mvpShares } from '../../social/progression.ts';
-import { isHof, sphinxGlimpse, fracturedRoles } from '../hof.ts';
+import { isHof, sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
@@ -116,7 +116,9 @@ export function view(
             playerId: actingPlayer?.id ?? '',
             playerName: actingPlayer?.name ?? '',
             impaired:
-              !!actingPlayer && (!actingPlayer.alive || !healthy(actingPlayer)),
+              !!actingPlayer &&
+              ((!actingPlayer.alive && !isWoken(g, actingPlayer)) ||
+                !healthy(actingPlayer)),
             ability:
               role(currentTask.role)?.description ??
               (currentTask.role === 'nightmareRuling'

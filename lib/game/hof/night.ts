@@ -26,7 +26,7 @@ import {
   type NightChoice,
   type Team,
 } from '../types.ts';
-import { requireThat, person, nameOf, alignment } from '../engine.ts';
+import { requireThat, person, nameOf, alignment, message } from '../engine.ts';
 import {
   hms,
   seats,
@@ -47,6 +47,9 @@ import {
   isHofRole,
   isSinful,
   checkedAlignment,
+  isWoken,
+  wakesAbility,
+  HOF_DAY_ABILITIES,
 } from './shared.ts';
 import { hofPrevented } from './death.ts';
 // The role a player acts as tonight. A Fractured player acts only after the
@@ -82,7 +85,11 @@ export function hofTasks(g: Game): Task[] {
     if (r === 'fear' || r === 'sphinx') continue;
     if (r === 'fractured') {
       for (const p of seats(g))
-        if (p.curse === 'fractured' && p.fractured && p.alive)
+        if (
+          p.curse === 'fractured' &&
+          p.fractured &&
+          (p.alive || isWoken(g, p))
+        )
           special('fractured:' + p.id, 'Fractured · ' + p.name, p.id);
       continue;
     }
@@ -104,6 +111,7 @@ const AMNESIAC_LABELS: Record<string, string> = {
   detective: 'Choose two players.',
   judge: 'Choose two players.',
   mortician: 'Choose a dead player, or pass.',
+  hofmedium: 'Choose a dead player.',
   apothecary: 'Choose a living player.',
   tracker: 'Choose a living player.',
 };
@@ -179,6 +187,14 @@ function roleChoiceSpec(
         label: 'Choose a player to follow tonight.',
         eligible: (q) => living(q) && notMe(q),
       };
+    case 'hofmedium':
+      return {
+        ...base,
+        label:
+          'Choose a dead player to wake. Until the end of tomorrow, they can use their ability as if they were alive.',
+        eligible: (q) =>
+          hms(g).nightStartDead.includes(q.id) && !q.departed && notMe(q),
+      };
     case 'mortician':
       if (!hms(g).nightStartDead.length) return null;
       return {
@@ -209,6 +225,8 @@ export function hofBeginNight(g: Game) {
   s.history ??= [];
   s.saves = [];
   delete s.wanderer;
+  // The Medium's waking lasts until the end of the day after it.
+  if (s.woken && s.woken.night < g.night) delete s.woken;
   for (const p of g.players) {
     delete p.fracturedTonight;
     p.feared = p.fearNight === g.night;
@@ -298,12 +316,11 @@ export function detectiveAnswer(g: Game, a: Player, b: Player) {
 // A Sinful Villager registers as Evil to the Judge.
 export const judgeAnswer = (g: Game, a: Player, b: Player) =>
   checkedAlignment(g, a) === checkedAlignment(g, b) ? 'Yes' : 'No';
-// After the Storyteller tells a Fractured player tonight's role, open that
-// role's night choice with its own timer.
-function openFracturedChoice(g: Game, p: Player, now: number) {
-  const t = hofTasks(g).find(
-    (t) => t.player === p.id && t.role === p.fracturedTonight,
-  );
+// After the Storyteller tells a Fractured player tonight's role, or the
+// Medium wakes a dead player, open that role's night choice with its own
+// timer.
+function openRoleChoice(g: Game, p: Player, r: string, now: number) {
+  const t = hofTasks(g).find((t) => t.player === p.id && t.role === r);
   if (
     !t ||
     !choiceSpec(g, t) ||
@@ -324,6 +341,33 @@ export type ResolveContext = {
   once: () => void;
   now: number;
 };
+// The Medium (FEAR-41) wakes a dead player until the end of tomorrow. A night
+// ability acts in its own slot tonight (the Medium's slot is before all of
+// them); a day ability can be used tomorrow. Starting and on-death abilities,
+// and spent once-per-game ones, do nothing, and the player isn't told.
+// Returns the Storyteller summary.
+function wake(g: Game, medium: Player, target: Player, now: number): string {
+  const s = hms(g);
+  s.woken = { medium: medium.id, target: target.id, night: g.night };
+  const shown = roleName(target.role);
+  if (!wakesAbility(target))
+    return `${target.name} wakes, but their ability (${shown}) can’t be used: no effect.`;
+  message(
+    g,
+    target.id,
+    'The Medium has woken you. Until the end of tomorrow, you can use your ability as if you were alive. You are still dead in every other way: you can’t vote as a living player or be nominated.',
+    now,
+  );
+  // A Fractured player is first told tonight's role (their task comes next).
+  const r = hofActs(target);
+  if (r) openRoleChoice(g, target, r, now);
+  if (actsAs(target) === 'sphinx')
+    (g.nightChoiceDeadlines ??= {})['sphinx:' + target.id] =
+      now + (g.timers.nightChoice ?? 60) * 1000;
+  return HOF_DAY_ABILITIES.includes(r)
+    ? `${target.name} (${shown}) wakes and may use their ability tomorrow.`
+    : `${target.name} (${shown}) wakes and acts in their own slot tonight.`;
+}
 // Resolves one Horrors of Fearville night ability. Returns the Storyteller
 // summary; information for the player goes through ctx.send.
 export function hofResolve(
@@ -350,8 +394,18 @@ export function hofResolve(
       );
       p.fracturedTonight = picked;
       send(`Tonight you have the ${roleName(picked)}.`);
-      openFracturedChoice(g, p, ctx.now);
+      openRoleChoice(g, p, picked, ctx.now);
       return `${p.name} has the ${roleName(picked)} tonight${picked === p.role ? ' (their dealt role)' : ' (not their dealt role: it works like fear)'}.`;
+    }
+    case 'hofmedium': {
+      requireThat(target.id !== p.id, 'The Medium visits another player.');
+      enforce(
+        s.nightStartDead.includes(target.id),
+        'Choose a player who was dead at the start of the night.',
+        c,
+      );
+      send(`You visit ${target.name} tonight.`);
+      return `Medium visits ${target.name}: ${fine ? wake(g, p, target, ctx.now) : 'impaired: nobody wakes.'}`;
     }
     case 'basilisk':
       if (fine) {
