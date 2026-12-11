@@ -15,9 +15,17 @@ One Cloudflare Worker serves everything ([worker.ts](../worker.ts)):
 
 The Worker also exports two Durable Object classes: `GameTable`
 ([lib/game/table-object.ts](../lib/game/table-object.ts)) and
-`EnvironmentProbe` ([lib/runtime/probe.ts](../lib/runtime/probe.ts)). On
-staging, responses get environment headers from
-[lib/runtime/config.ts](../lib/runtime/config.ts).
+`EnvironmentProbe` ([lib/runtime/probe.ts](../lib/runtime/probe.ts)).
+`worker.ts` adds `environmentHeaders()` from
+[lib/runtime/config.ts](../lib/runtime/config.ts) to every response except
+WebSocket upgrades (101), without overriding a route's own value: the FEAR-13
+security set (`X-Content-Type-Options: nosniff`, `Referrer-Policy`,
+`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`)
+everywhere, `Strict-Transport-Security` on staging and production, and
+`X-Robots-Tag` on staging. The app cannot be framed; the iOS shell loads it
+top-level. There is no script or style CSP yet (RSC injects inline scripts).
+Files that Workers Static Assets serves directly (built JS/CSS, `public/`) do
+not pass through `worker.ts` and so lack these headers.
 
 Bindings ([wrangler.jsonc](../wrangler.jsonc), local:
 [wrangler.local.json](../wrangler.local.json)):
