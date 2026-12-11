@@ -41,7 +41,10 @@ void test('several Travelers also winning are joined with "and"', () => {
 });
 
 void test('Travelers in the game with none winning', () => {
-  assert.equal(winnerSentence(label('Evil', [])), 'Evil wins and no Traveler wins');
+  assert.equal(
+    winnerSentence(label('Evil', [])),
+    'Evil wins and no Traveler wins',
+  );
 });
 
 void test('legacy combined recap strings show no doubled verb', () => {

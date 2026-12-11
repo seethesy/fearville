@@ -35,7 +35,9 @@ test('Storyteller sees a joining player appear without a reload', async ({
   try {
     const joiner = await second.newPage();
     await joiner.goto('/?join=' + code);
-    await joiner.getByRole('textbox', { name: 'Lobby name' }).fill('Smoke Joiner');
+    await joiner
+      .getByRole('textbox', { name: 'Lobby name' })
+      .fill('Smoke Joiner');
     await expect(
       joiner.getByRole('textbox', { name: 'Session code' }),
     ).toHaveValue(code);

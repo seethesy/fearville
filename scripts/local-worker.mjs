@@ -24,7 +24,9 @@ function quiet(command, commandArgs, label, logDir) {
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   if (result.status !== 0) {
     writeFileSync(path.join(logDir, `${label}.log`), output);
-    console.log(`FAIL ${label}\n${output.trim().split('\n').slice(-30).join('\n')}`);
+    console.log(
+      `FAIL ${label}\n${output.trim().split('\n').slice(-30).join('\n')}`,
+    );
     process.exit(1);
   }
   return output;

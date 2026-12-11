@@ -20,7 +20,9 @@ async function readBoard(rite: Locator): Promise<Piece[]> {
   const out: Piece[] = [];
   for (const piece of await pieces.all()) {
     const label = (await piece.getAttribute('aria-label')) ?? '';
-    const m = /^(.*), (horizontal|vertical), column (\d), row (\d)$/.exec(label);
+    const m = /^(.*), (horizontal|vertical), column (\d), row (\d)$/.exec(
+      label,
+    );
     if (!m) continue;
     const horiz = m[2] === 'horizontal';
     const size = await piece.evaluate((el) => {
@@ -111,7 +113,9 @@ test('a legal Escape Fearville slide changes the board', async ({ page }) => {
     .click();
 
   // The moved piece is now one cell along, and its old position is empty.
-  await expect(rite.getByRole('button', { name: after, exact: true })).toBeVisible();
+  await expect(
+    rite.getByRole('button', { name: after, exact: true }),
+  ).toBeVisible();
   await expect(
     rite.getByRole('button', { name: piece.label, exact: true }),
   ).toHaveCount(0);
