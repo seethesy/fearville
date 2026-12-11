@@ -8,6 +8,12 @@ export function runtimeEnvironment(
       ? 'production'
       : 'local';
 }
+// FEAR-12: the staging tools (/staging, /api/staging) need an explicit
+// `staging` or `local` ENVIRONMENT. A missing or unknown value fails closed,
+// even though runtimeEnvironment() still reports it as 'local'.
+export function stagingToolsAllowed(values: Record<string, unknown>) {
+  return values.ENVIRONMENT === 'staging' || values.ENVIRONMENT === 'local';
+}
 export function runtimeOrigin(values: Record<string, unknown>) {
   const environment = runtimeEnvironment(values);
   const expected =

@@ -6,6 +6,10 @@
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": { "bindings": [{ "name": "GAME_TABLE", "class_name": "GameTable" }] },
   "migrations": [{ "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
+  // FEAR-12: explicit local signal for `npm run dev` and local builds. Named
+  // environments do not inherit top-level vars; staging tools refuse a
+  // missing or unknown ENVIRONMENT.
+  "vars": { "ENVIRONMENT": "local" },
   "d1_databases": [
     {
       "binding": "DB",

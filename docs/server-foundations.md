@@ -112,6 +112,13 @@ Live game state is not read from D1 directly; use `table(code)` from
 - `runtimeEnvironment()` / `currentEnvironment()` in
   [lib/runtime/](../lib/runtime/config.ts) return `local`, `staging` or
   `production`.
+- `stagingToolsAllowed()` / `stagingToolsEnabled()` (FEAR-12) gate `/staging`
+  and `/api/staging`. They require `ENVIRONMENT` to be exactly `staging` or
+  `local`; a missing or unknown value fails closed even though
+  `runtimeEnvironment()` reports it as `local`. The explicit local signal
+  comes from the top-level `vars` in `wrangler.jsonc` (`npm run dev`, local
+  builds) and the `bindings` in `scripts/local-api-test-server.mjs`
+  (integration suites).
 - Remote switches (FEAR-122): `SWITCHES` and helpers such as `enabled`,
   `riteEnabled`, `scriptEnabled` in [lib/flags/catalog.ts](../lib/flags/catalog.ts);
   `readFlags()` in [lib/flags/flags.ts](../lib/flags/flags.ts) caches rows for
@@ -126,7 +133,7 @@ Live game state is not read from D1 directly; use `table(code)` from
 |---|---|
 | `tests/flags.test.ts`, `tests/switches-integration.mjs` | Switch catalog and admin flow |
 | `tests/accounts.test.ts`, `tests/accounts-integration.mjs` | Account sessions |
-| `tests/runtime-config.test.ts` | Environment selection |
+| `tests/runtime-config.test.ts` | Environment selection and the staging tools gate |
 | `tests/admin-integration.mjs`, `tests/concurrency-integration.mjs` | Authorization and credential guards (HTTP, CI) |
 
 | `tests/http-response.test.ts` | `errorResponse` classes, status, text and log entries |
