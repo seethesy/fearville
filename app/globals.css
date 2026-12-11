@@ -972,6 +972,18 @@ footer {
   color: #ffc79e;
   background: #be510319;
 }
+.ballot-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin: 16px 0;
+}
+.ballot-status p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
 .alignment {
   text-transform: uppercase;
   letter-spacing: 0.1em;

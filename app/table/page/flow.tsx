@@ -32,6 +32,13 @@ export function TableFlow({
   | 'setRevealed'
   | 'revealed'
 >) {
+  // A player's vote control sits beside their vote status (FEAR-18) instead of
+  // below the live vote list, so it stays on screen on phones.
+  const voteControl =
+    !game.host && game.phase === 'voting' && game.active
+      ? core.find((c) => c.action === 'vote')
+      : undefined;
+  const actions = voteControl ? core.filter((c) => c !== voteControl) : core;
   return (
     <TabsContent value="flow">
       {(!game.host || game.phase !== 'lobby') && (
@@ -182,21 +189,27 @@ export function TableFlow({
                             : ''}
                 </p>
                 {game.active && (
-                  <p className="ballot-callout">
-                    {game.phase === 'defense'
-                      ? 'Defense is in progress.'
-                      : game.host
-                        ? 'Votes are visible to everyone.'
-                        : !game.active.eligible.includes(game.me)
-                          ? 'You do not vote on this nomination.'
-                          : !game.active.myVoteSubmitted
-                            ? 'Your vote has not been submitted.'
-                            : game.active.myVote === null
-                              ? 'Your vote: ABSTAIN'
-                              : game.active.myVote
-                                ? 'Your vote: YES'
-                                : 'Your vote: NO'}
-                  </p>
+                  <div className="ballot-callout ballot-status">
+                    <p>
+                      {game.phase === 'defense'
+                        ? 'Defense is in progress.'
+                        : game.host
+                          ? 'Votes are visible to everyone.'
+                          : !game.active.eligible.includes(game.me)
+                            ? 'You do not vote on this nomination.'
+                            : !game.active.myVoteSubmitted
+                              ? 'Your vote has not been submitted.'
+                              : game.active.myVote === null
+                                ? 'Your vote: ABSTAIN'
+                                : game.active.myVote
+                                  ? 'Your vote: YES'
+                                  : 'Your vote: NO'}
+                    </p>
+                    {voteControl &&
+                      (game.active.myVoteSubmitted
+                        ? button({ ...voteControl, title: 'Change your vote' })
+                        : button(voteControl, true))}
+                  </div>
                 )}
                 {game.active && game.phase === 'voting' && (
                   <section className="public-votes" aria-label="Live votes">
@@ -309,7 +322,7 @@ export function TableFlow({
               </p>
             ))}
             <div className="actions" data-tutorial="flow-actions">
-              {core.map((c, i) => button(c, i === 0))}
+              {actions.map((c, i) => button(c, i === 0))}
             </div>
           </section>
         )}
