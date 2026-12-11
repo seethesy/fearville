@@ -20,3 +20,11 @@ void test('statistics table scroll region is focusable, named by its caption and
     /\.statistics-table-wrap:focus-visible\s*\{\s*outline:/,
   );
 });
+
+// FEAR-27: unknown URLs render a themed not-found page in the hub shell.
+void test('not-found page uses the hub shell, names the problem and links to Play', () => {
+  const source = read('app/not-found.tsx');
+  assert.match(source, /<HubShell[\s\S]*title="Page not found\."/);
+  assert.match(source, /<AppLink className="primary" href="\/">/);
+  assert.match(read('REPO_MAP.md'), /`app\/not-found\.tsx`/);
+});
