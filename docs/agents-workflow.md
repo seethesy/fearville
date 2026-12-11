@@ -6,6 +6,17 @@ Fearville work is tracked as Linear issues (`FEAR-123`). This doc has two parts:
 
 When implementing several issues in succession, choose the PR strategy that minimizes redundant CI runs, merge conflicts and developer overhead without sacrificing correctness or traceability. Choose it before starting the sequence.
 
+### Epics: one branch, one PR (required)
+
+An epic is a Linear project, implemented with the [implement-epic skill](../.agents/skills/implement-epic/SKILL.md). It is always delivered as a single branch and a single PR. The batch, stacked and independent strategies below are for issues outside an epic run.
+
+- Create one epic branch from the synchronized agent base: `claude-epic-<slug>` or `codex-epic-<slug>`, where `<slug>` is the project's `epic-*` label without the prefix. It replaces the per-issue branches of [Branches and worktrees](#2-branches-and-worktrees) for the epic's issues.
+- Work every issue on that branch, with at least one commit per issue whose subject starts with its key (`FEAR-18: ...`).
+- Parallel subagents may work in separate worktrees, but they do not push or open PRs. Merge their work into the epic branch before the PR is opened.
+- Open one PR at the end of the run. Title it with the project name and epic label, and keep issue keys out of the title and branch name. In the body, reference every issue in the project on its own line: `Fixes FEAR-n` for issues fully implemented and verified, `Part of FEAR-n` for partial ones, and `Related to FEAR-n` for issues with no change in the PR.
+- Never open per-issue or stacked PRs for an epic. If the epic PR needs revisions, or a later run resumes the epic, push to the same branch and PR.
+- Do not merge the epic PR without Art's explicit go-ahead.
+
 ### Batch PRs (preferred for related work)
 
 - Combine closely related issues into one branch and PR when they form a coherent, jointly verifiable deliverable.
@@ -44,6 +55,8 @@ Use only **Todo**, **In Progress** and **Done**. Linear's GitHub integration mov
 
 - to **In Progress** when implementation starts;
 - to **Done** once a non-draft PR for the issue exists. For Fearville, Done means submitted through a PR, not necessarily complete, reviewed or merged.
+
+For an epic, the single epic PR is each issue's PR. Once it is open and not a draft, move to Done each issue it implements fully or partly (with follow-ups, see [Partial implementation](#4-partial-implementation)). Issues with no change in it stay where they are.
 
 Never move an issue to Done because work started or only a draft PR exists. Do not repeat a move the integration already made.
 
@@ -152,9 +165,9 @@ Partial implementation is allowed. Before submitting a non-draft PR with incompl
 
 ### 5. Pull requests and completion
 
-When any part of an issue is implemented and validated, open a non-draft PR targeting `main`. Each PR:
+When any part of an issue is implemented and validated, open a non-draft PR targeting `main`. For an epic, that is the one epic PR (see [Epics](#epics-one-branch-one-pr-required)). Each PR:
 
-- includes the Linear issue key in its title and branch name, which links it to the issue;
+- includes the Linear issue key in its title and branch name, which links it to the issue (an epic PR instead references each issue in its body);
 - summarizes the implemented functionality and relevant technical changes;
 - documents tests run, results and verification limits;
 - references follow-up issues for incomplete acceptance criteria;
