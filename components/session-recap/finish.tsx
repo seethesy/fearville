@@ -14,6 +14,7 @@ import {
 import { gameDuration, roleColor } from './shared.tsx';
 import { InlineFeedback } from '../feedback/inline';
 import { RecapRating } from '../social/rate-storyteller';
+import { winnerSentence } from '@/lib/game/winner';
 export function GameEndPopup({
   game,
   refresh,
@@ -102,7 +103,7 @@ export function GameEndPopup({
         <TutorialHold name="game-end" active />
         <DialogHeader>
           <div className="recap-heading">
-            <DialogTitle>{recap.winner} wins</DialogTitle>
+            <DialogTitle>{winnerSentence(recap.winner)}</DialogTitle>
             <span aria-label="Game duration">{gameDuration(recap)}</span>
           </div>
           <RecapRating game={recap.id} explain />

@@ -21,6 +21,7 @@ import {
   type Command,
   type DeathItem,
 } from '../types.ts';
+import { travelerSuffix } from '../winner.ts';
 import {
   requireThat,
   person,
@@ -174,9 +175,9 @@ export function hofFinish(g: Game, now: number) {
     }
   }
   const won = travelers.filter((p) => s.travelerWins?.includes(p.id));
-  g.winner += won.length
-    ? ` · Travelers: ${won.map((p) => `${p.name} (${roleName(p.role)})`).join(', ')} also win`
-    : ' · Travelers: none won';
+  g.winner += travelerSuffix(
+    won.map((p) => ({ name: p.name, role: roleName(p.role) })),
+  );
 }
 export function hofWinHints(g: Game) {
   const s = g.hms;
