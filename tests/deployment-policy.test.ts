@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   successfulMainCI,
   productionCandidate,
+  autoPromote,
 } from '../scripts/deployment-policy.mjs';
 void test('deployment requires successful main CI from this repository, with both real checks', () => {
   const run = {
@@ -48,4 +49,12 @@ void test('production promotion requires the exact healthy staging SHA and cutov
   assert.ok(productionCandidate(health, 'sha', 'true'));
   assert.equal(productionCandidate(health, 'different', 'true'), false);
   assert.equal(productionCandidate(health, 'sha', ''), false);
+});
+void test('automatic production promotion needs cutover readiness and is paused only by an explicit false', () => {
+  assert.ok(autoPromote('true', undefined));
+  assert.ok(autoPromote('true', ''));
+  assert.ok(autoPromote('true', 'true'));
+  assert.equal(autoPromote('true', 'false'), false);
+  assert.equal(autoPromote('', undefined), false);
+  assert.equal(autoPromote(undefined, 'true'), false);
 });

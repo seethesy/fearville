@@ -1,0 +1,140 @@
+name: Deploy environment
+
+# Called by deploy.yml only: one validated SHA to one environment. Steps run in
+# a fixed order and any failure stops the job before later steps, so a failed
+# migration never reaches `wrangler deploy`.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      sha:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      deployments: write
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.environment == 'production' && 'https://fearville.app' || 'https://staging.fearville.app' }}
+    # Shared with Rollback, so a deploy and a rollback of one environment never overlap.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      DEPLOY_SHA: ${{ inputs.sha }}
+      DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+      CLOUDFLARE_ENV: ${{ inputs.environment }}
+      BASE_URL: ${{ inputs.environment == 'production' && 'https://fearville.app' || 'https://staging.fearville.app' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.x
+          cache: npm
+      - name: Require this SHA healthy on staging
+        if: inputs.environment == 'production'
+        env:
+          PRODUCTION_CUTOVER_READY: ${{ vars.PRODUCTION_CUTOVER_READY }}
+        run: node scripts/verify-staging-candidate.mjs
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Resolve environment binding
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/configure-cloudflare.mjs "$DEPLOY_ENVIRONMENT"
+      - name: Configure build identity
+        run: node scripts/configure-deployment.mjs
+      - name: Build selected environment
+        run: npm run build
+      - name: Upload browser source maps and create Sentry release
+        uses: getsentry/action-release@v3
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_WEB_PROJECT || 'fearville-web' }}
+        with:
+          release: ${{ inputs.sha }}
+          environment: ${{ inputs.environment }}
+          sourcemaps: dist/client
+          set_commits: skip
+      - name: Upload Worker source maps
+        uses: getsentry/action-release@v3
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_SERVER_PROJECT || 'fearville-server' }}
+        with:
+          release: ${{ inputs.sha }}
+          environment: ${{ inputs.environment }}
+          sourcemaps: dist/server
+          set_commits: skip
+      - name: Keep source maps private
+        run: node scripts/remove-client-maps.mjs
+      - name: Apply additive migrations
+        id: migrations
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler d1 migrations apply DB --remote --env "$DEPLOY_ENVIRONMENT" --config wrangler.jsonc
+      - name: Deploy Worker through CI
+        id: deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --env "$DEPLOY_ENVIRONMENT"
+      - name: Health and sandbox smoke
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/deploy-smoke.mjs
+      - name: Post-deploy health check
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 \
+            -H 'Cache-Control: no-store' "$BASE_URL/api/health" -o health.json
+          node -e '
+            const h = JSON.parse(require("node:fs").readFileSync("health.json", "utf8"));
+            const env = process.env;
+            if (!(h.ok === true && h.build === env.DEPLOY_SHA && h.environment === env.DEPLOY_ENVIRONMENT && h.d1 === "ok" && h.durableObject === "ok")) {
+              console.error("Unhealthy after deploy: " + JSON.stringify(h));
+              process.exit(1);
+            }
+            console.log("Healthy: " + env.DEPLOY_ENVIRONMENT + " runs " + env.DEPLOY_SHA);
+          '
+      - name: Report failure
+        if: failure()
+        env:
+          MIGRATIONS: ${{ steps.migrations.outcome }}
+          DEPLOYED: ${{ steps.deploy.outcome }}
+        run: |
+          if [ "$MIGRATIONS" = "failure" ]; then
+            msg="D1 migrations failed; the Worker was not deployed. Earlier migrations in this run stay applied."
+          elif [ "$DEPLOYED" = "success" ]; then
+            msg="The new Worker is live but failed its checks. Run Rollback for $DEPLOY_ENVIRONMENT (docs/deploy-pipeline.md#rollback)."
+          else
+            msg="Failed before the Worker was deployed; the previous version is still live."
+          fi
+          echo "::error title=$DEPLOY_ENVIRONMENT deploy failed::$msg"
+          echo "**$DEPLOY_ENVIRONMENT deploy failed.** $msg" >> "$GITHUB_STEP_SUMMARY"
+      - name: Deployment summary
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          {
+            echo "### $DEPLOY_ENVIRONMENT deployment"
+            echo "Commit: $DEPLOY_SHA"
+            echo "Result: $RESULT"
+            echo "Migrations: tracked additive D1 migrations applied before deploy."
+            echo "Smoke: expected SHA/environment, D1, Durable Object, sandbox create/resume and multiplayer create/join, then a final /api/health check."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -26,7 +26,7 @@ npm run check      # typecheck + lint + unit tests
 - [docs/night-rite.md](docs/night-rite.md): Night Rite puzzles
 - [docs/admin-runbook.md](docs/admin-runbook.md): admin access, console, audit and live text
 - [docs/staging.md](docs/staging.md): staging.fearville.app, isolated test data and sign-in setup
-- [docs/deploy-pipeline.md](docs/deploy-pipeline.md): CI-only staging deployment, approved production and rollback
+- [docs/deploy-pipeline.md](docs/deploy-pipeline.md): CI-only deployment to staging then production on every merge, pausing and rollback
 - [docs/architecture.md](docs/architecture.md): system overview, data ownership and constraints
 - [REPO_MAP.md](REPO_MAP.md): where each feature's code, docs and tests live
 - [AGENTS.md](AGENTS.md): rules for coding agents

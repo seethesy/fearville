@@ -20,3 +20,8 @@ export function productionCandidate(health, sha, ready) {
     health.durableObject === 'ok'
   );
 }
+// Automatic runs promote to production unless cutover is not ready or Art
+// paused it with the PRODUCTION_AUTO_DEPLOY=false repository variable.
+export function autoPromote(ready, autoDeploy) {
+  return ready === 'true' && autoDeploy !== 'false';
+}
