@@ -1,5 +1,6 @@
 import { database } from '@/db';
-import { hash, errorResponse, limited } from '@/lib/http';
+import { hash, errorResponse } from '@/lib/http';
+import { limitTableAction } from '../store';
 import { requireThat } from '../engine';
 import { tableView } from '../visible-view';
 import { view } from '../view';
@@ -257,13 +258,7 @@ export async function webSocketMessageMethod(
     );
     id = frame.id;
     const seat = socket.deserializeAttachment() as SocketSeat;
-    await limited(
-      new Request('https://table.internal/action', {
-        headers: { 'cf-connecting-ip': seat.actor.credentialHash! },
-      }),
-      'table-action',
-      600,
-    );
+    await limitTableAction(seat.actor);
     const command = {
       ...normalizeCommand(frame.command),
       requestId: id,

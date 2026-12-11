@@ -33,12 +33,13 @@ without importing the game store.
 | `hash(token)` | `credentials.ts` | Lowercase hex SHA-256; credentials are stored as hashes |
 | `tokenOf(r)` | `credentials.ts` | Table credential: `Authorization: Bearer` header, else the `ct_session` (`cookieName`) cookie |
 | `readCookie(r, name)` | `credentials.ts` | One cookie's value, or `''` |
-| `limited(r, kind, limit)` | `rate-limit.ts` | See [Rate limiting](#rate-limiting) |
+| `limited(r, kind, limit)`, `limitedBy(id, kind, limit)` | `rate-limit.ts` | See [Rate limiting](#rate-limiting) |
 
 `errorResponse` classes, checked in this order:
 
 | Thrown | Status | Body `error` | Logged |
 |---|---|---|---|
+| `Error(RATE_LIMITED)` from `limited`/`limitedBy` | 429 | `RATE_LIMITED` | No |
 | `Error('FORBIDDEN' \| 'BANNED' \| 'ADMIN_GAMEPLAY' \| 'ADMIN_VIEW')` | 403 | Fixed text per code | No |
 | `Error('AUTH')` | 401 | Fixed session-expired text | No |
 | Message starts `D1_` or contains `SQLITE` | 503 | Fixed "service unavailable" text | `console.error` `database_error`: path, name, message |
@@ -76,9 +77,25 @@ Provider setup: [account-setup.md](account-setup.md). Admin access:
 
 `limited(r, kind, limit)` in [lib/http/rate-limit.ts](../lib/http/rate-limit.ts) counts
 requests per client IP (`cf-connecting-ip`), `kind` and minute in D1
-`rate_limits`, and throws once the count passes `limit`. AGENTS.md requires it
-on every new write endpoint. Reference consumer:
+`rate_limits`, and throws `RATE_LIMITED` once the count passes `limit`;
+`errorResponse` turns that into 429. `limitedBy(id, kind, limit)` does the same
+keyed by a caller-chosen id (a credential hash or account id) instead of the
+IP. Both call `countAttempt` in
+[lib/http/rate-count.ts](../lib/http/rate-count.ts) (database passed in, unit
+tested in `tests/rate-limit.test.ts`); the key is
+`sha256(id:kind:minute)`. Each call costs one D1 write. AGENTS.md requires a
+limit on every new write endpoint. Reference consumer:
 [app/api/session/route.ts](../app/api/session/route.ts) (`'entry'`, 30/min).
+
+Per-identity limits (FEAR-15):
+
+- Table actions: `limitTableAction(actor)` in
+  [lib/game/store.ts](../lib/game/store.ts), 600 a minute per player
+  credential (`'table-action'`). `POST /api/game`, `POST /api/rite` and socket
+  action frames share this one bucket; each transport counts its own actions
+  once (the socket path calls the Durable Object directly, not the HTTP route).
+- Account writes: `POST /api/accounts`, 60 a minute per account
+  (`'account-write'`).
 
 ## Database access
 
@@ -114,4 +131,5 @@ Live game state is not read from D1 directly; use `table(code)` from
 
 | `tests/http-response.test.ts` | `errorResponse` classes, status, text and log entries |
 
-No unit test targets `limited()` directly.
+| `tests/rate-limit.test.ts` | Rate-limit counting, keys, per-credential isolation, 429 |
+| `tests/rate-limits-integration.mjs`, `tests/accounts-integration.mjs` | 429 for HTTP table-action and account-write bursts (CI) |

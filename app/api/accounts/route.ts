@@ -9,6 +9,7 @@ import {
   hash,
   tokenOf,
   cookieName,
+  limitedBy,
 } from '@/lib/http';
 import {
   accountAuth,
@@ -43,6 +44,8 @@ export async function POST(r: Request) {
     checkOrigin(r);
     const a = await accountAuth(r);
     if (!a) return json({ error: 'Sign in to access your account.' }, 401);
+    // FEAR-15: 60 account writes a minute per account.
+    await limitedBy(a.id, 'account-write', 60);
     const raw = await r.text();
     if (raw.length > 24000) throw Error('Request is too large.');
     const body = JSON.parse(raw) as {

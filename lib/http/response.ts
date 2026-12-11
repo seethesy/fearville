@@ -3,6 +3,8 @@
 
 export const SERVER_ERROR = 'Something went wrong. Please try again.';
 export const INVALID_JSON = 'The request body is not valid JSON.';
+/** Thrown by `limited` and `limitedBy`; returned with status 429. */
+export const RATE_LIMITED = 'Too many attempts. Wait a minute and try again.';
 const UNAVAILABLE =
   'The session service is temporarily unavailable. Please try again.';
 const FORBIDDEN_TEXT: Record<string, string> = {
@@ -55,6 +57,7 @@ export function errorResponse(e: unknown, where?: Request | string) {
   const message = e.message;
   if (Object.hasOwn(FORBIDDEN_TEXT, message))
     return json({ error: FORBIDDEN_TEXT[message] }, 403);
+  if (message === RATE_LIMITED) return json({ error: message }, 429);
   if (message === 'AUTH')
     return json(
       {

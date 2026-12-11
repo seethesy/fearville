@@ -87,8 +87,15 @@ Details, retention, alarms and the D1 compatibility projection:
 
 - Server authority: clients send commands; the engine validates every rule and
   permission (`requireThat` in `lib/game/engine/shared.ts`).
-- Write endpoints check origin (`checkOrigin`) and rate limits (`limited`) from
-  `lib/http.ts`.
+- Write endpoints check origin (`checkOrigin`) and rate limits from
+  `lib/http.ts` (FEAR-15). Per client IP (`limited`): session entry/create,
+  social, feedback, reports, tutorials, presence, OAuth start/exchange,
+  standalone puzzles and the staging seed. Per player credential: table
+  actions over `POST /api/game`, `POST /api/rite` and the socket, 600 a minute
+  in one shared bucket (`limitTableAction`). Per account: `POST /api/accounts`
+  (60 a minute). Per client IP and account: admin and text-editing writes
+  (through `requireAdmin` and `requireTextEditor`). Not limited: `DELETE /api/session` (clears a cookie)
+  and the Apple OAuth callback. Over the limit returns 429.
 - `npm run check` (typecheck, oxlint, unit tests, repo map) and CI
   integration suites ([testing.md](testing.md)).
 

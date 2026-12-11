@@ -1,4 +1,4 @@
-import { authMember } from '@/lib/game/store';
+import { authMember, limitTableAction } from '@/lib/game/store';
 import { json, errorResponse, checkOrigin } from '@/lib/http';
 import { requireThat } from '@/lib/game/engine';
 import { tableView } from '@/lib/game/visible-view';
@@ -32,6 +32,7 @@ export async function POST(r: Request) {
   try {
     checkOrigin(r);
     const { actor, code } = await authMember(r);
+    await limitTableAction(actor);
     const raw = await r.text();
     requireThat(raw.length < 20000, 'Request is too large.');
     const c = JSON.parse(raw);
