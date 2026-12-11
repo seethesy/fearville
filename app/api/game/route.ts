@@ -1,12 +1,6 @@
 import { database } from '@/db';
 import { authMember, limitTableAction } from '@/lib/game/store';
-import {
-  json,
-  errorResponse,
-  checkOrigin,
-  hash,
-  tokenOf,
-} from '@/lib/http';
+import { json, errorResponse, checkOrigin, hash, tokenOf } from '@/lib/http';
 import { LOBBY_CLOSED, wasClosed } from '@/lib/game/closures';
 import { requireThat } from '@/lib/game/engine';
 import { tableView } from '@/lib/game/visible-view';
