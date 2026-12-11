@@ -1,5 +1,11 @@
 'use client';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 
 export function SeatChartZoom({
   width,
@@ -29,14 +35,47 @@ export function SeatChartZoom({
   return (
     <div className="seat-chart-zoom">
       <div className="seat-chart-controls" aria-label="Seating chart zoom">
-        <button type="button" onClick={() => adjust(-0.25)} disabled={zoom <= 0.5} aria-label="Zoom out seating chart">−</button>
-        <button type="button" onClick={() => setZoom(1)} aria-label="Fit seating chart to screen">Fit</button>
-        <button type="button" onClick={() => adjust(0.25)} disabled={zoom >= 3} aria-label="Zoom in seating chart">+</button>
+        <button
+          type="button"
+          onClick={() => adjust(-0.25)}
+          disabled={zoom <= 0.5}
+          aria-label="Zoom out seating chart"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          onClick={() => setZoom(1)}
+          aria-label="Fit seating chart to screen"
+        >
+          Fit
+        </button>
+        <button
+          type="button"
+          onClick={() => adjust(0.25)}
+          disabled={zoom >= 3}
+          aria-label="Zoom in seating chart"
+        >
+          +
+        </button>
         <output aria-live="polite">{Math.round(scale * 100)}%</output>
       </div>
       <div ref={viewport} className="seat-circle-scroll seat-chart-viewport">
-        <div className="seat-chart-size" style={{ width: width * scale, height: height * scale }}>
-          <div className="seat-chart-scaled" style={{ width, height, transform: `scale(${scale})` }}>
+        <div
+          className="seat-chart-size"
+          style={{ width: width * scale, height: height * scale }}
+        >
+          <div
+            className="seat-chart-scaled"
+            style={
+              {
+                width,
+                height,
+                transform: `scale(${scale})`,
+                '--seat-chart-scale': scale,
+              } as CSSProperties
+            }
+          >
             {children}
           </div>
         </div>

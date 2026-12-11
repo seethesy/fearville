@@ -1,9 +1,14 @@
 'use client';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { PlayerAvatar } from './player-avatar';
 import { SeatChartZoom } from './seat-chart-zoom';
 import type { GameView } from '@/lib/game/view';
+import {
+  claimTargetRoom,
+  lobbyChartSize,
+  lobbySeatPosition,
+} from './table-seating-layout';
 
 export function TableSeating({
   game,
@@ -23,7 +28,7 @@ export function TableSeating({
     game.players.length,
     ...game.players.map((p) => p.seat),
   );
-  const chartSize = Math.max(480, count * 48);
+  const chartSize = lobbyChartSize(count);
   async function act(action: string, seat?: number) {
     setBusy(true);
     setError('');
@@ -61,11 +66,14 @@ export function TableSeating({
       <SeatChartZoom width={chartSize} height={chartSize}>
         <div
           className="seat-circle lobby-circle"
-          style={{
-            width: chartSize,
-            height: chartSize,
-            minWidth: chartSize,
-          }}
+          style={
+            {
+              width: chartSize,
+              height: chartSize,
+              minWidth: chartSize,
+              '--claim-room': `${claimTargetRoom(count)}px`,
+            } as CSSProperties
+          }
         >
           {!game.host && !!me?.seat && game.phase === 'lobby' && (
             <button
@@ -83,15 +91,12 @@ export function TableSeating({
           </div>
           {Array.from({ length: count }, (_, i) => {
             const p = game.players.find((p) => p.seat === i + 1);
-            const angle = (2 * Math.PI * i) / count - Math.PI / 2;
+            const { left, top } = lobbySeatPosition(i, count);
             return (
               <div
                 key={i}
                 className="circle-seat lobby-seat"
-                style={{
-                  left: `${50 + 37 * Math.cos(angle)}%`,
-                  top: `${50 + 36 * Math.sin(angle)}%`,
-                }}
+                style={{ left: `${left}%`, top: `${top}%` }}
               >
                 {p ? (
                   <>
