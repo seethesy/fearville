@@ -1,50 +1,30 @@
-# Workspace conventions: Flowbase
+# Workspace conventions: Fearville
 
-Read from the Linear workspace on 2026-12-11. Lines marked *(inferred)* come from the pattern in recent issues, not from a stated rule; confirm them with the user if they matter to the task. Look values up again before writing, since statuses and labels change.
+These rules come from [docs/agents-workflow.md](../../../../docs/agents-workflow.md), which is the source of truth; this file restates what create-issues needs. Where they differ from the generic defaults in SKILL.md or `publishing.md`, these win. Look team, status and label values up again before writing, since they change.
 
 ## Where issues go
 
-- **Team:** Flowbase (key `FLOW`).
-- **Projects:** numbered epics, `E00 Platform Foundation` through `E19 Marketing`. Put each issue in the epic it belongs to.
-- **Statuses:** Triage, Backlog, Todo, In Progress, In Review, Done, Canceled, Duplicate. New actionable issues start in **Todo**.
+- **Team:** Fearville, issue key `FEAR` (identifiers look like `FEAR-123`). When this file was written (2026-12-11) the connected Linear workspace held only the Flowbase team (`FLOW`), so confirm the Fearville team exists before publishing. Never file Fearville work in Flowbase.
+- **Statuses:** use only Todo, In Progress and Done. New issues start in **Todo**. Do not use statuses to represent blocking dependencies.
 
-## Labels
+## Fields
 
-Labels are team-level; list them with the team set.
+- **Assignee:** leave implementation issues unassigned. Assign developer-only work (decisions the developer must carry out, manual setup, secrets, dashboard settings) to Art, with explicit instructions and completion criteria. If an issue would need both, split it.
+- **Priority and type:** choose an appropriate issue type and priority for new issues. This overrides the skill's default of leaving priority unset; still leave estimates, cycles and due dates alone unless asked.
+- **Labels:** reuse existing labels; create one only when none fits. Apply `needs-decision` while required developer answers are missing and remove it once they are recorded. Do not use labels to represent blocking dependencies or PR state.
 
-- **Type:** `Story`, `Task` or `Bug`, one per issue.
-- **`needs-decision`:** exists. Use it as the decision gate.
-- **`manual-task`:** work a person does by hand, such as setting secrets or dashboard settings. Not for coding agents. *(inferred)*
-- **`batch`:** on every issue created as part of a batch (see below).
-- Many topic labels (`marketing`, `email`, `ui`, ...) are retired. Do not add topic labels unless asked.
+## Description
 
-## Batches
+Sections, omitting any with nothing to say: Objective, Requirements, Acceptance Criteria (`AC1:`, `AC2:`, ...), Technical Context, Developer Questions, Verification, Dependencies.
 
-Issues planned together form a batch named `batch-<short-name>`.
+- **Developer Questions** are numbered Q1, Q2, ... in the description, with context, options and a recommendation where useful. Art records answers there before implementation starts. Do not ask about anything already settled in code, docs, Linear or earlier answers.
+- **Dependencies** names direct prerequisites. Unanswered questions are not blockers and do not change an issue's status or dependency links.
+- Write for a coding agent: references to existing code over long explanation, no pseudocode, nothing already covered by the Coding Agent Workflow in `docs/agents-workflow.md`.
 
-- The title starts with the batch name: `batch-content-library: Content page: ...`
-- The issue carries the `batch` label. A label named after each batch also exists, but recent issues do not carry it; ask before creating a new one. *(inferred)*
-- The description ends with a `## Batch` section: ``Batch: `batch-content-library`, 1 of 2.``
+## Relations
 
-## Titles
+Use Linear's blocks / blocked by relations for direct implementation prerequisites only; avoid circular and redundant transitive links. Re-check affected relations whenever issues are created, split, updated or completed, and point dependants at the follow-up issue that now holds the remaining prerequisite.
 
-Plain words describing the outcome as a user of the product would, often listing the visible pieces: "Messages page: chats on the left, the conversation on the right, New message to people or a whole role". Server-only work is marked "(server)". Titles here do not need to start with a verb.
+## Completion
 
-## Description sections in use
-
-Objective, Requirements, Acceptance Criteria (numbered `AC1:`, `AC2:`, ...), Technical Context, Screens, Verification, Dependencies, Batch.
-
-- **Screens** appears on every feature issue; a server-only issue says "None of its own" and points to the issue that has the page. *(inferred)*
-- **Dependencies** names the prerequisite issue and what it provides, in addition to the native "blocked by" relation.
-- Decisions settled in a question round are cited inline by question number and chosen option, for example "(Q7 A)". Keep doing this so a reader can trace a requirement to the answer behind it. *(inferred)*
-- Refer to other issues by identifier (`FLOW-782`); Linear turns them into links.
-- Write in plain product language, using the names people see in the app.
-
-## People and agents
-
-- Recent issues are assigned to the developer who owns the repository, with no agent delegate. Keep that unless told otherwise. *(inferred)*
-- **What hands issues to coding agents: not recorded.** Until this line names the filter, view, automation or person that does it, treat exclusion of `needs-decision` issues as unverified and say so when publishing.
-
-## Code hosting
-
-Issues are linked to GitHub issues and pull requests in the product repository. Do not set Done by hand.
+Implementation issues move to Done once a non-draft PR for them exists (Fearville's Done means submitted through a PR). Linear's GitHub integration or the implementing agent makes that move; create-issues never marks an issue Done. Partial implementations get linked follow-up issues holding the unmet acceptance criteria.

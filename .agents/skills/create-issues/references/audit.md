@@ -36,7 +36,7 @@ Bands: 85 and above is in good shape; 70–84 needs refinement; below 70 needs s
 For one issue:
 
 ```markdown
-### FLOW-123: [title]
+### FEAR-123: [title]
 Readiness: [Ready | Blocked | Decision-pending | Unverified]
 Score: [n] ([band])
 

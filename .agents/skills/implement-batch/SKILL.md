@@ -102,7 +102,7 @@ Default to a coherent local change set. Create local commits when requested or r
 
 Push, open/update PRs, mutate tracker issues, or trigger remote CI only when the user or an authorized repository workflow permits those actions. Follow the established batch/stacked PR strategy; do not arbitrarily create one PR per task. Prefer consolidated remote validation where the approved workflow supports it. Never bypass required CI, merge, deploy, force-push, rewrite shared history, or alter branch protection without explicit authorization for that action.
 
-Do not manually move issues to Done, close incomplete tickets, or use automatic closing keywords for partial or blocked work. Leave completion to the established merge/issue automation; if that automation cannot safely distinguish completed and incomplete tasks, withhold the affected delivery action and report the blocker. Do not claim remote CI success, publication, or merge until actually confirmed.
+Do not manually move issues to Done, close incomplete tickets, or use automatic closing keywords for partial or blocked work. Leave completion to the established merge/issue automation, except where repository instructions define a manual transition (in Fearville, `docs/agents-workflow.md`), which you follow; if that automation cannot safely distinguish completed and incomplete tasks, withhold the affected delivery action and report the blocker. Do not claim remote CI success, publication, or merge until actually confirmed.
 
 ## Output Contract
 
