@@ -92,7 +92,7 @@ Tabs: **Lobby/Game flow**, **Cosmetic** and **Session Recap** (players, lobby on
 | Session Recap tab (after return to lobby) | S P | `QARCAP` | |
 | Holy Moon and Stars screens | all | `QAHMSN`, `QAHMSD` | |
 | Connection banner (offline / reconnecting) | all | Any table → turn off the network | |
-| Table settings dialog, keep-awake toggle | all | Gear on the table header | |
+| Table settings dialog, keep-awake toggle | all | Gear on the table header | Signed out hides privacy |
 | Seat chart zoom, death effect playback | all | Seats tab; a death during Night 2 | |
 
 ## Unreachable or hard to reach

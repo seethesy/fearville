@@ -5,13 +5,17 @@ import { load, social } from '@/components/social/api';
 import { defaultPrivacy, type Privacy } from '@/lib/social/privacy-options';
 import { RoleTipsToggle } from '@/components/role-tips';
 export function SettingsPanel() {
-  const { preferences, preview, refresh } = useAccount();
+  const { state, preferences, preview, refresh } = useAccount();
+  // Privacy, online status and saving belong to an account. Signed out, the
+  // dialog keeps only the settings that work on this device.
+  const signedIn = !!state?.account;
   const [privacy, setPrivacy] = useState(defaultPrivacy),
     [loaded, setLoaded] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(''),
     [error, setError] = useState('');
   useEffect(() => {
+    if (!signedIn) return;
     let live = true;
     void load<{ privacy: Privacy }>('/api/social')
       .then((v) => {
@@ -26,7 +30,7 @@ export function SettingsPanel() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [signedIn]);
   async function save() {
     setBusy(true);
     setError('');
@@ -71,7 +75,9 @@ export function SettingsPanel() {
           ['reducedMotion', 'Reduce motion and death animations'],
           ['largerText', 'Larger text'],
           ['keepAwake', 'Keep screen awake during games'],
-          ['showOnline', 'Show online status to friends'],
+          ...(signedIn
+            ? ([['showOnline', 'Show online status to friends']] as const)
+            : []),
         ] as const
       ).map(([key, label]) => (
         <label className="check-setting" key={key}>
@@ -87,107 +93,117 @@ export function SettingsPanel() {
       ))}
       <h2>Role tips</h2>
       <RoleTipsToggle session="account" />
-      <h2>Privacy & social</h2>
-      <label className="check-setting">
-        <input
-          type="checkbox"
-          disabled={!loaded}
-          checked={privacy.stats === 'public'}
-          onChange={(e) =>
-            setPrivacy({
-              ...privacy,
-              stats: e.target.checked ? 'public' : 'friends',
-            })
-          }
-        />
-        <span>
-          Public profile statistics
-          <small>
-            Controls access to your statistics. Your username remains
-            searchable.
-          </small>
-        </span>
-      </label>
-      <label className="check-setting">
-        <input
-          type="checkbox"
-          disabled={!loaded}
-          checked={privacy.requests === 'everyone'}
-          onChange={(e) =>
-            setPrivacy({
-              ...privacy,
-              requests: e.target.checked ? 'everyone' : 'nobody',
-            })
-          }
-        />
-        <span>Receive friend requests</span>
-      </label>
-      <label className="field">
-        Record visibility
-        <select
-          disabled={!loaded}
-          value={privacy.stats}
-          onChange={(e) =>
-            setPrivacy({
-              ...privacy,
-              stats: e.target.value as Privacy['stats'],
-            })
-          }
-        >
-          <option value="public">Public</option>
-          <option value="friends">Friends</option>
-          <option value="private">Only me</option>
-        </select>
-      </label>
-      <label className="field">
-        Game history visibility
-        <select
-          disabled={!loaded}
-          value={privacy.history}
-          onChange={(e) =>
-            setPrivacy({
-              ...privacy,
-              history: e.target.value as Privacy['history'],
-            })
-          }
-        >
-          <option value="public">Public</option>
-          <option value="friends">Friends</option>
-          <option value="private">Only me</option>
-        </select>
-      </label>
-      <label className="field">
-        Game invitations
-        <select
-          disabled={!loaded}
-          value={privacy.invites}
-          onChange={(e) =>
-            setPrivacy({
-              ...privacy,
-              invites: e.target.value as Privacy['invites'],
-            })
-          }
-        >
-          <option value="friends">Friends</option>
-          <option value="nobody">Nobody</option>
-        </select>
-      </label>
-      <p className="hint">
-        Detailed recaps are only accessible to participants. Blocking hides your
-        profile record and history in both directions.
-      </p>
-      <button
-        className="primary"
-        disabled={busy || !loaded}
-        onClick={() => void save()}
-      >
-        {busy ? 'Saving…' : 'Save settings'}
-      </button>
-      {message && <output className="success">{message}</output>}
-      {error && (
-        <p className="error" role="alert">
-          {error}
+      {state && !signedIn && (
+        <p className="hint">
+          Sign in to keep these settings on your account and to choose privacy
+          and social options.
         </p>
+      )}
+      {signedIn && (
+        <>
+          <h2>Privacy & social</h2>
+          <label className="check-setting">
+            <input
+              type="checkbox"
+              disabled={!loaded}
+              checked={privacy.stats === 'public'}
+              onChange={(e) =>
+                setPrivacy({
+                  ...privacy,
+                  stats: e.target.checked ? 'public' : 'friends',
+                })
+              }
+            />
+            <span>
+              Public profile statistics
+              <small>
+                Controls access to your statistics. Your username remains
+                searchable.
+              </small>
+            </span>
+          </label>
+          <label className="check-setting">
+            <input
+              type="checkbox"
+              disabled={!loaded}
+              checked={privacy.requests === 'everyone'}
+              onChange={(e) =>
+                setPrivacy({
+                  ...privacy,
+                  requests: e.target.checked ? 'everyone' : 'nobody',
+                })
+              }
+            />
+            <span>Receive friend requests</span>
+          </label>
+          <label className="field">
+            Record visibility
+            <select
+              disabled={!loaded}
+              value={privacy.stats}
+              onChange={(e) =>
+                setPrivacy({
+                  ...privacy,
+                  stats: e.target.value as Privacy['stats'],
+                })
+              }
+            >
+              <option value="public">Public</option>
+              <option value="friends">Friends</option>
+              <option value="private">Only me</option>
+            </select>
+          </label>
+          <label className="field">
+            Game history visibility
+            <select
+              disabled={!loaded}
+              value={privacy.history}
+              onChange={(e) =>
+                setPrivacy({
+                  ...privacy,
+                  history: e.target.value as Privacy['history'],
+                })
+              }
+            >
+              <option value="public">Public</option>
+              <option value="friends">Friends</option>
+              <option value="private">Only me</option>
+            </select>
+          </label>
+          <label className="field">
+            Game invitations
+            <select
+              disabled={!loaded}
+              value={privacy.invites}
+              onChange={(e) =>
+                setPrivacy({
+                  ...privacy,
+                  invites: e.target.value as Privacy['invites'],
+                })
+              }
+            >
+              <option value="friends">Friends</option>
+              <option value="nobody">Nobody</option>
+            </select>
+          </label>
+          <p className="hint">
+            Detailed recaps are only accessible to participants. Blocking hides
+            your profile record and history in both directions.
+          </p>
+          <button
+            className="primary"
+            disabled={busy || !loaded}
+            onClick={() => void save()}
+          >
+            {busy ? 'Saving…' : 'Save settings'}
+          </button>
+          {message && <output className="success">{message}</output>}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </>
       )}
     </section>
   );
