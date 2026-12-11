@@ -138,7 +138,7 @@ assert.equal(
   sql(
     `SELECT COUNT(*) AS n FROM session_snapshots WHERE code='${host.code}'`,
   )[0].n,
-  40,
+  41, // the 40 legacy decisions plus the earlier switch to Plus (FEAR-35)
 );
 assert.ok(JSON.stringify(compact).length < legacyBytes / 5);
 const initial = await call('/api/game', host.token);

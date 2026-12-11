@@ -442,10 +442,14 @@ try {
   );
   const sandboxRoom = { code: sandbox.code, host: sandbox.token };
   rooms.push(sandboxRoom);
-  for (let i = 0; i < 5; i++)
+  // A new Sandbox seats 6; four dummies fill Standard's 10 seats (FEAR-35).
+  for (let i = 0; i < 4; i++)
     await action(sandboxRoom, { action: 'addDummy', name: `Sandbox ${i}` });
   await action(sandboxRoom, { action: 'randomAssign' });
-  await action(sandboxRoom, { action: 'start' });
+  await action(sandboxRoom, {
+    action: 'start',
+    ...startPicks(await ok(call('/api/game', '', undefined, sandboxRoom.host))),
+  });
   await action(sandboxRoom, { action: 'end', winner: 'good' });
   assert.equal(
     (await ok(social(6))).stats.progression.xp,
