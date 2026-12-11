@@ -9,7 +9,7 @@ import {
 import { eligibleVoters } from '../engine.ts';
 import { isMoon, ST } from '../hms.ts';
 import { hmsControls } from '../hms-view.ts';
-import { select, overrideFields, input } from './fields.ts';
+import { select, overrideFields, input, voteChoice } from './fields.ts';
 import { hostPhaseControls } from './host.ts';
 import { hostSeatControls } from './seats.ts';
 export function controls(g: Game, a: Actor): Control[] {
@@ -157,11 +157,7 @@ export function controls(g: Game, a: Actor): Control[] {
             { value: 'false', label: 'No' },
             { value: 'null', label: 'Abstain' },
           ],
-          String(
-            g.active && Object.hasOwn(g.active.votes, a.id)
-              ? g.active.votes[a.id]
-              : false,
-          ),
+          voteChoice(g.active?.votes, a.host ? voters[0]?.id : a.id),
         ),
       ],
     );
