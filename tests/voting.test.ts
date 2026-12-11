@@ -188,3 +188,24 @@ void test('Storyteller can correct the latest ballot and refund or spend dead vo
     ),
   );
 });
+void test('a nomination without a nominee asks for one instead of reporting a missing player', () => {
+  const g = setup();
+  g.phase = 'nomination';
+  g.active = null;
+  const player = { id: g.players[1].id, host: false };
+  for (const target of [undefined, ''])
+    assert.throws(
+      () => execute(g, player, { action: 'nominate', target }, 100),
+      { message: 'Choose a nominee.' },
+    );
+  assert.throws(
+    () =>
+      execute(g, host, { action: 'nominate', target: g.players[2].id }, 100),
+    { message: 'Choose a nominator.' },
+  );
+  assert.throws(
+    () => execute(g, player, { action: 'nominate', target: 'nobody' }, 100),
+    { message: 'Player not found.' },
+  );
+  assert.equal(g.phase, 'nomination');
+});
