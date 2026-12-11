@@ -15,9 +15,17 @@ One Cloudflare Worker serves everything ([worker.ts](../worker.ts)):
 
 The Worker also exports two Durable Object classes: `GameTable`
 ([lib/game/table-object.ts](../lib/game/table-object.ts)) and
-`EnvironmentProbe` ([lib/runtime/probe.ts](../lib/runtime/probe.ts)). On
-staging, responses get environment headers from
-[lib/runtime/config.ts](../lib/runtime/config.ts).
+`EnvironmentProbe` ([lib/runtime/probe.ts](../lib/runtime/probe.ts)).
+`worker.ts` adds `environmentHeaders()` from
+[lib/runtime/config.ts](../lib/runtime/config.ts) to every response except
+WebSocket upgrades (101), without overriding a route's own value: the FEAR-13
+security set (`X-Content-Type-Options: nosniff`, `Referrer-Policy`,
+`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`)
+everywhere, `Strict-Transport-Security` on staging and production, and
+`X-Robots-Tag` on staging. The app cannot be framed; the iOS shell loads it
+top-level. There is no script or style CSP yet (RSC injects inline scripts).
+Files that Workers Static Assets serves directly (built JS/CSS, `public/`) do
+not pass through `worker.ts` and so lack these headers.
 
 Bindings ([wrangler.jsonc](../wrangler.jsonc), local:
 [wrangler.local.json](../wrangler.local.json)):
@@ -30,7 +38,10 @@ Bindings ([wrangler.jsonc](../wrangler.jsonc), local:
 | `STAGING_DB` (D1, production only) | Lets production admins edit staging remote switches only (`lib/flags/flags.ts`) |
 
 Environments are `local`, `staging` and `production`, selected by the
-`ENVIRONMENT` variable (`lib/runtime/config.ts`). Deploys run only in CI:
+`ENVIRONMENT` variable (`lib/runtime/config.ts`). Local development sets
+`ENVIRONMENT=local` explicitly (top-level `vars` in `wrangler.jsonc`, and the
+integration test server's bindings); the staging tools refuse a missing or
+unknown value (FEAR-12). Deploys run only in CI:
 [deploy-pipeline.md](deploy-pipeline.md), [cloudflare-deploy.md](cloudflare-deploy.md).
 
 ## Clients
@@ -87,8 +98,15 @@ Details, retention, alarms and the D1 compatibility projection:
 
 - Server authority: clients send commands; the engine validates every rule and
   permission (`requireThat` in `lib/game/engine/shared.ts`).
-- Write endpoints check origin (`checkOrigin`) and rate limits (`limited`) in
-  `lib/game/store.ts`.
+- Write endpoints check origin (`checkOrigin`) and rate limits from
+  `lib/http.ts` (FEAR-15). Per client IP (`limited`): session entry/create,
+  social, feedback, reports, tutorials, presence, OAuth start/exchange,
+  standalone puzzles and the staging seed. Per player credential: table
+  actions over `POST /api/game`, `POST /api/rite` and the socket, 600 a minute
+  in one shared bucket (`limitTableAction`). Per account: `POST /api/accounts`
+  (60 a minute). Per client IP and account: admin and text-editing writes
+  (through `requireAdmin` and `requireTextEditor`). Not limited: `DELETE /api/session` (clears a cookie)
+  and the Apple OAuth callback. Over the limit returns 429.
 - `npm run check` (typecheck, oxlint, unit tests, repo map) and CI
   integration suites ([testing.md](testing.md)).
 

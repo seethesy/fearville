@@ -1,4 +1,4 @@
-import { checkOrigin, errorResponse, json, limited } from '@/lib/game/store';
+import { checkOrigin, errorResponse, json, limited } from '@/lib/http';
 import { puzzleRequest, createPuzzle } from '@/lib/rite/puzzle';
 import { readGeneration } from '@/lib/rite/generation-store';
 
@@ -12,6 +12,6 @@ export async function POST(request: Request) {
     const snapshot = await readGeneration(input.revision);
     return json({ puzzle: createPuzzle(input, snapshot) });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, request);
   }
 }

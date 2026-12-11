@@ -1,4 +1,4 @@
-import { json, errorResponse } from '@/lib/game/store';
+import { json, errorResponse } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { profileView } from '@/lib/social/view';
 
@@ -9,6 +9,6 @@ export async function GET(r: Request) {
     const handle = new URL(r.url).searchParams.get('handle');
     return json(await profileView(a.id, handle));
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

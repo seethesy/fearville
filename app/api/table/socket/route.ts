@@ -1,9 +1,5 @@
-import {
-  authMember,
-  checkOrigin,
-  errorResponse,
-  limited,
-} from '@/lib/game/store';
+import { authMember } from '@/lib/game/store';
+import { checkOrigin, errorResponse, limited } from '@/lib/http';
 import { table } from '@/lib/game/table-client';
 export async function GET(r: Request) {
   try {
@@ -28,6 +24,6 @@ export async function GET(r: Request) {
       ),
     );
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

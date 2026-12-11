@@ -1,4 +1,4 @@
-import { json, errorResponse, checkOrigin, limited } from '@/lib/game/store';
+import { json, errorResponse, checkOrigin, limited } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { markSeen, resetSeen, seenFor } from '@/lib/tutorials/progress';
 import { parseItems } from '@/lib/tutorials/validate';
@@ -15,7 +15,7 @@ export async function GET(r: Request) {
     if (!a) return json({ account: false, seen: [] });
     return json({ account: true, seen: await seenFor(a.id) });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 
@@ -34,6 +34,6 @@ export async function POST(r: Request) {
     else throw Error('Unknown tutorial action.');
     return json({ account: true, seen: await seenFor(a.id) });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

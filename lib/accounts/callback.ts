@@ -4,12 +4,11 @@ import { removalPlan } from '@/lib/admin/lobbies';
 import { allowlisted } from '@/lib/admin/policy';
 import { adminAllowlist } from '@/lib/admin/access';
 import { database } from '@/db';
-import { hash } from '@/lib/game/store';
+import { hash, readCookie } from '@/lib/http';
 import { random, validateIdentity, encryptToken, type Provider } from './oidc';
 import {
   accountCookie,
   cookie,
-  readCookie,
   clientID,
   clientSecret,
   callbackURL,

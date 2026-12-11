@@ -1,4 +1,5 @@
-import { authMember, json, errorResponse, checkOrigin } from '@/lib/game/store';
+import { authMember, limitTableAction } from '@/lib/game/store';
+import { json, errorResponse, checkOrigin } from '@/lib/http';
 import { requireThat } from '@/lib/game/engine';
 import { tableView } from '@/lib/game/visible-view';
 import { table } from '@/lib/game/table-client';
@@ -24,13 +25,14 @@ export async function GET(r: Request) {
       ),
     );
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 export async function POST(r: Request) {
   try {
     checkOrigin(r);
     const { actor, code } = await authMember(r);
+    await limitTableAction(actor);
     const raw = await r.text();
     requireThat(raw.length < 20000, 'Request is too large.');
     const c = JSON.parse(raw);
@@ -53,6 +55,6 @@ export async function POST(r: Request) {
         : 200,
     );
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

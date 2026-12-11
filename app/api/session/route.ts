@@ -20,8 +20,8 @@ import { readFlags } from '@/lib/flags/flags';
 import { enabled, newGamesAllowed, scriptEnabled } from '@/lib/flags/catalog';
 import { NEW_GAMES_OFF } from '@/lib/flags/game';
 import { SCRIPTS } from '@/lib/game/types';
+import { auth, read, authenticatedRead } from '@/lib/game/store';
 import {
-  auth,
   hash,
   cookieName,
   json,
@@ -29,9 +29,7 @@ import {
   checkOrigin,
   limited,
   tokenOf,
-  read,
-  authenticatedRead,
-} from '@/lib/game/store';
+} from '@/lib/http';
 export async function GET(r: Request) {
   try {
     const { actor, code, game } = await authenticatedRead(r);
@@ -55,7 +53,7 @@ export async function GET(r: Request) {
       phase: game.phase,
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 export async function POST(r: Request) {
@@ -223,7 +221,7 @@ export async function POST(r: Request) {
     }
     return json({ error: 'The table changed. Please join again.' }, 409);
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 export async function DELETE(r: Request) {
@@ -233,6 +231,6 @@ export async function DELETE(r: Request) {
       'Set-Cookie': `${cookieName}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

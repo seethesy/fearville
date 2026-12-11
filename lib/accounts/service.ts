@@ -6,7 +6,7 @@ import {
 } from '@/lib/admin/policy';
 import { env } from 'cloudflare:workers';
 import { database } from '@/db';
-import { hash, tokenOf } from '@/lib/game/store';
+import { hash, readCookie, tokenOf } from '@/lib/http';
 import { random, appleSecret, decryptToken, type Provider } from './oidc';
 import { linkSeatRecords } from '@/lib/social/results';
 import { pendingCounts } from '@/lib/social/pending';
@@ -42,16 +42,6 @@ export function cookie(
   none = false,
 ) {
   return `${name}=${value}; HttpOnly; Secure; SameSite=${none ? 'None' : 'Lax'}; Path=/; Max-Age=${maxAge}`;
-}
-export function readCookie(r: Request, name: string) {
-  return (
-    r.headers
-      .get('cookie')
-      ?.split(';')
-      .map((x) => x.trim())
-      .find((x) => x.startsWith(name + '='))
-      ?.slice(name.length + 1) || ''
-  );
 }
 export function accountToken(r: Request) {
   return (

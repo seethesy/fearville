@@ -2,6 +2,7 @@ import { checkSeatAccount } from '@/lib/admin/access';
 import { accountAuth, requirePlayerRequest } from '@/lib/accounts/service';
 import { OBSERVER_READ_ONLY } from './pov';
 import { database } from '@/db';
+import { hash, limitedBy, tokenOf } from '@/lib/http';
 import type { Actor, Command, Game } from './types';
 import type { ScopedUpdate } from './scoped-update';
 import { table } from './table-client';
@@ -13,33 +14,11 @@ import {
   saveIndependentParts,
   type SessionRow,
 } from './part-store';
-export const cookieName = 'ct_session';
 // Checked in the same SQLite write as the game change. Revocation cannot race
 // a previously authenticated request into committing after a ban/host transfer.
 const communicationGuard = `NOT EXISTS (SELECT 1 FROM members m JOIN account_seats seat ON seat.code=m.code AND seat.player=m.player JOIN accounts a ON a.id=seat.account WHERE m.token_hash=? AND a.muted_until>?)`;
 const credentialGuard = `EXISTS (SELECT 1 FROM members m WHERE m.token_hash=? AND m.code=sessions.code AND m.expires>? AND NOT EXISTS (SELECT 1 FROM account_seats seat JOIN accounts a ON a.id=seat.account WHERE seat.code=m.code AND seat.player=m.player AND (a.role<>'player' OR a.banned IS NOT NULL)))`;
 
-export async function hash(token: string) {
-  const data = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(token),
-  );
-  return Array.from(new Uint8Array(data), (b) =>
-    b.toString(16).padStart(2, '0'),
-  ).join('');
-}
-export function tokenOf(r: Request) {
-  return (
-    r.headers.get('authorization')?.replace(/^Bearer /, '') ||
-    r.headers
-      .get('cookie')
-      ?.split(';')
-      .map((s) => s.trim())
-      .find((s) => s.startsWith(cookieName + '='))
-      ?.slice(cookieName.length + 1) ||
-    ''
-  );
-}
 export async function authMember(
   r: Request,
 ): Promise<{ actor: Actor; code: string }> {
@@ -244,83 +223,13 @@ export async function saveIndependent(
       : [],
   );
 }
-export function json(
-  data: unknown,
-  status = 200,
-  headers: Record<string, string> = {},
-) {
-  return Response.json(data, {
-    status,
-    headers: {
-      'Cache-Control': 'no-store, private',
-      'X-Content-Type-Options': 'nosniff',
-      ...headers,
-    },
-  });
-}
-export function errorResponse(e: unknown) {
-  const message = e instanceof Error ? e.message : 'Request failed.';
-  if (
-    message === 'FORBIDDEN' ||
-    message === 'ADMIN_GAMEPLAY' ||
-    message === 'ADMIN_VIEW' ||
-    message === 'BANNED'
-  )
-    return json(
-      {
-        error:
-          message === 'BANNED'
-            ? 'This account is banned.'
-            : message === 'ADMIN_GAMEPLAY'
-              ? 'Admin accounts cannot participate in games.'
-              : message === 'ADMIN_VIEW'
-                ? 'Admin view is read-only. Exit the admin view to make changes.'
-                : 'Admin access required.',
-      },
-      403,
-    );
-  if (message === 'AUTH')
-    return json(
-      {
-        error:
-          'Your session has expired. Join again or open your account’s saved lobbies.',
-      },
-      401,
-    );
-  if (message.startsWith('D1_') || message.includes('SQLITE')) {
-    console.error(message);
-    return json(
-      {
-        error:
-          'The session service is temporarily unavailable. Please try again.',
-      },
-      503,
-    );
-  }
-  return json({ error: message }, 400);
-}
-export function checkOrigin(r: Request) {
-  const origin = r.headers.get('origin');
-  if (origin && origin !== new URL(r.url).origin)
-    throw Error('Cross-origin requests are not allowed.');
-}
-export async function limited(r: Request, kind: string, limit: number) {
-  const now = Date.now(),
-    window = Math.floor(now / 60000),
-    ip = r.headers.get('cf-connecting-ip') || 'local';
-  const key = await hash(ip + ':' + kind + ':' + window);
-  const db = database();
-  const row = await db
-    .prepare(
-      'INSERT INTO rate_limits (key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count = count + 1 RETURNING count',
-    )
-    .bind(key, now + 120000)
-    .first<{ count: number }>();
-  if ((row?.count || 0) > limit)
-    throw Error('Too many attempts. Wait a minute and try again.');
-  if (Math.random() < 0.03)
-    await db
-      .prepare('DELETE FROM rate_limits WHERE expires < ?')
-      .bind(now)
-      .run();
+/**
+ * FEAR-15: at most 600 table actions a minute per player credential. Socket
+ * actions and `POST /api/game` / `POST /api/rite` share one bucket; each
+ * transport counts its own actions once.
+ */
+export const TABLE_ACTION_LIMIT = 600;
+export function limitTableAction(actor: Actor) {
+  if (!actor.credentialHash) throw Error('AUTH');
+  return limitedBy(actor.credentialHash, 'table-action', TABLE_ACTION_LIMIT);
 }

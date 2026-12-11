@@ -1,5 +1,5 @@
 import { accountAuth, accountToken } from '@/lib/accounts/service';
-import { hash, limited } from '@/lib/game/store';
+import { hash, limited } from '@/lib/http';
 export async function requireAdmin(r: Request) {
   const account = await accountAuth(r, true);
   if (!account || account.role !== 'admin') throw Error('FORBIDDEN');

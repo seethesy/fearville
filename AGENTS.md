@@ -64,7 +64,7 @@ Update docs in the same change as the behaviour they describe.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
 - API and view-model changes are additive: add optional fields; never rename or remove a field in the same release.
 - **Hidden information** (roles, alignments, night actions, notes, private messages, tokens) never goes into another player's view, push payloads, logs, or error reports. `lib/game/view.ts` builds each player's view.
-- Rate-limit new write endpoints with `limited()` from `lib/game/store.ts`.
+- Rate-limit new write endpoints with `limited()` from `lib/http.ts`.
 - Generated files carry a `GENERATED` header. Regenerate them; never hand-edit.
 - Keep changes scoped to the ticket. Tickets list likely files; start there.
 

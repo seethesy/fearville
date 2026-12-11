@@ -1,7 +1,8 @@
 import { database } from '@/db';
 import { profileDefaults } from '@/lib/accounts/profile';
 import { joinSession } from '@/lib/game/join';
-import { read, hash, tokenOf } from '@/lib/game/store';
+import { read } from '@/lib/game/store';
+import { hash, tokenOf } from '@/lib/http';
 import { requireThat } from '@/lib/game/engine';
 import { uuid, MAX_PLAYERS } from '@/lib/game/types';
 import { areFriends, accountByID, type PublicAccount } from './friends';

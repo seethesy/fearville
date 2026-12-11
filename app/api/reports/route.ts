@@ -4,13 +4,8 @@
 //   { kind: 'chat', messageId, reason, note? }  seated player or Storyteller
 //   { kind: 'rating', ref, reason, note? }      the rated Storyteller
 // reason: harassment | hate | sexual | spam | cheating | other
-import {
-  json,
-  errorResponse,
-  checkOrigin,
-  limited,
-  authenticatedRead,
-} from '@/lib/game/store';
+import { authenticatedRead } from '@/lib/game/store';
+import { json, errorResponse, checkOrigin, limited } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { reportChat, reportPlayer, reportRating } from '@/lib/social/reports';
 
@@ -54,6 +49,6 @@ export async function POST(r: Request) {
       );
     throw Error('Choose what to report.');
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

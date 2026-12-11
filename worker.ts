@@ -4,38 +4,41 @@ import { runtimeEnvironment, environmentHeaders } from './lib/runtime/config';
 import { GET as tableSocket } from './app/api/table/socket/route';
 export { EnvironmentProbe } from './lib/runtime/probe';
 export { GameTable } from './lib/game/table-object';
+
+// Adds the environment's headers (FEAR-13 security set, staging noindex)
+// without overriding a route's own value. WebSocket upgrades (101) carry the
+// socket on the original Response, so they are returned untouched.
+function withHeaders(response: Response, bindings: Cloudflare.Env) {
+  if (response.status === 101) return response;
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(
+    environmentHeaders(
+      runtimeEnvironment(bindings as unknown as Record<string, unknown>),
+    ),
+  ))
+    if (!headers.has(key)) headers.set(key, value);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 const worker = {
   async fetch(
     request: Request,
     bindings: Cloudflare.Env,
     context: ExecutionContext,
   ) {
-    if (
-      new URL(request.url).pathname ===
-      '/.well-known/apple-app-site-association'
-    )
-      return appleAppSiteAssociation(request);
-    if (new URL(request.url).pathname === '/api/table/socket')
-      return tableSocket(request);
-    const response = await handler.fetch(request, bindings, context);
-    if (
-      response.status === 101 ||
-      runtimeEnvironment(bindings as unknown as Record<string, unknown>) !==
-        'staging'
-    )
-      return response;
-    const headers = new Headers(response.headers);
-    for (const [key, value] of Object.entries(
-      environmentHeaders(
-        runtimeEnvironment(bindings as unknown as Record<string, unknown>),
-      ),
-    ))
-      headers.set(key, value);
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
+    const { pathname } = new URL(request.url);
+    if (pathname === '/.well-known/apple-app-site-association')
+      return withHeaders(appleAppSiteAssociation(request), bindings);
+    if (pathname === '/api/table/socket')
+      return withHeaders(await tableSocket(request), bindings);
+    return withHeaders(
+      await handler.fetch(request, bindings, context),
+      bindings,
+    );
   },
 };
 export default worker;

@@ -1,11 +1,5 @@
 import { database } from '@/db';
-import {
-  hash,
-  json,
-  errorResponse,
-  checkOrigin,
-  limited,
-} from '@/lib/game/store';
+import { hash, json, errorResponse, checkOrigin, limited } from '@/lib/http';
 import { challenge } from '@/lib/accounts/oidc';
 import {
   accountCookie,
@@ -45,6 +39,6 @@ export async function POST(r: Request) {
       'Set-Cookie': cookie(accountCookie, accountToken),
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
