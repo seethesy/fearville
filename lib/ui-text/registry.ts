@@ -73,6 +73,8 @@ export const UI_TEXT: Record<string, string> = {
   'home.sandbox': 'Open sandbox',
   'home.guest': 'Continue as guest',
   'home.custom': 'Custom',
+  'home.puzzles': 'Puzzle Room',
+  'home.puzzlesHint': 'Solo puzzles, any time',
   'home.soon': 'Coming soon',
   'lobby.name': 'Lobby name',
   'lobby.code': 'Session code',
