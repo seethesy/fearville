@@ -1710,6 +1710,11 @@ h3,
 .statistics-table-wrap {
   overflow-x: auto;
 }
+/* FEAR-25: the scroll region takes keyboard focus on phones. */
+.statistics-table-wrap:focus-visible {
+  outline: 3px solid #ffb374;
+  outline-offset: 2px;
+}
 .statistics-table {
   width: 100%;
   border-collapse: collapse;

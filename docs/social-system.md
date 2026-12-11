@@ -22,7 +22,7 @@ A unique account reservation, committed atomically with starting the game, preve
 
 ## Records and statistics
 
-Statistics are aggregated from durable per-game records, rather than separate mutable totals. They include games, wins, losses, win percentages, good/evil and ranked records, script → role type → character breakdowns, average opponent and teammate Elo, current/peak Elo, MVP votes and bonus XP, current/best win streaks, survival percentage, average game duration, and Storyteller feedback. Character credit uses the final actual role, including promotions and hidden roles.
+Statistics are aggregated from durable per-game records, rather than separate mutable totals. They include games, wins, losses, win percentages, good/evil and ranked records, script → role type → character breakdowns, average opponent and teammate Elo, current/peak Elo, MVP votes and bonus XP, current/best win streaks, survival percentage, average game duration, and Storyteller feedback. Character credit uses the final actual role, including promotions and hidden roles. On narrow screens the character statistics table scrolls sideways inside a region named by its caption that takes keyboard focus, so arrow keys scroll it.
 
 History includes script, mode, date, duration, player count, final character, outcome, XP, MVP votes, Elo change, and starting lobby averages. Older games are available in pages of 20. Existing records retain their original wins/losses and character credit; unavailable legacy script/starting ratings are explicitly shown as unavailable, and past games are not retroactively assigned XP or ranked changes by the migration.
 

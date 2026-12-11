@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { load, when } from './api';
 import { SCRIPTS } from '@/lib/game/types';
 import { HistoryRecap } from '@/components/hub/history-recap';
@@ -35,6 +35,7 @@ export function Record({ stats }: { stats: Stats }) {
   const filtered = types.find((t) => t.type === type);
   const roles = filtered?.roles ?? selected.roles;
   const p = stats.progression;
+  const captionId = useId();
   return (
     <>
       <div className="progression-card">
@@ -165,9 +166,16 @@ export function Record({ stats }: { stats: Stats }) {
       {roles.length === 0 ? (
         <p className="muted">No finished games yet.</p>
       ) : (
-        <div className="statistics-table-wrap">
+        // A named region that takes focus so keyboard users can scroll the
+        // table sideways on phones.
+        <section
+          className="statistics-table-wrap"
+          aria-labelledby={captionId}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+        >
           <table className="statistics-table">
-            <caption>
+            <caption id={captionId}>
               Character statistics
               {script ? ` · ${'name' in selected ? selected.name : ''}` : ''}
             </caption>
@@ -201,7 +209,7 @@ export function Record({ stats }: { stats: Stats }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       )}
     </>
   );
