@@ -1,5 +1,5 @@
 import { requirePlayerAccount, requireUnmuted } from '@/lib/admin/access';
-import { json, errorResponse, checkOrigin, limited } from '@/lib/game/store';
+import { json, errorResponse, checkOrigin, limited } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { memberCookie } from '@/lib/game/join';
 import {

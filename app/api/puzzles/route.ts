@@ -1,4 +1,4 @@
-import { checkOrigin, errorResponse, json, limited } from '@/lib/game/store';
+import { checkOrigin, errorResponse, json, limited } from '@/lib/http';
 import { puzzleRequest, createPuzzle } from '@/lib/rite/puzzle';
 import { readGeneration } from '@/lib/rite/generation-store';
 

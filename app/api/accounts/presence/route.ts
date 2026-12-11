@@ -1,6 +1,6 @@
 import { database } from '@/db';
 import { accountAuth } from '@/lib/accounts/service';
-import { checkOrigin, errorResponse, json, limited } from '@/lib/game/store';
+import { checkOrigin, errorResponse, json, limited } from '@/lib/http';
 export async function POST(r: Request) {
   try {
     checkOrigin(r);

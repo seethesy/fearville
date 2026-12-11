@@ -3,7 +3,7 @@
 // editor publishes that one field. Every change is in the admin audit log.
 import { database } from '@/db';
 import { accountAuth, accountToken } from '@/lib/accounts/service';
-import { hash, limited } from '@/lib/game/store';
+import { hash, limited } from '@/lib/http';
 import { assertSQL } from '@/lib/admin/lobbies';
 import {
   type Admin,

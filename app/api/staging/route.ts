@@ -9,13 +9,7 @@ import {
 import { createStatements, prepareWrite } from '@/lib/game/part-store';
 import { memberCookie, memberExpiry } from '@/lib/game/join';
 import { table } from '@/lib/game/table-client';
-import {
-  checkOrigin,
-  errorResponse,
-  hash,
-  json,
-  limited,
-} from '@/lib/game/store';
+import { checkOrigin, errorResponse, hash, json, limited } from '@/lib/http';
 import { uuid } from '@/lib/game/types';
 import { FIXTURES, buildFixture, fixture } from '@/lib/staging/fixtures';
 import { DEMO_ACCOUNT, demoStatements } from '@/lib/staging/demo';

@@ -2,7 +2,7 @@
 // switched-off features, app build policy). Public and read-only.
 import { readFlags } from '@/lib/flags/flags';
 import { publicFlags } from '@/lib/flags/catalog';
-import { json, errorResponse } from '@/lib/game/store';
+import { json, errorResponse } from '@/lib/http';
 export async function GET() {
   try {
     return json(publicFlags(await readFlags()), 200, {

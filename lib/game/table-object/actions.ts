@@ -1,4 +1,5 @@
-import { loadDecision, errorResponse } from '../store';
+import { loadDecision } from '../store';
+import { errorResponse } from '@/lib/http';
 import { execute, tick, snapshot, requireThat } from '../engine';
 import { riteAction, tickRite } from '../../rite/engine';
 import { tableView } from '../visible-view';

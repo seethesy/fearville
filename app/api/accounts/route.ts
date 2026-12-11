@@ -9,7 +9,7 @@ import {
   hash,
   tokenOf,
   cookieName,
-} from '@/lib/game/store';
+} from '@/lib/http';
 import {
   accountAuth,
   accountView,

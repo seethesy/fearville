@@ -1,4 +1,5 @@
-import { authenticatedRead, json, errorResponse } from '@/lib/game/store';
+import { authenticatedRead } from '@/lib/game/store';
+import { json, errorResponse } from '@/lib/http';
 import { feedPage, type FeedKind } from '@/lib/game/feed';
 import { visibleGame } from '@/lib/game/visible-view';
 export async function GET(r: Request) {

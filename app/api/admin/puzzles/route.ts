@@ -1,6 +1,6 @@
 import { requireAdmin } from '@/lib/admin/auth';
 import { puzzleTuningOverview, tunePuzzles } from '@/lib/admin/service/puzzles';
-import { checkOrigin, errorResponse, json, limited } from '@/lib/game/store';
+import { checkOrigin, errorResponse, json, limited } from '@/lib/http';
 
 export async function GET(request: Request) {
   try {

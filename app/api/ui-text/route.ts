@@ -7,7 +7,7 @@
 //   POST /api/ui-text { action: draft|discard|publish|revert, key, … } (editors)
 import { database } from '@/db';
 import { UI_TEXT } from '@/lib/ui-text/registry';
-import { checkOrigin, errorResponse, json } from '@/lib/game/store';
+import { checkOrigin, errorResponse, json } from '@/lib/http';
 import {
   catalog,
   discardDraft,

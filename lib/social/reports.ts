@@ -4,7 +4,7 @@
 // learn the reported player's account; Storytellers never learn who rated them.
 import { database } from '@/db';
 import { requireThat } from '@/lib/game/engine';
-import { hash } from '@/lib/game/store';
+import { hash } from '@/lib/http';
 import type { Game } from '@/lib/game/types';
 import { accountByHandle, blockAccount } from './friends';
 

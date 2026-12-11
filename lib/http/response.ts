@@ -1,5 +1,5 @@
-// Shared JSON responses and error classification for API routes and the
-// GameTable Durable Object. Imports nothing, so unit tests load it directly.
+// Shared JSON responses, error classification and origin check for API routes
+// and the GameTable Durable Object. Imports nothing, so unit tests load it directly.
 
 export const SERVER_ERROR = 'Something went wrong. Please try again.';
 export const INVALID_JSON = 'The request body is not valid JSON.';
@@ -84,4 +84,11 @@ export function errorResponse(e: unknown, where?: Request | string) {
     return json({ error: SERVER_ERROR }, 500);
   }
   return json({ error: message }, 400);
+}
+
+/** Rejects a cross-origin `Origin` header. Call first in write handlers. */
+export function checkOrigin(r: Request) {
+  const origin = r.headers.get('origin');
+  if (origin && origin !== new URL(r.url).origin)
+    throw Error('Cross-origin requests are not allowed.');
 }

@@ -1,5 +1,6 @@
 import { database } from '@/db';
-import { read, hash } from '@/lib/game/store';
+import { read } from '@/lib/game/store';
+import { hash } from '@/lib/http';
 import { assertSQL, gameStatements } from './lobbies';
 import { accountPlan, targetAccount, type Plan } from './service';
 

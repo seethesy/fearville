@@ -5,7 +5,7 @@
 import { database } from '@/db';
 import { currentEnvironment } from '@/lib/runtime/environment';
 import { createStatements, prepareWrite } from '@/lib/game/part-store';
-import { hash } from '@/lib/game/store';
+import { hash } from '@/lib/http';
 import { OBSERVER_ID, uuid } from '@/lib/game/types';
 import {
   FIXTURES,

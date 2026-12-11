@@ -1,4 +1,5 @@
-import { authenticatedRead, json, errorResponse } from '@/lib/game/store';
+import { authenticatedRead } from '@/lib/game/store';
+import { json, errorResponse } from '@/lib/http';
 import { view } from '@/lib/game/view';
 export async function GET(r: Request) {
   try {

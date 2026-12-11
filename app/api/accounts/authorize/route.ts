@@ -1,5 +1,5 @@
 import { database } from '@/db';
-import { hash, errorResponse } from '@/lib/game/store';
+import { hash, errorResponse } from '@/lib/http';
 import { random, challenge, type Provider } from '@/lib/accounts/oidc';
 import { cookie, clientID, callbackURL } from '@/lib/accounts/service';
 export async function GET(r: Request) {

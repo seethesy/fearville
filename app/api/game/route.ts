@@ -1,4 +1,5 @@
-import { authMember, json, errorResponse, checkOrigin } from '@/lib/game/store';
+import { authMember } from '@/lib/game/store';
+import { json, errorResponse, checkOrigin } from '@/lib/http';
 import { requireThat } from '@/lib/game/engine';
 import { tableView } from '@/lib/game/visible-view';
 import { table } from '@/lib/game/table-client';

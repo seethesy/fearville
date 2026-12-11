@@ -1,4 +1,4 @@
-import { json, errorResponse, checkOrigin, limited } from '@/lib/game/store';
+import { json, errorResponse, checkOrigin, limited } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { markSeen, resetSeen, seenFor } from '@/lib/tutorials/progress';
 import { parseItems } from '@/lib/tutorials/validate';

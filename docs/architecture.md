@@ -87,8 +87,8 @@ Details, retention, alarms and the D1 compatibility projection:
 
 - Server authority: clients send commands; the engine validates every rule and
   permission (`requireThat` in `lib/game/engine/shared.ts`).
-- Write endpoints check origin (`checkOrigin`) and rate limits (`limited`) in
-  `lib/game/store.ts`.
+- Write endpoints check origin (`checkOrigin`) and rate limits (`limited`) from
+  `lib/http.ts`.
 - `npm run check` (typecheck, oxlint, unit tests, repo map) and CI
   integration suites ([testing.md](testing.md)).
 

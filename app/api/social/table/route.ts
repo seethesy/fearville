@@ -1,4 +1,4 @@
-import { json, errorResponse } from '@/lib/game/store';
+import { json, errorResponse } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { memberOf } from '@/lib/social/invites';
 import { tableView } from '@/lib/social/view';

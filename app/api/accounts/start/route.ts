@@ -6,7 +6,7 @@ import {
   checkOrigin,
   limited,
   tokenOf,
-} from '@/lib/game/store';
+} from '@/lib/http';
 import { random, providerName } from '@/lib/accounts/oidc';
 import { enabled, siteOrigin, accountAuth } from '@/lib/accounts/service';
 export async function POST(r: Request) {

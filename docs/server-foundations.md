@@ -4,7 +4,7 @@ Shared server helpers that most API routes use. Reuse these instead of writing
 new auth, response, rate-limit or configuration code. Feature behaviour is
 documented elsewhere; see [REPO_MAP.md](../REPO_MAP.md).
 
-## Table credentials and responses
+## Table credentials
 
 **Use for** any route that acts for a seated player or the Storyteller.
 Canonical implementation: [lib/game/store.ts](../lib/game/store.ts).
@@ -14,22 +14,26 @@ Canonical implementation: [lib/game/store.ts](../lib/game/store.ts).
 | `authMember(r)` | Reads the `ct_session` cookie or `Authorization: Bearer` token, looks up its SHA-256 hash in D1 `members`, returns `{ actor, code }`. Admin table grants (FEAR-158) need the admin's own account session; observer grants are read-only |
 | `auth(r)` | `authMember` plus: not an observer, and the player has not departed |
 | `authenticatedRead(r)` | `authMember` plus the table's current `game` and `version` from `GameTable` |
-| `checkOrigin(r)` | Rejects a cross-origin `Origin` header. Call first in write handlers |
-
-`json` and `errorResponse` are re-exported here from
-[lib/http/response.ts](../lib/http/response.ts); see below.
 
 Reference consumer: [app/api/game/route.ts](../app/api/game/route.ts).
 
-## JSON and error responses
+## HTTP helpers
 
-Canonical implementation: [lib/http/response.ts](../lib/http/response.ts)
-(no imports, so unit tests load it directly).
+**Use for** every API route and the `GameTable` Durable Object. Import from
+[lib/http.ts](../lib/http.ts), which re-exports `lib/http/` (FEAR-6). The
+folder imports nothing from a `lib/<domain>/` folder, only `db/`
+(`tests/http-imports.test.ts`), so accounts, admin and social code use it
+without importing the game store.
 
-| Export | Contract |
-|---|---|
-| `json(data, status?, headers?)` | JSON with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff` |
-| `errorResponse(e, where?)` | Classifies a thrown value (FEAR-4). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'` |
+| Export | File | Contract |
+|---|---|---|
+| `json(data, status?, headers?)` | `response.ts` | JSON with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff` |
+| `errorResponse(e, where?)` | `response.ts` | Classifies a thrown value (FEAR-4, below). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'` |
+| `checkOrigin(r)` | `response.ts` | Rejects a cross-origin `Origin` header. Call first in write handlers |
+| `hash(token)` | `credentials.ts` | Lowercase hex SHA-256; credentials are stored as hashes |
+| `tokenOf(r)` | `credentials.ts` | Table credential: `Authorization: Bearer` header, else the `ct_session` (`cookieName`) cookie |
+| `readCookie(r, name)` | `credentials.ts` | One cookie's value, or `''` |
+| `limited(r, kind, limit)` | `rate-limit.ts` | See [Rate limiting](#rate-limiting) |
 
 `errorResponse` classes, checked in this order:
 
@@ -70,7 +74,7 @@ Provider setup: [account-setup.md](account-setup.md). Admin access:
 
 ## Rate limiting
 
-`limited(r, kind, limit)` in [lib/game/store.ts](../lib/game/store.ts) counts
+`limited(r, kind, limit)` in [lib/http/rate-limit.ts](../lib/http/rate-limit.ts) counts
 requests per client IP (`cf-connecting-ip`), `kind` and minute in D1
 `rate_limits`, and throws once the count passes `limit`. AGENTS.md requires it
 on every new write endpoint. Reference consumer:

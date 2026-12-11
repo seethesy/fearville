@@ -4,7 +4,8 @@ import { assignAvatars, availableAvatar } from './avatars';
 import type { ProfileDefaults } from '@/lib/accounts/preferences';
 import type { DeathEffectId } from './cosmetics';
 import { requireThat, log } from './engine';
-import { readD1, cookieName } from './store';
+import { readD1 } from './store';
+import { cookieName } from '@/lib/http';
 import { table } from './table-client';
 import { prepareWrite, runWrite } from './part-store';
 

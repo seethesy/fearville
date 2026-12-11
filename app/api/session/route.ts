@@ -20,8 +20,8 @@ import { readFlags } from '@/lib/flags/flags';
 import { enabled, newGamesAllowed, scriptEnabled } from '@/lib/flags/catalog';
 import { NEW_GAMES_OFF } from '@/lib/flags/game';
 import { SCRIPTS } from '@/lib/game/types';
+import { auth, read, authenticatedRead } from '@/lib/game/store';
 import {
-  auth,
   hash,
   cookieName,
   json,
@@ -29,9 +29,7 @@ import {
   checkOrigin,
   limited,
   tokenOf,
-  read,
-  authenticatedRead,
-} from '@/lib/game/store';
+} from '@/lib/http';
 export async function GET(r: Request) {
   try {
     const { actor, code, game } = await authenticatedRead(r);

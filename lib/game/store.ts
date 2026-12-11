@@ -2,7 +2,7 @@ import { checkSeatAccount } from '@/lib/admin/access';
 import { accountAuth, requirePlayerRequest } from '@/lib/accounts/service';
 import { OBSERVER_READ_ONLY } from './pov';
 import { database } from '@/db';
-export { json, errorResponse } from '@/lib/http/response';
+import { hash, tokenOf } from '@/lib/http';
 import type { Actor, Command, Game } from './types';
 import type { ScopedUpdate } from './scoped-update';
 import { table } from './table-client';
@@ -14,33 +14,11 @@ import {
   saveIndependentParts,
   type SessionRow,
 } from './part-store';
-export const cookieName = 'ct_session';
 // Checked in the same SQLite write as the game change. Revocation cannot race
 // a previously authenticated request into committing after a ban/host transfer.
 const communicationGuard = `NOT EXISTS (SELECT 1 FROM members m JOIN account_seats seat ON seat.code=m.code AND seat.player=m.player JOIN accounts a ON a.id=seat.account WHERE m.token_hash=? AND a.muted_until>?)`;
 const credentialGuard = `EXISTS (SELECT 1 FROM members m WHERE m.token_hash=? AND m.code=sessions.code AND m.expires>? AND NOT EXISTS (SELECT 1 FROM account_seats seat JOIN accounts a ON a.id=seat.account WHERE seat.code=m.code AND seat.player=m.player AND (a.role<>'player' OR a.banned IS NOT NULL)))`;
 
-export async function hash(token: string) {
-  const data = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(token),
-  );
-  return Array.from(new Uint8Array(data), (b) =>
-    b.toString(16).padStart(2, '0'),
-  ).join('');
-}
-export function tokenOf(r: Request) {
-  return (
-    r.headers.get('authorization')?.replace(/^Bearer /, '') ||
-    r.headers
-      .get('cookie')
-      ?.split(';')
-      .map((s) => s.trim())
-      .find((s) => s.startsWith(cookieName + '='))
-      ?.slice(cookieName.length + 1) ||
-    ''
-  );
-}
 export async function authMember(
   r: Request,
 ): Promise<{ actor: Actor; code: string }> {
@@ -244,29 +222,4 @@ export async function saveIndependent(
         ]
       : [],
   );
-}
-export function checkOrigin(r: Request) {
-  const origin = r.headers.get('origin');
-  if (origin && origin !== new URL(r.url).origin)
-    throw Error('Cross-origin requests are not allowed.');
-}
-export async function limited(r: Request, kind: string, limit: number) {
-  const now = Date.now(),
-    window = Math.floor(now / 60000),
-    ip = r.headers.get('cf-connecting-ip') || 'local';
-  const key = await hash(ip + ':' + kind + ':' + window);
-  const db = database();
-  const row = await db
-    .prepare(
-      'INSERT INTO rate_limits (key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count = count + 1 RETURNING count',
-    )
-    .bind(key, now + 120000)
-    .first<{ count: number }>();
-  if ((row?.count || 0) > limit)
-    throw Error('Too many attempts. Wait a minute and try again.');
-  if (Math.random() < 0.03)
-    await db
-      .prepare('DELETE FROM rate_limits WHERE expires < ?')
-      .bind(now)
-      .run();
 }

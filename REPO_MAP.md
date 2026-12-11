@@ -61,9 +61,9 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 
 | Capability | Canonical implementation | Documentation | Usage / reference |
 |---|---|---|---|
-| Table credentials, origin check | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#table-credentials-and-responses) | `app/api/game/route.ts` |
-| JSON and error responses (`json`, `errorResponse`) | `lib/http/response.ts` | [server-foundations](docs/server-foundations.md#json-and-error-responses) | `app/api/game/route.ts` |
-| Rate limiting (`limited`) | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#rate-limiting) | `app/api/session/route.ts` |
+| Table credentials (`authMember`, `auth`) | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#table-credentials) | `app/api/game/route.ts` |
+| JSON and error responses, origin check, credential readers (`json`, `errorResponse`, `checkOrigin`, `hash`, `tokenOf`, `readCookie`) | `lib/http.ts` → `lib/http/` | [server-foundations](docs/server-foundations.md#http-helpers) | `app/api/game/route.ts` |
+| Rate limiting (`limited`) | `lib/http.ts` → `lib/http/rate-limit.ts` | [server-foundations](docs/server-foundations.md#rate-limiting) | `app/api/session/route.ts` |
 | Account sessions (`accountAuth`) | `lib/accounts/service.ts` | [server-foundations](docs/server-foundations.md#account-sessions) | `app/api/wallet/route.ts` |
 | Live table access (`table(code)`) | `lib/game/table-client.ts`, `lib/game/table-object/` | [realtime](docs/realtime.md), [architecture](docs/architecture.md) | `app/api/game/route.ts` |
 | Per-player view (hidden-info filter) | `lib/game/view.ts`, `lib/game/visible-view.ts` | [game-engine](docs/game-engine.md#behavior-and-invariants) | `lib/game/table-object/sockets.ts` |
@@ -114,13 +114,14 @@ folder, so import from the entry.
   - `hms.ts` (shared queued night engine) → `hms/`: helpers, tasks, choices, setup, night, suggestions, resolution/abilities, deaths, dawn and actions. `hms-view.ts` → `hms-view/`: field helpers, night fields, death and script controls.
   - `types.ts` → `types/`: role catalogs, setup/counts, night orders, state/factories.
   - `table-object.ts` (Durable Object) → `table-object/`: host class, typed context, storage/authentication, persistence, actions, socket handlers.
-  - `store.ts`: credentials, D1 reads/writes, `limited()`. `saved-state.ts`: older saved tables.
+  - `store.ts`: table credentials (`authMember`, `auth`), D1 reads/writes. `saved-state.ts`: older saved tables.
   - `lobby.ts`, `join.ts`, `membership.ts`, `sandbox.ts`: lobby, joining, seats, sandbox tables. `scoped-update.ts`, `concurrency.ts`: concurrent writes.
 - `lib/rite/`
   - `types.ts`: `DEFAULT_CONFIG` (opening night, `lockSeconds`, `windowSeconds` = puzzle window, threshold) and patterns.
   - `engine.ts` → `engine/`: setup/configuration, night dealing and turn order/handoff (`nextTurn`), lifecycle/deadlines, actions (`riteAction`).
   - `view.ts`: player view of a puzzle. Patterns: `board.ts` (Escape Fearville), `grid.ts` (The Sphinx's Riddles), `ritual.ts` (Ritual of Divination), `lab.ts` (Alchemist's Laboratory).
   - `grid.ts` → `grid/`: vocabulary, solver, difficulty, prose, clue makers, generation/validation. `bank.ts` reads generated `bank-data.ts`.
+- `lib/http.ts` → `http/`: `response.ts` (`json`, `errorResponse`, `checkOrigin`; no imports), `credentials.ts` (`hash`, `tokenOf`, `readCookie`, `cookieName`; no imports), `rate-limit.ts` (`limited`; imports `db/` only). Never import a `lib/<domain>/` folder here (`tests/http-imports.test.ts`).
 - `lib/admin/service.ts` → `service/`: audit/transactions, text, accounts, lobby plans, commands.
 - `lib/tutorials/content.ts` → `content/`: walkthroughs, help sections, Rite guides, host tour/sections, lookup.
 - `components/rite/night-rite.tsx` → `night-rite/`: shell, setup, pattern controls, host vigil. `components/rite/art.tsx` → `art/`: one module per pattern.
