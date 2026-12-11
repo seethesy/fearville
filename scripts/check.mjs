@@ -29,7 +29,9 @@ let failed = false;
 for (const { name, args } of steps) {
   const started = Date.now();
   const result = spawnSync(process.execPath, args, { encoding: 'utf8' });
-  const output = (String(result.stdout ?? '') + String(result.stderr ?? '')).trim();
+  const output = (
+    String(result.stdout ?? '') + String(result.stderr ?? '')
+  ).trim();
   mkdirSync('work/check-logs', { recursive: true });
   writeFileSync(`work/check-logs/${name}.log`, output);
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
