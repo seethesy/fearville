@@ -1,6 +1,4 @@
 'use client';
-/* Overflow regions need keyboard focus so their contents can be scrolled. */
-/* eslint-disable jsx-a11y/no-noninteractive-tabindex */
 
 import { useRef, useState } from 'react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
@@ -24,6 +22,7 @@ import {
 } from '@/components/rite/art/surfaces';
 import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
+import { StreetViewport } from '@/components/rite/street-viewport';
 
 export function EscapePuzzle({
   blocks,
@@ -229,11 +228,7 @@ export function SphinxPuzzle({
         below. Every clue is truthful; together they identify one solution. Mark
         a clue when you have used it.
       </p>
-      <section
-        className="sphinx-viewport"
-        aria-label="Street, scroll from west to east"
-        tabIndex={0}
-      >
+      <StreetViewport label="Street, scroll from west to east">
         <div
           className="puzzle-street"
           aria-label="Places ordered from west to east"
@@ -292,7 +287,7 @@ export function SphinxPuzzle({
             );
           })}
         </div>
-      </section>
+      </StreetViewport>
       <p className="hint">
         ← West / East → · Moving an assigned character or activity clears its
         previous place.

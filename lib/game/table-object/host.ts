@@ -6,6 +6,7 @@ import { type ActionAck } from '../socket-protocol';
 import { riteView } from '../../rite/view';
 import { renameMember, removeMember } from '../membership';
 import { joinSessionD1 } from '../join';
+import { closeLobbyStatements } from '../closures';
 import type { ProfileDefaults } from '../../accounts/preferences';
 import { SerialQueue } from '../serial';
 import { OBSERVER_READ_ONLY, povViewer } from '../pov';
@@ -173,10 +174,8 @@ export class GameTable extends DurableObject {
       if (c.action === 'deleteLobby') {
         requireThat(actor.host, 'Only the Storyteller can delete the lobby.');
         requireThat(g.phase === 'lobby', 'Only a lobby can be deleted.');
-        await database()
-          .prepare('DELETE FROM sessions WHERE code=?')
-          .bind(code)
-          .run();
+        const db = database();
+        await db.batch(closeLobbyStatements(db, code, now));
         await this.destroy();
         return;
       }

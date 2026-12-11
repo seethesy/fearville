@@ -20,7 +20,9 @@ import { requireThat, person, healthy, evil } from '../engine.ts';
 // night tasks with player choices, visits, the death queue and dawn changes.
 // isMoon is Holy Moon and Stars only.
 export const isHms = (g: Game) =>
-  g.script === 'holyMoonStars' || g.script === 'horrors';
+  g.script === 'holyMoonStars' ||
+  g.script === 'horrors' ||
+  g.script === 'horrorsPlus';
 export const isMoon = (g: Game) => g.script === 'holyMoonStars';
 export const ST = 'storyteller';
 export function hms(g: Game): HmsState {

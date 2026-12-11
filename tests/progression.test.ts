@@ -126,16 +126,20 @@ void test('privacy allows self, honors each visibility and never bypasses blocks
 });
 void test('ranked controls are host-only and previews never expose other seats or hidden calibration', () => {
   const g = newGame('RANKED', 'Host');
-  g.players = ['sheriff', 'hoflibrarian', 'teacher', 'basilisk', 'monster'].map(
-    (role, i) => ({ ...newPlayer(`Seat ${i}`, i + 1), role, shown: role }),
-  );
+  g.players = [
+    'mortician',
+    'hoflibrarian',
+    'teacher',
+    'basilisk',
+    'monster',
+  ].map((role, i) => ({ ...newPlayer(`Seat ${i}`, i + 1), role, shown: role }));
   const host = { id: 'host', host: true },
     actor = { id: g.players[0].id, host: false };
   assert.throws(() =>
     execute(g, actor, { action: 'setRanked', ranked: true }, 1),
   );
   execute(g, host, { action: 'setRanked', ranked: true }, 1);
-  g.bluffs = ['doctor', 'watchman', 'bodyguard'];
+  g.bluffs = ['doctor', 'watchman', 'judge'];
   g.redHerring = g.players[0].id;
   execute(g, host, { action: 'start' }, 100);
   g.progression = {

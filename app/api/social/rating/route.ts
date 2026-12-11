@@ -1,5 +1,5 @@
 import { accountAuth } from '@/lib/accounts/service';
-import { errorResponse, json } from '@/lib/game/store';
+import { errorResponse, json } from '@/lib/http';
 import { ratingForGame } from '@/lib/social/ratings';
 
 // Storyteller rating context for one recorded game, shown at the top of every
@@ -16,6 +16,6 @@ export async function GET(r: Request) {
       rating: await ratingForGame(a.id, id, Date.now()),
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

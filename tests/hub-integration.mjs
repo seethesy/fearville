@@ -3,6 +3,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { claimSeats } from './claim-seats.mjs';
+import { startPicks } from './start-picks.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 const prefix = 'hub-' + randomBytes(6).toString('hex');
@@ -145,12 +146,14 @@ try {
     game.players.map((p) => p.name),
     ['Same name', 'Same name'],
   );
-  assert.equal(game.players[0].avatar, 'ghost');
-  assert.notEqual(game.players[1].avatar, 'ghost');
-  assert.ok(game.players.every((p) => p.deathEffect === 'embers'));
+  // The retired 'ghost' preset saves as its mapped avatar and color
+  // (FEAR-44); the second player keeps the avatar on a free color.
+  assert.equal(game.players[0].avatar, 'scarf:sea');
+  assert.notEqual(game.players[1].avatar, 'scarf:sea');
+  assert.match(game.players[1].avatar, /^scarf:/);
   assert.equal(
     (await ok(call('/api/accounts', tokens[2]))).profile.avatar,
-    'ghost',
+    'scarf:sea',
   );
   const resumed = await ok(
     call('/api/session', tokens[1], { action: 'join', code: host.code }),
@@ -206,7 +209,7 @@ try {
     ).game;
   }
   await act({ action: 'randomAssign' });
-  await act({ action: 'start' });
+  await act({ action: 'start', ...startPicks(game) });
   await act(
     {
       action: 'saveNotebook',
@@ -242,6 +245,15 @@ try {
   await ok(call('/api/session', '', { action: 'leaveLobby' }, a.token));
   assert.equal((await call('/api/game', '', undefined, a.token)).status, 401);
   await ok(call('/api/session', '', { action: 'deleteLobby' }, host.token));
+  // FEAR-28: a still-seated player learns the lobby closed; a player who
+  // left earlier just has an invalid credential.
+  const closed = await call('/api/game', '', undefined, b.token);
+  assert.equal(closed.status, 401);
+  assert.equal(closed.data.reason, 'lobbyClosed');
+  assert.equal(
+    (await call('/api/game', '', undefined, a.token)).data.reason,
+    undefined,
+  );
   assert.equal(
     (
       await ok(

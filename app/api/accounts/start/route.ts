@@ -6,7 +6,7 @@ import {
   checkOrigin,
   limited,
   tokenOf,
-} from '@/lib/game/store';
+} from '@/lib/http';
 import { random, providerName } from '@/lib/accounts/oidc';
 import { enabled, siteOrigin, accountAuth } from '@/lib/accounts/service';
 export async function POST(r: Request) {
@@ -56,6 +56,6 @@ export async function POST(r: Request) {
       url: siteOrigin(r) + '/api/accounts/authorize?ticket=' + ticket,
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

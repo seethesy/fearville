@@ -28,7 +28,9 @@ export function useTableSocket({
   const [connected, setConnected] = useState(false);
   const [phase, setPhase] = useState<ConnectionPhase>('connecting');
   const lastVersion = useRef(version ?? 0);
-  lastVersion.current = version ?? 0;
+  useEffect(() => {
+    lastVersion.current = version ?? 0;
+  }, [version]);
   const [timing, setTiming] = useState<{ rtt?: number; push?: number }>({});
   const pending = useRef(new Map<string, number>());
   const active = useRef<TableConnection | null>(null);

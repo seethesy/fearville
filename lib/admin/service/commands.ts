@@ -1,4 +1,4 @@
-import { hash } from '@/lib/game/store';
+import { hash } from '@/lib/http';
 import { textDefault } from '@/lib/ui-text/registry';
 import { COMMANDS, parseCommand, usage } from '../commands';
 import { ITEM_CATALOG } from '../catalog';

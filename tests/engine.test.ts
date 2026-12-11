@@ -3,38 +3,62 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute, tick, candidate } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { storytellerPicks } from './setup-picks.ts';
 const host = { id: 'host', host: true };
 void test('Storyteller can assign and swap script roles in the lobby', () => {
   const g = newGame('ASSIGN', 'Host');
   g.players = [newPlayer('Ada', 1), newPlayer('Ben', 2)];
   const [ada, ben] = g.players;
   assert.throws(
-    () => execute(g, { id: ada.id, host: false }, { action: 'assignRole', player: ben.id, role: 'doctor' }, 1),
+    () =>
+      execute(
+        g,
+        { id: ada.id, host: false },
+        { action: 'assignRole', player: ben.id, role: 'doctor' },
+        1,
+      ),
     /Storyteller/,
   );
   assert.throws(
-    () => execute(g, host, { action: 'assignRole', player: ada.id, role: 'werewolf' }, 1),
+    () =>
+      execute(
+        g,
+        host,
+        { action: 'assignRole', player: ada.id, role: 'werewolf' },
+        1,
+      ),
     /this script/,
   );
   execute(g, host, { action: 'assignRole', player: ada.id, role: 'doctor' }, 2);
-  execute(g, host, { action: 'assignRole', player: ben.id, role: 'monster' }, 3);
+  execute(
+    g,
+    host,
+    { action: 'assignRole', player: ben.id, role: 'monster' },
+    3,
+  );
   execute(g, host, { action: 'assignRole', player: ben.id, role: 'doctor' }, 4);
   assert.equal(ada.role, 'monster');
   assert.equal(ben.role, 'doctor');
   assert.equal(ben.shown, 'doctor');
   g.phase = 'night';
   assert.throws(
-    () => execute(g, host, { action: 'assignRole', player: ada.id, role: 'teacher' }, 5),
+    () =>
+      execute(
+        g,
+        host,
+        { action: 'assignRole', player: ada.id, role: 'teacher' },
+        5,
+      ),
     /lobby/,
   );
 });
 function game(
   roles = [
-    'sheriff',
+    'mortician',
     'hoflibrarian',
     'teacher',
     'judge',
-    'lostwanderer',
+    'watchman',
     'basilisk',
     'monster',
   ],
@@ -45,7 +69,7 @@ function game(
     role: r,
     shown: r,
   }));
-  g.bluffs = ['doctor', 'watchman', 'bodyguard'];
+  g.bluffs = ['doctor', 'detective', 'hunter'];
   g.redHerring = g.players[0].id;
   return g;
 }
@@ -163,7 +187,7 @@ void test('private messages are restricted to recipient and Storyteller', () => 
 });
 void test('undo restores game decisions without pretending to unsend information', () => {
   const g = game();
-  execute(g, host, { action: 'start' }, 100);
+  execute(g, host, { action: 'start', ...storytellerPicks(g) }, 100);
   assert.equal(g.phase, 'night');
   execute(g, host, { action: 'undo' }, 200);
   assert.equal(g.phase, 'lobby');

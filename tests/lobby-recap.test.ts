@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { storytellerPicks } from './setup-picks.ts';
 const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('RECAPS', 'Storyteller');
   g.sandbox = true;
-  g.players = ['sheriff', 'teacher', 'judge', 'basilisk', 'monster'].map(
+  g.players = ['mortician', 'teacher', 'judge', 'basilisk', 'monster'].map(
     (r, i) => ({ ...newPlayer(`Player ${i + 1}`, i + 1), role: r, shown: r }),
   );
   return g;
@@ -15,6 +16,7 @@ function setup() {
 const actor = (id: string) => ({ id, host: false });
 void test('all eighteen players can claim distinct seats; seat nineteen remains invalid', () => {
   const g = newGame('FULL', 'Storyteller');
+  g.script = 'holyMoonStars'; // seats 18 (FEAR-35)
   g.players = Array.from({ length: 18 }, (_, i) =>
     newPlayer(`Player ${i + 1}`, 0),
   );
@@ -87,7 +89,7 @@ void test('roles cannot be dealt with unseated players; gaps compact in clockwis
       ),
     /claim a seat/,
   );
-  execute(g, actor(g.players[0].id), { action: 'claimSeat', seat: 15 }, 2);
+  execute(g, actor(g.players[0].id), { action: 'claimSeat', seat: 9 }, 2);
   execute(g, host, { action: 'start' }, 1000);
   assert.equal(g.players.at(-1)?.name, 'Player 1');
   assert.deepEqual(
@@ -226,7 +228,7 @@ void test('multiple rounds retain independent numbered recaps, votes and notes',
     ids = g.players.map((p) => p.id);
   execute(g, host, { action: 'returnLobby' }, 70000);
   execute(g, host, { action: 'randomAssign' }, 80000);
-  execute(g, host, { action: 'start' }, 90000);
+  execute(g, host, { action: 'start', ...storytellerPicks(g) }, 90000);
   const before = view(g, host, 1, 95000).recaps;
   assert.equal(before.length, 1);
   execute(g, host, { action: 'end', winner: 'evil' }, 100000);

@@ -1,6 +1,7 @@
 import { database } from '@/db';
 import { accountAuth } from '@/lib/accounts/service';
-import { errorResponse, json, read } from '@/lib/game/store';
+import { read } from '@/lib/game/store';
+import { errorResponse, json } from '@/lib/http';
 import type { SessionRecap } from '@/lib/game/types';
 export async function GET(r: Request) {
   try {
@@ -50,6 +51,6 @@ export async function GET(r: Request) {
       recaps: [{ ...recap, myReward: null, myVotes: [], mvpCounts }],
     });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, r);
   }
 }

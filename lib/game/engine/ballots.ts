@@ -16,6 +16,7 @@ import {
 import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate } from './voting.ts';
+import { winnerSentence } from '../winner.ts';
 export function voteCommand(
   g: Game,
   actor: Actor,
@@ -25,6 +26,8 @@ export function voteCommand(
   switch (c.action) {
     case 'nominate': {
       requireThat(g.phase === 'nomination', 'Nominations are not open.');
+      if (actor.host) requireThat(c.by, 'Choose a nominator.');
+      requireThat(c.target, 'Choose a nominee.');
       const by = person(g, actor.host ? c.by : actor.id);
       if (isMoon(g) && c.target === ST) {
         enforce(
@@ -140,7 +143,7 @@ export function voteCommand(
       if (winner) {
         g.winner = winner;
         setPhase(g, 'ended', now);
-        return `${winner} wins. The day outcome and win conditions were calculated automatically.`;
+        return `${winnerSentence(g.winner)}. The day outcome and win conditions were calculated automatically.`;
       }
       beginNight(g, now);
       return (
@@ -155,7 +158,7 @@ export function voteCommand(
       );
       g.winner = c.winner === 'good' ? 'Good' : 'Evil';
       setPhase(g, 'ended', now);
-      return 'End the game. ' + g.winner + ' wins.';
+      return 'End the game. ' + winnerSentence(g.winner) + '.';
     }
 
     case 'overridePhase': {

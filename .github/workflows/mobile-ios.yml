@@ -17,13 +17,13 @@ jobs:
       matrix:
         configuration: [Staging, Release]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22.x
           cache: npm
           cache-dependency-path: mobile/package-lock.json
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: '26'
       - name: Sync Capacitor dependencies
@@ -51,7 +51,7 @@ jobs:
         env:
           CONFIGURATION: ${{ matrix.configuration }}
         run: node mobile/tests/ios-bundle.mjs "work/ios-derived/Build/Products/$CONFIGURATION-iphonesimulator/App.app" "$CONFIGURATION"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: ios-shell-${{ matrix.configuration }}-logs

@@ -7,10 +7,19 @@ npm run check                              # typecheck + lint + unit tests (fast
 npm run test:unit -- tests/rite.test.ts    # one unit test file
 npm run test:integration                   # build, migrate local D1, run every HTTP suite
 npm run test:integration -- rite social    # only suites whose name matches
+npm run test:browser                       # build, migrate local D1, run the Playwright smoke suite
 npm test                                   # unit + integration
 ```
 
 `npm run test:integration` builds the worker, applies migrations to a fresh temporary local D1 database, starts the compiled worker on a free port and runs each suite with `CT_TEST_URL`. Every failure returns non-zero; there is no known-failure allowlist. Failing suites print their first 30 lines and full logs go to `work/integration-logs/`. The server shuts down and temporary data is removed afterward. Fixtures cover concurrent actions, privacy, authorization, timers, reconnect, accounts and social records. Fast-check logs are saved in `work/check-logs/`.
+
+## Browser smoke suite (FEAR-7)
+
+`npm run test:browser` (`scripts/run-browser.mjs`) starts the compiled worker the same way as the integration runner (shared `scripts/local-worker.mjs`, which also serves `dist/client` so pages hydrate) and runs Playwright with Chromium only over `tests/browser/` (`playwright.config.ts`). It covers three flows through the `/api/staging` fixtures, with no real sign-in: a second browser joins a lobby and appears for the Storyteller without a reload; the `recap` fixture's game-end popup shows the Storyteller rating and the after-game feedback prompt; one legal Escape Fearville slide on the `rite-board` fixture changes the board. Tests wait for elements, never for network idle, because the table keeps a socket open and polls. Pass `--no-build` to reuse `dist/`; other arguments go to `playwright test`.
+
+Install Chromium once with `npx playwright install chromium`. Where that download is blocked, set `PW_CHROMIUM_EXECUTABLE` to a local Chrome or Chromium binary (local runs only). Failure evidence goes to `work/browser-logs/`: traces, screenshots and videos, the HTML report and the worker's `server.log`.
+
+CI runs it as the `browser` job only on pull requests that change `app/`, `components/` or `hooks/`, and uploads `work/browser-logs/` as the `browser-logs` artifact when it fails.
 
 For API verification on Windows, build first and run `node scripts/local-api-test-server.mjs`. This serves the compiled worker directly at `http://127.0.0.1:3001`, avoiding development proxy restarts. Set `CT_TEST_URL` to that URL when running HTTP suites (`$env:CT_TEST_URL='http://127.0.0.1:3001'` in PowerShell). The fixture database stays local. Use the normal development server for browser checks.
 
@@ -22,5 +31,5 @@ For API verification on Windows, build first and run `node scripts/local-api-tes
 - 18 engine tests, 7 account cryptography tests, and 6 social result-derivation tests passed.
 - Multi-client API integration tests (session, accounts, social) passed against the local D1-backed server.
 - TypeScript checking, app/domain lint, and the production build passed.
-- `npm run lint` covers `app lib components db tests`; the unmodified starter catalog in `components/ui` is excluded in `.oxlintrc.json`.
+- `npm run lint` covers `app lib components db tests hooks scripts worker.ts`; `scripts/check.mjs` reads the same path list from the `lint` script in `package.json`. The shadcn primitives in `components/ui` are excluded in `.oxlintrc.json`.
 

@@ -1,0 +1,540 @@
+// FEAR-5: hidden information must never reach a viewer who should not have it.
+// `view()` gates every field inline, so a new field leaks by default if its
+// gate is forgotten. This test builds both scripts in every phase, plants
+// unique sentinel values in each player's secrets, and checks every seat, the
+// Storyteller and an admin observer two ways:
+//   1. Sentinels: no serialized view holds another player's notebook, night
+//      choice, private message, introduction, Storyteller note or log, or any
+//      credential hash.
+//   2. Perturbation: changing one other player's role (to the opposite
+//      alignment) or night-choice target leaves the view unchanged.
+// Anything a viewer may legitimately see is listed once, in ALLOWED_REVEALS.
+// `tableView` (HTTP and socket replies) only adds blocked chat filtering on top
+// of `view()`, so testing `view()` covers both.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  FIXTURES,
+  buildFixture,
+  fixtureScripts,
+  type FixtureScript,
+} from '../lib/staging/fixtures.ts';
+import { view } from '../lib/game/view.ts';
+import { execute } from '../lib/game/engine.ts';
+import { povViewer } from '../lib/game/pov.ts';
+import {
+  OBSERVER_ID,
+  maxPlayers,
+  role,
+  scriptRoles,
+  type Actor,
+  type Game,
+} from '../lib/game/types.ts';
+
+type Secret =
+  | 'role' // role, perceived role and the alignment derived from them
+  | 'nightChoice'
+  | 'notebook'
+  | 'message' // private messages and night channels
+  | 'introduction' // Night 1 evil introduction task
+  | 'storytellerNote' // the Storyteller's per-player notes
+  | 'storytellerLog' // private log, undo history, decisions
+  | 'credential';
+
+type Ctx = {
+  g: Game;
+  viewer: Actor;
+  /** Player id the secret belongs to, 'host' for the Storyteller's own. */
+  owner: string;
+};
+
+type Reveal = {
+  rule: string;
+  secrets: Secret[];
+  /** View paths ('*' matches any key); a path matches if it starts with one. */
+  at: string[];
+  when: (c: Ctx) => boolean;
+};
+
+const seat = (c: Ctx, id = c.viewer.id) => c.g.players.find((p) => p.id === id);
+const teamOf = (c: Ctx, id?: string) => role(seat(c, id)?.role ?? '')?.team;
+
+/**
+ * Every legitimate reveal of someone else's hidden information. Adding a new
+ * reveal to a view needs a deliberate entry here. Credential hashes have no
+ * entry: no view may contain one.
+ */
+const ALLOWED_REVEALS: Reveal[] = [
+  {
+    rule: "Storyteller runs the grimoire: every role, night choice, Storyteller note and message, including the Medium's channel (docs/features.md Dawn; lib/game/feed.ts visibleMessages)",
+    secrets: [
+      'role',
+      'nightChoice',
+      'message',
+      'storytellerNote',
+      'storytellerLog',
+    ],
+    at: ['*'],
+    when: (c) => c.viewer.host,
+  },
+  {
+    rule: "Admin observer sees exactly the seat or Storyteller view it watches, never more (FEAR-158, lib/game/pov.ts povViewer). The watched seat's own secrets are therefore visible.",
+    secrets: [
+      'role',
+      'nightChoice',
+      'notebook',
+      'message',
+      'introduction',
+      'storytellerNote',
+      'storytellerLog',
+    ],
+    at: ['*'],
+    when: (c) =>
+      !!c.viewer.observer &&
+      (c.viewer.host ? c.owner === 'host' : c.owner === c.viewer.id),
+  },
+  {
+    rule: "Sphinx glimpse: each night the Sphinx sees every player's role until the night-choice timer ends; a Basilisk choosing the Sphinx scrambles it (docs/features.md Sphinx)",
+    secrets: ['role', 'nightChoice'],
+    at: ['glimpse'],
+    when: (c) =>
+      c.g.script !== 'holyMoonStars' &&
+      c.g.phase === 'night' &&
+      seat(c)?.role === 'sphinx',
+  },
+  {
+    rule: 'Evil introductions: the Horror knows its Haunts, so its night-choice options name minion roles (docs/features.md Night 1 introductions, Horror → Haunts)',
+    secrets: ['role'],
+    at: ['nightChoice.options.*.knownRole'],
+    when: (c) => teamOf(c) === 'demon' && teamOf(c, c.owner) === 'minion',
+  },
+  {
+    rule: "Medium's night channel: the two linked players read each other's channel messages during the night (docs/features.md Dawn)",
+    secrets: ['message'],
+    at: ['messages'],
+    when: (c) => {
+      const ch = c.g.hms?.channel;
+      return (
+        c.g.phase === 'night' &&
+        !!ch &&
+        c.owner === `${ch.a}+${ch.b}` &&
+        [ch.a, ch.b].includes(c.viewer.id)
+      );
+    },
+  },
+  {
+    rule: 'Session recap: after the game ends every role, team, final life, player note, session message and Storyteller decision is revealed (docs/features.md Session recaps)',
+    secrets: ['role', 'notebook', 'message', 'storytellerLog'],
+    at: ['recaps'],
+    when: (c) => c.g.phase === 'ended',
+  },
+];
+
+// ---- Scenarios -----------------------------------------------------------
+
+const NOW = 1_800_000_000_000;
+const HOST: Actor = { id: 'host', host: true };
+
+/** Deterministic `crypto.randomUUID` so role assignment is reproducible. */
+function seeded<T>(seed: number, build: () => T): T {
+  const original = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
+  let n = 0;
+  Object.defineProperty(crypto, 'randomUUID', {
+    configurable: true,
+    value: () =>
+      `${seed.toString(16).padStart(8, '0')}-0000-4000-8000-${(n++).toString(16).padStart(12, '0')}`,
+  });
+  try {
+    return build();
+  } finally {
+    if (original) Object.defineProperty(crypto, 'randomUUID', original);
+    else delete (crypto as { randomUUID?: unknown }).randomUUID;
+  }
+}
+
+type Scenario = { name: string; script: FixtureScript; g: Game };
+
+// Several seeds vary the role assignment so role-specific paths are reached.
+const SEEDS = [1, 2, 3];
+const STANDARD_SEATS = 9;
+assert.ok(STANDARD_SEATS <= maxPlayers('horrors'));
+
+function scenarios(): Scenario[] {
+  const list: Scenario[] = [];
+  for (const seed of SEEDS)
+    seeded(seed, () => {
+      for (const f of FIXTURES)
+        for (const script of fixtureScripts(f.id))
+          list.push({
+            name: `${f.id}/${script}/seed${seed}`,
+            script,
+            // Standard Horrors seats at most 10 (FEAR-35); 9 also keeps the
+            // Night Rite fixtures' seat count divisible by three. The other
+            // scripts keep the fixtures' default seat count.
+            g: buildFixture(f.id, NOW, {
+              script,
+              ...(script === 'horrors' ? { seats: STANDARD_SEATS } : {}),
+            }),
+          });
+      // The fixtures end only Horrors games; end a Holy Moon and Stars one too.
+      const g = buildFixture('discovery', NOW, { script: 'holyMoonStars' });
+      execute(g, HOST, { action: 'end', winner: 'evil' }, NOW);
+      list.push({
+        name: `ended/holyMoonStars/seed${seed}`,
+        script: 'holyMoonStars',
+        g,
+      });
+    });
+  return list;
+}
+
+// ---- Sentinels -----------------------------------------------------------
+
+const token = (secret: Secret, owner: string) => `@@leak:${secret}:${owner}@@`;
+const TOKEN = /@@leak:([a-zA-Z]+):([\w+-]+)@@/g;
+
+/** A copy of the game with a unique sentinel in every secret. */
+function planted(source: Game): Game {
+  const g = structuredClone(source);
+  g.notebooks ??= {};
+  g.nightIntroductions ??= {};
+  for (const p of g.players) {
+    p.notes = token('storytellerNote', 'host');
+    g.notebooks[p.id] = {
+      roles: {},
+      players: {},
+      text: token('notebook', p.id),
+    };
+    g.nightIntroductions[p.id] = {
+      id: `intro-${p.id}`,
+      text: token('introduction', p.id),
+    };
+    g.messages.push(
+      {
+        id: `to-st-${p.id}`,
+        from: p.id,
+        to: 'host',
+        text: token('message', p.id),
+        at: NOW,
+        kind: 'chat',
+      },
+      {
+        id: `from-st-${p.id}`,
+        from: 'host',
+        to: p.id,
+        text: token('message', p.id),
+        at: NOW,
+        kind: 'info',
+      },
+    );
+  }
+  for (const t of g.nightChoiceTasks ?? []) {
+    g.nightChoices ??= {};
+    const prev = g.nightChoices[t.key];
+    const text = token('nightChoice', t.player);
+    g.nightChoices[t.key] = prev
+      ? { ...prev, text }
+      : {
+          id: `choice-${t.key}`,
+          target: g.players.find((p) => p.id !== t.player)?.id ?? '',
+          target2: '',
+          text,
+        };
+  }
+  g.log.push({
+    id: 'private-log',
+    text: token('storytellerLog', 'host'),
+    at: NOW,
+    public: false,
+  });
+  g.history.push({
+    id: 'history',
+    text: token('storytellerLog', 'host'),
+    before: token('storytellerLog', 'host'),
+    at: NOW,
+  });
+  g.decisions = [
+    ...(g.decisions ?? []),
+    {
+      id: 'decision',
+      at: NOW,
+      actor: 'host',
+      text: token('storytellerLog', 'host'),
+    },
+  ];
+  // A Medium's night channel (Holy Moon and Stars) between the first two seats.
+  if (g.hms && g.script === 'holyMoonStars' && g.phase === 'night') {
+    const [a, b] = g.players;
+    g.hms.channel ??= { id: 'channel-1', a: a.id, b: b.id, night: g.night };
+    const ch = g.hms.channel;
+    g.messages.push({
+      id: 'channel-message',
+      from: ch.a,
+      to: 'channel:' + ch.id,
+      text: token('message', `${ch.a}+${ch.b}`),
+      at: NOW,
+      kind: 'chat',
+    });
+  }
+  return g;
+}
+
+// ---- Viewers -------------------------------------------------------------
+
+type Viewer = { label: string; actor: Actor };
+
+function viewers(g: Game): Viewer[] {
+  const observer: Actor = {
+    id: OBSERVER_ID,
+    host: false,
+    observer: true,
+    credentialHash: token('credential', 'observer'),
+  };
+  return [
+    {
+      label: 'Storyteller',
+      actor: { ...HOST, credentialHash: token('credential', 'host') },
+    },
+    {
+      label: 'observer as Storyteller',
+      actor: povViewer(g, observer, undefined),
+    },
+    ...g.players.flatMap((p) => [
+      {
+        label: `seat ${p.seat} (${p.role || 'no role'})`,
+        actor: {
+          id: p.id,
+          host: false,
+          credentialHash: token('credential', p.id),
+        },
+      },
+      {
+        label: `observer as seat ${p.seat} (${p.role || 'no role'})`,
+        actor: povViewer(g, observer, p.id),
+      },
+    ]),
+  ];
+}
+
+// ---- Checks --------------------------------------------------------------
+
+const render = (g: Game, a: Actor) =>
+  JSON.parse(JSON.stringify(view(g, a, 1, NOW))) as unknown;
+
+function matches(path: string[], pattern: string) {
+  if (pattern === '*') return true;
+  const parts = pattern.split('.');
+  return (
+    parts.length <= path.length &&
+    parts.every((part, i) => part === '*' || part === path[i])
+  );
+}
+
+function allowed(secret: Secret, path: string[], contexts: Ctx[]) {
+  return ALLOWED_REVEALS.some(
+    (r) =>
+      r.secrets.includes(secret) &&
+      r.at.some((at) => matches(path, at)) &&
+      contexts.some((c) => r.when(c)),
+  );
+}
+
+const owns = (a: Actor, owner: string) =>
+  !a.observer && (owner === 'host' ? a.host : owner === a.id);
+
+/** Every string (keys included) in a view, with its path. */
+function* strings(
+  value: unknown,
+  path: string[] = [],
+): Generator<[string[], string]> {
+  if (typeof value === 'string') yield [path, value];
+  else if (value && typeof value === 'object')
+    for (const [k, v] of Object.entries(value)) {
+      yield [[...path, k], k];
+      yield* strings(v, [...path, k]);
+    }
+}
+
+function sentinelLeaks(s: Scenario, g: Game, v: Viewer): string[] {
+  const leaks: string[] = [];
+  for (const [path, text] of strings(render(g, v.actor)))
+    for (const [, secret, owner] of text.matchAll(TOKEN)) {
+      if (secret !== 'credential' && owns(v.actor, owner)) continue;
+      const ctx = { g, viewer: v.actor, owner };
+      if (allowed(secret as Secret, path, [ctx])) continue;
+      leaks.push(
+        `${s.name}: ${v.label} sees ${secret} of ${owner} at ${path.join('.')}`,
+      );
+    }
+  return leaks;
+}
+
+function diff(a: unknown, b: unknown, path: string[], out: string[][]) {
+  if (JSON.stringify(a) === JSON.stringify(b)) return;
+  if (a && b && typeof a === 'object' && typeof b === 'object')
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
+      diff(
+        (a as Record<string, unknown>)[k],
+        (b as Record<string, unknown>)[k],
+        [...path, k],
+        out,
+      );
+  else out.push(path);
+}
+
+const alignmentOf = (id: string) => {
+  const team = role(id)?.team;
+  return team === 'minion' || team === 'demon' ? 'evil' : 'good';
+};
+
+/** Same game with one player's role (and perceived role) on the other side. */
+function withRoleChanged(g: Game, owner: string): Game | null {
+  const p = g.players.find((q) => q.id === owner);
+  if (!p?.role) return null;
+  const inPlay = new Set(g.players.flatMap((q) => [q.role, q.shown]));
+  const want = alignmentOf(p.role) === 'evil' ? ['townsfolk'] : ['minion'];
+  const options = scriptRoles(g.script).filter((r) => want.includes(r.team));
+  const next = options.find((r) => !inPlay.has(r.id)) ?? options[0];
+  if (!next) return null;
+  const h = structuredClone(g);
+  const q = h.players.find((x) => x.id === owner)!;
+  q.role = next.id;
+  if (q.shown) q.shown = next.id;
+  return h;
+}
+
+/** Same game with one player's night choices aimed at someone else. */
+function withChoiceChanged(g: Game, owner: string): Game | null {
+  const keys = (g.nightChoiceTasks ?? [])
+    .filter((t) => t.player === owner && g.nightChoices?.[t.key])
+    .map((t) => t.key);
+  if (!keys.length) return null;
+  const h = structuredClone(g);
+  const others = h.players.filter((p) => p.id !== owner).map((p) => p.id);
+  for (const key of keys) {
+    const c = h.nightChoices![key];
+    const next = others.find((id) => id !== c.target) ?? '';
+    c.target = next;
+    c.target2 = others.find((id) => id !== next && id !== c.target2) ?? '';
+  }
+  return h;
+}
+
+function perturbationLeaks(s: Scenario, g: Game, vs: Viewer[]): string[] {
+  const leaks: string[] = [];
+  const json = (game: Game, a: Actor) => JSON.stringify(view(game, a, 1, NOW));
+  const base = new Map(vs.map((v) => [v, json(g, v.actor)]));
+  for (const p of g.players)
+    for (const [secret, changed] of [
+      ['role', withRoleChanged(g, p.id)],
+      ['nightChoice', withChoiceChanged(g, p.id)],
+    ] as const) {
+      if (!changed) continue;
+      for (const v of vs) {
+        if (owns(v.actor, p.id)) continue;
+        const contexts = [g, changed].map((game) => ({
+          g: game,
+          viewer: v.actor,
+          owner: p.id,
+        }));
+        // A reveal allowed everywhere (the Storyteller's) needs no diff.
+        if (allowed(secret, [], contexts)) continue;
+        const before = base.get(v)!;
+        const after = json(changed, v.actor);
+        if (before === after) continue;
+        const paths: string[][] = [];
+        diff(JSON.parse(before), JSON.parse(after), [], paths);
+        for (const path of paths)
+          if (!allowed(secret, path, contexts))
+            leaks.push(
+              `${s.name}: ${v.label} learns ${secret} of seat ${p.seat} (${p.role}) at ${path.join('.')}`,
+            );
+      }
+    }
+  return leaks;
+}
+
+function report(leaks: string[]) {
+  const unique = [...new Set(leaks)];
+  return `${unique.length} hidden-information leak(s); first ${Math.min(20, unique.length)}:\n${unique.slice(0, 20).join('\n')}`;
+}
+
+// ---- Tests ---------------------------------------------------------------
+
+const ALL = scenarios();
+
+void test('leak scenarios cover both scripts in every phase, with the Night Rite open', () => {
+  const wanted = [
+    'lobby',
+    'night 1',
+    'later night',
+    'discovery',
+    'discussion',
+    'nomination',
+    'defense',
+    'voting',
+    'dayReview',
+    'ended',
+  ];
+  // Standard and Plus count together as Horrors of Fearville: the ended
+  // fixtures seat a Guardian, a Plus-only Traveler (FEAR-35).
+  const family = (script: FixtureScript) =>
+    script === 'holyMoonStars' ? script : 'horrors';
+  for (const script of ['horrors', 'holyMoonStars'] as const) {
+    const seen = new Set<string>(
+      ALL.filter((s) => family(s.script) === script).map(({ g }) =>
+        g.phase === 'night'
+          ? g.night === 1
+            ? 'night 1'
+            : 'later night'
+          : g.phase,
+      ),
+    );
+    assert.deepEqual(
+      wanted.filter((p) => !seen.has(p)),
+      [],
+      `${script} phases missing`,
+    );
+  }
+  assert.ok(ALL.some(({ g }) => g.rite?.status === 'open'));
+});
+
+void test('no view holds another player’s planted secrets or any credential hash', () => {
+  const leaks: string[] = [];
+  for (const s of ALL) {
+    const g = planted(s.g);
+    for (const v of viewers(g)) leaks.push(...sentinelLeaks(s, g, v));
+  }
+  assert.equal(leaks.length, 0, report(leaks));
+});
+
+void test('changing another player’s role or night choice changes no view outside ALLOWED_REVEALS', () => {
+  const leaks: string[] = [];
+  for (const s of ALL) {
+    const g = planted(s.g);
+    // An observer watching a seat gets that seat's view; one stands for all.
+    const vs = viewers(g).filter(
+      (v) =>
+        !v.actor.observer || v.actor.host || v.actor.id === g.players[0]?.id,
+    );
+    leaks.push(...perturbationLeaks(s, g, vs));
+  }
+  assert.equal(leaks.length, 0, report(leaks));
+});
+
+void test('the sentinel check sees planted secrets where they are allowed', () => {
+  // Guards against a check that silently finds nothing.
+  const s = ALL.find((x) => x.name.startsWith('ended-traveler/'))!;
+  const g = planted(s.g);
+  const p = g.players[0];
+  const own = JSON.stringify(render(g, { id: p.id, host: false }));
+  assert.ok(own.includes(token('notebook', p.id)));
+  const host = JSON.stringify(render(g, HOST));
+  assert.ok(host.includes(token('message', p.id)));
+  assert.ok(host.includes(token('storytellerLog', 'host')));
+  const night = ALL.find((x) => x.name.startsWith('rite-board/holyMoonStars'))!;
+  const h = planted(night.g);
+  const ch = h.hms!.channel!;
+  const member = JSON.stringify(render(h, { id: ch.a, host: false }));
+  assert.ok(member.includes(token('message', `${ch.a}+${ch.b}`)));
+});

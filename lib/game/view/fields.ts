@@ -36,3 +36,11 @@ export type AddControl = (
   fields?: Field[],
   danger?: boolean,
 ) => void;
+/** Vote dialog value for a player: their recorded vote, else Abstain ('null'). */
+export const voteChoice = (
+  votes: Record<string, boolean | null> | undefined,
+  player: string | undefined,
+) =>
+  String(
+    player && votes && Object.hasOwn(votes, player) ? votes[player] : null,
+  );

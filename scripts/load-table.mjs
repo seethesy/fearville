@@ -479,6 +479,33 @@ export async function runLoad(
       );
     return response.json();
   }
+  // Standard Horrors of Fearville seats 10; larger tables play Plus (FEAR-35).
+  async function setScript(token, script) {
+    const headers = {
+      'Content-Type': 'application/json',
+      Origin: base,
+      Authorization: `Bearer ${token}`,
+    };
+    const current = await sessionFetch(base + '/api/game', {
+      headers,
+      redirect: 'error',
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!current.ok)
+      throw Error(`Load session read failed with HTTP ${current.status}.`);
+    const { version } = await current.json();
+    const response = await sessionFetch(base + '/api/game', {
+      method: 'POST',
+      redirect: 'error',
+      headers,
+      body: JSON.stringify({ action: 'setScript', script, version }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok)
+      throw Error(
+        `Load session setScript failed with HTTP ${response.status}.`,
+      );
+  }
   try {
     const health = await fetch(base + '/api/health', {
       redirect: 'error',
@@ -506,6 +533,10 @@ export async function runLoad(
         host: null,
       };
       tables.push(table);
+      if (options.players > 10) {
+        setupStage = 'script';
+        await setScript(created.token, 'horrorsPlus');
+      }
       setupStage = 'join';
       const seats = [];
       for (let seat = 0; seat < options.players; seat++)

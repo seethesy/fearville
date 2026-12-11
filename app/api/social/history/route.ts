@@ -1,4 +1,4 @@
-import { json, errorResponse } from '@/lib/game/store';
+import { json, errorResponse } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { recentGames } from '@/lib/social/stats';
 import {
@@ -36,6 +36,6 @@ export async function GET(r: Request) {
       nextOffset: rows.length > 20 ? offset + 20 : null,
     });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, r);
   }
 }

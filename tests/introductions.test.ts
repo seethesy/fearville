@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer, type RoleScript } from '../lib/game/types.ts';
 import { beginNight, execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 function setup(script: RoleScript) {
@@ -11,11 +12,11 @@ function setup(script: RoleScript) {
   const roles =
     script === 'horrors'
       ? [
-          'sheriff',
+          'mortician',
           'hoflibrarian',
           'teacher',
           'doctor',
-          'lostwanderer',
+          'watchman',
           'basilisk',
           'monster',
         ]
@@ -35,9 +36,9 @@ function setup(script: RoleScript) {
   }));
   g.bluffs =
     script === 'horrors'
-      ? ['bodyguard', 'judge', 'vigilante']
+      ? ['detective', 'judge', 'hunter']
       : ['astrologist', 'mystic', 'priest'];
-  execute(g, host, { action: 'start' }, 100);
+  execute(g, host, { action: 'start', ...storytellerPicks(g) }, 100);
   return g;
 }
 for (const script of ['horrors', 'holyMoonStars'] as const) {
@@ -64,7 +65,7 @@ for (const script of ['horrors', 'holyMoonStars'] as const) {
     );
     assert.match(
       playerView(haunt.id).nightIntroduction!.text,
-        /Your Horror is Seat 7/,
+      /Your Horror is Seat 7/,
     );
     assert.equal(playerView(horror.id).nightIntroduction, null);
     execute(g, host, { action: 'night', task: 'demoninfo' }, now + 1);

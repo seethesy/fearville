@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import { DeathEffect } from './death-effect';
 import { PlayerAvatar } from './player-avatar';
 import type { GameView } from '@/lib/game/view';
 import {
@@ -62,7 +61,6 @@ export function TableDawn({ game }: { game: GameView }) {
                     id={player?.id ?? name}
                     dead
                   />
-                  <DeathEffect effect={player?.deathEffect} />
                 </div>
                 <h2>{name}</h2>
               </div>

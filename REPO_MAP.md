@@ -23,11 +23,11 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | `lib/` | Domain and server logic, one folder per domain below |
 | `db/` | D1 accessor (`db/index.ts`) and Drizzle schema (`db/schema.ts`) |
 | `drizzle/` | Numbered additive SQL migrations |
-| `tests/` | `*.test.ts` unit (node:test) and `*-integration.mjs` HTTP suites |
+| `tests/` | `*.test.ts` unit (node:test), `*-integration.mjs` HTTP suites, `browser/` Playwright smoke suite (`playwright.config.ts`) |
 | `scripts/` | Check/test runners, generators, deploy and staging tooling |
 | `mobile/` | Capacitor iOS shell, native plugins, offline assets |
 | `public/` | Static branding, fonts, illustrations, Rite art |
-| `.github/workflows/` | CI, deploy, rollback, staging seed, load test, iOS shell validation |
+| `.github/workflows/` | CI, deploy, rollback, staging seed, load test, iOS shell validation, weekly dependency audit. Actions are pinned to commit hashes (tag in a comment) |
 | `package.json`, `vite.config.ts` | Commands and dependencies; Worker build |
 | `wrangler.jsonc`, `wrangler.local.json` | Own-account environments (FEAR-83); local D1 binding |
 | `.openai/` | Earlier Sites hosting identity (unused; see [hosting history](docs/architecture.md#hosting-history)) |
@@ -43,14 +43,14 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | Puzzle Room (standalone puzzle arcade) | `app/puzzles/`, `app/api/puzzles/`, `components/puzzles/`, `app/api/admin/puzzles/` | [night-rite](docs/night-rite.md#standalone-play-and-tuning) | `lib/rite/generation-store.ts`, `lib/rite/generation-settings.ts` | `tests/rite-generation-*.test.ts` |
 | Accounts and sign-in | `lib/accounts/`, `app/api/accounts/`, `app/account/`, `app/delete-account/` | [account-setup](docs/account-setup.md), [server-foundations](docs/server-foundations.md#account-sessions) | `components/account-panel.tsx` | `tests/accounts.test.ts`, `tests/account-deletion*.ts`, `tests/accounts-integration.mjs` |
 | Social: friends, invites, profiles, stats, ranked, ratings, reports | `lib/social/`, `app/api/social/`, `app/api/reports/`, `app/friends/`, `app/profile/`, `app/stats/` | [social-system](docs/social-system.md) | `components/social/` | `tests/social.test.ts`, `tests/progression.test.ts`, `tests/moderation.test.ts`, `tests/social-integration.mjs` |
-| Tutorials and help | `lib/tutorials/`, `components/tutorials/`, `app/api/tutorials/` | [features](docs/features.md#tutorials-and-help), [tutorials-qa](docs/tutorials-qa.md) | `lib/tutorials/content/` | `tests/tutorials.test.ts`, `tests/tutorials-qa.test.ts` |
+| Tutorials and help, What's new | `lib/tutorials/`, `components/tutorials/`, `app/api/tutorials/` | [features](docs/features.md#tutorials-and-help), [what's new](docs/features.md#whats-new), [tutorials-qa](docs/tutorials-qa.md) | `lib/tutorials/content/`, `lib/tutorials/whats-new-entries.ts` (release notes) | `tests/tutorials.test.ts`, `tests/tutorials-qa.test.ts`, `tests/whats-new.test.ts` |
 | Rules, roles and glossary | `app/rules/`, `components/rules-reference.tsx`, `lib/game/glossary.ts`, `lib/game/role-tips.ts` | [features](docs/features.md#session-behavior) | `components/glossary-text.tsx`, `components/hub/rules-browser.tsx` | `tests/glossary.test.ts` |
 | Trust economy, wallet, shop | `lib/trust/`, `app/wallet/`, `app/shop/`, `app/api/wallet/` | [trust-economy](docs/trust-economy.md) | `components/trust-balance.tsx`, `lib/trust/catalog.ts` (cosmetics) | `tests/trust-*.test.ts` |
 | Admin console | `lib/admin/`, `components/admin/`, `app/api/admin/`, `app/admin.css` (shell shown from `app/layout.tsx`) | [admin-runbook](docs/admin-runbook.md) | `lib/accounts/service.ts` (admin view) | `tests/admin.test.ts`, `tests/admin-browse.test.ts`, `tests/admin-integration.mjs` |
 | Remote switches | `lib/flags/`, `app/api/flags/`, `components/remote-switches.tsx`, `components/admin/switches.tsx` | [admin-runbook](docs/admin-runbook.md#remote-switches-fear-122), [server-foundations](docs/server-foundations.md#runtime-environment-and-remote-switches) | `lib/flags/game.ts` | `tests/flags.test.ts`, `tests/switches-integration.mjs` |
 | Official UI text (wiki editing) | `lib/ui-text/`, `app/api/ui-text/`, `components/ui-text.tsx`, `components/text-context.tsx` | [ui-text](docs/ui-text.md), [audit](docs/content-review/ui-text-audit.md) | `components/admin/text-catalog.tsx`, `scripts/audit-ui-text.mjs` | `tests/ui-text-wiki.test.ts` |
 | Feedback forms | `lib/feedback/`, `components/feedback/`, `app/api/feedback/` | [feedback-forms](docs/feedback-forms.md) | `components/admin/feedback.tsx` | `tests/feedback*.test.ts`, `tests/feedback-integration.mjs` |
-| Hub shell, settings, navigation | `app/page.tsx`, `app/layout.tsx`, `components/hub/`, `app/hub.css` | [features](docs/features.md#account-hub-and-responsive-navigation) | `components/ui/sidebar.tsx` | `tests/hub-integration.mjs` |
+| Hub shell, settings, navigation | `app/page.tsx`, `app/layout.tsx`, `app/not-found.tsx`, `components/hub/`, `app/hub.css` | [features](docs/features.md#account-hub-and-responsive-navigation) | — | `tests/hub-integration.mjs` |
 | Staging and UI review fixtures | `lib/staging/`, `app/staging/`, `app/api/staging/`, `components/staging/` | [staging](docs/staging.md), [route-map](docs/ui-review/route-map.md) | `scripts/seed-staging.mjs` | `tests/staging-fixtures.test.ts`, `tests/staging-seed.test.ts` |
 | iOS shell and native bridges | `mobile/`, `lib/native/`, `lib/mobile/`, `components/native-shell.tsx` | [mobile](docs/mobile.md), [mobile/README](mobile/README.md), [decision](docs/mobile-shell-decision.md) | `.github/workflows/mobile-ios.yml` | `tests/native-bridge.test.ts`, `tests/apple-association.test.ts`, `mobile/tests/` |
 | Privacy and legal pages | `app/privacy/`, `app/terms/` | [privacy-data-inventory](docs/privacy-data-inventory.md) | — | Not identified |
@@ -61,11 +61,12 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 
 | Capability | Canonical implementation | Documentation | Usage / reference |
 |---|---|---|---|
-| Table credentials, JSON/error responses, origin check | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#table-credentials-and-responses) | `app/api/game/route.ts` |
-| Rate limiting (`limited`) | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#rate-limiting) | `app/api/session/route.ts` |
+| Table credentials (`authMember`, `auth`) | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#table-credentials) | `app/api/game/route.ts` |
+| JSON and error responses, origin check, credential readers (`json`, `errorResponse`, `checkOrigin`, `hash`, `tokenOf`, `readCookie`) | `lib/http.ts` → `lib/http/` | [server-foundations](docs/server-foundations.md#http-helpers) | `app/api/game/route.ts` |
+| Rate limiting (`limited`, `limitedBy`, `limitTableAction`) | `lib/http.ts` → `lib/http/rate-limit.ts`; table actions in `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#rate-limiting) | `app/api/session/route.ts` |
 | Account sessions (`accountAuth`) | `lib/accounts/service.ts` | [server-foundations](docs/server-foundations.md#account-sessions) | `app/api/wallet/route.ts` |
 | Live table access (`table(code)`) | `lib/game/table-client.ts`, `lib/game/table-object/` | [realtime](docs/realtime.md), [architecture](docs/architecture.md) | `app/api/game/route.ts` |
-| Per-player view (hidden-info filter) | `lib/game/view.ts`, `lib/game/visible-view.ts` | [game-engine](docs/game-engine.md#behavior-and-invariants) | `lib/game/table-object/sockets.ts` |
+| Per-player view (hidden-info filter) | `lib/game/view.ts`, `lib/game/visible-view.ts` | [game-engine](docs/game-engine.md#behavior-and-invariants) | `lib/game/table-object/sockets.ts`; leak test `tests/hidden-info-leak.test.ts` |
 | D1 access and schema | `db/index.ts`, `db/schema.ts`, `drizzle/` | [server-foundations](docs/server-foundations.md#database-access), [deploy](docs/deploy.md) | `lib/social/friends.ts` |
 | Runtime environment | `lib/runtime/config.ts` | [server-foundations](docs/server-foundations.md#runtime-environment-and-remote-switches) | `worker.ts` |
 | Official text registry | `lib/ui-text/registry.ts` | [ui-text](docs/ui-text.md) | `components/ui-text.tsx` |
@@ -94,7 +95,8 @@ linked files. Behaviour and rationale live in the linked docs, not here.
   resolve, and every folder under `lib/`, `app/`, `app/api/` and
   `components/` appears on this page. CI runs it on every pull request.
 - One unit file: `npm run test:unit -- tests/<name>.test.ts`. Integration
-  suites run in CI ([docs/testing.md](docs/testing.md)).
+  suites and the browser smoke suite (`npm run test:browser`) run in CI
+  ([docs/testing.md](docs/testing.md)).
 - Generated files (do not hand-edit): `lib/rite/bank-data.ts`
   (`scripts/generate-rite-bank.mjs`), `lib/rite/art-assets.ts`
   (`scripts/import-rite-art.mjs`; [night-rite-art](docs/night-rite-art.md#regenerating-exports)),
@@ -113,16 +115,16 @@ folder, so import from the entry.
   - `hms.ts` (shared queued night engine) → `hms/`: helpers, tasks, choices, setup, night, suggestions, resolution/abilities, deaths, dawn and actions. `hms-view.ts` → `hms-view/`: field helpers, night fields, death and script controls.
   - `types.ts` → `types/`: role catalogs, setup/counts, night orders, state/factories.
   - `table-object.ts` (Durable Object) → `table-object/`: host class, typed context, storage/authentication, persistence, actions, socket handlers.
-  - `store.ts`: credentials, D1 reads/writes, `limited()`. `saved-state.ts`: older saved tables.
-  - `lobby.ts`, `join.ts`, `membership.ts`, `sandbox.ts`: lobby, joining, seats, sandbox tables. `scoped-update.ts`, `concurrency.ts`: concurrent writes.
+  - `store.ts`: table credentials (`authMember`, `auth`), table-action limit (`limitTableAction`), D1 reads/writes. `saved-state.ts`: older saved tables.
+  - `lobby.ts`, `join.ts`, `membership.ts`, `sandbox.ts`: lobby, joining, seats, sandbox tables. `winner.ts`: game-end winner label and the sentence every screen shows. `scoped-update.ts`, `concurrency.ts`: concurrent writes.
 - `lib/rite/`
   - `types.ts`: `DEFAULT_CONFIG` (opening night, `lockSeconds`, `windowSeconds` = puzzle window, threshold) and patterns.
   - `engine.ts` → `engine/`: setup/configuration, night dealing and turn order/handoff (`nextTurn`), lifecycle/deadlines, actions (`riteAction`).
   - `view.ts`: player view of a puzzle. Patterns: `board.ts` (Escape Fearville), `grid.ts` (The Sphinx's Riddles), `ritual.ts` (Ritual of Divination), `lab.ts` (Alchemist's Laboratory).
   - `grid.ts` → `grid/`: vocabulary, solver, difficulty, prose, clue makers, generation/validation. `bank.ts` reads generated `bank-data.ts`.
+- `lib/http.ts` → `http/`: `response.ts` (`json`, `errorResponse`, `checkOrigin`; no imports), `credentials.ts` (`hash`, `tokenOf`, `readCookie`, `cookieName`; no imports), `rate-count.ts` (`countAttempt`; database passed in), `rate-limit.ts` (`limited`, `limitedBy`; imports `db/` only). Never import a `lib/<domain>/` folder here (`tests/http-imports.test.ts`).
 - `lib/admin/service.ts` → `service/`: audit/transactions, text, accounts, lobby plans, commands.
 - `lib/tutorials/content.ts` → `content/`: walkthroughs, help sections, Rite guides, host tour/sections, lookup.
 - `components/rite/night-rite.tsx` → `night-rite/`: shell, setup, pattern controls, host vigil. `components/rite/art.tsx` → `art/`: one module per pattern.
 - `components/session-recap.tsx` → `session-recap/`: shared formatting, finish popup, player details, history.
-- `components/ui/sidebar.tsx` → `ui/sidebar/`: context, shell, sections, menu.
-- CSS: `app/globals.css` imports `app/styles/globals/` (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.
+- CSS: `app/globals.css` holds the global rules itself (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/styles/globals/` holds older copies that nothing imports, so edit `app/globals.css`; `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.

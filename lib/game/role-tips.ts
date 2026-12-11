@@ -1,9 +1,13 @@
 import catalog from './role-tips.json' with { type: 'json' };
-import type { RoleScript } from './types.ts';
+import { catalogScript } from './types/setup.ts';
 
 // Keep the catalog as JSON so the iOS client can consume the same ordered data.
-export const ROLE_TIPS: Record<RoleScript, Record<string, string[]>> = catalog;
+// Horrors Standard and Plus share the 'horrors' catalog.
+export const ROLE_TIPS: Record<
+  'horrors' | 'holyMoonStars',
+  Record<string, string[]>
+> = catalog;
 
-export function roleTips(script: RoleScript, perceivedRole: string): string[] {
-  return ROLE_TIPS[script]?.[perceivedRole] ?? [];
+export function roleTips(script: string, perceivedRole: string): string[] {
+  return ROLE_TIPS[catalogScript(script)]?.[perceivedRole] ?? [];
 }

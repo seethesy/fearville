@@ -29,7 +29,10 @@ for (const script of ['horrors', 'holyMoonStars']) {
         name: `Intro ${i + 1}`,
       }),
     );
-  await claimSeats(base, seats.map((s) => s.token));
+  await claimSeats(
+    base,
+    seats.map((s) => s.token),
+  );
   let g = await call('/api/game', host.token);
   async function act(c) {
     g = (await call('/api/game', host.token, { ...c, version: g.version }))
@@ -39,11 +42,11 @@ for (const script of ['horrors', 'holyMoonStars']) {
   const roles =
     script === 'horrors'
       ? [
-          'sheriff',
+          'mortician',
           'hoflibrarian',
           'teacher',
           'doctor',
-          'lostwanderer',
+          'watchman',
           'basilisk',
           'monster',
         ]
@@ -68,7 +71,7 @@ for (const script of ['horrors', 'holyMoonStars']) {
     });
   const bluffs =
     script === 'horrors'
-      ? ['bodyguard', 'judge', 'vigilante']
+      ? ['detective', 'judge', 'hunter']
       : ['astrologist', 'mystic', 'priest'];
   await act({
     action: 'configure',
@@ -82,7 +85,11 @@ for (const script of ['horrors', 'holyMoonStars']) {
     bluff2: bluffs[1],
     bluff3: bluffs[2],
   });
-  await act({ action: 'start' });
+  // FEAR-33: a 7-player Horrors table has one curse for the Storyteller.
+  await act({
+    action: 'start',
+    ...(script === 'horrors' ? { curse_vengeful: g.players[3].id } : {}),
+  });
   assert.equal(
     (await call('/api/game', seats[6].token)).nightIntroduction,
     null,

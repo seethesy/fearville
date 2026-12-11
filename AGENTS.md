@@ -11,7 +11,7 @@ PRs and issue statuses.
 ## Architecture
 
 Fearville is a companion app for an in-person social deduction game: a
-Storyteller runs the table and 5–18 players use phones. One server-authoritative
+Storyteller runs the table and 5–20 players (per-script cap) use phones. One server-authoritative
 backend: a Cloudflare Worker (vinext, React server components) with D1
 (`DB`, schema in `db/schema.ts`, migrations in `drizzle/`). Each live table is a
 `GameTable` Durable Object (`lib/game/table-object/`) with a D1 compatibility
@@ -53,7 +53,7 @@ Update docs in the same change as the behaviour they describe.
 - `npm run check`: typecheck + lint + unit tests + repo map check. **Run this before committing.**
 - `npm run check:map`: repo map paths, links and folder coverage only (fast; run after doc-only changes).
 - `npm run test:unit -- tests/rite.test.ts`: one targeted unit file.
-- **Don't run** `npm test`, `npm run test:integration`, `npm run build` or the dev server unless the user asks. CI does it.
+- **Don't run** `npm test`, `npm run test:integration`, `npm run test:browser`, `npm run build` or the dev server unless the user asks. CI does it.
 - Don't run `npm run format` on the whole repo. CI formats the files you changed.
 
 ## Rules
@@ -64,7 +64,7 @@ Update docs in the same change as the behaviour they describe.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
 - API and view-model changes are additive: add optional fields; never rename or remove a field in the same release.
 - **Hidden information** (roles, alignments, night actions, notes, private messages, tokens) never goes into another player's view, push payloads, logs, or error reports. `lib/game/view.ts` builds each player's view.
-- Rate-limit new write endpoints with `limited()` from `lib/game/store.ts`.
+- Rate-limit new write endpoints with `limited()` from `lib/http.ts`.
 - Generated files carry a `GENERATED` header. Regenerate them; never hand-edit.
 - Keep changes scoped to the ticket. Tickets list likely files; start there.
 

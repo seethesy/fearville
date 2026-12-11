@@ -1,5 +1,6 @@
 import { database } from '@/db';
-import { hash, errorResponse, limited } from '../store';
+import { hash, errorResponse } from '@/lib/http';
+import { limitTableAction } from '../store';
 import { requireThat } from '../engine';
 import { tableView } from '../visible-view';
 import { view } from '../view';
@@ -192,7 +193,7 @@ export function fetchMethod(this: TableContext, r: Request) {
       } satisfies SocketSeat);
       return new Response(null, { status: 101, webSocket: client });
     } catch (e) {
-      return errorResponse(e);
+      return errorResponse(e, r);
     }
   });
 }
@@ -257,13 +258,7 @@ export async function webSocketMessageMethod(
     );
     id = frame.id;
     const seat = socket.deserializeAttachment() as SocketSeat;
-    await limited(
-      new Request('https://table.internal/action', {
-        headers: { 'cf-connecting-ip': seat.actor.credentialHash! },
-      }),
-      'table-action',
-      600,
-    );
+    await limitTableAction(seat.actor);
     const command = {
       ...normalizeCommand(frame.command),
       requestId: id,
@@ -301,7 +296,7 @@ export async function webSocketMessageMethod(
       socket.close(1008, 'Invalid table message.');
       return;
     }
-    const response = errorResponse(error);
+    const response = errorResponse(error, '/api/table/socket');
     const body = (await response.json()) as { error: string };
     this.acknowledge(socket, {
       type: 'ack',

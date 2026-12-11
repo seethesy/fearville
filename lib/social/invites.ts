@@ -1,9 +1,10 @@
 import { database } from '@/db';
 import { profileDefaults } from '@/lib/accounts/profile';
 import { joinSession } from '@/lib/game/join';
-import { read, hash, tokenOf } from '@/lib/game/store';
+import { read } from '@/lib/game/store';
+import { hash, tokenOf } from '@/lib/http';
 import { requireThat } from '@/lib/game/engine';
-import { uuid, MAX_PLAYERS } from '@/lib/game/types';
+import { uuid, tableFull, tableFullText } from '@/lib/game/types';
 import { areFriends, accountByID, type PublicAccount } from './friends';
 import { text } from './derive';
 import { privacyFor } from './privacy';
@@ -56,7 +57,7 @@ export async function sendInvite(
     'This friend has disabled game invitations.',
   );
   requireThat(game.phase === 'lobby', 'This game has already started.');
-  requireThat(game.players.length < MAX_PLAYERS, 'This table is full.');
+  requireThat(!tableFull(game), tableFullText(game));
   const db = database();
   const seated = await db
     .prepare('SELECT id FROM account_seats WHERE account=? AND code=?')

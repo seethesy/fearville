@@ -1,5 +1,6 @@
 import {
   validAvatar,
+  normalizeAvatar,
   isPresetAvatar,
   resolvedAvatars,
   assignAvatars,
@@ -7,7 +8,7 @@ import {
 import { validDeathEffect } from '../cosmetics.ts';
 import {
   role,
-  MAX_PLAYERS,
+  maxPlayers,
   type Game,
   type Actor,
   type Command,
@@ -36,7 +37,7 @@ export function executeSeatCommand(
     else {
       const seat = Number(c.seat);
       requireThat(
-        Number.isInteger(seat) && seat >= 1 && seat <= MAX_PLAYERS,
+        Number.isInteger(seat) && seat >= 1 && seat <= maxPlayers(g.script),
         'Choose a valid seat.',
       );
       requireThat(
@@ -141,16 +142,18 @@ export function executeSeatCommand(
       c.deathEffect === undefined || validDeathEffect(c.deathEffect),
       'Choose a death effect.',
     );
+    // Retired preset ids from older clients become their mapped preset.
+    const avatar = normalizeAvatar(c.avatar)!;
     const avatars = resolvedAvatars(g.players);
     requireThat(
-      !isPresetAvatar(c.avatar) ||
+      !isPresetAvatar(avatar) ||
         !g.players.some(
-          (p) => p.id !== player.id && avatars.get(p.id) === c.avatar,
+          (p) => p.id !== player.id && avatars.get(p.id) === avatar,
         ),
-      'That preset avatar is already taken. Choose an available preset or upload a photo.',
+      'That avatar and color are already taken. Choose another color or upload a photo.',
     );
     assignAvatars(g.players);
-    player.avatar = c.avatar;
+    player.avatar = avatar;
     if (validDeathEffect(c.deathEffect)) player.deathEffect = c.deathEffect;
     return 'Avatar updated.';
   }
@@ -198,7 +201,9 @@ export function executeSeatCommand(
       !actor.host &&
         task &&
         task.player === actor.id &&
-        task.key === c.task &&
+        // An Amnesiac posts an opaque key that does not name their role.
+        (task.key === c.task ||
+          (person(g, actor.id).curse === 'amnesiac' && c.task === 'choice')) &&
         task.round === c.round,
       'This night choice is no longer available.',
     );

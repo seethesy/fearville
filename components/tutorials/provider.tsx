@@ -25,6 +25,14 @@ import {
   type KeyValue,
 } from '@/lib/tutorials/guest';
 import type { SeenItem } from '@/lib/tutorials/types';
+import {
+  hasUnread,
+  latestEntry,
+  readGuestWhatsNew,
+  seenId,
+  splitSeen,
+  writeGuestWhatsNew,
+} from '@/lib/tutorials/whats-new';
 import { TutorialOverlay } from './overlay';
 
 // One provider for the whole app (app/layout.tsx). It owns the tutorial
@@ -43,6 +51,10 @@ interface TutorialApi {
   setBlocker: (key: string, active: boolean) => void;
   setNavigator: (navigate: ((tab: string) => void) | null) => void;
   reset: () => Promise<void>;
+  // FEAR-46: an unread What's new entry exists (false until progress loads).
+  whatsNewUnread: boolean;
+  // Marks the newest What's new entry read, on the account or device.
+  markWhatsNewRead: () => void;
 }
 const TutorialContext = createContext<TutorialApi | null>(null);
 
@@ -76,6 +88,9 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
   const navigator = useRef<((tab: string) => void) | null>(null);
   const persisted = useRef<TutorialState['seen'] | null>(null);
   const outbox = useRef<SeenItem[]>([]);
+  // What's new ids read (FEAR-46), and those already saved (null until load).
+  const [whatsNewSeen, setWhatsNewSeen] = useState<string[]>([]);
+  const whatsNewSaved = useRef<string[] | null>(null);
   const blocked = Object.values(blockers).some(Boolean);
 
   // Load progress once per page load.
@@ -101,7 +116,12 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
         // Offline: behave as a guest for this page load.
       }
       if (!live) return;
+      const split = splitSeen(seen);
+      const news = signedIn ? split.whatsNew : readGuestWhatsNew(storage());
       if (!signedIn) seen = readGuest(storage(), scope.current);
+      else seen = split.tutorials;
+      whatsNewSaved.current = news;
+      setWhatsNewSeen((current) => [...new Set([...news, ...current])]);
       setAccount(signedIn);
       dispatch({ type: 'load', seen });
     })();
@@ -131,6 +151,37 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
       outbox.current = [...batch, ...outbox.current].slice(-50);
     });
   }, [state.seen, state.loaded, account]);
+
+  // Persist What's new reads: on the account like tutorial progress (retried
+  // with the tutorial outbox), on this device for guests.
+  useEffect(() => {
+    const saved = whatsNewSaved.current;
+    if (account === null || saved === null) return;
+    const fresh = whatsNewSeen.filter((id) => !saved.includes(id));
+    if (!fresh.length) return;
+    whatsNewSaved.current = whatsNewSeen;
+    if (!account) {
+      writeGuestWhatsNew(storage(), fresh[fresh.length - 1]);
+      return;
+    }
+    const batch = [
+      ...outbox.current,
+      ...fresh.map((id) => ({ id, status: 'completed' as const })),
+    ];
+    outbox.current = [];
+    post({ action: 'mark', items: batch }).catch(() => {
+      outbox.current = [...batch, ...outbox.current].slice(-50);
+    });
+  }, [whatsNewSeen, account]);
+  const markWhatsNewRead = useCallback(() => {
+    const latest = latestEntry();
+    if (!latest) return;
+    const id = seenId(latest);
+    setWhatsNewSeen((current) =>
+      current.includes(id) ? current : [...current, id],
+    );
+  }, []);
+  const whatsNewUnread = account !== null && hasUnread(whatsNewSeen);
 
   // Show the next queued tutorial when nothing blocks it; suspend the
   // active one when a blocking state begins.
@@ -219,6 +270,8 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
       setBlocker,
       setNavigator,
       reset,
+      whatsNewUnread,
+      markWhatsNewRead,
     }),
     [
       state,
@@ -231,6 +284,8 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
       setBlocker,
       setNavigator,
       reset,
+      whatsNewUnread,
+      markWhatsNewRead,
     ],
   );
 
@@ -276,6 +331,8 @@ const noop: TutorialApi = {
   setBlocker: () => {},
   setNavigator: () => {},
   reset: async () => {},
+  whatsNewUnread: false,
+  markWhatsNewRead: () => {},
 };
 export function useTutorials(): TutorialApi {
   return useContext(TutorialContext) ?? noop;

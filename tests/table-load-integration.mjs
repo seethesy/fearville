@@ -87,6 +87,12 @@ const other = await call('/api/session', '', {
   action: 'create',
   name: 'Independent table',
 });
+// Eighteen seats need Horrors of Fearville Plus (FEAR-35).
+await call('/api/game', host.token, {
+  action: 'setScript',
+  script: 'horrorsPlus',
+  version: (await call('/api/game', host.token)).version,
+});
 const seats = [];
 for (let i = 0; i < 18; i++)
   seats.push(

@@ -11,8 +11,15 @@ export const nameOf = (g: Game, id: string) =>
   id === 'storyteller'
     ? 'the Storyteller'
     : g.players.find((p) => p.id === id)?.name || 'Nobody';
+// A Drunk curse impairs for the whole game; a Fractured player is impaired on
+// nights they use the role they were not dealt (Horrors of Fearville).
 export const healthy = (p: Player) =>
-  !p.poisoned && p.role !== 'drunk' && !p.drunk && !p.feared;
+  !p.poisoned &&
+  p.role !== 'drunk' &&
+  !p.drunk &&
+  !p.feared &&
+  p.curse !== 'drunk' &&
+  !(p.fracturedTonight && p.fracturedTonight !== p.role);
 export const evil = (p: Player) =>
   ['minion', 'demon'].includes(role(p.role)?.team || '');
 // Travelers are neutral: neither good nor evil.

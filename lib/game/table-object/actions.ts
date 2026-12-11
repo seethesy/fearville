@@ -1,4 +1,5 @@
-import { loadDecision, errorResponse } from '../store';
+import { loadDecision } from '../store';
+import { errorResponse } from '@/lib/http';
 import { execute, tick, snapshot, requireThat } from '../engine';
 import { riteAction, tickRite } from '../../rite/engine';
 import { tableView } from '../visible-view';
@@ -187,7 +188,7 @@ export function actionMethod(
       }
       if (this.meta!.receipts?.[actor.id]?.some((ack) => ack.id === id))
         throw error;
-      const response = errorResponse(error);
+      const response = errorResponse(error, 'GameTable.action');
       const body = (await response.json()) as { error: string };
       const ack: ActionAck = {
         type: 'ack',

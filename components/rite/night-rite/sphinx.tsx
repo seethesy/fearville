@@ -1,6 +1,4 @@
 'use client';
-/* Overflow regions need keyboard focus so their contents can be scrolled. */
-/* eslint-disable jsx-a11y/no-noninteractive-tabindex */
 import { useState } from 'react';
 import type { RitePuzzleView } from '@/lib/rite/view';
 import { type Triple } from '@/lib/rite/types';
@@ -12,6 +10,7 @@ import {
 } from '@/lib/rite/grid';
 import { PlaceArt, CharacterArt, ActivityArt } from '../art';
 import { type Send } from './shell.tsx';
+import { StreetViewport } from '../street-viewport';
 export function Sphinx({
   puzzle,
   send,
@@ -53,11 +52,7 @@ export function Sphinx({
   const colors = ['#d9c5f1', '#f9d6d6', '#d4e4fb', '#fbf0c2', '#dde0e3'];
   return (
     <div className="sphinx-puzzle">
-      <section
-        className="sphinx-viewport"
-        aria-label="Street and token trays, scroll sideways on narrow screens"
-        tabIndex={0}
-      >
+      <StreetViewport label="Street and token trays, scroll sideways on narrow screens">
         <div className="sphinx-street-content">
           <div
             className="town-map"
@@ -188,7 +183,7 @@ export function Sphinx({
             ))}
           </div>
         </div>
-      </section>
+      </StreetViewport>
       <div className="rite-buttons">
         <button
           className="primary"

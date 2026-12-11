@@ -9,7 +9,7 @@
 //   and messages; ratings the account gave keep only the star value (comment
 //   removed, rater moved to a one-off tombstone row) so Storyteller averages
 //   stay correct.
-import { isPresetAvatar } from '../game/avatars.ts';
+import { DEFAULT_AVATAR, isPresetAvatar } from '../game/avatars.ts';
 import {
   SESSION_COLUMNS,
   loadStored,
@@ -73,7 +73,7 @@ export function anonymiseSeat(
       out.name = FORMER_PLAYER;
       if ('notebook' in out) delete out.notebook;
       if (typeof out.avatar === 'string' && !isPresetAvatar(out.avatar))
-        out.avatar = 'ghost';
+        out.avatar = DEFAULT_AVATAR;
     }
     return out;
   };

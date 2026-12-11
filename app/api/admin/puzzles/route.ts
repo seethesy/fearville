@@ -1,13 +1,13 @@
 import { requireAdmin } from '@/lib/admin/auth';
 import { puzzleTuningOverview, tunePuzzles } from '@/lib/admin/service/puzzles';
-import { checkOrigin, errorResponse, json, limited } from '@/lib/game/store';
+import { checkOrigin, errorResponse, json, limited } from '@/lib/http';
 
 export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     return json(await puzzleTuningOverview());
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, request);
   }
 }
 export async function POST(request: Request) {
@@ -22,6 +22,6 @@ export async function POST(request: Request) {
       throw Error('Choose valid tuning settings.');
     return json(await tunePuzzles(admin, body as Record<string, unknown>));
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, request);
   }
 }

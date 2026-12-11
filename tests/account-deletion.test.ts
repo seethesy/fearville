@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { anonymiseSeat, FORMER_PLAYER } from '../lib/accounts/deletion.ts';
+import { DEFAULT_AVATAR } from '../lib/game/avatars.ts';
 
 const recap = {
   id: 'ABC:1',
@@ -39,7 +40,7 @@ void test('anonymiseSeat removes the seat name, photo, notes and messages', () =
   const out = anonymiseSeat(recap, 'p1', 'Xavier') as typeof recap;
   const text = JSON.stringify(out);
   assert.equal(out.players[0].name, FORMER_PLAYER);
-  assert.equal(out.players[0].avatar, 'ghost');
+  assert.equal(out.players[0].avatar, DEFAULT_AVATAR);
   assert.equal('notebook' in out.players[0], false);
   assert.equal(out.notebooks.p1, undefined);
   assert.deepEqual(

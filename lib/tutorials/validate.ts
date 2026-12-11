@@ -1,9 +1,11 @@
 import { isTutorialId } from './content.ts';
 import type { SeenItem, SeenStatus } from './types.ts';
+import { isWhatsNewSeenId } from './whats-new.ts';
 
 const STATUSES: SeenStatus[] = ['completed', 'skipped'];
 
-// Validates untrusted input: known tutorial ids and statuses only.
+// Validates untrusted input: known tutorial ids (and What's new entries,
+// FEAR-46) and statuses only.
 export function parseItems(body: Record<string, unknown>): SeenItem[] {
   const raw: unknown[] = Array.isArray(body.items)
     ? body.items
@@ -12,7 +14,8 @@ export function parseItems(body: Record<string, unknown>): SeenItem[] {
   const items = new Map<string, SeenStatus>();
   for (const value of raw) {
     const item = value as { id?: unknown; status?: unknown };
-    if (!isTutorialId(item?.id)) throw Error('Unknown tutorial.');
+    if (!isTutorialId(item?.id) && !isWhatsNewSeenId(item?.id))
+      throw Error('Unknown tutorial.');
     const status = STATUSES.includes(item.status as SeenStatus)
       ? (item.status as SeenStatus)
       : null;

@@ -3,6 +3,7 @@ import { GlossaryText } from '@/components/glossary-text';
 import { eligibleField } from '@/lib/game/choices';
 import { Check, X } from 'lucide-react';
 import { role } from '@/lib/game/types';
+import { voteChoice } from '@/lib/game/view/fields';
 import {
   Dialog,
   DialogContent,
@@ -243,6 +244,8 @@ export function TableActionDialog({
                 const next = { ...effectiveValues, [f.key]: v };
                 if (['target', 'target2', 'target3'].includes(f.key))
                   setFollowChoice(false);
+                if (actionControl.action === 'vote' && f.key === 'player')
+                  next.yes = voteChoice(game?.active?.votes, String(v));
                 for (const field of actionControl.fields) {
                   const options = eligibleField(
                     field,

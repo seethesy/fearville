@@ -110,8 +110,50 @@
     {
       "idx": 15,
       "version": "6",
+      "when": 1792075316971,
+      "tag": "0014_trust_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1792075316972,
+      "tag": "0015_cosmetics_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1792075316973,
+      "tag": "0016_puzzle_generation",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
       "when": 1792077048686,
       "tag": "0016_ui_text_wiki",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797026188976,
+      "tag": "0019_avatar_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797027308661,
+      "tag": "0020_death_animation_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797028999533,
+      "tag": "0021_lobby_closures",
       "breakpoints": true
     }
   ]

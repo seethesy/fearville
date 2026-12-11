@@ -4,7 +4,7 @@ import { RolePicker } from '@/components/role-picker';
 import { RoleAssignmentPalette } from '@/components/role-assignment-palette';
 import { RoleIcon } from '@/components/role-icon';
 import { PlayerAvatar } from '@/components/player-avatar';
-import { role, scriptRoles } from '@/lib/game/types';
+import { role, curseDef, scriptRoles } from '@/lib/game/types';
 import { TabsContent } from '@/components/ui/tabs';
 import { TableMembership } from '@/components/table-membership';
 import { type TableContext } from './display.tsx';
@@ -166,13 +166,7 @@ export function TableSeats({
                     );
                   }}
                 >
-                  <PlayerAvatar
-                    avatar={p.avatar}
-                    id={p.id}
-                    dead={!p.alive}
-                    deathEffect={p.deathEffect}
-                    publicDead={!p.publicAlive}
-                  />
+                  <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
                   <p className="eyebrow">
                     SEAT {p.seat.toString().padStart(2, '0')} ·{' '}
                     {p.alive ? 'ALIVE' : 'DEAD'}
@@ -188,13 +182,29 @@ export function TableSeats({
                       {p.role === 'drunk' && (
                         <small>Shown {role(p.shown ?? '')?.name || '—'}</small>
                       )}
+                      {p.curse && (
+                        <small>
+                          {' '}
+                          · {curseDef(p.curse)?.name} curse
+                          {p.curse === 'fractured' && p.fractured
+                            ? ` (also ${role(p.fractured)?.name})`
+                            : ''}
+                        </small>
+                      )}
                     </p>
                   )}
-                  <p className="muted">
-                    {p.ghost ? 'Dead vote available' : 'Dead vote spent'}
-                    {p.nominated ? ' · Nominated today' : ''}
-                    {p.hasNominated ? ' · Nomination used' : ''}
-                  </p>
+                  {(!p.alive || p.nominated || p.hasNominated) && (
+                    <p className="muted">
+                      {[
+                        !p.alive &&
+                          (p.ghost ? 'Dead vote available' : 'Dead vote spent'),
+                        p.nominated && 'Nominated today',
+                        p.hasNominated && 'Nomination used',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                   {game.host && (
                     <>
                       {game.phase === 'lobby' && (

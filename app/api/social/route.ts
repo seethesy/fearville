@@ -1,5 +1,5 @@
 import { requirePlayerAccount, requireUnmuted } from '@/lib/admin/access';
-import { json, errorResponse, checkOrigin, limited } from '@/lib/game/store';
+import { json, errorResponse, checkOrigin, limited } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { memberCookie } from '@/lib/game/join';
 import {
@@ -34,7 +34,7 @@ export async function GET(r: Request) {
     await requirePlayerAccount(a.id);
     return json(await socialView(a.id, Date.now()));
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 
@@ -98,6 +98,6 @@ export async function POST(r: Request) {
     }
     return json({ ok: true });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

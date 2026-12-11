@@ -1,16 +1,12 @@
 'use client';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { load, when } from './api';
-import { SCRIPTS } from '@/lib/game/types';
+import { SCRIPTS, TEAM_NAMES } from '@/lib/game/types';
+import { countOf } from '@/lib/utils';
 import { HistoryRecap } from '@/components/hub/history-recap';
 import type { Stats, RecentGame, Breakdown } from '@/lib/social/stats';
 export type { Stats, RecentGame } from '@/lib/social/stats';
-const names: Record<string, string> = {
-  townsfolk: 'Villagers',
-  outsider: 'Fools',
-  minion: 'Haunts',
-  demon: 'Horrors',
-};
+const names: Record<string, string | undefined> = TEAM_NAMES;
 const number = (n: number) =>
   n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 const pct = (n: number | null) => (n === null ? '—' : n + '%');
@@ -19,8 +15,8 @@ export const stars = (value: number | null) =>
 function Summary({ value }: { value: Breakdown }) {
   return (
     <p className="breakdown-summary">
-      {value.played} played · {value.wins} wins · {value.losses} losses ·{' '}
-      {pct(value.winRate)} won
+      {value.played} played · {countOf(value.wins, 'win')} ·{' '}
+      {countOf(value.losses, 'loss', 'losses')} · {pct(value.winRate)} won
       <br />
       Opponent Elo {value.averageOpponentElo ?? '—'} · Teammate Elo{' '}
       {value.averageTeamElo ?? '—'}
@@ -35,6 +31,7 @@ export function Record({ stats }: { stats: Stats }) {
   const filtered = types.find((t) => t.type === type);
   const roles = filtered?.roles ?? selected.roles;
   const p = stats.progression;
+  const captionId = useId();
   return (
     <>
       <div className="progression-card">
@@ -165,9 +162,16 @@ export function Record({ stats }: { stats: Stats }) {
       {roles.length === 0 ? (
         <p className="muted">No finished games yet.</p>
       ) : (
-        <div className="statistics-table-wrap">
+        // A named region that takes focus so keyboard users can scroll the
+        // table sideways on phones.
+        <section
+          className="statistics-table-wrap"
+          aria-labelledby={captionId}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+        >
           <table className="statistics-table">
-            <caption>
+            <caption id={captionId}>
               Character statistics
               {script ? ` · ${'name' in selected ? selected.name : ''}` : ''}
             </caption>
@@ -201,7 +205,7 @@ export function Record({ stats }: { stats: Stats }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       )}
     </>
   );

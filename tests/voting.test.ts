@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute, tick } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { voteChoice } from '../lib/game/view/fields.ts';
+import { normalizeCommand } from '../lib/game/socket-protocol.ts';
 const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('VOTING', 'Host');
@@ -187,4 +189,49 @@ void test('Storyteller can correct the latest ballot and refund or spend dead vo
       view(g, { id: g.players[1].id, host: false }, 2, 400).ballots[0]
     ),
   );
+});
+void test('vote dialog starts on Abstain and submitting the default records an abstention', () => {
+  const g = setup();
+  const voter = { id: g.players[1].id, host: false };
+  const field = (actor: typeof voter | typeof host) =>
+    view(g, actor, 1, 100)
+      .controls.find((c) => c.action === 'vote')!
+      .fields.find((f) => f.key === 'yes')!;
+  assert.equal(field(voter).value, 'null');
+  assert.equal(field(host).value, 'null');
+  const command = normalizeCommand({
+    action: 'vote',
+    ballot: 'ballot',
+    yes: field(voter).value,
+  });
+  execute(g, voter, command, 100);
+  assert.equal(g.active?.votes[voter.id], null);
+  assert.equal(field(voter).value, 'null');
+  execute(g, voter, { action: 'vote', yes: false, ballot: 'ballot' }, 100);
+  assert.equal(field(voter).value, 'false');
+  assert.equal(field(host).value, 'false');
+  execute(g, voter, { action: 'vote', yes: true, ballot: 'ballot' }, 100);
+  assert.equal(field(voter).value, 'true');
+  assert.equal(voteChoice(g.active?.votes, g.players[2].id), 'null');
+});
+void test('a nomination without a nominee asks for one instead of reporting a missing player', () => {
+  const g = setup();
+  g.phase = 'nomination';
+  g.active = null;
+  const player = { id: g.players[1].id, host: false };
+  for (const target of [undefined, ''])
+    assert.throws(
+      () => execute(g, player, { action: 'nominate', target }, 100),
+      { message: 'Choose a nominee.' },
+    );
+  assert.throws(
+    () =>
+      execute(g, host, { action: 'nominate', target: g.players[2].id }, 100),
+    { message: 'Choose a nominator.' },
+  );
+  assert.throws(
+    () => execute(g, player, { action: 'nominate', target: 'nobody' }, 100),
+    { message: 'Player not found.' },
+  );
+  assert.equal(g.phase, 'nomination');
 });

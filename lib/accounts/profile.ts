@@ -1,5 +1,9 @@
 import { database } from '@/db';
-import { validAvatar } from '@/lib/game/avatars';
+import {
+  DEFAULT_AVATAR,
+  normalizeAvatar,
+  validAvatar,
+} from '@/lib/game/avatars';
 import { validDeathEffect } from '@/lib/game/cosmetics';
 import {
   defaultPreferences,
@@ -25,6 +29,8 @@ export async function profileDefaults(
   return row
     ? {
         ...row,
+        // Retired presets read as their mapped avatar and color (FEAR-44).
+        avatar: normalizeAvatar(row.avatar) ?? DEFAULT_AVATAR,
         deathEffect: validDeathEffect(row.deathEffect)
           ? row.deathEffect
           : 'spirit',
@@ -33,7 +39,7 @@ export async function profileDefaults(
       }
     : {
         lobbyName: fallbackName,
-        avatar: 'ghost',
+        avatar: DEFAULT_AVATAR,
         deathEffect: 'spirit',
         settings: { ...defaultPreferences },
       };
@@ -47,13 +53,13 @@ export async function saveProfile(
   if (!name || name.length > 32)
     throw Error('Use a lobby name between 1 and 32 characters.');
   if (!validAvatar(value.avatar)) throw Error('Choose a valid avatar.');
-  if (!validDeathEffect(value.deathEffect))
-    throw Error('Choose a death animation.');
+  // Death animations were removed (FEAR-45). A `deathEffect` from an older
+  // client is ignored and the stored column keeps its value.
   await database()
     .prepare(
-      'INSERT INTO account_profiles(account,lobby_name,avatar,death_effect) VALUES (?,?,?,?) ON CONFLICT(account) DO UPDATE SET lobby_name=excluded.lobby_name,avatar=excluded.avatar,death_effect=excluded.death_effect',
+      'INSERT INTO account_profiles(account,lobby_name,avatar) VALUES (?,?,?) ON CONFLICT(account) DO UPDATE SET lobby_name=excluded.lobby_name,avatar=excluded.avatar',
     )
-    .bind(account, name, value.avatar as string, value.deathEffect as string)
+    .bind(account, name, normalizeAvatar(value.avatar)!)
     .run();
   return profileDefaults(account);
 }
@@ -68,7 +74,10 @@ export async function savePreferences(account: string, value: unknown) {
   return settings;
 }
 
-export async function saveRoleTipsPreference(account: string, enabled: unknown) {
+export async function saveRoleTipsPreference(
+  account: string,
+  enabled: unknown,
+) {
   if (typeof enabled !== 'boolean') throw Error('Choose a valid tips setting.');
   const profile = await profileDefaults(account);
   return savePreferences(account, { ...profile.settings, showTips: enabled });

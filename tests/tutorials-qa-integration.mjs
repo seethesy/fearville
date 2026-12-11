@@ -63,20 +63,28 @@ const ROLES = [
   'watchman',
   'psychic',
   'judge',
-  'drunk',
-  'hag',
+  'hunter',
+  'mortician',
   'vigilante',
   'teacher',
   'basilisk',
   'sphinx',
   'monster',
 ];
-const BELIEVED = { drunk: 'hunter' };
+const BELIEVED = {};
+// FEAR-33: the Hunter carries the hidden Drunk curse.
+const CURSED = { hunter: 'drunk' };
 const host = await call('/api/session', '', {
     action: 'create',
     name: 'Tutorials QA',
   }),
   seats = [];
+// Twelve seats and Plus roles need Horrors of Fearville Plus (FEAR-35).
+await call('/api/game', host.token, {
+  action: 'setScript',
+  script: 'horrorsPlus',
+  version: (await call('/api/game', host.token)).version,
+});
 for (let i = 0; i < ROLES.length; i++)
   seats.push(
     await call('/api/session', '', {
@@ -111,6 +119,7 @@ const raw = assembleGame(stored.state, JSON.parse(stored.parts)).game;
 raw.players.forEach((p, i) => {
   p.role = ROLES[i];
   p.shown = BELIEVED[ROLES[i]] ?? ROLES[i];
+  if (CURSED[ROLES[i]]) p.curse = CURSED[ROLES[i]];
 });
 function persist() {
   sql(
@@ -121,7 +130,9 @@ const script = raw.script ?? 'horrors';
 const ownKind = (id) => plans.find((p) => p.members.includes(id)).kind;
 
 async function checkSeats(label) {
-  const allTips = Object.entries(ROLE_TIPS[script]);
+  const allTips = Object.entries(
+    ROLE_TIPS[script === 'holyMoonStars' ? 'holyMoonStars' : 'horrors'],
+  );
   for (const [i, seat] of seats.entries()) {
     const id = hg.players[i].id;
     const real = ROLES[i],

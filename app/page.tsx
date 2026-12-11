@@ -104,7 +104,10 @@ export default function Home() {
           <UiText id="lobby.name" />
           <input
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError('');
+            }}
             maxLength={32}
             placeholder="What should we call you?"
             autoComplete="off"
@@ -117,9 +120,10 @@ export default function Home() {
         <input
           className="code-input"
           value={code}
-          onChange={(e) =>
-            setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase())
-          }
+          onChange={(e) => {
+            setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase());
+            setError('');
+          }}
           placeholder="000000"
           maxLength={6}
           minLength={6}

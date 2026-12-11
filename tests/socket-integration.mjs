@@ -55,6 +55,7 @@ try {
   game.gameStartedAt = 1;
   game.phase = 'night';
   game.night = 1;
+  game.script = 'horrorsPlus'; // 18 seats (FEAR-35)
   game.players = Array.from({ length: 18 }, (_, i) => ({
     ...newPlayer(`P${i}`, i + 1),
     role: i === 17 ? 'monster' : 'watchman',

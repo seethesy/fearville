@@ -5,15 +5,12 @@
   font-weight: 400;
   font-display: swap;
 }
-:root {
-  --font-heading: 'Metal Mania', Georgia, serif;
-}
 h1,
 h2,
 .table-wordmark,
 .hub-brand,
 .brand > span:not(.edition) {
-  font-family: 'Metal Mania', Georgia, serif;
+  font-family: var(--font-heading);
   font-weight: 400;
 }
 .hub {
@@ -30,8 +27,9 @@ h2,
   -webkit-tap-highlight-color: transparent;
 }
 .hub h1,
-.hub h2 {
-  font-family: 'Metal Mania', Georgia, serif;
+.hub h2,
+.hub h3 {
+  font-family: var(--font-heading);
   font-weight: 400;
   letter-spacing: 0.01em;
 }
@@ -45,7 +43,6 @@ h2,
   line-height: 1.2;
   margin: 0 0 18px;
 }
-.hub h3,
 .hub h4 {
   font-family: 'Manrope', Arial, sans-serif;
 }
@@ -329,9 +326,7 @@ h2,
   border-top: 1px solid #414146;
 }
 .join-below h2 {
-  font-family: 'Manrope', Arial, sans-serif;
   font-size: 1rem;
-  font-weight: 700;
   text-align: center;
 }
 .learn-link {

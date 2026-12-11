@@ -8,7 +8,7 @@ import { setupIssues } from '../lib/game/engine.ts';
 const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('TEST', 'Host');
-  g.players = ['sheriff', 'doctor', 'lostwanderer', 'basilisk', 'monster'].map(
+  g.players = ['mortician', 'doctor', 'judge', 'basilisk', 'monster'].map(
     (r, i) => ({ ...newPlayer(r, i + 1), role: r, shown: r }),
   );
   return g;
@@ -65,11 +65,36 @@ void test('public counts never expose assigned characters', () => {
 void test('Storyteller can publish and reset a custom role distribution', () => {
   const g = setup();
   const player = { id: g.players[0].id, host: false };
-  const counts = { townsfolk: 2, outsider: 0, traveler: 1, minion: 1, demon: 1 };
-  const control = view(g, host, 1, 1).controls.find((c) => c.action === 'setRoleDistribution');
-  assert.deepEqual(control?.fields.filter((field) => field.type !== 'hidden').map((field) => field.key), ['townsfolk', 'outsider', 'traveler', 'minion', 'demon']);
-  assert.throws(() => execute(g, player, { action: 'setRoleDistribution', ...counts }, 2), /Storyteller/);
-  assert.throws(() => execute(g, host, { action: 'setRoleDistribution', ...counts, demon: 2 }, 2), /add up/);
+  const counts = {
+    townsfolk: 2,
+    outsider: 0,
+    traveler: 1,
+    minion: 1,
+    demon: 1,
+  };
+  const control = view(g, host, 1, 1).controls.find(
+    (c) => c.action === 'setRoleDistribution',
+  );
+  assert.deepEqual(
+    control?.fields
+      .filter((field) => field.type !== 'hidden')
+      .map((field) => field.key),
+    ['townsfolk', 'cursed', 'traveler', 'minion', 'demon'],
+  );
+  assert.throws(
+    () => execute(g, player, { action: 'setRoleDistribution', ...counts }, 2),
+    /Storyteller/,
+  );
+  assert.throws(
+    () =>
+      execute(
+        g,
+        host,
+        { action: 'setRoleDistribution', ...counts, demon: 2 },
+        2,
+      ),
+    /add up/,
+  );
   execute(g, host, { action: 'setRoleDistribution', ...counts }, 3);
   const publicView = view(g, player, 2, 3);
   assert.deepEqual(publicView.roleDistribution, counts);
@@ -77,26 +102,53 @@ void test('Storyteller can publish and reset a custom role distribution', () => 
   assert.ok(publicView.players.every((seat) => !('role' in seat)));
   assert.deepEqual(savedGame(JSON.stringify(g)).roleDistribution, counts);
   execute(g, host, { action: 'randomAssign' }, 3);
-  assert.deepEqual(setupIssues(g), []);
+  // FEAR-34: only the Traveler's target or ward is left to choose.
+  assert.ok(
+    setupIssues(g).every((issue) =>
+      /^Choose a (target|ward) for |Detective’s Sinful Villager/.test(issue),
+    ),
+  );
   execute(g, host, { action: 'resetRoleDistribution' }, 4);
   assert.equal(view(g, player, 3, 4).customRoleDistribution, false);
-  assert.deepEqual(view(g, player, 3, 4).roleDistribution, view(g, player, 3, 4).standardCounts);
+  assert.deepEqual(
+    view(g, player, 3, 4).roleDistribution,
+    view(g, player, 3, 4).standardCounts,
+  );
 });
 void test('custom Holy Moon and Stars distribution controls random deals', () => {
   const g = newGame('MOON', 'Host');
   g.script = 'holyMoonStars';
-  g.players = Array.from({ length: 6 }, (_, index) => newPlayer(`Player ${index + 1}`, index + 1));
-  const counts = { townsfolk: 2, outsider: 1, traveler: 0, minion: 2, demon: 1 };
+  g.players = Array.from({ length: 6 }, (_, index) =>
+    newPlayer(`Player ${index + 1}`, index + 1),
+  );
+  const counts = {
+    townsfolk: 2,
+    outsider: 1,
+    traveler: 0,
+    minion: 2,
+    demon: 1,
+  };
   execute(g, host, { action: 'setRoleDistribution', ...counts }, 1);
   execute(g, host, { action: 'randomAssign' }, 2);
   assert.deepEqual(setupIssues(g), []);
-  assert.deepEqual(view(g, { id: g.players[0].id, host: false }, 1, 2).roleDistribution, counts);
+  assert.deepEqual(
+    view(g, { id: g.players[0].id, host: false }, 1, 2).roleDistribution,
+    counts,
+  );
 });
 void test('Storyteller sees the standard rules override when starting the night', () => {
   const g = setup();
+  g.players[2].role = g.players[2].shown = 'executioner';
   const start = view(g, host, 1, 1).controls.find((c) => c.action === 'start');
-  assert.ok(start?.fields.some((field) => field.key === 'override' && field.type === 'checkbox'));
-  assert.throws(() => execute(g, host, { action: 'start' }, 2), /Storyteller override/);
+  assert.ok(
+    start?.fields.some(
+      (field) => field.key === 'override' && field.type === 'checkbox',
+    ),
+  );
+  assert.throws(
+    () => execute(g, host, { action: 'start' }, 2),
+    /Storyteller override/,
+  );
   execute(g, host, { action: 'start', override: true }, 3);
   assert.equal(g.phase, 'night');
 });
