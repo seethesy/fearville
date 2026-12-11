@@ -6,11 +6,12 @@
 // fractured — the Storyteller tells each Fractured player which of their two
 //             roles they have tonight, before they choose
 // The Gargoyle's glimpse (role id 'sphinx') is an automatic popup during the
-// night-choice window. The Apothecary resolves after fear is applied and the
-// Tracker after every other visit is known. The Medium (FEAR-41) acts before
-// every role it could wake, so a woken player acts in their own slot.
-// Retired roles (Lost Wanderer, Sheriff, Psychic) keep their slots only for
-// tables saved mid-game.
+// night-choice window. The Medium (FEAR-41) acts before every role it could
+// wake, so a woken player acts in their own slot. The Body Double is the
+// redirect step: it resolves before every visit it can redirect, the
+// Basilisk's included (FEAR-40). The Apothecary resolves after fear is applied
+// and the Tracker after every other visit is known. Retired roles (Lost
+// Wanderer, Sheriff, Psychic) keep their slots only for tables saved mid-game.
 export const HOF_FIRST = [
   'fractured',
   'minioninfo',
@@ -33,6 +34,7 @@ export const HOF_OTHER = [
   'fear',
   'fractured',
   'hofmedium',
+  'bodydouble',
   'basilisk',
   'lostwanderer',
   'doctor',

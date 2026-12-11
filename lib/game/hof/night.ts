@@ -26,7 +26,7 @@ import {
   type NightChoice,
   type Team,
 } from '../types.ts';
-import { requireThat, person, nameOf, alignment, message } from '../engine.ts';
+import { requireThat, person, nameOf, alignment, message, healthy } from '../engine.ts';
 import {
   hms,
   seats,
@@ -36,6 +36,7 @@ import {
   actsAs,
   team,
   choiceSpec,
+  TARGETING,
   type Task,
   type ChoiceSpec,
 } from '../hms.ts';
@@ -114,6 +115,7 @@ const AMNESIAC_LABELS: Record<string, string> = {
   hofmedium: 'Choose a dead player.',
   apothecary: 'Choose a living player.',
   tracker: 'Choose a living player.',
+  bodydouble: 'Choose a living player.',
 };
 export function hofChoiceSpec(
   g: Game,
@@ -195,6 +197,13 @@ function roleChoiceSpec(
         eligible: (q) =>
           hms(g).nightStartDead.includes(q.id) && !q.departed && notMe(q),
       };
+    case 'bodydouble':
+      return {
+        ...base,
+        label:
+          'Choose a player to stand in for tonight. Evil players who visit them visit you instead.',
+        eligible: (q) => living(q) && notMe(q),
+      };
     case 'mortician':
       if (!hms(g).nightStartDead.length) return null;
       return {
@@ -227,11 +236,29 @@ export function hofBeginNight(g: Game) {
   delete s.wanderer;
   // The Medium's waking lasts until the end of the day after it.
   if (s.woken && s.woken.night < g.night) delete s.woken;
+  delete s.bodyDouble;
   for (const p of g.players) {
     delete p.fracturedTonight;
     p.feared = p.fearNight === g.night;
     if ((p.fearNight ?? 0) <= g.night) delete p.fearNight;
   }
+}
+// The Body Double (FEAR-40): a visit by a player who registers as Evil (a
+// Sinful Villager included) to the Body Double's player tonight goes to the
+// Body Double instead. Good and Neutral visits are unaffected. The Body Double
+// must still be alive and unimpaired when the visit lands, so one feared
+// later in the night (by a redirected Basilisk, say) stops redirecting.
+export function bodyDoubleFor(
+  g: Game,
+  actor: Player,
+  r: string,
+  to: string | undefined,
+): Player | undefined {
+  const bd = g.hms?.bodyDouble;
+  if (!bd || !to || bd.target !== to || actor.id === bd.player) return;
+  if (!TARGETING.includes(r) || checkedAlignment(g, actor) !== 'evil') return;
+  const q = g.players.find((x) => x.id === bd.player);
+  return q && q.alive && !q.departed && healthy(q) ? q : undefined;
 }
 export const savedTonight = (g: Game, id: string) =>
   !!g.hms?.saves?.includes(id);
@@ -334,6 +361,9 @@ function openRoleChoice(g: Game, p: Player, r: string, now: number) {
 export type ResolveContext = {
   p: Player;
   H: Player[];
+  // The players as chosen, before a Body Double redirect. Messages name these
+  // so a redirected player never learns who the Body Double is (FEAR-40).
+  shown?: Player[];
   choice?: NightChoice;
   fine: boolean;
   pass: boolean;
@@ -383,6 +413,7 @@ export function hofResolve(
     ctx.send(p.curse === 'amnesiac' ? raw : text);
   const impaired = fine ? '' : ' Impaired: no effect.';
   const target = H[0];
+  const named = (i: number) => (ctx.shown?.[i] ?? H[i]).name;
   switch (t.role) {
     case 'fractured': {
       const picked = clean(c.role);
@@ -412,7 +443,7 @@ export function hofResolve(
         target.feared = true;
         target.fearNight = g.night;
       }
-      send(`You fear ${target.name} tonight.`);
+      send(`You fear ${named(0)} tonight.`);
       return `Basilisk fears ${target.name} tonight.${impaired}`;
     case 'lostwanderer':
       if (fine) s.wanderer = { player: p.id, target: target.id };
@@ -422,8 +453,8 @@ export function hofResolve(
       requireThat(target.id !== p.id, 'Players can never save themselves.');
       if (fine) (s.saves ??= []).push(target.id);
       send(
-        `You visit ${target.name} to save them tonight.`,
-        `You visit ${target.name} tonight.`,
+        `You visit ${named(0)} to save them tonight.`,
+        `You visit ${named(0)} tonight.`,
       );
       return `Doctor saves ${target.name} tonight.${impaired}`;
     case 'monster':
@@ -433,8 +464,16 @@ export function hofResolve(
         impaired: !fine,
         by: t.role,
       });
-      send(`You visit ${target.name} to kill them tonight.`);
+      send(`You visit ${named(0)} to kill them tonight.`);
       return `${roleName(t.role)} attacks ${target.name}${c.hidden === true ? ' (hidden)' : ''}. The death resolves at the end of the night.${impaired}`;
+    case 'bodydouble':
+      requireThat(target.id !== p.id, 'The Body Double visits another player.');
+      if (fine) s.bodyDouble = { player: p.id, target: target.id };
+      send(
+        `You stand in for ${target.name} tonight.`,
+        `You visit ${target.name} tonight.`,
+      );
+      return `Body Double stands in for ${target.name} tonight.${fine ? ` Evil visits to them go to ${p.name} instead.` : impaired}`;
     case 'apothecary': {
       const actual = apothecaryAnswer(target);
       const given = clean(c.info) || actual;
@@ -444,8 +483,8 @@ export function hofResolve(
         'This differs from the actual state.',
         c,
       );
-      const text = `Is ${target.name} feared or Drunk tonight? ${given}.`;
-      send(text, `${target.name}: ${given}.`);
+      const text = `Is ${named(0)} feared or Drunk tonight? ${given}.`;
+      send(text, `${named(0)}: ${given}.`);
       return text;
     }
     case 'tracker': {
@@ -459,8 +498,8 @@ export function hofResolve(
         c,
       );
       const text = given
-        ? `${target.name} visited ${given} tonight.`
-        : `${target.name} visited nobody tonight.`;
+        ? `${named(0)} visited ${given} tonight.`
+        : `${named(0)} visited nobody tonight.`;
       send(text);
       return text;
     }
@@ -499,11 +538,12 @@ export function hofResolve(
         'This differs from the actual characters.',
         c,
       );
+      const [an, bn] = [named(0), named(1)];
       const text =
         t.role === 'detective'
-          ? `${a.name} and ${b.name}: ${given}.`
-          : `${a.name} and ${b.name} are ${given === 'Yes' ? 'the same alignment' : 'different alignments'}.`;
-      send(text, `${a.name} and ${b.name}: ${given}.`);
+          ? `${an} and ${bn}: ${given}.`
+          : `${an} and ${bn} are ${given === 'Yes' ? 'the same alignment' : 'different alignments'}.`;
+      send(text, `${an} and ${bn}: ${given}.`);
       return text;
     }
     case 'watchman': {
@@ -517,8 +557,8 @@ export function hofResolve(
         c,
       );
       const text = given
-        ? `Visitors to ${target.name} tonight: ${given}.`
-        : `Nobody visited ${target.name} tonight.`;
+        ? `Visitors to ${named(0)} tonight: ${given}.`
+        : `Nobody visited ${named(0)} tonight.`;
       send(text);
       return text;
     }

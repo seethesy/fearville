@@ -97,9 +97,11 @@ void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal a
   const plusOnly = HOF_ROLES.filter((r) => r.plus).map((r) => r.id);
   // FEAR-38 retired the Bodyguard, Psychic, Sheriff and Researcher.
   assert.deepEqual(plusOnly.sort(), [
+    'bodydouble',
     'guardian',
     'hofmedium',
     'mayor',
+    'pastor',
     'vigilante',
   ]);
   assert.ok(scriptRoles('horrors').every((r) => !r.plus));

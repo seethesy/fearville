@@ -83,6 +83,7 @@ export const TARGETING = [
   'tracker',
   'psychic',
   'hofmedium',
+  'bodydouble',
 ];
 // Abilities the Medium can grant to a dead player. Start-of-game abilities
 // count as already used, so those players only receive the channel.

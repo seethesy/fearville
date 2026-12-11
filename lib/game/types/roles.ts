@@ -177,7 +177,14 @@ export const HMS_ROLES: RoleDef[] = [
 // is in both Standard and Plus.
 // The Medium's id is 'hofmedium' because Holy Moon and Stars already has a
 // 'medium' (role ids are unique across ALL_ROLES), like 'hoflibrarian'.
-export const HOF_PLUS = ['vigilante', 'guardian', 'mayor', 'hofmedium'];
+export const HOF_PLUS = [
+  'vigilante',
+  'guardian',
+  'mayor',
+  'hofmedium',
+  'bodydouble',
+  'pastor',
+];
 export const HOF_ROLES: RoleDef[] = [
   [
     'doctor',
@@ -262,6 +269,18 @@ export const HOF_ROLES: RoleDef[] = [
     'Medium',
     'townsfolk',
     'Every night, visit a dead player. Until the end of tomorrow, they can use their ability as if they were alive.',
+  ],
+  [
+    'bodydouble',
+    'Body Double',
+    'townsfolk',
+    'Every night after the first, visit a player. Any Evil player who visits them tonight visits you instead.',
+  ],
+  [
+    'pastor',
+    'Pastor',
+    'townsfolk',
+    'While you are alive, Evil players can’t kill your living neighbors at night.',
   ],
   [
     'executioner',

@@ -23,6 +23,7 @@ export {
   hofChoiceSpec,
   hofBeginNight,
   savedTonight,
+  bodyDoubleFor,
   threatened,
   seenVisitors,
   morticianFinds,
@@ -37,6 +38,7 @@ export {
 } from './hof/night.ts';
 export {
   hofPrevented,
+  pastorFor,
   guardianFor,
   bodyguardFor,
   hunterTriggers,

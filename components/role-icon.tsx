@@ -59,6 +59,9 @@ const paths: Record<string, string> = {
   apothecary: 'M3 11h18 M5 11a7 7 0 0 0 14 0 M9 21h6 M12 18v3 M14 11l5-8',
   tracker:
     'M5.5 8a2.5 4 0 1 0 5 0 2.5 4 0 1 0-5 0 M6 15h4v2a2 2 0 0 1-4 0z M13.5 5a2.5 4 0 1 0 5 0 2.5 4 0 1 0-5 0 M14 12h4v2a2 2 0 0 1-4 0z',
+  bodydouble:
+    'M9 7m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M3 20v-2a5 5 0 0 1 10 0v2 M15 4a3 3 0 0 1 0 6 M17 20v-2a5 5 0 0 0-3-4.6',
+  pastor: 'M12 3v8 M9 6h6 M5 21v-4a7 7 0 0 1 14 0v4',
   hag: 'M12 3l7 12H5z M3 15h18 M8 19a4 4 0 0 0 8 0',
   lostwanderer:
     'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11 M10 9q2-3 4 0t-2 3v1 M12 16h.01',

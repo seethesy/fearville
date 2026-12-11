@@ -30,7 +30,7 @@ import {
   message,
   healthy,
 } from '../engine.ts';
-import { hms, enqueueDeath, team, livingNeighbors } from '../hms.ts';
+import { hms, seats, enqueueDeath, team, livingNeighbors } from '../hms.ts';
 import { clean, roleName } from './shared.ts';
 import { savedTonight } from './night.ts';
 // ---------------------------------------------------------------- deaths
@@ -38,7 +38,47 @@ import { savedTonight } from './night.ts';
 export function hofPrevented(g: Game, d: DeathItem) {
   if (d.spare) return d.spare;
   if (d.night && savedTonight(g, d.player)) return 'the Doctor’s save';
+  const pastor = pastorFor(g, d);
+  if (pastor) return `the Pastor (${pastor.name})`;
   return '';
+}
+// The Pastor's living neighbors (FEAR-40): the nearest player on each side
+// who was alive when the night began, so a death earlier tonight never
+// moves the protection to someone else.
+export function pastorNeighbors(g: Game, pastor: Player) {
+  const dead = hms(g).nightStartDead;
+  const s = seats(g);
+  const at = s.findIndex((q) => q.id === pastor.id);
+  if (at < 0) return [];
+  const found: Player[] = [];
+  for (const dir of [1, -1])
+    for (let i = 1; i < s.length; i++) {
+      const q = s[(at + dir * i + s.length * i) % s.length];
+      if (q.id === pastor.id) break;
+      if (!dead.includes(q.id)) {
+        if (!found.includes(q)) found.push(q);
+        break;
+      }
+    }
+  return found;
+}
+// The Pastor who stops this night kill (FEAR-40): only kills made by an Evil
+// role (a Haunt or Horror). The Hunter's kill, a Guardian dying in their
+// ward's place and a Vengeful declaration carry no Evil killer and are never
+// blocked. A Pastor alive when the night began protects all night, even if
+// killed earlier the same night; a feared or Drunk Pastor does nothing.
+export function pastorFor(g: Game, d: DeathItem) {
+  if (!d.night || !d.by || !['minion', 'demon'].includes(team(d.by))) return;
+  const dead = hms(g).nightStartDead;
+  return g.players.find(
+    (q) =>
+      q.role === 'pastor' &&
+      q.id !== d.player &&
+      !q.departed &&
+      !dead.includes(q.id) &&
+      healthy(q) &&
+      pastorNeighbors(g, q).some((n) => n.id === d.player),
+  );
 }
 export function guardianFor(g: Game, victim: Player) {
   return g.players.find(
@@ -179,6 +219,7 @@ export function hofDawn(g: Game) {
   }
   s.saves = [];
   delete s.wanderer;
+  delete s.bodyDouble;
 }
 // Traveler wins are added to the team result when the game ends.
 export function hofFinish(g: Game, now: number) {

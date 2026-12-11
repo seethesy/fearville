@@ -24,6 +24,8 @@ import {
   mayorGoodRoles,
   isWoken,
   wakesAbility,
+  bodyDoubleFor,
+  pastorFor,
 } from '../hof.ts';
 import { select, check, none, text, roles } from './fields.ts';
 // Night task fields for Horrors of Fearville abilities. Target selects for
@@ -40,8 +42,11 @@ export function hofNightFields(
   const p = g.players.find((q) => q.id === t.player);
   const value = (key: string) =>
     fields.find((f) => f.key === key)?.value as string | undefined;
+  // Where a chosen visit lands: an Evil visit to the Body Double's player goes
+  // to the Body Double (FEAR-40), so calculations use the Body Double.
   const chosen = (key: string) =>
-    g.players.find((q) => q.id === value(key)) ?? null;
+    (p && bodyDoubleFor(g, p, t.role, value(key))) ||
+    (g.players.find((q) => q.id === value(key)) ?? null);
   if (p?.feared) notes.push(`${p.name} is feared tonight.`);
   if (p?.curse === 'drunk')
     notes.push(`${p.name} carries the Drunk curse: their ability never works.`);
@@ -75,6 +80,14 @@ export function hofNightFields(
           .join(', ')}).`,
       );
   }
+  if (p)
+    for (const key of ['target', 'target2']) {
+      const bd = bodyDoubleFor(g, p, t.role, value(key));
+      if (bd)
+        notes.push(
+          `${nameOf(g, value(key) ?? '')} is with the Body Double: ${p.name} registers as Evil, so this visit goes to ${bd.name} instead. ${p.name} is not told.`,
+        );
+    }
   const answer = (calc: string) => {
     fields.push(
       select(
@@ -130,6 +143,11 @@ export function hofNightFields(
     case 'basilisk':
       notes.push('The chosen player is feared for the rest of tonight.');
       break;
+    case 'bodydouble':
+      notes.push(
+        'Tonight every visit to the chosen player by someone who registers as Evil (a Sinful Villager included) goes to the Body Double instead, with its effect. Good and Neutral visits still reach the chosen player.',
+      );
+      break;
     case 'doctor':
       notes.push('The chosen player cannot die tonight.');
       break;
@@ -138,6 +156,20 @@ export function hofNightFields(
       const target = chosen('target');
       if (target && savedTonight(g, target.id))
         notes.push(`${target.name} is saved tonight.`);
+      const pastor = target
+        ? pastorFor(g, {
+            id: '',
+            player: target.id,
+            cause: '',
+            ready: false,
+            night: true,
+            by: t.role,
+          })
+        : undefined;
+      if (target && pastor)
+        notes.push(
+          `${target.name} is a living neighbor of the Pastor (${pastor.name}): this kill fails.`,
+        );
       if (t.role === 'wraith')
         fields.push(
           check(

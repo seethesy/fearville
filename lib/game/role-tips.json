@@ -103,6 +103,14 @@
     "hofmedium": [
       "Wake the dead player whose ability helps most tonight or tomorrow; a dead Vigilante who never fired gets one more chance.",
       "You can wake any dead player, Evil included, so choose carefully. A spent once-per-game ability stays spent."
+    ],
+    "pastor": [
+      "While you live, Evil can’t kill your nearest living neighbors at night, so the Horror may come for you first.",
+      "Your protection is strongest beside trusted information roles; tell them so they can speak more boldly."
+    ],
+    "bodydouble": [
+      "Stand in for a player Evil is likely to visit; any Evil visit to them comes to you instead, kills included.",
+      "Ask a Watchman to watch you: the Evil players you draw in show up as visits to you."
     ]
   },
   "holyMoonStars": {

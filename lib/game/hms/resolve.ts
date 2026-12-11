@@ -10,7 +10,7 @@
 //      Celestial execution, Nightmare execution, Moonshiner.
 import { type Game, type Command } from '../types.ts';
 import { deliverIntroduction } from '../introductions.ts';
-import { isHof, hofResolve } from '../hof.ts';
+import { isHof, hofResolve, bodyDoubleFor } from '../hof.ts';
 import { requireThat, person, nameOf, log, message } from '../engine.ts';
 import {
   type Task,
@@ -92,8 +92,9 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     (count > 0 &&
       chosen.every((x) => !x) &&
       ['gravedigger', 'priest', 'necromancer'].includes(r));
-  const hits = chosen;
+  const hits = chosen.slice();
   let redirectNote = '';
+  let doubleNote = '';
   if (count && !pass) {
     requireThat(
       chosen.every((x) => g.players.some((q) => q.id === x)),
@@ -116,6 +117,15 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
         )
         .filter(Boolean)
         .join(', ')}.`;
+    // Horrors of Fearville: an Evil visit to the Body Double's player goes to
+    // the Body Double instead (FEAR-40). The player is not told.
+    if (isHof(g))
+      hits.forEach((h, i) => {
+        const bd = bodyDoubleFor(g, p, r, h);
+        if (!bd) return;
+        hits[i] = bd.id;
+        doubleNote += ` Body Double: the visit to ${nameOf(g, h)} goes to ${bd.name} instead.`;
+      });
     // A Wraith may choose not to be detected visiting.
     const hidden = r === 'wraith' && c.hidden === true;
     if (TARGETING.includes(r))
@@ -137,6 +147,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     summary = hofResolve(g, t, c, {
       p,
       H,
+      shown: chosen.map((h) => g.players.find((q) => q.id === h)!),
       choice,
       fine,
       pass,
@@ -164,9 +175,12 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   });
   g.done.push(t.key);
   const text =
-    summary + redirectNote + (overridden(c) ? ' Storyteller override.' : '');
+    summary +
+    redirectNote +
+    doubleNote +
+    (overridden(c) ? ' Storyteller override.' : '');
   log(g, t.name + ': ' + text, now);
   return info && !isST
-    ? `Send privately to ${p.name}:\n${info}${redirectNote}`
+    ? `Send privately to ${p.name}:\n${info}${redirectNote}${doubleNote ? `\nStoryteller only:${doubleNote}` : ''}`
     : text;
 }
