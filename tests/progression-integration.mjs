@@ -446,7 +446,10 @@ try {
   for (let i = 0; i < 4; i++)
     await action(sandboxRoom, { action: 'addDummy', name: `Sandbox ${i}` });
   await action(sandboxRoom, { action: 'randomAssign' });
-  await action(sandboxRoom, { action: 'start' });
+  await action(sandboxRoom, {
+    action: 'start',
+    ...startPicks(await ok(call('/api/game', '', undefined, sandboxRoom.host))),
+  });
   await action(sandboxRoom, { action: 'end', winner: 'good' });
   assert.equal(
     (await ok(social(6))).stats.progression.xp,
