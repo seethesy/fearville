@@ -117,6 +117,7 @@ export function hofControls(
         true,
       );
     }
+    // Retired Researcher (FEAR-38): only on tables saved mid-game.
     const researchers = g.players.filter(
       (q) => q.role === 'researcher' && !q.used,
     );

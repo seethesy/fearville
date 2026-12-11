@@ -52,12 +52,12 @@ void test('manual assignment works before and after random assignment without re
     player: p.id,
     name: p.name,
     seat: 1,
-    role: 'sheriff',
+    role: 'carpenter',
     alive: true,
     ghost: true,
   };
   execute(g, host, edit, 100);
-  assert.equal(p.role, 'sheriff');
+  assert.equal(p.role, 'carpenter');
   execute(g, host, { action: 'randomAssign' }, 101);
   execute(g, host, { ...edit, role: 'drunk', shown: 'watchman' }, 102);
   assert.equal(p.role, 'drunk');

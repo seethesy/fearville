@@ -12,12 +12,15 @@ import { hms, seatNeighbors, team, type Task } from '../hms.ts';
 import {
   seenVisitors,
   morticianFinds,
-  psychicSuggestion,
+  trackedVisits,
+  carpenterGap,
+  apothecaryAnswer,
   detectiveAnswer,
   judgeAnswer,
   savedTonight,
   fracturedRoles,
   isSinful,
+  checkedAlignment,
 } from '../hof.ts';
 import { select, check, none, text, roles } from './fields.ts';
 // Night task fields for Horrors of Fearville abilities. Target selects for
@@ -184,10 +187,67 @@ export function hofNightFields(
         );
       break;
     }
+    case 'apothecary': {
+      const target = chosen('target');
+      answer(target ? apothecaryAnswer(target) : '');
+      notes.push(
+        'Yes if the player is feared tonight or carries the Drunk curse. Sinful is not detected.',
+      );
+      break;
+    }
+    case 'tracker': {
+      const target = chosen('target');
+      const calc = target
+        ? trackedVisits(g, target.id)
+            .map((id) => nameOf(g, id))
+            .join(', ')
+        : '';
+      fields.push(
+        text(
+          'info',
+          'Names of players they visited (blank uses the calculation)',
+          target ? 'Calculated: ' + (calc || 'nobody') : '',
+        ),
+      );
+      if (target)
+        notes.push(
+          `${target.name} visited: ${calc || 'nobody'}. Hidden Wraith visits are excluded.`,
+        );
+      break;
+    }
+    case 'carpenter': {
+      const gap = carpenterGap(g);
+      const most = Math.floor(g.players.filter((q) => !q.departed).length / 2);
+      fields.push(
+        select(
+          'info',
+          'Seats apart (blank uses the calculation)',
+          [
+            {
+              value: '',
+              label: `Use calculated (${gap ?? 'fewer than two Evil players'})`,
+            },
+            ...Array.from({ length: most }, (_, i) => ({
+              value: String(i + 1),
+              label: String(i + 1),
+            })),
+          ],
+          '',
+        ),
+      );
+      const evil = g.players.filter(
+        (q) => !q.departed && checkedAlignment(g, q) === 'evil',
+      );
+      notes.push(
+        `Registering as Evil: ${evil.map((q) => q.name).join(', ') || 'nobody'} (a Sinful Villager counts; Travelers do not). Neighbors are 1 seat apart, counted the short way round.`,
+      );
+      if (gap === null)
+        notes.push('Fewer than two players register as Evil: choose a number.');
+      break;
+    }
+    // Retired Psychic and Sheriff (FEAR-38): kept for tables saved mid-game.
     case 'psychic': {
       const last = s.psychic?.[p?.id ?? ''];
-      const field = fields.find((f) => f.key === 'target');
-      if (field && !field.value && p) field.value = psychicSuggestion(g, p);
       notes.push(
         'You choose who the Psychic visits.' +
           (g.night > 1 && last

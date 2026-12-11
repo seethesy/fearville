@@ -229,9 +229,7 @@ export function hofStartState(g: Game, c: Command) {
   const s = hms(g);
   s.history = [];
   s.saves = [];
-  s.psychic = {};
   s.hag = {};
-  s.research = {};
   s.executed = [];
   s.travelerWins = [];
 }

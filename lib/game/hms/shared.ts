@@ -79,6 +79,8 @@ export const TARGETING = [
   'judge',
   'watchman',
   'mortician',
+  'apothecary',
+  'tracker',
   'psychic',
 ];
 // Abilities the Medium can grant to a dead player. Start-of-game abilities

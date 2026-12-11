@@ -50,6 +50,7 @@ export function guardianFor(g: Game, victim: Player) {
       healthy(q),
   );
 }
+// Retired Bodyguard (FEAR-38): only on tables saved mid-game.
 export function bodyguardFor(g: Game, victim: Player) {
   return g.players.find(
     (q) =>
@@ -190,6 +191,10 @@ export function hofFinish(g: Game, now: number) {
       const ward = g.players.find((q) => q.id === p.charge);
       if (ward?.alive) winTraveler(g, p, now, `${ward.name} lived to the end`);
     }
+    // The Drifter (FEAR-38) wins by being alive at the end of the game.
+    if (p.role === 'drifter' && p.alive)
+      winTraveler(g, p, now, 'alive at the end of the game');
+    // Retired Researcher (FEAR-38): kept for tables saved mid-game.
     if (p.role === 'researcher') {
       const r = s.research?.[p.id];
       if (r?.correct) winTraveler(g, p, now, 'all three roles were correct');

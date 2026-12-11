@@ -206,24 +206,21 @@ function HorrorsOfFearville() {
         <article>
           <h3>Declarations</h3>
           <p>
-            <GlossaryText text="The Vigilante, the Researcher and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
+            <GlossaryText text="The Vigilante and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
           </p>
         </article>
         <article>
           <h3>Travelers</h3>
           <p>
-            Executioner, Researcher and Guardian are neutral. They register as
+            Executioner, Drifter and Guardian are neutral. They register as
             neither good nor evil and win in addition to whichever team wins.
-            The Researcher learns their result at the end of the game.
           </p>
         </article>
         <article>
           <h3>How a death resolves</h3>
           <p>
             A save or an impaired killer prevents a night death. The Guardian
-            may die for their ward. After the Storyteller confirms a fatal night
-            outcome, the Bodyguard learns the target’s name and may take their
-            place. Death triggers then apply to whoever dies.
+            may die for their ward. Death triggers then apply to whoever dies.
           </p>
         </article>
       </div>

@@ -42,7 +42,6 @@ import {
 import {
   canAct,
   roleName,
-  pick,
   clean,
   enforce,
   isHofRole,
@@ -105,6 +104,8 @@ const AMNESIAC_LABELS: Record<string, string> = {
   detective: 'Choose two players.',
   judge: 'Choose two players.',
   mortician: 'Choose a dead player, or pass.',
+  apothecary: 'Choose a living player.',
+  tracker: 'Choose a living player.',
 };
 export function hofChoiceSpec(
   g: Game,
@@ -164,6 +165,18 @@ function roleChoiceSpec(
       return {
         ...base,
         label: 'Choose a player to stay on lookout for tonight.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    case 'apothecary':
+      return {
+        ...base,
+        label: 'Choose a player to learn if they are feared or Drunk tonight.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    case 'tracker':
+      return {
+        ...base,
+        label: 'Choose a player to follow tonight.',
         eligible: (q) => living(q) && notMe(q),
       };
     case 'mortician':
@@ -229,18 +242,36 @@ export function morticianFinds(g: Game, target: string, except = '') {
   const visitors = [...new Set(visits.map((v) => v.from))];
   return { roles, visitors };
 }
-export const typeName = (t: string) => TEAM_NAMES[t as Team] ?? t;
-export function psychicSuggestion(g: Game, p: Player) {
-  const last = g.hms?.psychic?.[p.id];
-  const pool = g.players.filter(
-    (q) =>
-      q.id !== p.id &&
-      q.alive &&
-      !q.departed &&
-      (g.night === 1 || !last || team(q.role) !== last),
-  );
-  return pick(pool, `${g.code}:${g.night}:${p.id}`)?.id ?? '';
+// Players a target visited tonight that the Tracker can see (FEAR-38).
+export function trackedVisits(g: Game, target: string) {
+  return [
+    ...new Set(
+      hms(g)
+        .visits.filter((v) => v.from === target && !v.hidden)
+        .map((v) => v.to),
+    ),
+  ];
 }
+// The Carpenter's number (FEAR-38): the fewest seats between two players who
+// register as Evil, counted the short way round the table, so neighbors are
+// 1 apart. A Sinful Villager counts; Travelers (Neutral) do not. Null when
+// fewer than two players register as Evil.
+export function carpenterGap(g: Game): number | null {
+  const s = seats(g);
+  const evil = s.flatMap((q, i) =>
+    checkedAlignment(g, q) === 'evil' ? [i] : [],
+  );
+  let best = Infinity;
+  for (const a of evil)
+    for (const b of evil)
+      if (a < b) best = Math.min(best, b - a, s.length - (b - a));
+  return Number.isFinite(best) ? best : null;
+}
+// The Apothecary (FEAR-38) detects fear and the Drunk curse (or a legacy
+// Drunk), never Sinful.
+export const apothecaryAnswer = (q: Player) =>
+  q.feared || q.curse === 'drunk' || q.role === 'drunk' ? 'Yes' : 'No';
+export const typeName = (t: string) => TEAM_NAMES[t as Team] ?? t;
 // A Sinful Villager counts as a Horror for the Detective (FEAR-33).
 export function detectiveAnswer(g: Game, a: Player, b: Player) {
   return [a, b].some((q) => team(q.role) === 'demon' || isSinful(g, q))
@@ -333,6 +364,52 @@ export function hofResolve(
       });
       send(`You visit ${target.name} to kill them tonight.`);
       return `${roleName(t.role)} attacks ${target.name}${c.hidden === true ? ' (hidden)' : ''}. The death resolves at the end of the night.${impaired}`;
+    case 'apothecary': {
+      const actual = apothecaryAnswer(target);
+      const given = clean(c.info) || actual;
+      requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
+      enforce(
+        !fine || given === actual,
+        'This differs from the actual state.',
+        c,
+      );
+      const text = `Is ${target.name} feared or Drunk tonight? ${given}.`;
+      send(text, `${target.name}: ${given}.`);
+      return text;
+    }
+    case 'tracker': {
+      const actual = trackedVisits(g, target.id)
+        .map((id) => nameOf(g, id))
+        .join(', ');
+      const given = clean(c.info, 2000) || actual;
+      enforce(
+        !fine || given === actual,
+        'This differs from the actual visits.',
+        c,
+      );
+      const text = given
+        ? `${target.name} visited ${given} tonight.`
+        : `${target.name} visited nobody tonight.`;
+      send(text);
+      return text;
+    }
+    case 'carpenter': {
+      const gap = carpenterGap(g);
+      const actual = gap === null ? '' : String(gap);
+      const given = clean(c.info) || actual;
+      requireThat(
+        /^\d+$/.test(given) && Number(given) > 0,
+        'Give the number of seats apart.',
+      );
+      enforce(
+        !fine || !actual || given === actual,
+        'This differs from the actual seating.',
+        c,
+      );
+      const text = `The two closest Evil players sit ${given} seat${given === '1' ? '' : 's'} apart.`;
+      send(text, `${given}.`);
+      return text;
+    }
     case 'detective':
     case 'judge': {
       const [a, b] = H;
@@ -395,6 +472,7 @@ export function hofResolve(
       send(text);
       return text;
     }
+    // Retired Psychic and Sheriff (FEAR-38): kept for tables saved mid-game.
     case 'psychic': {
       requireThat(target.id !== p.id, 'The Psychic visits another player.');
       const last = s.psychic?.[p.id];

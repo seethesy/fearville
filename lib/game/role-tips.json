@@ -12,13 +12,6 @@
       "Watch players the Horror may target or players whose visitors you want to verify.",
       "A hidden Wraith may escape notice, so compare your results with other claims."
     ],
-    "bodyguard": [
-      "Find an ally whose survival matters. If the Storyteller confirms they will die at night, you can take their place."
-    ],
-    "psychic": [
-      "Ask each player you visit what role type they claim, then look for a pattern across nights.",
-      "A broken pattern can expose a false claim, but fear or drunkenness can mislead you."
-    ],
     "judge": [
       "Your answer says whether two players share an alignment, not what either role is. Travelers count as Neutral.",
       "A Sinful Villager reads as Evil to you, so a “No” between two trusted players can point to a hidden curse."
@@ -31,11 +24,6 @@
       "Use other players’ information before declaring a kill; a wrong target can hurt your team.",
       "A Haunt can be a useful target, especially one whose ability triggers on execution."
     ],
-    "sheriff": [
-      "Speak privately with the two named players before revealing the Haunt you were shown.",
-      "Check their claims against other evidence; your first-night information may be unreliable.",
-      "Completing the Night Rite can refresh your starting clue."
-    ],
     "hoflibrarian": [
       "Speak privately with the two named players before revealing the Villager you were shown.",
       "Check their claims against other evidence; your first-night information may be unreliable.",
@@ -46,17 +34,30 @@
       "Check their claims against other evidence; your first-night information may be unreliable.",
       "Completing the Night Rite can refresh your starting clue."
     ],
+    "carpenter": [
+      "Your number is the shortest seat gap between two Evil players, counted the short way round the table.",
+      "A Sinful Villager counts as Evil and Travelers don’t, so test seat pairs against other claims before accusing.",
+      "Completing the Night Rite can refresh your starting clue."
+    ],
     "hunter": [
       "If the Horror kills you at night, a living Haunt dies with you, so your death always costs Evil.",
       "Claiming the Hunter can steer the Horror away from you; staying quiet can bait it into a costly kill."
+    ],
+    "apothecary": [
+      "Check players whose information matters; a feared or Drunk result means their claims may be wrong.",
+      "Fear lasts one night but the Drunk curse lasts all game, so repeat a check to tell them apart."
+    ],
+    "tracker": [
+      "Follow a suspect to see whom they visit tonight; a visit to the night’s victim can expose a killer.",
+      "A Wraith that hides its visit won’t show, so an empty result is not proof of innocence."
     ],
     "executioner": [
       "The Storyteller chose your target, and it is never the Horror. Push for their execution without revealing why.",
       "Your target’s execution wins your goal even if you have died, so keep steering the talk."
     ],
-    "researcher": [
-      "Listen to claims and compare them with other players’ information before naming three roles.",
-      "You may declare during the day even after death; all three guesses must be right."
+    "drifter": [
+      "You win if you are alive at the end, whichever team wins, so stay useful without looking dangerous.",
+      "Offer help to both sides; a Drifter who seems a threat gets killed or executed."
     ],
     "guardian": [
       "Your ward is never the Horror but may be on any other team, so learn what they need to survive.",

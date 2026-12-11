@@ -50,11 +50,16 @@ const paths: Record<string, string> = {
   sheriff: 'M12 2l2.5 5.5L20 8l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',
   hoflibrarian: 'M4 4h5v16H4z M10 4h4v16h-4z M15 5l4-1 3 15-4 1z',
   teacher: 'M3 6h18v10H3z M7 20l2-4 M17 20l-2-4 M7 10h6',
+  carpenter: 'M3 6h12v5H3z M15 7q4 0 6 3 M8 11v10 M10 11v10 M8 21h2',
   hunter: 'M4 20L20 4 M15 4h5v5 M4 15l5 5 M9 9l-5-1 M15 15l1 5',
+  apothecary: 'M3 11h18 M5 11a7 7 0 0 0 14 0 M9 21h6 M12 18v3 M14 11l5-8',
+  tracker:
+    'M5.5 8a2.5 4 0 1 0 5 0 2.5 4 0 1 0-5 0 M6 15h4v2a2 2 0 0 1-4 0z M13.5 5a2.5 4 0 1 0 5 0 2.5 4 0 1 0-5 0 M14 12h4v2a2 2 0 0 1-4 0z',
   hag: 'M12 3l7 12H5z M3 15h18 M8 19a4 4 0 0 0 8 0',
   lostwanderer:
     'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11 M10 9q2-3 4 0t-2 3v1 M12 16h.01',
   executioner: 'M6 21V8l6-5 6 5v13 M3 21h18 M10 12h4v4h-4z',
+  drifter: 'M3 21L14 9 M17 9m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M15 5l2 1 2-1',
   researcher: 'M9 3h6 M10 3v6L5 19h14L14 9V3 M8 14h8',
   guardian: 'M4 12a8 8 0 0 1 16 0 M12 4v16 M8 20h8 M4 12h16',
   banshee:

@@ -147,9 +147,10 @@ export type HmsState = {
   history?: Visit[]; // every visit this game (Mortician)
   saves?: string[]; // players saved tonight
   wanderer?: { player: string; target: string }; // tonight's Lost Wanderer
-  psychic?: Record<string, string>; // Psychic → role type visited last night
+  psychic?: Record<string, string>; // retired Psychic → role type visited last night (saved tables)
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
   vigilante?: { player: string; target: string }; // declaration awaiting ruling
+  // retired Researcher declarations (saved tables)
   research?: Record<
     string,
     { guesses: { player: string; role: string }[]; correct: boolean }

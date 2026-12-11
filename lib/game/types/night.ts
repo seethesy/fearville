@@ -6,7 +6,9 @@
 // fractured — the Storyteller tells each Fractured player which of their two
 //             roles they have tonight, before they choose
 // The Gargoyle's glimpse (role id 'sphinx') is an automatic popup during the
-// night-choice window.
+// night-choice window. The Apothecary resolves after fear is applied and the
+// Tracker after every other visit is known. Retired roles (Lost Wanderer,
+// Sheriff, Psychic) keep their slots only for tables saved mid-game.
 export const HOF_FIRST = [
   'fractured',
   'minioninfo',
@@ -16,9 +18,11 @@ export const HOF_FIRST = [
   'sheriff',
   'hoflibrarian',
   'teacher',
+  'carpenter',
   'psychic',
   'detective',
   'judge',
+  'apothecary',
   'sphinx',
   'deaths',
 ];
@@ -33,9 +37,11 @@ export const HOF_OTHER = [
   'detective',
   'judge',
   'psychic',
+  'apothecary',
   'mortician',
   'sphinx',
   'watchman',
+  'tracker',
   'deaths',
 ];
 // Holy Moon and Stars night orders. Steps that are not characters:
