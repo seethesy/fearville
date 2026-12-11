@@ -4,14 +4,14 @@ These rules come from [docs/agents-workflow.md](../../../../docs/agents-workflow
 
 ## Where issues go
 
-- **Team:** Fearville, issue key `FEAR` (identifiers look like `FEAR-123`). When this file was written (2026-12-11) the connected Linear workspace held only the Flowbase team (`FLOW`), so confirm the Fearville team exists before publishing. Never file Fearville work in Flowbase.
-- **Statuses:** use only Todo, In Progress and Done. New issues start in **Todo**. Do not use statuses to represent blocking dependencies.
+- **Team:** Fearville, key `FEAR` (identifiers look like `FEAR-123`). The workspace also holds an unrelated Flowbase team (`FLOW`); never file Fearville work there.
+- **Statuses:** the team also has Backlog, In Review, Canceled and Duplicate; use only Todo, In Progress and Done. New issues start in **Todo**. Do not use statuses to represent blocking dependencies.
 
 ## Fields
 
 - **Assignee:** leave implementation issues unassigned. Assign developer-only work (decisions the developer must carry out, manual setup, secrets, dashboard settings) to Art, with explicit instructions and completion criteria. If an issue would need both, split it.
 - **Priority and type:** choose an appropriate issue type and priority for new issues. This overrides the skill's default of leaving priority unset; still leave estimates, cycles and due dates alone unless asked.
-- **Labels:** reuse existing labels; create one only when none fits. Apply `needs-decision` while required developer answers are missing and remove it once they are recorded. Do not use labels to represent blocking dependencies or PR state.
+- **Labels:** reuse existing labels; create one only when none fits. Apply the team's `needs-decision` label while required developer answers are missing and remove it once they are recorded. Do not use labels to represent blocking dependencies or PR state.
 
 ## Description
 
