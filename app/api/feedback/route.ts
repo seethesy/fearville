@@ -28,7 +28,7 @@ export async function GET(r: Request) {
     if (!form) return json({ error: 'No form is available.' }, 404);
     return json({ form });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 
@@ -71,6 +71,6 @@ export async function POST(r: Request) {
       ),
     );
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

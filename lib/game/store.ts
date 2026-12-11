@@ -2,6 +2,7 @@ import { checkSeatAccount } from '@/lib/admin/access';
 import { accountAuth, requirePlayerRequest } from '@/lib/accounts/service';
 import { OBSERVER_READ_ONLY } from './pov';
 import { database } from '@/db';
+export { json, errorResponse } from '@/lib/http/response';
 import type { Actor, Command, Game } from './types';
 import type { ScopedUpdate } from './scoped-update';
 import { table } from './table-client';
@@ -243,61 +244,6 @@ export async function saveIndependent(
         ]
       : [],
   );
-}
-export function json(
-  data: unknown,
-  status = 200,
-  headers: Record<string, string> = {},
-) {
-  return Response.json(data, {
-    status,
-    headers: {
-      'Cache-Control': 'no-store, private',
-      'X-Content-Type-Options': 'nosniff',
-      ...headers,
-    },
-  });
-}
-export function errorResponse(e: unknown) {
-  const message = e instanceof Error ? e.message : 'Request failed.';
-  if (
-    message === 'FORBIDDEN' ||
-    message === 'ADMIN_GAMEPLAY' ||
-    message === 'ADMIN_VIEW' ||
-    message === 'BANNED'
-  )
-    return json(
-      {
-        error:
-          message === 'BANNED'
-            ? 'This account is banned.'
-            : message === 'ADMIN_GAMEPLAY'
-              ? 'Admin accounts cannot participate in games.'
-              : message === 'ADMIN_VIEW'
-                ? 'Admin view is read-only. Exit the admin view to make changes.'
-                : 'Admin access required.',
-      },
-      403,
-    );
-  if (message === 'AUTH')
-    return json(
-      {
-        error:
-          'Your session has expired. Join again or open your account’s saved lobbies.',
-      },
-      401,
-    );
-  if (message.startsWith('D1_') || message.includes('SQLITE')) {
-    console.error(message);
-    return json(
-      {
-        error:
-          'The session service is temporarily unavailable. Please try again.',
-      },
-      503,
-    );
-  }
-  return json({ error: message }, 400);
 }
 export function checkOrigin(r: Request) {
   const origin = r.headers.get('origin');

@@ -12,6 +12,6 @@ export async function POST(request: Request) {
     const snapshot = await readGeneration(input.revision);
     return json({ puzzle: createPuzzle(input, snapshot) });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, request);
   }
 }

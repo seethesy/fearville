@@ -35,6 +35,20 @@ await claimSeats(base, tokens);
 let state = (await call('/api/game', host)).data;
 assert.equal(state.players.length, 7);
 assert.equal(new Set(state.players.map((p) => p.seat)).size, 7);
+// FEAR-4: a malformed body gets a fixed 400, not the JSON parser's text.
+// Plain fetch: hostFixtureFetch parses the body itself.
+const malformed = await fetch(base + '/api/game', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: 'Bearer ' + host,
+  },
+  body: '{"action":',
+});
+assert.equal(malformed.status, 400);
+assert.deepEqual(await malformed.json(), {
+  error: 'The request body is not valid JSON.',
+});
 async function action(payload) {
   state = (await call('/api/game', host)).data;
   const r = await call('/api/game', host, {

@@ -28,6 +28,6 @@ export async function GET(r: Request) {
       ),
     );
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

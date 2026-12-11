@@ -35,7 +35,7 @@ export async function GET(r: Request) {
       ...(adminView ? { adminView } : {}),
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 export async function POST(r: Request) {
@@ -137,6 +137,6 @@ export async function POST(r: Request) {
     headers.append('Set-Cookie', cookie(cookieName, '', 0));
     return new Response(JSON.stringify({ ok: true }), { headers });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

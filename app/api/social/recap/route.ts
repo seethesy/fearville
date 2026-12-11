@@ -50,6 +50,6 @@ export async function GET(r: Request) {
       recaps: [{ ...recap, myReward: null, myVotes: [], mvpCounts }],
     });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, r);
   }
 }

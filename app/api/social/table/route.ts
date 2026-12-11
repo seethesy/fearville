@@ -18,6 +18,6 @@ export async function GET(r: Request) {
       ...(await tableView(a.id, code, Date.now())),
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

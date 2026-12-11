@@ -45,6 +45,6 @@ export async function POST(r: Request) {
       'Set-Cookie': cookie(accountCookie, accountToken),
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

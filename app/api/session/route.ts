@@ -55,7 +55,7 @@ export async function GET(r: Request) {
       phase: game.phase,
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 export async function POST(r: Request) {
@@ -223,7 +223,7 @@ export async function POST(r: Request) {
     }
     return json({ error: 'The table changed. Please join again.' }, 409);
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 export async function DELETE(r: Request) {
@@ -233,6 +233,6 @@ export async function DELETE(r: Request) {
       'Set-Cookie': `${cookieName}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

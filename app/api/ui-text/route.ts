@@ -48,7 +48,7 @@ export async function GET(r: Request) {
       ),
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 export async function POST(r: Request) {
@@ -66,6 +66,6 @@ export async function POST(r: Request) {
     if (body.action === 'revert') return json(await revertText(editor, body));
     throw Error('Unknown action.');
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

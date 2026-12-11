@@ -25,6 +25,6 @@ export async function GET(r: Request) {
       started: game.gameStartedAt,
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

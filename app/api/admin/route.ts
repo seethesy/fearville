@@ -51,7 +51,7 @@ export async function GET(r: Request) {
       return json({ history: await textHistory(params.get('key') ?? '') });
     return json({ audit: await auditLog(params) });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
 export async function POST(r: Request) {
@@ -85,6 +85,6 @@ export async function POST(r: Request) {
     }
     return json(await runCommand(admin, body.command, body.confirmation));
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

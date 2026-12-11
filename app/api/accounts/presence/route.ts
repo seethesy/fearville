@@ -18,6 +18,6 @@ export async function POST(r: Request) {
       .run();
     return json({ ok: true });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, r);
   }
 }

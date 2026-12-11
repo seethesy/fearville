@@ -9,6 +9,6 @@ export async function GET(r: Request) {
     const handle = new URL(r.url).searchParams.get('handle');
     return json(await profileView(a.id, handle));
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

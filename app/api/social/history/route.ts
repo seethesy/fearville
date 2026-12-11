@@ -36,6 +36,6 @@ export async function GET(r: Request) {
       nextOffset: rows.length > 20 ? offset + 20 : null,
     });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, r);
   }
 }

@@ -56,6 +56,6 @@ export async function POST(r: Request) {
       url: siteOrigin(r) + '/api/accounts/authorize?ticket=' + ticket,
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

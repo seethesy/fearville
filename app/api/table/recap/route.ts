@@ -21,6 +21,6 @@ export async function GET(r: Request) {
       );
     return json({ recap });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

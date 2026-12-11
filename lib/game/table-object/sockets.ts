@@ -192,7 +192,7 @@ export function fetchMethod(this: TableContext, r: Request) {
       } satisfies SocketSeat);
       return new Response(null, { status: 101, webSocket: client });
     } catch (e) {
-      return errorResponse(e);
+      return errorResponse(e, r);
     }
   });
 }
@@ -301,7 +301,7 @@ export async function webSocketMessageMethod(
       socket.close(1008, 'Invalid table message.');
       return;
     }
-    const response = errorResponse(error);
+    const response = errorResponse(error, '/api/table/socket');
     const body = (await response.json()) as { error: string };
     this.acknowledge(socket, {
       type: 'ack',

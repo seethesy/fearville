@@ -61,7 +61,8 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 
 | Capability | Canonical implementation | Documentation | Usage / reference |
 |---|---|---|---|
-| Table credentials, JSON/error responses, origin check | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#table-credentials-and-responses) | `app/api/game/route.ts` |
+| Table credentials, origin check | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#table-credentials-and-responses) | `app/api/game/route.ts` |
+| JSON and error responses (`json`, `errorResponse`) | `lib/http/response.ts` | [server-foundations](docs/server-foundations.md#json-and-error-responses) | `app/api/game/route.ts` |
 | Rate limiting (`limited`) | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#rate-limiting) | `app/api/session/route.ts` |
 | Account sessions (`accountAuth`) | `lib/accounts/service.ts` | [server-foundations](docs/server-foundations.md#account-sessions) | `app/api/wallet/route.ts` |
 | Live table access (`table(code)`) | `lib/game/table-client.ts`, `lib/game/table-object/` | [realtime](docs/realtime.md), [architecture](docs/architecture.md) | `app/api/game/route.ts` |

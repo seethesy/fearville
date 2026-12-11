@@ -21,6 +21,9 @@
       "durable_objects": { "bindings": [{ "name": "ENVIRONMENT_PROBE", "class_name": "EnvironmentProbe" }, { "name": "GAME_TABLE", "class_name": "GameTable" }] },
       "migrations": [{ "tag": "environment-probe-v1", "new_sqlite_classes": ["EnvironmentProbe"] }, { "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
       "workers_dev": false,
+      // FEAR-4: Workers Logs keep errorResponse entries. Invocation logs stay off:
+      // they record full request URLs, and some query strings carry codes or tokens.
+      "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
       "routes": [{ "pattern": "staging.fearville.app", "custom_domain": true }],
       "d1_databases": [
         {
@@ -37,6 +40,9 @@
       "durable_objects": { "bindings": [{ "name": "ENVIRONMENT_PROBE", "class_name": "EnvironmentProbe" }, { "name": "GAME_TABLE", "class_name": "GameTable" }] },
       "migrations": [{ "tag": "environment-probe-v1", "new_sqlite_classes": ["EnvironmentProbe"] }, { "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
       "workers_dev": false,
+      // FEAR-4: Workers Logs keep errorResponse entries. Invocation logs stay off:
+      // they record full request URLs, and some query strings carry codes or tokens.
+      "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
       "routes": [{ "pattern": "fearville.app", "custom_domain": true }],
       "d1_databases": [
         {

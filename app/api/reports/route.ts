@@ -54,6 +54,6 @@ export async function POST(r: Request) {
       );
     throw Error('Choose what to report.');
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

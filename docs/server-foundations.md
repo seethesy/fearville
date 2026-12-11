@@ -15,13 +15,44 @@ Canonical implementation: [lib/game/store.ts](../lib/game/store.ts).
 | `auth(r)` | `authMember` plus: not an observer, and the player has not departed |
 | `authenticatedRead(r)` | `authMember` plus the table's current `game` and `version` from `GameTable` |
 | `checkOrigin(r)` | Rejects a cross-origin `Origin` header. Call first in write handlers |
-| `json(data, status?)` | JSON with `Cache-Control: no-store, private` |
-| `errorResponse(e)` | Maps thrown errors: `AUTH` → 401; `FORBIDDEN`, `BANNED`, `ADMIN_*` → 403; D1/SQLite errors → 503 (logged, generic text); anything else → 400 with the error message |
 
-**Constraint:** because `errorResponse` returns other error messages to the
-client, never put hidden information in a thrown error.
+`json` and `errorResponse` are re-exported here from
+[lib/http/response.ts](../lib/http/response.ts); see below.
 
 Reference consumer: [app/api/game/route.ts](../app/api/game/route.ts).
+
+## JSON and error responses
+
+Canonical implementation: [lib/http/response.ts](../lib/http/response.ts)
+(no imports, so unit tests load it directly).
+
+| Export | Contract |
+|---|---|
+| `json(data, status?, headers?)` | JSON with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff` |
+| `errorResponse(e, where?)` | Classifies a thrown value (FEAR-4). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'` |
+
+`errorResponse` classes, checked in this order:
+
+| Thrown | Status | Body `error` | Logged |
+|---|---|---|---|
+| `Error('FORBIDDEN' \| 'BANNED' \| 'ADMIN_GAMEPLAY' \| 'ADMIN_VIEW')` | 403 | Fixed text per code | No |
+| `Error('AUTH')` | 401 | Fixed session-expired text | No |
+| Message starts `D1_` or contains `SQLITE` | 503 | Fixed "service unavailable" text | `console.error` `database_error`: path, name, message |
+| `SyntaxError` (malformed JSON body from `JSON.parse` or `Request.json()`) | 400 | `INVALID_JSON` | `console.warn` `invalid_json`: path and name only (the message quotes the input) |
+| Any other `Error` whose `name` is `'Error'` (`throw Error(...)`, `requireThat`, subclasses such as `WalletError` that keep the name) | 400 | The error message | No |
+| Any other error type (`TypeError`, `RangeError`, `DOMException`…) or a non-`Error` value | 500 | `SERVER_ERROR` | `console.error` `server_error`: path, name, message, stack (non-`Error` values: path and `typeof` only) |
+
+Socket acks (`lib/game/table-object/sockets.ts`) and stored action receipts
+(`lib/game/table-object/actions.ts`) build their `error`/`status` through
+`errorResponse`, so they follow the same classes. Log entries carry the URL
+path only, never headers, query strings, tokens or request bodies. Staging and
+production enable Workers Logs in `wrangler.jsonc` (`observability`), with
+invocation logs off because they record full URLs.
+
+**Constraints:** deliberate errors return their message to the client, so
+never put hidden information in a thrown `Error`. A bug that throws a plain
+`Error` is still treated as deliberate (400, not logged). Platform errors that
+arrive as plain `Error` (for example Durable Object resets) are too.
 
 ## Account sessions
 
@@ -77,5 +108,6 @@ Live game state is not read from D1 directly; use `table(code)` from
 | `tests/runtime-config.test.ts` | Environment selection |
 | `tests/admin-integration.mjs`, `tests/concurrency-integration.mjs` | Authorization and credential guards (HTTP, CI) |
 
-No unit test targets `limited()` or `errorResponse()` directly (searched
-`tests/` for both names).
+| `tests/http-response.test.ts` | `errorResponse` classes, status, text and log entries |
+
+No unit test targets `limited()` directly.

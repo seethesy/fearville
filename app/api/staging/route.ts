@@ -91,6 +91,6 @@ export async function POST(r: Request) {
     }
     throw Error('Unknown staging action.');
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

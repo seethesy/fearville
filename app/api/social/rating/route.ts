@@ -16,6 +16,6 @@ export async function GET(r: Request) {
       rating: await ratingForGame(a.id, id, Date.now()),
     });
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }

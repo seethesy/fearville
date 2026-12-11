@@ -15,6 +15,6 @@ export async function GET(r: Request) {
       { 'Cache-Control': 'no-store' },
     );
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, r);
   }
 }
