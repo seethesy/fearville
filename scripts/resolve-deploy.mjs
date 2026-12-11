@@ -1,5 +1,9 @@
 import { readFileSync, appendFileSync } from 'node:fs';
-import { successfulMainCI, productionCandidate } from './deployment-policy.mjs';
+import {
+  successfulMainCI,
+  productionCandidate,
+  autoPromote,
+} from './deployment-policy.mjs';
 const repository = process.env.GITHUB_REPOSITORY;
 const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
 const token = process.env.GH_TOKEN;
@@ -44,7 +48,7 @@ if (
     sha !== main)
 ) {
   console.log('Skipped non-main, unsuccessful or superseded CI run.');
-  appendFileSync(process.env.GITHUB_OUTPUT, 'sha=\n');
+  appendFileSync(process.env.GITHUB_OUTPUT, 'sha=\npromote=false\n');
 } else {
   const comparison = await github(`compare/${sha}...${main}`);
   if (!['identical', 'ahead'].includes(comparison.status))
@@ -82,9 +86,21 @@ if (
         'Production requires FEAR-92 cutover readiness and this exact healthy staging SHA.',
       );
   }
+  // Manual dispatches deploy only the chosen environment.
+  const promote =
+    automatic &&
+    autoPromote(
+      process.env.PRODUCTION_CUTOVER_READY,
+      process.env.PRODUCTION_AUTO_DEPLOY,
+    );
   appendFileSync(
     process.env.GITHUB_OUTPUT,
-    `sha=${sha}\nenvironment=${environment}\n`,
+    `sha=${sha}\nenvironment=${environment}\npromote=${promote}\n`,
   );
-  console.log(`Validated ${environment} deployment of ${sha}.`);
+  console.log(
+    `Validated ${environment} deployment of ${sha}` +
+      (automatic
+        ? `; production promotion ${promote ? 'on' : 'paused'}.`
+        : '.'),
+  );
 }

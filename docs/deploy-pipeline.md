@@ -1,6 +1,14 @@
 # CI deployment and rollback
 
-**Deploy** runs automatically after successful `CI` on the current main commit. It validates that both real `check` and `integration` jobs passed, rejects PR/fork/superseded runs, checks out that exact SHA, and deploys staging. A manual dispatch on main can select a tested main SHA and environment.
+**Deploy** runs automatically after successful `CI` on the current main commit, so every merged PR goes to production with no manual approval. It validates that both real `check` and `integration` jobs passed (`check` also runs the repo map check), rejects PR/fork/superseded runs, checks out that exact SHA and deploys staging. When staging passes all its checks, the same run deploys that SHA to production. If CI fails, nothing deploys. If staging fails, production is not touched.
+
+The steps live in the reusable `.github/workflows/deploy-environment.yml`; `deploy.yml` decides what to deploy and calls it once for staging and once for production.
+
+Only one Deploy run is active at a time (`deploy-pipeline` concurrency group), so environments move in merge order. A running deploy is never cancelled. If several merges land during a deploy, GitHub keeps only the newest waiting run, which contains all of their commits. Rollback shares the per-environment `deploy-staging`/`deploy-production` groups, so a deploy and a rollback of one environment never overlap.
+
+A manual dispatch on main deploys one chosen environment with a tested main SHA (default: current main), for redeploys or to roll forward to a known SHA. It does not promote: a staging dispatch stays on staging. A production dispatch still requires the SHA to be healthy on staging.
+
+Docs-only merges deploy too. CI on `main` always runs the full checks (the docs-only skip applies to PRs only), and Deploy follows every green main commit. A docs-only deploy ships unchanged code with a new build ID.
 
 The selected job uses its GitHub environment credentials, resolves the D1 binding, sets `BUILD_ID`/`SENTRY_RELEASE`, builds that environment, uploads private browser/Worker source maps to Sentry, removes browser maps from public assets, applies additive migrations, deploys, then checks health, sandbox creation/host resume and multiplayer create/join. Sandboxes intentionally reject live-player joins. Temporary smoke accounts and tables are removed even if a check fails. No test-authentication endpoint is exposed.
 
@@ -10,13 +18,25 @@ OAuth secrets are maintained directly in the selected Worker under FEAR-106; dep
 
 ## Production
 
-Complete FEAR-92's durable-data transfer/callback/cutover prerequisites, then set the GitHub **repository variable** `PRODUCTION_CUTOVER_READY=true`. Manual production deployment requires a tested main SHA that is currently healthy on staging. GitHub's production required-reviewer/protected-branch gate then requires Sean's approval. No tag push automatically deploys production.
+Complete FEAR-92's durable-data transfer/callback/cutover prerequisites, then set the GitHub **repository variable** `PRODUCTION_CUTOVER_READY=true`. While it is set, automatic runs promote to production. Before production deploys, `scripts/verify-staging-candidate.mjs` requires staging to report this exact SHA as healthy. Production runs the same steps as staging, in the same order: build, Sentry, additive migrations, `wrangler deploy`, health and sandbox smoke, then a final `/api/health` check. A failed migration stops the run before `wrangler deploy`, so the old Worker keeps serving; earlier migrations in that run stay applied, which is safe because migrations are additive. A failure after `wrangler deploy` leaves the new version live and marks the run failed with a rollback hint.
+
+The GitHub `production` environment must have **no required reviewers**, or each automatic run waits for approval and holds the pipeline. No tag push deploys production.
 
 Use `/api/health` to inspect build SHA, environment, D1 and the isolated infrastructure Durable Object. The health probe is a separate Durable Object from `GameTable`, which holds live tables ([realtime.md](realtime.md)).
 
+Each deploy also updates `GameTable`: by Cloudflare's default, an active table adopts the new code within about five minutes, which can reset it and make clients reconnect ([realtime.md](realtime.md)). Batch risky merges outside game nights.
+
+## Pausing automatic production deploys
+
+- **Production only:** set the repository variable `PRODUCTION_AUTO_DEPLOY=false` (Settings > Secrets and variables > Actions > Variables). Staging keeps deploying on every merge; manual production dispatch and Rollback still work. Delete the variable or set it to `true` to resume; the next merge then promotes current main.
+- **Everything:** disable the **Deploy** workflow (Actions > Deploy > ⋯ > Disable workflow). Nothing deploys, including manual dispatch, until it is enabled again. Rollback is a separate workflow and still works.
+- **Hard stop for production:** unset `PRODUCTION_CUTOVER_READY`. This blocks every production deploy and rollback.
+
 ## Rollback
 
-Run **Rollback** on main, choose staging or production, and optionally enter an existing Cloudflare version UUID; empty selects the previous version. Production retains the same reviewer and cutover gate. Rollback changes code/bindings, retains additive D1 migrations, and verifies health. Never roll back by deleting data or replaying down-migrations.
+Run **Rollback** on main, choose staging or production, and optionally enter an existing Cloudflare version UUID; empty selects the previous version. Production keeps the cutover gate.
+
+Because the next merge deploys again, a production rollback for a bad change goes: set `PRODUCTION_AUTO_DEPLOY=false`, run Rollback on production, merge a revert or fix PR (it deploys staging only), check staging, then remove the variable or dispatch Deploy for production. To roll forward to a known good SHA instead, dispatch **Deploy** with environment `production` and that SHA; it must be healthy on staging first. Rollback changes code/bindings, retains additive D1 migrations, and verifies health. Never roll back by deleting data or replaying down-migrations.
 
 Wrangler's rollback command restores an existing version. A storage/binding deletion can make old versions incompatible, which is why migrations remain additive and old resource bindings are preserved. [Cloudflare rollback documentation](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/).
 
