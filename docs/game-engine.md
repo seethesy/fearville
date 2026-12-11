@@ -52,6 +52,9 @@ Observed in code:
 - **Hidden information.** Only `lib/game/view/` decides what a viewer sees.
   Storyteller POV switching goes through `povViewer` (`lib/game/pov.ts`);
   admin observers are read-only (`OBSERVER_READ_ONLY`).
+  `tests/hidden-info-leak.test.ts` fails when any view exposes another
+  player's secrets; a deliberate new reveal needs an entry in its
+  `ALLOWED_REVEALS`.
 - **Concurrency.** The Durable Object serializes operations
   (`lib/game/serial.ts`). `lib/game/concurrency.ts` lists commands safe to
   apply to the latest state; `lib/game/scoped-update.ts` writes independent

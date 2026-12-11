@@ -65,7 +65,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | Rate limiting (`limited`) | `lib/game/store.ts` | [server-foundations](docs/server-foundations.md#rate-limiting) | `app/api/session/route.ts` |
 | Account sessions (`accountAuth`) | `lib/accounts/service.ts` | [server-foundations](docs/server-foundations.md#account-sessions) | `app/api/wallet/route.ts` |
 | Live table access (`table(code)`) | `lib/game/table-client.ts`, `lib/game/table-object/` | [realtime](docs/realtime.md), [architecture](docs/architecture.md) | `app/api/game/route.ts` |
-| Per-player view (hidden-info filter) | `lib/game/view.ts`, `lib/game/visible-view.ts` | [game-engine](docs/game-engine.md#behavior-and-invariants) | `lib/game/table-object/sockets.ts` |
+| Per-player view (hidden-info filter) | `lib/game/view.ts`, `lib/game/visible-view.ts` | [game-engine](docs/game-engine.md#behavior-and-invariants) | `lib/game/table-object/sockets.ts`; leak test `tests/hidden-info-leak.test.ts` |
 | D1 access and schema | `db/index.ts`, `db/schema.ts`, `drizzle/` | [server-foundations](docs/server-foundations.md#database-access), [deploy](docs/deploy.md) | `lib/social/friends.ts` |
 | Runtime environment | `lib/runtime/config.ts` | [server-foundations](docs/server-foundations.md#runtime-environment-and-remote-switches) | `worker.ts` |
 | Official text registry | `lib/ui-text/registry.ts` | [ui-text](docs/ui-text.md) | `components/ui-text.tsx` |
