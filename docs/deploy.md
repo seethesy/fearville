@@ -12,3 +12,27 @@ Own-account build configuration and durable-data transfer are documented in [clo
 - Build and deploy only with `CLOUDFLARE_ENV` / `--env` set to `staging` or `production`. The top-level `wrangler.jsonc` vars mark the default build as `ENVIRONMENT=local`, which enables the staging tools; a deployed Worker with a missing or unknown `ENVIRONMENT` refuses them (FEAR-12).
 - Migrations in `drizzle/` are **additive only** (new tables, new nullable columns). A destructive change needs two deploys: first stop reading/writing the old field, then remove it in a later release.
 - `npm run build` produces `dist/`; don't commit it.
+- A release with changes players will notice adds a What's new entry at the top of `lib/tutorials/whats-new-entries.ts` in the same PR (date and a few plain-language points; see [features.md](features.md#whats-new)). Players see an unread dot on Help after the deploy.
+
+## Creating a migration
+
+Wrangler applies the files in `drizzle/` in file-name order and records each
+applied file by name, so a migration's number decides when it runs and its name
+must never change once it has reached staging or production. Never rename or
+edit an applied SQL file.
+
+- Never create or number a migration file by hand. Let Drizzle number it from
+  `drizzle/meta/_journal.json` (last entry's `idx` + 1, zero-padded to four
+  digits):
+  - Schema change: edit `db/schema.ts`, then `npm run db:generate -- --name <short_name>`.
+  - SQL the schema can't express (triggers, CHECKs, data rows):
+    `npm run db:generate -- --custom --name <short_name>`, then write the SQL
+    into the empty file it creates.
+- Commit the SQL file together with its journal entry and `drizzle/meta/<n>_snapshot.json`.
+  Every SQL file has exactly one journal entry; `npm run db:generate` on an
+  unchanged schema must report "No schema changes".
+- If another branch merged a migration with the same number first, delete your
+  SQL file, journal entry and snapshot, rebase, and generate again.
+- `0014_*` and `0016_*` each appear twice and `0017`–`0018` are unused (FEAR-11).
+  Those files stay as they are; the journal lists them in file-name order, so
+  the next generated migration is `0019`.

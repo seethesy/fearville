@@ -1,3 +1,4 @@
+import { normalizeAvatar } from './avatars.ts';
 import { SCRIPTS, type Game, type Player, type SessionRecap } from './types.ts';
 
 // Old tables without a script identifier also used the retired rules.
@@ -106,16 +107,24 @@ function currentFields<T>(value: T, keys: Set<string>): T {
   ) as T;
 }
 
+// Retired presets load as their mapped avatar and color (FEAR-44). Values that
+// are neither presets nor photos are left for the view to replace.
+function currentAvatar<T extends { avatar?: string }>(value: T): T {
+  if (value.avatar !== undefined)
+    value.avatar = normalizeAvatar(value.avatar) ?? value.avatar;
+  return value;
+}
+
 function currentGame(game: Game, includeHistory = true): Game {
   const current = currentFields(game, GAME_KEYS);
   current.players = game.players.map((player) =>
-    currentFields(player, PLAYER_KEYS),
+    currentAvatar(currentFields(player, PLAYER_KEYS)),
   );
   if (game.recaps)
     current.recaps = game.recaps.map((recap) => ({
       ...recap,
       players: recap.players.map((player) =>
-        currentFields(player, RECAP_PLAYER_KEYS),
+        currentAvatar(currentFields(player, RECAP_PLAYER_KEYS)),
       ),
     }));
   if (includeHistory && game.history)

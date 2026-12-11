@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { CircleHelp, Play } from 'lucide-react';
+import { CircleHelp, Play, Sparkles } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -18,6 +18,7 @@ import {
   type HelpContext,
 } from '@/components/feedback/dialog';
 import { UiText, useLiveText } from '@/components/ui-text';
+import { UnreadDot, WhatsNewDialog } from './whats-new';
 
 // FEAR-20: replay any tutorial or guide on demand. Lists only what applies
 // to this viewer: the player walkthrough for seated players, the Storyteller
@@ -42,8 +43,9 @@ export function HelpMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState<HelpContext | null>(null);
+  const [news, setNews] = useState(false);
   const live = useLiveText();
-  const { state, replay, blocked, account } = useTutorials();
+  const { state, replay, blocked, account, whatsNewUnread } = useTutorials();
   const sections = helpSections({
     platform: 'web',
     host,
@@ -62,6 +64,12 @@ export function HelpMenu({
       >
         <CircleHelp aria-hidden="true" size={16} />
         <span>{label}</span>
+        {whatsNewUnread && (
+          <>
+            <UnreadDot />
+            <span className="sr-only">(new updates)</span>
+          </>
+        )}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="help-dialog">
@@ -74,6 +82,36 @@ export function HelpMenu({
                 : ''}
             </DialogDescription>
           </DialogHeader>
+          <section className="help-section">
+            <p className="eyebrow">UPDATES</p>
+            <ul>
+              <li>
+                <div>
+                  <strong>
+                    What’s new
+                    {whatsNewUnread && <UnreadDot />}
+                  </strong>
+                  <span className="muted">
+                    {whatsNewUnread
+                      ? 'Something changed since you last looked.'
+                      : 'What changed in recent updates.'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="secondary"
+                  aria-label={`Open What’s new${whatsNewUnread ? ' (unread)' : ''}`}
+                  onClick={() => {
+                    setOpen(false);
+                    setNews(true);
+                  }}
+                >
+                  <Sparkles aria-hidden="true" size={14} />
+                  Open
+                </button>
+              </li>
+            </ul>
+          </section>
           {sections.map((section) => (
             <section key={section.title} className="help-section">
               <p className="eyebrow">{section.title.toUpperCase()}</p>
@@ -141,6 +179,7 @@ export function HelpMenu({
           </section>
         </DialogContent>
       </Dialog>
+      <WhatsNewDialog open={news} onOpenChange={setNews} />
       <FeedbackDialog
         context={feedback}
         code={code}

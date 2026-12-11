@@ -1,4 +1,5 @@
 import { database } from '@/db';
+import { normalizeAvatar } from '@/lib/game/avatars';
 import {
   accountByHandle,
   friendLists,
@@ -42,7 +43,9 @@ export async function socialView(me: string, now: number) {
   return {
     friends: lists.friends.map<Friend>((f) => ({
       ...f,
-      avatar: presence.results.find((p) => p.account === f.id)?.avatar,
+      avatar: normalizeAvatar(
+        presence.results.find((p) => p.account === f.id)?.avatar,
+      ),
       online: !!presence.results.find((p) => p.account === f.id)?.online,
       together: together.get(f.id)?.games || 0,
       lastPlayed: together.get(f.id)?.last ?? null,

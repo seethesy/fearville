@@ -1,6 +1,7 @@
 import { database } from '@/db';
 import { isTutorialId } from './content.ts';
 import type { SeenItem } from './types.ts';
+import { WHATS_NEW_PREFIX, isWhatsNewSeenId } from './whats-new.ts';
 
 // Server-side tutorial progress for signed-in accounts (FEAR-16). Guests are
 // never stored here. Input is validated by parseItems (validate.ts).
@@ -12,7 +13,9 @@ export async function seenFor(account: string): Promise<SeenItem[]> {
     )
     .bind(account)
     .all<SeenItem>();
-  return rows.results.filter((r) => isTutorialId(r.id));
+  return rows.results.filter(
+    (r) => isTutorialId(r.id) || isWhatsNewSeenId(r.id),
+  );
 }
 
 export async function markSeen(
@@ -34,9 +37,12 @@ export async function markSeen(
   );
 }
 
+// Show tutorials again. What's new read state (FEAR-46) is kept.
 export async function resetSeen(account: string) {
   await database()
-    .prepare('DELETE FROM tutorial_progress WHERE account=?')
-    .bind(account)
+    .prepare(
+      'DELETE FROM tutorial_progress WHERE account=? AND substr(tutorial,1,?)<>?',
+    )
+    .bind(account, WHATS_NEW_PREFIX.length, WHATS_NEW_PREFIX)
     .run();
 }

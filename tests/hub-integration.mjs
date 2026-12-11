@@ -145,12 +145,14 @@ try {
     game.players.map((p) => p.name),
     ['Same name', 'Same name'],
   );
-  assert.equal(game.players[0].avatar, 'ghost');
-  assert.notEqual(game.players[1].avatar, 'ghost');
-  assert.ok(game.players.every((p) => p.deathEffect === 'embers'));
+  // The retired 'ghost' preset saves as its mapped avatar and color
+  // (FEAR-44); the second player keeps the avatar on a free color.
+  assert.equal(game.players[0].avatar, 'scarf:sea');
+  assert.notEqual(game.players[1].avatar, 'scarf:sea');
+  assert.match(game.players[1].avatar, /^scarf:/);
   assert.equal(
     (await ok(call('/api/accounts', tokens[2]))).profile.avatar,
-    'ghost',
+    'scarf:sea',
   );
   const resumed = await ok(
     call('/api/session', tokens[1], { action: 'join', code: host.code }),

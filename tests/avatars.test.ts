@@ -4,20 +4,44 @@ import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { returnToLobby } from '../lib/game/lobby.ts';
+import { recapOf } from '../lib/game/lobby.ts';
+import { savedGame } from '../lib/game/saved-state.ts';
 import {
   validAvatar,
   defaultAvatar,
   AVATARS,
+  AVATAR_COLORS,
+  LEGACY_AVATARS,
+  availableAvatar,
+  isPresetAvatar,
+  normalizeAvatar,
   resolvedAvatars,
   assignAvatars,
 } from '../lib/game/avatars.ts';
+
+// CIELAB distance between two #rrggbb colors.
+function lab(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+  const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+function distance(a: string, b: string) {
+  const [p, q] = [lab(a), lab(b)];
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
 import { DEATH_EFFECTS } from '../lib/game/cosmetics.ts';
 
 void test('cosmetics are validated atomically, public, and preserved between rounds', () => {
   const g = newGame('TEST', 'Host');
   g.players = [
-    { ...newPlayer('Ada', 1), avatar: 'raven' },
-    { ...newPlayer('Bea', 2), avatar: 'ghost' },
+    { ...newPlayer('Ada', 1), avatar: 'wizard:gold' },
+    { ...newPlayer('Bea', 2), avatar: 'witch:rose' },
   ];
   const actor = { id: g.players[0].id, host: false };
   for (const effect of DEATH_EFFECTS) {
@@ -26,7 +50,7 @@ void test('cosmetics are validated atomically, public, and preserved between rou
       actor,
       {
         action: 'setAvatar',
-        avatar: 'moon',
+        avatar: 'horned:sky',
         deathEffect: effect.id,
       },
       1,
@@ -41,14 +65,14 @@ void test('cosmetics are validated atomically, public, and preserved between rou
         execute(
           g,
           actor,
-          { action: 'setAvatar', avatar: 'cat', ...invalid },
+          { action: 'setAvatar', avatar: 'scarf:moss', ...invalid },
           2,
         ),
       /Choose a/,
     );
     assert.deepEqual(g.players[0], before);
   }
-  execute(g, actor, { action: 'setAvatar', avatar: 'cat' }, 3);
+  execute(g, actor, { action: 'setAvatar', avatar: 'scarf:moss' }, 3);
   returnToLobby(g, 4);
   assert.equal(g.players[0].deathEffect, before.deathEffect);
 });
@@ -72,38 +96,38 @@ void test('public death signal remains private even in host view until announcem
 void test('avatars update only the authenticated seat and survive the next lobby', () => {
   const g = newGame('TEST', 'Host');
   g.players = [
-    { ...newPlayer('Ada', 1), avatar: 'raven' },
-    { ...newPlayer('Bea', 2), avatar: 'ghost' },
+    { ...newPlayer('Ada', 1), avatar: 'wizard:gold' },
+    { ...newPlayer('Bea', 2), avatar: 'witch:rose' },
   ];
   const actor = { id: g.players[0].id, host: false };
   execute(
     g,
     actor,
-    { action: 'setAvatar', avatar: 'raven', player: g.players[1].id },
+    { action: 'setAvatar', avatar: 'wizard:gold', player: g.players[1].id },
     1,
   );
-  assert.equal(g.players[0].avatar, 'raven');
-  assert.equal(g.players[1].avatar, 'ghost');
+  assert.equal(g.players[0].avatar, 'wizard:gold');
+  assert.equal(g.players[1].avatar, 'witch:rose');
   assert.equal(
     view(g, { id: g.players[1].id, host: false }, 1, 1).players[0].avatar,
-    'raven',
+    'wizard:gold',
   );
   assert.equal(g.history.length, 0);
   returnToLobby(g, 2);
-  assert.equal(g.players[0].avatar, 'raven');
+  assert.equal(g.players[0].avatar, 'wizard:gold');
   assert.throws(
     () =>
       execute(
         g,
         { id: 'host', host: true },
-        { action: 'setAvatar', avatar: 'ghost' },
+        { action: 'setAvatar', avatar: 'witch:rose' },
         3,
       ),
     /own player seat/,
   );
   g.players[0].departed = true;
   assert.throws(
-    () => execute(g, actor, { action: 'setAvatar', avatar: 'ghost' }, 4),
+    () => execute(g, actor, { action: 'setAvatar', avatar: 'witch:rose' }, 4),
     /no longer available/,
   );
 });
@@ -113,6 +137,9 @@ void test('avatar validation rejects URLs, active content, and oversized photos'
     'https://example.com/photo.jpg',
     'data:image/svg+xml;base64,PHN2Zz4=',
     'missing',
+    'wizard',
+    'wizard:teal',
+    'wizard:gold:extra',
     null,
     123,
     'data:image/jpeg;base64,/9j/' + 'A'.repeat(16000),
@@ -120,20 +147,22 @@ void test('avatar validation rejects URLs, active content, and oversized photos'
     assert.equal(validAvatar(value), false);
   }
   assert.equal(validAvatar('data:image/jpeg;base64,/9j/AA=='), true);
-  assert.ok(AVATARS.some((a) => a.id === defaultAvatar('old-seat')));
+  assert.ok(validAvatar('witch:lilac'));
+  assert.ok(validAvatar('raven'), 'retired presets still load');
+  assert.ok(isPresetAvatar(defaultAvatar('old-seat')));
 });
 
 void test('cosmetic changes never expose hidden deaths or roles', () => {
   const g = newGame('TEST', 'Host');
   g.players = [
-    { ...newPlayer('Ada', 1), avatar: 'raven' },
-    { ...newPlayer('Bea', 2), avatar: 'ghost' },
+    { ...newPlayer('Ada', 1), avatar: 'wizard:gold' },
+    { ...newPlayer('Bea', 2), avatar: 'witch:rose' },
   ];
   g.phase = 'night';
   g.players[1].alive = false;
   const actor = { id: g.players[0].id, host: false };
   assert.throws(
-    () => execute(g, actor, { action: 'setAvatar', avatar: 'eye' }, 1),
+    () => execute(g, actor, { action: 'setAvatar', avatar: 'scarf:sea' }, 1),
     /pregame lobby/,
   );
   const result = view(g, actor, 1, 1);
@@ -142,41 +171,129 @@ void test('cosmetic changes never expose hidden deaths or roles', () => {
   assert.ok(result.players.every((p) => !('role' in p)));
 });
 
-void test('twenty presets allocate uniquely, preserving explicit choices and photos', () => {
-  assert.equal(AVATARS.length, 20);
-  assert.equal(new Set(AVATARS.map((a) => a.id)).size, 20);
-  const players = Array.from({ length: 20 }, (_, i) => ({
-    id: `seat-${i}`,
-    avatar: i < 2 ? 'moon' : undefined,
+void test('four avatars on eight colors allocate uniquely, preserving explicit choices and photos', () => {
+  assert.equal(AVATARS.length, 4);
+  assert.equal(AVATAR_COLORS.length, 8);
+  assert.equal(new Set(AVATAR_COLORS.map((c) => c.color)).size, 8);
+  const players = Array.from({ length: 32 }, (_, i) => ({
+    id: `seat-${String(i).padStart(2, '0')}`,
+    avatar: i < 2 ? 'horned:sky' : undefined,
   }));
   const result = resolvedAvatars(players);
-  assert.equal(new Set(result.values()).size, 20);
-  assert.equal(result.get('seat-0'), 'moon');
+  assert.equal(new Set(result.values()).size, 32);
+  assert.equal(result.get('seat-00'), 'horned:sky');
+  // The duplicate keeps its avatar and takes a free color.
+  assert.match(result.get('seat-01')!, /^horned:/);
   assert.deepEqual(resolvedAvatars([...players].reverse()), result);
   assignAvatars(players);
   assert.deepEqual(resolvedAvatars(players), result);
   players[0].avatar = 'data:image/jpeg;base64,/9j/AA==';
-  assert.equal(resolvedAvatars(players).get('seat-0'), players[0].avatar);
+  assert.equal(resolvedAvatars(players).get('seat-00'), players[0].avatar);
+});
+
+void test('players may share an avatar in different colors, never the same pair', () => {
+  const g = newGame('TEST', 'Host');
+  g.players = [
+    { ...newPlayer('Ada', 1), avatar: 'wizard:gold' },
+    { ...newPlayer('Bea', 2), avatar: 'witch:rose' },
+  ];
+  const bea = { id: g.players[1].id, host: false };
+  execute(g, bea, { action: 'setAvatar', avatar: 'wizard:ember' }, 1);
+  assert.equal(g.players[1].avatar, 'wizard:ember');
+  const before = structuredClone(g);
+  assert.throws(
+    () => execute(g, bea, { action: 'setAvatar', avatar: 'wizard:gold' }, 2),
+    /already taken/,
+  );
+  assert.deepEqual(g, before);
+  // An older client sending a retired preset id saves its mapped pair.
+  execute(g, bea, { action: 'setAvatar', avatar: 'raven' }, 3);
+  assert.equal(g.players[1].avatar, 'scarf:periwinkle');
+});
+
+void test('a joiner with a taken pair keeps the avatar and gets a free color; nobody else changes', () => {
+  const players = [
+    { id: 'one', avatar: 'witch:gold' },
+    { id: 'two', avatar: 'witch:ember' },
+    { id: 'three', avatar: 'data:image/jpeg;base64,/9j/AA==' },
+  ];
+  const before = structuredClone(players);
+  const result = availableAvatar('witch:gold', players);
+  assert.equal(result, 'witch:rose');
+  assert.deepEqual(players, before);
+  const joined = [...players, { id: 'four', avatar: result }];
+  assignAvatars(joined);
+  assert.deepEqual(joined.slice(0, 3), before);
+  assert.equal(joined[3].avatar, 'witch:rose');
+  // A retired preset default is mapped before the check: moon is witch:gold.
+  assert.equal(availableAvatar('moon', players), 'witch:rose');
+  assert.equal(availableAvatar('wizard:gold', players), 'wizard:gold');
+});
+
+void test('the 20 retired presets map evenly to the 4 avatars on the nearest color', () => {
+  assert.equal(LEGACY_AVATARS.length, 20);
+  for (const avatar of AVATARS)
+    assert.equal(
+      LEGACY_AVATARS.filter((legacy) => legacy.avatar === avatar.id).length,
+      5,
+    );
+  for (const legacy of LEGACY_AVATARS) {
+    const nearest = [...AVATAR_COLORS].sort(
+      (a, b) =>
+        distance(legacy.color, a.color) - distance(legacy.color, b.color),
+    )[0];
+    assert.equal(legacy.background, nearest.id, legacy.id);
+    assert.equal(
+      normalizeAvatar(legacy.id),
+      `${legacy.avatar}:${legacy.background}`,
+    );
+  }
+  assert.equal(normalizeAvatar('missing'), undefined);
+  assert.equal(normalizeAvatar('wizard:moss'), 'wizard:moss');
+});
+
+void test('saved tables and recaps with retired presets load as their mapped pair', () => {
+  const game = newGame('SAVED', 'Host');
+  game.players = [
+    { ...newPlayer('Ada', 1), avatar: 'raven' },
+    { ...newPlayer('Bea', 2), avatar: 'data:image/jpeg;base64,/9j/AA==' },
+  ];
+  game.recaps = [recapOf(game, 10)];
+  const loaded = savedGame(JSON.stringify(game));
+  assert.equal(loaded.players[0].avatar, 'scarf:periwinkle');
+  assert.equal(loaded.recaps![0].players[0].avatar, 'scarf:periwinkle');
+  assert.equal(loaded.players[1].avatar, game.players[1].avatar);
+  // flame and lantern share a pair; the view keeps both seats distinct.
+  game.players[1].avatar = 'lantern';
+  game.players[0].avatar = 'flame';
+  const seats = view(
+    savedGame(JSON.stringify(game)),
+    { id: 'host', host: true },
+    1,
+    1,
+  ).players.map((p) => p.avatar);
+  assert.equal(new Set(seats).size, 2);
+  assert.ok(seats.every((avatar) => avatar?.startsWith('scarf:')));
 });
 
 void test('taken presets cannot be claimed; switching to a photo frees the preset', () => {
   const g = newGame('TEST', 'Host');
   g.players = [
-    { ...newPlayer('Ada', 1), avatar: 'raven' },
-    { ...newPlayer('Bea', 2), avatar: 'ghost' },
+    { ...newPlayer('Ada', 1), avatar: 'wizard:gold' },
+    { ...newPlayer('Bea', 2), avatar: 'witch:rose' },
   ];
   const ada = { id: g.players[0].id, host: false };
   const bea = { id: g.players[1].id, host: false };
   const before = structuredClone(g);
   assert.throws(
-    () => execute(g, bea, { action: 'setAvatar', avatar: 'raven' }, 1),
+    () => execute(g, bea, { action: 'setAvatar', avatar: 'wizard:gold' }, 1),
     /already taken/,
   );
   assert.deepEqual(g, before);
   const photo = 'data:image/jpeg;base64,/9j/AA==';
   execute(g, ada, { action: 'setAvatar', avatar: photo }, 2);
-  execute(g, bea, { action: 'setAvatar', avatar: 'raven' }, 3);
-  assert.equal(g.players[1].avatar, 'raven');
+  execute(g, bea, { action: 'setAvatar', avatar: 'wizard:gold' }, 3);
+  assert.equal(g.players[1].avatar, 'wizard:gold');
   execute(g, bea, { action: 'setAvatar', avatar: photo }, 4);
   assert.equal(g.players[0].avatar, g.players[1].avatar);
 });
@@ -184,7 +301,7 @@ void test('taken presets cannot be claimed; switching to a photo frees the prese
 void test('every non-lobby phase locks photo and effect changes, including Sandbox', () => {
   const g = newGame('TEST', 'Host');
   g.sandbox = true;
-  g.players = [{ ...newPlayer('Ada', 1), avatar: 'raven' }];
+  g.players = [{ ...newPlayer('Ada', 1), avatar: 'wizard:gold' }];
   const actor = { id: g.players[0].id, host: false };
   for (const phase of [
     'night',
@@ -199,8 +316,8 @@ void test('every non-lobby phase locks photo and effect changes, including Sandb
     g.phase = phase;
     const before = structuredClone(g);
     for (const change of [
-      { avatar: 'ghost' },
-      { avatar: 'raven', deathEffect: 'embers' },
+      { avatar: 'witch:rose' },
+      { avatar: 'wizard:gold', deathEffect: 'embers' },
       { avatar: 'data:image/jpeg;base64,/9j/AA==' },
     ]) {
       assert.throws(
@@ -214,7 +331,7 @@ void test('every non-lobby phase locks photo and effect changes, including Sandb
   execute(
     g,
     actor,
-    { action: 'setAvatar', avatar: 'ghost', deathEffect: 'embers' },
+    { action: 'setAvatar', avatar: 'witch:rose', deathEffect: 'embers' },
     3,
   );
   assert.equal(g.players[0].deathEffect, 'embers');
