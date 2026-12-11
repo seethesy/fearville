@@ -34,11 +34,11 @@ jobs:
       CLOUDFLARE_ENV: ${{ inputs.environment }}
       BASE_URL: ${{ inputs.environment == 'production' && 'https://fearville.app' || 'https://staging.fearville.app' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ inputs.sha }}
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22.x
           cache: npm
@@ -58,7 +58,7 @@ jobs:
       - name: Build selected environment
         run: npm run build
       - name: Upload browser source maps and create Sentry release
-        uses: getsentry/action-release@v3
+        uses: getsentry/action-release@83a53cd388fe80bdcb17f99958e3639774b6df01 # v3.9.2
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -69,7 +69,7 @@ jobs:
           sourcemaps: dist/client
           set_commits: skip
       - name: Upload Worker source maps
-        uses: getsentry/action-release@v3
+        uses: getsentry/action-release@83a53cd388fe80bdcb17f99958e3639774b6df01 # v3.9.2
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
