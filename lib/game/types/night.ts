@@ -9,15 +9,18 @@
 // night-choice window. The Medium (FEAR-41) acts before every role it could
 // wake, so a woken player acts in their own slot. The Body Double is the
 // redirect step: it resolves before every visit it can redirect, the
-// Basilisk's included (FEAR-40). The Apothecary resolves after fear is applied
-// and the Tracker after every other visit is known. Retired roles (Lost
-// Wanderer, Sheriff, Psychic) keep their slots only for tables saved mid-game.
+// Basilisk's included (FEAR-40). The Succubus (FEAR-42) visits every night,
+// after the Lost Wanderer slot; the Ghoul kills with the Monster and Wraith.
+// The Apothecary resolves after fear is applied and the Tracker after every
+// other visit is known. Retired roles (Lost Wanderer, Sheriff, Psychic) keep
+// their slots only for tables saved mid-game.
 export const HOF_FIRST = [
   'fractured',
   'minioninfo',
   'demoninfo',
   'basilisk',
   'lostwanderer',
+  'succubus',
   'sheriff',
   'hoflibrarian',
   'teacher',
@@ -40,6 +43,8 @@ export const HOF_OTHER = [
   'doctor',
   'monster',
   'wraith',
+  'ghoul',
+  'succubus',
   'detective',
   'judge',
   'psychic',

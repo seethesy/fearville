@@ -33,6 +33,7 @@ import {
 import { hms, seats, enqueueDeath, team, livingNeighbors } from '../hms.ts';
 import { clean, roleName } from './shared.ts';
 import { savedTonight } from './night.ts';
+import { jurorExecution } from './votes.ts';
 // ---------------------------------------------------------------- deaths
 
 export function hofPrevented(g: Game, d: DeathItem) {
@@ -143,6 +144,7 @@ export function hofAfterKill(
       (q) => q.role === 'executioner' && q.charge === v.id,
     ))
       winTraveler(g, q, now, `${v.name} was executed`);
+    jurorExecution(g, v, now);
     if (v.role === 'banshee' && working) {
       const next = g.night + 1;
       for (const q of g.players.filter((q) => team(q.role) === 'townsfolk'))

@@ -184,6 +184,24 @@ export function hofNightFields(
         );
       break;
     }
+    // FEAR-42
+    case 'succubus':
+      notes.push(
+        'Tomorrow, at each tally, the chosen player’s vote counts as the Succubus’s; if the Succubus doesn’t vote or is the nominee, it doesn’t count. The player is not told.',
+      );
+      break;
+    case 'ghoul': {
+      const targets = [chosen('target'), chosen('target2')].filter((q) => !!q);
+      for (const target of targets)
+        if (savedTonight(g, target.id))
+          notes.push(`${target.name} is saved tonight.`);
+      notes.push(
+        g.execution
+          ? 'Someone was executed today: the Ghoul kills one player.'
+          : 'Nobody was executed today (a tie or a pardon counts): the Ghoul kills two players. Each kill can be saved like any other.',
+      );
+      break;
+    }
     case 'detective': {
       const [a, b] = [chosen('target'), chosen('target2')];
       answer(a && b ? detectiveAnswer(g, a, b) : '');

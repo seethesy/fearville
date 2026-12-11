@@ -224,6 +224,22 @@ function roleChoiceSpec(
         flag: 'Stay hidden: nobody detects you visiting them',
         eligible: (q) => living(q) && notMe(q),
       };
+    // FEAR-42
+    case 'succubus':
+      return {
+        ...base,
+        label: 'Choose a player whose votes become yours tomorrow.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    case 'ghoul':
+      return {
+        ...base,
+        label:
+          base.count === 2
+            ? 'Nobody was executed today: choose two players to kill tonight.'
+            : 'Choose a player to kill tonight.',
+        eligible: (q) => living(q) && notMe(q),
+      };
   }
   return null;
 }
@@ -474,6 +490,23 @@ export function hofResolve(
         `You visit ${target.name} tonight.`,
       );
       return `Body Double stands in for ${target.name} tonight.${fine ? ` Evil visits to them go to ${p.name} instead.` : impaired}`;
+    // The Succubus (FEAR-42): tomorrow the target's votes count as the
+    // Succubus's. The target is never told.
+    case 'succubus':
+      if (fine) s.succubus = { player: p.id, target: target.id, day: g.night };
+      send(`You visit ${target.name}. Tomorrow their votes count as yours.`);
+      return `Succubus visits ${target.name}: tomorrow their votes count as the Succubus’s.${impaired}`;
+    // The Ghoul (FEAR-42): a second kill after a day with no execution.
+    case 'ghoul':
+      for (const q of H)
+        enqueueDeath(g, q.id, roleName(t.role), {
+          impaired: !fine,
+          by: t.role,
+        });
+      send(
+        `You visit ${H.map((q) => q.name).join(' and ')} to kill them tonight.`,
+      );
+      return `Ghoul attacks ${H.map((q) => q.name).join(' and ')}. ${H.length > 1 ? 'The deaths resolve' : 'The death resolves'} at the end of the night.${impaired}`;
     case 'apothecary': {
       const actual = apothecaryAnswer(target);
       const given = clean(c.info) || actual;

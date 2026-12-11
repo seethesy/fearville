@@ -1,6 +1,7 @@
 import { type Game } from '../types.ts';
 import { requireThat, log, nameOf } from './shared.ts';
 import { snapshot, setPhase } from './lifecycle.ts';
+import { succubusVote } from '../hof.ts';
 export function candidate(g: Game) {
   const eligible = g.ballots.filter(
     (b) => b.count !== undefined && b.count >= b.threshold,
@@ -42,6 +43,8 @@ export function tally(g: Game, at: number) {
   );
   for (const p of eligibleVoters(g))
     if (!Object.hasOwn(b.votes, p.id)) b.votes[p.id] = null;
+  // Horrors of Fearville Plus: the Succubus's target votes as the Succubus.
+  succubusVote(g, b, at);
   b.invalid = [];
   b.spentGhosts = [];
   b.threshold = Math.ceil(g.players.filter((p) => p.alive).length / 2);

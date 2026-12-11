@@ -8,7 +8,12 @@ import {
 } from '../types.ts';
 import { healthy } from '../engine.ts';
 import { team, preventedBy } from '../hms.ts';
-import { guardianFor, hunterTriggers, monsterFearOptions } from '../hof.ts';
+import {
+  guardianFor,
+  hunterTriggers,
+  monsterFearOptions,
+  jurorNotes,
+} from '../hof.ts';
 import { check, select, none } from './fields.ts';
 export function hofDeathFields(
   g: Game,
@@ -72,4 +77,5 @@ export function hofDeathFields(
   ))
     if (d.cause === 'execution')
       notes.push(`${q.name} (Executioner) wins if this execution happens.`);
+  if (d.cause === 'execution') notes.push(...jurorNotes(g, v));
 }

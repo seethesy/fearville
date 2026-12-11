@@ -20,7 +20,7 @@ const playerActions = new Set([
   'claimSeat', 'leaveSeat', 'setAvatar', 'saveNotebook', 'chat', 'nightChoice',
   'nominate', 'vote', 'mvpVote', 'returnLobby', 'bodyguardAccept',
   'bodyguardDecline', 'vigilanteDeclare', 'researcherDeclare', 'hagDeclare',
-  'astrophage', 'reap', 'fateweaverPref',
+  'astrophage', 'reap', 'fateweaverPref', 'magistrateDeclare',
 ]);
 
 export function canApplyLatest(actor: Actor, command: Command): boolean {

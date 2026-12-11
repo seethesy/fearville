@@ -96,12 +96,17 @@ void test('AC2: an 11th player can’t sit at Standard, nor a 21st at Plus', () 
 void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal any Horrors role', () => {
   const plusOnly = HOF_ROLES.filter((r) => r.plus).map((r) => r.id);
   // FEAR-38 retired the Bodyguard, Psychic, Sheriff and Researcher.
+  // FEAR-40 to 43 added the Plus roster.
   assert.deepEqual(plusOnly.sort(), [
     'bodydouble',
+    'ghoul',
     'guardian',
     'hofmedium',
+    'juror',
+    'magistrate',
     'mayor',
     'pastor',
+    'succubus',
     'vigilante',
   ]);
   assert.ok(scriptRoles('horrors').every((r) => !r.plus));
@@ -117,7 +122,7 @@ void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal a
         `${n} players`,
       );
     }
-  for (let n = 8; n <= 18; n++)
+  for (let n = 8; n <= 20; n++)
     for (let k = 0; k < 6; k++) {
       const g = table('horrorsPlus', n);
       g.assignmentSeed = `plus-${n}-${k}`;
@@ -201,15 +206,37 @@ void test('AC5: Plus deals and starts every table size from 8 to 18; Plus refuse
   );
 });
 
-void test('Plus at 19 or 20 players waits for a fourth Haunt and says so', () => {
+// FEAR-42: the Succubus is the fourth Plus Haunt, so 19 and 20 now deal.
+void test('Plus at 19 or 20 players deals four Haunts and starts', () => {
   for (const n of [19, 20]) {
     const g = table('horrorsPlus', n);
-    assert.throws(
-      () => execute(g, host, { action: 'randomAssign' }, 1),
-      new RegExp(`has only 3 Haunts, and a ${n}-player table needs 4`),
+    g.assignmentSeed = `big-${n}`;
+    execute(g, host, { action: 'randomAssign' }, 1);
+    assert.equal(
+      g.players.filter((p) => role(p.role)!.team === 'minion').length,
+      4,
     );
-    assert.ok(view(g, host, 1, 1).issues.some((i) => /only 3 Haunts/.test(i)));
+    assert.ok(g.players.some((p) => p.role === 'succubus'));
+    assert.ok(!view(g, host, 1, 1).issues.some((i) => /has only/.test(i)));
+    execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
+    assert.equal(g.phase, 'night', `${n} players`);
   }
+});
+
+void test('a custom distribution with more Haunts than the script has still says so', () => {
+  const g = table('horrors', 10);
+  g.roleDistribution = {
+    townsfolk: 5,
+    outsider: 0,
+    traveler: 0,
+    minion: 4,
+    demon: 1,
+  };
+  assert.ok(
+    view(g, host, 1, 1).issues.some((i) =>
+      /has only 3 Haunts, and a 10-player table needs 4/.test(i),
+    ),
+  );
 });
 
 void test('AC6: Holy Moon and Stars still caps at 18', () => {

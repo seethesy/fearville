@@ -26,8 +26,20 @@ void test('load runner rejects production, deceptive hosts, credentials and redi
       '--url',
       'https://staging.fearville.app',
       '--players',
-      '19',
+      '21',
     ]),
+  );
+  // Plus deals 19 and 20 since the Succubus, its fourth Haunt (FEAR-42).
+  assert.equal(
+    (
+      optionsFromArgs([
+        '--url',
+        'https://staging.fearville.app',
+        '--players',
+        '20',
+      ]) as Record<string, unknown>
+    ).players,
+    20,
   );
   assert.throws(() =>
     optionsFromArgs([

@@ -160,6 +160,12 @@ export type HmsState = {
   // the dead player the Medium woke on this night (FEAR-41)
   woken?: { medium: string; target: string; night: number };
   travelerWins?: string[]; // Travelers who met their win condition
+  // FEAR-42. The Succubus's working visit: on that day the target's vote on
+  // each nomination is replaced by the Succubus's at the tally.
+  succubus?: { player: string; target: string; day: number };
+  magistrate?: { player: string; target: string }; // pardon awaiting ruling
+  pardon?: { player: string; target: string; day: number }; // a working pardon: nobody is executed that day
+  juror?: Record<string, string[]>; // Juror → executed players they voted yes on
 };
 export type Notebook = {
   roles: Record<string, number>;

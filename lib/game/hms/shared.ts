@@ -84,6 +84,9 @@ export const TARGETING = [
   'psychic',
   'hofmedium',
   'bodydouble',
+  // FEAR-42
+  'succubus',
+  'ghoul',
 ];
 // Abilities the Medium can grant to a dead player. Start-of-game abilities
 // count as already used, so those players only receive the channel.
@@ -101,6 +104,9 @@ export const GRANTABLE = [
   'dreameater',
 ];
 export const ONCE = ['gravedigger', 'priest', 'necromancer'];
+// The Ghoul (FEAR-42) kills a second player after a day with no execution
+// (a tie or a Magistrate's pardon included). g.execution holds the day's
+// execution until dawn.
 export const targetCount = (r: string, g: Game) =>
   r === 'constellation' || r === 'astrologist'
     ? 3
@@ -120,7 +126,9 @@ export const targetCount = (r: string, g: Game) =>
             ].includes(r)
           ? 0
           : TARGETING.includes(r) || r === 'nightmareRedirect'
-            ? 1
+            ? r === 'ghoul' && !g.execution
+              ? 2
+              : 1
             : 0;
 // The Storyteller's own seat once a Zealot grants them an ability. It cannot
 // be targeted and never appears in the player list.

@@ -111,6 +111,22 @@
     "bodydouble": [
       "Stand in for a player Evil is likely to visit; any Evil visit to them comes to you instead, kills included.",
       "Ask a Watchman to watch you: the Evil players you draw in show up as visits to you."
+    ],
+    "succubus": [
+      "Your target’s votes tomorrow become copies of yours, and they are never told.",
+      "If you don’t vote, or you’re the nominee, your target doesn’t vote either, so vote whenever you need their voice."
+    ],
+    "juror": [
+      "You win once two other players you voted yes on are executed, so back the nominations most likely to pass.",
+      "Your ghost vote still counts after you die, so keep watching the nominations."
+    ],
+    "ghoul": [
+      "Each day without an execution gives you a second kill that night, so encourage doubt and split votes.",
+      "Ties and pardons count as no execution, so a stalled town is your best ally."
+    ],
+    "magistrate": [
+      "Save your pardon for a Good player about to be executed by mistake; it cancels the day’s execution.",
+      "Pardoning is public, so Evil will know who you are. Use it when the vote looks most wrong."
     ]
   },
   "holyMoonStars": {

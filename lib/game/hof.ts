@@ -50,3 +50,13 @@ export {
   hofWinHints,
 } from './hof/death.ts';
 export { hofAction, sphinxGlimpse } from './hof/actions.ts';
+export {
+  succubusToday,
+  succubusVote,
+  canPardon,
+  pardonedToday,
+  pardonPending,
+  aboutToBeExecuted,
+  pardonWorks,
+  jurorNotes,
+} from './hof/votes.ts';

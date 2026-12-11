@@ -206,14 +206,14 @@ function HorrorsOfFearville() {
         <article>
           <h3>Declarations</h3>
           <p>
-            <GlossaryText text="The Vigilante and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
+            <GlossaryText text="The Vigilante, the Magistrate and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
           </p>
         </article>
         <article>
           <h3>Travelers</h3>
           <p>
-            Executioner, Drifter and Guardian are neutral. They register as
-            neither good nor evil and win in addition to whichever team wins.
+            Executioner, Drifter, Guardian and Juror are neutral. They register
+            as neither good nor evil and win in addition to whichever team wins.
           </p>
         </article>
         <article>

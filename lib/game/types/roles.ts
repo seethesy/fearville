@@ -184,6 +184,11 @@ export const HOF_PLUS = [
   'hofmedium',
   'bodydouble',
   'pastor',
+  // FEAR-42
+  'succubus',
+  'magistrate',
+  'juror',
+  'ghoul',
 ];
 export const HOF_ROLES: RoleDef[] = [
   [
@@ -283,6 +288,12 @@ export const HOF_ROLES: RoleDef[] = [
     'While you are alive, Evil players can’t kill your living neighbors at night.',
   ],
   [
+    'magistrate',
+    'Magistrate',
+    'townsfolk',
+    'Once per game, during the day, you may pardon the player about to be executed. They are not executed today.',
+  ],
+  [
     'executioner',
     'Executioner',
     'traveler',
@@ -299,6 +310,12 @@ export const HOF_ROLES: RoleDef[] = [
     'Guardian',
     'traveler',
     'At the start of the game, the Storyteller picks your ward. This player will never be the Horror. Any time this player is meant to die, you will die in their place. Your win condition is for your ward to live to the end of the game.',
+  ],
+  [
+    'juror',
+    'Juror',
+    'traveler',
+    'Your win condition is to successfully vote yes on the execution of 2 other players.',
   ],
   [
     'banshee',
@@ -320,6 +337,12 @@ export const HOF_ROLES: RoleDef[] = [
     'Every night, receive a glimpse of every player’s role for the game.',
   ],
   [
+    'succubus',
+    'Succubus',
+    'minion',
+    'Every night, visit a player. Tomorrow, their vote on each nomination is replaced by yours. If they are dead, a replaced yes spends their ghost vote.',
+  ],
+  [
     'monster',
     'Monster',
     'demon',
@@ -330,6 +353,12 @@ export const HOF_ROLES: RoleDef[] = [
     'Wraith',
     'demon',
     'Every night after the first, visit one player to kill them that night. You may choose whether or not you are detected visiting this player.',
+  ],
+  [
+    'ghoul',
+    'Ghoul',
+    'demon',
+    'Every night after the first, visit a player to kill them. If no one was executed today, visit a second player to kill them too.',
   ],
 ].map(([id, name, team, description]) => ({
   id,

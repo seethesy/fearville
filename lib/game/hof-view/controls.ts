@@ -8,7 +8,7 @@ import {
 } from '../types.ts';
 import { nameOf, healthy } from '../engine.ts';
 import { actsAs } from '../hms.ts';
-import { isWoken } from '../hof.ts';
+import { isWoken, canPardon, aboutToBeExecuted, pardonWorks } from '../hof.ts';
 import { DAY, check, select, none, roles } from './fields.ts';
 export function hofControls(
   g: Game,
@@ -118,6 +118,40 @@ export function hofControls(
         true,
       );
     }
+    // The Magistrate's pardon (FEAR-42).
+    const pending = s?.magistrate;
+    const doomed = aboutToBeExecuted(g);
+    const magistrates = g.players.filter(
+      (q) => canPardon(q) || q.id === pending?.player,
+    );
+    if (day && magistrates.length && (pending || doomed)) {
+      const p = g.players.find((q) => q.id === pending?.player);
+      add(
+        'magistrate',
+        pending
+          ? 'Resolve the Magistrate’s pardon'
+          : 'Record a Magistrate’s pardon',
+        pending
+          ? `${nameOf(g, pending.player)} pardoned ${nameOf(g, pending.target)}. Suggested: ${pardonWorks(p) ? 'they are not executed, and nobody else is today' : 'no effect (the Magistrate is feared or Drunk); the execution goes ahead'}.`
+          : `Use when a player pardons aloud. Once per game: ${nameOf(g, doomed)}, about to be executed, is not executed today, and nobody else is.`,
+        [
+          select(
+            'player',
+            'Magistrate',
+            ps.filter((o) => magistrates.some((q) => q.id === o.value)),
+            pending?.player ?? magistrates[0].id,
+            true,
+          ),
+          select('outcome', 'Outcome', [
+            { value: '', label: 'Use suggested result' },
+            { value: 'pardon', label: 'Pardoned (override if needed)' },
+            { value: 'none', label: 'No effect (override if needed)' },
+          ]),
+          check('override', 'Override standard rules'),
+        ],
+        true,
+      );
+    }
     // Retired Researcher (FEAR-38): only on tables saved mid-game.
     const researchers = g.players.filter(
       (q) => q.role === 'researcher' && !q.used,
@@ -183,6 +217,15 @@ export function hofControls(
         select('target', 'Player to kill', living(me.id), '', true),
         ...confirm('Make this declaration publicly'),
       ],
+      true,
+    );
+  const doomed = aboutToBeExecuted(g);
+  if (day && canPardon(me) && doomed)
+    add(
+      'magistrateDeclare',
+      amnesiac ? 'Pardon' : 'Pardon (Magistrate)',
+      `Once per game. Your pardon is public: “${amnesiac ? 'I' : 'I am the Magistrate and I'} pardon ${nameOf(g, doomed)}.” If it works, nobody is executed today.`,
+      confirm('Make this pardon publicly'),
       true,
     );
   if (day && me.role === 'researcher' && !me.used)

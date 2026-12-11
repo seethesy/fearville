@@ -37,6 +37,13 @@ import {
   checkedAlignment,
   isWoken,
 } from './shared.ts';
+import {
+  canPardon,
+  aboutToBeExecuted,
+  pardonWords,
+  pardonWorks,
+  rulePardon,
+} from './votes.ts';
 // ---------------------------------------------------------------- day
 
 // Day declarations and Storyteller rulings. Returns null when the action is
@@ -155,6 +162,53 @@ export function hofAction(
       );
       message(g, 'all', `Nothing happens to ${target.name}.`, now);
       return 'No effect.';
+    }
+    // The Magistrate (FEAR-42): a public pardon of the player about to be
+    // executed, after a vote passes and before the execution. The
+    // Storyteller rules on it like the Vigilante's declaration.
+    case 'magistrateDeclare': {
+      requireThat(!actor.host, 'Use “Resolve the Magistrate’s pardon”.');
+      const me = person(g, actor.id);
+      requireThat(canPardon(me), 'You cannot pardon.');
+      requireThat(isDay(g), 'Pardons are made during the day.');
+      const target = aboutToBeExecuted(g);
+      requireThat(target, 'Nobody is about to be executed.');
+      requireThat(c.confirm === true, 'Confirm your pardon.');
+      me.used = true;
+      s.magistrate = { player: me.id, target };
+      message(g, 'all', pardonWords(me, nameOf(g, target)), now);
+      log(
+        g,
+        `${me.name} pardons ${nameOf(g, target)}${me.curse === 'amnesiac' ? '' : ' as the Magistrate'}.`,
+        now,
+        true,
+      );
+      return 'Pardon declared. The Storyteller decides what happens.';
+    }
+    case 'magistrate': {
+      requireThat(actor.host, 'Only the Storyteller can do that.');
+      requireThat(isDay(g), 'The Magistrate pardons during the day.');
+      const pending = s.magistrate;
+      const p = person(g, clean(c.player) || pending?.player);
+      const declared = pending?.player === p.id;
+      const target = declared ? pending.target : aboutToBeExecuted(g);
+      if (!declared) {
+        enforce(canPardon(p), 'This player cannot pardon.', c);
+        requireThat(target, 'Nobody is about to be executed.');
+      }
+      const works = pardonWorks(p);
+      const outcome = clean(c.outcome) || (works ? 'pardon' : 'none');
+      requireThat(
+        ['pardon', 'none'].includes(outcome),
+        'Choose pardon or no effect.',
+      );
+      enforce(
+        outcome === (works ? 'pardon' : 'none'),
+        'This differs from the suggested outcome.',
+        c,
+      );
+      if (!declared) message(g, 'all', pardonWords(p, nameOf(g, target)), now);
+      return rulePardon(g, p, target, outcome === 'pardon', now);
     }
     case 'researcherDeclare': {
       const p = actor.host ? person(g, c.player) : person(g, actor.id);

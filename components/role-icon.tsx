@@ -77,6 +77,14 @@ const paths: Record<string, string> = {
     'M4 21V10l4-6 4 4 4-4 4 6v11 M8 13h.01 M16 13h.01 M8 17l2 1 2-1 2 1 2-1',
   wraith:
     'M6 21c0-8 1-17 6-17s6 9 6 17l-2-2-2 2-2-2-2 2-2-2z M10 10h.01 M14 10h.01',
+  // FEAR-42
+  magistrate:
+    'M14 3l7 7 M10 7l7 7 M12 5l-4 4 M15 12l-4-4 M9.5 10.5L3 17 M12 21h9',
+  juror: 'M4 11h16v10H4z M8 11V3h8v8 M10 7l1.5 1.5L14 5 M9 16h6',
+  succubus:
+    'M12 20s-7-4.5-7-10a3.5 3.5 0 0 1 7-1 3.5 3.5 0 0 1 7 1c0 5.5-7 10-7 10 M7 6L5 2 M17 6l2-4',
+  ghoul:
+    'M6 21v-4a6 6 0 1 1 12 0v4z M9.5 13h.01 M14.5 13h.01 M10 21v-3 M14 21v-3 M12 3v3',
 };
 export function RoleIcon({ role }: { role: string }) {
   return (

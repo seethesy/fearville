@@ -24,8 +24,8 @@ export const COUNTS: Record<number, number[]> = {
 };
 // Horrors of Fearville role breakdown (FEAR-33): Villagers, of which Cursed,
 // Travelers, Haunts, Horrors. Cursed Villagers are counted inside the
-// Villagers column. There is no Fools team. Rows 19 and 20 take effect when
-// the player cap rises (FEAR-35).
+// Villagers column. There is no Fools team. Rows 19 and 20 are Plus only
+// (FEAR-35); their fourth Haunt is the Succubus (FEAR-42).
 export const HOF_COUNTS: Record<
   number,
   [
@@ -139,8 +139,9 @@ export const maxPlayers = (script?: string) => caps(script)[1];
 export const minPlayers = (script?: string) => caps(script)[0];
 export const playerRange = (script?: string) =>
   `${minPlayers(script)}–${maxPlayers(script)}`;
-// The first team the script lacks enough characters for, as a message: until
-// a fourth Plus Haunt exists, a 19- or 20-player Plus table can't be dealt.
+// The first team the script lacks enough characters for, as a message (for
+// example a custom distribution with more Haunts than the script has). Since
+// the Succubus (FEAR-42), every standard Plus row can be dealt.
 export function dealShortage(g: Game): string | undefined {
   const counts = setupCounts(g);
   if (!counts) return;

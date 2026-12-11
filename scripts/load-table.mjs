@@ -62,7 +62,7 @@ export function optionsFromArgs(args) {
   };
   for (const [key, min, max] of [
     ['tables', 1, 5],
-    ['players', 5, 18],
+    ['players', 5, 20],
     ['cycles', 1, 10],
     ['bursts', 1, 30],
   ]) {

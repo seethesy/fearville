@@ -17,7 +17,7 @@ import {
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { isHof } from '../hof.ts';
+import { isHof, pardonedToday } from '../hof.ts';
 import {
   type AddControl,
   input,
@@ -383,9 +383,11 @@ export function hostPhaseControls(
         'Confirm day outcome',
         (g.execution
           ? `Executed today: ${nameOf(g, g.execution)}.`
-          : candidate(g).target
-            ? `Ballot leader: ${nameOf(g, candidate(g).target)}. Their execution and all win conditions will be calculated automatically.`
-            : 'No execution today.') +
+          : pardonedToday(g)
+            ? `Pardoned today: ${nameOf(g, g.hms!.pardon!.target)}. Nobody is executed today.`
+            : candidate(g).target
+              ? `Ballot leader: ${nameOf(g, candidate(g).target)}. Their execution and all win conditions will be calculated automatically.`
+              : 'No execution today.') +
           ' Confirm to apply the automatic result.',
         [],
       );
