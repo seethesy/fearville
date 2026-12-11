@@ -239,7 +239,8 @@ void test('the 20 retired presets map evenly to the 4 avatars on the nearest col
     );
   for (const legacy of LEGACY_AVATARS) {
     const nearest = [...AVATAR_COLORS].sort(
-      (a, b) => distance(legacy.color, a.color) - distance(legacy.color, b.color),
+      (a, b) =>
+        distance(legacy.color, a.color) - distance(legacy.color, b.color),
     )[0];
     assert.equal(legacy.background, nearest.id, legacy.id);
     assert.equal(
