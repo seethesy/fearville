@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer, type Game } from '../lib/game/types.ts';
 import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { storytellerPicks } from './setup-picks.ts';
 import {
   pendingDeath,
   astrologistSuggestion,
@@ -286,12 +287,16 @@ void test('random assignment deals valid setups for every size', () => {
         newPlayer('P' + i, i + 1),
       );
       execute(g, host, { action: 'randomAssign' }, 1);
-      assert.deepEqual(
-        view(g, host, 1, 1).issues,
-        [],
+      // FEAR-34: Horror bluffs are left for the Storyteller to choose.
+      assert.deepEqual(g.bluffs, []);
+      assert.equal(
+        view(g, host, 1, 1).issues.length,
+        n >= 7 ? 1 : 0,
         `${n} players, seed ${k}`,
       );
       assert.ok(!g.players.some((p) => p.role === 'atheist'));
+      execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
+      assert.equal(g.phase, 'night', `${n} players, seed ${k}`);
     }
 });
 

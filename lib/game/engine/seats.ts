@@ -8,7 +8,7 @@ import {
 import { validDeathEffect } from '../cosmetics.ts';
 import {
   role,
-  MAX_PLAYERS,
+  maxPlayers,
   type Game,
   type Actor,
   type Command,
@@ -37,7 +37,7 @@ export function executeSeatCommand(
     else {
       const seat = Number(c.seat);
       requireThat(
-        Number.isInteger(seat) && seat >= 1 && seat <= MAX_PLAYERS,
+        Number.isInteger(seat) && seat >= 1 && seat <= maxPlayers(g.script),
         'Choose a valid seat.',
       );
       requireThat(
@@ -201,7 +201,9 @@ export function executeSeatCommand(
       !actor.host &&
         task &&
         task.player === actor.id &&
-        task.key === c.task &&
+        // An Amnesiac posts an opaque key that does not name their role.
+        (task.key === c.task ||
+          (person(g, actor.id).curse === 'amnesiac' && c.task === 'choice')) &&
         task.round === c.round,
       'This night choice is no longer available.',
     );

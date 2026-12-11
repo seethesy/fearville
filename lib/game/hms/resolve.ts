@@ -142,6 +142,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
       pass,
       send: (text) => send(text),
       once,
+      now,
     });
   summary = resolveAbility(g, t, c, now, {
     r,

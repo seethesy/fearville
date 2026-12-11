@@ -66,8 +66,10 @@ export function hofControls(
       ),
       select('role' + i, `Role ${i}`, none.concat(roles()), '', true),
     ]);
+  // Owed declarations: the retired Hag and the Vengeful curse share s.hag.
   const hags = g.players.filter(
-    (q) => q.role === 'hag' && s?.hag && q.id in s.hag,
+    (q) =>
+      (q.role === 'hag' || q.curse === 'vengeful') && s?.hag && q.id in s.hag,
   );
   const canHag = (q: Player) =>
     !(g.phase === 'night' && q.nightDeath === g.night);
@@ -135,15 +137,20 @@ export function hofControls(
         ],
       );
     const ready = hags.filter(canHag);
+    const vengeful = ready.every((q) => q.curse === 'vengeful');
     if (ready.length)
       add(
         'hagDeclare',
-        'Record the Hag’s declaration',
-        'The declared player may die tonight if they are Good.',
+        vengeful
+          ? 'Record the Vengeful player’s declaration'
+          : 'Record the Hag’s declaration',
+        vengeful
+          ? 'A Good target dies at once. An Evil or Neutral target survives, in public view.'
+          : 'The declared player may die tonight if they are Good.',
         [
           select(
             'player',
-            'Hag',
+            vengeful ? 'Vengeful player' : 'Hag',
             ps.filter((o) => ready.some((q) => q.id === o.value)),
             ready[0].id,
             true,
@@ -156,6 +163,7 @@ export function hofControls(
   }
   const me = g.players.find((q) => q.id === a.id);
   if (!me || !running) return;
+  const amnesiac = me.curse === 'amnesiac';
   if (
     day &&
     actsAs(me) === 'vigilante' &&
@@ -165,8 +173,10 @@ export function hofControls(
   )
     add(
       'vigilanteDeclare',
-      'Declare a kill (Vigilante)',
-      'Once per game. Your declaration is public: “I am the Vigilante and I declare that I want to kill…”. They may die instantly.',
+      amnesiac ? 'Declare a kill' : 'Declare a kill (Vigilante)',
+      amnesiac
+        ? 'Once per game. Your declaration is public: “I declare that I want to kill…”. They may die instantly.'
+        : 'Once per game. Your declaration is public: “I am the Vigilante and I declare that I want to kill…”. They may die instantly.',
       [
         select('target', 'Player to kill', living(me.id), '', true),
         ...confirm('Make this declaration publicly'),
@@ -180,11 +190,15 @@ export function hofControls(
       'Once per game. Your declaration is public. You learn whether you were right at the end of the game.',
       researchFields(me.id),
     );
-  if (me.role === 'hag' && hags.includes(me) && canHag(me))
+  if (hags.includes(me) && canHag(me))
     add(
       'hagDeclare',
-      'Declare a player to die (Hag)',
-      'Your declaration is public. If they are Good, they may die tonight.',
+      me.curse === 'vengeful'
+        ? 'Declare a player (Vengeful)'
+        : 'Declare a player to die (Hag)',
+      me.curse === 'vengeful'
+        ? 'You are Vengeful and must declare a player. Your declaration is public. If they are Good, they die at once; if not, they survive and everyone sees it.'
+        : 'Your declaration is public. If they are Good, they may die tonight.',
       [select('target', 'Player', living(me.id), '', true)],
       true,
     );

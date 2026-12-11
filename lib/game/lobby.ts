@@ -42,7 +42,24 @@ export function returnToLobby(g: Game, now: number) {
   fresh.sandbox = g.sandbox;
   fresh.script = g.script;
   fresh.ranked = g.ranked;
-  if(g.rite) fresh.rite = {...structuredClone(g.rite),status:'dormant',squads:[],prepared:undefined,preparing:undefined,pendingRedeal:undefined,resolvedNight:0,completedNight:undefined,infoNight:undefined,rewardApplied:undefined,refreshPlayers:undefined,lockUntil:undefined,windowEnd:undefined,seed:crypto.randomUUID(),epoch:crypto.randomUUID()};
+  if (g.rite)
+    fresh.rite = {
+      ...structuredClone(g.rite),
+      status: 'dormant',
+      squads: [],
+      prepared: undefined,
+      preparing: undefined,
+      pendingRedeal: undefined,
+      resolvedNight: 0,
+      completedNight: undefined,
+      infoNight: undefined,
+      rewardApplied: undefined,
+      refreshPlayers: undefined,
+      lockUntil: undefined,
+      windowEnd: undefined,
+      seed: crypto.randomUUID(),
+      epoch: crypto.randomUUID(),
+    };
   fresh.timers = { ...g.timers };
   fresh.recaps = [...(g.recaps ?? []), structuredClone(recap)];
   fresh.sessionNumber = (recap.number ?? fresh.recaps.length) + 1;
@@ -75,6 +92,9 @@ export function returnToLobby(g: Game, now: number) {
       feared: undefined,
       fearNight: undefined,
       charge: undefined,
+      curse: undefined,
+      fractured: undefined,
+      fracturedTonight: undefined,
     }));
   assignAvatars(fresh.players);
   for (const key of Object.keys(g))

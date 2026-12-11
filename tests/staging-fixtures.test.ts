@@ -40,7 +40,8 @@ void test('every UI review fixture reaches its named state as a Sandbox table', 
     assert.equal(g.players.length, 12);
     assert.equal(
       g.script,
-      f.id.startsWith('hms-') ? 'holyMoonStars' : 'horrors',
+      // 12 seats: Horrors fixtures default to Plus (FEAR-35).
+      f.id.startsWith('hms-') ? 'holyMoonStars' : 'horrorsPlus',
       f.id,
     );
     if (f.id.startsWith('rite-')) {

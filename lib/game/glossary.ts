@@ -33,6 +33,12 @@ export const GLOSSARY: GlossaryTerm[] = [
       'The Storyteller privately tells you information that players cannot normally access. This is the main ability of information roles. If you are feared, poisoned or drunk, what you learn may be false.',
   },
   {
+    id: 'curse',
+    term: 'Curse',
+    definition:
+      'An affliction the Storyteller places on a Villager at setup in Horrors of Fearville. The Villager keeps their role, team and win condition. Hidden curses (Drunk, Sinful) are never told to anyone but the Storyteller; shown curses (Vengeful, Fractured, Amnesiac) are told to the player who carries them.',
+  },
+  {
     id: 'declare',
     term: 'Declare',
     definition:
@@ -63,6 +69,9 @@ export const GLOSSARY_FORMS: Record<string, string> = {
   saves: 'save',
   learn: 'learn',
   learns: 'learn',
+  curse: 'curse',
+  curses: 'curse',
+  cursed: 'curse',
   declare: 'declare',
   declares: 'declare',
   declared: 'declare',

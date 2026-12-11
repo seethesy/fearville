@@ -11,7 +11,7 @@ PRs and issue statuses.
 ## Architecture
 
 Fearville is a companion app for an in-person social deduction game: a
-Storyteller runs the table and 5–18 players use phones. One server-authoritative
+Storyteller runs the table and 5–20 players (per-script cap) use phones. One server-authoritative
 backend: a Cloudflare Worker (vinext, React server components) with D1
 (`DB`, schema in `db/schema.ts`, migrations in `drizzle/`). Each live table is a
 `GameTable` Durable Object (`lib/game/table-object/`) with a D1 compatibility

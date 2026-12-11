@@ -1,6 +1,7 @@
 import { hostFixtureFetch } from './host-fixture.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { startPicks } from './start-picks.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token = '', body) {
   const r = await hostFixtureFetch(base + path, {
@@ -35,7 +36,10 @@ const claims = await Promise.all(
     .slice(0, 2)
     .map((m) => call('/api/game', m.token, { action: 'claimSeat', seat: 1 })),
 );
-assert.deepEqual(claims.map((r) => r.status).sort((a, b) => a - b), [200, 400]);
+assert.deepEqual(
+  claims.map((r) => r.status).sort((a, b) => a - b),
+  [200, 400],
+);
 const loser = claims.findIndex((r) => r.status !== 200);
 await ok('/api/game', members[loser].token, { action: 'claimSeat', seat: 2 });
 for (let i = 2; i < 5; i++)
@@ -47,7 +51,7 @@ async function act(command, token = host.token) {
   return game;
 }
 await act({ action: 'randomAssign' });
-await act({ action: 'start' });
+await act({ action: 'start', ...startPicks(game) });
 const started = game.gameStartedAt;
 await act(
   {
@@ -102,7 +106,10 @@ const votes = await Promise.all(
     }),
   ),
 );
-assert.deepEqual(votes.map((r) => r.status).sort((a, b) => a - b), [200, 400]);
+assert.deepEqual(
+  votes.map((r) => r.status).sort((a, b) => a - b),
+  [200, 400],
+);
 for (let i = 0; i < 3; i++)
   await act({ action: 'mvpVote', recap, player: ids[i] });
 assert.equal(
@@ -123,7 +130,7 @@ assert.equal(game.recaps[0].ended, ended);
 assert.equal(game.recaps[0].mvpCounts[ids[0]], 2);
 assert.ok(!('votes' in game.recaps[0]));
 await act({ action: 'randomAssign' });
-await act({ action: 'start' });
+await act({ action: 'start', ...startPicks(game) });
 assert.equal(game.recaps.length, 1);
 assert.equal(game.notebook, null);
 await act({ action: 'end', winner: 'evil' });

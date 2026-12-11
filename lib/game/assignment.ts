@@ -1,10 +1,12 @@
 import {
   HMS_ROLES,
-  HOF_ROLES,
   TEAM_ORDER,
   TEAM_NAMES,
-  MAX_PLAYERS,
+  playerRange,
+  scriptRoles,
+  dealShortage,
   setupCounts,
+  cursedCount,
   role,
   type Game,
 } from './types.ts';
@@ -13,9 +15,20 @@ import {
 // The engine rotates it only when a deal is committed to the saved game.
 export function assignRandomRoles(g: Game, requested?: unknown): string {
   const configured = setupCounts(g);
-  if (!configured || TEAM_ORDER.reduce((total, team) => total + configured[team], 0) !== g.players.length)
-    throw Error(`Join 5–${MAX_PLAYERS} players before assigning roles.`);
-  const counts = [configured.townsfolk, configured.outsider, configured.minion, configured.demon];
+  if (
+    !configured ||
+    TEAM_ORDER.reduce((total, team) => total + configured[team], 0) !==
+      g.players.length
+  )
+    throw Error(
+      `Join ${playerRange(g.script)} players before assigning roles.`,
+    );
+  const counts = [
+    configured.townsfolk,
+    configured.outsider,
+    configured.minion,
+    configured.demon,
+  ];
   let seed = 2166136261;
   for (const char of g.assignmentSeed ?? g.players.map((p) => p.id).join(''))
     seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
@@ -36,6 +49,31 @@ export function assignRandomRoles(g: Game, requested?: unknown): string {
   if (g.script === 'holyMoonStars')
     return assignHms(g, counts, requested, shuffle);
   return assignHof(g, requested, shuffle);
+}
+
+// Setup picks a random deal leaves empty for the Storyteller (see "Storyteller
+// picks" in docs/game-engine.md): Horror bluffs and picks that name a player.
+function stillToChoose(g: Game, bluffs: boolean) {
+  const picks = g.players
+    .slice()
+    .sort((a, b) => a.seat - b.seat)
+    .filter((p) => p.role === 'executioner' || p.role === 'guardian')
+    .map(
+      (p) =>
+        `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
+    );
+  if (bluffs && g.players.length >= 7) picks.unshift('Horror bluffs');
+  // Horrors of Fearville curses and the Detective's Sinful Villager (FEAR-33).
+  if (g.script !== 'holyMoonStars') {
+    const cursed = cursedCount(g);
+    if (cursed)
+      picks.push(
+        `${cursed} curse${cursed === 1 ? '' : 's'} on different Villagers`,
+      );
+    if (g.players.some((p) => p.role === 'detective'))
+      picks.push('the Detective’s Sinful Villager');
+  }
+  return picks.length ? '\nStill to choose: ' + picks.join(', ') : '';
 }
 
 // Holy Moon and Stars: never deals an Atheist at random (it replaces the evil
@@ -94,8 +132,13 @@ function assignHms(
       ...minions,
       ...pool('demon').slice(0, counts[3]),
     ];
-    if (selected.length !== g.players.length || new Set(selected).size !== selected.length)
-      throw Error('This distribution cannot be dealt randomly with the available characters. Choose characters manually.');
+    if (
+      selected.length !== g.players.length ||
+      new Set(selected).size !== selected.length
+    )
+      throw Error(
+        'This distribution cannot be dealt randomly with the available characters. Choose characters manually.',
+      );
   }
   const deal = shuffle(selected);
   const moon = selected.includes('moonshiner');
@@ -111,19 +154,7 @@ function assignHms(
     } else if (p.role === 'dazed' || (moon && team(p.role) === 'outsider'))
       p.shown = hidden.shift() ?? p.role;
   });
-  const atheist = selected.includes('atheist');
-  g.bluffs = atheist
-    ? []
-    : shuffle(
-        HMS_ROLES.filter(
-          (r) =>
-            ['townsfolk', 'outsider'].includes(r.team) &&
-            r.id !== 'atheist' &&
-            !g.players.some(
-              (p) => p.role === r.id || p.shown === r.id || p.acts === r.id,
-            ),
-        ).map((r) => r.id),
-      ).slice(0, 3);
+  g.bluffs = [];
   g.redHerring = '';
   return (
     'Assign this random setup (characters remain private until the game starts):\n' +
@@ -133,17 +164,15 @@ function assignHms(
           `${p.seat}. ${p.name}: ${role(p.role)!.name}${p.acts ? ` (acts as ${role(p.acts)!.name})` : p.shown !== p.role ? ` (shown ${role(p.shown)!.name})` : ''}`,
       )
       .join('\n') +
-    (g.bluffs.length
-      ? '\nHorror bluffs: ' + g.bluffs.map((r) => role(r)!.name).join(', ')
-      : '') +
+    stillToChoose(g, !selected.includes('atheist')) +
     '\nYou can change individual assignments in Seats before starting.'
   );
 }
 
-// Horrors of Fearville: the script's role breakdown, with Travelers. The
-// Drunk is shown an out-of-play Villager; one Villager is the Detective's
-// false positive. Executioner targets and Guardian wards are chosen when the
-// game starts (and can be changed in the start form).
+// Horrors of Fearville: the script's role breakdown, with Travelers. Deals
+// roles only: curses, the Detective's Sinful Villager, Horror bluffs,
+// Executioner targets and Guardian wards are left empty for the Storyteller
+// to choose in the start form (FEAR-33, FEAR-34).
 function assignHof(
   g: Game,
   requested: unknown,
@@ -152,7 +181,11 @@ function assignHof(
   const expected = setupCounts(g)!;
   const team = (id: string) => role(id)?.team;
   const pool = (t: string) =>
-    shuffle(HOF_ROLES.filter((r) => r.team === t).map((r) => r.id));
+    shuffle(
+      scriptRoles(g.script)
+        .filter((r) => r.team === t)
+        .map((r) => r.id),
+    );
   let selected: string[];
   if (requested !== undefined) {
     if (
@@ -160,7 +193,9 @@ function assignHof(
       requested.length !== g.players.length ||
       new Set(requested).size !== requested.length ||
       !requested.every(
-        (id) => typeof id === 'string' && HOF_ROLES.some((r) => r.id === id),
+        (id) =>
+          typeof id === 'string' &&
+          scriptRoles(g.script).some((r) => r.id === id),
       )
     )
       throw Error('Choose one unique character per player.');
@@ -173,48 +208,38 @@ function assignHof(
     )
       throw Error(
         'Choose ' +
-          TEAM_ORDER.map((t) => `${expected[t]} ${TEAM_NAMES[t]}`).join(', ') +
+          TEAM_ORDER.filter((t) => t !== 'outsider')
+            .map((t) => `${expected[t]} ${TEAM_NAMES[t]}`)
+            .join(', ') +
           ' for this setup.',
       );
     selected = (requested as string[]).slice();
   } else {
     selected = TEAM_ORDER.flatMap((t) => pool(t).slice(0, expected[t]));
     if (selected.length !== g.players.length)
-      throw Error('This distribution cannot be dealt with the available characters.');
+      throw Error(
+        dealShortage(g) ??
+          'This distribution cannot be dealt with the available characters.',
+      );
   }
   const deal = shuffle(selected);
-  const shown = pool('townsfolk').find((r) => !selected.includes(r)) ?? '';
   const ordered = g.players.slice().sort((a, b) => a.seat - b.seat);
   ordered.forEach((p, i) => {
     p.role = deal[i];
-    p.shown = p.role === 'drunk' ? shown : p.role;
+    p.shown = p.role;
     delete p.acts;
     delete p.charge;
+    delete p.curse;
+    delete p.fractured;
   });
-  g.bluffs = shuffle(
-    HOF_ROLES.filter(
-      (r) =>
-        ['townsfolk', 'outsider'].includes(r.team) &&
-        !g.players.some((p) => p.role === r.id || p.shown === r.id),
-    ).map((r) => r.id),
-  ).slice(0, 3);
-  const villagers = g.players.filter((p) => team(p.role) === 'townsfolk');
-  g.redHerring = shuffle(villagers)[0]?.id ?? '';
+  g.bluffs = [];
+  g.redHerring = '';
   return (
     'Assign this random setup (characters remain private until the game starts):\n' +
     ordered
-      .map(
-        (p) =>
-          `${p.seat}. ${p.name}: ${role(p.role)!.name}${p.role === 'drunk' ? ` (shown ${role(p.shown)?.name})` : ''}`,
-      )
+      .map((p) => `${p.seat}. ${p.name}: ${role(p.role)!.name}`)
       .join('\n') +
-    (g.bluffs.length
-      ? '\nHorror bluffs: ' + g.bluffs.map((r) => role(r)!.name).join(', ')
-      : '') +
-    (g.redHerring
-      ? '\nDetective’s false positive: ' +
-        g.players.find((p) => p.id === g.redHerring)!.name
-      : '') +
+    stillToChoose(g, true) +
     '\nYou can change individual assignments in Seats before starting.'
   );
 }

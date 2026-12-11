@@ -23,7 +23,6 @@ import {
   log,
   message,
   healthy,
-  alignment,
 } from '../engine.ts';
 import { hms, seats, enqueueDeath, actsAs } from '../hms.ts';
 import {
@@ -35,6 +34,7 @@ import {
   running,
   isHof,
   hash,
+  checkedAlignment,
 } from './shared.ts';
 // ---------------------------------------------------------------- day
 
@@ -87,15 +87,17 @@ export function hofAction(
       requireThat(c.confirm === true, 'Confirm your declaration.');
       me.used = true;
       s.vigilante = { player: me.id, target: target.id };
+      // An Amnesiac never sees their role's name, even in public text.
+      const amnesiac = me.curse === 'amnesiac';
       message(
         g,
         'all',
-        `${me.name}: “I am the Vigilante and I declare that I want to kill ${target.name}.”`,
+        `${me.name}: “${amnesiac ? 'I' : 'I am the Vigilante and I'} declare that I want to kill ${target.name}.”`,
         now,
       );
       log(
         g,
-        `${me.name} declares as the Vigilante against ${target.name}.`,
+        `${me.name} declares ${amnesiac ? '' : 'as the Vigilante '}against ${target.name}.`,
         now,
         true,
       );
@@ -123,18 +125,22 @@ export function hofAction(
       );
       p.used = true;
       delete s.vigilante;
+      const amnesiac = p.curse === 'amnesiac';
+      const who = amnesiac ? 'The' : 'The Vigilante’s';
       if (!declared)
         message(
           g,
           'all',
-          `${p.name}: “I am the Vigilante and I declare that I want to kill ${target.name}.”`,
+          `${p.name}: “${amnesiac ? 'I' : 'I am the Vigilante and I'} declare that I want to kill ${target.name}.”`,
           now,
         );
       if (outcome === 'kill') {
-        enqueueDeath(g, target.id, 'Vigilante', { ready: true });
+        enqueueDeath(g, target.id, amnesiac ? 'a declaration' : 'Vigilante', {
+          ready: true,
+        });
         log(
           g,
-          `The Vigilante’s declaration against ${target.name} succeeds.`,
+          `${who} declaration against ${target.name} succeeds.`,
           now,
           true,
         );
@@ -142,7 +148,7 @@ export function hofAction(
       }
       log(
         g,
-        `The Vigilante’s declaration against ${target.name} has no effect.`,
+        `${who} declaration against ${target.name} has no effect.`,
         now,
         true,
       );
@@ -192,28 +198,61 @@ export function hofAction(
         ? `Declaration recorded: ${correct ? 'correct' : 'wrong'}. The Researcher learns the result at the end of the game.`
         : 'Declaration made. You learn the result at the end of the game.';
     }
+    // The Hag (retired, kept for saved tables) and the Vengeful curse
+    // (FEAR-33) share the owed declaration in s.hag.
     case 'hagDeclare': {
       requireThat(running(g), 'The game is not running.');
-      const hag = actor.host ? person(g, c.player) : person(g, actor.id);
+      const owner = actor.host ? person(g, c.player) : person(g, actor.id);
+      const vengeful = owner.curse === 'vengeful';
       requireThat(
-        hag.role === 'hag' && s.hag && hag.id in s.hag,
-        'This player has no Hag declaration to make.',
+        (owner.role === 'hag' || vengeful) && s.hag && owner.id in s.hag,
+        'This player has no declaration to make.',
       );
       requireThat(
-        !(g.phase === 'night' && hag.nightDeath === g.night),
+        !(g.phase === 'night' && owner.nightDeath === g.night),
         'Wait until morning to make your declaration.',
       );
       const target = person(g, c.target);
       requireThat(
-        target.alive && target.id !== hag.id && !target.departed,
+        target.alive && target.id !== owner.id && !target.departed,
         'Choose another living player.',
       );
-      const working = s.hag[hag.id];
-      delete s.hag[hag.id];
+      const working = s.hag[owner.id];
+      delete s.hag[owner.id];
+      if (vengeful) {
+        message(
+          g,
+          'all',
+          `${owner.name}: “I am Vengeful and I declare that ${target.name} will die.”`,
+          now,
+        );
+        // A Good target dies at once; a Sinful Villager registers as Evil.
+        if (checkedAlignment(g, target) === 'good') {
+          enqueueDeath(g, target.id, 'Vengeful', {
+            ready: true,
+            night: false,
+            by: 'vengeful',
+          });
+          log(g, `Vengeful ${owner.name} declares ${target.name}.`, now);
+          return actor.host
+            ? `${target.name} is Good and dies now. Resolve the death.`
+            : 'Declaration made.';
+        }
+        log(
+          g,
+          `${target.name} survives ${owner.name}’s Vengeful declaration: they are not Good.`,
+          now,
+          true,
+        );
+        return actor.host
+          ? `${target.name} survives: they are not Good.`
+          : 'Declaration made.';
+      }
+      const hag = owner;
       const ready = g.phase === 'night' && g.done.includes('deaths');
       const spare = !working
         ? 'the Hag’s ability is impaired'
-        : alignment(target) !== 'good'
+        : checkedAlignment(g, target) !== 'good'
           ? 'they are not Good'
           : '';
       enqueueDeath(g, target.id, 'Hag', {

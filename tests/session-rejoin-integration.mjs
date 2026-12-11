@@ -1,6 +1,7 @@
 import { hostFixtureFetch } from './host-fixture.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import assert from 'node:assert/strict';
+import { startPicks } from './start-picks.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token = '', body) {
   const r = await hostFixtureFetch(base + path, {
@@ -112,7 +113,8 @@ const assigned = ok(
   }),
 );
 assert.equal(assigned.summary, preview.summary);
-assert.deepEqual(assigned.game.issues, []);
+// FEAR-33: only the Detective's Sinful Villager can be left to choose.
+assert.ok(assigned.game.issues.every((i) => /Sinful Villager/.test(i)));
 // Manual controls remain available after the random deal.
 const edit = assigned.game.controls.find((c) => c.action === 'edit');
 const values = Object.fromEntries(
@@ -128,6 +130,7 @@ const edited = ok(
 const started = ok(
   await call('/api/game', host.token, {
     action: 'start',
+    ...startPicks(edited.game),
     version: edited.game.version,
   }),
 );

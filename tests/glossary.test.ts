@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GLOSSARY, glossarySegments } from '../lib/game/glossary.ts';
 
-void test('glossary defines the six key terms', () => {
+void test('glossary defines the seven key terms', () => {
   assert.deepEqual(
     GLOSSARY.map((t) => t.term),
-    ['Fear', 'Visit', 'Save', 'Learn', 'Declare', 'Neighbor'],
+    ['Fear', 'Visit', 'Save', 'Learn', 'Curse', 'Declare', 'Neighbor'],
   );
 });
 

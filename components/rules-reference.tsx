@@ -8,9 +8,13 @@ import {
   HMS_FIRST,
   HMS_OTHER,
   HOF_ROLES,
+  HOF_RETIRED_ROLES,
   HOF_FIRST,
   HOF_OTHER,
-  MAX_PLAYERS,
+  playerRange,
+  isHorrorsScript,
+  catalogScript,
+  CURSES,
   scriptRoles,
   role,
   type RoleScript,
@@ -53,6 +57,7 @@ const teams = [
 ];
 
 const STEP_NAMES: Record<string, string> = {
+  fractured: 'Fractured players learn which of their two roles they have',
   minioninfo: 'Haunts learn the Horror (7+ players)',
   demoninfo: 'Horror learns Haunts and bluffs (7+ players)',
   plague: 'Last night’s plague victim dies; their neighbors are poisoned',
@@ -62,15 +67,22 @@ const STEP_NAMES: Record<string, string> = {
   fear: 'Banshee and Monster fear takes effect',
   sphinx: 'Sphinx (automatic glimpse during the choice timer)',
 };
+// Horrors of Fearville lists every role of both versions, with Plus-only roles
+// marked (FEAR-35).
+const referenceRoles = (script: RoleScript) =>
+  scriptRoles(isHorrorsScript(script) ? 'horrorsPlus' : script);
 const teamsFor = (script: RoleScript) =>
-  teams.filter((team) => scriptRoles(script).some((r) => r.team === team.id));
+  teams.filter((team) =>
+    referenceRoles(script).some((r) => r.team === team.id),
+  );
 export function RoleTeams({ script }: { script: RoleScript }) {
-  const list = scriptRoles(script);
+  const list = referenceRoles(script);
+  const anchor = catalogScript(script);
   return (
     <>
       {teamsFor(script).map((team) => (
         <section
-          id={`roles-${script}-${team.id}`}
+          id={`roles-${anchor}-${team.id}`}
           key={team.id}
           className="reference-section"
         >
@@ -86,6 +98,9 @@ export function RoleTeams({ script }: { script: RoleScript }) {
                   <h4>
                     <RoleIcon role={r.id} />{' '}
                     <RoleName id={r.id} fallback={r.name} />
+                    {r.plus && (
+                      <span className="role-version"> · Plus only</span>
+                    )}
                   </h4>
                   <p>
                     <RoleAbility id={r.id} fallback={r.description} />
@@ -165,12 +180,22 @@ function MoonAndStars() {
   );
 }
 
+// Retired roles stay in the night order only for tables saved mid-game.
+const retired = (id: string) => HOF_RETIRED_ROLES.some((r) => r.id === id);
 function HorrorsOfFearville() {
   const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
   return (
     <section className="reference-section" aria-labelledby="hof-roles">
-      <p className="eyebrow">HORRORS OF FEARVILLE · 5–18 PLAYERS</p>
+      <p className="eyebrow">
+        HORRORS OF FEARVILLE · STANDARD {playerRange('horrors')} · PLUS{' '}
+        {playerRange('horrorsPlus')} PLAYERS
+      </p>
       <h2 id="hof-roles">All {HOF_ROLES.length} roles</h2>
+      <p className="muted">
+        Standard uses {scriptRoles('horrors').length} roles. Plus adds the{' '}
+        {HOF_ROLES.filter((r) => r.plus).length} roles marked Plus only, so
+        moving up never changes a role you know.
+      </p>
       <div className="rules-grid">
         <article>
           <h3>Fear, visits and saves</h3>
@@ -181,7 +206,7 @@ function HorrorsOfFearville() {
         <article>
           <h3>Declarations</h3>
           <p>
-            <GlossaryText text="The Vigilante, the Researcher and a killed Hag act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
+            <GlossaryText text="The Vigilante, the Researcher and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
           </p>
         </article>
         <article>
@@ -206,21 +231,43 @@ function HorrorsOfFearville() {
         <article>
           <h3>First night</h3>
           <ol>
-            {HOF_FIRST.filter((id) => id !== 'deaths').map((id) => (
-              <li key={id}>{step(id)}</li>
-            ))}
+            {HOF_FIRST.filter((id) => id !== 'deaths' && !retired(id)).map(
+              (id) => (
+                <li key={id}>{step(id)}</li>
+              ),
+            )}
           </ol>
         </article>
         <article>
           <h3>Other nights</h3>
           <ol>
-            {HOF_OTHER.map((id) => (
+            {HOF_OTHER.filter((id) => !retired(id)).map((id) => (
               <li key={id}>{step(id)}</li>
             ))}
           </ol>
         </article>
       </div>
       <RoleTeams script="horrors" />
+      <section
+        id="hof-curses"
+        className="reference-section"
+        aria-labelledby="hof-curses-title"
+      >
+        <h3 id="hof-curses-title">Curses</h3>
+        <p className="muted">
+          <GlossaryText text="There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the setup counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse." />
+        </p>
+        <div className="reference-role-grid">
+          {CURSES.map((c) => (
+            <article key={c.id} id={`curse-${c.id}`}>
+              <h4>
+                {c.name} · {c.hidden ? 'hidden' : 'shown'}
+              </h4>
+              <p>{c.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
       <section
         id="role-tips"
         className="reference-section"
@@ -238,7 +285,12 @@ function HorrorsOfFearville() {
             <div className="reference-role-grid">
               {HOF_ROLES.filter((r) => r.team === team.id).map((r) => (
                 <article key={r.id}>
-                  <h4>{r.name}</h4>
+                  <h4>
+                    {r.name}
+                    {r.plus && (
+                      <span className="role-version"> · Plus only</span>
+                    )}
+                  </h4>
                   <ul>
                     {roleTips('horrors', r.id).map((tip) => (
                       <li key={tip}>{tip}</li>
@@ -249,6 +301,21 @@ function HorrorsOfFearville() {
             </div>
           </div>
         ))}
+        <div className="role-tips-group">
+          <h3>Curses</h3>
+          <div className="reference-role-grid">
+            {CURSES.filter((c) => !c.hidden).map((c) => (
+              <article key={c.id}>
+                <h4>{c.name}</h4>
+                <ul>
+                  {roleTips('horrors', c.id).map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </div>
       </section>
     </section>
   );
@@ -270,12 +337,12 @@ export function RulesReference({
         <a href="#how-to-play">How to play</a>
         <a href="#glossary">Glossary</a>
         <a href="#using-fearville">Using Fearville</a>
-        {(!script || script === 'horrors') && (
+        {(!script || isHorrorsScript(script)) && (
           <a href="#role-tips">Role tips</a>
         )}
         {riteGuides.length > 0 && <a href="#night-rite">Night Rite</a>}
         {teamsFor(script ?? 'horrors').map((team) => (
-          <a key={team.id} href={`#roles-${script ?? 'horrors'}-${team.id}`}>
+          <a key={team.id} href={`#roles-${catalogScript(script)}-${team.id}`}>
             {team.name}
           </a>
         ))}
@@ -374,9 +441,10 @@ export function RulesReference({
         <ol className="reference-steps">
           <li>
             <strong>Join and prepare.</strong> One Storyteller creates a room
-            for 5–{MAX_PLAYERS} players. They assign roles randomly or manually,
-            review setup, and start the game. Your character stays hidden until
-            you reveal it on your own screen.
+            for {script ? playerRange(script) : '5–20'} players (Horrors of
+            Fearville 5–10, Plus 8–20, Holy Moon and Stars 5–18). They assign
+            roles randomly or manually, review setup, and start the game. Your
+            character stays hidden until you reveal it on your own screen.
           </li>
           <li>
             <strong>Follow Game flow.</strong> Discovery, discussion,
@@ -413,7 +481,7 @@ export function RulesReference({
         </section>
       )}
       {(!script || script === 'holyMoonStars') && <MoonAndStars />}
-      {(!script || script === 'horrors') && <HorrorsOfFearville />}
+      {(!script || isHorrorsScript(script)) && <HorrorsOfFearville />}
     </div>
   );
 }

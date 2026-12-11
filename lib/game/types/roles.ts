@@ -4,6 +4,8 @@ export type RoleDef = {
   name: string;
   team: Team;
   description: string;
+  // Horrors of Fearville: only in Horrors of Fearville Plus (FEAR-35).
+  plus?: boolean;
 };
 // Holy Moon and Stars characters. Wording follows the Fearville script sheet.
 export const HMS_ROLES: RoleDef[] = [
@@ -170,7 +172,17 @@ export const HMS_ROLES: RoleDef[] = [
   description,
 }));
 // Horrors of Fearville characters. Wording follows the script sheet; the
-// Vigilante acts once per game by day. The Drunk retains its hidden Villager ability.
+// Vigilante acts once per game by day. FEAR-33 replaced the Fools with curses.
+// Horrors of Fearville Plus-only roles (FEAR-35); every other Horrors role
+// is in both Standard and Plus.
+export const HOF_PLUS = [
+  'vigilante',
+  'guardian',
+  'bodyguard',
+  'psychic',
+  'sheriff',
+  'researcher',
+];
 export const HOF_ROLES: RoleDef[] = [
   [
     'doctor',
@@ -182,7 +194,7 @@ export const HOF_ROLES: RoleDef[] = [
     'detective',
     'Detective',
     'townsfolk',
-    'Every night, visit two players to investigate them. You are told “Yes” if one of them is a Horror, or “No” if neither are. One random Villager secretly registers as a false positive, so they may produce a “Yes” despite being a Villager.',
+    'Every night, visit two players to investigate them. You are told “Yes” if one of them is a Horror, or “No” if neither are. At the start of the game, the Storyteller makes one Villager Sinful. They count as a Horror for you.',
   ],
   [
     'watchman',
@@ -245,24 +257,6 @@ export const HOF_ROLES: RoleDef[] = [
     'If you are killed at night, a Haunt may die the same night.',
   ],
   [
-    'drunk',
-    'Drunk',
-    'outsider',
-    'You do not know you are the Drunk. Instead, you are shown a random Villager role that you believe yourself to be. That role’s ability will not work as intended, but you will not know that.',
-  ],
-  [
-    'hag',
-    'Hag',
-    'outsider',
-    'If you are killed, declare another player to die. If they are Good, they may die that night.',
-  ],
-  [
-    'lostwanderer',
-    'Lost Wanderer',
-    'outsider',
-    'Every night, visit a player. Anyone else who visits them may be redirected to one of their neighbors.',
-  ],
-  [
     'executioner',
     'Executioner',
     'traveler',
@@ -315,6 +309,88 @@ export const HOF_ROLES: RoleDef[] = [
   name,
   team: team as Team,
   description,
+  ...(HOF_PLUS.includes(id) ? { plus: true } : {}),
 }));
-export const ALL_ROLES: RoleDef[] = [...HMS_ROLES, ...HOF_ROLES];
+// Retired Horrors of Fearville Fools (FEAR-33). Never dealt or listed, but
+// kept resolvable so tables saved mid-game with one still load and resolve.
+export const HOF_RETIRED_ROLES: RoleDef[] = [
+  [
+    'drunk',
+    'Drunk',
+    'outsider',
+    'You do not know you are the Drunk. Instead, you are shown a random Villager role that you believe yourself to be. That role’s ability will not work as intended, but you will not know that.',
+  ],
+  [
+    'hag',
+    'Hag',
+    'outsider',
+    'If you are killed, declare another player to die. If they are Good, they may die that night.',
+  ],
+  [
+    'lostwanderer',
+    'Lost Wanderer',
+    'outsider',
+    'Every night, visit a player. Anyone else who visits them may be redirected to one of their neighbors.',
+  ],
+].map(([id, name, team, description]) => ({
+  id,
+  name,
+  team: team as Team,
+  description,
+}));
+export const ALL_ROLES: RoleDef[] = [
+  ...HMS_ROLES,
+  ...HOF_ROLES,
+  ...HOF_RETIRED_ROLES,
+];
+// Horrors of Fearville curses (FEAR-33): afflictions the Storyteller places on
+// Villagers at setup. A cursed Villager keeps their role, team and win
+// condition. Only the Storyteller ever sees a hidden curse; a shown curse is
+// told to the player who carries it.
+export type Curse = 'drunk' | 'vengeful' | 'sinful' | 'fractured' | 'amnesiac';
+export type CurseDef = {
+  id: Curse;
+  name: string;
+  hidden: boolean;
+  description: string;
+};
+export const CURSES: CurseDef[] = [
+  {
+    id: 'drunk',
+    name: 'Drunk',
+    hidden: true,
+    description:
+      'Your ability works as if you were feared for the whole game. It fails without telling you, and what you learn may be false.',
+  },
+  {
+    id: 'vengeful',
+    name: 'Vengeful',
+    hidden: false,
+    description:
+      'When you die, you must declare a player. After a night death you declare the next morning; after an execution you declare at once. A Good target dies instantly. An Evil or Neutral target survives, and everyone sees it.',
+  },
+  {
+    id: 'sinful',
+    name: 'Sinful',
+    hidden: true,
+    description:
+      'You register as Evil to every alignment check and as a Horror to the Detective. Your team and win condition do not change.',
+  },
+  {
+    id: 'fractured',
+    name: 'Fractured',
+    hidden: false,
+    description:
+      'At the start of the game, learn 2 roles. Each night, the Storyteller tells you which one you have. Only one of them is truly yours.',
+  },
+  {
+    id: 'amnesiac',
+    name: 'Amnesiac',
+    hidden: false,
+    description:
+      'You never see your role’s name. Prompts tell you only how many players to choose and whether they are alive or dead, and results give only the answer.',
+  },
+];
+export const curseDef = (id: string | undefined) =>
+  CURSES.find((c) => c.id === id);
 export const role = (id: string) => ALL_ROLES.find((r) => r.id === id);

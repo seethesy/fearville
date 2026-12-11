@@ -15,7 +15,12 @@ import { DEMO_ACCOUNT, demoStatements } from '../lib/staging/demo.ts';
 import { povViewer } from '../lib/game/pov.ts';
 import { view } from '../lib/game/view.ts';
 import { newSandboxGame } from '../lib/game/sandbox.ts';
-import { newGame, newPlayer } from '../lib/game/types.ts';
+import {
+  maxPlayers,
+  minPlayers,
+  newGame,
+  newPlayer,
+} from '../lib/game/types.ts';
 
 void test('browse requests are validated', () => {
   assert.deepEqual(browseRequest({ op: 'exit' }), { op: 'exit' });
@@ -43,7 +48,7 @@ void test('browse requests are validated', () => {
         seats,
       }),
     );
-  // The Guardian win only exists in Horrors of Fearville.
+  // The Guardian win only exists in Horrors of Fearville Plus.
   assert.throws(() =>
     browseRequest({
       op: 'sandbox',
@@ -72,7 +77,13 @@ void test('every state builds for each script at the edge seat counts', () => {
   const now = Date.now();
   for (const f of FIXTURES)
     for (const script of fixtureScripts(f.id))
-      for (const seats of [MIN_SEATS, 9, MAX_SEATS]) {
+      // Plus at 19–20 waits for a fourth Haunt (FEAR-35): its largest
+      // dealt table is 18.
+      for (const seats of [
+        minPlayers(script),
+        9,
+        script === 'horrorsPlus' ? 18 : maxPlayers(script),
+      ]) {
         if (f.id === 'rite-ritual' && seats % 3) continue; // see next test
         const g = buildFixture(f.id, now, {
           code: 'ADTEST',
@@ -87,6 +98,29 @@ void test('every state builds for each script at the edge seat counts', () => {
         assert.equal(g.script, script, label);
         assert.equal(g.hostName, 'Admin Storyteller', label);
       }
+});
+
+void test('fixtures respect each script’s seat range', () => {
+  const now = Date.now();
+  assert.equal(
+    buildFixture('lobby', now, { script: 'horrorsPlus', seats: MAX_SEATS })
+      .players.length,
+    20,
+  );
+  assert.equal(buildFixture('lobby', now, { seats: 10 }).script, 'horrors');
+  assert.equal(buildFixture('lobby', now, { seats: 11 }).script, 'horrorsPlus');
+  assert.throws(
+    () => buildFixture('lobby', now, { script: 'horrors', seats: 11 }),
+    /Choose 5–10 players for Horrors of Fearville/,
+  );
+  assert.throws(
+    () => buildFixture('night-1', now, { script: 'horrorsPlus', seats: 7 }),
+    /Choose 8–20 players/,
+  );
+  assert.throws(
+    () => buildFixture('night-1', now, { script: 'horrorsPlus', seats: 20 }),
+    /only 3 Haunts/,
+  );
 });
 
 void test('a Ritual-only state needs a player count divisible by three', () => {

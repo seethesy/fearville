@@ -12,8 +12,10 @@ import {
   newGame,
   newPlayer,
   role,
+  curseDef,
   type Game,
   type RoleScript,
+  catalogScript,
 } from '../lib/game/types.ts';
 import { execute, beginNight } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
@@ -50,8 +52,8 @@ const loaded = (seen: TutorialState['seen'] = {}) =>
     seen: Object.entries(seen).map(([id, status]) => ({ id, status })),
   });
 
-// Sixteen Horrors players: every role type, a Drunk who believes they are
-// the Teacher, and all four Night Rite patterns in play.
+// Sixteen Horrors players: every role type, a Teacher carrying the hidden
+// Drunk curse, and all four Night Rite patterns in play.
 const HOF_TABLE = [
   'doctor',
   'detective',
@@ -62,20 +64,22 @@ const HOF_TABLE = [
   'mortician',
   'vigilante',
   'teacher',
-  'drunk',
-  'hag',
-  'lostwanderer',
+  'hoflibrarian',
+  'hunter',
+  'sheriff',
   'banshee',
   'basilisk',
   'sphinx',
   'monster',
 ];
-const BELIEVED: Record<string, string> = { drunk: 'teacher', dazed: 'mystic' };
+const BELIEVED: Record<string, string> = { dazed: 'mystic' };
+// Horrors of Fearville: the Teacher carries the hidden Drunk curse.
+const CURSED: Record<string, 'drunk'> = { teacher: 'drunk' };
 
 function started(
   roles: string[],
   patterns: Pattern[] = ['board', 'grid', 'ritual', 'lab'],
-  script: RoleScript = 'horrors',
+  script: RoleScript = 'horrorsPlus', // 16 seats need Plus (FEAR-35)
 ) {
   const g = newGame('QA', 'Host');
   g.script = script;
@@ -84,6 +88,7 @@ function started(
     id: `p${i}`,
     role: r,
     shown: BELIEVED[r] ?? r,
+    ...(g.script !== 'holyMoonStars' && CURSED[r] ? { curse: CURSED[r] } : {}),
   }));
   g.bluffs = [];
   configureRite(g, {
@@ -156,12 +161,13 @@ function helpFor(v: View) {
 
 void test('real views: the Storyteller tour reaches only the Storyteller, the walkthrough only players', () => {
   const g = newGame('QA', 'Host');
-  g.script = 'horrors';
+  g.script = 'horrorsPlus';
   g.players = HOF_TABLE.map((r, i) => ({
     ...newPlayer(`P${i + 1}`, i + 1),
     id: `p${i}`,
     role: r,
     shown: BELIEVED[r] ?? r,
+    ...(g.script !== 'holyMoonStars' && CURSED[r] ? { curse: CURSED[r] } : {}),
   }));
   const check = (label: string) => {
     for (const tab of ['flow', 'seats', 'control', 'messages', 'script']) {
@@ -251,7 +257,7 @@ void test('the Night 1 guide is not offered once the Rite opens', () => {
 
 function assertNoLeaks(g: Game, now: number, label: string) {
   const script = (g.script ?? 'horrors') as RoleScript;
-  const allTips = Object.entries(ROLE_TIPS[script]);
+  const allTips = Object.entries(ROLE_TIPS[catalogScript(script)]);
   for (const p of g.players) {
     const v = playerView(g, p.id, now);
     const wire = JSON.stringify(v);
@@ -348,10 +354,11 @@ void test('evil-team tips never reach a player who does not believe they hold th
     for (const tip of evilTips)
       assert.ok(!wire.includes(tip), `${p.id} (${p.role}) sees an evil tip`);
   }
-  // The Drunk's own catalog entry is never delivered (they see the Teacher's).
-  const drunk = g.players.find((p) => p.role === 'drunk')!;
-  for (const tip of roleTips('horrors', 'drunk'))
-    assert.ok(!JSON.stringify(playerView(g, drunk.id)).includes(tip));
+  // A hidden Drunk curse is never delivered to the player who carries it.
+  const drunk = g.players.find((p) => p.curse === 'drunk')!;
+  const wire = JSON.stringify(playerView(g, drunk.id));
+  assert.ok(!wire.includes(curseDef('drunk')!.description));
+  assert.ok(!/"curse":\{/.test(wire), 'no curse object');
 });
 
 void test('tutorial and guide content is identical for every player and names no one', () => {

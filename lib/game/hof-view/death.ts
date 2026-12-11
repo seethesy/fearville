@@ -45,6 +45,10 @@ export function hofDeathFields(
     );
   if (v.role === 'hag')
     notes.push('The Hag may then declare another player to die.');
+  if (v.curse === 'vengeful')
+    notes.push(
+      `${v.name} is Vengeful and must then declare a player${d.night ? ' the next morning' : ' at once'}.`,
+    );
   if (v.role === 'banshee' && d.cause === 'execution' && healthy(v))
     notes.push('An executed Banshee fears every Villager tonight.');
   for (const q of g.players.filter(

@@ -22,6 +22,8 @@ import {
   detectiveAnswer,
   judgeAnswer,
   savedTonight,
+  fracturedRoles,
+  isSinful,
 } from '../hof.ts';
 import { select, check, none, text, roles } from './fields.ts';
 // Night task fields for Horrors of Fearville abilities. Target selects for
@@ -41,6 +43,16 @@ export function hofNightFields(
   const chosen = (key: string) =>
     g.players.find((q) => q.id === value(key)) ?? null;
   if (p?.feared) notes.push(`${p.name} is feared tonight.`);
+  if (p?.curse === 'drunk')
+    notes.push(`${p.name} carries the Drunk curse: their ability never works.`);
+  if (p?.fracturedTonight && p.fracturedTonight !== p.role)
+    notes.push(
+      `${p.name} is Fractured and uses the role they were not dealt tonight: it works like fear.`,
+    );
+  if (p?.curse === 'amnesiac')
+    notes.push(
+      `${p.name} is Amnesiac: they do not know their role, so send only the raw answer.`,
+    );
   // Lost Wanderer: others visiting their player may be redirected.
   const w = s.wanderer;
   if (w && p && p.id !== w.player) {
@@ -75,6 +87,29 @@ export function hofNightFields(
     if (calc) notes.push('Calculated: ' + calc + '.');
   };
   switch (t.role) {
+    case 'fractured': {
+      const options = p
+        ? fracturedRoles(p).map((r) => ({
+            value: r.id,
+            label:
+              r.name +
+              (r.id === p.role ? ' (dealt role)' : ' (works like fear)'),
+          }))
+        : [];
+      fields.push(
+        select(
+          'role',
+          'Role they have tonight',
+          none.concat(options),
+          '',
+          true,
+        ),
+      );
+      notes.push(
+        `Tell ${p?.name} which of their two roles they have tonight. They choose after you confirm. On nights they use the role they were not dealt, it works like fear.`,
+      );
+      break;
+    }
     case 'basilisk':
       notes.push('The chosen player is feared for the rest of tonight.');
       break;
@@ -112,15 +147,18 @@ export function hofNightFields(
     case 'detective': {
       const [a, b] = [chosen('target'), chosen('target2')];
       answer(a && b ? detectiveAnswer(g, a, b) : '');
+      const sinful = g.players.filter((q) => isSinful(g, q));
       notes.push(
-        `False positive: ${nameOf(g, g.redHerring)}. Yes if either player is a Horror or the false positive.`,
+        `Sinful: ${sinful.map((q) => q.name).join(', ') || 'nobody'}. Yes if either player is a Horror or Sinful.`,
       );
       break;
     }
     case 'judge': {
       const [a, b] = [chosen('target'), chosen('target2')];
-      answer(a && b ? judgeAnswer(a, b) : '');
-      notes.push('Yes if both players have the same alignment.');
+      answer(a && b ? judgeAnswer(g, a, b) : '');
+      notes.push(
+        'Yes if both players have the same alignment. A Sinful Villager registers as Evil.',
+      );
       break;
     }
     case 'watchman': {

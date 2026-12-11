@@ -107,6 +107,19 @@ export function hofAfterKill(
       now,
     );
   }
+  // Vengeful curse (FEAR-33): reuses the Hag's owed declaration (s.hag).
+  if (v.curse === 'vengeful') {
+    (s.hag ??= {})[v.id] = true;
+    log(g, `${v.name} (Vengeful) died and must declare a player.`, now);
+    message(
+      g,
+      v.id,
+      d.night
+        ? 'You died. You are Vengeful: when morning comes, declare a player from your Controls.'
+        : 'You died. You are Vengeful: declare a player now from your Controls.',
+      now,
+    );
+  }
   if (v.role === 'hunter' && d.night && working) {
     const haunt = clean(c.hunterHaunt);
     if (haunt) {
@@ -145,7 +158,10 @@ export function winTraveler(g: Game, p: Player, now: number, why: string) {
 
 export function hofDawn(g: Game) {
   const s = hms(g);
-  for (const p of g.players) p.feared = false;
+  for (const p of g.players) {
+    p.feared = false;
+    delete p.fracturedTonight;
+  }
   s.saves = [];
   delete s.wanderer;
 }

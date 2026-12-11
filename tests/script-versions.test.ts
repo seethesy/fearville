@@ -1,0 +1,236 @@
+// FEAR-35: Horrors of Fearville Standard (5–10) and Plus (8–20) versions.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  newGame,
+  newPlayer,
+  role,
+  HOF_ROLES,
+  SCRIPTS,
+  maxPlayers,
+  scriptRoles,
+  type Game,
+  type RoleScript,
+} from '../lib/game/types.ts';
+import { execute } from '../lib/game/engine.ts';
+import { view } from '../lib/game/view.ts';
+import { roleTips } from '../lib/game/role-tips.ts';
+import { DEFAULT_FLAGS } from '../lib/flags/catalog.ts';
+import { applyStartFlags } from '../lib/flags/game.ts';
+import { storytellerPicks } from './setup-picks.ts';
+
+const host = { id: 'host', host: true };
+function table(script: RoleScript, n: number, seeded = true): Game {
+  const g = newGame('SCRIPT', 'Host');
+  g.script = script;
+  g.players = Array.from({ length: n }, (_, i) =>
+    newPlayer('P' + (i + 1), seeded ? i + 1 : 0),
+  );
+  return g;
+}
+
+void test('AC1: the lobby offers the three scripts and saves the choice', () => {
+  assert.deepEqual(Object.keys(SCRIPTS), [
+    'horrors',
+    'horrorsPlus',
+    'holyMoonStars',
+  ]);
+  const g = table('horrors', 8);
+  const control = view(g, host, 1, 1).controls.find(
+    (c) => c.action === 'setScript',
+  )!;
+  assert.deepEqual(
+    control.fields[0].options!.map((o) => o.label),
+    [
+      'Horrors of Fearville (5–10)',
+      'Horrors of Fearville Plus (8–20)',
+      'Holy Moon and Stars (5–18)',
+    ],
+  );
+  execute(g, host, { action: 'setScript', script: 'horrorsPlus' }, 2);
+  assert.equal(g.script, 'horrorsPlus');
+  assert.equal(view(g, host, 1, 3).scriptName, 'Horrors of Fearville Plus');
+  assert.throws(
+    () => execute(g, host, { action: 'setScript', script: 'horrorsDeluxe' }, 4),
+    /valid role script/,
+  );
+});
+
+void test('AC2: an 11th player can’t sit at Standard, nor a 21st at Plus', () => {
+  assert.equal(maxPlayers('horrors'), 10);
+  assert.equal(maxPlayers('horrorsPlus'), 20);
+  for (const [script, cap] of [
+    ['horrors', 10],
+    ['horrorsPlus', 20],
+  ] as const) {
+    const g = table(script, cap + 1, false);
+    g.sandbox = true;
+    g.players.pop();
+    const extra = g.players.at(-1)!;
+    // Seats run 1..cap; seat cap + 1 does not exist.
+    execute(
+      g,
+      { id: extra.id, host: false },
+      { action: 'claimSeat', seat: cap },
+      1,
+    );
+    assert.throws(
+      () =>
+        execute(
+          g,
+          { id: g.players[0].id, host: false },
+          { action: 'claimSeat', seat: cap + 1 },
+          2,
+        ),
+      /valid seat/,
+    );
+    assert.throws(
+      () => execute(g, host, { action: 'addDummy', name: 'One too many' }, 3),
+      new RegExp(
+        `This table is full: ${SCRIPTS[script]} seats up to ${cap} players`,
+      ),
+    );
+  }
+});
+
+void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal any Horrors role', () => {
+  const plusOnly = HOF_ROLES.filter((r) => r.plus).map((r) => r.id);
+  assert.deepEqual(plusOnly.sort(), [
+    'bodyguard',
+    'guardian',
+    'psychic',
+    'researcher',
+    'sheriff',
+    'vigilante',
+  ]);
+  assert.ok(scriptRoles('horrors').every((r) => !r.plus));
+  assert.equal(scriptRoles('horrorsPlus').length, HOF_ROLES.length);
+  const seenPlus = new Set<string>();
+  for (let n = 5; n <= 10; n++)
+    for (let k = 0; k < 12; k++) {
+      const g = table('horrors', n);
+      g.assignmentSeed = `std-${n}-${k}`;
+      execute(g, host, { action: 'randomAssign' }, 1);
+      assert.ok(
+        g.players.every((p) => !role(p.role)!.plus),
+        `${n} players`,
+      );
+    }
+  for (let n = 8; n <= 18; n++)
+    for (let k = 0; k < 6; k++) {
+      const g = table('horrorsPlus', n);
+      g.assignmentSeed = `plus-${n}-${k}`;
+      execute(g, host, { action: 'randomAssign' }, 1);
+      for (const p of g.players) if (role(p.role)!.plus) seenPlus.add(p.role);
+    }
+  assert.deepEqual([...seenPlus].sort(), plusOnly.sort());
+  // A Plus-only role can't be assigned at a Standard table.
+  const g = table('horrors', 8);
+  assert.throws(
+    () =>
+      execute(
+        g,
+        host,
+        { action: 'assignRole', player: g.players[0].id, role: 'vigilante' },
+        1,
+      ),
+    /this script/,
+  );
+  // One left over from Plus shows as a setup issue.
+  g.script = 'horrorsPlus';
+  execute(
+    g,
+    host,
+    { action: 'assignRole', player: g.players[0].id, role: 'vigilante' },
+    2,
+  );
+  g.script = 'horrors';
+  assert.ok(
+    view(g, host, 1, 3).issues.some((i) =>
+      /Vigilante is a Horrors of Fearville Plus role/.test(i),
+    ),
+  );
+});
+
+void test('AC4: with 12 seated, switching to Standard is refused with a message', () => {
+  const g = table('horrorsPlus', 12);
+  assert.throws(
+    () => execute(g, host, { action: 'setScript', script: 'horrors' }, 1),
+    /Horrors of Fearville seats at most 10 players, and 12 are at the table/,
+  );
+  assert.equal(g.script, 'horrorsPlus');
+  // A Standard lobby saved before the split with 12 players is told to switch.
+  const old = table('horrors', 12);
+  assert.throws(
+    () => execute(old, host, { action: 'start', override: true }, 1),
+    /Horrors of Fearville seats up to 10 players\. Switch to Horrors of Fearville Plus to play with 12\./,
+  );
+  execute(g, host, { action: 'setScript', script: 'holyMoonStars' }, 2);
+  assert.equal(g.script, 'holyMoonStars');
+  // Holy Moon and Stars refuses 19 (AC6).
+  const big = table('horrorsPlus', 19);
+  assert.throws(
+    () =>
+      execute(big, host, { action: 'setScript', script: 'holyMoonStars' }, 3),
+    /Holy Moon and Stars seats at most 18 players/,
+  );
+});
+
+void test('AC5: Plus deals and starts every table size from 8 to 18; Plus refuses below 8', () => {
+  for (let n = 8; n <= 18; n++) {
+    const g = table('horrorsPlus', n);
+    g.assignmentSeed = `ac5-${n}`;
+    execute(g, host, { action: 'randomAssign' }, 1);
+    execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
+    assert.equal(g.phase, 'night', `${n} players`);
+    // Plus shares the Horrors tips catalog.
+    const p = g.players[0];
+    assert.deepEqual(
+      view(g, { id: p.id, host: false }, 1, 3).character?.tips?.slice(
+        0,
+        roleTips('horrors', p.role).length,
+      ),
+      roleTips('horrors', p.role),
+    );
+  }
+  const small = table('horrorsPlus', 7);
+  assert.throws(
+    () => execute(small, host, { action: 'randomAssign' }, 1),
+    /Join 8–20 players/,
+  );
+});
+
+void test('Plus at 19 or 20 players waits for a fourth Haunt and says so', () => {
+  for (const n of [19, 20]) {
+    const g = table('horrorsPlus', n);
+    assert.throws(
+      () => execute(g, host, { action: 'randomAssign' }, 1),
+      new RegExp(`has only 3 Haunts, and a ${n}-player table needs 4`),
+    );
+    assert.ok(view(g, host, 1, 1).issues.some((i) => /only 3 Haunts/.test(i)));
+  }
+});
+
+void test('AC6: Holy Moon and Stars still caps at 18', () => {
+  assert.equal(maxPlayers('holyMoonStars'), 18);
+  const g = table('holyMoonStars', 18);
+  g.sandbox = true;
+  assert.throws(
+    () => execute(g, host, { action: 'addDummy', name: 'Nineteen' }, 1),
+    /Holy Moon and Stars seats up to 18 players/,
+  );
+});
+
+void test('AC7: the admin switch can turn Plus off without affecting Standard', () => {
+  const flags = {
+    ...DEFAULT_FLAGS,
+    switches: { 'script.horrorsPlus': 'off' as const },
+  };
+  const standard = table('horrors', 8);
+  applyStartFlags(standard, flags, 1);
+  const plus = table('horrorsPlus', 8);
+  assert.throws(
+    () => applyStartFlags(plus, flags, 1),
+    /Horrors of Fearville Plus is unavailable right now/,
+  );
+});

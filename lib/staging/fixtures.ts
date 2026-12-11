@@ -4,7 +4,17 @@
 // switch to any seat's point of view from the table screen.
 import { eligibleVoters, execute, tasks, tick } from '../game/engine.ts';
 import { newSandboxGame } from '../game/sandbox.ts';
-import { role, type Command, type Game } from '../game/types.ts';
+import {
+  role,
+  scriptRoles,
+  cursedCount,
+  maxPlayers,
+  minPlayers,
+  playerRange,
+  SCRIPTS,
+  type Command,
+  type Game,
+} from '../game/types.ts';
 import { configureRite } from '../rite/engine.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
 
@@ -141,8 +151,8 @@ const host = { id: 'host', host: true };
 const teamOf = (id: string) => role(id)?.team ?? '';
 const SEATS = 12; // divisible by three so a Ritual-only Rite plans cleanly
 export const MIN_SEATS = 5;
-export const MAX_SEATS = 18;
-export type FixtureScript = 'horrors' | 'holyMoonStars';
+export const MAX_SEATS = 20;
+export type FixtureScript = 'horrors' | 'horrorsPlus' | 'holyMoonStars';
 
 /** FEAR-158: admin sandbox tables reuse the fixtures with their own code, script and seats. */
 export type FixtureOptions = {
@@ -182,14 +192,57 @@ class Driver {
     this.run({ action: 'randomAssign' });
     prepare?.();
     const g = this.g;
+    // FEAR-34: a random deal leaves Horror bluffs, Executioner targets and
+    // Guardian wards to the Storyteller, so the fixture picks them here.
+    const used = (id: string) =>
+      g.players.some((p) => [p.role, p.shown, p.acts].includes(id));
+    const bluffs = scriptRoles(g.script)
+      .filter(
+        (r) =>
+          ['townsfolk', 'outsider'].includes(r.team) &&
+          r.id !== 'atheist' &&
+          !used(r.id),
+      )
+      .map((r) => r.id);
+    const charges = Object.fromEntries(
+      g.players
+        .filter((p) => p.role === 'executioner' || p.role === 'guardian')
+        .map((p) => [
+          'charge_' + p.id,
+          g.players.find((q) => q.id !== p.id && teamOf(q.role) !== 'demon')!
+            .id,
+        ]),
+    );
+    // FEAR-33: Horrors of Fearville curses and the Detective's Sinful
+    // Villager are the Storyteller's picks too, placed on the last-seated
+    // Villagers here.
+    const curses: Record<string, string> = {};
+    let sinful = '';
+    if (g.script !== 'holyMoonStars') {
+      const villagers = g.players
+        .filter((p) => teamOf(p.role) === 'townsfolk')
+        .sort((a, b) => b.seat - a.seat);
+      const order = ['vengeful', 'sinful', 'drunk', 'amnesiac', 'fractured'];
+      order.slice(0, cursedCount(g)).forEach((id, i) => {
+        curses['curse_' + id] = villagers[i].id;
+      });
+      if (curses.curse_fractured)
+        curses.fracturedRole = scriptRoles(g.script).find(
+          (r) => r.team === 'townsfolk' && !used(r.id),
+        )!.id;
+      if (g.players.some((p) => p.role === 'detective'))
+        sinful =
+          villagers.find((p) => !Object.values(curses).includes(p.id))?.id ??
+          '';
+    }
     this.run({
       action: 'configure',
-      bluff1: g.bluffs[0],
-      bluff2: g.bluffs[1],
-      bluff3: g.bluffs[2],
-      redHerring: g.redHerring,
+      bluff1: bluffs[0],
+      bluff2: bluffs[1],
+      bluff3: bluffs[2],
+      redHerring: sinful || g.redHerring,
     });
-    this.run({ action: 'start' });
+    this.run({ action: 'start', ...charges, ...curses });
   }
   finishNight() {
     for (let guard = 0; guard < 60; guard++) {
@@ -219,11 +272,11 @@ class Driver {
   }
 }
 
-/** Fixtures that only exist for one script (the Guardian is a Horrors Traveler). */
+/** Fixtures that only exist for some scripts (the Guardian is a Horrors of Fearville Plus Traveler). */
 export function fixtureScripts(id: FixtureId): FixtureScript[] {
   if (id.startsWith('hms-')) return ['holyMoonStars'];
-  if (id === 'ended-traveler' || id === 'recap') return ['horrors'];
-  return ['horrors', 'holyMoonStars'];
+  if (id === 'ended-traveler' || id === 'recap') return ['horrorsPlus'];
+  return ['horrors', 'horrorsPlus', 'holyMoonStars'];
 }
 
 /** Build a fresh game for a fixture. `now` is the server clock. */
@@ -237,19 +290,29 @@ export function buildFixture(
   const seats = options.seats ?? SEATS;
   if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS)
     throw Error(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
+  // Horrors fixtures default to Standard when it seats the table, else Plus.
   const script =
-    options.script ?? (id.startsWith('hms-') ? 'holyMoonStars' : 'horrors');
+    options.script ??
+    (id.startsWith('hms-')
+      ? 'holyMoonStars'
+      : seats <= maxPlayers('horrors') && fixtureScripts(id).includes('horrors')
+        ? 'horrors'
+        : 'horrorsPlus');
   if (!fixtureScripts(id).includes(script))
     throw Error('That state is not available for this script.');
+  if (seats < minPlayers(script) || seats > maxPlayers(script))
+    throw Error(
+      `Choose ${playerRange(script)} players for ${SCRIPTS[script]}.`,
+    );
   const d = new Driver(
     options.code ?? f.code,
     now,
     seats,
     options.hostName ?? 'QA Storyteller',
   );
+  // Choose the script first: Standard seats only 10.
+  if (script !== 'horrors') d.run({ action: 'setScript', script });
   d.seat();
-  const hms = script === 'holyMoonStars';
-  if (hms) d.run({ action: 'setScript', script: 'holyMoonStars' });
   const pattern = id.startsWith('rite-') ? (id.slice(5) as Pattern) : undefined;
   d.rite(pattern ? [pattern] : DEFAULT_CONFIG.patterns);
   if (id === 'lobby') return d.g;

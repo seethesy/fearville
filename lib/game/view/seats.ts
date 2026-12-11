@@ -34,7 +34,18 @@ export function hostSeatControls(
         [
           select('player', 'Player', [{ value: p.id, label: p.name }], p.id),
           input('name', 'Seat name', p.name),
-          select('role', 'Actual character', roleOptions, p.role),
+          select(
+            'role',
+            'Actual character',
+            // Keep a retired character (saved tables) selectable.
+            roleOptions.some((o) => o.value === p.role) || !role(p.role)
+              ? roleOptions
+              : [
+                  ...roleOptions,
+                  { value: p.role, label: `${role(p.role)!.name} (retired)` },
+                ],
+            p.role,
+          ),
           select(
             'shown',
             isMoon(g)
@@ -134,7 +145,7 @@ export function hostSeatControls(
               select(
                 'redHerring',
                 isHof(g)
-                  ? 'Detective’s false positive (a Villager)'
+                  ? 'Detective’s Sinful Villager (an uncursed Villager)'
                   : 'Fortune Teller red herring',
                 optional.concat(
                   ps.filter((o) =>
