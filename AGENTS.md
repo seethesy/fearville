@@ -53,7 +53,7 @@ Update docs in the same change as the behaviour they describe.
 - `npm run check`: typecheck + lint + unit tests + repo map check. **Run this before committing.**
 - `npm run check:map`: repo map paths, links and folder coverage only (fast; run after doc-only changes).
 - `npm run test:unit -- tests/rite.test.ts`: one targeted unit file.
-- **Don't run** `npm test`, `npm run test:integration`, `npm run build` or the dev server unless the user asks. CI does it.
+- **Don't run** `npm test`, `npm run test:integration`, `npm run test:browser`, `npm run build` or the dev server unless the user asks. CI does it.
 - Don't run `npm run format` on the whole repo. CI formats the files you changed.
 
 ## Rules

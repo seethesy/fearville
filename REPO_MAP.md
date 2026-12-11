@@ -23,7 +23,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | `lib/` | Domain and server logic, one folder per domain below |
 | `db/` | D1 accessor (`db/index.ts`) and Drizzle schema (`db/schema.ts`) |
 | `drizzle/` | Numbered additive SQL migrations |
-| `tests/` | `*.test.ts` unit (node:test) and `*-integration.mjs` HTTP suites |
+| `tests/` | `*.test.ts` unit (node:test), `*-integration.mjs` HTTP suites, `browser/` Playwright smoke suite (`playwright.config.ts`) |
 | `scripts/` | Check/test runners, generators, deploy and staging tooling |
 | `mobile/` | Capacitor iOS shell, native plugins, offline assets |
 | `public/` | Static branding, fonts, illustrations, Rite art |
@@ -94,7 +94,8 @@ linked files. Behaviour and rationale live in the linked docs, not here.
   resolve, and every folder under `lib/`, `app/`, `app/api/` and
   `components/` appears on this page. CI runs it on every pull request.
 - One unit file: `npm run test:unit -- tests/<name>.test.ts`. Integration
-  suites run in CI ([docs/testing.md](docs/testing.md)).
+  suites and the browser smoke suite (`npm run test:browser`) run in CI
+  ([docs/testing.md](docs/testing.md)).
 - Generated files (do not hand-edit): `lib/rite/bank-data.ts`
   (`scripts/generate-rite-bank.mjs`), `lib/rite/art-assets.ts`
   (`scripts/import-rite-art.mjs`; [night-rite-art](docs/night-rite-art.md#regenerating-exports)),
