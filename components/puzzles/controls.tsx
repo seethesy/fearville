@@ -23,6 +23,7 @@ import {
 import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
+import { HowToPlay } from './how-to-play';
 
 export function EscapePuzzle({
   blocks,
@@ -46,11 +47,13 @@ export function EscapePuzzle({
     );
   return (
     <div className="escape-puzzle">
-      <p className="hint">
-        Clear a path for the red carriage to the gate. Pieces slide along their
-        length. Drag a piece, or select it and use the direction buttons or
-        arrow keys.
-      </p>
+      <HowToPlay pattern="board">
+        <p className="hint">
+          Clear a path for the red carriage to the gate. Pieces slide along
+          their length. Drag a piece, or select it and use the direction buttons
+          or arrow keys.
+        </p>
+      </HowToPlay>
       <EscapeFrame>
         <div className="escape-board" ref={board}>
           {blocks.map((block) => (
@@ -166,11 +169,13 @@ export function LaboratoryPuzzle({
   const [from, setFrom] = useState('');
   return (
     <div className="lab-puzzle">
-      <p className="hint">
-        Separate the liquids until every vial contains only one substance or is
-        empty. Select a source, then a destination. Pour onto the same substance
-        or into an empty vial; each holds four units.
-      </p>
+      <HowToPlay pattern="lab">
+        <p className="hint">
+          Separate the liquids until every vial contains only one substance or
+          is empty. Select a source, then a destination. Pour onto the same
+          substance or into an empty vial; each holds four units.
+        </p>
+      </HowToPlay>
       <LaboratoryShelves
         vials={vials}
         selected={from}
@@ -223,11 +228,13 @@ export function SphinxPuzzle({
   };
   return (
     <div className="sphinx-puzzle">
-      <p className="hint">
-        Use every character and activity exactly once. Places run west to east
-        below. Every clue is truthful; together they identify one solution. Mark
-        a clue when you have used it.
-      </p>
+      <HowToPlay pattern="grid">
+        <p className="hint">
+          Use every character and activity exactly once. Places run west to east
+          below. Every clue is truthful; together they identify one solution.
+          Mark a clue when you have used it.
+        </p>
+      </HowToPlay>
       <StreetViewport label="Street, scroll from west to east">
         <div
           className="puzzle-street"
@@ -345,11 +352,13 @@ export function DivinationPuzzle({
 }) {
   return (
     <div className="divination-puzzle puzzle-divination">
-      <p className="hint">
-        Match each omen’s symbols with an entry in the grimoire to discover its
-        control and starting setting. Symbol order does not matter. Then apply
-        any inscription rules in order and set the altar.
-      </p>
+      <HowToPlay pattern="ritual">
+        <p className="hint">
+          Match each omen’s symbols with an entry in the grimoire to discover
+          its control and starting setting. Symbol order does not matter. Then
+          apply any inscription rules in order and set the altar.
+        </p>
+      </HowToPlay>
       <section aria-label="Omens">
         <h3>The omens</h3>
         <OmensTablet omens={puzzle.omens} />
