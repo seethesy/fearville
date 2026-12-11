@@ -25,7 +25,7 @@ export function StorytellerVote({
   const busy = pendingAction || !online;
   const [error, setError] = useState('');
   return (
-    <span>
+    <div className="storyteller-vote">
       <VoteChoices
         label={`Change vote for ${name}`}
         disabled={busy}
@@ -60,6 +60,6 @@ export function StorytellerVote({
           {error}
         </span>
       )}
-    </span>
+    </div>
   );
 }
