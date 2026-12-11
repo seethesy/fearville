@@ -2709,6 +2709,33 @@ h3,
   top: 2px;
   right: 4px;
 }
+/* FEAR-21: the Storyteller's six tabs don't fit one row on phones, so their
+   labels collided. Up to 480px they sit in a 3 × 2 grid, icon beside label,
+   and a long label wraps between words. Players' four-tab bar is unchanged. */
+@media (max-width: 480px) {
+  .host-table.table-shell {
+    padding-bottom: calc(130px + env(safe-area-inset-bottom));
+  }
+  .host-table .table-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  }
+  .host-table .table-tabs button {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 40px;
+    padding: 4px;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: left;
+  }
+  .host-table .table-tabs button[data-active] {
+    border-top: 0;
+    border-bottom: 2px solid var(--primary);
+  }
+}
 
 /* Player navigation stays within reach at every screen size. */
 .player-table {
