@@ -1,0 +1,106 @@
+# Architecture overview
+
+System boundaries, request paths and data ownership. Navigation lives in
+[REPO_MAP.md](../REPO_MAP.md); detailed behaviour lives in the linked docs.
+
+## Runtime
+
+One Cloudflare Worker serves everything ([worker.ts](../worker.ts)):
+
+| Path | Handled by |
+|---|---|
+| `/.well-known/apple-app-site-association` | `lib/mobile/apple-association.ts` |
+| `/api/table/socket` (WebSocket upgrade) | `app/api/table/socket/route.ts`, forwarded to the table's Durable Object |
+| Everything else | vinext (`vinext/server/fetch-handler`): React server components under `app/` and HTTP APIs in `app/api/*/route.ts` |
+
+The Worker also exports two Durable Object classes: `GameTable`
+([lib/game/table-object.ts](../lib/game/table-object.ts)) and
+`EnvironmentProbe` ([lib/runtime/probe.ts](../lib/runtime/probe.ts)). On
+staging, responses get environment headers from
+[lib/runtime/config.ts](../lib/runtime/config.ts).
+
+Bindings ([wrangler.jsonc](../wrangler.jsonc), local:
+[wrangler.local.json](../wrangler.local.json)):
+
+| Binding | Purpose |
+|---|---|
+| `DB` (D1) | Accounts, members/credentials, social records, admin, flags, text, compatibility copy of tables. Schema: [db/schema.ts](../db/schema.ts); migrations: [drizzle/](../drizzle/) |
+| `GAME_TABLE` (Durable Object) | One `GameTable` per room code (`idFromName(code)`), the authoritative live game. See [realtime.md](realtime.md) |
+| `ENVIRONMENT_PROBE` (Durable Object, staging/production) | Infrastructure reachability check used by `/api/health` |
+| `STAGING_DB` (D1, production only) | Lets production admins edit staging remote switches only (`lib/flags/flags.ts`) |
+
+Environments are `local`, `staging` and `production`, selected by the
+`ENVIRONMENT` variable (`lib/runtime/config.ts`). Deploys run only in CI:
+[deploy-pipeline.md](deploy-pipeline.md), [cloudflare-deploy.md](cloudflare-deploy.md).
+
+## Clients
+
+- **Web**: the same Worker renders the hub (`app/page.tsx` and sibling routes)
+  and the live table (`app/table/page.tsx`).
+- **iOS**: a Capacitor shell in [mobile/](../mobile/README.md) loads the hosted
+  web UI; native features go through `lib/native/` bridges. Decision record:
+  [mobile-shell-decision.md](mobile-shell-decision.md). Android is FEAR-95.
+
+The table page keeps a WebSocket to the table (`hooks/use-table-socket.ts`,
+`lib/game/socket-client.ts`) and falls back to polling `GET /api/game`
+(`FALLBACK_POLL_MS`). Actions post to `POST /api/game` or travel over the
+socket.
+
+## Live table request path
+
+```text
+client ─► app/api/game/route.ts ─► authMember()      (lib/game/store.ts, D1 members)
+                                └► table(code)         (lib/game/table-client.ts)
+                                    └► GameTable DO    (lib/game/table-object/)
+                                        ├ execute()    (lib/game/engine.ts → script modules)
+                                        ├ persist parts (lib/game/object-storage.ts, parts.ts)
+                                        ├ D1 projection (lib/game/part-store.ts)
+                                        └ tableView()  (lib/game/visible-view.ts → view.ts)
+```
+
+1. The route authenticates the member credential against D1 (cookie
+   `ct_session` or bearer token) and resolves admin observer grants.
+2. The `GameTable` object serializes whole operations (`lib/game/serial.ts`),
+   revalidates membership, runs the command through the engine and persists
+   only changed SQLite parts before replying.
+3. Each viewer receives a filtered view built by `lib/game/view.ts`; hidden
+   information never leaves the server unfiltered.
+
+Details, retention, alarms and the D1 compatibility projection:
+[realtime.md](realtime.md). Domain map: [game-engine.md](game-engine.md).
+
+## Data ownership
+
+| Data | Owner | Notes |
+|---|---|---|
+| Live game state (`Game`) | `GameTable` Durable Object storage | Split into parts (`lib/game/parts.ts`); D1 keeps a projection for admin, lobby indexes, recaps and social queries |
+| Membership credentials | D1 `members` | Stored as SHA-256 hashes; see [features.md](features.md) |
+| Accounts, identities, sessions | D1 (`lib/accounts/`) | Google/Apple OIDC: [account-setup.md](account-setup.md) |
+| Game records, ratings, friends, invites | D1 (`lib/social/`) | Survive table deletion: [social-system.md](social-system.md) |
+| Trust wallet, cosmetics | D1 (`lib/trust/`) | [trust-economy.md](trust-economy.md) |
+| Admin audit, text versions, flags, feedback | D1 (`lib/admin/`, `lib/ui-text/`, `lib/flags/`, `lib/feedback/`) | [admin-runbook.md](admin-runbook.md), [ui-text.md](ui-text.md), [feedback-forms.md](feedback-forms.md) |
+| Personal data inventory | — | [privacy-data-inventory.md](privacy-data-inventory.md) |
+
+## Constraints
+
+**Enforced by code or CI**
+
+- Server authority: clients send commands; the engine validates every rule and
+  permission (`requireThat` in `lib/game/engine/shared.ts`).
+- Write endpoints check origin (`checkOrigin`) and rate limits (`limited`) in
+  `lib/game/store.ts`.
+- `npm run check` (typecheck, oxlint, unit tests, repo map) and CI
+  integration suites ([testing.md](testing.md)).
+
+**Conventions (from [AGENTS.md](../AGENTS.md), reviewed, not mechanically enforced)**
+
+- Hidden information stays out of other players' views, push payloads, logs
+  and error reports.
+- Migrations are additive; API and view-model changes add optional fields.
+- Generated files carry a `GENERATED` header and are regenerated, not edited.
+
+## Hosting history
+
+The app was earlier hosted on ChatGPT Sites; `.openai/hosting.json` keeps that
+project ID but no build or deploy step reads it. Current hosting and cutover:
+[deploy.md](deploy.md).

@@ -83,6 +83,19 @@ jobs:
           echo "pushed=true" >> "$GITHUB_OUTPUT"
           echo "Formatted and pushed; CI re-runs on the new commit." >> "$GITHUB_STEP_SUMMARY"
 
+  # Map links, paths and folder coverage (REPO_MAP.md). Runs on every PR,
+  # including docs-only ones that skip `check`. No install; a few seconds.
+  repo-map:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.x
+      - run: node scripts/check-repo-map.mjs
+
   check:
     needs: prepare
     if: needs.prepare.outputs.code == 'true' && needs.prepare.outputs.formatted != 'true'

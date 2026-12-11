@@ -12,7 +12,7 @@ OAuth secrets are maintained directly in the selected Worker under FEAR-106; dep
 
 Complete FEAR-92's durable-data transfer/callback/cutover prerequisites, then set the GitHub **repository variable** `PRODUCTION_CUTOVER_READY=true`. Manual production deployment requires a tested main SHA that is currently healthy on staging. GitHub's production required-reviewer/protected-branch gate then requires Sean's approval. No tag push automatically deploys production.
 
-Use `/api/health` to inspect build SHA, environment, D1 and the isolated infrastructure Durable Object. The health probe is not the future GameTable backend; live table migration remains FEAR-85.
+Use `/api/health` to inspect build SHA, environment, D1 and the isolated infrastructure Durable Object. The health probe is a separate Durable Object from `GameTable`, which holds live tables ([realtime.md](realtime.md)).
 
 ## Rollback
 
