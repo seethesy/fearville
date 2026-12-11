@@ -159,6 +159,12 @@ void test('AC4: with 12 seated, switching to Standard is refused with a message'
     /Horrors of Fearville seats at most 10 players, and 12 are at the table/,
   );
   assert.equal(g.script, 'horrorsPlus');
+  // A Standard lobby saved before the split with 12 players is told to switch.
+  const old = table('horrors', 12);
+  assert.throws(
+    () => execute(old, host, { action: 'start', override: true }, 1),
+    /Horrors of Fearville seats up to 10 players\. Switch to Horrors of Fearville Plus to play with 12\./,
+  );
   execute(g, host, { action: 'setScript', script: 'holyMoonStars' }, 2);
   assert.equal(g.script, 'holyMoonStars');
   // Holy Moon and Stars refuses 19 (AC6).

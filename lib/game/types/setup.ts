@@ -152,6 +152,20 @@ export function dealShortage(g: Game): string | undefined {
       return `${SCRIPTS[(g.script ?? 'horrors') as RoleScript] ?? 'This script'} has only ${available} ${TEAM_NAMES[team]}, and a ${g.players.length}-player table needs ${counts[team]}. Remove players or set a custom distribution.`;
   }
 }
+// Why a table can't be dealt at its size, pointing an oversized Standard
+// table (such as a lobby saved before FEAR-35) to Plus.
+export function sizeText(g: Pick<Game, 'script' | 'players'>) {
+  const n = g.players.length;
+  const name = SCRIPTS[(g.script ?? 'horrors') as RoleScript] ?? 'This script';
+  if (
+    !isPlusScript(g.script) &&
+    isHorrorsScript(g.script) &&
+    n > maxPlayers(g.script) &&
+    n <= maxPlayers('horrorsPlus')
+  )
+    return `${name} seats up to ${maxPlayers(g.script)} players. Switch to ${SCRIPTS.horrorsPlus} to play with ${n}.`;
+  return `Join ${playerRange(g.script)} players before starting ${name}.`;
+}
 // Joining, invites and Sandbox dummies stop at the script's cap.
 export const tableFull = (g: Pick<Game, 'script' | 'players'>) =>
   g.players.length >= maxPlayers(g.script);

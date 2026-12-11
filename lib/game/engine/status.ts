@@ -1,10 +1,9 @@
 import {
   role,
   scriptRoles,
-  SCRIPTS,
   minPlayers,
   maxPlayers,
-  playerRange,
+  sizeText,
   type Game,
   type Actor,
   type Command,
@@ -206,7 +205,7 @@ export function statusCommand(
       requireThat(
         g.players.length >= minPlayers(g.script) &&
           g.players.length <= maxPlayers(g.script),
-        `Join ${playerRange(g.script)} players before starting ${SCRIPTS[g.script ?? 'horrors']}.`,
+        sizeText(g),
       );
       requireThat(
         g.players.every((p) => role(p.role)),
