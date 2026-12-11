@@ -18,15 +18,15 @@ void test('Elo formula, volatility and calibration boundaries', () => {
   assert.equal(expectedWin(1000, 1000), 0.5);
   assert.ok(Math.abs(expectedWin(3500, 1000) - 10 / 11) < 1e-12);
   for (const [rating, k] of [
-    [-100, 750],
-    [1999, 750],
-    [2000, 650],
-    [3999, 650],
-    [4000, 550],
-    [6000, 450],
-    [8000, 350],
-    [10000, 350],
-    [100000, 350],
+    [-100, 250],
+    [1999, 250],
+    [2000, 217],
+    [3999, 217],
+    [4000, 183],
+    [6000, 150],
+    [8000, 117],
+    [10000, 117],
+    [100000, 117],
   ])
     assert.equal(volatility(rating), k);
   for (const [games, multiplier] of [
@@ -38,9 +38,91 @@ void test('Elo formula, volatility and calibration boundaries', () => {
     [100, 1],
   ])
     assert.equal(calibration(games), multiplier);
-  assert.deepEqual(ratingChanges(1000, 1000, 0), { win: 638, loss: -637 });
-  assert.deepEqual(ratingChanges(1000, 1000, 10), { win: 488, loss: -487 });
-  assert.deepEqual(ratingChanges(1000, 1000, 25), { win: 375, loss: -375 });
+  // FEAR-72: a first even game moves about 250 × 1.7 × 0.5.
+  assert.deepEqual(ratingChanges(1000, 1000, 0), { win: 213, loss: -212 });
+  assert.deepEqual(ratingChanges(1000, 1000, 10), { win: 163, loss: -162 });
+  assert.deepEqual(ratingChanges(1000, 1000, 25), { win: 125, loss: -125 });
+});
+void test('Travelers are rated against every other seat; guests count as 1000 but never change', () => {
+  const seats = snapshotRatings(
+    [
+      {
+        player: 'a',
+        account: 'a',
+        team: 'good',
+        rating: 1600,
+        rankedGames: 30,
+      },
+      {
+        player: 'g',
+        account: null,
+        team: 'good',
+        rating: 1000,
+        rankedGames: 0,
+      },
+      {
+        player: 'e',
+        account: 'e',
+        team: 'evil',
+        rating: 1400,
+        rankedGames: 30,
+      },
+      {
+        player: 't',
+        account: 't',
+        team: 'neutral',
+        rating: 1200,
+        rankedGames: 30,
+      },
+    ],
+    true,
+  );
+  const [good, guest, evil, traveler] = seats;
+  assert.equal(traveler.opponentRating, (1600 + 1000 + 1400) / 3);
+  assert.equal(traveler.teamRating, null);
+  assert.deepEqual(
+    { win: traveler.win, loss: traveler.loss },
+    ratingChanges(1200, 4000 / 3, 30),
+  );
+  assert.ok(traveler.win > 0 && traveler.rated);
+  // Good and Evil ignore Travelers; the guest counts at 1000.
+  assert.equal(good.opponentRating, 1400);
+  assert.equal(good.teamRating, 1000);
+  assert.equal(evil.opponentRating, (1600 + 1000) / 2);
+  assert.deepEqual([guest.rated, guest.win, guest.loss], [false, 0, 0]);
+});
+void test('unrated seats and one-alignment tables change nobody', () => {
+  const blocked = snapshotRatings(
+    [
+      {
+        player: 'a',
+        account: 'a',
+        team: 'good',
+        rating: 1000,
+        rankedGames: 0,
+        rated: false,
+      },
+      { player: 'b', account: 'b', team: 'evil', rating: 1000, rankedGames: 0 },
+    ],
+    true,
+  );
+  assert.deepEqual([blocked[0].win, blocked[0].loss], [0, 0]);
+  assert.equal(blocked[1].win, 213);
+  const oneSided = snapshotRatings(
+    [
+      { player: 'a', account: 'a', team: 'good', rating: 1000, rankedGames: 0 },
+      { player: 'b', account: 'b', team: 'good', rating: 1000, rankedGames: 0 },
+      {
+        player: 't',
+        account: 't',
+        team: 'neutral',
+        rating: 1000,
+        rankedGames: 0,
+      },
+    ],
+    true,
+  );
+  assert.ok(oneSided.every((p) => !p.rated && p.win === 0 && p.loss === 0));
 });
 void test('expectations use own rating and opposing team only', () => {
   const seats = snapshotRatings(
@@ -161,10 +243,60 @@ void test('ranked controls are host-only and previews never expose other seats o
   );
   assert.deepEqual(view(g, actor, 1, 101).ratingPreview, {
     rating: 1000,
-    win: 638,
-    loss: -637,
+    win: 213,
+    loss: -212,
   });
   execute(g, host, { action: 'end', winner: 'good' }, 200);
   assert.ok(!JSON.stringify(view(g, actor, 1, 200)).includes('secret-account'));
   assert.ok(!JSON.stringify(view(g, actor, 1, 200)).includes('rankedGames'));
+});
+void test('the game-end reward shows Elo only for rated seats and Travelers by their own goal', () => {
+  const g = newGame('RATED', 'Host');
+  g.players = [
+    'mortician',
+    'executioner',
+    'teacher',
+    'basilisk',
+    'monster',
+  ].map((role, i) => ({ ...newPlayer(`Seat ${i}`, i + 1), role, shown: role }));
+  const host = { id: 'host', host: true };
+  g.bluffs = ['doctor', 'watchman', 'judge'];
+  g.redHerring = g.players[0].id;
+  execute(
+    g,
+    host,
+    {
+      action: 'start',
+      override: true,
+      ['charge_' + g.players[1].id]: g.players[0].id,
+    },
+    100,
+  );
+  g.progression = {
+    ranked: true,
+    hostAccount: null,
+    seats: snapshotRatings(
+      g.players.map((p, i) => ({
+        player: p.id,
+        account: i === 4 ? null : `account-${i}`,
+        team: i === 1 ? 'neutral' : i < 3 ? 'good' : 'evil',
+        rating: 1000,
+        rankedGames: 0,
+      })),
+      true,
+    ),
+  };
+  // The Executioner's target was executed: their own goal succeeded.
+  g.hms!.travelerWins = [g.players[1].id];
+  execute(g, host, { action: 'end', winner: 'evil' }, 200);
+  const reward = (i: number) =>
+    view(g, { id: g.players[i].id, host: false }, 1, 200).recaps.at(-1)
+      ?.myReward;
+  assert.equal(reward(1)?.eloDelta, 213, 'the Executioner met their goal');
+  assert.equal(reward(0)?.eloDelta, -212);
+  assert.equal(reward(4)?.eloDelta, null, 'guests show no Elo change');
+  assert.equal(
+    view(g, { id: g.players[4].id, host: false }, 1, 200).ratingPreview,
+    null,
+  );
 });

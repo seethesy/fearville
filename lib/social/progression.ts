@@ -7,6 +7,10 @@ export type RatingSeat = {
   team: 'good' | 'evil' | 'neutral';
   rating: number;
   rankedGames: number;
+  // FEAR-72: false for a seat that plays but gets no Elo change (a guest, an
+  // account already in another rated game, or an account seated twice).
+  // Snapshots saved before FEAR-72 have no flag; read them as rated.
+  rated?: boolean;
 };
 export type RatingSnapshot = RatingSeat & {
   opponentRating: number | null;
@@ -20,8 +24,12 @@ export type ProgressionSnapshot = {
   seats: RatingSnapshot[];
 };
 
+// FEAR-72: a third of the original 750/650/550/450/350 steps.
+const K_STEPS = [250, 217, 183, 150, 117];
 export function volatility(rating: number) {
-  return Math.max(350, 750 - Math.floor(Math.max(0, rating) / 2000) * 100);
+  return K_STEPS[
+    Math.min(K_STEPS.length - 1, Math.floor(Math.max(0, rating) / 2000))
+  ];
 }
 export function calibration(completedGames: number) {
   return completedGames < 10 ? 1.7 : completedGames < 25 ? 1.3 : 1;
@@ -37,6 +45,9 @@ export function ratingChanges(rating: number, opponent: number, games: number) {
     loss: Math.round(-k * expected) || 0,
   };
 }
+/** True when a snapshot seat can gain or lose Elo. */
+export const isRated = (p: RatingSeat) => !!p.account && p.rated !== false;
+
 export function snapshotRatings(
   seats: RatingSeat[],
   ranked: boolean,
@@ -45,17 +56,33 @@ export function snapshotRatings(
     rows.length
       ? rows.reduce((sum, p) => sum + p.rating, 0) / rows.length
       : null;
+  // A table with only one alignment changes nobody's Elo (FEAR-72).
+  const twoSided =
+    seats.some((p) => p.team === 'good') &&
+    seats.some((p) => p.team === 'evil');
   return seats.map((p) => {
-    const opponentRating = p.team === 'neutral' ? null : average(seats.filter((q) => q.team !== 'neutral' && q.team !== p.team));
+    // Travelers are rated against every other seat; Good and Evil against
+    // the opposing alignment. Guests count at their starting rating.
+    const opponentRating =
+      p.team === 'neutral'
+        ? average(seats.filter((q) => q.player !== p.player))
+        : average(
+            seats.filter((q) => q.team !== 'neutral' && q.team !== p.team),
+          );
     // Teammates excludes the player themselves.
-    const teamRating = p.team === 'neutral' ? null : average(
-      seats.filter((q) => q.team === p.team && q.player !== p.player),
-    );
+    const teamRating =
+      p.team === 'neutral'
+        ? null
+        : average(
+            seats.filter((q) => q.team === p.team && q.player !== p.player),
+          );
+    const rated = ranked && twoSided && isRated(p);
     return {
       ...p,
+      rated,
       opponentRating,
       teamRating,
-      ...(ranked && opponentRating !== null
+      ...(rated && opponentRating !== null
         ? ratingChanges(p.rating, opponentRating, p.rankedGames)
         : { win: 0, loss: 0 }),
     };
