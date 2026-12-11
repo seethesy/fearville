@@ -13,6 +13,7 @@ import {
 } from '../ui/dialog';
 import { gameDuration, roleColor } from './shared.tsx';
 import { InlineFeedback } from '../feedback/inline';
+import { RecapRating } from '../social/rate-storyteller';
 export function GameEndPopup({
   game,
   refresh,
@@ -104,6 +105,7 @@ export function GameEndPopup({
             <DialogTitle>{recap.winner} wins</DialogTitle>
             <span aria-label="Game duration">{gameDuration(recap)}</span>
           </div>
+          <RecapRating game={recap.id} explain />
           <DialogDescription>
             Choose your MVP{game.host ? 's' : ''}.{' '}
             {limit - recap.myVotes.length} of {limit} votes remaining.{' '}
