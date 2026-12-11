@@ -1,0 +1,95 @@
+# Game engine and live table
+
+## Scope and ownership
+
+The rules engine, per-player views and live-table plumbing for a game session:
+lobby, seating, setup, day/night phases, nominations and voting, night tasks,
+deaths, win conditions, rewind, messages and recaps. Player-facing behaviour
+and agreed rulings are specified in [features.md](features.md); this page maps
+where that behaviour lives in code.
+
+Not owned here: Night Rite puzzles ([night-rite.md](night-rite.md), `lib/rite/`,
+reached through `riteAction`), accounts and social records
+([social-system.md](social-system.md)), tutorials (`lib/tutorials/`).
+
+## Implementation map
+
+| Path | Responsibility |
+|---|---|
+| `app/table/page.tsx`, `app/table/page/` | Live table route: state, display values, fields, header/navigation, flow, seats, dialogs, entry screen |
+| `components/table-*.tsx`, `components/session-recap/` | Table UI pieces and recaps |
+| `hooks/use-table-socket.ts`, `hooks/use-table-actions.ts` | Client transport and action posting |
+| `app/api/session/route.ts` | Create, join, leave (rate-limited) |
+| `app/api/game/route.ts` | `GET` view, `POST` command |
+| `app/api/table/socket/route.ts`, `feed/`, `recap/` | WebSocket upgrade, older feed pages, recaps |
+| `lib/game/table-object/` | `GameTable` Durable Object: host class, storage, persistence, actions, sockets |
+| `lib/game/engine.ts` → `engine/` | `execute()` and shared rules: seats, setup, status, phases, ballots, voting, lifecycle |
+| `lib/game/hms.ts` → `hms/` | Queued night engine shared by both scripts (tasks, choices, resolution, deaths, dawn, actions) |
+| `lib/game/hof.ts` → `hof/` | Horrors of Fearville specifics, called from `hms/` when `isHof(g)` |
+| `lib/game/view.ts` → `view/`; `hms-view.ts`, `hof-view.ts` | Per-player view and controls |
+| `lib/game/visible-view.ts` | Applies chat blocks, then builds the view for HTTP and socket |
+| `lib/game/types.ts` → `types/` | `Game`, `Command`, role catalogs, setup counts, night orders |
+| `lib/game/saved-state.ts` | Loading older saved tables |
+
+## Behavior and invariants
+
+Observed in code:
+
+- **Command flow.** `execute()` (`lib/game/engine/execute.ts`) checks the actor
+  still holds a seat, rejects stale host actions via `phaseToken`
+  (`day:night:phase`), routes `rite*`/`configureRite` to `riteAction`, enforces
+  the host-only action list, then tries seat → script (`hmsAction`, which calls
+  `hofAction` for Horrors) → setup → status → phase → ballot handlers.
+  `Command` is untyped (`{ action: string; ... }`); each handler validates its
+  own fields with `requireThat`.
+- **Snapshots.** Most commands call `snapshot()` first so the Storyteller can
+  undo or rewind; `vote` and `chat` do not.
+- **Night gating.** `night`, `nightSkip` and `dawn` wait for
+  `nightChoicesReady()`.
+- **Scripts.** `SCRIPTS` in `lib/game/types/setup.ts` has `holyMoonStars` and
+  `horrors`; `scriptRoles()` picks the role catalog. Horrors-only behaviour is
+  gated with `isHof(g)` inside the shared `hms/` modules.
+- **Hidden information.** Only `lib/game/view/` decides what a viewer sees.
+  Storyteller POV switching goes through `povViewer` (`lib/game/pov.ts`);
+  admin observers are read-only (`OBSERVER_READ_ONLY`).
+- **Concurrency.** The Durable Object serializes operations
+  (`lib/game/serial.ts`). `lib/game/concurrency.ts` lists commands safe to
+  apply to the latest state; `lib/game/scoped-update.ts` writes independent
+  changes as scoped updates. Consumer: `lib/game/table-object/actions.ts`.
+- **Timers.** One alarm per table covers phase deadlines, night-choice expiry
+  and Rite deadlines (`tick`, `nextDeadline`; see [realtime.md](realtime.md)).
+
+## Data and dependencies
+
+- State: one `Game` object per room, stored as parts in the Durable Object with
+  a D1 projection ([architecture.md](architecture.md#data-ownership)).
+- Saved tables must keep loading: add fields as optional and extend
+  `saved-state.ts` when a shape changes.
+- Feature flags can close the Rite or block new games
+  (`lib/flags/game.ts`: `applyStartFlags`, `enforceKills`).
+- Finished games feed social records through `lib/social/results.ts`.
+
+## Permissions and side effects
+
+- Member credentials: `authMember()` / `auth()` in `lib/game/store.ts`.
+- The Storyteller (`actor.host`) alone runs the host action list in
+  `execute.ts`; players are limited to their own seat and choices.
+- Writes persist changed parts and the D1 projection, broadcast views to
+  sockets, and may schedule the table alarm.
+
+## Extension and verification
+
+Adding a command: add the handler in the matching `engine/`, `hms/` or `hof/`
+module, add it to the host list in `execute.ts` if it is Storyteller-only, add
+it to `concurrency.ts` only if it is safe against newer state, then expose a
+control in `lib/game/view/` (or `hms-view/`, `hof-view/`).
+
+| Test | Covers |
+|---|---|
+| `tests/engine.test.ts`, `tests/voting.test.ts`, `tests/night-choice.test.ts`, `tests/assignment.test.ts` | Core rules |
+| `tests/hms.test.ts`, `tests/hof.test.ts` | Script rules |
+| `tests/saved-state.test.ts`, `tests/game-parts.test.ts` | Saved tables and part storage |
+| `tests/concurrency.test.ts`, `tests/scoped-update.test.ts`, `tests/socket-client.test.ts` | Concurrent writes and transport |
+| `tests/integration.mjs`, `tests/hof-integration.mjs`, `tests/hms-integration.mjs`, `tests/socket-integration.mjs`, `tests/concurrency-integration.mjs` | HTTP suites (CI; see [testing.md](testing.md)) |
+
+Run one file: `npm run test:unit -- tests/engine.test.ts`.

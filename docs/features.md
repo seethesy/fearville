@@ -64,7 +64,7 @@ Choose the script in the lobby (**Change role script**). Characters must come fr
 
 ## Horrors of Fearville
 
-Choose **Horrors of Fearville** in the lobby (**Change role script**). It uses the role breakdown on the script sheet for 5–18 players, including a fifth team: **Travelers** (Executioner, Researcher, Guardian), who are neutral and win in addition to the team result. Key terms (fear, visit, save, learn, declare, neighbor) are defined in the Rules glossary and linked from each role.
+New tables use **Horrors of Fearville** automatically; select Holy Moon and Stars with **Change role script** before starting. It uses the role breakdown on the script sheet for 5–18 players, including a fifth team: **Travelers** (Executioner, Researcher, Guardian), who are neutral and win in addition to the team result. Key terms (fear, visit, save, learn, declare, neighbor) are defined in the Rules glossary and linked from each role.
 
 - **Night order.** Night 1: evil introductions (7+ players) → Basilisk → Lost Wanderer → Sheriff → Librarian → Teacher → Psychic → Detective → Judge → Sphinx. Later nights: carried fear (Banshee, Monster) takes effect → Basilisk → Lost Wanderer → Doctor → Monster → Wraith → Detective → Judge → Psychic → Mortician → Sphinx → Watchman → queued deaths. The Bodyguard responds only after a fatal night outcome is confirmed.
 - **Fear** works like poison: the ability fails silently and information may be false. Basilisk fear lasts the night; an executed Banshee fears every Villager the following night; a Monster kill fears one living neighbor (Storyteller’s choice) the following night. Fear ends at dawn.
@@ -74,11 +74,8 @@ Choose **Horrors of Fearville** in the lobby (**Change role script**). It uses t
 - **Sphinx.** Each night the Sphinx gets a popup with every player’s role. It disappears when the night-choice timer ends; a feared Sphinx sees a scrambled glimpse.
 - **Setup.** The Drunk is shown an out-of-play Villager. The Storyteller confirms the Detective’s false-positive Villager, the Executioner’s target (never the Horror) and the Guardian’s ward when dealing roles.
 - **Endings.** Good wins when the Horror dies; evil wins with two players left. Traveler wins are added to the result (for example `Good · Travelers: Sam (Executioner) also win`) and recorded as neutral seats in account stats.
+- **Engine.** Doctor saves, hidden Wraith visits, carried Monster fear, neutral Traveler goals and public declarations run on the queued night engine shared with Holy Moon and Stars ([game-engine.md](game-engine.md)).
 - **iPhone.** The shell uses the shared table UI for rules, glossary, Sphinx glimpse and declarations.
-
-## Horrors of Fearville
-
-New tables use this script automatically. Select Holy Moon and Stars with **Change role script** before starting. Horrors uses Fear, Visit, Save, Learn, Declare and Neighbor as defined in the glossary; the Drunk follows an out-of-play shown Villager. Its Sphinx glimpse is private and closes when the night choice window ends. Doctor saves, hidden Wraith visits, carried Monster fear, neutral Traveler goals, and public declarations use the shared queued engine.
 
 
 ## Social system
@@ -96,7 +93,7 @@ Signed-in players get a public handle, a friends list, table invitations, a Stor
 
 ## Saved-table compatibility
 
-Tables saved with a retired or missing script identifier are rejected with a clear message to create a new table. Supported tables and finished social records are preserved. Supported session JSON is reduced to the current game, player, and recap fields when loaded, including decision snapshots. Unknown fields are ignored and disappear on the next save; rewinding cannot restore them. Avatar photos, preset choices, and death effects are retained. No D1 schema migration is needed: these settings live in `sessions.state` JSON.
+Tables saved with a retired or missing script identifier are rejected with a clear message to create a new table. Supported tables and finished social records are preserved. Supported session JSON is reduced to the current game, player, and recap fields when loaded, including decision snapshots. Unknown fields are ignored and disappear on the next save; rewinding cannot restore them. Avatar photos, preset choices, and death effects are retained. No D1 schema migration is needed: these settings live in the table's game state ([realtime.md](realtime.md)).
 
 ## Account hub and responsive navigation
 

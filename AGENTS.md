@@ -13,54 +13,45 @@ PRs and issue statuses.
 Fearville is a companion app for an in-person social deduction game: a
 Storyteller runs the table and 5–18 players use phones. One server-authoritative
 backend: a Cloudflare Worker (vinext, React server components) with D1
-(`DB`, schema in `db/schema.ts`, migrations in `drizzle/`). Each table's game
-state is JSON in `sessions.state`; clients poll `/api/game` and post actions.
-The iOS Capacitor shell (`mobile/ios/`, FEAR-94) loads the hosted web UI.
-The separate SwiftUI client was retired in FEAR-97. Android shell work is FEAR-95.
+(`DB`, schema in `db/schema.ts`, migrations in `drizzle/`). Each live table is a
+`GameTable` Durable Object (`lib/game/table-object/`) with a D1 compatibility
+projection; clients hold a WebSocket (`/api/table/socket`), fall back to
+polling `/api/game`, and post actions. The iOS Capacitor shell (`mobile/ios/`,
+FEAR-94) loads the hosted web UI. The separate SwiftUI client was retired in
+FEAR-97. Android shell work is FEAR-95. Details: [docs/architecture.md](docs/architecture.md).
 
-## Repo map
+## Finding context
 
-- `app/`: routes and pages. `app/table/page.tsx` is the live table route; `app/table/page/` holds state, display values, fields, header/navigation, flow, seats, dialogs and the entry screen. `app/api/*/route.ts` holds the HTTP APIs: `session` (create/join/leave), `game` (poll and actions), `rite`, `social`, `accounts`, `tutorials`.
-- `app/globals.css`: ordered imports from `app/styles/globals/` for base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary and tutorials.
-- `app/hub.css`: ordered shell and responsive styles in `app/styles/hub/`.
-- `app/rite.css`: ordered puzzle, animation and responsive styles in `app/styles/rite/`.
-- `components/`: UI. `rite/night-rite.tsx` (Rite UI entry; `rite/night-rite/` contains shell, setup, pattern controls and host vigil) and `rite/art.tsx` (artwork entry; `rite/art/` contains one module per pattern), `table-*.tsx`, `hub/` (site shell, settings), `social/`, `tutorials/`. `components/ui/` contains shadcn primitives; `ui/sidebar.tsx` preserves its exports with context, shell, sections and menu modules in `ui/sidebar/`.
-- `components/session-recap.tsx`: recap entry; `session-recap/` contains shared formatting, finish popup, player details and history.
-- `lib/game/`: game domain.
-  - `engine.ts`: rules/actions entry (`execute`); `engine/` contains shared helpers, lifecycle, voting, execution and focused command modules
-  - `view.ts`: per-player view entry; `view/` contains fields, host phase/seat controls, shared controls and player view; never leak hidden info
-  - `store.ts`: auth, D1 reads/writes, `limited()` rate limit
-  - `hof.ts`: Horrors of Fearville entry (default script); `hof/` contains shared helpers, setup, night resolution, death/dawn/win handling and actions
-  - `hof-view.ts`: view entry; `hof-view/` contains field helpers, night/death fields and script controls.
-  - `hms.ts`: shared queued night entry; `hms/` contains helpers, tasks, choices, setup, night, suggestions, resolution/abilities, deaths, dawn and actions
-  - `hms-view.ts`: view entry; `hms-view/` contains field helpers, night fields, death and script controls.
-  - `types.ts`: types entry; `types/` contains role catalogs, setup/counts, night orders and state/factories
-  - `saved-state.ts`: loading older saved tables
-  - `table-object.ts`: Durable Object entry; `table-object/` contains the host class, typed context, storage/authentication, persistence, actions and socket handlers.
-  - `lobby.ts`, `join.ts`, `membership.ts`, `sandbox.ts`, `scoped-update.ts` / `concurrency.ts`: concurrent writes
-- `lib/rite/`: the Night Rite (team puzzles).
-  - `types.ts`: `DEFAULT_CONFIG` (opening night, `lockSeconds`, `windowSeconds` = puzzle window, threshold) and patterns
-  - `engine.ts`: Rite entry; `engine/` contains setup/configuration, night dealing and **turn order/handoff (`nextTurn`)**, lifecycle/deadlines and actions (`riteAction`)
-  - `view.ts`: player view of a puzzle
-  - Patterns: `board.ts` (Escape Fearville), `grid.ts` (The Sphinx's Riddles), `ritual.ts` (Ritual of Divination), `lab.ts` (Alchemist's Laboratory)
-  - `grid.ts`: Sphinx entry; `grid/` contains vocabulary, solver, difficulty, prose, clue makers and generation/validation.
-  - `bank.ts` with generated `bank-data.ts`
-- `lib/admin/service.ts`: admin service entry; `service/` contains audit/transactions, text, accounts, lobby plans and commands.
-- `lib/social/`: friends, invites, ratings, results, stats, progression, privacy.
-- `lib/accounts/`: Google/Apple OIDC, account service, profile, preferences.
-- `lib/tutorials/`: tutorial content, engine, progress. `content.ts` preserves catalog exports; `content/` contains walkthroughs, help sections, Rite guides, host tour/sections and lookup.
-- `db/`: Drizzle schema and D1 accessor.
-- `tests/`: `*.test.ts` unit tests (node:test) and `*-integration.mjs` HTTP suites (local D1 only).
-- `scripts/`: test runners (`check.mjs`, `run-unit.mjs`, `run-integration.mjs`) and offline generators.
-- `hooks/`: shared React hooks; `public/`: static branding, fonts and illustrations.
-- `mobile/`: Capacitor shells, native bridge plugins and offline assets; `.github/`: CI, including `mobile-ios.yml` shell validation.
-- `drizzle/`: numbered additive SQL migrations; `.openai/`: existing Sites identity.
-- `package.json`: commands/dependencies; `vite.config.ts`: Worker build; `wrangler.local.json`: local DB binding; `wrangler.jsonc` (FEAR-83): own-account environments.
-- `docs/`: [setup](docs/setup.md), [testing](docs/testing.md), [deploy](docs/deploy.md), [mobile](docs/mobile.md), [account setup](docs/account-setup.md), [social system](docs/social-system.md), [features](docs/features.md), [Night Rite](docs/night-rite.md).
+[REPO_MAP.md](REPO_MAP.md) is the canonical map: features, shared
+capabilities, docs and tests, plus folder layouts behind each entry file.
+
+- For implementation or audit tasks, start from the map row for the task or
+  the doc links the ticket supplies. Read only the feature, shared-module and
+  architecture docs that apply. Don't load all of `docs/`.
+- Verify doc claims against current code, types and tests; code wins. Record a
+  conflict in the doc rather than changing code to match it.
+- Reuse the shared implementations listed in the map
+  ([docs/server-foundations.md](docs/server-foundations.md)) instead of
+  writing new auth, response, rate-limit or flag code.
+- Find consumers with a search for the export name; imports miss runtime
+  wiring such as Durable Object calls and `isHof(g)` branches.
+
+### Keeping docs current
+
+Update docs in the same change as the behaviour they describe.
+
+| Change | Update |
+|---|---|
+| New, removed or moved folder, route or API | `REPO_MAP.md` row and affected links (`npm run check:map` fails until the folder appears) |
+| Changed game rule or player-facing behaviour | [docs/features.md](docs/features.md) or the feature's doc |
+| Changed shared helper contract | [docs/server-foundations.md](docs/server-foundations.md); consumer docs only if their behaviour changes |
+| New architecture constraint, binding or data owner | [docs/architecture.md](docs/architecture.md) |
+| Internal refactor with no path or contract change | Usually none |
 
 ## Commands
 
-- `npm run check`: typecheck + lint + unit tests. **Run this before committing.**
+- `npm run check`: typecheck + lint + unit tests + repo map check. **Run this before committing.**
+- `npm run check:map`: repo map paths, links and folder coverage only (fast; run after doc-only changes).
 - `npm run test:unit -- tests/rite.test.ts`: one targeted unit file.
 - **Don't run** `npm test`, `npm run test:integration`, `npm run build` or the dev server unless the user asks. CI does it.
 - Don't run `npm run format` on the whole repo. CI formats the files you changed.

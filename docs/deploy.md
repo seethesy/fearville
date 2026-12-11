@@ -1,8 +1,8 @@
 # Hosting and deploys
 
-**Today:** Fearville runs on ChatGPT Sites hosting (`@openai/sites-vite-plugin`, `.openai/hosting.json`) at https://fearville.app, with D1 bound as `DB`. Server variables (Google/Apple credentials) are installed in the hosting environment and need a republish; see [account-setup.md](account-setup.md).
+Fearville builds for Art's own Cloudflare account `wrangler.jsonc` defines the `fearville-staging` Worker at staging.fearville.app (FEAR-105) and the `fearville-production` Worker at fearville.app, each with its own D1 database (`DB`) and a `GameTable` Durable Object per table ([realtime.md](realtime.md)). Deploys run only in GitHub Actions (FEAR-107): staging after CI passes on `main`, production by approved manual dispatch once the `PRODUCTION_CUTOVER_READY` repository variable is set ([deploy-pipeline.md](deploy-pipeline.md)). Google/Apple secrets are set directly on each Worker; see [account-setup.md](account-setup.md).
 
-**Planned:** Art's own Cloudflare account with a GameTable Durable Object per table (epic FEAR-78), a staging server at staging.fearville.app (FEAR-105), and deploys that run only in GitHub Actions: staging on merge to `main`, production after approval (FEAR-107).
+Art's own Cloudflare account with a GameTable Durable Object per table (epic FEAR-78), a staging server at staging.fearville.app (FEAR-105), and deploys that run only in GitHub Actions: staging on merge to `main`, production after approval (FEAR-107).
 
 ## Rules
 
