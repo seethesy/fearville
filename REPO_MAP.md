@@ -50,7 +50,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | Remote switches | `lib/flags/`, `app/api/flags/`, `components/remote-switches.tsx`, `components/admin/switches.tsx` | [admin-runbook](docs/admin-runbook.md#remote-switches-fear-122), [server-foundations](docs/server-foundations.md#runtime-environment-and-remote-switches) | `lib/flags/game.ts` | `tests/flags.test.ts`, `tests/switches-integration.mjs` |
 | Official UI text (wiki editing) | `lib/ui-text/`, `app/api/ui-text/`, `components/ui-text.tsx`, `components/text-context.tsx` | [ui-text](docs/ui-text.md), [audit](docs/content-review/ui-text-audit.md) | `components/admin/text-catalog.tsx`, `scripts/audit-ui-text.mjs` | `tests/ui-text-wiki.test.ts` |
 | Feedback forms | `lib/feedback/`, `components/feedback/`, `app/api/feedback/` | [feedback-forms](docs/feedback-forms.md) | `components/admin/feedback.tsx` | `tests/feedback*.test.ts`, `tests/feedback-integration.mjs` |
-| Hub shell, settings, navigation | `app/page.tsx`, `app/layout.tsx`, `components/hub/`, `app/hub.css` | [features](docs/features.md#account-hub-and-responsive-navigation) | `components/ui/sidebar.tsx` | `tests/hub-integration.mjs` |
+| Hub shell, settings, navigation | `app/page.tsx`, `app/layout.tsx`, `components/hub/`, `app/hub.css` | [features](docs/features.md#account-hub-and-responsive-navigation) | — | `tests/hub-integration.mjs` |
 | Staging and UI review fixtures | `lib/staging/`, `app/staging/`, `app/api/staging/`, `components/staging/` | [staging](docs/staging.md), [route-map](docs/ui-review/route-map.md) | `scripts/seed-staging.mjs` | `tests/staging-fixtures.test.ts`, `tests/staging-seed.test.ts` |
 | iOS shell and native bridges | `mobile/`, `lib/native/`, `lib/mobile/`, `components/native-shell.tsx` | [mobile](docs/mobile.md), [mobile/README](mobile/README.md), [decision](docs/mobile-shell-decision.md) | `.github/workflows/mobile-ios.yml` | `tests/native-bridge.test.ts`, `tests/apple-association.test.ts`, `mobile/tests/` |
 | Privacy and legal pages | `app/privacy/`, `app/terms/` | [privacy-data-inventory](docs/privacy-data-inventory.md) | — | Not identified |
@@ -124,5 +124,4 @@ folder, so import from the entry.
 - `lib/tutorials/content.ts` → `content/`: walkthroughs, help sections, Rite guides, host tour/sections, lookup.
 - `components/rite/night-rite.tsx` → `night-rite/`: shell, setup, pattern controls, host vigil. `components/rite/art.tsx` → `art/`: one module per pattern.
 - `components/session-recap.tsx` → `session-recap/`: shared formatting, finish popup, player details, history.
-- `components/ui/sidebar.tsx` → `ui/sidebar/`: context, shell, sections, menu.
 - CSS: `app/globals.css` imports `app/styles/globals/` (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.
