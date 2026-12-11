@@ -24,7 +24,9 @@ import {
 } from '../types.ts';
 import { requireThat, alignment } from '../engine.ts';
 import { hms } from '../hms.ts';
-export const isHof = (g: Game) => g.script === 'horrors';
+// Standard and Plus are both Horrors of Fearville (FEAR-35).
+export const isHof = (g: Game) =>
+  g.script === 'horrors' || g.script === 'horrorsPlus';
 export const roleName = (id: string) => role(id)?.name ?? id;
 export const isHofRole = (id: string | undefined) =>
   !!id && HOF_ROLES.some((r) => r.id === id);

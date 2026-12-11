@@ -19,16 +19,26 @@ async function call(path, token, body) {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Tables hold 18 players; the nineteenth is refused.
+// Standard Horrors of Fearville seats 10; the eleventh is refused until the
+// Storyteller switches to Plus (FEAR-35).
 {
   const big = await call('/api/session', '', { action: 'create', name: 'Big Host' });
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 10; i++) {
     const r = await call('/api/session', '', { action: 'join', code: big.data.code, name: 'Guest ' + i });
     assert.equal(r.status, 200, JSON.stringify(r.data));
   }
-  const full = await call('/api/session', '', { action: 'join', code: big.data.code, name: 'Guest 19' });
+  const full = await call('/api/session', '', { action: 'join', code: big.data.code, name: 'Guest 11' });
   assert.notEqual(full.status, 200);
-  assert.match(full.data.error, /full/);
+  assert.match(full.data.error, /full: Horrors of Fearville seats up to 10/);
+  const lobby = (await call('/api/game', big.data.token)).data;
+  const plus = await call('/api/game', big.data.token, { action: 'setScript', script: 'horrorsPlus', version: lobby.version });
+  assert.equal(plus.status, 200, JSON.stringify(plus.data));
+  const eleventh = await call('/api/session', '', { action: 'join', code: big.data.code, name: 'Guest 11' });
+  assert.equal(eleventh.status, 200, JSON.stringify(eleventh.data));
+  const now = (await call('/api/game', big.data.token)).data;
+  const back = await call('/api/game', big.data.token, { action: 'setScript', script: 'horrors', version: now.version });
+  assert.notEqual(back.status, 200);
+  assert.match(back.data.error, /seats at most 10 players, and 11 are at the table/);
 }
 
 const create = await call('/api/session', '', { action: 'create', name: 'Fear Host' });
@@ -49,8 +59,9 @@ async function action(payload, token = host) {
   if (token === host) state = r.data.game;
   return r.data;
 }
-await action({ action: 'setScript', script: 'horrors' });
-assert.equal(state.scriptName, 'Horrors of Fearville');
+// The Vigilante and Guardian are Plus roles (FEAR-35).
+await action({ action: 'setScript', script: 'horrorsPlus' });
+assert.equal(state.scriptName, 'Horrors of Fearville Plus');
 assert.deepEqual(state.standardCounts, { townsfolk: 6, outsider: 0, traveler: 1, minion: 1, demon: 1 });
 assert.equal(state.cursedCount, 1);
 // 9 players: 6 Villagers (1 Cursed), 1 Traveler, 1 Haunt, 1 Horror (FEAR-33).

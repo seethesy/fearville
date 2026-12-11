@@ -23,7 +23,7 @@ void test('only safe Storyteller actions can use the latest table state', () => 
 
 void test('a deferred or skipped task cannot silently switch targets', () => {
   const g = newGame('TASK', 'Host');
-  g.players = ['sheriff', 'teacher', 'judge', 'basilisk', 'monster'].map((id, index) => ({
+  g.players = ['hoflibrarian', 'teacher', 'judge', 'basilisk', 'monster'].map((id, index) => ({
     ...newPlayer(`P${index + 1}`, index + 1), role: id, shown: id,
   }));
   execute(g, host, { action: 'start', override: true }, 1);
@@ -37,7 +37,7 @@ void test('a deferred or skipped task cannot silently switch targets', () => {
 
 void test('a stale seat edit can follow unrelated changes without overwriting another edit', () => {
   const g = newGame('EDIT', 'Host');
-  g.players = ['sheriff', 'teacher', 'judge', 'basilisk', 'monster'].map((id, index) => ({
+  g.players = ['hoflibrarian', 'teacher', 'judge', 'basilisk', 'monster'].map((id, index) => ({
     ...newPlayer(`P${index + 1}`, index + 1), role: id, shown: id,
   }));
   const player = g.players[0];

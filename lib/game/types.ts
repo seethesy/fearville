@@ -4,6 +4,7 @@ export {
   HMS_ROLES,
   HOF_ROLES,
   HOF_RETIRED_ROLES,
+  HOF_PLUS,
   ALL_ROLES,
   role,
   type Curse,
@@ -24,6 +25,15 @@ export {
   SCRIPTS,
   type RoleScript,
   scriptRoles,
+  isHorrorsScript,
+  isPlusScript,
+  catalogScript,
+  maxPlayers,
+  minPlayers,
+  playerRange,
+  tableFull,
+  tableFullText,
+  dealShortage,
 } from './types/setup.ts';
 export { HOF_FIRST, HOF_OTHER, HMS_FIRST, HMS_OTHER } from './types/night.ts';
 export {

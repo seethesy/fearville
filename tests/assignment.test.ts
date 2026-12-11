@@ -85,10 +85,11 @@ void test('only the Storyteller may randomize, only in a supported lobby', () =>
       ),
     /Storyteller/,
   );
-  for (const count of [0, 4, 19])
+  // Standard Horrors of Fearville deals 5–10 (FEAR-35).
+  for (const count of [0, 4, 11])
     assert.throws(
       () => execute(lobby(count), host, { action: 'randomAssign' }, 100),
-      /5–18/,
+      /5–10/,
     );
   execute(g, host, { action: 'randomAssign' }, 100);
   execute(g, host, { ...storytellerPicks(g), action: 'start' }, 101);
@@ -107,12 +108,12 @@ void test('older lobbies without a saved seed still have stable previews', () =>
 });
 void test('a random deal leaves every Storyteller pick empty in both scripts', () => {
   const seen = new Set<string>();
-  for (const script of ['horrors', 'holyMoonStars'] as const)
+  for (const script of ['horrorsPlus', 'holyMoonStars'] as const)
     for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
       const g = lobby(9);
       g.script = script;
       g.assignmentSeed = seed;
-      if (script === 'horrors')
+      if (script === 'horrorsPlus')
         g.roleDistribution = {
           townsfolk: 5,
           outsider: 0,

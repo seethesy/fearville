@@ -4,7 +4,12 @@ import {
   scriptRoles,
   uuid,
   newPlayer,
-  MAX_PLAYERS,
+  maxPlayers,
+  playerRange,
+  tableFull,
+  tableFullText,
+  SCRIPTS,
+  type RoleScript,
   TEAM_ORDER,
   TEAM_NAMES,
   standardCounts,
@@ -26,7 +31,7 @@ export function setupCommand(
   switch (c.action) {
     case 'addDummy': {
       requireThat(g.sandbox, 'Dummy players are only available in Sandbox.');
-      requireThat(g.players.length < MAX_PLAYERS, 'This table is full.');
+      requireThat(!tableFull(g), tableFullText(g));
       const name = clean(c.name, 32);
       requireThat(name, 'Enter a dummy player name.');
       assignAvatars(g.players);
@@ -54,14 +59,19 @@ export function setupCommand(
         'Change the role script before starting the game.',
       );
       requireThat(
-        c.script === 'holyMoonStars' || c.script === 'horrors',
+        typeof c.script === 'string' && Object.hasOwn(SCRIPTS, c.script),
         'Choose a valid role script.',
+      );
+      const next = c.script as RoleScript;
+      requireThat(
+        g.players.length <= maxPlayers(next),
+        `${SCRIPTS[next]} seats at most ${maxPlayers(next)} players, and ${g.players.length} are at the table. Remove players or choose another script.`,
       );
       if (g.script !== c.script) {
         delete g.roleDistribution;
         delete g.cursed;
       }
-      g.script = c.script;
+      g.script = next;
       log(g, 'Updated role script.', now, true);
       return 'Role script updated.';
     }
@@ -73,7 +83,7 @@ export function setupCommand(
       );
       requireThat(
         !!standardCounts(g.script, g.players.length),
-        `Join 5–${MAX_PLAYERS} players before setting the distribution.`,
+        `Join ${playerRange(g.script)} players before setting the distribution.`,
       );
       const distribution = {} as Record<Team, number>;
       for (const team of TEAM_ORDER) {

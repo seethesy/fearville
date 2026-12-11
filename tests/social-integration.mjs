@@ -336,7 +336,7 @@ await action({
   voting: 5,
   bluff1: 'doctor',
   bluff2: 'watchman',
-  bluff3: 'bodyguard',
+  bluff3: 'hunter',
   redHerring: state.players[0].id,
 });
 await action({ action: 'start' });

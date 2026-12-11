@@ -1,8 +1,10 @@
 import { type Team, HMS_ROLES, HOF_ROLES } from './roles.ts';
 import { type Game } from './state.ts';
-// Tables seat 5–18 players in every script.
+// Tables seat 5 players or more. The cap depends on the script (FEAR-35):
+// Horrors of Fearville (Standard) 10, Horrors of Fearville Plus 20, Holy Moon
+// and Stars 18. MAX_PLAYERS is the largest cap of any script.
 export const MIN_PLAYERS = 5;
-export const MAX_PLAYERS = 18;
+export const MAX_PLAYERS = 20;
 export const COUNTS: Record<number, number[]> = {
   5: [3, 0, 1, 1],
   6: [3, 1, 1, 1],
@@ -71,7 +73,10 @@ export function standardCounts(
   players: number,
 ): Record<Team, number> | null {
   if (script !== 'holyMoonStars') {
-    const c = players <= MAX_PLAYERS ? HOF_COUNTS[players] : undefined;
+    const c =
+      players >= minPlayers(script) && players <= maxPlayers(script)
+        ? HOF_COUNTS[players]
+        : undefined;
     return c
       ? {
           townsfolk: c[0],
@@ -82,7 +87,7 @@ export function standardCounts(
         }
       : null;
   }
-  const c = COUNTS[players];
+  const c = players <= maxPlayers(script) ? COUNTS[players] : undefined;
   return c
     ? {
         townsfolk: c[0],
@@ -101,14 +106,58 @@ export function setupCounts(g: Game): Record<Team, number> | null {
 export function cursedCount(g: Game): number {
   if (g.script === 'holyMoonStars') return 0;
   const standard =
-    g.players.length <= MAX_PLAYERS ? HOF_COUNTS[g.players.length]?.[1] : 0;
+    g.players.length <= maxPlayers(g.script)
+      ? HOF_COUNTS[g.players.length]?.[1]
+      : 0;
   const villagers = setupCounts(g)?.townsfolk ?? 0;
   return Math.min(g.cursed ?? standard ?? 0, villagers);
 }
+// Listed in the order the lobby offers them. Horrors of Fearville is the
+// Standard version; Plus is all of Standard plus the Plus-only roles.
 export const SCRIPTS = {
-  holyMoonStars: 'Holy Moon and Stars',
   horrors: 'Horrors of Fearville',
+  horrorsPlus: 'Horrors of Fearville Plus',
+  holyMoonStars: 'Holy Moon and Stars',
 } as const;
 export type RoleScript = keyof typeof SCRIPTS;
+// Both Horrors versions run the same engine, tips and rules (an unset script
+// is Horrors of Fearville, as on older saves).
+export const isHorrorsScript = (script?: string) => script !== 'holyMoonStars';
+export const isPlusScript = (script?: string) => script === 'horrorsPlus';
+// The script that keys shared catalogs (role tips, Night Rite rewards).
+export const catalogScript = (script?: string): 'horrors' | 'holyMoonStars' =>
+  script === 'holyMoonStars' ? 'holyMoonStars' : 'horrors';
+const CAPS: Record<RoleScript, [min: number, max: number]> = {
+  horrors: [5, 10],
+  horrorsPlus: [8, 20],
+  holyMoonStars: [5, 18],
+};
+const caps = (script?: string) =>
+  CAPS[(script ?? 'horrors') as RoleScript] ?? CAPS.horrors;
+// Most players a table of this script seats, and fewest it can deal.
+export const maxPlayers = (script?: string) => caps(script)[1];
+export const minPlayers = (script?: string) => caps(script)[0];
+export const playerRange = (script?: string) =>
+  `${minPlayers(script)}–${maxPlayers(script)}`;
+// The first team the script lacks enough characters for, as a message: until
+// a fourth Plus Haunt exists, a 19- or 20-player Plus table can't be dealt.
+export function dealShortage(g: Game): string | undefined {
+  const counts = setupCounts(g);
+  if (!counts) return;
+  for (const team of TEAM_ORDER) {
+    const available = scriptRoles(g.script).filter((r) => r.team === team).length;
+    if (counts[team] > available)
+      return `${SCRIPTS[(g.script ?? 'horrors') as RoleScript] ?? 'This script'} has only ${available} ${TEAM_NAMES[team]}, and a ${g.players.length}-player table needs ${counts[team]}. Remove players or set a custom distribution.`;
+  }
+}
+// Joining, invites and Sandbox dummies stop at the script's cap.
+export const tableFull = (g: Pick<Game, 'script' | 'players'>) =>
+  g.players.length >= maxPlayers(g.script);
+export const tableFullText = (g: Pick<Game, 'script'>) =>
+  `This table is full: ${SCRIPTS[(g.script ?? 'horrors') as RoleScript] ?? 'this script'} seats up to ${maxPlayers(g.script)} players.`;
 export const scriptRoles = (script?: string) =>
-  script === 'holyMoonStars' ? HMS_ROLES : HOF_ROLES;
+  script === 'holyMoonStars'
+    ? HMS_ROLES
+    : isPlusScript(script)
+      ? HOF_ROLES
+      : HOF_ROLES.filter((r) => !r.plus);

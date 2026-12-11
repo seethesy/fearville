@@ -89,7 +89,7 @@ async function setup(guest = false, script = 'horrors') {
   if (script === 'horrors') {
     const state = await ok(call('/api/game', '', undefined, room.host));
     for (const [i, role] of [
-      'sheriff',
+      'mortician',
       'hoflibrarian',
       'teacher',
       'basilisk',

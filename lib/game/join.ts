@@ -1,5 +1,5 @@
 import { database } from '@/db';
-import { newPlayer, MAX_PLAYERS } from './types';
+import { newPlayer, tableFull, tableFullText } from './types';
 import { assignAvatars, availableAvatar } from './avatars';
 import type { ProfileDefaults } from '@/lib/accounts/preferences';
 import type { DeathEffectId } from './cosmetics';
@@ -45,7 +45,7 @@ export async function joinSessionD1(
       game.phase === 'lobby',
       'This game has started. Rejoin from your account’s saved lobbies.',
     );
-    requireThat(game.players.length < MAX_PLAYERS, 'This table is full.');
+    requireThat(!tableFull(game), tableFullText(game));
     assignAvatars(game.players);
     const player = newPlayer(name, 0);
     if (defaults) {

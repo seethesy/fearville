@@ -79,6 +79,12 @@ const host = await call('/api/session', '', {
     name: 'Tutorials QA',
   }),
   seats = [];
+// Twelve seats and Plus roles need Horrors of Fearville Plus (FEAR-35).
+await call('/api/game', host.token, {
+  action: 'setScript',
+  script: 'horrorsPlus',
+  version: (await call('/api/game', host.token)).version,
+});
 for (let i = 0; i < ROLES.length; i++)
   seats.push(
     await call('/api/session', '', {
@@ -124,7 +130,9 @@ const script = raw.script ?? 'horrors';
 const ownKind = (id) => plans.find((p) => p.members.includes(id)).kind;
 
 async function checkSeats(label) {
-  const allTips = Object.entries(ROLE_TIPS[script]);
+  const allTips = Object.entries(
+    ROLE_TIPS[script === 'holyMoonStars' ? 'holyMoonStars' : 'horrors'],
+  );
   for (const [i, seat] of seats.entries()) {
     const id = hg.players[i].id;
     const real = ROLES[i],

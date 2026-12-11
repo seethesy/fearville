@@ -102,7 +102,9 @@ export function TableHeader({
           <small>
             {TEAM_ORDER.filter((t) =>
               // Horrors of Fearville has Travelers and no Fools (FEAR-33).
-              game.script === 'horrors' ? t !== 'outsider' : t !== 'traveler',
+              game.script !== 'holyMoonStars'
+                ? t !== 'outsider'
+                : t !== 'traveler',
             )
               .map(
                 (t) =>

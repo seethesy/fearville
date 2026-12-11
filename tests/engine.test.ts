@@ -31,7 +31,7 @@ void test('Storyteller can assign and swap script roles in the lobby', () => {
 });
 function game(
   roles = [
-    'sheriff',
+    'mortician',
     'hoflibrarian',
     'teacher',
     'judge',
@@ -46,7 +46,7 @@ function game(
     role: r,
     shown: r,
   }));
-  g.bluffs = ['doctor', 'watchman', 'bodyguard'];
+  g.bluffs = ['doctor', 'detective', 'hunter'];
   g.redHerring = g.players[0].id;
   return g;
 }

@@ -12,7 +12,7 @@ function setup(script: RoleScript) {
   const roles =
     script === 'horrors'
       ? [
-          'sheriff',
+          'mortician',
           'hoflibrarian',
           'teacher',
           'doctor',
@@ -36,7 +36,7 @@ function setup(script: RoleScript) {
   }));
   g.bluffs =
     script === 'horrors'
-      ? ['bodyguard', 'judge', 'vigilante']
+      ? ['detective', 'judge', 'hunter']
       : ['astrologist', 'mystic', 'priest'];
   execute(g, host, { action: 'start', ...storytellerPicks(g) }, 100);
   return g;

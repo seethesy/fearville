@@ -4,6 +4,8 @@ export type RoleDef = {
   name: string;
   team: Team;
   description: string;
+  // Horrors of Fearville: only in Horrors of Fearville Plus (FEAR-35).
+  plus?: boolean;
 };
 // Holy Moon and Stars characters. Wording follows the Fearville script sheet.
 export const HMS_ROLES: RoleDef[] = [
@@ -171,6 +173,16 @@ export const HMS_ROLES: RoleDef[] = [
 }));
 // Horrors of Fearville characters. Wording follows the script sheet; the
 // Vigilante acts once per game by day. FEAR-33 replaced the Fools with curses.
+// Horrors of Fearville Plus-only roles (FEAR-35); every other Horrors role
+// is in both Standard and Plus.
+export const HOF_PLUS = [
+  'vigilante',
+  'guardian',
+  'bodyguard',
+  'psychic',
+  'sheriff',
+  'researcher',
+];
 export const HOF_ROLES: RoleDef[] = [
   [
     'doctor',
@@ -297,6 +309,7 @@ export const HOF_ROLES: RoleDef[] = [
   name,
   team: team as Team,
   description,
+  ...(HOF_PLUS.includes(id) ? { plus: true } : {}),
 }));
 // Retired Horrors of Fearville Fools (FEAR-33). Never dealt or listed, but
 // kept resolvable so tables saved mid-game with one still load and resolve.

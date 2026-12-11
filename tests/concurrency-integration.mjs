@@ -29,11 +29,11 @@ const player = latest.data.players[0];
 const safe = await call('/api/game', token, {
   action: 'assignRole',
   player: player.id,
-  role: 'sheriff',
+  role: 'mortician',
   version: initial.data.version,
 });
 assert.equal(safe.status, 200, JSON.stringify(safe.data));
-assert.equal(safe.data.game.players[0].role, 'sheriff');
+assert.equal(safe.data.game.players[0].role, 'mortician');
 
 const edit = safe.data.game.controls.find((control) =>
   control.action === 'edit' && control.fields[0]?.value === player.id,

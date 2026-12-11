@@ -1,9 +1,10 @@
 import {
   HMS_ROLES,
-  HOF_ROLES,
   TEAM_ORDER,
   TEAM_NAMES,
-  MAX_PLAYERS,
+  playerRange,
+  scriptRoles,
+  dealShortage,
   setupCounts,
   cursedCount,
   role,
@@ -15,7 +16,7 @@ import {
 export function assignRandomRoles(g: Game, requested?: unknown): string {
   const configured = setupCounts(g);
   if (!configured || TEAM_ORDER.reduce((total, team) => total + configured[team], 0) !== g.players.length)
-    throw Error(`Join 5–${MAX_PLAYERS} players before assigning roles.`);
+    throw Error(`Join ${playerRange(g.script)} players before assigning roles.`);
   const counts = [configured.townsfolk, configured.outsider, configured.minion, configured.demon];
   let seed = 2166136261;
   for (const char of g.assignmentSeed ?? g.players.map((p) => p.id).join(''))
@@ -162,7 +163,7 @@ function assignHof(
   const expected = setupCounts(g)!;
   const team = (id: string) => role(id)?.team;
   const pool = (t: string) =>
-    shuffle(HOF_ROLES.filter((r) => r.team === t).map((r) => r.id));
+    shuffle(scriptRoles(g.script).filter((r) => r.team === t).map((r) => r.id));
   let selected: string[];
   if (requested !== undefined) {
     if (
@@ -170,7 +171,9 @@ function assignHof(
       requested.length !== g.players.length ||
       new Set(requested).size !== requested.length ||
       !requested.every(
-        (id) => typeof id === 'string' && HOF_ROLES.some((r) => r.id === id),
+        (id) =>
+          typeof id === 'string' &&
+          scriptRoles(g.script).some((r) => r.id === id),
       )
     )
       throw Error('Choose one unique character per player.');
@@ -192,7 +195,10 @@ function assignHof(
   } else {
     selected = TEAM_ORDER.flatMap((t) => pool(t).slice(0, expected[t]));
     if (selected.length !== g.players.length)
-      throw Error('This distribution cannot be dealt with the available characters.');
+      throw Error(
+        dealShortage(g) ??
+          'This distribution cannot be dealt with the available characters.',
+      );
   }
   const deal = shuffle(selected);
   const ordered = g.players.slice().sort((a, b) => a.seat - b.seat);

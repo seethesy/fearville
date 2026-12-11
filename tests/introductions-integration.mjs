@@ -39,7 +39,7 @@ for (const script of ['horrors', 'holyMoonStars']) {
   const roles =
     script === 'horrors'
       ? [
-          'sheriff',
+          'mortician',
           'hoflibrarian',
           'teacher',
           'doctor',
@@ -68,7 +68,7 @@ for (const script of ['horrors', 'holyMoonStars']) {
     });
   const bluffs =
     script === 'horrors'
-      ? ['bodyguard', 'judge', 'vigilante']
+      ? ['detective', 'judge', 'hunter']
       : ['astrologist', 'mystic', 'priest'];
   await act({
     action: 'configure',

@@ -1,7 +1,10 @@
 import {
   role,
   scriptRoles,
-  MAX_PLAYERS,
+  SCRIPTS,
+  minPlayers,
+  maxPlayers,
+  playerRange,
   type Game,
   type Actor,
   type Command,
@@ -201,8 +204,9 @@ export function statusCommand(
       );
       requireThat(g.phase === 'lobby', 'The game has already started.');
       requireThat(
-        g.players.length >= 5 && g.players.length <= MAX_PLAYERS,
-        `Join 5–${MAX_PLAYERS} players before starting.`,
+        g.players.length >= minPlayers(g.script) &&
+          g.players.length <= maxPlayers(g.script),
+        `Join ${playerRange(g.script)} players before starting ${SCRIPTS[g.script ?? 'horrors']}.`,
       );
       requireThat(
         g.players.every((p) => role(p.role)),

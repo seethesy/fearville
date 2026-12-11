@@ -8,7 +8,7 @@ import { setupIssues } from '../lib/game/engine.ts';
 const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('TEST', 'Host');
-  g.players = ['sheriff', 'doctor', 'judge', 'basilisk', 'monster'].map(
+  g.players = ['mortician', 'doctor', 'judge', 'basilisk', 'monster'].map(
     (r, i) => ({ ...newPlayer(r, i + 1), role: r, shown: r }),
   );
   return g;

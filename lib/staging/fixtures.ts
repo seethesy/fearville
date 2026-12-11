@@ -8,6 +8,10 @@ import {
   role,
   scriptRoles,
   cursedCount,
+  maxPlayers,
+  minPlayers,
+  playerRange,
+  SCRIPTS,
   type Command,
   type Game,
 } from '../game/types.ts';
@@ -147,8 +151,8 @@ const host = { id: 'host', host: true };
 const teamOf = (id: string) => role(id)?.team ?? '';
 const SEATS = 12; // divisible by three so a Ritual-only Rite plans cleanly
 export const MIN_SEATS = 5;
-export const MAX_SEATS = 18;
-export type FixtureScript = 'horrors' | 'holyMoonStars';
+export const MAX_SEATS = 20;
+export type FixtureScript = 'horrors' | 'horrorsPlus' | 'holyMoonStars';
 
 /** FEAR-158: admin sandbox tables reuse the fixtures with their own code, script and seats. */
 export type FixtureOptions = {
@@ -268,11 +272,11 @@ class Driver {
   }
 }
 
-/** Fixtures that only exist for one script (the Guardian is a Horrors Traveler). */
+/** Fixtures that only exist for some scripts (the Guardian is a Horrors of Fearville Plus Traveler). */
 export function fixtureScripts(id: FixtureId): FixtureScript[] {
   if (id.startsWith('hms-')) return ['holyMoonStars'];
-  if (id === 'ended-traveler' || id === 'recap') return ['horrors'];
-  return ['horrors', 'holyMoonStars'];
+  if (id === 'ended-traveler' || id === 'recap') return ['horrorsPlus'];
+  return ['horrors', 'horrorsPlus', 'holyMoonStars'];
 }
 
 /** Build a fresh game for a fixture. `now` is the server clock. */
@@ -286,19 +290,27 @@ export function buildFixture(
   const seats = options.seats ?? SEATS;
   if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS)
     throw Error(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
+  // Horrors fixtures default to Standard when it seats the table, else Plus.
   const script =
-    options.script ?? (id.startsWith('hms-') ? 'holyMoonStars' : 'horrors');
+    options.script ??
+    (id.startsWith('hms-')
+      ? 'holyMoonStars'
+      : seats <= maxPlayers('horrors') && fixtureScripts(id).includes('horrors')
+        ? 'horrors'
+        : 'horrorsPlus');
   if (!fixtureScripts(id).includes(script))
     throw Error('That state is not available for this script.');
+  if (seats < minPlayers(script) || seats > maxPlayers(script))
+    throw Error(`Choose ${playerRange(script)} players for ${SCRIPTS[script]}.`);
   const d = new Driver(
     options.code ?? f.code,
     now,
     seats,
     options.hostName ?? 'QA Storyteller',
   );
+  // Choose the script first: Standard seats only 10.
+  if (script !== 'horrors') d.run({ action: 'setScript', script });
   d.seat();
-  const hms = script === 'holyMoonStars';
-  if (hms) d.run({ action: 'setScript', script: 'holyMoonStars' });
   const pattern = id.startsWith('rite-') ? (id.slice(5) as Pattern) : undefined;
   d.rite(pattern ? [pattern] : DEFAULT_CONFIG.patterns);
   if (id === 'lobby') return d.g;

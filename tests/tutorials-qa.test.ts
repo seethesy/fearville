@@ -15,6 +15,7 @@ import {
   curseDef,
   type Game,
   type RoleScript,
+  catalogScript,
 } from '../lib/game/types.ts';
 import { execute, beginNight } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
@@ -78,7 +79,7 @@ const CURSED: Record<string, 'drunk'> = { teacher: 'drunk' };
 function started(
   roles: string[],
   patterns: Pattern[] = ['board', 'grid', 'ritual', 'lab'],
-  script: RoleScript = 'horrors',
+  script: RoleScript = 'horrorsPlus', // 16 seats need Plus (FEAR-35)
 ) {
   const g = newGame('QA', 'Host');
   g.script = script;
@@ -87,7 +88,7 @@ function started(
     id: `p${i}`,
     role: r,
     shown: BELIEVED[r] ?? r,
-    ...(g.script === 'horrors' && CURSED[r] ? { curse: CURSED[r] } : {}),
+    ...(g.script !== 'holyMoonStars' && CURSED[r] ? { curse: CURSED[r] } : {}),
   }));
   g.bluffs = [];
   configureRite(g, {
@@ -160,13 +161,13 @@ function helpFor(v: View) {
 
 void test('real views: the Storyteller tour reaches only the Storyteller, the walkthrough only players', () => {
   const g = newGame('QA', 'Host');
-  g.script = 'horrors';
+  g.script = 'horrorsPlus';
   g.players = HOF_TABLE.map((r, i) => ({
     ...newPlayer(`P${i + 1}`, i + 1),
     id: `p${i}`,
     role: r,
     shown: BELIEVED[r] ?? r,
-    ...(g.script === 'horrors' && CURSED[r] ? { curse: CURSED[r] } : {}),
+    ...(g.script !== 'holyMoonStars' && CURSED[r] ? { curse: CURSED[r] } : {}),
   }));
   const check = (label: string) => {
     for (const tab of ['flow', 'seats', 'control', 'messages', 'script']) {
@@ -256,7 +257,7 @@ void test('the Night 1 guide is not offered once the Rite opens', () => {
 
 function assertNoLeaks(g: Game, now: number, label: string) {
   const script = (g.script ?? 'horrors') as RoleScript;
-  const allTips = Object.entries(ROLE_TIPS[script]);
+  const allTips = Object.entries(ROLE_TIPS[catalogScript(script)]);
   for (const p of g.players) {
     const v = playerView(g, p.id, now);
     const wire = JSON.stringify(v);

@@ -11,7 +11,9 @@ import {
   HOF_RETIRED_ROLES,
   HOF_FIRST,
   HOF_OTHER,
-  MAX_PLAYERS,
+  playerRange,
+  isHorrorsScript,
+  catalogScript,
   CURSES,
   scriptRoles,
   role,
@@ -65,15 +67,22 @@ const STEP_NAMES: Record<string, string> = {
   fear: 'Banshee and Monster fear takes effect',
   sphinx: 'Sphinx (automatic glimpse during the choice timer)',
 };
+// Horrors of Fearville lists every role of both versions, with Plus-only roles
+// marked (FEAR-35).
+const referenceRoles = (script: RoleScript) =>
+  scriptRoles(isHorrorsScript(script) ? 'horrorsPlus' : script);
 const teamsFor = (script: RoleScript) =>
-  teams.filter((team) => scriptRoles(script).some((r) => r.team === team.id));
+  teams.filter((team) =>
+    referenceRoles(script).some((r) => r.team === team.id),
+  );
 export function RoleTeams({ script }: { script: RoleScript }) {
-  const list = scriptRoles(script);
+  const list = referenceRoles(script);
+  const anchor = catalogScript(script);
   return (
     <>
       {teamsFor(script).map((team) => (
         <section
-          id={`roles-${script}-${team.id}`}
+          id={`roles-${anchor}-${team.id}`}
           key={team.id}
           className="reference-section"
         >
@@ -89,6 +98,9 @@ export function RoleTeams({ script }: { script: RoleScript }) {
                   <h4>
                     <RoleIcon role={r.id} />{' '}
                     <RoleName id={r.id} fallback={r.name} />
+                    {r.plus && (
+                      <span className="role-version"> · Plus only</span>
+                    )}
                   </h4>
                   <p>
                     <RoleAbility id={r.id} fallback={r.description} />
@@ -174,8 +186,16 @@ function HorrorsOfFearville() {
   const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
   return (
     <section className="reference-section" aria-labelledby="hof-roles">
-      <p className="eyebrow">HORRORS OF FEARVILLE · 5–18 PLAYERS</p>
+      <p className="eyebrow">
+        HORRORS OF FEARVILLE · STANDARD {playerRange('horrors')} · PLUS{' '}
+        {playerRange('horrorsPlus')} PLAYERS
+      </p>
       <h2 id="hof-roles">All {HOF_ROLES.length} roles</h2>
+      <p className="muted">
+        Standard uses {scriptRoles('horrors').length} roles. Plus adds the{' '}
+        {HOF_ROLES.filter((r) => r.plus).length} roles marked Plus only, so
+        moving up never changes a role you know.
+      </p>
       <div className="rules-grid">
         <article>
           <h3>Fear, visits and saves</h3>
@@ -263,7 +283,12 @@ function HorrorsOfFearville() {
             <div className="reference-role-grid">
               {HOF_ROLES.filter((r) => r.team === team.id).map((r) => (
                 <article key={r.id}>
-                  <h4>{r.name}</h4>
+                  <h4>
+                    {r.name}
+                    {r.plus && (
+                      <span className="role-version"> · Plus only</span>
+                    )}
+                  </h4>
                   <ul>
                     {roleTips('horrors', r.id).map((tip) => (
                       <li key={tip}>{tip}</li>
@@ -310,12 +335,15 @@ export function RulesReference({
         <a href="#how-to-play">How to play</a>
         <a href="#glossary">Glossary</a>
         <a href="#using-fearville">Using Fearville</a>
-        {(!script || script === 'horrors') && (
+        {(!script || isHorrorsScript(script)) && (
           <a href="#role-tips">Role tips</a>
         )}
         {riteGuides.length > 0 && <a href="#night-rite">Night Rite</a>}
         {teamsFor(script ?? 'horrors').map((team) => (
-          <a key={team.id} href={`#roles-${script ?? 'horrors'}-${team.id}`}>
+          <a
+            key={team.id}
+            href={`#roles-${catalogScript(script)}-${team.id}`}
+          >
             {team.name}
           </a>
         ))}
@@ -414,7 +442,8 @@ export function RulesReference({
         <ol className="reference-steps">
           <li>
             <strong>Join and prepare.</strong> One Storyteller creates a room
-            for 5–{MAX_PLAYERS} players. They assign roles randomly or manually,
+            for {script ? playerRange(script) : '5–20'} players (Horrors of
+            Fearville 5–10, Plus 8–20, Holy Moon and Stars 5–18). They assign roles randomly or manually,
             review setup, and start the game. Your character stays hidden until
             you reveal it on your own screen.
           </li>
@@ -453,7 +482,7 @@ export function RulesReference({
         </section>
       )}
       {(!script || script === 'holyMoonStars') && <MoonAndStars />}
-      {(!script || script === 'horrors') && <HorrorsOfFearville />}
+      {(!script || isHorrorsScript(script)) && <HorrorsOfFearville />}
     </div>
   );
 }

@@ -46,7 +46,7 @@ async function action(payload) {
   return r.data;
 }
 const roleIDs = [
-  'sheriff',
+  'mortician',
   'hoflibrarian',
   'teacher',
   'judge',
@@ -75,8 +75,8 @@ await action({
   defense: 5,
   voting: 5,
   bluff1: 'doctor',
-  bluff2: 'mortician',
-  bluff3: 'bodyguard',
+  bluff2: 'detective',
+  bluff3: 'hunter',
   redHerring: state.players[0].id,
 });
 // FEAR-33: the Storyteller places the 7-player table's one curse.

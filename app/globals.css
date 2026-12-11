@@ -2133,6 +2133,11 @@ h3,
 .reference-role-grid h4 {
   font-weight: 600;
 }
+.role-version {
+  color: var(--muted-foreground, inherit);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
 .rules-reference p,
 .reference-steps {
   line-height: 1.7;

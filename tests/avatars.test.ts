@@ -223,6 +223,7 @@ void test('every non-lobby phase locks photo and effect changes, including Sandb
 void test('Sandbox joins reserve unique avatars without changing existing seats', () => {
   const g = newGame('TEST', 'Host');
   g.sandbox = true;
+  g.script = 'horrorsPlus'; // seats 20 (FEAR-35)
   const host = { id: 'host', host: true };
   for (let i = 0; i < 15; i++) {
     const previous = g.players.map((p) => p.avatar);

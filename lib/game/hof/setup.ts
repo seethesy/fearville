@@ -20,9 +20,12 @@ import {
   cursedCount,
   TEAM_ORDER,
   TEAM_NAMES,
-  HOF_ROLES,
   CURSES,
-  MAX_PLAYERS,
+  SCRIPTS,
+  playerRange,
+  scriptRoles,
+  dealShortage,
+  isPlusScript,
   role,
   curseDef,
   type Game,
@@ -76,10 +79,21 @@ export function hofSetupIssues(g: Game) {
   const issues: string[] = [];
   const expected = setupCounts(g);
   if (!expected)
-    return [`Horrors of Fearville requires 5–${MAX_PLAYERS} players.`];
+    return [
+      `${SCRIPTS[g.script ?? 'horrors']} requires ${playerRange(g.script)} players.`,
+    ];
+  const shortage = dealShortage(g);
+  if (shortage) issues.push(shortage);
   const ids = g.players.map((p) => p.role);
   if (g.players.some((p) => !isHofRole(p.role)))
     issues.push('Assign a Horrors of Fearville character to every seat.');
+  // Standard tables use only Standard roles (FEAR-35).
+  if (!isPlusScript(g.script))
+    for (const p of g.players)
+      if (role(p.role)?.plus)
+        issues.push(
+          `${p.name}’s ${role(p.role)!.name} is a Horrors of Fearville Plus role. Choose a Standard character or switch to Plus.`,
+        );
   if (
     TEAM_ORDER.some(
       (t) => ids.filter((id) => team(id) === t).length !== expected[t],
@@ -106,9 +120,9 @@ export function hofSetupIssues(g: Game) {
   issues.push(...curseIssues(g));
   const issue = bluffIssue(
     g,
-    HOF_ROLES.filter((r) => ['townsfolk', 'outsider'].includes(r.team)).map(
-      (r) => r.id,
-    ),
+    scriptRoles(g.script)
+      .filter((r) => ['townsfolk', 'outsider'].includes(r.team))
+      .map((r) => r.id),
   );
   if (issue) issues.push(issue);
   return issues;

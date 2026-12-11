@@ -8,7 +8,7 @@ const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('RECAPS', 'Storyteller');
   g.sandbox = true;
-  g.players = ['sheriff', 'teacher', 'judge', 'basilisk', 'monster'].map(
+  g.players = ['mortician', 'teacher', 'judge', 'basilisk', 'monster'].map(
     (r, i) => ({ ...newPlayer(`Player ${i + 1}`, i + 1), role: r, shown: r }),
   );
   return g;
@@ -16,6 +16,7 @@ function setup() {
 const actor = (id: string) => ({ id, host: false });
 void test('all eighteen players can claim distinct seats; seat nineteen remains invalid', () => {
   const g = newGame('FULL', 'Storyteller');
+  g.script = 'holyMoonStars'; // seats 18 (FEAR-35)
   g.players = Array.from({ length: 18 }, (_, i) =>
     newPlayer(`Player ${i + 1}`, 0),
   );
@@ -88,7 +89,7 @@ void test('roles cannot be dealt with unseated players; gaps compact in clockwis
       ),
     /claim a seat/,
   );
-  execute(g, actor(g.players[0].id), { action: 'claimSeat', seat: 15 }, 2);
+  execute(g, actor(g.players[0].id), { action: 'claimSeat', seat: 9 }, 2);
   execute(g, host, { action: 'start' }, 1000);
   assert.equal(g.players.at(-1)?.name, 'Player 1');
   assert.deepEqual(

@@ -19,7 +19,7 @@ function horrors(roles: string[]) {
 
 void test('pre-deal popup contains editable script decisions and a rules override', () => {
   const roles = [
-    'sheriff',
+    'mortician',
     'teacher',
     'judge',
     'doctor',
@@ -43,7 +43,7 @@ void test('pre-deal popup contains editable script decisions and a rules overrid
   assert.ok(defaultStart.fields.some((field) => field.key === 'curse_drunk'));
 
   const g = horrors(roles);
-  g.bluffs = ['detective', 'bodyguard', 'hunter'];
+  g.bluffs = ['detective', 'hoflibrarian', 'hunter'];
   const start = controls(g, host).find(
     (control) => control.action === 'start',
   )!;
@@ -57,8 +57,8 @@ void test('pre-deal popup contains editable script decisions and a rules overrid
       action: 'start',
       override: true,
       bluff1: 'detective',
-      bluff2: 'bodyguard',
-      bluff3: 'vigilante',
+      bluff2: 'hoflibrarian',
+      bluff3: 'hunter',
       curse_drunk: g.players[3].id,
     },
     10,
@@ -68,9 +68,9 @@ void test('pre-deal popup contains editable script decisions and a rules overrid
 });
 
 void test('night task UI hides its task selector, shows statuses, and defers privately', () => {
-  const g = horrors(['sheriff', 'teacher', 'judge', 'basilisk', 'monster']);
+  const g = horrors(['mortician', 'teacher', 'judge', 'basilisk', 'monster']);
   g.players[1].curse = 'drunk';
-  g.bluffs = ['doctor', 'watchman', 'bodyguard'];
+  g.bluffs = ['doctor', 'watchman', 'hoflibrarian'];
   execute(g, host, { action: 'start', override: true }, 1);
   g.nightChoiceDeadline = 2;
   const first = tasks(g).find((task) => !task.done)!;
@@ -97,7 +97,7 @@ void test('night task UI hides its task selector, shows statuses, and defers pri
 });
 
 void test('Storyteller can correct fear from a status bubble and fear disables abilities', () => {
-  const g = horrors(['sheriff', 'doctor', 'judge', 'basilisk', 'monster']);
+  const g = horrors(['mortician', 'doctor', 'judge', 'basilisk', 'monster']);
   execute(g, host, { action: 'start', override: true }, 1);
   const doctor = g.players[1];
   const player = { id: doctor.id, host: false };
@@ -145,7 +145,7 @@ void test('Nightmare state bubbles can bind and redirect a player', () => {
 });
 
 void test('day confirmation automatically executes the ballot leader and checks wins', () => {
-  const g = horrors(['sheriff', 'teacher', 'judge', 'basilisk', 'monster']);
+  const g = horrors(['mortician', 'teacher', 'judge', 'basilisk', 'monster']);
   g.phase = 'dayReview';
   g.day = 1;
   g.ballots = [
@@ -171,7 +171,7 @@ void test('day confirmation automatically executes the ballot leader and checks 
 });
 
 void test('Storyteller override controls never ask for a reason', () => {
-  const g: Game = horrors(['sheriff', 'teacher', 'judge', 'basilisk', 'monster']);
+  const g: Game = horrors(['mortician', 'teacher', 'judge', 'basilisk', 'monster']);
   beginNight(g, 1);
   assert.ok(
     controls(g, host)

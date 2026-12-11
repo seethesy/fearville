@@ -38,7 +38,15 @@ function game(roles: string[], extra: Record<string, unknown> = {}) {
 function deal(roles: string[], extra: Record<string, unknown> = {}) {
   clock = 0;
   const g = newGame('HOF', 'Host');
-  g.script = 'horrors';
+  // FEAR-35: Standard seats 10 and has no Plus-only roles.
+  g.script =
+    roles.length > 10 || roles.some((r) => role(r)?.plus)
+      ? 'horrorsPlus'
+      : 'horrors';
+  // Plus deals 8 or more: extra seats are unused Villagers after the list.
+  if (g.script === 'horrorsPlus')
+    for (const extra of ['mortician', 'teacher', 'hoflibrarian', 'hunter'])
+      if (roles.length < 8 && !roles.includes(extra)) roles = [...roles, extra];
   g.players = roles.map((r, i) => ({
     ...newPlayer('P' + (i + 1), i + 1),
     role: r,
@@ -223,7 +231,7 @@ void test('tips cover both scripts and the player receives only their perceived 
 
 void test('the Storyteller must choose the Executioner’s target and the Guardian’s ward', () => {
   const g = newGame('PICK', 'Host');
-  g.script = 'horrors';
+  g.script = 'horrorsPlus';
   g.players = [
     'doctor',
     'watchman',
@@ -302,7 +310,7 @@ void test('random assignment deals valid setups for 5–18 players', () => {
   for (let n = 5; n <= 18; n++)
     for (let k = 0; k < 10; k++) {
       const g = newGame('HOF', 'Host');
-      g.script = 'horrors';
+      g.script = n > 10 ? 'horrorsPlus' : 'horrors';
       g.assignmentSeed = `seed-${n}-${k}`;
       g.players = Array.from({ length: n }, (_, i) =>
         newPlayer('P' + i, i + 1),
@@ -372,14 +380,18 @@ void test('random assignment deals valid setups for 5–18 players', () => {
     }
 });
 
-void test('tables seat up to 18 players in every script', () => {
-  for (const script of ['holyMoonStars', 'horrors'] as const) {
+void test('each script deals its largest table: Standard 10, Plus 18, Holy Moon and Stars 18', () => {
+  for (const [script, n] of [
+    ['holyMoonStars', 18],
+    ['horrorsPlus', 18],
+    ['horrors', 10],
+  ] as const) {
     const g = newGame('BIG', 'Host');
     g.script = script;
-    g.players = Array.from({ length: 18 }, (_, i) => newPlayer('P' + i, i + 1));
+    g.players = Array.from({ length: n }, (_, i) => newPlayer('P' + i, i + 1));
     execute(g, host, { action: 'randomAssign' }, 1);
     execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
-    assert.equal(g.phase, 'night');
+    assert.equal(g.phase, 'night', script);
   }
 });
 
@@ -690,6 +702,7 @@ void test('Researcher and Executioner wins are added to the team result', () => 
   execute(g, host, { action: 'execute', target: P(g, 4).id }, later());
   settle(g);
   P(g, 6).alive = false;
+  for (const p of g.players.slice(7)) p.alive = false; // Plus padding seats
   execute(g, host, { action: 'finishDay' }, later());
   assert.equal(g.phase, 'ended');
   assert.match(
@@ -796,7 +809,7 @@ void test('the Sphinx sees every role until the night-choice timer ends', () => 
 
 void test('curses: the Storyteller places every curse and the Sinful Villager before roles are dealt', () => {
   const g = newGame('CURSE', 'Host');
-  g.script = 'horrors';
+  g.script = 'horrorsPlus'; // Plus, so three Villagers are left for bluffs
   // 10 players: 7 Villagers (2 Cursed), 1 Traveler, 1 Haunt, 1 Horror.
   g.players = [
     'doctor',

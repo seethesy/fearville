@@ -6,7 +6,7 @@ import {
   CURSES,
   TEAM_ORDER,
   TEAM_NAMES,
-  MAX_PLAYERS,
+  playerRange,
   role,
   type Game,
   type Actor,
@@ -69,12 +69,15 @@ export function hostPhaseControls(
       add(
         'setScript',
         'Change role script',
-        'Choose the script before starting. Assigned characters must come from the selected script.',
+        'Choose the script before starting. Horrors of Fearville seats 5–10 players, Horrors of Fearville Plus 8–20 (all of Standard plus Plus-only roles) and Holy Moon and Stars 5–18. Assigned characters must come from the selected script.',
         [
           select(
             'script',
             'Role script',
-            Object.entries(SCRIPTS).map(([value, label]) => ({ value, label })),
+            Object.entries(SCRIPTS).map(([value, label]) => ({
+              value,
+              label: `${label} (${playerRange(value)})`,
+            })),
             g.script ?? 'horrors',
             true,
           ),
@@ -279,8 +282,8 @@ export function hostPhaseControls(
         'randomAssign',
         'Randomly assign roles',
         isHof(g)
-          ? `Apply the Horrors of Fearville role breakdown for 5–${MAX_PLAYERS} players. Replaces all assigned characters, and clears curses, the Detective’s Sinful Villager, Horror bluffs, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
-          : `Apply a balanced Holy Moon and Stars setup for 5–${MAX_PLAYERS} players (never an Atheist). Replaces all assigned characters and hidden Villagers, and clears Horror bluffs for you to choose. You can edit individual roles in Seats afterward.`,
+          ? `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses, the Detective’s Sinful Villager, Horror bluffs, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
+          : `Apply a balanced Holy Moon and Stars setup for ${playerRange(g.script)} players (never an Atheist). Replaces all assigned characters and hidden Villagers, and clears Horror bluffs for you to choose. You can edit individual roles in Seats afterward.`,
       );
       add(
         'start',

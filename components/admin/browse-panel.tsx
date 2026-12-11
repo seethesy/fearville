@@ -9,13 +9,14 @@ import {
 } from './browse-client';
 
 const SCRIPTS = [
-  { id: 'horrors', label: 'Horrors of Fearville' },
-  { id: 'holyMoonStars', label: 'Holy Moon and Stars' },
+  { id: 'horrors', label: 'Horrors of Fearville (5–10)' },
+  { id: 'horrorsPlus', label: 'Horrors of Fearville Plus (8–20)' },
+  { id: 'holyMoonStars', label: 'Holy Moon and Stars (5–18)' },
 ] as const;
 
 export function BrowsePanel() {
   const [catalog, setCatalog] = useState<BrowseCatalog | null>(null),
-    [script, setScript] = useState<'horrors' | 'holyMoonStars'>('horrors'),
+    [script, setScript] = useState<'horrors' | 'horrorsPlus' | 'holyMoonStars'>('horrorsPlus'),
     [fixture, setFixture] = useState('lobby'),
     [seats, setSeats] = useState(12),
     [code, setCode] = useState(''),
@@ -127,7 +128,7 @@ export function BrowsePanel() {
           <input
             type="number"
             min={catalog?.seats.min ?? 5}
-            max={catalog?.seats.max ?? 18}
+            max={catalog?.seats.max ?? 20}
             value={seats}
             onChange={(e) => setSeats(Number(e.target.value))}
           />
