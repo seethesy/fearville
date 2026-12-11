@@ -5,7 +5,8 @@
 // deaths — resolve queued night deaths
 // fractured — the Storyteller tells each Fractured player which of their two
 //             roles they have tonight, before they choose
-// The Sphinx's glimpse is an automatic popup during the night-choice window.
+// The Gargoyle's glimpse (role id 'sphinx') is an automatic popup during the
+// night-choice window.
 export const HOF_FIRST = [
   'fractured',
   'minioninfo',

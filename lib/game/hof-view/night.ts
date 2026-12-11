@@ -8,13 +8,7 @@ import {
   type Team,
 } from '../types.ts';
 import { nameOf } from '../engine.ts';
-import {
-  hms,
-  seatNeighbors,
-  livingNeighbors,
-  team,
-  type Task,
-} from '../hms.ts';
+import { hms, seatNeighbors, team, type Task } from '../hms.ts';
 import {
   seenVisitors,
   morticianFinds,
@@ -129,19 +123,10 @@ export function hofNightFields(
             !!choice?.flag,
           ),
         );
-      else {
-        const near = target ? livingNeighbors(g, target) : [];
-        fields.push(
-          select(
-            'monsterFear',
-            'If the target dies: neighbor to fear next night',
-            none.concat(near.map((q) => ({ value: q.id, label: q.name }))),
-            near.some((q) => q.id === choice?.fearTarget)
-              ? choice!.fearTarget
-              : (near[0]?.id ?? ''),
-          ),
+      else
+        notes.push(
+          'If the target dies, you pick one of their living neighbors to be feared next night.',
         );
-      }
       break;
     }
     case 'detective': {
@@ -157,7 +142,7 @@ export function hofNightFields(
       const [a, b] = [chosen('target'), chosen('target2')];
       answer(a && b ? judgeAnswer(g, a, b) : '');
       notes.push(
-        'Yes if both players have the same alignment. A Sinful Villager registers as Evil.',
+        'Yes if both players have the same alignment (Good, Evil or Neutral). A Sinful Villager registers as Evil. The Judge cannot choose themself.',
       );
       break;
     }
@@ -192,18 +177,10 @@ export function hofNightFields(
           'Roles that visited (blank uses the calculation)',
           target ? 'Calculated: ' + (found.roles.join(', ') || 'none') : '',
         ),
-        select(
-          'name',
-          'Visitor’s name (3 or more visitors)',
-          none.concat(
-            found.visitors.map((id) => ({ value: id, label: nameOf(g, id) })),
-          ),
-          found.visitors.length >= 3 ? found.visitors[0] : '',
-        ),
       );
       if (target)
         notes.push(
-          `${target.name} was visited by ${found.visitors.length} different player${found.visitors.length === 1 ? '' : 's'} this game.`,
+          'Every role that visited them this game, feared visits included. Hidden Wraith visits are excluded.',
         );
       break;
     }

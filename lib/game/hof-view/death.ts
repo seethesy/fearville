@@ -6,9 +6,9 @@ import {
   type DeathItem,
   type Player,
 } from '../types.ts';
-import { nameOf, healthy } from '../engine.ts';
-import { team } from '../hms.ts';
-import { guardianFor } from '../hof.ts';
+import { healthy } from '../engine.ts';
+import { team, preventedBy } from '../hms.ts';
+import { guardianFor, hunterTriggers, monsterFearOptions } from '../hof.ts';
 import { check, select, none } from './fields.ts';
 export function hofDeathFields(
   g: Game,
@@ -25,11 +25,14 @@ export function hofDeathFields(
     );
     notes.push(`${guardian.name} is ${v.name}’s Guardian.`);
   }
-  if (v.role === 'hunter' && d.night && healthy(v))
+  // The Storyteller must pick these when the death happens; nothing is
+  // preselected. Not required in the form while the death may not happen.
+  const mustPick = !guardian && !preventedBy(g, d);
+  if (hunterTriggers(g, v, d))
     fields.push(
       select(
         'hunterHaunt',
-        'Hunter: a Haunt who also dies (optional)',
+        'Hunter: the Haunt who also dies',
         none.concat(
           ps.filter((o) =>
             g.players.some(
@@ -37,12 +40,25 @@ export function hofDeathFields(
             ),
           ),
         ),
+        '',
+        mustPick,
       ),
     );
-  if (d.by === 'monster' && d.monsterFear)
-    notes.push(
-      `If ${v.name} dies, the Monster fears ${nameOf(g, d.monsterFear)} next night.`,
+  const near = monsterFearOptions(g, v, d);
+  if (near.length) {
+    fields.push(
+      select(
+        'monsterFear',
+        'Monster: living neighbor feared next night',
+        none.concat(near.map((q) => ({ value: q.id, label: q.name }))),
+        '',
+        mustPick,
+      ),
     );
+    notes.push(
+      `If ${v.name} dies, choose one of their living neighbors to be feared next night.`,
+    );
+  }
   if (v.role === 'hag')
     notes.push('The Hag may then declare another player to die.');
   if (v.curse === 'vengeful')

@@ -29,7 +29,6 @@ import {
   nightChoiceDeadlineFor,
   nightChoiceWindowDeadline,
   pendingDeath,
-  livingNeighbors,
 } from '../hms.ts';
 import { recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
@@ -62,7 +61,7 @@ export function view(
     observer: !!a.observer,
     script: g.script ?? 'horrors',
     scriptName: SCRIPTS[g.script ?? 'horrors'],
-    // Horrors of Fearville: the Sphinx's glimpse of every role, shown until
+    // Horrors of Fearville: the Gargoyle's glimpse of every role, shown until
     // the night-choice timer ends.
     glimpse: a.host ? null : sphinxGlimpse(g, me, now),
     nightIntroduction:
@@ -103,13 +102,11 @@ export function view(
                   : undefined,
             })),
             choice: g.nightChoices?.[choiceTask.key] ?? null,
-            fearOptions:
-              choiceTask.role === 'monster'
-                ? g.players.map((p) => ({
-                    target: p.id,
-                    neighbors: livingNeighbors(g, p).map((q) => q.id),
-                  }))
-                : null,
+            // The Storyteller now picks the Monster's feared neighbor when
+            // the death resolves; kept null for older clients.
+            fearOptions: null as
+              | { target: string; neighbors: string[] }[]
+              | null,
           }
         : null,
     nightConfirmation:

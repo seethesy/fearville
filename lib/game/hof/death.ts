@@ -30,7 +30,7 @@ import {
   message,
   healthy,
 } from '../engine.ts';
-import { hms, enqueueDeath, team } from '../hms.ts';
+import { hms, enqueueDeath, team, livingNeighbors } from '../hms.ts';
 import { clean, roleName } from './shared.ts';
 import { savedTonight } from './night.ts';
 // ---------------------------------------------------------------- deaths
@@ -56,6 +56,15 @@ export function bodyguardFor(g: Game, victim: Player) {
       q.role === 'bodyguard' && q.alive && !q.departed && q.id !== victim.id,
   );
 }
+// A night death that triggers the Hunter, when a Haunt is alive to take.
+export const hunterTriggers = (g: Game, v: Player, d: DeathItem) =>
+  v.role === 'hunter' &&
+  d.night &&
+  healthy(v) &&
+  g.players.some((q) => q.alive && team(q.role) === 'minion');
+// A working Monster kill: the Storyteller picks a living neighbor to fear.
+export const monsterFearOptions = (g: Game, v: Player, d: DeathItem) =>
+  d.by === 'monster' && !d.impaired ? livingNeighbors(g, v) : [];
 export function validateHofTriggers(
   g: Game,
   v: Player,
@@ -63,14 +72,19 @@ export function validateHofTriggers(
   c: Command,
 ) {
   const haunt = clean(c.hunterHaunt);
-  if (haunt)
+  if (hunterTriggers(g, v, d))
     requireThat(
       g.players.some(
         (q) => q.id === haunt && q.alive && team(q.role) === 'minion',
       ),
       'Choose a living Haunt for the Hunter.',
     );
-  void d;
+  const near = monsterFearOptions(g, v, d);
+  if (near.length)
+    requireThat(
+      near.some((q) => q.id === clean(c.monsterFear)),
+      'Choose one of their living neighbors for the Monster to fear.',
+    );
 }
 // After a Horrors of Fearville death.
 export function hofAfterKill(
@@ -124,11 +138,11 @@ export function hofAfterKill(
     const haunt = clean(c.hunterHaunt);
     if (haunt) {
       enqueueDeath(g, haunt, 'Hunter', { ready: true, night: true });
-      log(g, `Hunter: ${nameOf(g, haunt)} may die too.`, now);
+      log(g, `Hunter: ${nameOf(g, haunt)} dies too.`, now);
     }
   }
   if (d.by === 'monster' && !d.impaired) {
-    const feared = d.monsterFear;
+    const feared = clean(c.monsterFear);
     if (feared && person(g, feared).alive) {
       person(g, feared).fearNight = g.night + 1;
       log(

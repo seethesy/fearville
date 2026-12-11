@@ -91,7 +91,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     c.pass === true ||
     (count > 0 &&
       chosen.every((x) => !x) &&
-      ['gravedigger', 'priest', 'necromancer', 'mortician'].includes(r));
+      ['gravedigger', 'priest', 'necromancer'].includes(r));
   const hits = chosen;
   let redirectNote = '';
   if (count && !pass) {

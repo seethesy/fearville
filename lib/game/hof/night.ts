@@ -31,7 +31,6 @@ import {
   hms,
   seats,
   seatNeighbors,
-  livingNeighbors,
   enqueueDeath,
   taskFor,
   actsAs,
@@ -79,8 +78,8 @@ export function hofTasks(g: Game): Task[] {
         );
       continue;
     }
-    // Carried fear is applied when the night begins; the Sphinx's glimpse is
-    // an automatic popup. Neither needs the Storyteller.
+    // Carried fear is applied when the night begins; the Gargoyle's glimpse
+    // (role id 'sphinx') is an automatic popup. Neither needs the Storyteller.
     if (r === 'fear' || r === 'sphinx') continue;
     if (r === 'fractured') {
       for (const p of seats(g))
@@ -171,9 +170,7 @@ function roleChoiceSpec(
       if (!hms(g).nightStartDead.length) return null;
       return {
         ...base,
-        optional: true,
-        label:
-          'Once per game: choose a dead player to examine, or pass to save it.',
+        label: 'Choose a dead player to examine.',
         eligible: (q) => hms(g).nightStartDead.includes(q.id) && !q.departed,
       };
     case 'monster':
@@ -329,28 +326,20 @@ export function hofResolve(
       return `Doctor saves ${target.name} tonight.${impaired}`;
     case 'monster':
     case 'wraith':
-      if (t.role === 'monster') {
-        const feared = clean(c.monsterFear) || clean(ctx.choice?.fearTarget);
-        requireThat(
-          !feared || livingNeighbors(g, target).some((q) => q.id === feared),
-          'Choose one of the target’s living neighbors to fear.',
-        );
-      }
+      // The Monster's feared neighbor is picked when the death resolves.
       enqueueDeath(g, target.id, roleName(t.role), {
         impaired: !fine,
         by: t.role,
-        ...(t.role === 'monster'
-          ? {
-              monsterFear:
-                clean(c.monsterFear) || clean(ctx.choice?.fearTarget),
-            }
-          : {}),
       });
       send(`You visit ${target.name} to kill them tonight.`);
       return `${roleName(t.role)} attacks ${target.name}${c.hidden === true ? ' (hidden)' : ''}. The death resolves at the end of the night.${impaired}`;
     case 'detective':
     case 'judge': {
       const [a, b] = H;
+      requireThat(
+        t.role !== 'judge' || (a.id !== p.id && b.id !== p.id),
+        'The Judge visits two other players.',
+      );
       const actual =
         t.role === 'detective'
           ? detectiveAnswer(g, a, b)
@@ -395,24 +384,14 @@ export function hofResolve(
         'Choose a player who was dead at the start of the night.',
         c,
       );
-      ctx.once();
       const found = morticianFinds(g, target.id, p.id);
       const roles = clean(c.info, 2000) || found.roles.join(', ');
-      const named = clean(c.name);
-      requireThat(
-        !named || g.players.some((q) => q.id === named),
-        'Choose a player.',
-      );
       enforce(
-        !fine ||
-          ((!clean(c.info, 2000) || roles === found.roles.join(', ')) &&
-            (!named || found.visitors.includes(named))),
+        !fine || roles === found.roles.join(', '),
         'This differs from the recorded visits.',
         c,
       );
-      const name =
-        named || (found.visitors.length >= 3 ? found.visitors[0] : '');
-      const text = `Roles that visited ${target.name} this game: ${roles || 'none'}.${name ? ` One of their visitors was ${nameOf(g, name)}.` : ''}`;
+      const text = `Roles that visited ${target.name} this game: ${roles || 'none'}.`;
       send(text);
       return text;
     }

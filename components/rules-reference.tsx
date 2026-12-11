@@ -65,7 +65,7 @@ const STEP_NAMES: Record<string, string> = {
   guess: 'Constellation’s once-per-game guess',
   deaths: 'Queued deaths resolve',
   fear: 'Banshee and Monster fear takes effect',
-  sphinx: 'Sphinx (automatic glimpse during the choice timer)',
+  sphinx: 'Gargoyle (automatic glimpse during the choice timer)',
 };
 // Horrors of Fearville lists every role of both versions, with Plus-only roles
 // marked (FEAR-35).

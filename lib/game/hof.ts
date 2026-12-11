@@ -34,6 +34,8 @@ export {
   hofPrevented,
   guardianFor,
   bodyguardFor,
+  hunterTriggers,
+  monsterFearOptions,
   validateHofTriggers,
   hofAfterKill,
   hofDawn,

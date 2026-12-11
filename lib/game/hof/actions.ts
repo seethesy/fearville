@@ -279,10 +279,11 @@ export function hofAction(
   }
   return null;
 }
-// ---------------------------------------------------------------- Sphinx
+// ---------------------------------------------------------------- Gargoyle
 
-// The Sphinx's glimpse: every player's role, shown in a popup until the
-// night-choice timer ends. A feared Sphinx sees a scrambled glimpse.
+// The Gargoyle's glimpse (role id 'sphinx'): every player's role, shown in a
+// popup until the night-choice timer ends. A feared Gargoyle sees a scrambled
+// glimpse.
 export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
   if (!isHof(g) || g.phase !== 'night' || !me || me.departed) return null;
   if (me.role !== 'sphinx' || !me.alive) return null;

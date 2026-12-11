@@ -224,13 +224,13 @@ export const HOF_ROLES: RoleDef[] = [
     'mortician',
     'Mortician',
     'townsfolk',
-    'Once per game, at night, visit a dead player. Learn which roles have visited them in this game. If they were visited by 3 or more different players, learn 1 of their names.',
+    'Every night after the first, visit a dead player. Learn which roles have visited them in this game.',
   ],
   [
     'vigilante',
     'Vigilante',
     'townsfolk',
-    'Once per game, during the day, you may declare a player you want to kill. They may die instantly.',
+    'Once per game, during the day, you may declare a player you want to kill and they will die instantly.',
   ],
   [
     'sheriff',
@@ -254,13 +254,13 @@ export const HOF_ROLES: RoleDef[] = [
     'hunter',
     'Hunter',
     'townsfolk',
-    'If you are killed at night, a Haunt may die the same night.',
+    'If you are killed at night, a Haunt will die the same night if any are alive.',
   ],
   [
     'executioner',
     'Executioner',
     'traveler',
-    'At the start of the game, a random player becomes your execution target. You win if this player is executed. This player will never be the Horror.',
+    'At the start of the game, the Storyteller picks your execution target. You win if this player is executed. This player will never be the Horror.',
   ],
   [
     'researcher',
@@ -272,7 +272,7 @@ export const HOF_ROLES: RoleDef[] = [
     'guardian',
     'Guardian',
     'traveler',
-    'At the start of the game, a random player becomes your ward. Any time this player is meant to die, you will die in their place. You win if your ward lives to the end of the game.',
+    'At the start of the game, the Storyteller picks your ward. This player will never be the Horror. Any time this player is meant to die, you will die in their place. Your win condition is for your ward to live to the end of the game.',
   ],
   [
     'banshee',
@@ -286,9 +286,10 @@ export const HOF_ROLES: RoleDef[] = [
     'minion',
     'Every night, visit one player to fear them that night.',
   ],
+  // The Gargoyle keeps the id 'sphinx' so saved tables still load.
   [
     'sphinx',
-    'Sphinx',
+    'Gargoyle',
     'minion',
     'Every night, receive a glimpse of every player’s role for the game.',
   ],
@@ -296,7 +297,7 @@ export const HOF_ROLES: RoleDef[] = [
     'monster',
     'Monster',
     'demon',
-    'Every night after the first, visit one player to kill them and choose one of their living neighbors. If the target dies, your chosen neighbor is feared the following night.',
+    'Every night after the first, visit one player to kill them that night. If they die, the Storyteller picks one of their living neighbors to be feared the following night.',
   ],
   [
     'wraith',

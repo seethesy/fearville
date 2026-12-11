@@ -80,7 +80,7 @@ export function pick<T>(items: T[], salt: string): T | undefined {
 
 export function canAct(g: Game, p: Player, r: string) {
   if (!p.alive) return false;
-  if (r === 'mortician') return !p.used && hms(g).nightStartDead.length > 0;
+  if (r === 'mortician') return hms(g).nightStartDead.length > 0;
   if (r === 'psychic') return g.players.some((q) => q.id !== p.id && q.alive);
   return true;
 }

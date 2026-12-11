@@ -18,6 +18,8 @@ import { deriveResult } from '../lib/social/derive.ts';
 import { ROLE_TIPS, roleTips } from '../lib/game/role-tips.ts';
 import { startForm, storytellerPicks } from './setup-picks.ts';
 import { hofCharacterText } from '../lib/game/hof.ts';
+import { splitGame } from '../lib/game/parts.ts';
+import { loadStored } from '../lib/game/part-store.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -474,15 +476,15 @@ void test('a feared Doctor fails to save; the Monster’s victim dies and a neig
   toNight(g);
   choose(g, 3, { target: P(g, 1).id }); // Basilisk fears the Doctor
   choose(g, 1, { target: P(g, 5).id });
-  choose(g, 4, { target: P(g, 5).id, fearTarget: P(g, 6).id });
-  runNight(g);
+  choose(g, 4, { target: P(g, 5).id });
+  runNight(g, {}, { monsterFear: P(g, 6).id });
   assert.ok(P(g, 1).feared);
   assert.equal(P(g, 5).alive, false);
   const neighbor = P(g, 6);
   assert.equal(
     neighbor.fearNight,
     g.night + 1,
-    'the Monster’s chosen neighbor is feared',
+    'the neighbor the Storyteller picked is feared',
   );
   execute(g, host, { action: 'dawn' }, later());
   assert.equal(P(g, 1).feared, false, 'fear ends at dawn');
@@ -490,23 +492,59 @@ void test('a feared Doctor fails to save; the Monster’s victim dies and a neig
   assert.equal(neighbor.feared, true);
 });
 
-void test('the Monster can fear only a living neighbor of the chosen target', () => {
-  const g = game(NINE);
+void test('the Monster picks only a victim; the Storyteller must pick a living neighbor to fear', () => {
+  const g = game(NINE.slice(0, 8)); // no Bodyguard offer
   dawn(g);
   toNight(g);
+  const prompt = view(g, as(g, 4), 1, clock).nightChoice!;
+  assert.equal(prompt.fearOptions, null, 'the prompt asks only for a victim');
+  choose(g, 4, { target: P(g, 5).id, fearTarget: P(g, 6).id });
+  assert.ok(
+    !g.nightChoices?.['monster:' + P(g, 4).id]?.fearTarget,
+    'the Monster cannot choose the neighbor',
+  );
+  // Run the night up to the Monster's queued death.
+  for (let i = 0; i < 40 && !pendingDeath(g); i++) {
+    const t = tasks(g).find((t) => !t.done)!;
+    if (['basilisk', 'doctor'].includes(t.role) && !g.nightChoices?.[t.key])
+      execute(g, host, { action: 'nightSkip' }, after(g));
+    else resolve(g);
+  }
+  const control = view(g, host, 1, clock).controls.find(
+    (x) => x.action === 'resolveDeath',
+  )!;
+  const fear = control.fields.find((f) => f.key === 'monsterFear')!;
+  assert.ok(fear.required, 'the Storyteller must pick');
+  assert.equal(fear.value, '', 'nothing is preselected');
+  assert.deepEqual(
+    fear.options!.map((o) => o.value).filter(Boolean),
+    [P(g, 6).id, P(g, 4).id],
+    'only the victim’s living neighbors',
+  );
+  const d = pendingDeath(g)!.id;
   assert.throws(
-    () =>
-      choose(g, 4, {
-        target: P(g, 5).id,
-        fearTarget: P(g, 8).id,
-      }),
+    () => execute(g, host, { action: 'resolveDeath', death: d }, later()),
     /living neighbors/,
   );
-  choose(g, 4, { target: P(g, 5).id, fearTarget: P(g, 6).id });
-  assert.equal(
-    g.nightChoices?.['monster:' + P(g, 4).id]?.fearTarget,
-    P(g, 6).id,
+  assert.throws(
+    () =>
+      execute(
+        g,
+        host,
+        { action: 'resolveDeath', death: d, monsterFear: P(g, 8).id },
+        later(),
+      ),
+    /living neighbors/,
   );
+  execute(
+    g,
+    host,
+    { action: 'resolveDeath', death: d, monsterFear: P(g, 4).id },
+    later(),
+  );
+  assert.equal(P(g, 5).alive, false);
+  assert.equal(P(g, 4).fearNight, g.night + 1);
+  assert.notEqual(P(g, 6).fearNight, g.night + 1);
 });
 
 void test('the Bodyguard dies in the victim’s place', () => {
@@ -554,6 +592,42 @@ void test('the Guardian dies in place of their ward, even when executed', () => 
   assert.equal(guardian.alive, false);
 });
 
+void test('the Guardian dies in place of their ward at night', () => {
+  const g = game(NINE);
+  const guardian = P(g, 8);
+  guardian.charge = P(g, 6).id;
+  dawn(g);
+  toNight(g);
+  choose(g, 4, { target: P(g, 6).id });
+  runNight(g);
+  assert.ok(P(g, 6).alive);
+  assert.equal(guardian.alive, false);
+  assert.ok(!P(g, 5).fearNight && !P(g, 7).fearNight, 'the ward did not die');
+});
+
+void test('a table saved with the role id sphinx loads and shows the Gargoyle', () => {
+  const g = game(['sphinx', 'doctor', 'watchman', 'judge', 'monster']);
+  const { core, parts } = splitGame(g);
+  const { game: loaded } = loadStored({
+    state: core,
+    version: 1,
+    created: 0,
+    parts: JSON.stringify([...parts].map(([k, v]) => [k, 1, v])),
+  });
+  assert.equal(loaded.players[0].role, 'sphinx');
+  assert.equal(role('sphinx')?.name, 'Gargoyle');
+  const mine = view(loaded, as(loaded, 1), 1, clock);
+  assert.equal(mine.character?.name, 'Gargoyle');
+  assert.equal(mine.glimpse?.entries[0].role, 'Gargoyle');
+  assert.deepEqual(roleTips('horrors', 'sphinx'), ROLE_TIPS.horrors.sphinx);
+  const host = JSON.stringify(
+    view(loaded, { id: 'host', host: true }, 1, clock),
+  );
+  assert.doesNotMatch(host, /Sphinx/, 'the Storyteller never sees “Sphinx”');
+  assert.doesNotMatch(JSON.stringify(mine), /Sphinx/);
+  assert.ok(!HOF_ROLES.some((r) => /Sphinx/.test(r.name + r.description)));
+});
+
 void test('a hidden Wraith is not seen by the Watchman or the Mortician', () => {
   const g = game([
     'watchman',
@@ -581,7 +655,87 @@ void test('a hidden Wraith is not seen by the Watchman or the Mortician', () => 
   const text = g.messages.filter((m) => m.to === P(g, 2).id).at(-1)!.text;
   assert.match(text, /Watchman/);
   assert.doesNotMatch(text, /Wraith/);
-  assert.ok(P(g, 2).used);
+  assert.ok(!P(g, 2).used, 'the Mortician is not once per game');
+});
+
+void test('the Mortician acts every night after the first, never learns a name', () => {
+  const g = game([
+    'mortician',
+    'watchman',
+    'basilisk',
+    'monster',
+    'judge',
+    'doctor',
+    'detective',
+  ]);
+  assert.ok(!order(g).some((t) => t.startsWith('mortician')), 'not night 1');
+  dawn(g);
+  toNight(g);
+  assert.ok(
+    !order(g).some((t) => t.startsWith('mortician')),
+    'no task while nobody is dead',
+  );
+  // The Basilisk fears the Watchman, who still visits the Judge with the
+  // Detective; then the Monster kills the Judge.
+  choose(g, 3, { target: P(g, 2).id });
+  choose(g, 2, { target: P(g, 5).id });
+  choose(g, 6, { target: P(g, 1).id });
+  choose(g, 4, { target: P(g, 5).id });
+  choose(g, 7, { target: P(g, 5).id, target2: P(g, 4).id });
+  runNight(g, {}, { monsterFear: P(g, 6).id });
+  assert.equal(P(g, 5).alive, false);
+  assert.ok(P(g, 2).feared);
+  execute(g, host, { action: 'dawn' }, later());
+  for (let night = 0; night < 2; night++) {
+    toNight(g);
+    assert.ok(order(g).includes('mortician:1'), `night ${g.night}`);
+    const prompt = view(g, as(g, 1), 1, clock).nightChoice!;
+    assert.equal(prompt.optional, false);
+    assert.deepEqual(
+      prompt.options.filter((o) => o.eligible).map((o) => o.id),
+      [P(g, 5).id],
+      'only dead players',
+    );
+    choose(g, 1, { target: P(g, 5).id });
+    runNight(g, { mortician: { name: P(g, 4).id } });
+    const text = g.messages.filter((m) => m.to === P(g, 1).id).at(-1)!.text;
+    assert.match(text, /Roles that visited P5 this game: /);
+    for (const r of ['Watchman', 'Monster', 'Detective'])
+      assert.match(text, new RegExp(r), 'feared visitors still count');
+    assert.doesNotMatch(text, /P2|P3|P4|P7|One of their visitors/);
+    assert.ok(!P(g, 1).used);
+    execute(g, host, { action: 'dawn' }, later());
+  }
+});
+
+void test('the Judge visits two other players; Good and a Traveler differ', () => {
+  const g = game(NINE);
+  const prompt = view(g, as(g, 6), 1, clock).nightChoice!;
+  assert.equal(
+    prompt.options.find((o) => o.id === P(g, 6).id)?.eligible,
+    false,
+  );
+  assert.throws(
+    () => choose(g, 6, { target: P(g, 6).id, target2: P(g, 1).id }),
+    /eligible/,
+  );
+  choose(g, 6, { target: P(g, 2).id, target2: P(g, 8).id });
+  for (let t = tasks(g).find((t) => !t.done); t?.role !== 'judge';) {
+    if (t!.role === 'basilisk')
+      execute(g, host, { action: 'nightSkip' }, after(g));
+    else resolve(g);
+    t = tasks(g).find((t) => !t.done);
+  }
+  assert.throws(
+    () =>
+      resolve(g, { target: P(g, 6).id, target2: P(g, 1).id, override: true }),
+    /two other players/,
+  );
+  runNight(g);
+  assert.match(
+    g.messages.filter((m) => m.to === P(g, 6).id).at(-1)!.text,
+    /P2 and P8 are different alignments/,
+  );
 });
 
 void test('the Detective’s Sinful Villager and the Judge’s neutral Travelers', () => {
@@ -744,7 +898,7 @@ void test('a legacy Hag (saved table) declares by day; the target dies that nigh
   dawn(g);
   toNight(g);
   choose(g, 5, { target: P(g, 1).id });
-  runNight(g);
+  runNight(g, {}, { monsterFear: P(g, 2).id });
   assert.equal(P(g, 1).alive, false);
   assert.throws(
     () =>
@@ -782,7 +936,7 @@ void test('an executed Banshee fears every Villager that night', () => {
   assert.notEqual(P(g, 5).feared, true);
 });
 
-void test('a Hunter killed at night may take a Haunt', () => {
+void test('a Hunter killed at night takes a Haunt the Storyteller must pick', () => {
   const g = game([
     'hunter',
     'doctor',
@@ -794,12 +948,30 @@ void test('a Hunter killed at night may take a Haunt', () => {
   dawn(g);
   toNight(g);
   choose(g, 5, { target: P(g, 1).id });
-  runNight(g, {}, { hunterHaunt: P(g, 4).id });
+  assert.throws(
+    () => runNight(g, {}, { monsterFear: P(g, 2).id }),
+    /living Haunt for the Hunter/,
+  );
+  const control = view(g, host, 1, clock).controls.find(
+    (x) => x.action === 'resolveDeath',
+  )!;
+  const haunt = control.fields.find((f) => f.key === 'hunterHaunt')!;
+  assert.ok(haunt.required);
+  assert.equal(haunt.value, '');
+  assert.deepEqual(haunt.options!.map((o) => o.value).filter(Boolean), [
+    P(g, 4).id,
+  ]);
+  assert.throws(
+    () => settle(g, { monsterFear: P(g, 2).id, hunterHaunt: P(g, 5).id }),
+    /living Haunt/,
+  );
+  runNight(g, {}, { monsterFear: P(g, 2).id, hunterHaunt: P(g, 4).id });
   assert.equal(P(g, 1).alive, false);
   assert.equal(P(g, 4).alive, false);
+  assert.equal(tasks(g).filter((t) => !t.done).length, 0);
 });
 
-void test('the Sphinx sees every role until the night-choice timer ends', () => {
+void test('the Gargoyle sees every role until the night-choice timer ends', () => {
   const g = game([
     'sphinx',
     'doctor',
@@ -813,7 +985,7 @@ void test('the Sphinx sees every role until the night-choice timer ends', () => 
   assert.ok(v.glimpse);
   assert.deepEqual(
     v.glimpse.entries.map((e) => e.role),
-    ['Sphinx', 'Doctor', 'Watchman', 'Judge', 'Monster', 'Hunter'],
+    ['Gargoyle', 'Doctor', 'Watchman', 'Judge', 'Monster', 'Hunter'],
   );
   assert.equal(view(g, as(g, 2), 1, clock).glimpse, null);
   assert.equal(view(g, as(g, 1), 1, g.nightChoiceDeadline! + 1).glimpse, null);

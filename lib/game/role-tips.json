@@ -20,12 +20,12 @@
       "A broken pattern can expose a false claim, but fear or drunkenness can mislead you."
     ],
     "judge": [
-      "Compare players whose claims you can check against other information.",
-      "Your answer reveals whether their alignments match, not what either role is."
+      "Your answer says whether two players share an alignment, not what either role is. Travelers count as Neutral.",
+      "A Sinful Villager reads as Evil to you, so a “No” between two trusted players can point to a hidden curse."
     ],
     "mortician": [
-      "Wait for a dead player who attracted several visitors if you want the extra name clue.",
-      "You can use this ability only once and only while alive."
+      "Visit the dead player whose visitors matter most; you learn every role that visited them all game.",
+      "Feared visitors still appear, but a Wraith that hid its visit does not."
     ],
     "vigilante": [
       "Use other players’ information before declaring a kill; a wrong target can hurt your team.",
@@ -47,20 +47,20 @@
       "Completing the Night Rite can refresh your starting clue."
     ],
     "hunter": [
-      "If the Horror kills you at night, a Haunt may die too.",
-      "A convincing claim to be a valuable information role may draw the Horror’s attack."
+      "If the Horror kills you at night, a living Haunt dies with you, so your death always costs Evil.",
+      "Claiming the Hunter can steer the Horror away from you; staying quiet can bait it into a costly kill."
     ],
     "executioner": [
-      "Your target’s execution wins your personal goal even if you have died.",
-      "You may bargain with either team, but reveal your target only when it helps."
+      "The Storyteller chose your target, and it is never the Horror. Push for their execution without revealing why.",
+      "Your target’s execution wins your goal even if you have died, so keep steering the talk."
     ],
     "researcher": [
       "Listen to claims and compare them with other players’ information before naming three roles.",
       "You may declare during the day even after death; all three guesses must be right."
     ],
     "guardian": [
-      "Learn what your ward needs to survive; they may belong to any team.",
-      "Your goal is for your ward to live to the end, even if you die first."
+      "Your ward is never the Horror but may be on any other team, so learn what they need to survive.",
+      "You die in their place, at night or at an execution; your goal is met only if they live to the end."
     ],
     "banshee": [
       "You want to be executed. Death from a night attack or a Villager ability will not trigger your fear.",
@@ -71,12 +71,12 @@
       "Keeping an information role feared can be more useful than eliminating them immediately."
     ],
     "sphinx": [
-      "Share useful glimpses with your evil team quickly, especially likely information and protection roles.",
-      "Use your clues to help the Horror choose kills and the Basilisk choose fear targets."
+      "Share useful glimpses with your Evil team quickly, especially likely information and protection roles.",
+      "Your glimpse shows roles, not curses, so a Villager you see may still be Drunk or Sinful."
     ],
     "monster": [
-      "Choose a victim and one of their living neighbors to fear if that victim dies.",
-      "Coordinate bluffs and target choices with your Haunts; a saved victim causes no fear."
+      "If your victim dies, the Storyteller fears one of their living neighbors the next night, so a kill can also silence an information role.",
+      "Coordinate targets and cover stories with your Haunts; a saved victim causes no fear."
     ],
     "wraith": [
       "Choose whether your visit is visible to the Watchman and Mortician.",

@@ -17,7 +17,7 @@ import {
   type NightChoice,
 } from '../types.ts';
 import { isHof, hofChoiceSpec } from '../hof.ts';
-import { requireThat, person, nameOf } from '../engine.ts';
+import { requireThat, nameOf } from '../engine.ts';
 import {
   type Task,
   hms,
@@ -27,7 +27,6 @@ import {
   TARGETING,
   isHms,
   clean,
-  livingNeighbors,
 } from './shared.ts';
 import { hmsTasks } from './tasks.ts';
 // What a player may submit during the night-choice window.
@@ -270,16 +269,6 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
       ids[1] ?? '',
       ids[2] ?? '',
     ];
-  }
-  if (isHof(g) && t.role === 'monster') {
-    const target = person(g, choice.target);
-    const near = livingNeighbors(g, target);
-    const feared = clean(c.fearTarget);
-    requireThat(
-      !feared || near.some((p) => p.id === feared),
-      'Choose one of the target’s living neighbors to fear.',
-    );
-    choice.fearTarget = feared;
   }
   if (spec.flag) choice.flag = c.flag === true;
   if (spec.text) {
