@@ -17,10 +17,25 @@ const safeHostActions = new Set([
   'resolveDeath',
 ]);
 const playerActions = new Set([
-  'claimSeat', 'leaveSeat', 'setAvatar', 'saveNotebook', 'chat', 'nightChoice',
-  'nominate', 'vote', 'mvpVote', 'returnLobby', 'bodyguardAccept',
-  'bodyguardDecline', 'vigilanteDeclare', 'researcherDeclare', 'hagDeclare',
-  'astrophage', 'reap', 'fateweaverPref', 'magistrateDeclare',
+  'claimSeat',
+  'leaveSeat',
+  'setAvatar',
+  'saveNotebook',
+  'chat',
+  'nightChoice',
+  'nominate',
+  'vote',
+  'mvpVote',
+  'returnLobby',
+  'bodyguardAccept',
+  'bodyguardDecline',
+  'vigilanteDeclare',
+  'researcherDeclare',
+  'hagDeclare',
+  'astrophage',
+  'reap',
+  'fateweaverPref',
+  'magistrateDeclare',
 ]);
 
 export function canApplyLatest(actor: Actor, command: Command): boolean {
@@ -29,18 +44,28 @@ export function canApplyLatest(actor: Actor, command: Command): boolean {
     return typeof command.history === 'string' && command.history.length > 0;
   // A control belongs to a phase, not a global table revision. Chat, notes,
   // puzzle moves and other players' choices cannot invalidate that control.
-  if (command.action !== 'edit' && typeof command.phaseToken === 'string' && command.phaseToken.length > 0)
+  if (
+    command.action !== 'edit' &&
+    typeof command.phaseToken === 'string' &&
+    command.phaseToken.length > 0
+  )
     return true;
   if (!safeHostActions.has(command.action)) return false;
   switch (command.action) {
     case 'pause':
     case 'resume':
     case 'extend':
-      return typeof command.phaseToken === 'string' && command.phaseToken.length > 0;
+      return (
+        typeof command.phaseToken === 'string' && command.phaseToken.length > 0
+      );
     case 'night':
     case 'nightSkip':
     case 'nightDefer':
-      return typeof command.task === 'string' && command.task.length > 0 && Number.isInteger(command.night);
+      return (
+        typeof command.task === 'string' &&
+        command.task.length > 0 &&
+        Number.isInteger(command.night)
+      );
     case 'setPlayerStatus':
       return Number.isInteger(command.night);
     case 'resolveDeath':
@@ -54,15 +79,31 @@ export function canApplyLatest(actor: Actor, command: Command): boolean {
 
 // A stale edit is safe when this seat's editable fields have not changed.
 // Player choices or timer updates elsewhere need not discard the form.
-export function canApplyUnchangedEdit(g: Game, actor: Actor, command: Command): boolean {
-  if (!actor.host || command.action !== 'edit' || !command.base || typeof command.base !== 'object' || Array.isArray(command.base))
+export function canApplyUnchangedEdit(
+  g: Game,
+  actor: Actor,
+  command: Command,
+): boolean {
+  if (
+    !actor.host ||
+    command.action !== 'edit' ||
+    !command.base ||
+    typeof command.base !== 'object' ||
+    Array.isArray(command.base)
+  )
     return false;
-  const fields = controls(g, actor).find((control) =>
-    control.action === 'edit' && control.fields[0]?.value === command.player,
+  const fields = controls(g, actor).find(
+    (control) =>
+      control.action === 'edit' && control.fields[0]?.value === command.player,
   )?.fields;
   if (!fields) return false;
   const base = command.base as Record<string, unknown>;
-  return Object.keys(base).length === fields.length && fields.every((field) =>
-    Object.hasOwn(base, field.key) && base[field.key] === (field.value ?? ''),
+  return (
+    Object.keys(base).length === fields.length &&
+    fields.every(
+      (field) =>
+        Object.hasOwn(base, field.key) &&
+        base[field.key] === (field.value ?? ''),
+    )
   );
 }

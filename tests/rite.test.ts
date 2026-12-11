@@ -753,14 +753,7 @@ void test('both scripts queue refreshed first-night information only on the next
   for (const [script, roles] of [
     [
       'horrors',
-      [
-        'hoflibrarian',
-        'teacher',
-        'carpenter',
-        'mayor',
-        'drifter',
-        'monster',
-      ],
+      ['hoflibrarian', 'teacher', 'carpenter', 'mayor', 'drifter', 'monster'],
     ],
     [
       'holyMoonStars',
