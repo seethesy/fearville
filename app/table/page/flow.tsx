@@ -280,15 +280,17 @@ export function TableFlow({
                             </p>
                           )}
                           {Object.entries(b.votes).map(([id, yes]) => (
-                            <p key={id}>
-                              {name(id)}:{' '}
-                              {id === b.target
-                                ? 'Nominee · not counted'
-                                : yes === null
-                                  ? 'Abstained'
-                                  : yes
-                                    ? 'Yes'
-                                    : 'No'}
+                            <div className="ballot-vote-row" key={id}>
+                              <span>{name(id)}:</span>{' '}
+                              <span>
+                                {id === b.target
+                                  ? 'Nominee · not counted'
+                                  : yes === null
+                                    ? 'Abstained'
+                                    : yes
+                                      ? 'Yes'
+                                      : 'No'}
+                              </span>
                               {b.correctable && b.eligible.includes(id) && (
                                 <StorytellerVote
                                   player={id}
@@ -300,7 +302,7 @@ export function TableFlow({
                                   refresh={refresh}
                                 />
                               )}
-                            </p>
+                            </div>
                           ))}
                         </details>
                       </div>

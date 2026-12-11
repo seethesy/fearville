@@ -2405,6 +2405,46 @@ h3,
   min-height: 44px;
   padding: 10px 0;
 }
+.ballot-vote-row {
+  margin: 16px 0;
+  color: #f6a265;
+}
+/* FEAR-20: on phones, Storyteller vote rows put the name and status on one
+   line and the Yes/No/Abstain choices on their own wrapping line. */
+@media (max-width: 600px) {
+  .public-votes .membership-row,
+  .ballot-vote-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .public-votes .membership-row > span:first-child,
+  .ballot-vote-row > span:first-child {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .public-votes .membership-row > strong,
+  .ballot-vote-row > span:nth-child(2) {
+    flex: none;
+  }
+  .storyteller-vote {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .storyteller-vote .vote-choices {
+    min-width: 0;
+  }
+  .storyteller-vote .vote-choice {
+    max-width: none;
+    white-space: nowrap;
+  }
+}
 
 .composition-panel,
 .seating-panel {
