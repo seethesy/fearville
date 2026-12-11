@@ -9,5 +9,6 @@ Art's own Cloudflare account with a GameTable Durable Object per table (epic FEA
 Own-account build configuration and durable-data transfer are documented in [cloudflare-deploy.md](cloudflare-deploy.md), supplied by FEAR-83. Preserve GitHub's production environment approval and branch protection rules.
 
 - Agents and local machines never deploy. Deploys run in CI only.
+- Build and deploy only with `CLOUDFLARE_ENV` / `--env` set to `staging` or `production`. The top-level `wrangler.jsonc` vars mark the default build as `ENVIRONMENT=local`, which enables the staging tools; a deployed Worker with a missing or unknown `ENVIRONMENT` refuses them (FEAR-12).
 - Migrations in `drizzle/` are **additive only** (new tables, new nullable columns). A destructive change needs two deploys: first stop reading/writing the old field, then remove it in a later release.
 - `npm run build` produces `dist/`; don't commit it.

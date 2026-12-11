@@ -30,7 +30,10 @@ Bindings ([wrangler.jsonc](../wrangler.jsonc), local:
 | `STAGING_DB` (D1, production only) | Lets production admins edit staging remote switches only (`lib/flags/flags.ts`) |
 
 Environments are `local`, `staging` and `production`, selected by the
-`ENVIRONMENT` variable (`lib/runtime/config.ts`). Deploys run only in CI:
+`ENVIRONMENT` variable (`lib/runtime/config.ts`). Local development sets
+`ENVIRONMENT=local` explicitly (top-level `vars` in `wrangler.jsonc`, and the
+integration test server's bindings); the staging tools refuse a missing or
+unknown value (FEAR-12). Deploys run only in CI:
 [deploy-pipeline.md](deploy-pipeline.md), [cloudflare-deploy.md](cloudflare-deploy.md).
 
 ## Clients

@@ -1,6 +1,7 @@
-// FEAR-161: staging-only UI review tools. Returns 404 in production.
+// FEAR-161: staging-only UI review tools. Returns 404 unless ENVIRONMENT is
+// explicitly staging or local (FEAR-12).
 import { database } from '@/db';
-import { currentEnvironment } from '@/lib/runtime/environment';
+import { stagingToolsEnabled } from '@/lib/runtime/environment';
 import {
   accountCookie,
   cookie as accountCookieHeader,
@@ -21,7 +22,7 @@ import { FIXTURES, buildFixture, fixture } from '@/lib/staging/fixtures';
 import { DEMO_ACCOUNT, demoStatements } from '@/lib/staging/demo';
 
 const notFound = () => json({ error: 'Not found.' }, 404);
-const allowed = () => currentEnvironment() !== 'production';
+const allowed = stagingToolsEnabled;
 
 export function GET() {
   if (!allowed()) return notFound();
