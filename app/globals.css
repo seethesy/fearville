@@ -3708,6 +3708,36 @@ button.glossary-trigger:focus-visible {
 .table-header .help-button {
   order: 4;
 }
+/* FEAR-46: unread What's new entry. */
+.help-button {
+  position: relative;
+}
+.unread-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #da3646;
+}
+.help-button .unread-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.help-section strong .unread-dot {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.whats-new-entry .eyebrow {
+  margin: 12px 0 8px;
+}
+.whats-new-entry ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.2em;
+}
 .help-dialog {
   max-height: calc(100dvh - 32px);
   overflow-y: auto;

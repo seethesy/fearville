@@ -11,6 +11,7 @@ Own-account build configuration and durable-data transfer are documented in [clo
 - Agents and local machines never deploy. Deploys run in CI only.
 - Migrations in `drizzle/` are **additive only** (new tables, new nullable columns). A destructive change needs two deploys: first stop reading/writing the old field, then remove it in a later release.
 - `npm run build` produces `dist/`; don't commit it.
+- A release with changes players will notice adds a What's new entry at the top of `lib/tutorials/whats-new-entries.ts` in the same PR (date and a few plain-language points; see [features.md](features.md#whats-new)). Players see an unread dot on Help after the deploy.
 
 ## Creating a migration
 

@@ -80,3 +80,13 @@ export interface SeenItem {
   id: string;
   status: SeenStatus;
 }
+
+// FEAR-46: one release in the What's new page (whats-new-entries.ts).
+export interface WhatsNewEntry {
+  // Release date, YYYY-MM-DD. Also the entry's id unless `id` is set.
+  date: string;
+  // Only needed when two entries share a date, e.g. '2026-12-11-b'.
+  id?: string;
+  // A few short, plain-language points about what players will notice.
+  points: string[];
+}
