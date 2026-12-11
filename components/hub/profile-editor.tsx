@@ -4,18 +4,13 @@ import { itemName } from '@/lib/admin/catalog';
 import { Upload } from 'lucide-react';
 import { useAccount, accountAction } from './account-context';
 import { DEFAULT_AVATAR, normalizeAvatar } from '@/lib/game/avatars';
-import { type DeathEffectId } from '@/lib/game/cosmetics';
 import { HANDLE_COOLDOWN } from '@/lib/accounts/preferences';
 import { PlayerAvatar } from '@/components/player-avatar';
-import { DeathEffectPicker } from '@/components/death-effect-picker';
 import { AvatarChoices, portrait } from '@/components/avatar-picker';
 export function ProfileEditor() {
   const { state, refresh } = useAccount();
   const [avatar, setAvatar] = useState(
     normalizeAvatar(state?.profile?.avatar) ?? DEFAULT_AVATAR,
-  );
-  const [deathEffect, setDeathEffect] = useState<DeathEffectId>(
-    state?.profile?.deathEffect || 'spirit',
   );
   const [lobbyName, setLobbyName] = useState(
     state?.profile?.lobbyName || state?.account?.name || '',
@@ -120,7 +115,7 @@ export function ProfileEditor() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void save({ action: 'profile', lobbyName, avatar, deathEffect });
+            void save({ action: 'profile', lobbyName, avatar });
           }}
         >
           <label className="field">
@@ -175,16 +170,6 @@ export function ProfileEditor() {
               your avatar and color, you keep the avatar and get a free color
               for that table. Your saved default stays the same.
             </p>
-          </fieldset>
-          <fieldset>
-            <legend>Death animation</legend>
-            <DeathEffectPicker
-              value={deathEffect}
-              onChange={setDeathEffect}
-              avatar={avatar}
-              playerId="profile-preview"
-              disabled={busy}
-            />
           </fieldset>
           <button className="primary" disabled={busy || !lobbyName.trim()}>
             {busy ? 'Saving…' : 'Save profile'}

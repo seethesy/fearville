@@ -166,13 +166,7 @@ export function TableSeats({
                     );
                   }}
                 >
-                  <PlayerAvatar
-                    avatar={p.avatar}
-                    id={p.id}
-                    dead={!p.alive}
-                    deathEffect={p.deathEffect}
-                    publicDead={!p.publicAlive}
-                  />
+                  <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
                   <p className="eyebrow">
                     SEAT {p.seat.toString().padStart(2, '0')} ·{' '}
                     {p.alive ? 'ALIVE' : 'DEAD'}

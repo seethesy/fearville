@@ -254,12 +254,6 @@
   outline: 3px solid #ffb374;
   outline-offset: 3px;
 }
-.effect-options {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin: 14px 0 20px;
-}
 .hub .stat-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }

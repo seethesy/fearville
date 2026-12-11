@@ -12,8 +12,6 @@ import {
 } from '@/lib/game/avatars';
 import type { GameView } from '@/lib/game/view';
 import { PlayerAvatar } from './player-avatar';
-import { type DeathEffectId } from '@/lib/game/cosmetics';
-import { DeathEffectPicker } from './death-effect-picker';
 
 export async function portrait(file: File) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -150,7 +148,6 @@ export function AvatarPicker({
   const actionFetch = useTableActions();
   const online = useTableOnline();
   const [choice, setChoice] = useState<string | null>(null);
-  const [effect, setEffect] = useState<DeathEffectId | null>(null);
   const [pendingAction, setBusy] = useState(false);
   const busy = pendingAction || !online;
   const [error, setError] = useState('');
@@ -165,8 +162,8 @@ export function AvatarPicker({
           <strong>{me.name}</strong>
         </div>
         <p className="muted">
-          Appearance is locked during the game. Change your avatar and death
-          effect when you return to the pregame lobby.
+          Appearance is locked during the game. Change your avatar when you
+          return to the pregame lobby.
         </p>
       </section>
     );
@@ -179,7 +176,6 @@ export function AvatarPicker({
           (p) => p.id !== me.id && normalizeAvatar(p.avatar) === avatar,
         )?.name
       : undefined;
-  const selectedEffect = effect ?? me.deathEffect;
   async function save() {
     setBusy(true);
     setError('');
@@ -191,7 +187,6 @@ export function AvatarPicker({
         body: JSON.stringify({
           action: 'setAvatar',
           avatar: selected,
-          deathEffect: selectedEffect,
           version: game.version,
           ...(game.sandboxHost ? { pov: game.me } : {}),
         }),
@@ -201,7 +196,6 @@ export function AvatarPicker({
         throw Error(result.error || 'Unable to save your avatar.');
       await refresh();
       setChoice(null);
-      setEffect(null);
       setNotice('Appearance saved for this table.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to save your avatar.');
@@ -263,26 +257,9 @@ export function AvatarPicker({
         JPG, PNG, or WebP, up to 8 MB. Photos are center-cropped; only the small
         portrait is saved. Pick an avatar to replace your photo.
       </p>
-      <fieldset>
-        <legend>Death animation</legend>
-        <DeathEffectPicker
-          value={selectedEffect}
-          onChange={(value) => {
-            setEffect(value);
-            setNotice('');
-          }}
-          avatar={selected}
-          playerId={me.id}
-          disabled={busy}
-        />
-      </fieldset>
       <button
         className="primary"
-        disabled={
-          busy ||
-          !!ownerOf(selected) ||
-          (selected === saved && selectedEffect === me.deathEffect)
-        }
+        disabled={busy || !!ownerOf(selected) || selected === saved}
         onClick={() => void save()}
       >
         {busy ? 'Preparing…' : 'Save appearance'}

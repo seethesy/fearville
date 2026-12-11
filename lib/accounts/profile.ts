@@ -53,18 +53,13 @@ export async function saveProfile(
   if (!name || name.length > 32)
     throw Error('Use a lobby name between 1 and 32 characters.');
   if (!validAvatar(value.avatar)) throw Error('Choose a valid avatar.');
-  if (!validDeathEffect(value.deathEffect))
-    throw Error('Choose a death animation.');
+  // Death animations were removed (FEAR-45). A `deathEffect` from an older
+  // client is ignored and the stored column keeps its value.
   await database()
     .prepare(
-      'INSERT INTO account_profiles(account,lobby_name,avatar,death_effect) VALUES (?,?,?,?) ON CONFLICT(account) DO UPDATE SET lobby_name=excluded.lobby_name,avatar=excluded.avatar,death_effect=excluded.death_effect',
+      'INSERT INTO account_profiles(account,lobby_name,avatar) VALUES (?,?,?) ON CONFLICT(account) DO UPDATE SET lobby_name=excluded.lobby_name,avatar=excluded.avatar',
     )
-    .bind(
-      account,
-      name,
-      normalizeAvatar(value.avatar)!,
-      value.deathEffect as string,
-    )
+    .bind(account, name, normalizeAvatar(value.avatar)!)
     .run();
   return profileDefaults(account);
 }
@@ -79,7 +74,10 @@ export async function savePreferences(account: string, value: unknown) {
   return settings;
 }
 
-export async function saveRoleTipsPreference(account: string, enabled: unknown) {
+export async function saveRoleTipsPreference(
+  account: string,
+  enabled: unknown,
+) {
   if (typeof enabled !== 'boolean') throw Error('Choose a valid tips setting.');
   const profile = await profileDefaults(account);
   return savePreferences(account, { ...profile.settings, showTips: enabled });
