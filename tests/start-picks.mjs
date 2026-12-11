@@ -1,5 +1,5 @@
 // FEAR-33/FEAR-34: a random deal leaves the Storyteller's picks (curses, the
-// Detective's Sinful Villager, bluffs, targets and wards) blank. Integration
+// Detective's Sinful Villager, Horror masks, targets and wards) blank. Integration
 // tests make them the way the Storyteller does: from the host's start form,
 // choosing an option for each blank required select.
 export function startPicks(game) {

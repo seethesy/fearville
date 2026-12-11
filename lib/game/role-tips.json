@@ -94,6 +94,11 @@
     "amnesiac": [
       "You never see your role’s name, only what to choose and what you learn. Work out your role from the prompts.",
       "Tell trusted players what you were asked and what you learned; they may recognize the role and help you use it."
+    ],
+    "mayor": [
+      "Two of your three roles belong to Good players and one is a Horror mask. Anyone claiming one of them could be the Horror.",
+      "Ask who holds each role. When two claims check out, whoever claims the third role is lying.",
+      "Completing the Night Rite can refresh your starting clue."
     ]
   },
   "holyMoonStars": {

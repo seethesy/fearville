@@ -351,7 +351,7 @@ void test('random assignment deals valid setups for 5–18 players', () => {
           (detective ? 1 : 0),
         `${n} players, seed ${k}: ${issues.join(' ')}`,
       );
-      if (n >= 7) assert.match(summary!, /Still to choose: Horror bluffs/);
+      if (n >= 7) assert.match(summary!, /Still to choose: Horror masks/);
       for (const p of charged) {
         assert.ok(
           issues.some((i) => i.includes(p.name)),
@@ -378,7 +378,7 @@ void test('random assignment deals valid setups for 5–18 players', () => {
       if (issues.length)
         assert.throws(
           () => execute(g, host, { action: 'start' }, 2),
-          /Horror bluffs|Choose a (target|ward)|curse|Sinful/,
+          /Horror masks|Choose a (target|ward)|curse|Sinful/,
         );
       const values = storytellerPicks(g);
       execute(g, host, { ...values, action: 'start' }, 2);
@@ -1433,11 +1433,11 @@ void test('the four new roles are Standard roles dealt in both versions; the ret
       );
       execute(g, host, { action: 'randomAssign' }, 1);
       for (const p of g.players) dealt.add(p.role);
-      // AC6: with 11 Standard Villagers, a 10-player table has bluffs again.
+      // AC6: with 11 Standard Villagers, a 10-player table has three Horror masks again.
       if (script === 'horrors')
         assert.ok(
           view(g, host, 1, 1).issues.includes(
-            'Choose three distinct, out-of-play good characters as Horror bluffs.',
+            'Choose three distinct, out-of-play good characters as Horror masks.',
           ),
         );
     }

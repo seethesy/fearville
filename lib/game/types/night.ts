@@ -19,6 +19,7 @@ export const HOF_FIRST = [
   'hoflibrarian',
   'teacher',
   'carpenter',
+  'mayor',
   'psychic',
   'detective',
   'judge',

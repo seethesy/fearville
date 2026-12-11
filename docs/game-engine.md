@@ -57,8 +57,8 @@ Observed in code:
 - **Storyteller picks.** Wherever a game decision names a player, the
   Storyteller picks it, in every script: nothing is preselected, defaulted or
   randomized. Today that covers the Executioner's target and the Guardian's
-  ward (never the Horror, never the role holder), the Horror bluffs
-  (required from 7 players), Horrors of Fearville curses (`curse_<id>` start
+  ward (never the Horror, never the role holder), the Horror masks
+  (`g.bluffs`, `bluff1`–`bluff3` start fields; required from 7 players), Horrors of Fearville curses (`curse_<id>` start
   fields, the Fractured second role) and the Detective's Sinful Villager
   (`g.redHerring`). `randomAssign` deals roles to seats at random but
   leaves these empty and lists them as still to choose; the start form shows

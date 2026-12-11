@@ -29,6 +29,7 @@ export {
   apothecaryAnswer,
   detectiveAnswer,
   judgeAnswer,
+  mayorGoodRoles,
   type ResolveContext,
   hofResolve,
 } from './hof/night.ts';

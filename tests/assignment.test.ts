@@ -124,8 +124,8 @@ void test('a random deal leaves every Storyteller pick empty in both scripts', (
       // Roles are still dealt at random; the picks are not.
       const summary = execute(g, host, { action: 'randomAssign' }, 100)!;
       assert.deepEqual(g.bluffs, [], script);
-      assert.match(summary, /\nStill to choose: Horror bluffs/);
-      assert.doesNotMatch(summary, /\nHorror bluffs:/);
+      assert.match(summary, /\nStill to choose: Horror masks/);
+      assert.doesNotMatch(summary, /\nHorror masks:/);
       const charged = g.players.filter((p) =>
         ['executioner', 'guardian'].includes(p.role),
       );
@@ -148,12 +148,10 @@ void test('a random deal leaves every Storyteller pick empty in both scripts', (
         `${script}: no bluff, target or ward is preselected`,
       );
       // AC4: a 7+ player game can't start until the bluffs are chosen.
-      assert.ok(
-        view(g, host, 1, 1).issues.some((i) => /Horror bluffs/.test(i)),
-      );
+      assert.ok(view(g, host, 1, 1).issues.some((i) => /Horror masks/.test(i)));
       assert.throws(
         () => execute(g, host, { action: 'start' }, 101),
-        /Horror bluffs/,
+        /Horror masks/,
       );
       execute(g, host, { ...storytellerPicks(g), action: 'start' }, 102);
       assert.equal(g.phase, 'night');
@@ -161,16 +159,16 @@ void test('a random deal leaves every Storyteller pick empty in both scripts', (
     }
   assert.deepEqual([...seen].sort(), ['executioner', 'guardian']);
 });
-void test('a 7-player Holy Moon and Stars game needs the Storyteller’s bluffs', () => {
+void test('a 7-player Holy Moon and Stars game needs the Storyteller’s Horror masks', () => {
   const g = lobby(7);
   g.script = 'holyMoonStars';
   execute(g, host, { action: 'randomAssign' }, 100);
   assert.deepEqual(view(g, host, 1, 1).issues, [
-    'Choose three distinct, out-of-play good characters as Horror bluffs.',
+    'Choose three distinct, out-of-play good characters as Horror masks.',
   ]);
   assert.throws(
     () => execute(g, host, { action: 'start' }, 101),
-    /Horror bluffs/,
+    /Horror masks/,
   );
   const picks = storytellerPicks(g);
   execute(g, host, { ...picks, action: 'start' }, 102);

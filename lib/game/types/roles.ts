@@ -175,7 +175,7 @@ export const HMS_ROLES: RoleDef[] = [
 // Vigilante acts once per game by day. FEAR-33 replaced the Fools with curses.
 // Horrors of Fearville Plus-only roles (FEAR-35); every other Horrors role
 // is in both Standard and Plus.
-export const HOF_PLUS = ['vigilante', 'guardian'];
+export const HOF_PLUS = ['vigilante', 'guardian', 'mayor'];
 export const HOF_ROLES: RoleDef[] = [
   [
     'doctor',
@@ -230,6 +230,12 @@ export const HOF_ROLES: RoleDef[] = [
     'Carpenter',
     'townsfolk',
     'At the start of the game, learn how many seats apart the two closest Evil players sit.',
+  ],
+  [
+    'mayor',
+    'Mayor',
+    'townsfolk',
+    'At the start of the game, learn 3 Villager roles. 2 belong to Good players, and 1 is a Horror mask.',
   ],
   [
     'hunter',

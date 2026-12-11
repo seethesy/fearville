@@ -1,4 +1,4 @@
-// FEAR-34: a random deal leaves Horror bluffs, Executioner targets and
+// FEAR-34: a random deal leaves Horror masks, Executioner targets and
 // Guardian wards blank. Tests make those picks the way the Storyteller does:
 // read the start form and choose an option for each blank required field.
 // FEAR-33: in Horrors of Fearville it also places the Cursed column's number

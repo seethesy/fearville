@@ -287,7 +287,7 @@ void test('random assignment deals valid setups for every size', () => {
         newPlayer('P' + i, i + 1),
       );
       execute(g, host, { action: 'randomAssign' }, 1);
-      // FEAR-34: Horror bluffs are left for the Storyteller to choose.
+      // FEAR-34: Horror masks are left for the Storyteller to choose.
       assert.deepEqual(g.bluffs, []);
       assert.equal(
         view(g, host, 1, 1).issues.length,

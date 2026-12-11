@@ -21,6 +21,7 @@ import {
   fracturedRoles,
   isSinful,
   checkedAlignment,
+  mayorGoodRoles,
 } from '../hof.ts';
 import { select, check, none, text, roles } from './fields.ts';
 // Night task fields for Horrors of Fearville abilities. Target selects for
@@ -290,6 +291,35 @@ export function hofNightFields(
         ),
       );
       notes.push('One of the two players must have the character.');
+      break;
+    }
+    case 'mayor': {
+      // The Storyteller picks two roles held by Good players and one Horror
+      // mask (FEAR-39); the player sees them in alphabetical order.
+      const held = p ? mayorGoodRoles(g, p) : [];
+      const villagers = none.concat(roles((x) => x === 'townsfolk'));
+      fields.push(
+        select('good1', 'Good player’s role', villagers, held[0] ?? '', true),
+        select(
+          'good2',
+          'Another Good player’s role',
+          villagers,
+          held[1] ?? '',
+          true,
+        ),
+        select('mask', 'Horror mask', villagers, g.bluffs[0] ?? '', true),
+      );
+      const holders = g.players
+        .filter((q) => q.id !== p?.id && !q.departed)
+        .flatMap((q) =>
+          [q.role, q.curse === 'fractured' ? q.fractured : '']
+            .filter((id) => id && held.includes(id))
+            .map((id) => `${role(id!)?.name} (${q.name})`),
+        );
+      notes.push(
+        `Held by Good players: ${holders.join(', ') || 'none'}. Horror masks: ${g.bluffs.map((id) => role(id)?.name).join(', ') || 'none chosen'}.`,
+        'The Mayor sees the three roles in alphabetical order, so the order never shows which one is the mask.',
+      );
       break;
     }
     case 'teacher': {

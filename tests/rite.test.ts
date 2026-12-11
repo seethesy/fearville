@@ -757,7 +757,7 @@ void test('both scripts queue refreshed first-night information only on the next
         'hoflibrarian',
         'teacher',
         'carpenter',
-        'vigilante',
+        'mayor',
         'drifter',
         'monster',
       ],
@@ -790,10 +790,10 @@ void test('both scripts queue refreshed first-night information only on the next
     resolveRite(g, 300);
     beginNight(g, 100000);
     const types = tasks(g).map((t) => t.role);
-    for (const role of roles.slice(0, script === 'horrors' ? 3 : 5))
+    for (const role of roles.slice(0, script === 'horrors' ? 4 : 5))
       assert.ok(types.includes(role), role);
     beginNight(g, 210000);
-    for (const role of roles.slice(0, script === 'horrors' ? 3 : 5))
+    for (const role of roles.slice(0, script === 'horrors' ? 4 : 5))
       assert.ok(!tasks(g).some((t) => t.role === role), role);
   }
 });

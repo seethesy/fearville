@@ -392,7 +392,7 @@ export default function Home() {
           <h2>What is Fearville?</h2>
           <p className="section-lead">
             A social deduction game for 5–18 players and one Storyteller. A
-            hidden Horror haunts your town. Talk, bluff, and piece together
+            hidden Horror haunts your town. Talk, deceive, and piece together
             clues before evil takes over.
           </p>
           <div className="about-grid">
@@ -429,7 +429,7 @@ export default function Home() {
             <article>
               <h3>01 / Day & night</h3>
               <p>
-                During the day, share information and bluff. At night, act
+                During the day, share information and deceive. At night, act
                 privately when the Storyteller prompts you.
               </p>
             </article>

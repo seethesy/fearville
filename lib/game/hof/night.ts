@@ -26,7 +26,7 @@ import {
   type NightChoice,
   type Team,
 } from '../types.ts';
-import { requireThat, person, nameOf } from '../engine.ts';
+import { requireThat, person, nameOf, alignment } from '../engine.ts';
 import {
   hms,
   seats,
@@ -272,6 +272,23 @@ export function carpenterGap(g: Game): number | null {
 export const apothecaryAnswer = (q: Player) =>
   q.feared || q.curse === 'drunk' || q.role === 'drunk' ? 'Yes' : 'No';
 export const typeName = (t: string) => TEAM_NAMES[t as Team] ?? t;
+// Villager roles the Mayor may learn as Good roles: held by a Good player in
+// play other than the Mayor (FEAR-39). Sinful and Drunk Villagers are still
+// Good; a Fractured player holds both of their roles. Seat order.
+export function mayorGoodRoles(g: Game, mayor: Player) {
+  const out: string[] = [];
+  for (const q of seats(g))
+    if (q.id !== mayor.id && !q.departed && alignment(q) === 'good')
+      for (const id of [q.role, q.curse === 'fractured' ? q.fractured : ''])
+        if (
+          id &&
+          isHofRole(id) &&
+          team(id) === 'townsfolk' &&
+          !out.includes(id)
+        )
+          out.push(id);
+  return out;
+}
 // A Sinful Villager counts as a Horror for the Detective (FEAR-33).
 export function detectiveAnswer(g: Game, a: Player, b: Player) {
   return [a, b].some((q) => team(q.role) === 'demon' || isSinful(g, q))
@@ -504,6 +521,39 @@ export function hofResolve(
       const text = `One of ${a.name} and ${b.name} is the ${roleName(shown)}.`;
       send(text);
       return text;
+    }
+    case 'mayor': {
+      // Two Villager roles held by Good players in play and one Horror mask,
+      // shown in alphabetical order so the order never gives the mask away.
+      const good = [clean(c.good1), clean(c.good2)];
+      const mask = clean(c.mask);
+      const picked = [...good, mask];
+      requireThat(
+        picked.every((id) => isHofRole(id) && team(id) === 'townsfolk'),
+        'Choose three Villager roles.',
+      );
+      requireThat(
+        new Set(picked).size === 3,
+        'Choose three different Villager roles.',
+      );
+      const held = mayorGoodRoles(g, p);
+      enforce(
+        !fine || good.every((id) => held.includes(id)),
+        'Choose two roles held by Good players in play.',
+        c,
+      );
+      enforce(
+        !fine || g.bluffs.includes(mask),
+        'Choose one of the Horror’s masks.',
+        c,
+      );
+      const names = picked.map(roleName).sort((a, b) => a.localeCompare(b));
+      const listed = `${names[0]}, ${names[1]} and ${names[2]}`;
+      send(
+        `Your three Villager roles: ${listed}. Two belong to Good players, and one is a Horror mask.`,
+        `${listed}.`,
+      );
+      return `Mayor learns ${listed} (Horror mask: ${roleName(mask)}).`;
     }
     case 'teacher': {
       const near = seatNeighbors(g, p);

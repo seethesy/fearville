@@ -72,7 +72,7 @@ for (const script of ['horrors', 'holyMoonStars'] as const) {
     const info = playerView(horror.id).nightIntroduction!;
     assert.match(info.text, /You are the Horror/);
     assert.match(info.text, /Your Haunts: Seat 6/);
-    assert.match(info.text, /Out-of-play bluffs:/);
+    assert.match(info.text, /Your Horror masks:/);
     if (script === 'holyMoonStars') {
       assert.match(info.text, /Seat 6 \(Nightmare\)/);
       assert.match(info.text, /A Celestial is in play/);

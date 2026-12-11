@@ -59,7 +59,7 @@ const teams = [
 const STEP_NAMES: Record<string, string> = {
   fractured: 'Fractured players learn which of their two roles they have',
   minioninfo: 'Haunts learn the Horror (7+ players)',
-  demoninfo: 'Horror learns Haunts and bluffs (7+ players)',
+  demoninfo: 'Horror learns Haunts and Horror masks (7+ players)',
   plague: 'Last night’s plague victim dies; their neighbors are poisoned',
   nightmare: 'An executed Nightmare chooses a player to haunt',
   guess: 'Constellation’s once-per-game guess',
@@ -359,7 +359,7 @@ export function RulesReference({
           <article>
             <h3>Day and night</h3>
             <p>
-              By day, talk, share information, and bluff. At night, follow the
+              By day, talk, share information, and deceive. At night, follow the
               Storyteller’s private instructions. Some characters act only on
               the first night or when a condition is met.
             </p>
@@ -392,8 +392,9 @@ export function RulesReference({
           <article>
             <h3>Keep the game fair</h3>
             <p>
-              Bluffing is welcome; peeking at private screens is not. Respect
-              the other players and ask the neutral Storyteller for help.
+              Lying about your role is welcome; peeking at private screens is
+              not. Respect the other players and ask the neutral Storyteller for
+              help.
             </p>
           </article>
         </div>

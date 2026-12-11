@@ -17,7 +17,7 @@ export function deliverIntroduction(
   const teamInfo =
     task === 'minioninfo'
       ? `Your Horror is ${list(horrors, detailed)}. Haunts: ${list(haunts)}.`
-      : `Your Haunts: ${list(haunts, detailed)}.${g.players.length >= 7 ? ` Out-of-play bluffs: ${g.bluffs.map((id) => role(id)?.name).join(', ')}.` : ''}`;
+      : `Your Haunts: ${list(haunts, detailed)}.${g.players.length >= 7 ? ` Your Horror masks: ${g.bluffs.map((id) => role(id)?.name).join(', ')}.` : ''}`;
   const celestial = detailed
     ? ` ${g.players.some((p) => p.role === 'celestial') ? 'A Celestial is in play.' : 'No Celestial is in play.'}`
     : '';

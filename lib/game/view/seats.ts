@@ -104,7 +104,7 @@ export function hostSeatControls(
       'configure',
       g.sandbox ? 'Script setup' : 'Timers & script setup',
       g.sandbox
-        ? 'Set Horror bluffs and other script reminders. Timers are disabled in Sandbox.'
+        ? 'Set Horror masks and other script reminders. Timers are disabled in Sandbox.'
         : 'Timer values are in seconds. New values apply when the next phase begins.',
       [
         ...(g.sandbox
@@ -124,7 +124,7 @@ export function hostSeatControls(
         ...['bluff1', 'bluff2', 'bluff3'].map((key, i) =>
           select(
             key,
-            `Horror bluff ${i + 1}`,
+            `Horror mask ${i + 1}`,
             optional.concat(
               SR.filter(
                 (r) =>
