@@ -42,6 +42,11 @@ An epic is a Linear project, implemented with the [implement-epic skill](../.age
 - When concurrent agents modify overlapping functionality, agree the integration order and reconcile against the latest `main` before merging.
 - Do not stack branches across the Claude and Codex worktrees without explicit coordination.
 
+### Combined PRs
+
+- To release several open PRs (epic PRs included) at once, use the [combine-prs skill](../.agents/skills/combine-prs/SKILL.md): it merges each PR's head, unchanged, onto one branch from the latest `main` (`claude-combine-<first>-<last>`), resolves conflicts and clashing migrations, and opens one PR.
+- The original PRs stay open and untouched; merging the combined PR with a merge commit marks them as merged. Only Art merges it or closes the originals.
+
 ### General
 
 - Prefer one coherent batch PR over several stacked PRs when separate review boundaries add little.
