@@ -47,6 +47,21 @@ const puzzleUrl = (puzzle: StandalonePuzzle) => {
   return url;
 };
 
+// FEAR-32: bring the new puzzle's heading to the top of the viewport, so the
+// board starts on screen, then move focus there without a second scroll.
+// No smooth scroll when the device or the app's setting reduces motion.
+function revealPuzzle(heading: HTMLHeadingElement | null) {
+  if (!heading) return;
+  const reduce =
+    document.documentElement.classList.contains('reduce-motion') ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  (heading.closest('.puzzle-play-heading') ?? heading).scrollIntoView({
+    block: 'start',
+    behavior: reduce ? 'auto' : 'smooth',
+  });
+  heading.focus({ preventScroll: true });
+}
+
 export function PuzzleArcade() {
   const [pattern, setPattern] = useState<Pattern>('board');
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
@@ -110,7 +125,7 @@ export function PuzzleArcade() {
         setCompleted(false);
         setPlayKey((current) => current + 1);
         window.history.replaceState(null, '', puzzleUrl(next));
-        requestAnimationFrame(() => resultHeading.current?.focus());
+        requestAnimationFrame(() => revealPuzzle(resultHeading.current));
       } catch (failure) {
         if (!controller.signal.aborted)
           setError(
