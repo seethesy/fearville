@@ -4,7 +4,7 @@ import { runtimeEnvironment, environmentHeaders } from './lib/runtime/config';
 import { GET as tableSocket } from './app/api/table/socket/route';
 export { EnvironmentProbe } from './lib/runtime/probe';
 export { GameTable } from './lib/game/table-object';
-export default {
+const worker = {
   async fetch(
     request: Request,
     bindings: Cloudflare.Env,
@@ -38,3 +38,4 @@ export default {
     });
   },
 };
+export default worker;
