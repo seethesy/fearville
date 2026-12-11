@@ -125,4 +125,4 @@ folder, so import from the entry.
 - `components/rite/night-rite.tsx` → `night-rite/`: shell, setup, pattern controls, host vigil. `components/rite/art.tsx` → `art/`: one module per pattern.
 - `components/session-recap.tsx` → `session-recap/`: shared formatting, finish popup, player details, history.
 - `components/ui/sidebar.tsx` → `ui/sidebar/`: context, shell, sections, menu.
-- CSS: `app/globals.css` imports `app/styles/globals/` (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.
+- CSS: `app/globals.css` holds the global rules itself (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/styles/globals/` holds older copies that nothing imports, so edit `app/globals.css`; `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.

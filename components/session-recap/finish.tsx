@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '../ui/dialog';
-import { gameDuration, roleColor } from './shared.tsx';
+import { gameDuration, lightColors, roleColor } from './shared.tsx';
 import { InlineFeedback } from '../feedback/inline';
 import { RecapRating } from '../social/rate-storyteller';
 import { winnerSentence } from '@/lib/game/winner';
@@ -166,7 +166,7 @@ export function GameEndPopup({
                   {p.name}
                   {p.id === game.me ? ' · you' : ''}
                 </strong>
-                <small style={{ color: roleColor(p) }}>
+                <small style={{ color: roleColor(p, lightColors) }}>
                   {p.role || 'Unassigned'}
                 </small>
               </span>

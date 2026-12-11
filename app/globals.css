@@ -193,6 +193,11 @@ textarea:focus-visible {
 a {
   text-underline-offset: 4px;
 }
+/* FEAR-23: a plain link inside a sentence is underlined, so it differs from
+   the text around it by more than colour (axe link-in-text-block). */
+p a:not([class]) {
+  text-decoration: underline;
+}
 h1,
 h2,
 h3,
