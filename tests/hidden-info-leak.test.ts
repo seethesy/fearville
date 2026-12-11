@@ -24,6 +24,7 @@ import { execute } from '../lib/game/engine.ts';
 import { povViewer } from '../lib/game/pov.ts';
 import {
   OBSERVER_ID,
+  maxPlayers,
   role,
   scriptRoles,
   type Actor,
@@ -155,6 +156,8 @@ type Scenario = { name: string; script: FixtureScript; g: Game };
 
 // Several seeds vary the role assignment so role-specific paths are reached.
 const SEEDS = [1, 2, 3];
+const STANDARD_SEATS = 9;
+assert.ok(STANDARD_SEATS <= maxPlayers('horrors'));
 
 function scenarios(): Scenario[] {
   const list: Scenario[] = [];
@@ -165,7 +168,13 @@ function scenarios(): Scenario[] {
           list.push({
             name: `${f.id}/${script}/seed${seed}`,
             script,
-            g: buildFixture(f.id, NOW, { script }),
+            // Standard Horrors seats at most 10 (FEAR-35); 9 also keeps the
+            // Night Rite fixtures' seat count divisible by three. The other
+            // scripts keep the fixtures' default seat count.
+            g: buildFixture(f.id, NOW, {
+              script,
+              ...(script === 'horrors' ? { seats: STANDARD_SEATS } : {}),
+            }),
           });
       // The fixtures end only Horrors games; end a Holy Moon and Stars one too.
       const g = buildFixture('discovery', NOW, { script: 'holyMoonStars' });
@@ -467,9 +476,13 @@ void test('leak scenarios cover both scripts in every phase, with the Night Rite
     'dayReview',
     'ended',
   ];
+  // Standard and Plus count together as Horrors of Fearville: the ended
+  // fixtures seat a Guardian, a Plus-only Traveler (FEAR-35).
+  const family = (script: FixtureScript) =>
+    script === 'holyMoonStars' ? script : 'horrors';
   for (const script of ['horrors', 'holyMoonStars'] as const) {
     const seen = new Set<string>(
-      ALL.filter((s) => s.script === script).map(({ g }) =>
+      ALL.filter((s) => family(s.script) === script).map(({ g }) =>
         g.phase === 'night'
           ? g.night === 1
             ? 'night 1'
