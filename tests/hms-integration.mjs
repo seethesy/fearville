@@ -235,17 +235,11 @@ async function confirmNext(t, extra = {}) {
   await choose(7, { target: ids[2] });
   await wait(5500);
   await confirmNext(t);
-  // The plague death goes through the death queue.
-  while (
-    (await call('/api/game', t.host)).data.controls.some(
-      (c) => c.action === 'resolveDeath',
-    )
-  )
-    await confirmNext(t);
+  // FEAR-99: the plague death waits for the night's death queue.
   assert.equal(
     (await call('/api/game', t.host)).data.players.find((p) => p.id === ids[3])
       .alive,
-    false,
+    true,
   );
   // The plague fears the victim's Good neighbors.
   const feared = t.state.players
@@ -253,6 +247,13 @@ async function confirmNext(t, extra = {}) {
     .map((p) => p.name)
     .sort();
   assert.deepEqual(feared, ['Star 3', 'Star 5']);
+  // The rest of the night, then the death queue: the victim dies.
+  while (await confirmNext(t));
+  assert.equal(
+    (await call('/api/game', t.host)).data.players.find((p) => p.id === ids[3])
+      .alive,
+    false,
+  );
   const other = (await call('/api/game', T[1])).data;
   assert.ok(
     other.players.find((p) => p.id === ids[3]).alive,

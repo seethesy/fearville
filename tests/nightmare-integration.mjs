@@ -165,7 +165,7 @@ assert.ok(
   'the Nightmare learns the role',
 );
 assert.ok(
-  (await messages(5)).includes('The Nightmare haunts Dream 3.'),
+  (await messages(5)).includes('The Nightmare haunts Dream 3, the Halo.'),
   'the Horror learns who is haunted',
 );
 assert.ok(
