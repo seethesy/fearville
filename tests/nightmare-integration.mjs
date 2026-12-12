@@ -80,9 +80,13 @@ await hostAction({
   defense: 30,
   voting: 30,
 });
-// No curses or masks: the fixed deal is a testing setup.
+// No curses: the fixed deal is a testing setup. The override never skips the
+// Horror masks, a required pick (FEAR-65).
 await hostAction({
   action: 'start',
+  bluff1: 'stargazer',
+  bluff2: 'oracle',
+  bluff3: 'eclipse',
   override: true,
   reason: 'Nightmare integration setup',
 });
