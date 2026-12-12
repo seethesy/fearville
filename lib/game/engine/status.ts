@@ -102,6 +102,7 @@ export function statusCommand(
               'Choose another player as the redirect target.',
             );
             g.hms!.nightmareRedirectTarget = target.id;
+            g.hms!.nightmareRedirectNight = g.night;
             nightmare.used = true;
           } else {
             delete g.hms!.nightmareRedirectTarget;

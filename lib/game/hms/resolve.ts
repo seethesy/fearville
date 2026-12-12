@@ -16,6 +16,7 @@ import {
   type Task,
   hms,
   livingNeighbors,
+  isGood,
   clean,
   actorOf,
   ok,
@@ -39,7 +40,8 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   if (r === 'plague') {
     const inf = s.infected!;
     const victim = person(g, inf.target);
-    const near = livingNeighbors(g, victim);
+    // FEAR-90: only Good neighbors are feared (a Sinful Villager is Good).
+    const near = livingNeighbors(g, victim).filter((n) => isGood(n));
     for (const n of near) {
       n.poisoned = true;
       n.poisonUntil = Math.max(n.poisonUntil ?? 0, g.night + 1);
@@ -60,23 +62,6 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     log(g, summary, now);
     return summary;
   }
-  if (r === 'nightmareRuling') {
-    const nightmare = s.nightmare;
-    const plan = nightmare
-      ? g.nightChoices?.['nightmareRedirect:' + nightmare.player]
-      : undefined;
-    requireThat(
-      nightmare && plan && !plan.pass,
-      'No Nightmare redirect remains.',
-    );
-    const target = person(g, clean(c.target) || plan.target);
-    s.nightmareRedirectTarget = target.id;
-    nightmare.used = true;
-    g.done.push(t.key);
-    const summary = `Nightmare redirects the haunted ability to ${target.name}.`;
-    log(g, summary, now);
-    return summary;
-  }
   const p = actorOf(g, t.player);
   const choice = g.nightChoices?.[t.key];
   const fine = ok(p);
@@ -85,16 +70,21 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   const lost = p.role === 'lostsoul' || p.curse === 'amnesiac';
   // Targets as chosen, then where they actually land.
   const count = targetCount(r, g);
+  // The Werewolf may pick fewer than 3 (FEAR-90).
   const chosen = ['target', 'target2', 'target3']
     .slice(0, count)
-    .map((k) => clean(c[k]));
+    .map((k) => clean(c[k]))
+    .filter((x, i) => x || r !== 'werewolf' || i === 0);
+  // The Nightmare's redirect (FEAR-90) is optional, like once-per-game picks.
+  const redirecting = r === 'nightmare' && !!s.nightmare?.bound;
   const pass =
     c.pass === true ||
     (count > 0 &&
       chosen.every((x) => !x) &&
-      ['gravedigger', 'priest', 'necromancer', 'exorcist', 'hexer'].includes(
-        r,
-      ));
+      (redirecting ||
+        ['gravedigger', 'priest', 'necromancer', 'exorcist', 'hexer'].includes(
+          r,
+        )));
   const hits = chosen.slice();
   let redirectNote = '';
   let doubleNote = '';
@@ -131,10 +121,15 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
       });
     // A Wraith may choose not to be detected visiting.
     const hidden = r === 'wraith' && c.hidden === true;
-    if (TARGETING.includes(r))
+    // Choosing where the haunted player's visit goes isn't a visit.
+    if (TARGETING.includes(r) && !redirecting)
       hits.forEach((h) => visit(g, p.id, h, r, hidden));
   }
   const H = hits.map((h) => g.players.find((q) => q.id === h)!);
+  // Who the player believes they visited: a redirected player isn't told
+  // (the Nightmare, FEAR-90).
+  const picked = [choice?.target, choice?.target2, choice?.target3];
+  const told = H.map((q, i) => g.players.find((x) => x.id === picked[i]) ?? q);
   let info = '';
   let summary = '';
   const send = (text: string, minimal = text) => {
@@ -166,6 +161,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     fine,
     send,
     H,
+    told,
     summary,
     get info() {
       return info;

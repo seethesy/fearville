@@ -136,10 +136,12 @@ export function hmsAction(
         log(g, `${p.name} tried to end the day early, but is impaired.`, now);
         return 'Nothing happens.';
       }
+      // FEAR-90: nominations stop at once; an execution already decided
+      // still happens. The announcement never names the Astrophage.
       g.active = null;
-      g.execution = '';
       message(g, 'all', 'The day ends early.', now);
-      log(g, 'The Astrophage ends the day early.', now, true);
+      log(g, 'The day ends early.', now, true);
+      log(g, `${p.name} (Astrophage) ended the day.`, now);
       return 'END_DAY';
     }
     case 'reap': {
@@ -149,16 +151,14 @@ export function hmsAction(
         c.confirm === true,
         'Confirm that you want to kill every marked player.',
       );
-      requireThat(
-        g.phase !== 'lobby' && g.phase !== 'ended',
-        'The game is not running.',
-      );
+      // FEAR-90: a secret day action; every mark clears and the deaths are
+      // announced without naming the Reaper.
+      requireThat(day, 'You can only reap during the day.');
       const marked = g.players.filter((q) => q.marked && q.alive);
       requireThat(marked.length, 'No living player is marked.');
-      for (const q of marked) {
-        q.marked = false;
-        enqueueDeath(g, q.id, 'Grim Reaper', { ready: true, impaired: !ok(p) });
-      }
+      for (const q of g.players) q.marked = false;
+      for (const q of marked)
+        enqueueDeath(g, q.id, 'reaped', { ready: true, impaired: !ok(p) });
       log(g, `${p.name} reaps: ${marked.map((q) => q.name).join(', ')}.`, now);
       return actor.host
         ? `Reaping ${marked.map((q) => q.name).join(', ')}. Resolve the deaths now.`

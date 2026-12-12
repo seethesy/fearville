@@ -8,7 +8,7 @@ import {
   TARGETING,
   suggestions,
   astrologistSuggestion,
-  livingNeighbors,
+  nightmareRedirect,
   ST,
   type Task,
 } from '../hms.ts';
@@ -21,19 +21,6 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const fields: Field[] = [];
   const notes: string[] = [];
   const r = t.role;
-  if (r === 'nightmareRuling') {
-    const nightmare = s.nightmare;
-    const plan = nightmare
-      ? g.nightChoices?.['nightmareRedirect:' + nightmare.player]
-      : undefined;
-    return {
-      fields: [
-        select('target', 'Redirected target', ps, plan?.target ?? '', true),
-      ],
-      description:
-        'The Nightmare chose a redirect. Confirm or privately change where the haunted player’s ability lands; the haunted player is not notified.',
-    };
-  }
   const p = t.player ? actorOf(g, t.player) : null;
   if (p && p.id !== ST)
     notes.push(
@@ -51,22 +38,17 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     0,
     count,
   );
-  const submitted = chosen.slice();
-  if (
-    count &&
-    s.nightmare?.bound === p?.id &&
-    s.nightmareRedirectTarget &&
-    s.nightmare?.used
-  )
-    chosen[0] = s.nightmareRedirectTarget;
+  // FEAR-90: tonight's Nightmare redirect replaces the first pick.
+  const redirect = nightmareRedirect(g);
+  if (count && r !== 'nightmare' && s.nightmare?.bound === p?.id && redirect)
+    chosen[0] = redirect;
   if (count) {
-    const once = [
-      'gravedigger',
-      'priest',
-      'necromancer',
-      'exorcist',
-      'hexer',
-    ].includes(r);
+    const once =
+      ['gravedigger', 'priest', 'necromancer', 'exorcist', 'hexer'].includes(
+        r,
+      ) ||
+      r === 'werewolf' ||
+      (r === 'nightmare' && !!s.nightmare?.bound);
     for (let i = 0; i < count; i++)
       fields.push(
         select(
@@ -78,30 +60,16 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
           chosen[i] ?? '',
         ),
       );
-    if (TARGETING.includes(r)) {
+    if (TARGETING.includes(r) && r !== 'nightmare') {
       const n = s.nightmare;
-      const bound = !!n && !n.used && n.bound === p?.id;
-      const plan = bound
-        ? g.nightChoices?.['nightmareRedirect:' + n!.player]
-        : undefined;
-      submitted.forEach((id) => {
-        const q = g.players.find((x) => x.id === id);
-        if (q?.role === 'dazed')
-          notes.push(
-            `${q.name} is Dazed: you may redirect to a living neighbor (${livingNeighbors(
-              g,
-              q,
-            )
-              .map((x) => x.name)
-              .join(', ')}) or a player of their choice.`,
-          );
-      });
-      if (bound)
+      if (n && n.bound === p?.id && redirect)
         notes.push(
-          `The Nightmare (${nameOf(g, n!.player)}) haunts this player and may redirect once${plan && !plan.pass ? `; they asked for ${nameOf(g, plan.target)}` : plan?.pass ? '; they passed tonight' : ''}. Apply Dazed redirects first, then the Nightmare’s.`,
+          `The Nightmare (${nameOf(g, n.player)}) sends this visit to ${nameOf(g, redirect)} tonight. The player isn’t told.`,
         );
-      if (bound && plan && !plan.pass)
-        notes.push('Resolve the Nightmare redirect task before this ability.');
+      else if (n && n.bound === p?.id && !n.used)
+        notes.push(
+          `The Nightmare (${nameOf(g, n.player)}) haunts this player and may redirect their visit once on a later night.`,
+        );
     }
   }
   if (choice?.pass) notes.push('The player passed.');
@@ -211,11 +179,13 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       );
       break;
     case 'werewolf':
-      if (!count) notes.push(`Preparation night (${g.night % 3}/2).`);
+      notes.push('Full moon: up to 3 players. Leave the rest blank.');
       break;
     case 'nightmare':
       notes.push(
-        'Choose a living player whose ability targets players at night.',
+        s.nightmare?.bound
+          ? `Once per game: where ${nameOf(g, s.nightmare.bound)}’s visit goes tonight. Blank keeps the redirect for later.`
+          : 'If the chosen player picks players at night, the Nightmare learns their role and the Horror learns who they are; otherwise the Nightmare picks again next night.',
       );
       break;
   }

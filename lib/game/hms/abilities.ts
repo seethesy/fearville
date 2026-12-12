@@ -31,8 +31,8 @@ import {
   team,
   TARGETING,
   astrologistOptions,
+  heldMarks,
 } from './shared.ts';
-import { openNightmareDecision } from './choices.ts';
 import { enqueueDeath } from './night.ts';
 import { suggestions } from './suggestions.ts';
 export type ResolveAbilityContext = {
@@ -43,6 +43,7 @@ export type ResolveAbilityContext = {
   fine: boolean;
   send: (text: string, minimal?: string) => void;
   H: Player[];
+  told: Player[]; // the targets the player chose, before any redirect
   summary: string;
   readonly info: string;
   choice: NightChoice | undefined;
@@ -58,7 +59,8 @@ export function resolveAbility(
   now: number,
   context: ResolveAbilityContext,
 ): string {
-  const { r, hits, s, p, fine, send, H, isST, pass, once, count } = context;
+  const { r, hits, s, p, fine, send, H, told, isST, pass, once, count } =
+    context;
   let summary = context.summary;
 
   // Horrors of Fearville abilities resolved above.
@@ -246,13 +248,15 @@ export function resolveAbility(
     }
     case 'miasma':
       if (fine) s.infected = { target: H[0].id, by: p.id, night: g.night };
-      send(`You infect ${H[0].name}.`);
+      send(`You infect ${told[0].name}.`);
       summary = `Miasma infects ${H[0].name}.${fine ? '' : ' Impaired: no plague.'}`;
       break;
     case 'grimreaper':
-      if (fine) H[0].marked = true;
-      send(`You mark ${H[0].name}.`);
-      summary = `Grim Reaper marks ${H[0].name}.${fine ? '' : ' Impaired: no mark.'}`;
+      // FEAR-90: at most 3 marks; tonight's mark takes effect at dawn.
+      requireThat(heldMarks(g) < 3, 'The Grim Reaper already holds 3 marks.');
+      if (fine) (s.pendingMarks ??= []).push(H[0].id);
+      send(`You mark ${told[0].name}.`);
+      summary = `Grim Reaper marks ${H[0].name} from dawn.${fine ? '' : ' Impaired: no mark.'}`;
       break;
     case 'werewolf': {
       if (!count) {
@@ -262,7 +266,7 @@ export function resolveAbility(
         break;
       }
       H.forEach((q) => enqueueDeath(g, q.id, 'Werewolf', { impaired: !fine }));
-      send(`You choose ${H.map((q) => q.name).join(', ')}.`);
+      send(`You choose ${told.map((q) => q.name).join(', ')}.`);
       summary = `Werewolf chooses ${H.map((q) => q.name).join(', ')}. Deaths resolve after the Insomniac.`;
       break;
     }
@@ -305,18 +309,44 @@ export function resolveAbility(
       break;
     }
     case 'nightmare': {
+      // FEAR-90: the executed Nightmare's own slot.
+      const n = s.nightmare!;
+      if (n.bound) {
+        if (pass) {
+          send('You keep your redirect for a later night.', 'Passed');
+          summary = 'Nightmare keeps the redirect.';
+          break;
+        }
+        n.used = true;
+        s.nightmareRedirectTarget = H[0].id;
+        s.nightmareRedirectNight = g.night;
+        send(
+          `Tonight ${nameOf(g, n.bound)}’s visit goes to ${H[0].name}.`,
+          H[0].name,
+        );
+        summary = `Nightmare sends ${nameOf(g, n.bound)}’s visit to ${H[0].name} tonight.`;
+        break;
+      }
       const target = H[0];
-      enforce(
-        TARGETING.includes(actsAs(target)) && target.alive,
-        'Choose a living player with a nighttime targeting ability.',
-        c,
-      );
-      s.nightmare!.bound = target.id;
-      openNightmareDecision(g, now);
+      if (!TARGETING.includes(actsAs(target))) {
+        send(
+          `${target.name} has no night ability that picks players. Pick again next night.`,
+          'No',
+        );
+        summary = `Nightmare visits ${target.name}, who doesn’t pick players at night.`;
+        break;
+      }
+      n.bound = target.id;
+      n.night = g.night;
       send(
-        `You now haunt ${target.name}. Once, you may redirect their ability.`,
+        `${target.name} is the ${roleName(actsAs(target))}. Once, on a later night, you may send their visit to a player you choose.`,
+        roleName(actsAs(target)),
       );
-      summary = `Nightmare haunts ${target.name}.`;
+      for (const q of g.players.filter(
+        (x) => x.alive && !x.departed && team(x.role) === 'demon',
+      ))
+        message(g, q.id, `The Nightmare haunts ${target.name}.`, now);
+      summary = `Nightmare haunts ${target.name} (${roleName(actsAs(target))}).`;
       break;
     }
     default:

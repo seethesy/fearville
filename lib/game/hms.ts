@@ -16,6 +16,8 @@ export {
   livingNeighbors,
   seatNeighbors,
   evilDistance,
+  nightmareRedirect,
+  heldMarks,
 } from './hms/shared.ts';
 export { taskFor, hmsTasks } from './hms/tasks.ts';
 export {

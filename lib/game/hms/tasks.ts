@@ -26,6 +26,7 @@ import {
   GRANTABLE,
   stActor,
   seats,
+  heldMarks,
 } from './shared.ts';
 // ---------------------------------------------------------------- tasks
 
@@ -45,7 +46,10 @@ export function canAct(g: Game, p: Player, r: string) {
   if (ONCE.includes(r) && p.used) return false;
   if ((ONCE.includes(r) || r === 'medium') && !s.nightStartDead.length)
     return false;
-  if (r === 'werewolf') return p.alive;
+  // FEAR-90: the Werewolf acts only on full moons (nights 3, 6, 9...).
+  if (r === 'werewolf') return p.alive && g.night % 3 === 0;
+  // FEAR-90: a Grim Reaper holding 3 marks can't mark again.
+  if (r === 'grimreaper' && heldMarks(g) >= 3) return false;
   // The Astrologist learns on the first 5 nights only (FEAR-89).
   if (r === 'astrologist' && g.night > 5) return false;
   if (p.alive) return true;
@@ -70,16 +74,6 @@ export function hmsTasks(g: Game): Task[] {
       name,
       done: g.done.includes(key),
     });
-  const nightmare = s.nightmare;
-  const nightmarePlan = nightmare
-    ? g.nightChoices?.['nightmareRedirect:' + nightmare.player]
-    : undefined;
-  if (nightmare && nightmarePlan && !nightmarePlan.pass && !nightmare.used)
-    special(
-      'nightmareRuling:' + nightmare.player,
-      'Resolve Nightmare redirect',
-      nightmare.player,
-    );
   for (const r of order) {
     if (r === 'minioninfo' || r === 'demoninfo') {
       if (g.players.length >= 7)
@@ -95,8 +89,17 @@ export function hmsTasks(g: Game): Task[] {
       continue;
     }
     if (r === 'nightmare') {
+      // FEAR-90: an executed Nightmare picks a player in this slot until
+      // they find one who picks players at night, then may redirect that
+      // player's visit once on a later night.
       const n = s.nightmare;
-      if (n && !n.bound)
+      const nightmare = n && g.players.find((p) => p.id === n.player);
+      if (
+        n &&
+        nightmare &&
+        !nightmare.departed &&
+        (!n.bound || (!n.used && g.night > (n.night ?? 0)))
+      )
         special(
           'nightmare:' + n.player,
           'Nightmare · ' + nameOf(g, n.player),

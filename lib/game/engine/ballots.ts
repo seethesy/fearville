@@ -6,11 +6,7 @@ import {
   type Command,
   type Phase,
 } from '../types.ts';
-import {
-  hmsAction,
-  pendingDeath,
-  requireNoPendingDeath,
-} from '../hms.ts';
+import { hmsAction, pendingDeath, requireNoPendingDeath } from '../hms.ts';
 import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate } from './voting.ts';

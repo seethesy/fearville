@@ -49,22 +49,27 @@ export function hmsDawn(g: Game, now: number) {
       p.marked = false;
       p.executed = false;
     }
-    // FEAR-89: a Gravedigger who takes an Evil role learns the Evil team.
-    const evilTeam =
-      ch.kind === 'become' && ['minion', 'demon'].includes(team(ch.role))
-        ? `\nThe Evil team: ${
-            g.players
-              .filter(
-                (q) =>
-                  q.id !== p.id &&
-                  q.alive &&
-                  !q.departed &&
-                  ['minion', 'demon'].includes(team(q.role)),
-              )
-              .map((q) => `${q.name} (${roleName(q.role)})`)
-              .join(', ') || 'nobody else'
-          }.`
-        : '';
+    // FEAR-89, FEAR-90: a Gravedigger who takes an Evil role, and a Good
+    // player the Necromancer brings back, lose any curse and learn the Evil
+    // team.
+    const converted =
+      ['minion', 'demon'].includes(team(ch.role)) &&
+      !['minion', 'demon'].includes(team(old));
+    if (converted) delete p.curse;
+    const evilTeam = converted
+      ? `\nThe Evil team: ${
+          g.players
+            .filter(
+              (q) =>
+                q.id !== p.id &&
+                q.alive &&
+                !q.departed &&
+                ['minion', 'demon'].includes(team(q.role)),
+            )
+            .map((q) => `${q.name} (${roleName(q.role)})`)
+            .join(', ') || 'nobody else'
+        }.`
+      : '';
     message(
       g,
       p.id,
@@ -78,6 +83,12 @@ export function hmsDawn(g: Game, now: number) {
     );
   }
   s.dawnChanges = [];
+  // FEAR-90: Grim Reaper marks take effect at dawn; marks on the dead fall away.
+  for (const id of s.pendingMarks ?? []) {
+    const q = g.players.find((x) => x.id === id);
+    if (q?.alive) q.marked = true;
+  }
+  delete s.pendingMarks;
   if (s.channel) {
     const id = 'channel:' + s.channel.id;
     const lines = g.messages

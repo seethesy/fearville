@@ -109,6 +109,7 @@ export function nightChoiceTask(g: Game, player?: string) {
     ...task,
     round: g.nightChoiceRound ?? `${g.gameStartedAt ?? 0}:${g.night}`,
     count: spec.count,
+    min: spec.min,
     text: spec.text,
     guesses: spec.guesses,
     members: spec.members,

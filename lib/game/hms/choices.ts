@@ -23,7 +23,6 @@ import {
   hms,
   targetCount,
   ST,
-  TARGETING,
   isHms,
   clean,
 } from './shared.ts';
@@ -35,6 +34,7 @@ export type ChoiceSpec = {
   guesses: 'free' | 'members' | null;
   members: string[];
   optional: boolean;
+  min?: number; // fewer picks than `count` are allowed (Werewolf, FEAR-90)
   label: string;
   flag?: string; // label of an optional yes/no the player may tick
   // A list the player picks one value from (Hexer: the curse, FEAR-43).
@@ -105,9 +105,11 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
       };
     case 'werewolf':
       if (!base.count) return null;
+      // FEAR-90: up to 3 players.
       return {
         ...base,
-        label: 'The full moon rises: choose 3 players to die.',
+        min: 1,
+        label: 'The full moon rises: choose up to 3 players to kill.',
         eligible: (q) => living(q) && notMe(q),
       };
     case 'dreameater':
@@ -119,19 +121,24 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           'Guess any number of players’ characters. Three wrong guesses in total kill you.',
         eligible: (q) => living(q) && notMe(q),
       };
-    case 'nightmare':
-      return {
-        ...base,
-        label: 'Choose a player with a nighttime targeting ability to haunt.',
-        eligible: (q) => living(q),
-      };
-    case 'nightmareRedirect':
+    case 'nightmare': {
+      const bound = s.nightmare?.bound;
+      if (!bound)
+        return {
+          ...base,
+          label:
+            'Choose a player to visit. If they pick players at night, you haunt them.',
+          eligible: (q) => living(q) && notMe(q),
+        };
+      // FEAR-90: once, on a later night, send the haunted player's visit
+      // elsewhere. They aren't told.
       return {
         ...base,
         optional: true,
-        label: `${nameOf(g, s.nightmare?.bound ?? '')} chose a player. Redirect their ability to a different player (once per game), or pass:`,
-        eligible: living,
+        label: `Once per game: choose where ${nameOf(g, bound)}’s visit goes tonight, or pass to save it.`,
+        eligible: (q) => living(q) && q.id !== bound,
       };
+    }
   }
   return null;
 }
@@ -140,10 +147,9 @@ export function choiceTasks(g: Game) {
   const list = hmsTasks(g).filter((t) => t.player && t.player !== ST);
   return list.filter((t) => {
     const p = g.players.find((q) => q.id === t.player)!;
-    return p.alive || ['nightmare', 'nightmareRedirect'].includes(t.role);
+    return p.alive || t.role === 'nightmare';
   });
 }
-export const NIGHTMARE_DECISION_MS = 60_000;
 export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
   if (g.sandbox) return Number.MAX_SAFE_INTEGER;
   const deadline =
@@ -154,33 +160,7 @@ export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
     ? Math.min(deadline, g.rite.lockUntil ?? deadline)
     : deadline;
 }
-export function openNightmareDecision(g: Game, now: number) {
-  const n = hms(g).nightmare;
-  if (!n?.bound || n.used || !g.nightChoices) return;
-  const boundChoice = Object.entries(g.nightChoices).find(([key, choice]) => {
-    const task = g.nightChoiceTasks?.find((t) => t.key === key);
-    return (
-      task?.player === n.bound && TARGETING.includes(task.role) && !choice.pass
-    );
-  });
-  const nightmare = g.players.find((p) => p.id === n.player);
-  if (!boundChoice || !nightmare || nightmare.departed) return;
-  const key = 'nightmareRedirect:' + nightmare.id;
-  if (!g.nightChoiceTasks?.some((t) => t.key === key))
-    g.nightChoiceTasks?.push({
-      key,
-      role: 'nightmareRedirect',
-      player: nightmare.id,
-      name: 'Nightmare redirect · ' + nightmare.name,
-      done: false,
-    });
-  g.nightChoiceDeadlines ??= {};
-  g.nightChoiceDeadlines[key] ??= now + NIGHTMARE_DECISION_MS;
-}
-export function afterNightChoice(g: Game, t: Task, now: number) {
-  const n = hms(g).nightmare;
-  if (n?.bound === t.player && TARGETING.includes(t.role))
-    openNightmareDecision(g, now);
+export function afterNightChoice(g: Game, _t: Task, now: number) {
   if (nightChoicesReady(g, now)) g.nightChoiceDeadline = now;
 }
 export function nightChoicesReady(g: Game, now: number) {
@@ -208,10 +188,12 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
   }
   const ids = [c.target, c.target2, c.target3]
     .slice(0, spec.count)
-    .map((v) => clean(v));
+    .map((v) => clean(v))
+    .filter((v, i) => v || !spec.min || i < spec.min);
   if (spec.count) {
     requireThat(
-      new Set(ids).size === spec.count &&
+      new Set(ids).size === ids.length &&
+        ids.length >= (spec.min ?? spec.count) &&
         ids.every((id) =>
           g.players.some((p) => p.id === id && spec.eligible(p)),
         ),

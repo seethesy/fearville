@@ -221,6 +221,22 @@ export function stargazerVisitors(g: Game, p: Player) {
     ),
   ];
 }
+// FEAR-90: Grim Reaper marks held: living marked players plus tonight's
+// marks, which take effect at dawn.
+export function heldMarks(g: Game) {
+  const pending = hms(g).pendingMarks ?? [];
+  return g.players.filter(
+    (p) => p.alive && !p.departed && (p.marked || pending.includes(p.id)),
+  ).length;
+}
+// FEAR-90: where the Nightmare sends the haunted player's visit tonight.
+export function nightmareRedirect(g: Game) {
+  const s = hms(g);
+  return s.nightmareRedirectTarget &&
+    (s.nightmareRedirectNight ?? g.night) === g.night
+    ? s.nightmareRedirectTarget
+    : '';
+}
 export function clean(x: unknown, max = 500) {
   return (typeof x === 'string' || typeof x === 'number' ? String(x) : '')
     .trim()

@@ -141,8 +141,12 @@ export type HmsState = {
   stRole?: string; // ability granted to the Storyteller by a Zealot
   stNight?: number; // the granted ability acts from the night after this one
   stUsed?: boolean;
-  nightmare?: { player: string; bound: string; used: boolean };
+  // FEAR-90: `night` is when the Nightmare found their player; the redirect
+  // works on a later night only, and only on `nightmareRedirectNight`.
+  nightmare?: { player: string; bound: string; used: boolean; night?: number };
   nightmareRedirectTarget?: string;
+  nightmareRedirectNight?: number;
+  pendingMarks?: string[]; // Grim Reaper marks that take effect at dawn (FEAR-90)
   prophetReveal?: string[]; // players queued by a Prophet reveal tonight
   questions: Record<string, string>; // Diviner questions this night
   // Horrors of Fearville. All optional so older saves load.

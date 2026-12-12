@@ -79,6 +79,8 @@ export function view(
             conditional: false,
             round: choiceTask.round,
             count: choiceTask.count,
+            // Fewer picks allowed (the Werewolf's "up to 3", FEAR-90).
+            min: 'min' in choiceTask ? (choiceTask.min ?? null) : null,
             text: 'text' in choiceTask ? !!choiceTask.text : false,
             guesses:
               'guesses' in choiceTask ? (choiceTask.guesses ?? null) : null,
@@ -121,11 +123,7 @@ export function view(
               !!actingPlayer &&
               ((!actingPlayer.alive && !isWoken(g, actingPlayer)) ||
                 !healthy(actingPlayer)),
-            ability:
-              role(currentTask.role)?.description ??
-              (currentTask.role === 'nightmareRuling'
-                ? 'Privately resolve the Nightmare’s requested redirect before the haunted ability lands.'
-                : ''),
+            ability: role(currentTask.role)?.description ?? '',
             statuses:
               actingPlayer && actingPlayer.id !== ST
                 ? [

@@ -82,8 +82,11 @@ export function TableNightChoice({
   );
   const roleChoices = scriptRoles(game.script);
   const filledGuesses = guessRows.filter((g) => g.player && g.role);
+  // The Werewolf may pick fewer than `count` (FEAR-90).
+  const fewest = prompt.min ?? prompt.count;
   const ready =
-    picked.length === prompt.count &&
+    picked.length >= fewest &&
+    picked.length <= prompt.count &&
     (!prompt.fearOptions ||
       !fearChoices.length ||
       fearChoices.includes(fearTarget)) &&
@@ -396,8 +399,8 @@ export function TableNightChoice({
                 ? 'Sent. Waiting for Storyteller confirmation.'
                 : ready
                   ? 'Ready. Confirm your choice below.'
-                  : picked.length < prompt.count
-                    ? `Select ${prompt.count - picked.length} more player${prompt.count - picked.length === 1 ? '' : 's'}.`
+                  : picked.length < fewest
+                    ? `Select ${fewest - picked.length} more player${fewest - picked.length === 1 ? '' : 's'}.`
                     : prompt.text && !question.trim()
                       ? 'Write your question.'
                       : pickList && !pick
