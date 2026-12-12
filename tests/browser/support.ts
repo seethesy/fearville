@@ -1,5 +1,5 @@
 // Shared steps for the browser smoke suite (FEAR-7).
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Tutorial popups appear on a first visit and cover the table. Skip each one
@@ -39,4 +39,31 @@ export async function openFixture(page: Page, fixture: string) {
   });
   expect(response.ok(), await response.text()).toBe(true);
   await page.goto('/table');
+}
+
+/** FEAR-77: phone and desktop sizes for the hub and Puzzle Room checks. */
+export const PHONE = { width: 390, height: 844 };
+export const DESKTOP = { width: 1280, height: 800 };
+
+/** The page itself never scrolls sideways at the current width. */
+export async function expectNoSidewaysScroll(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const root = document.scrollingElement!;
+        return root.scrollWidth - root.clientWidth;
+      }),
+    )
+    .toBeLessThanOrEqual(0);
+}
+
+/** The element's box lies inside the viewport's width. */
+export async function expectWithinWidth(locator: Locator) {
+  const width = locator.page().viewportSize()!.width;
+  await expect(locator).toBeVisible();
+  const box = (await locator.boundingBox())!;
+  expect(box.x, 'starts left of the screen').toBeGreaterThanOrEqual(-1);
+  expect(box.x + box.width, 'ends right of the screen').toBeLessThanOrEqual(
+    width + 1,
+  );
 }
