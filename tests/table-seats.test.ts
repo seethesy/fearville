@@ -1,9 +1,10 @@
-// FEAR-78: cached seat checks match the D1 checks they replace.
+// FEAR-78/FEAR-81: cached seat checks match the D1 checks they replace.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cacheFresh,
   checkSeat,
+  hiddenSenders,
   pushAllowed,
   SEAT_CACHE_MS,
   type SeatRow,
@@ -79,9 +80,19 @@ void test('pushes stop for removed, banned, expired or non-player seats', () => 
 });
 
 void test('the cache expires and is per table', () => {
-  const cache = { code: 'ABCD', at: now, rows: [] };
+  const cache = { code: 'ABCD', at: now, rows: [], blocks: [] };
   assert.equal(cacheFresh(cache, 'ABCD', now + SEAT_CACHE_MS - 1), true);
   assert.equal(cacheFresh(cache, 'ABCD', now + SEAT_CACHE_MS), false);
   assert.equal(cacheFresh(cache, 'WXYZ', now), false);
   assert.equal(cacheFresh(undefined, 'ABCD', now), false);
+});
+
+void test('blocked senders are per viewer', () => {
+  const blocks = [
+    { viewer: 'p1', player: 'p2' },
+    { viewer: 'p1', player: 'p3' },
+    { viewer: 'p2', player: 'p1' },
+  ];
+  assert.deepEqual(hiddenSenders(blocks, 'p1'), ['p2', 'p3']);
+  assert.deepEqual(hiddenSenders(blocks, 'p3'), []);
 });

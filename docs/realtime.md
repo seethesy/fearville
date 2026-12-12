@@ -81,7 +81,11 @@ header, checks the origin and code, and upgrades to the table object. It uses
 The hello frame contains the source build ID and API version. Every committed
 change queues a per-viewer push; hashes exclude version/clock metadata and
 suppress unchanged content. Membership, ban and admin restrictions are checked
-again before sending. Blocking filters chat before paging and hashing.
+again before sending. Blocking filters chat before paging and hashing. Since
+FEAR-81 both use the object's seat cache (members, accounts and blocks), so an
+action reply and its push read no D1 rows; blocking or unblocking someone at
+the same table calls `notify`, and a credential missing from a cache older
+than the push is re-checked against D1 once before its socket closes.
 
 Web table state uses `useTableSocket`. Action responses and push frames follow
 the same version ordering; fallback polls run at 30 seconds when the socket is

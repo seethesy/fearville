@@ -1,4 +1,3 @@
-import { database } from '@/db';
 import { hash, errorResponse } from '@/lib/http';
 import { requireThat } from '../engine';
 import { tableView } from '../visible-view';
@@ -10,10 +9,10 @@ import {
   normalizeCommand,
 } from '../socket-protocol';
 import { BUILD_ID } from '../../runtime/build';
-import { allowlisted } from '../../admin/policy';
 import { adminAllowlist } from '../../admin/access';
 import type { Actor, Game } from '../types';
 import { type TableContext, type SocketSeat } from './context.ts';
+import { hiddenSenders, pushAllowed } from './seats.ts';
 export function publishMethod(
   this: TableContext,
   cause?: string,
@@ -42,60 +41,35 @@ export async function broadcastMethod(
   cause?: string,
   committedAt?: number,
 ): Promise<void> {
-  const db = database();
-  const [index, members, blocks] = await Promise.all([
-    db
-      .prepare('SELECT version FROM sessions WHERE code=?')
-      .bind(game.code)
-      .first<{ version: number }>(),
-    db
-      .prepare(
-        'SELECT m.token_hash,m.player,m.host,m.expires,a.role,a.banned,a.google_email,a.email FROM members m LEFT JOIN account_seats s ON s.code=m.code AND s.player=m.player LEFT JOIN accounts a ON a.id=s.account WHERE m.code=?',
-      )
-      .bind(game.code)
-      .all<{
-        token_hash: string;
-        player: string;
-        host: number;
-        expires: number;
-        role: string | null;
-        banned: string | null;
-        google_email: string | null;
-        email: string | null;
-      }>(),
-    db
-      .prepare(
-        "SELECT me.player AS viewer,b.player FROM account_seats me JOIN friendships f ON f.requester=me.account AND f.status='blocked' JOIN account_seats b ON b.account=f.addressee AND b.code=me.code WHERE me.code=?",
-      )
-      .bind(game.code)
-      .all<{ viewer: string; player: string }>(),
-  ]);
-  if (!index) {
-    for (const socket of this.ctx.getWebSockets())
-      socket.close(1001, 'Table closed.');
-    return;
-  }
   // A newer queued push contains these changes. FEAR-79: D1 may lag behind
   // the object, so compare with the object's own version.
   if (this.meta?.version !== version) return;
-  const now = Date.now();
-  for (const socket of this.ctx.getWebSockets()) {
+  // FEAR-81: seats, account restrictions and blocks come from the table's
+  // cache, so a push makes no D1 read unless it is stale or was dropped by
+  // `notify`. A credential missing from a cache loaded before this push is
+  // checked once against D1 before its socket is closed.
+  const started = Date.now();
+  let facts = await this.tableFacts(game.code);
+  const sockets = this.ctx.getWebSockets();
+  if (
+    facts.at < started &&
+    sockets.some((socket) => {
+      const seat = socket.deserializeAttachment() as SocketSeat;
+      return !facts.rows.some(
+        (r) => r.token_hash === seat.actor.credentialHash,
+      );
+    })
+  ) {
+    this.seats = undefined;
+    facts = await this.tableFacts(game.code);
+  }
+  const now = Date.now(),
+    allowlist = adminAllowlist();
+  for (const socket of sockets) {
     try {
       const seat = socket.deserializeAttachment() as SocketSeat;
-      const credentials = members.results.filter(
-        (m) => m.token_hash === seat.actor.credentialHash,
-      );
       if (
-        !credentials.length ||
-        credentials.some(
-          (m) =>
-            m.player !== seat.actor.id ||
-            !!m.host !== seat.actor.host ||
-            m.expires <= now ||
-            m.banned !== null ||
-            (m.role !== null && m.role !== 'player') ||
-            allowlisted(m.google_email || m.email || '', adminAllowlist()),
-        ) ||
+        !pushAllowed(facts.rows, seat.actor, now, allowlist) ||
         (!seat.actor.host &&
           !seat.actor.observer &&
           !game.players.some((p) => p.id === seat.actor.id && !p.departed))
@@ -103,9 +77,7 @@ export async function broadcastMethod(
         socket.close(1008, 'Session expired.');
         continue;
       }
-      const hidden = blocks.results
-        .filter((b) => b.viewer === seat.actor.id)
-        .map((b) => b.player);
+      const hidden = hiddenSenders(facts.blocks, seat.actor.id);
       const filtered = {
         ...game,
         messages: game.messages.filter(
@@ -181,6 +153,7 @@ export function fetchMethod(this: TableContext, r: Request) {
         sandboxHost,
         actor.id,
         true,
+        await this.hiddenFor(code, actor.id),
       );
       server.send(
         JSON.stringify({ type: 'view', version, serverNow: now, data }),
@@ -241,6 +214,7 @@ export async function webSocketMessageMethod(
           seat.sandboxHost,
           seat.actor.id,
           true,
+          await this.hiddenFor(code!, seat.actor.id),
         );
         socket.send(
           JSON.stringify({ type: 'view', version, serverNow: now, data }),

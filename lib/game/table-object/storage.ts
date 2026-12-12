@@ -6,27 +6,40 @@ import { requireThat, nextDeadline } from '../engine';
 import { ObjectParts } from '../object-storage';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
-import { cacheFresh, checkSeat, SEATS_SQL, type SeatRow } from './seats.ts';
+import {
+  BLOCKS_SQL,
+  cacheFresh,
+  checkSeat,
+  SEATS_SQL,
+  type BlockRow,
+  type SeatCache,
+  type SeatRow,
+} from './seats.ts';
 /**
- * FEAR-78: the table's seats, from the in-memory cache when it is fresh and
- * holds the credential. One D1 query (members, admin grants, account seats and
- * accounts) refreshes it; `notify` drops it when D1 changes outside the object.
+ * FEAR-78/FEAR-81: the table's seats and chat blocks, from the in-memory cache
+ * when it is fresh and holds the credential. Two D1 queries in parallel
+ * (members with admin grants, account seats and accounts; blocks) refresh it;
+ * `notify` drops it when D1 changes outside the object.
  */
-export async function seatRowsMethod(
+export async function tableFactsMethod(
   this: TableContext,
   code: string,
   credentialHash?: string,
-): Promise<SeatRow[]> {
+): Promise<SeatCache> {
   const now = Date.now();
   if (
     cacheFresh(this.seats, code, now) &&
     (!credentialHash ||
       this.seats.rows.some((r) => r.token_hash === credentialHash))
   )
-    return this.seats.rows;
-  const rows = await database().prepare(SEATS_SQL).bind(code).all<SeatRow>();
-  this.seats = { code, at: now, rows: rows.results };
-  return this.seats.rows;
+    return this.seats;
+  const db = database();
+  const [rows, blocks] = await Promise.all([
+    db.prepare(SEATS_SQL).bind(code).all<SeatRow>(),
+    db.prepare(BLOCKS_SQL).bind(code).all<BlockRow>(),
+  ]);
+  this.seats = { code, at: now, rows: rows.results, blocks: blocks.results };
+  return this.seats;
 }
 export async function authenticateMethod(
   this: TableContext,
@@ -37,7 +50,7 @@ export async function authenticateMethod(
   requireThat(actor.credentialHash, 'AUTH');
   // FEAR-158: an admin credential must arrive with the matching observer flag.
   checkSeat(
-    await this.seatRows(code, actor.credentialHash),
+    (await this.tableFacts(code, actor.credentialHash)).rows,
     actor,
     Date.now(),
     adminAllowlist(),

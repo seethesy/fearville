@@ -13,14 +13,14 @@ import { OBSERVER_READ_ONLY, povViewer } from '../pov';
 import { ObjectParts, type TableMeta } from '../object-storage';
 import type { Actor, Command, Game } from '../types';
 import { type TableContext } from './context.ts';
-import { type SeatCache } from './seats.ts';
+import { hiddenSenders, type SeatCache } from './seats.ts';
 import { ActionLimiter } from './rate.ts';
 import { TABLE_ACTION_LIMIT } from '../store';
 import { readFlags } from '../../flags/flags';
 import { enforceKills } from '../../flags/game';
 import {
   authenticateMethod,
-  seatRowsMethod,
+  tableFactsMethod,
   importD1Method,
   currentMethod,
   scheduleMethod,
@@ -60,8 +60,12 @@ export class GameTable extends DurableObject {
   ): Promise<void> {
     return authenticateMethod.call(this.context(), actor, code, communication);
   }
-  private async seatRows(code: string, credentialHash?: string) {
-    return seatRowsMethod.call(this.context(), code, credentialHash);
+  private async tableFacts(code: string, credentialHash?: string) {
+    return tableFactsMethod.call(this.context(), code, credentialHash);
+  }
+  /** FEAR-81: chat senders `viewer` blocked, from the table's cache. */
+  private async hiddenFor(code: string, viewer: string) {
+    return hiddenSenders((await this.tableFacts(code)).blocks, viewer);
   }
   private async importD1(code: string, reset = false): Promise<void> {
     return importD1Method.call(this.context(), code, reset);
@@ -166,6 +170,7 @@ export class GameTable extends DurableObject {
             !!this.game!.sandbox && actor.host,
             actor.id,
             c.compactRecaps === true,
+            await this.hiddenFor(code, actor.id),
           ),
         };
   }

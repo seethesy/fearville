@@ -188,6 +188,7 @@ export function actionMethod(
               !!g.sandbox && actor.host,
               actor.id,
               c.compactRecaps === true,
+              await this.hiddenFor(code, actor.id),
             ),
           };
     } catch (error) {

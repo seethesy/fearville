@@ -2,10 +2,11 @@ import { allowlisted } from '../../admin/policy.ts';
 import type { Actor } from '../types.ts';
 
 /**
- * FEAR-78: the table object keeps its seats' credentials and account
- * facts in memory, so an ordinary action or push needs no D1 read. The cache
+ * FEAR-78/FEAR-81: the table object keeps its seats' credentials, account
+ * facts and chat blocks in memory, so an ordinary action or push needs no D1
+ * read. The cache
  * is dropped by `notify(code)` whenever D1 changes outside the object (bans,
- * mutes, seat removal, sign-out, account deletion, admin revisions) and
+ * mutes, seat removal, sign-out, account deletion, blocks, admin revisions) and
  * reloaded on connect, `hello`, an unknown credential, or after
  * `SEAT_CACHE_MS` as a backstop for a missed notification.
  */
@@ -28,14 +29,26 @@ export type SeatRow = {
   muted_until: number | null;
 };
 
+/** `viewer` blocks `player`: the viewer's views hide that player's chat. */
+export type BlockRow = { viewer: string; player: string };
+
 export type SeatCache = {
   code: string;
   at: number;
   rows: SeatRow[];
+  blocks: BlockRow[];
 };
 
 export const SEATS_SQL =
   'SELECT m.token_hash,m.player,m.host,m.expires,g.mode,s.account AS seat_account,a.id AS account_id,a.role,a.banned,a.google_email,a.email,a.muted_until FROM members m LEFT JOIN admin_table_grants g ON g.token=m.token_hash AND g.code=m.code LEFT JOIN account_seats s ON s.code=m.code AND s.player=m.player LEFT JOIN accounts a ON a.id=s.account WHERE m.code=?';
+
+export const BLOCKS_SQL =
+  "SELECT me.player AS viewer,b.player FROM account_seats me JOIN friendships f ON f.requester=me.account AND f.status='blocked' JOIN account_seats b ON b.account=f.addressee AND b.code=me.code WHERE me.code=?";
+
+/** The players whose chat `viewer` has blocked (as `hiddenChatSenders`). */
+export function hiddenSenders(blocks: BlockRow[], viewer: string) {
+  return blocks.filter((b) => b.viewer === viewer).map((b) => b.player);
+}
 
 export function cacheFresh(
   cache: SeatCache | undefined,

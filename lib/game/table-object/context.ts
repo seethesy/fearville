@@ -19,7 +19,8 @@ export type TableContext = {
   destroy: GameTable['destroy'];
   authenticate: GameTable['authenticate'];
   seats: GameTable['seats'];
-  seatRows: GameTable['seatRows'];
+  tableFacts: GameTable['tableFacts'];
+  hiddenFor: GameTable['hiddenFor'];
   flushEffects: GameTable['flushEffects'];
   settling: GameTable['settling'];
   background: GameTable['background'];
