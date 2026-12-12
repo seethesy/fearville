@@ -65,40 +65,10 @@ export const HMS_ROLES: RoleDef[] = [
     'While you live, other good players cannot die during the day. If you are executed, everyone is feared until the next dusk and one Villager becomes drunk for the rest of the game. Evil learns whether a Celestial is in play.',
   ],
   [
-    'constellation',
-    'Constellation',
-    'outsider',
-    'At the start of the game, choose 3 players to link. If one dies, the others may die too. Once per game, at night, guess all their characters: if correct, revive one or give one an extra life; if wrong, the link breaks and you and another member may die.',
-  ],
-  [
-    'lostsoul',
-    'Lost Soul',
-    'outsider',
-    'You secretly act as an out-of-play Villager, but you do not know which. Its ability does not work, and information is given only as unlabeled names or values.',
-  ],
-  [
-    'zealot',
-    'Zealot',
-    'outsider',
-    'When you die, the Storyteller gains a character ability from this script of their choice.',
-  ],
-  [
-    'dazed',
-    'Dazed',
-    'outsider',
-    'You are drunk and believe you are a Villager. Whenever another player targets you with an ability, the Storyteller may redirect it to one of your living neighbors or to a player of your choice.',
-  ],
-  [
     'necromancer',
     'Necromancer',
     'minion',
     'Once per game, at night, choose a dead player: they return at dawn as evil (Haunts as themselves; others as an out-of-play Haunt). The Horror cannot be revived.',
-  ],
-  [
-    'moonshiner',
-    'Moonshiner',
-    'minion',
-    'Adds a Fool to the game. Every Fool is drunk and believes they are a Villager, though their own Fool ability still works. After you die, the Fools may sober up and learn their real characters.',
   ],
   [
     'nightmare',
@@ -142,9 +112,10 @@ export const HMS_ROLES: RoleDef[] = [
   team: team as Team,
   description,
 }));
-// Retired Divine Celestials roles (FEAR-87): the Atheist, Spirit, Mystic,
-// Diviner and Fateweaver. Never dealt, offered or listed, but kept so tables
-// saved with one still load and show the role. They have no night slot.
+// Retired Divine Celestials roles: the Atheist, Spirit, Mystic, Diviner and
+// Fateweaver (FEAR-87), and the Fools and the Moonshiner, replaced by curses
+// (FEAR-88). Never dealt, offered or listed, but kept so tables saved with
+// one still load and show the role. None has a night slot.
 export const HMS_RETIRED_ROLES: RoleDef[] = [
   [
     'mystic',
@@ -175,6 +146,36 @@ export const HMS_RETIRED_ROLES: RoleDef[] = [
     'Atheist',
     'townsfolk',
     'If the Atheist is in play, every player is good. Good wins by executing the Storyteller; evil wins when two players remain. The Storyteller may break any rule.',
+  ],
+  [
+    'constellation',
+    'Constellation',
+    'outsider',
+    'At the start of the game, choose 3 players to link. If one dies, the others may die too. Once per game, at night, guess all their characters: if correct, revive one or give one an extra life; if wrong, the link breaks and you and another member may die.',
+  ],
+  [
+    'lostsoul',
+    'Lost Soul',
+    'outsider',
+    'You secretly act as an out-of-play Villager, but you do not know which. Its ability does not work, and information is given only as unlabeled names or values.',
+  ],
+  [
+    'zealot',
+    'Zealot',
+    'outsider',
+    'When you die, the Storyteller gains a character ability from this script of their choice.',
+  ],
+  [
+    'dazed',
+    'Dazed',
+    'outsider',
+    'You are drunk and believe you are a Villager. Whenever another player targets you with an ability, the Storyteller may redirect it to one of your living neighbors or to a player of your choice.',
+  ],
+  [
+    'moonshiner',
+    'Moonshiner',
+    'minion',
+    'Adds a Fool to the game. Every Fool is drunk and believes they are a Villager, though their own Fool ability still works. After you die, the Fools may sober up and learn their real characters.',
   ],
 ].map(([id, name, team, description]) => ({
   id,

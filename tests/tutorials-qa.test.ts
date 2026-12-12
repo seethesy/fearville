@@ -72,9 +72,10 @@ const HOF_TABLE = [
   'sphinx',
   'monster',
 ];
-const BELIEVED: Record<string, string> = { dazed: 'mystic' };
-// Horrors of Fearville: the Teacher carries the hidden Drunk curse.
-const CURSED: Record<string, 'drunk'> = { teacher: 'drunk' };
+const BELIEVED: Record<string, string> = {};
+// The Teacher (Horrors) and the Medium (Divine Celestials, FEAR-88) carry
+// the hidden Drunk curse.
+const CURSED: Record<string, 'drunk'> = { teacher: 'drunk', medium: 'drunk' };
 
 function started(
   roles: string[],
@@ -88,7 +89,7 @@ function started(
     id: `p${i}`,
     role: r,
     shown: BELIEVED[r] ?? r,
-    ...(g.script !== 'holyMoonStars' && CURSED[r] ? { curse: CURSED[r] } : {}),
+    ...(CURSED[r] ? { curse: CURSED[r] } : {}),
   }));
   g.bluffs = [];
   configureRite(g, {
@@ -167,7 +168,7 @@ void test('real views: the Storyteller tour reaches only the Storyteller, the wa
     id: `p${i}`,
     role: r,
     shown: BELIEVED[r] ?? r,
-    ...(g.script !== 'holyMoonStars' && CURSED[r] ? { curse: CURSED[r] } : {}),
+    ...(CURSED[r] ? { curse: CURSED[r] } : {}),
   }));
   const check = (label: string) => {
     for (const tab of ['flow', 'seats', 'control', 'messages', 'script']) {
@@ -314,30 +315,32 @@ void test('payloads never carry other players’ roles, other vigils’ patterns
   assertNoLeaks(g, 9001, 'night 3');
 });
 
-void test('payloads never leak in Divine Celestials, and the Dazed sees their believed role’s tips', () => {
+void test('payloads never leak in Divine Celestials, and a Drunk Villager sees only their own role’s tips', () => {
   const g = started(
     [
       'astrologist',
-      'mystic',
+      'gravedigger',
       'astronaut',
       'stargazer',
       'prophet',
       'insomniac',
-      'diviner',
-      'dazed',
-      'zealot',
+      'priest',
+      'medium',
+      'nightmare',
       'necromancer',
       'werewolf',
     ],
     ['grid', 'ritual'],
     'holyMoonStars',
   );
-  assertNoLeaks(g, 2000, 'HMS night 1');
-  const dazed = g.players.find((p) => p.role === 'dazed')!;
+  assertNoLeaks(g, 2000, 'DC night 1');
+  const drunk = g.players.find((p) => p.curse === 'drunk')!;
+  const wire = JSON.stringify(playerView(g, drunk.id));
   assert.deepEqual(
-    playerView(g, dazed.id).character?.tips,
-    roleTips('holyMoonStars', 'mystic'),
+    playerView(g, drunk.id).character?.tips,
+    roleTips('holyMoonStars', 'medium'),
   );
+  assert.ok(!wire.includes(curseDef('drunk')!.description));
 });
 
 void test('evil-team tips never reach a player who does not believe they hold that role', () => {

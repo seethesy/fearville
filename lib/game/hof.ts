@@ -19,6 +19,7 @@ export {
   hofAnnounceCharges,
 } from './hof/setup.ts';
 export {
+  hofActs,
   hofTasks,
   hofChoiceSpec,
   hofBeginNight,
@@ -37,6 +38,7 @@ export {
   hexable,
   type ResolveContext,
   hofResolve,
+  resolveFractured,
 } from './hof/night.ts';
 export {
   hofPrevented,
@@ -47,6 +49,7 @@ export {
   monsterFearOptions,
   validateHofTriggers,
   hofAfterKill,
+  vengefulDied,
   hofDawn,
   hofFinish,
   hofWinHints,

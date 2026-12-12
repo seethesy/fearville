@@ -33,7 +33,7 @@ import {
 import { recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
 import { BASE_XP, mvpShares } from '../../social/progression.ts';
-import { isHof, sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
+import { sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
@@ -186,8 +186,8 @@ export function view(
     standardCounts: standardCounts(g.script, g.players.length),
     roleDistribution: setupCounts(g),
     customRoleDistribution: !!g.roleDistribution,
-    // Horrors of Fearville: how many Villagers are cursed (public count).
-    cursedCount: isHof(g) ? cursedCount(g) : null,
+    // How many Villagers are cursed (public count; every script).
+    cursedCount: cursedCount(g),
     channel:
       !a.host &&
       g.phase === 'night' &&
@@ -387,7 +387,7 @@ function maskedTaskKey(me: Player | undefined, key: string) {
 function characterView(g: Game, me: Player) {
   const perceived = me.shown || me.role;
   const side = alignment({ ...me, role: perceived });
-  const curse = isHof(g) ? curseDef(me.curse) : undefined;
+  const curse = curseDef(me.curse);
   const shownCurse =
     curse && !curse.hidden
       ? { id: curse.id, name: curse.name, description: curse.description }
@@ -411,7 +411,10 @@ function characterView(g: Game, me: Player) {
       name: both.map((r) => r.name).join(' or '),
       description: both.map((r) => `${r.name}: ${r.description}`).join(' '),
       alignment: side,
-      tips: [...both.flatMap((r) => roleTips('horrors', r.id)), ...curseTips],
+      tips: [
+        ...both.flatMap((r) => roleTips(g.script ?? 'horrors', r.id)),
+        ...curseTips,
+      ],
       curse: shownCurse,
       roles: both.map((r) => ({
         id: r.id,

@@ -1,13 +1,13 @@
 // Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import { role, scriptRoles, type Game, type Command } from '../types.ts';
 import { isHof, hofAction, pardonedToday, pardonPending } from '../hof.ts';
 import { requireThat, person, nameOf, log, message } from '../engine.ts';
@@ -32,7 +32,8 @@ export function hmsAction(
   now: number,
 ): string | null {
   const s = hms(g);
-  if (isHof(g)) {
+  // Divine Celestials shares the Vengeful curse's declaration (FEAR-88).
+  if (isHof(g) || c.action === 'hagDeclare') {
     const result = hofAction(g, actor, c, now);
     if (result !== null) return result;
   }

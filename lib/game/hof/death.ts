@@ -164,19 +164,7 @@ export function hofAfterKill(
       now,
     );
   }
-  // Vengeful curse (FEAR-33): reuses the Hag's owed declaration (s.hag).
-  if (v.curse === 'vengeful') {
-    (s.hag ??= {})[v.id] = true;
-    log(g, `${v.name} (Vengeful) died and must declare a player.`, now);
-    message(
-      g,
-      v.id,
-      d.night
-        ? 'You died. You are Vengeful: when morning comes, declare a player from your Controls.'
-        : 'You died. You are Vengeful: declare a player now from your Controls.',
-      now,
-    );
-  }
+  vengefulDied(g, v, d, now);
   if (v.role === 'hunter' && d.night && working) {
     const haunt = clean(c.hunterHaunt);
     if (haunt) {
@@ -199,6 +187,21 @@ export function hofAfterKill(
     (q) => q.role === 'guardian' && q.charge === v.id,
   ))
     log(g, `${q.name}’s ward ${v.name} died.`, now);
+}
+// Vengeful curse (FEAR-33): reuses the Hag's owed declaration (s.hag). Both
+// scripts (Divine Celestials since FEAR-88).
+export function vengefulDied(g: Game, v: Player, d: DeathItem, now: number) {
+  if (v.curse !== 'vengeful') return;
+  (hms(g).hag ??= {})[v.id] = true;
+  log(g, `${v.name} (Vengeful) died and must declare a player.`, now);
+  message(
+    g,
+    v.id,
+    d.night
+      ? 'You died. You are Vengeful: when morning comes, declare a player from your Controls.'
+      : 'You died. You are Vengeful: declare a player now from your Controls.',
+    now,
+  );
 }
 export function winTraveler(g: Game, p: Player, now: number, why: string) {
   const s = hms(g);

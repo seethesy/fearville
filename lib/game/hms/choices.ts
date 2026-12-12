@@ -1,13 +1,13 @@
 // Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import {
   uuid,
   HMS_ROLES,
@@ -57,19 +57,12 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   };
   const r = t.role;
   if (isHof(g)) return hofChoiceSpec(g, t, me, base);
-  // A Lost Soul never learns which ability it is using.
-  const lost = me.role === 'lostsoul';
+  // A Lost Soul (retired) and an Amnesiac (FEAR-88) never learn which
+  // ability they are using.
+  const lost = me.role === 'lostsoul' || me.curse === 'amnesiac';
   const pick = (n: number) =>
     `Choose ${n === 1 ? 'a player' : n + ' different players'}`;
   switch (r) {
-    case 'constellation':
-      return {
-        ...base,
-        label: lost
-          ? pick(3)
-          : 'Choose 3 players to form your Constellation (you may include yourself).',
-        eligible: living,
-      };
     case 'astrologist':
       return {
         ...base,
@@ -101,16 +94,6 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           ? pick(1) + ', or pass.'
           : `Once per game: choose a dead player to ${r === 'gravedigger' ? 'take the character of' : 'bring back at dawn'}, or pass to save it.`,
         eligible: dead,
-      };
-    case 'guess':
-      return {
-        ...base,
-        guesses: 'members',
-        members: s.constellation?.members ?? [],
-        optional: true,
-        label:
-          'Once per game: guess every member’s character, or pass to wait.',
-        eligible: () => false,
       };
     case 'miasma':
       return {

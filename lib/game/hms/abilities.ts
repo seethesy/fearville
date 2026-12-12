@@ -1,13 +1,13 @@
 // Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import {
   role,
   uuid,
@@ -18,7 +18,7 @@ import {
   type HmsState,
   type NightChoice,
 } from '../types.ts';
-import { isHof } from '../hof.ts';
+import { isHof, resolveFractured } from '../hof.ts';
 import { requireThat, person, nameOf, message } from '../engine.ts';
 import {
   type Task,
@@ -57,7 +57,7 @@ export function resolveAbility(
   now: number,
   context: ResolveAbilityContext,
 ): string {
-  const { r, hits, s, p, fine, send, H, choice, isST, pass, once, count } =
+  const { r, hits, s, p, fine, send, H, isST, pass, once, count } =
     context;
   let summary = context.summary;
 
@@ -65,16 +65,9 @@ export function resolveAbility(
   switch (isHof(g) ? 'hof' : r) {
     case 'hof':
       break;
-    case 'constellation': {
-      const members = hits;
-      s.constellation = { owner: p.id, members, linked: fine };
-      send(
-        `Your Constellation: ${H.map((q) => q.name).join(', ')}.`,
-        H.map((q) => q.name).join(', '),
-      );
-      summary = `Constellation linked ${H.map((q) => q.name).join(', ')}${fine ? '' : ' (impaired: no link)'}.`;
+    case 'fractured':
+      summary = resolveFractured(g, p, c, now, (text) => send(text));
       break;
-    }
     case 'stargazer':
       s.stargazer[p.id] = hits[0];
       send(
@@ -218,73 +211,6 @@ export function resolveAbility(
       } else
         summary = `${role(r)?.name} chose ${target.name}. ${fine ? 'The Storyteller refused the change.' : 'Impaired: nothing happens.'}`;
       send(`You chose ${target.name}.`, target.name);
-      break;
-    }
-    case 'guess': {
-      const con = s.constellation!;
-      const pairs = con.members.map((m, i) => ({
-        player: m,
-        role:
-          clean(c['guess' + (i + 1)]) ||
-          choice?.guesses?.find((x) => x.player === m)?.role ||
-          '',
-      }));
-      if (c.pass === true || (choice?.pass && !pairs.some((x) => x.role))) {
-        send('You keep your guess for another night.', 'Passed');
-        summary = 'Constellation passed.';
-        break;
-      }
-      requireThat(
-        pairs.every((x) => role(x.role)),
-        'Choose a character for each member.',
-      );
-      const correct = pairs.every(
-        (x) =>
-          (person(g, x.player).shown || person(g, x.player).role) === x.role,
-      );
-      const outcome =
-        clean(c.outcome) || (fine && correct ? 'correct' : 'wrong');
-      enforce(
-        outcome === (fine && correct ? 'correct' : 'wrong'),
-        'This differs from the actual characters.',
-        c,
-      );
-      const member = clean(c.rewardPlayer);
-      const other = clean(c.killMember);
-      if (outcome === 'correct') {
-        requireThat(con.members.includes(member), 'Choose a member to reward.');
-        requireThat(
-          clean(c.reward) !== 'revive' || !person(g, member).alive,
-          'Only a dead member can be revived.',
-        );
-      } else
-        requireThat(
-          !other || (con.members.includes(other) && other !== p.id),
-          'Choose another Constellation member.',
-        );
-      once();
-      if (outcome === 'correct') {
-        const kind = clean(c.reward);
-        if (kind === 'revive') {
-          s.dawnChanges.push({
-            id: uuid(),
-            kind: 'revive',
-            player: member,
-            role: person(g, member).role,
-            by: p.id,
-          });
-        } else
-          person(g, member).extraLife = (person(g, member).extraLife ?? 0) + 1;
-        send('Your guess was correct.', 'Resolved');
-        summary = `Constellation guessed correctly: ${kind === 'revive' ? nameOf(g, member) + ' returns at dawn' : nameOf(g, member) + ' gains an extra life'}.`;
-      } else {
-        con.linked = false;
-        if (c.killSelf === true && p.alive)
-          enqueueDeath(g, p.id, 'Constellation guess');
-        if (other) enqueueDeath(g, other, 'Constellation guess');
-        send('Your guess was wrong. The link is broken.', 'Resolved');
-        summary = `Constellation guessed wrong; link broken.${c.killSelf === true ? ' ' + p.name + ' may die.' : ''}${other ? ' ' + nameOf(g, other) + ' may die.' : ''}`;
-      }
       break;
     }
     case 'miasma':

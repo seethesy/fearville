@@ -261,7 +261,7 @@ export function statusCommand(
             c['charge_' + p.id]
           )
             p.charge = clean(c['charge_' + p.id]);
-      if (isHof(g)) hofApplyCurses(g, c);
+      hofApplyCurses(g, c);
       enforce(setupIssues(g).length === 0, setupIssues(g).join(' '), c);
       applyStartState(g, c);
       g.gameStartedAt = now;

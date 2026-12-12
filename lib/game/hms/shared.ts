@@ -1,13 +1,13 @@
 // Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import {
   role,
   type Game,
@@ -16,6 +16,7 @@ import {
   type HmsState,
 } from '../types.ts';
 import { requireThat, person, healthy, evil } from '../engine.ts';
+import { checkedAlignment } from '../hof/shared.ts';
 // The queued engine: Divine Celestials and Horrors of Fearville share
 // night tasks with player choices, visits, the death queue and dawn changes.
 // isMoon is Divine Celestials only.
@@ -50,11 +51,14 @@ export type Task = {
 export const actsAs = (p: Player) => p.acts || p.shown || p.role;
 export const team = (id: string) => role(id)?.team ?? '';
 export const isGood = (p: Player) => !evil(p);
+// Every alignment check: a Sinful Villager registers as Evil (FEAR-33,
+// FEAR-88). Their team and win condition don't change.
+export const registersEvil = (g: Game, p: Player) =>
+  checkedAlignment(g, p) === 'evil';
 export const roleName = (id: string) => role(id)?.name ?? id;
 // Abilities that choose players. These are "visits" and can be redirected by
 // the Dazed or the Nightmare.
 export const TARGETING = [
-  'constellation',
   'stargazer',
   'astrologist',
   'medium',
@@ -104,7 +108,7 @@ export const ONCE = ['gravedigger', 'priest', 'necromancer'];
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.
 export const targetCount = (r: string, g: Game) =>
-  r === 'constellation' || r === 'astrologist'
+  r === 'astrologist'
     ? 3
     : r === 'detective' || r === 'judge'
       ? 2
@@ -117,7 +121,6 @@ export const targetCount = (r: string, g: Game) =>
               'astronaut',
               'prophet',
               'dreameater',
-              'guess',
             ].includes(r)
           ? 0
           : TARGETING.includes(r) || r === 'nightmareRedirect'
@@ -179,12 +182,14 @@ export function seatNeighbors(g: Game, p: Player) {
     ...new Set([s[(at + 1) % s.length], s[(at - 1 + s.length) % s.length]]),
   ];
 }
+// Seats to the nearest player who registers as Evil, counted the short way
+// round. A Sinful Villager registers as Evil (FEAR-88).
 export function evilDistance(g: Game, p: Player) {
   const s = seats(g);
   const at = s.findIndex((q) => q.id === p.id);
   let best = Infinity;
   s.forEach((q, i) => {
-    if (q.id === p.id || !evil(q)) return;
+    if (q.id === p.id || !registersEvil(g, q)) return;
     const d = Math.abs(i - at);
     best = Math.min(best, d, s.length - d);
   });

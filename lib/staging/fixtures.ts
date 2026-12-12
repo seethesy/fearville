@@ -210,12 +210,12 @@ class Driver {
             .id,
         ]),
     );
-    // FEAR-33: Horrors of Fearville curses and the Detective's Sinful
+    // FEAR-33, FEAR-88: curses (both scripts) and the Detective's Sinful
     // Villager are the Storyteller's picks too, placed on the last-seated
     // Villagers here.
     const curses: Record<string, string> = {};
     let sinful = '';
-    if (g.script !== 'holyMoonStars') {
+    {
       const villagers = g.players
         .filter((p) => teamOf(p.role) === 'townsfolk')
         .sort((a, b) => b.seat - a.seat);

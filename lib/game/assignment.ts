@@ -1,5 +1,4 @@
 import {
-  HMS_ROLES,
   TEAM_ORDER,
   TEAM_NAMES,
   playerRange,
@@ -23,12 +22,6 @@ export function assignRandomRoles(g: Game, requested?: unknown): string {
     throw Error(
       `Join ${playerRange(g.script)} players before assigning roles.`,
     );
-  const counts = [
-    configured.townsfolk,
-    configured.outsider,
-    configured.minion,
-    configured.demon,
-  ];
   let seed = 2166136261;
   for (const char of g.assignmentSeed ?? g.players.map((p) => p.id).join(''))
     seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
@@ -46,8 +39,6 @@ export function assignRandomRoles(g: Game, requested?: unknown): string {
     }
     return result;
   }
-  if (g.script === 'holyMoonStars')
-    return assignHms(g, counts, requested, shuffle);
   return assignHof(g, requested, shuffle);
 }
 
@@ -63,108 +54,18 @@ function stillToChoose(g: Game, bluffs: boolean) {
         `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
     );
   if (bluffs && g.players.length >= 7) picks.unshift('Horror masks');
-  // Horrors of Fearville curses and the Detective's Sinful Villager (FEAR-33).
-  if (g.script !== 'holyMoonStars') {
-    const cursed = cursedCount(g);
-    if (cursed)
-      picks.push(
-        `${cursed} curse${cursed === 1 ? '' : 's'} on different Villagers`,
-      );
-    if (g.players.some((p) => p.role === 'detective'))
-      picks.push('the Detective’s Sinful Villager');
-  }
+  // Curses (FEAR-33, FEAR-88) and the Detective's Sinful Villager.
+  const cursed = cursedCount(g);
+  if (cursed)
+    picks.push(
+      `${cursed} curse${cursed === 1 ? '' : 's'} on different Villagers`,
+    );
+  if (g.players.some((p) => p.role === 'detective'))
+    picks.push('the Detective’s Sinful Villager');
   return picks.length ? '\nStill to choose: ' + picks.join(', ') : '';
 }
 
-// Divine Celestials. The Moonshiner swaps a
-// Villager for a Fool; Dazed, Lost Soul and Moonshiner Fools receive distinct
-// out-of-play Villagers.
-function assignHms(
-  g: Game,
-  counts: number[],
-  requested: unknown,
-  shuffle: <T>(items: T[]) => T[],
-): string {
-  const team = (id: string) => role(id)?.team;
-  const pool = (t: string) =>
-    shuffle(
-      HMS_ROLES.filter((r) => r.team === t).map((r) => r.id),
-    );
-  const expectedFor = (ids: string[]) => {
-    if (g.roleDistribution) return counts;
-    const moon = ids.includes('moonshiner') ? 1 : 0;
-    return [counts[0] - moon, counts[1] + moon, counts[2], counts[3]];
-  };
-  let selected: string[];
-  if (requested !== undefined) {
-    if (
-      !Array.isArray(requested) ||
-      requested.length !== g.players.length ||
-      new Set(requested).size !== requested.length ||
-      !requested.every(
-        (id) => typeof id === 'string' && HMS_ROLES.some((r) => r.id === id),
-      )
-    )
-      throw Error('Choose one unique character per player.');
-    const expected = expectedFor(requested as string[]);
-    if (
-      ['townsfolk', 'outsider', 'minion', 'demon'].some(
-        (t, i) =>
-          (requested as string[]).filter((id) => team(id) === t).length !==
-          expected[i],
-      )
-    )
-      throw Error(
-        `Choose ${expected[0]} Villagers, ${expected[1]} Fools, ${expected[2]} Haunts and ${expected[3]} Horror for this setup.`,
-      );
-    selected = (requested as string[]).slice();
-  } else {
-    const minions = pool('minion').slice(0, counts[2]);
-    const e = expectedFor(minions);
-    selected = [
-      ...pool('townsfolk').slice(0, e[0]),
-      ...pool('outsider').slice(0, e[1]),
-      ...minions,
-      ...pool('demon').slice(0, counts[3]),
-    ];
-    if (
-      selected.length !== g.players.length ||
-      new Set(selected).size !== selected.length
-    )
-      throw Error(
-        'This distribution cannot be dealt randomly with the available characters. Choose characters manually.',
-      );
-  }
-  const deal = shuffle(selected);
-  const moon = selected.includes('moonshiner');
-  const hidden = pool('townsfolk').filter((r) => !selected.includes(r));
-  const ordered = g.players.slice().sort((a, b) => a.seat - b.seat);
-  ordered.forEach((p, i) => {
-    p.role = deal[i];
-    p.shown = p.role;
-    delete p.acts;
-    if (p.role === 'lostsoul') {
-      p.acts = hidden.shift();
-      p.shown = 'lostsoul';
-    } else if (p.role === 'dazed' || (moon && team(p.role) === 'outsider'))
-      p.shown = hidden.shift() ?? p.role;
-  });
-  g.bluffs = [];
-  g.redHerring = '';
-  return (
-    'Assign this random setup (characters remain private until the game starts):\n' +
-    ordered
-      .map(
-        (p) =>
-          `${p.seat}. ${p.name}: ${role(p.role)!.name}${p.acts ? ` (acts as ${role(p.acts)!.name})` : p.shown !== p.role ? ` (shown ${role(p.shown)!.name})` : ''}`,
-      )
-      .join('\n') +
-    stillToChoose(g, true) +
-    '\nYou can change individual assignments in Seats before starting.'
-  );
-}
-
-// Horrors of Fearville: the script's role breakdown, with Travelers. Deals
+// Every script's role breakdown (Divine Celestials since FEAR-88). Deals
 // roles only: curses, the Detective's Sinful Villager, Horror masks,
 // Executioner targets and Guardian wards are left empty for the Storyteller
 // to choose in the start form (FEAR-33, FEAR-34).

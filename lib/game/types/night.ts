@@ -65,12 +65,13 @@ export const HOF_OTHER = [
 // minioninfo/demoninfo — evil introductions (7+ players)
 // plague — resolve last night's Miasma infection before anyone acts
 // nightmare — an executed Nightmare binds to a player (once)
-// guess — the Constellation's once-per-game guess (never on Night 1)
+// fractured — the Storyteller tells each Fractured player which of their two
+//             roles they have tonight, before they choose (FEAR-88)
 // deaths — resolve queued Horror and other night deaths after the Insomniac
 export const HMS_FIRST = [
+  'fractured',
   'minioninfo',
   'demoninfo',
-  'constellation',
   'stargazer',
   'astrologist',
   'astronaut',
@@ -83,13 +84,13 @@ export const HMS_FIRST = [
   'deaths',
 ];
 export const HMS_OTHER = [
+  'fractured',
   'plague',
   'nightmare',
   'medium',
   'gravedigger',
   'priest',
   'necromancer',
-  'guess',
   'miasma',
   'grimreaper',
   'werewolf',

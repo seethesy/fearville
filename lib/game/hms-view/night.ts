@@ -13,7 +13,7 @@ import {
   type Task,
 } from '../hms.ts';
 import { isHof } from '../hof.ts';
-import { hofNightFields } from '../hof-view.ts';
+import { hofNightFields, curseNotes, fracturedFields } from '../hof-view.ts';
 import { select, none, roleList, text, outOfPlay, check } from './fields.ts';
 export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const s = hms(g);
@@ -41,11 +41,12 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
         ? 'Acting player is healthy.'
         : 'Acting player is feared or drunk: their ability fails, but you may still give (false) information.',
     );
+  if (p && p.id !== ST && !isHof(g)) curseNotes(p, notes);
   if (p?.role === 'lostsoul')
     notes.push(
       `${p.name} is a Lost Soul acting as the ${role(r)?.name} without knowing it.`,
     );
-  const count = r === 'guess' ? 0 : targetCount(r, g);
+  const count = targetCount(r, g);
   const chosen = [choice?.target, choice?.target2, choice?.target3].slice(
     0,
     count,
@@ -169,57 +170,9 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
         check('refuse', 'Refuse the change (setup-changing character)'),
       );
       break;
-    case 'guess': {
-      const members = s.constellation?.members ?? [];
-      const mo = members.map((id) => ({ value: id, label: nameOf(g, id) }));
-      members.forEach((id, i) =>
-        fields.push(
-          select(
-            'guess' + (i + 1),
-            `Guess for ${nameOf(g, id)}`,
-            none.concat(roleList()),
-            choice?.guesses?.find((x) => x.player === id)?.role ?? '',
-          ),
-        ),
-      );
-      const right = members.every((id, i) => {
-        const q = g.players.find((x) => x.id === id);
-        return q && (q.shown || q.role) === choice?.guesses?.[i]?.role;
-      });
-      if (choice?.guesses)
-        notes.push(
-          `The guess is ${right ? 'correct' : 'wrong'} by shown characters.`,
-        );
-      fields.push(
-        check(
-          'pass',
-          'The Constellation passes (keeps the guess)',
-          !!choice?.pass,
-        ),
-        select('outcome', 'Outcome', [
-          { value: '', label: 'Use suggested result' },
-          { value: 'correct', label: 'Correct' },
-          { value: 'wrong', label: 'Wrong' },
-        ]),
-        select(
-          'reward',
-          'If correct: reward',
-          [
-            { value: 'life', label: 'Grant an extra life' },
-            { value: 'revive', label: 'Revive at dawn' },
-          ],
-          'life',
-        ),
-        select('rewardPlayer', 'If correct: member', none.concat(mo)),
-        check('killSelf', 'If wrong: the Constellation dies tonight'),
-        select(
-          'killMember',
-          'If wrong: another member dies tonight',
-          none.concat(mo.filter((o) => o.value !== p?.id)),
-        ),
-      );
+    case 'fractured':
+      fracturedFields(p ?? undefined, fields, notes);
       break;
-    }
     case 'dreameater': {
       const rows = Math.min(15, (choice?.guesses?.length ?? 0) + 3);
       for (let i = 0; i < rows; i++) {

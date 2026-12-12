@@ -2,13 +2,13 @@ import { refreshedInfoRoles } from '../../rite/engine.ts';
 // Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import {
   role,
   HMS_FIRST,
@@ -16,7 +16,7 @@ import {
   type Game,
   type Player,
 } from '../types.ts';
-import { isHof, hofTasks } from '../hof.ts';
+import { isHof, hofTasks, hofActs } from '../hof.ts';
 import { nameOf } from '../engine.ts';
 import {
   type Task,
@@ -25,7 +25,6 @@ import {
   ONCE,
   GRANTABLE,
   stActor,
-  actsAs,
   seats,
 } from './shared.ts';
 // ---------------------------------------------------------------- tasks
@@ -103,20 +102,10 @@ export function hmsTasks(g: Game): Task[] {
         );
       continue;
     }
-    if (r === 'guess') {
-      const c = s.constellation;
-      const owner = c && g.players.find((p) => p.id === c.owner);
-      if (
-        c?.linked &&
-        owner?.alive &&
-        !owner.used &&
-        actsAs(owner) === 'constellation'
-      )
-        special(
-          'guess:' + owner.id,
-          'Constellation guess · ' + owner.name,
-          owner.id,
-        );
+    if (r === 'fractured') {
+      for (const p of seats(g))
+        if (p.curse === 'fractured' && p.fractured && p.alive)
+          special('fractured:' + p.id, 'Fractured · ' + p.name, p.id);
       continue;
     }
     if (r === 'deaths') {
@@ -124,8 +113,9 @@ export function hmsTasks(g: Game): Task[] {
         special('deaths', 'Resolve night deaths');
       continue;
     }
+    // A Fractured player acts only once told tonight's role (hofActs).
     for (const p of seats(g))
-      if (actsAs(p) === r && canAct(g, p, r)) out.push(taskFor(r, p, g.done));
+      if (hofActs(p) === r && canAct(g, p, r)) out.push(taskFor(r, p, g.done));
     if (
       st &&
       st.role === r &&

@@ -42,6 +42,7 @@ import {
   seatNeighbors,
   enqueueDeath,
   taskFor,
+  hmsTasks,
   actsAs,
   team,
   choiceSpec,
@@ -446,9 +447,9 @@ function placeCurse(
 }
 // After the Storyteller tells a Fractured player tonight's role, or the
 // Medium wakes a dead player, open that role's night choice with its own
-// timer.
-function openRoleChoice(g: Game, p: Player, r: string, now: number) {
-  const t = hofTasks(g).find((t) => t.player === p.id && t.role === r);
+// timer. Both scripts (hmsTasks hands Horrors tables to hofTasks).
+export function openRoleChoice(g: Game, p: Player, r: string, now: number) {
+  const t = hmsTasks(g).find((t) => t.player === p.id && t.role === r);
   if (
     !t ||
     !choiceSpec(g, t) ||
@@ -458,6 +459,28 @@ function openRoleChoice(g: Game, p: Player, r: string, now: number) {
   (g.nightChoiceTasks ??= []).push(t);
   (g.nightChoiceDeadlines ??= {})[t.key] =
     now + (g.timers.nightChoice ?? 60) * 1000;
+}
+// The Storyteller tells a Fractured player which of their two roles they
+// have tonight (FEAR-33), then their night choice opens. Both scripts.
+// Returns the Storyteller summary.
+export function resolveFractured(
+  g: Game,
+  p: Player,
+  c: Command,
+  now: number,
+  send: (text: string) => void,
+) {
+  const picked = clean(c.role);
+  requireThat(
+    p.curse === 'fractured' &&
+      !!p.fractured &&
+      [p.role, p.fractured].includes(picked),
+    'Choose one of the Fractured player’s two roles.',
+  );
+  p.fracturedTonight = picked;
+  send(`Tonight you have the ${roleName(picked)}.`);
+  openRoleChoice(g, p, picked, now);
+  return `${p.name} has the ${roleName(picked)} tonight${picked === p.role ? ' (their dealt role)' : ' (not their dealt role: it works like fear)'}.`;
 }
 export type ResolveContext = {
   p: Player;
@@ -516,19 +539,8 @@ export function hofResolve(
   const target = H[0];
   const named = (i: number) => (ctx.shown?.[i] ?? H[i]).name;
   switch (t.role) {
-    case 'fractured': {
-      const picked = clean(c.role);
-      requireThat(
-        p.curse === 'fractured' &&
-          !!p.fractured &&
-          [p.role, p.fractured].includes(picked),
-        'Choose one of the Fractured player’s two roles.',
-      );
-      p.fracturedTonight = picked;
-      send(`Tonight you have the ${roleName(picked)}.`);
-      openRoleChoice(g, p, picked, ctx.now);
-      return `${p.name} has the ${roleName(picked)} tonight${picked === p.role ? ' (their dealt role)' : ' (not their dealt role: it works like fear)'}.`;
-    }
+    case 'fractured':
+      return resolveFractured(g, p, c, ctx.now, send);
     case 'hofmedium': {
       requireThat(target.id !== p.id, 'The Medium visits another player.');
       enforce(

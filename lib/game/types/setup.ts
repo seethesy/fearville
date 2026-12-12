@@ -5,22 +5,27 @@ import { type Game } from './state.ts';
 // Celestials 18. MAX_PLAYERS is the largest cap of any script.
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 20;
-export const COUNTS: Record<number, number[]> = {
+// Divine Celestials role breakdown (FEAR-88): Villagers, of which Cursed,
+// Haunts, Horrors. Cursed Villagers are counted inside the Villagers column.
+// There are no Fools and no Travelers.
+export const DC_COUNTS: Record<
+  number,
+  [villagers: number, cursed: number, haunts: number, horrors: number]
+> = {
   5: [3, 0, 1, 1],
-  6: [3, 1, 1, 1],
-  7: [5, 0, 1, 1],
-  8: [5, 1, 1, 1],
-  9: [5, 2, 1, 1],
-  10: [7, 0, 2, 1],
-  11: [7, 1, 2, 1],
-  12: [7, 2, 2, 1],
-  13: [9, 0, 3, 1],
-  14: [9, 1, 3, 1],
-  15: [9, 2, 3, 1],
-  // The official sheet stops at 15 players; Fearville extends it to 18.
-  16: [10, 2, 3, 1],
-  17: [11, 2, 3, 1],
-  18: [11, 2, 4, 1],
+  6: [4, 0, 1, 1],
+  7: [5, 1, 1, 1],
+  8: [6, 1, 1, 1],
+  9: [7, 1, 1, 1],
+  10: [7, 2, 2, 1],
+  11: [8, 2, 2, 1],
+  12: [9, 2, 2, 1],
+  13: [9, 2, 3, 1],
+  14: [10, 2, 3, 1],
+  15: [11, 3, 3, 1],
+  16: [12, 3, 3, 1],
+  17: [12, 3, 4, 1],
+  18: [13, 3, 4, 1],
 };
 // Horrors of Fearville role breakdown (FEAR-33): Villagers, of which Cursed,
 // Travelers, Haunts, Horrors. Cursed Villagers are counted inside the
@@ -67,47 +72,41 @@ export const TEAM_NAMES: Record<Team, string> = {
   minion: 'Haunts',
   demon: 'Horrors',
 };
-// Standard team sizes for a table, keyed by team. Divine Celestials has no Travelers.
+// Standard team sizes for a table, keyed by team. No script has Fools any
+// more (FEAR-33, FEAR-88); Divine Celestials has no Travelers either.
 export function standardCounts(
   script: string | undefined,
   players: number,
 ): Record<Team, number> | null {
-  if (script !== 'holyMoonStars') {
-    const c =
-      players >= minPlayers(script) && players <= maxPlayers(script)
-        ? HOF_COUNTS[players]
-        : undefined;
+  const fits = players >= minPlayers(script) && players <= maxPlayers(script);
+  if (script === 'holyMoonStars') {
+    const c = fits ? DC_COUNTS[players] : undefined;
     return c
-      ? {
-          townsfolk: c[0],
-          outsider: 0,
-          traveler: c[2],
-          minion: c[3],
-          demon: c[4],
-        }
+      ? { townsfolk: c[0], outsider: 0, traveler: 0, minion: c[2], demon: c[3] }
       : null;
   }
-  const c = players <= maxPlayers(script) ? COUNTS[players] : undefined;
+  const c = fits ? HOF_COUNTS[players] : undefined;
   return c
     ? {
         townsfolk: c[0],
-        outsider: c[1],
-        traveler: 0,
-        minion: c[2],
-        demon: c[3],
+        outsider: 0,
+        traveler: c[2],
+        minion: c[3],
+        demon: c[4],
       }
     : null;
 }
 export function setupCounts(g: Game): Record<Team, number> | null {
   return g.roleDistribution ?? standardCounts(g.script, g.players.length);
 }
-// Horrors of Fearville: how many Villagers the Storyteller must curse. A
-// custom distribution may set its own number (Game.cursed).
+// How many Villagers the Storyteller must curse (Horrors of Fearville,
+// FEAR-33; Divine Celestials, FEAR-88). A custom distribution may set its own
+// number (Game.cursed).
 export function cursedCount(g: Game): number {
-  if (g.script === 'holyMoonStars') return 0;
+  const table = g.script === 'holyMoonStars' ? DC_COUNTS : HOF_COUNTS;
   const standard =
     g.players.length <= maxPlayers(g.script)
-      ? HOF_COUNTS[g.players.length]?.[1]
+      ? table[g.players.length]?.[1]
       : 0;
   const villagers = setupCounts(g)?.townsfolk ?? 0;
   return Math.min(g.cursed ?? standard ?? 0, villagers);

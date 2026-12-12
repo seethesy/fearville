@@ -1,13 +1,13 @@
 // Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import { type Game, type Command } from '../types.ts';
 import { deliverIntroduction } from '../introductions.ts';
 import { isHof, hofResolve, bodyDoubleFor } from '../hof.ts';
@@ -81,9 +81,10 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   const choice = g.nightChoices?.[t.key];
   const fine = ok(p);
   const isST = p.id === ST;
-  const lost = p.role === 'lostsoul';
+  // A Lost Soul (retired) and an Amnesiac get only the raw answer.
+  const lost = p.role === 'lostsoul' || p.curse === 'amnesiac';
   // Targets as chosen, then where they actually land.
-  const count = r === 'guess' ? 0 : targetCount(r, g);
+  const count = targetCount(r, g);
   const chosen = ['target', 'target2', 'target3']
     .slice(0, count)
     .map((k) => clean(c[k]));

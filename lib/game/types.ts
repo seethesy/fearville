@@ -2,6 +2,7 @@ export {
   type Team,
   type RoleDef,
   HMS_ROLES,
+  HMS_RETIRED_ROLES,
   HOF_ROLES,
   HOF_RETIRED_ROLES,
   HOF_PLUS,
@@ -15,7 +16,7 @@ export {
 export {
   MIN_PLAYERS,
   MAX_PLAYERS,
-  COUNTS,
+  DC_COUNTS,
   HOF_COUNTS,
   TEAM_ORDER,
   TEAM_NAMES,

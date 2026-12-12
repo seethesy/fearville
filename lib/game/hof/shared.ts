@@ -17,6 +17,7 @@
 //   3. Death, then triggers: Executioner, Banshee, Hag, Hunter, Monster.
 import {
   role,
+  HMS_ROLES,
   HOF_ROLES,
   HOF_OTHER,
   type Game,
@@ -31,6 +32,12 @@ export const isHof = (g: Game) =>
 export const roleName = (id: string) => role(id)?.name ?? id;
 export const isHofRole = (id: string | undefined) =>
   !!id && HOF_ROLES.some((r) => r.id === id);
+// A role of this table's script family: every Horrors role (Standard and
+// Plus), or every Divine Celestials role. Retired roles are not.
+export const isScriptRole = (g: Game, id: string | undefined) =>
+  g.script === 'holyMoonStars'
+    ? !!id && HMS_ROLES.some((r) => r.id === id)
+    : isHofRole(id);
 // Sinful (FEAR-33): a Villager with the Sinful curse, or the Detective's
 // Sinful Villager (g.redHerring), registers as Evil to every alignment check
 // and as a Horror to the Detective. Team and win condition do not change.

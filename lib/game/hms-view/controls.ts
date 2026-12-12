@@ -2,7 +2,7 @@
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
 import { actsAs, livingNeighbors, stActor, team } from '../hms.ts';
 import { isHof } from '../hof.ts';
-import { hofControls } from '../hof-view.ts';
+import { hofControls, declarationControls } from '../hof-view.ts';
 import { check, select, none } from './fields.ts';
 export function hmsControls(
   g: Game,
@@ -17,6 +17,8 @@ export function hmsControls(
   ) => void,
 ) {
   if (isHof(g)) return hofControls(g, a, ps, add);
+  // The Vengeful curse's declaration (FEAR-88).
+  declarationControls(g, a, ps, add);
   const s = g.hms;
   const running = g.phase !== 'lobby' && g.phase !== 'ended';
   const day = [
