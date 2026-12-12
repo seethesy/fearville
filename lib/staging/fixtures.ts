@@ -21,6 +21,7 @@ import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
 
 export type FixtureId =
   | 'lobby'
+  | 'lobby-oversized'
   | 'deal-roles'
   | 'night-1'
   | 'discovery'
@@ -52,6 +53,13 @@ export const FIXTURES: Fixture[] = [
     title: 'Lobby',
     description:
       'Twelve seats, Night Rite configured with all four patterns, roles not yet assigned.',
+  },
+  {
+    id: 'lobby-oversized',
+    code: 'QAOVER',
+    title: 'Oversized Standard lobby',
+    description:
+      'A Horrors of Fearville (Standard) lobby saved before the 10-player cap, with twelve seats: dealing asks the Storyteller to switch to Plus.',
   },
   {
     id: 'deal-roles',
@@ -318,6 +326,9 @@ class Driver {
 /** Fixtures that only exist for some scripts (the Guardian is a Horrors of Fearville Plus Traveler). */
 export function fixtureScripts(id: FixtureId): FixtureScript[] {
   if (id.startsWith('hms-')) return ['holyMoonStars'];
+  // FEAR-74: a fixed legacy state with no script to choose; buildFixture
+  // gives it Horrors of Fearville (Standard). The admin console leaves it out.
+  if (id === 'lobby-oversized') return [];
   if (id === 'ended-traveler' || id === 'recap') return ['horrorsPlus'];
   if (id === 'deal-roles') return ['horrors', 'horrorsPlus'];
   return ['horrors', 'horrorsPlus', 'holyMoonStars'];
@@ -334,6 +345,28 @@ export function buildFixture(
   const seats = options.seats ?? SEATS;
   if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS)
     throw Error(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
+  // FEAR-74: a Standard lobby saved before FEAR-35 capped Standard at 10.
+  // The engine no longer seats one, so the fixture seats it as Plus and then
+  // writes the old script back, as such a save would load.
+  if (id === 'lobby-oversized') {
+    if (options.script && options.script !== 'horrors')
+      throw Error('That state is not available for this script.');
+    if (seats <= maxPlayers('horrors') || seats > maxPlayers('horrorsPlus'))
+      throw Error(
+        `Choose ${maxPlayers('horrors') + 1}–${maxPlayers('horrorsPlus')} players for an oversized ${SCRIPTS.horrors} lobby.`,
+      );
+    const d = new Driver(
+      options.code ?? f.code,
+      now,
+      seats,
+      options.hostName ?? 'QA Storyteller',
+    );
+    d.run({ action: 'setScript', script: 'horrorsPlus' });
+    d.seat();
+    d.rite(DEFAULT_CONFIG.patterns);
+    d.g.script = 'horrors';
+    return d.g;
+  }
   // Horrors fixtures default to Standard when it seats the table, else Plus.
   const script =
     options.script ??

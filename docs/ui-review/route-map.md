@@ -29,6 +29,7 @@ Open **https://staging.fearville.app/staging** in a browser that is **not signed
 | Fixture                                      | Code                                | State                                                                                                               |
 | -------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Lobby                                        | `QALOBY`                            | 12 seats, Rite on with all four patterns, roles unassigned                                                          |
+| Oversized Standard lobby                     | `QAOVER`                            | 12 seats in Horrors of Fearville (Standard), saved before its 10-player cap; dealing says to switch to Plus         |
 | Deal roles                                   | `QADEAL`                            | Lobby with characters on every seat, one an Executioner; curses, bluffs and the target still to pick (Horrors only) |
 | Night 1 · introductions                      | `QANGTA`                            | Game started; evil introduction is the active night task                                                            |
 | Day 1 · Discovery / Discussion / Nominations | `QADISC` / `QADISS` / `QANOMI`      | Each day phase                                                                                                      |

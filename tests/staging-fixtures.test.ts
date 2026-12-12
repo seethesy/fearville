@@ -5,9 +5,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { FIXTURES, buildFixture } from '../lib/staging/fixtures.ts';
 import { DEMO_ACCOUNT, demoStatements } from '../lib/staging/demo.ts';
 import { view } from '../lib/game/view.ts';
+import { execute } from '../lib/game/engine.ts';
 
 const expected: Record<string, { phase: string; night?: number }> = {
   lobby: { phase: 'lobby' },
+  'lobby-oversized': { phase: 'lobby' },
   'deal-roles': { phase: 'lobby' },
   'night-1': { phase: 'night', night: 1 },
   discovery: { phase: 'discovery' },
@@ -41,8 +43,13 @@ void test('every UI review fixture reaches its named state as a Sandbox table', 
     assert.equal(g.players.length, 12);
     assert.equal(
       g.script,
-      // 12 seats: Horrors fixtures default to Plus (FEAR-35).
-      f.id.startsWith('hms-') ? 'holyMoonStars' : 'horrorsPlus',
+      // 12 seats: Horrors fixtures default to Plus (FEAR-35), except the
+      // oversized Standard lobby saved before that cap (FEAR-74).
+      f.id.startsWith('hms-')
+        ? 'holyMoonStars'
+        : f.id === 'lobby-oversized'
+          ? 'horrors'
+          : 'horrorsPlus',
       f.id,
     );
     if (f.id.startsWith('rite-')) {
@@ -76,6 +83,31 @@ void test('every UI review fixture reaches its named state as a Sandbox table', 
   );
   const voting = buildFixture('voting', now);
   assert.ok(Object.keys(voting.active?.votes ?? {}).length > 0);
+});
+
+void test('FEAR-74: the oversized Standard lobby asks to switch to Plus, and can', () => {
+  const now = Date.now();
+  const host = { id: 'host', host: true };
+  const g = buildFixture('lobby-oversized', now);
+  assert.equal(g.code, 'QAOVER');
+  assert.equal(g.script, 'horrors');
+  assert.equal(g.players.length, 12);
+  assert.ok(g.players.every((p) => p.seat > 0 && !p.role));
+  assert.throws(
+    () => execute(structuredClone(g), host, { action: 'start' }, now),
+    /Horrors of Fearville seats up to 10 players\. Switch to Horrors of Fearville Plus to play with 12\./,
+  );
+  // Other sizes and scripts are refused.
+  assert.throws(() => buildFixture('lobby-oversized', now, { seats: 10 }));
+  assert.throws(() =>
+    buildFixture('lobby-oversized', now, { script: 'horrorsPlus' }),
+  );
+  assert.equal(
+    buildFixture('lobby-oversized', now, { seats: 14 }).players.length,
+    14,
+  );
+  execute(g, host, { action: 'setScript', script: 'horrorsPlus' }, now);
+  assert.equal(g.script, 'horrorsPlus');
 });
 
 void test('FEAR-38: no fixture deals, offers or names a retired Horrors role', () => {
