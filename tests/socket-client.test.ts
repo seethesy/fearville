@@ -7,6 +7,7 @@ import {
 } from '../lib/game/socket-client.ts';
 import { parseViewEnvelope, viewContent } from '../lib/game/socket-protocol.ts';
 import { newestView } from '../lib/game/live.ts';
+import { diffView } from '../lib/game/view-delta.ts';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 
@@ -332,4 +333,60 @@ void test('envelopes reject another seat, malformed data and mismatched versions
     viewContent(data),
     viewContent({ ...data, hostName: 'Renamed' }),
   );
+});
+
+void test('delta frames rebuild the view, and a gap asks for a full view', () => {
+  const time = clock(),
+    socket = new Socket(),
+    views: { version: number; data: ReturnType<typeof view> }[] = [];
+  const connection = new TableConnection({
+    code: '123456',
+    me: 'host',
+    ...time,
+    connect: () => socket as unknown as WebSocket,
+    poll: async () => {},
+    status: () => {},
+    view: (frame) => views.push(frame),
+  });
+  connection.start();
+  socket.open();
+  const g = newGame('123456', 'Host');
+  g.players = [newPlayer('Sam', 1)];
+  const host = { id: 'host', host: true };
+  const first = JSON.parse(JSON.stringify(view(g, host, 1, 1000)));
+  socket.message(
+    JSON.stringify({ type: 'view', version: 1, serverNow: 1000, data: first }),
+  );
+  g.hostName = 'Renamed';
+  const second = JSON.parse(JSON.stringify(view(g, host, 2, 2000)));
+  socket.message(
+    JSON.stringify({
+      type: 'delta',
+      version: 2,
+      base: 1,
+      serverNow: 2000,
+      ops: diffView(first, second),
+      cause: 'rename',
+    }),
+  );
+  assert.equal(views.length, 2);
+  assert.deepEqual(views[1].data, second);
+  assert.equal(views[1].data.players, views[0].data.players);
+  // A change from a version this client never held: ask for a full view.
+  const sent = socket.sent.length;
+  socket.message(
+    JSON.stringify({
+      type: 'delta',
+      version: 4,
+      base: 3,
+      serverNow: 4000,
+      ops: [{ op: 'set', path: ['hostName'], value: 'Later' }],
+    }),
+  );
+  assert.equal(views.length, 2);
+  assert.deepEqual(JSON.parse(socket.sent[sent]), {
+    type: 'hello',
+    lastVersion: 2,
+  });
+  connection.stop();
 });

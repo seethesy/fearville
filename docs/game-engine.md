@@ -14,22 +14,22 @@ reached through `riteAction`), accounts and social records
 
 ## Implementation map
 
-| Path                                                       | Responsibility                                                                                         |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `app/table/page.tsx`, `app/table/page/`                    | Live table route: state, display values, fields, header/navigation, flow, seats, dialogs, entry screen |
-| `components/table-*.tsx`, `components/session-recap/`      | Table UI pieces and recaps                                                                             |
-| `hooks/use-table-socket.ts`, `hooks/use-table-actions.ts`  | Client transport and action posting                                                                    |
-| `app/api/session/route.ts`                                 | Create, join, leave (rate-limited)                                                                     |
-| `app/api/game/route.ts`                                    | `GET` view, `POST` command                                                                             |
-| `app/api/table/socket/route.ts`, `feed/`, `recap/`         | WebSocket upgrade, older feed pages, recaps                                                            |
-| `lib/game/table-object/`                                   | `GameTable` Durable Object: host class, storage, persistence, actions, sockets                         |
-| `lib/game/engine.ts` → `engine/`                           | `execute()` and shared rules: seats, setup, status, phases, ballots, voting, lifecycle                 |
-| `lib/game/hms.ts` → `hms/`                                 | Queued night engine shared by both scripts (tasks, choices, resolution, deaths, dawn, actions)         |
-| `lib/game/hof.ts` → `hof/`                                 | Horrors of Fearville specifics, called from `hms/` when `isHof(g)`                                     |
-| `lib/game/view.ts` → `view/`; `hms-view.ts`, `hof-view.ts` | Per-player view and controls                                                                           |
-| `lib/game/visible-view.ts`                                 | Applies chat blocks, then builds the view for HTTP and socket                                          |
-| `lib/game/types.ts` → `types/`                             | `Game`, `Command`, role catalogs, setup counts, night orders                                           |
-| `lib/game/saved-state.ts`                                  | Loading older saved tables                                                                             |
+| Path                                                       | Responsibility                                                                                                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/table/page.tsx`, `app/table/page/`                    | Live table route: state, per-control pending actions and predictions (`pending.ts`), display values, fields, header/navigation, flow, seats, dialogs, entry screen |
+| `components/table-*.tsx`, `components/session-recap/`      | Table UI pieces and recaps                                                                                                                                         |
+| `hooks/use-table-socket.ts`, `hooks/use-table-actions.ts`  | Client transport and action posting                                                                                                                                |
+| `app/api/session/route.ts`                                 | Create, join, leave (rate-limited)                                                                                                                                 |
+| `app/api/game/route.ts`                                    | `GET` view, `POST` command                                                                                                                                         |
+| `app/api/table/socket/route.ts`, `feed/`, `recap/`         | WebSocket upgrade, older feed pages, recaps                                                                                                                        |
+| `lib/game/table-object/`                                   | `GameTable` Durable Object: host class, storage, persistence, actions, sockets                                                                                     |
+| `lib/game/engine.ts` → `engine/`                           | `execute()` and shared rules: seats, setup, status, phases, ballots, voting, lifecycle                                                                             |
+| `lib/game/hms.ts` → `hms/`                                 | Queued night engine shared by both scripts (tasks, choices, resolution, deaths, dawn, actions)                                                                     |
+| `lib/game/hof.ts` → `hof/`                                 | Horrors of Fearville specifics, called from `hms/` when `isHof(g)`                                                                                                 |
+| `lib/game/view.ts` → `view/`; `hms-view.ts`, `hof-view.ts` | Per-player view and controls                                                                                                                                       |
+| `lib/game/visible-view.ts`                                 | Applies chat blocks, then builds the view for HTTP and socket                                                                                                      |
+| `lib/game/types.ts` → `types/`                             | `Game`, `Command`, role catalogs, setup counts, night orders                                                                                                       |
+| `lib/game/saved-state.ts`                                  | Loading older saved tables                                                                                                                                         |
 
 ## Behavior and invariants
 

@@ -454,28 +454,32 @@ export function RulesReference({
           <li>
             <strong>Join and prepare.</strong> One Storyteller creates a room
             for {script ? playerRange(script) : '5–20'} players (Horrors of
-            Fearville 5–10, Plus 8–20, Holy Moon and Stars 5–18). They assign
-            roles randomly or manually, review setup, and start the game. Your
+            Fearville 5–10, Plus 8–20, Holy Moon and Stars 5–18). They deal
+            roles at random or assign them by hand, then choose every setup pick
+            themselves (such as curses, targets, wards and masks): a random deal
+            leaves those empty. They review setup and start the game. Your
             character stays hidden until you reveal it on your own screen.
           </li>
           <li>
             <strong>Follow Game flow.</strong> Discovery, discussion,
-            nominations, defense, and voting use shared timers. Check Messages
-            at night and send choices privately to the Storyteller, who resolves
-            abilities.
+            nominations, defense, and voting use shared timers. At night, a
+            private prompt opens on your screen when you have a choice to make;
+            it goes only to the Storyteller, who resolves abilities. In the
+            iPhone app, the Storyteller asks in Messages and you reply there.
           </li>
           <li>
-            <strong>Vote openly.</strong> Submit Yes or No in Game flow;
-            everyone can see your answer. At this table, the nominee does not
-            vote. Voting closes when all eligible players answer or the timer
-            ends, whichever comes first. You can change your ballot until then.
-            A counted Yes spends a dead player’s remaining vote; No does not.
-            The Storyteller confirms the day’s outcome.
+            <strong>Vote openly.</strong> Choose Yes, No or Abstain in Game flow
+            (the vote dialog starts on Abstain); everyone can see your answer.
+            At this table, the nominee does not vote. Voting closes when all
+            eligible players answer or the timer ends, whichever comes first.
+            You can change your ballot until then. A counted Yes spends a dead
+            player’s remaining vote; No does not. The Storyteller confirms the
+            day’s outcome.
           </li>
           <li>
             <strong>Keep your seat.</strong> Closing a tab does not leave the
-            game. Return from the home page in the same browser. Save your Sign
-            in to your account to return from another device.
+            game. Return from the home page in the same browser. Sign in and
+            save your seat to your account to return from another device.
           </li>
         </ol>
       </section>

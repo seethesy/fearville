@@ -20,8 +20,11 @@ export async function tableView(
   sandboxHost = false,
   credentialViewer = actor.id,
   compactRecaps = false,
+  /** FEAR-81: the table object passes its cached blocks; others read D1. */
+  blocked?: string[],
 ) {
-  const hidden = await hiddenChatSenders(game.code, credentialViewer);
+  const hidden =
+    blocked ?? (await hiddenChatSenders(game.code, credentialViewer));
   return {
     ...view(
       {

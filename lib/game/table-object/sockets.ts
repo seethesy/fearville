@@ -1,6 +1,4 @@
-import { database } from '@/db';
 import { hash, errorResponse } from '@/lib/http';
-import { limitTableAction } from '../store';
 import { requireThat } from '../engine';
 import { tableView } from '../visible-view';
 import { view } from '../view';
@@ -11,21 +9,23 @@ import {
   normalizeCommand,
 } from '../socket-protocol';
 import { BUILD_ID } from '../../runtime/build';
-import { allowlisted } from '../../admin/policy';
 import { adminAllowlist } from '../../admin/access';
-import type { Actor, Game } from '../types';
+import type { Actor, Command, Game } from '../types';
 import { type TableContext, type SocketSeat } from './context.ts';
+import { hiddenSenders, pushAllowed } from './seats.ts';
+import { diffView } from '../view-delta';
 export function publishMethod(
   this: TableContext,
   cause?: string,
   committedAt?: number,
+  actorHash?: string,
 ): void {
   if (!this.game || !this.meta || !this.ctx.getWebSockets().length) return;
   const game = structuredClone(this.game),
     version = this.meta.version;
   this.ctx.waitUntil(
     this.pushes
-      .run(() => this.broadcast(game, version, cause, committedAt))
+      .run(() => this.broadcast(game, version, cause, committedAt, actorHash))
       .catch(() => {
         for (const socket of this.ctx.getWebSockets())
           try {
@@ -42,59 +42,37 @@ export async function broadcastMethod(
   version: number,
   cause?: string,
   committedAt?: number,
+  actorHash?: string,
 ): Promise<void> {
-  const db = database();
-  const [index, members, blocks] = await Promise.all([
-    db
-      .prepare('SELECT version FROM sessions WHERE code=?')
-      .bind(game.code)
-      .first<{ version: number }>(),
-    db
-      .prepare(
-        'SELECT m.token_hash,m.player,m.host,m.expires,a.role,a.banned,a.google_email,a.email FROM members m LEFT JOIN account_seats s ON s.code=m.code AND s.player=m.player LEFT JOIN accounts a ON a.id=s.account WHERE m.code=?',
-      )
-      .bind(game.code)
-      .all<{
-        token_hash: string;
-        player: string;
-        host: number;
-        expires: number;
-        role: string | null;
-        banned: string | null;
-        google_email: string | null;
-        email: string | null;
-      }>(),
-    db
-      .prepare(
-        "SELECT me.player AS viewer,b.player FROM account_seats me JOIN friendships f ON f.requester=me.account AND f.status='blocked' JOIN account_seats b ON b.account=f.addressee AND b.code=me.code WHERE me.code=?",
-      )
-      .bind(game.code)
-      .all<{ viewer: string; player: string }>(),
-  ]);
-  if (!index) {
-    for (const socket of this.ctx.getWebSockets())
-      socket.close(1001, 'Table closed.');
-    return;
+  // A newer queued push contains these changes. FEAR-79: D1 may lag behind
+  // the object, so compare with the object's own version.
+  if (this.meta?.version !== version) return;
+  // FEAR-81: seats, account restrictions and blocks come from the table's
+  // cache, so a push makes no D1 read unless it is stale or was dropped by
+  // `notify`. A credential missing from a cache loaded before this push is
+  // checked once against D1 before its socket is closed.
+  const started = Date.now();
+  let facts = await this.tableFacts(game.code);
+  const sockets = this.ctx.getWebSockets();
+  if (
+    facts.at < started &&
+    sockets.some((socket) => {
+      const seat = socket.deserializeAttachment() as SocketSeat;
+      return !facts.rows.some(
+        (r) => r.token_hash === seat.actor.credentialHash,
+      );
+    })
+  ) {
+    this.dropSeats();
+    facts = await this.tableFacts(game.code);
   }
-  if (index.version !== version) return; // a newer queued push contains these changes
-  const now = Date.now();
-  for (const socket of this.ctx.getWebSockets()) {
+  const now = Date.now(),
+    allowlist = adminAllowlist();
+  for (const socket of sockets) {
     try {
       const seat = socket.deserializeAttachment() as SocketSeat;
-      const credentials = members.results.filter(
-        (m) => m.token_hash === seat.actor.credentialHash,
-      );
       if (
-        !credentials.length ||
-        credentials.some(
-          (m) =>
-            m.player !== seat.actor.id ||
-            !!m.host !== seat.actor.host ||
-            m.expires <= now ||
-            m.banned !== null ||
-            (m.role !== null && m.role !== 'player') ||
-            allowlisted(m.google_email || m.email || '', adminAllowlist()),
-        ) ||
+        !pushAllowed(facts.rows, seat.actor, now, allowlist) ||
         (!seat.actor.host &&
           !seat.actor.observer &&
           !game.players.some((p) => p.id === seat.actor.id && !p.departed))
@@ -102,9 +80,7 @@ export async function broadcastMethod(
         socket.close(1008, 'Session expired.');
         continue;
       }
-      const hidden = blocks.results
-        .filter((b) => b.viewer === seat.actor.id)
-        .map((b) => b.player);
+      const hidden = hiddenSenders(facts.blocks, seat.actor.id);
       const filtered = {
         ...game,
         messages: game.messages.filter(
@@ -116,16 +92,46 @@ export async function broadcastMethod(
         blockedChatSenders: hidden,
       };
       const fingerprint = await hash(viewContent(data));
-      if (fingerprint === seat.hash) continue;
+      // FEAR-83: the acting socket waits for a view at its ack's version, so
+      // it gets one even when nothing it can see changed.
+      if (
+        fingerprint === seat.hash &&
+        (!actorHash || seat.actor.credentialHash !== actorHash)
+      )
+        continue;
+      const extra = {
+        ...(cause ? { cause } : {}),
+        ...(committedAt !== undefined ? { committedAt } : {}),
+      };
+      const json = JSON.stringify(data);
+      let frame = '';
+      // FEAR-85: a delta socket gets the change from the view it last
+      // received, when that is smaller than the whole view.
+      if (seat.deltas) {
+        const next = JSON.parse(json) as unknown;
+        const sent = this.sentViews.get(socket);
+        if (sent) {
+          const delta = JSON.stringify({
+            type: 'delta',
+            version,
+            base: sent.version,
+            serverNow: now,
+            ops: diffView(sent.data, next),
+            ...extra,
+          });
+          if (delta.length < json.length) frame = delta;
+        }
+        this.sentViews.set(socket, { version, data: next });
+      }
       socket.send(
-        JSON.stringify({
-          type: 'view',
-          version,
-          serverNow: now,
-          data,
-          ...(cause ? { cause } : {}),
-          ...(committedAt !== undefined ? { committedAt } : {}),
-        }),
+        frame ||
+          JSON.stringify({
+            type: 'view',
+            version,
+            serverNow: now,
+            data,
+            ...extra,
+          }),
       );
       socket.serializeAttachment({ ...seat, hash: fingerprint });
     } catch {
@@ -146,7 +152,7 @@ export function fetchMethod(this: TableContext, r: Request) {
       );
       const code = r.headers.get('X-Table-Code') || '';
       const actor = JSON.parse(r.headers.get('X-Table-Actor') || '{}') as Actor;
-      const game = await this.current(code, actor);
+      const game = await this.current(code, actor, { verify: true });
       const viewer = this.viewer(
         game,
         actor,
@@ -156,12 +162,14 @@ export function fetchMethod(this: TableContext, r: Request) {
         client = pair[0],
         server = pair[1];
       const sandboxHost = !!game.sandbox && actor.host;
+      const deltas = new URL(r.url).searchParams.get('deltas') === '1';
       this.ctx.acceptWebSocket(server, [actor.id]);
       server.serializeAttachment({
         code,
         actor,
         viewer,
         sandboxHost,
+        deltas,
       } satisfies SocketSeat);
       server.send(
         JSON.stringify({
@@ -180,15 +188,20 @@ export function fetchMethod(this: TableContext, r: Request) {
         sandboxHost,
         actor.id,
         true,
+        await this.hiddenFor(code, actor.id),
       );
+      const json = JSON.stringify(data);
       server.send(
-        JSON.stringify({ type: 'view', version, serverNow: now, data }),
+        `{"type":"view","version":${version},"serverNow":${now},"data":${json}}`,
       );
+      if (deltas)
+        this.sentViews.set(server, { version, data: JSON.parse(json) });
       server.serializeAttachment({
         code,
         actor,
         viewer,
         sandboxHost,
+        deltas,
         hash: await hash(viewContent(data)),
       } satisfies SocketSeat);
       return new Response(null, { status: 101, webSocket: client });
@@ -229,7 +242,7 @@ export async function webSocketMessageMethod(
         const code =
           seat.code ?? this.meta?.code ?? this.parts.load()?.meta.code;
         requireThat(code, 'AUTH');
-        const game = await this.current(code!, seat.actor),
+        const game = await this.current(code!, seat.actor, { verify: true }),
           now = Date.now(),
           version = this.meta!.version;
         const data = await tableView(
@@ -240,10 +253,14 @@ export async function webSocketMessageMethod(
           seat.sandboxHost,
           seat.actor.id,
           true,
+          await this.hiddenFor(code!, seat.actor.id),
         );
+        const json = JSON.stringify(data);
         socket.send(
-          JSON.stringify({ type: 'view', version, serverNow: now, data }),
+          `{"type":"view","version":${version},"serverNow":${now},"data":${json}}`,
         );
+        if (seat.deltas)
+          this.sentViews.set(socket, { version, data: JSON.parse(json) });
         socket.serializeAttachment({
           ...seat,
           code,
@@ -258,7 +275,8 @@ export async function webSocketMessageMethod(
     );
     id = frame.id;
     const seat = socket.deserializeAttachment() as SocketSeat;
-    await limitTableAction(seat.actor);
+    requireThat(seat.actor.credentialHash, 'AUTH');
+    this.limiter.count(seat.actor.credentialHash!);
     const command = {
       ...normalizeCommand(frame.command),
       requestId: id,
@@ -270,8 +288,15 @@ export async function webSocketMessageMethod(
       seat.actor,
       command,
       command.action === 'configureRite' || command.action.startsWith('rite'),
+      true,
     );
     const failed = 'error' in result && !!result.error;
+    // FEAR-83: opted-in clients take the view from the push, once.
+    const viewByPush =
+      (command as Command).viewByPush === true &&
+      !(
+        command.action === 'configureRite' || command.action.startsWith('rite')
+      );
     this.acknowledge(socket, {
       type: 'ack',
       id,
@@ -279,7 +304,7 @@ export async function webSocketMessageMethod(
       error: 'error' in result ? result.error : undefined,
       status: 'status' in result ? result.status : undefined,
       summary: 'summary' in result ? result.summary : undefined,
-      data: result,
+      ...(viewByPush ? {} : { data: result }),
       serverNow: Date.now(),
       committedAt: this.meta!.receipts?.[seat.actor.id]?.find(
         (ack) => ack.id === id,

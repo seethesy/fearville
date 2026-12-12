@@ -33,6 +33,9 @@ export function recapOf(g: Game, ended: number): SessionRecap {
     decisions: g.decisions ?? [],
     messages: g.messages,
     votes: g.mvpVotes ?? {},
+    ...(g.hms?.travelerWins?.length
+      ? { travelerWins: [...g.hms.travelerWins] }
+      : {}),
   };
 }
 

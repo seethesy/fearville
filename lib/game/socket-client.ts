@@ -1,8 +1,11 @@
 import {
+  parseDeltaEnvelope,
   parseViewEnvelope,
   type ViewEnvelope,
   type ActionAck,
 } from './socket-protocol.ts';
+import { applyDelta } from './view-delta.ts';
+import type { GameView } from './view.ts';
 import type { Command } from './types.ts';
 export const FALLBACK_POLL_MS = 30_000;
 export type ConnectionPhase =
@@ -53,6 +56,9 @@ export class TableConnection {
   private open = false;
   private failures = 0;
   private version = 0;
+  // FEAR-85: the last view received on this socket, which deltas apply to.
+  private current?: GameView;
+  private resyncing = false;
   private polling = false;
   private recovering = false;
   private pending = new Map<string, PendingAction>();
@@ -158,13 +164,13 @@ export class TableConnection {
       } catch {
         /* malformed frames never settle an action */
       }
-      const frame = parseViewEnvelope(
-        event.data,
-        this.options.code,
-        this.options.me,
-      );
+      const frame =
+        parseViewEnvelope(event.data, this.options.code, this.options.me) ??
+        this.fromDelta(event.data);
       if (!frame || frame.version < this.version) return;
       this.version = frame.version;
+      this.current = frame.data;
+      this.resyncing = false;
       this.options.view(frame);
       if (!this.open) {
         this.clearTimer(this.handshakeTimer);
@@ -186,7 +192,51 @@ export class TableConnection {
       this.down();
     };
   }
+  /**
+   * FEAR-85: a view rebuilt from a `delta` frame. A change that does not fit
+   * the view held (another base version, a failed apply, a mismatched seat)
+   * asks the server for a full view with `hello` instead of guessing.
+   */
+  private fromDelta(raw: string): ViewEnvelope | null {
+    const delta = parseDeltaEnvelope(raw);
+    if (!delta || delta.version <= this.version) return null;
+    try {
+      if (!this.current || delta.base !== this.version)
+        throw Error('Out of order.');
+      const data = applyDelta(this.current, delta.ops);
+      if (
+        data.code !== this.options.code ||
+        data.me !== this.options.me ||
+        data.version !== delta.version ||
+        data.serverNow !== delta.serverNow
+      )
+        throw Error('Mismatched view.');
+      return {
+        type: 'view',
+        version: delta.version,
+        serverNow: delta.serverNow,
+        data,
+        ...(delta.cause ? { cause: delta.cause } : {}),
+        ...(delta.committedAt !== undefined
+          ? { committedAt: delta.committedAt }
+          : {}),
+      };
+    } catch {
+      if (!this.resyncing && this.socket?.readyState === 1) {
+        this.resyncing = true;
+        try {
+          this.socket.send(
+            JSON.stringify({ type: 'hello', lastVersion: this.version }),
+          );
+        } catch {
+          /* the close handler reconnects */
+        }
+      }
+      return null;
+    }
+  }
   private detach() {
+    this.resyncing = false;
     this.clearTimer(this.handshakeTimer);
     this.clearTimer(this.actionTimer);
     this.inFlight = undefined;

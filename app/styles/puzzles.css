@@ -222,35 +222,43 @@
 .puzzle-player .escape-piece {
   touch-action: none;
 }
+/* FEAR-51: a dragged piece rides above the others and follows the pointer. */
+.puzzle-player .escape-piece.dragging {
+  z-index: 4;
+  cursor: grabbing;
+}
+/* Arrows for the selected piece sit in the empty cell it can move into. */
+.escape-arrow {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: min(44px, calc(100% / 6 - 4px));
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #f3d174;
+  border-radius: 50%;
+  background: #1d2b24e6;
+  color: #f8e3a1;
+  font-size: 20px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px #0009;
+}
+.escape-arrow:hover {
+  background: #2c4234;
+}
+.escape-arrow:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
 .puzzle-player button:disabled {
   cursor: default;
 }
 .puzzle-player-complete .escape-piece:disabled,
 .puzzle-player-complete .vial:disabled {
   opacity: 1;
-}
-.puzzle-move-pad {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 18px 0;
-}
-.puzzle-move-pad span {
-  width: 100%;
-  text-align: center;
-  text-transform: capitalize;
-  font-size: 13px;
-}
-.puzzle-move-pad label {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-}
-.puzzle-move-pad button {
-  align-self: end;
-  min-height: 44px;
 }
 .puzzle-player .lab-shelves {
   max-width: 760px;
@@ -281,27 +289,12 @@
   padding: 12px;
   min-width: 0;
 }
-.puzzle-place > svg {
-  width: 100%;
-  height: 90px;
-}
 .puzzle-place h3 {
   font-size: 15px;
   margin: 10px 0;
 }
 .puzzle-place h3 span {
   color: #c8b470;
-}
-.puzzle-place label {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-  margin-top: 10px;
-}
-.puzzle-place select {
-  min-width: 0;
-  padding: 7px !important;
-  font-size: 14px !important;
 }
 .puzzle-clue {
   display: flex;
@@ -329,8 +322,9 @@
   color: #a1b2a4;
   text-decoration: line-through;
 }
-.puzzle-divination > section {
-  margin-top: 24px;
+.puzzle-ritual-reference > section + section,
+.puzzle-inscription {
+  margin-top: 20px;
 }
 .puzzle-divination h3,
 .puzzle-divination h4 {
@@ -477,26 +471,6 @@
   .puzzle-selection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .puzzle-street {
-    grid-template-columns: 1fr;
-  }
-  .puzzle-place {
-    display: grid;
-    grid-template-columns: 70px 1fr 1fr;
-    column-gap: 12px;
-    align-items: center;
-  }
-  .puzzle-place > svg {
-    grid-row: 1 / 3;
-    height: 70px;
-  }
-  .puzzle-place h3 {
-    grid-column: 2 / -1;
-    margin: 0;
-  }
-  .puzzle-place label {
-    margin-top: 6px;
-  }
   .puzzle-altar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -537,28 +511,6 @@
   }
   .puzzle-play-heading {
     flex-direction: column;
-  }
-  .puzzle-metrics {
-    gap: 7px;
-  }
-  .puzzle-metrics > div {
-    padding: 9px 12px;
-    min-width: 75px;
-    flex: 1;
-  }
-  .puzzle-place {
-    grid-template-columns: 45px 1fr;
-    gap: 7px;
-  }
-  .puzzle-place > svg {
-    grid-row: 1 / 4;
-    height: 58px;
-  }
-  .puzzle-place h3 {
-    grid-column: 2;
-  }
-  .puzzle-place label {
-    grid-column: 2;
   }
   .puzzle-book-entries,
   .puzzle-altar {
@@ -612,7 +564,7 @@
   --puzzle-scene: url('/rite/scenes/square-landscape.webp');
 }
 .puzzle-player .puzzle-street {
-  min-width: 820px;
+  min-width: 640px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding-bottom: 120px;
   background: url('/rite/surfaces/sphinx/street@2x.webp') center bottom / 100%
@@ -625,23 +577,225 @@
   border-image: url('/rite/frames/character-tray.webp') 68 fill / 14px / 0
     stretch;
 }
-.puzzle-place > .rite-place-art {
+.puzzle-place .rite-place-art {
   width: 100%;
   height: 95px;
 }
-.puzzle-token-preview {
+/* FEAR-52: tap-to-place tokens. Names always show in full. */
+.sphinx-tokens {
   display: flex;
-  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+.sphinx-token,
+.sphinx-slot {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  min-height: 56px;
-  border: 6px solid transparent;
-  border-image: url('/rite/frames/activity-tray.webp') 51 fill / 6px / 0 stretch;
+  min-height: 44px;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid #66766b;
+  border-radius: 999px;
+  background: #142829;
+  color: var(--rite-cream);
+  font-size: 14px;
+  white-space: nowrap;
 }
-.puzzle-token-preview .rite-art {
-  width: 40px;
-  height: 40px;
+.sphinx-token .rite-art,
+.sphinx-slot .rite-art {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
 }
-.puzzle-divination > .puzzle-grimoire {
+.sphinx-token[aria-pressed='true'] {
+  border-color: #f3d174;
+  background: #3a3520;
+  box-shadow: 0 0 0 2px #f3d17455;
+}
+.sphinx-token-placed:not([aria-pressed='true']) {
+  opacity: 0.6;
+  border-style: dashed;
+}
+.sphinx-place-target {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  text-align: center;
+}
+.sphinx-place-target:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+.sphinx-puzzle:has(.sphinx-token[aria-pressed='true'])
+  .sphinx-place-target:not(:disabled) {
+  outline: 2px dashed #f3d174;
+  outline-offset: 2px;
+  cursor: copy;
+}
+.puzzle-player .puzzle-place {
+  border-width: 10px;
+  padding: 6px;
+}
+.puzzle-player .puzzle-place h3 {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.puzzle-slots {
+  display: grid;
+  gap: 6px;
+}
+.puzzle-slots .sphinx-slot {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 4px 2px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.puzzle-slots .sphinx-slot .rite-art {
+  width: 30px;
+  height: 30px;
+}
+.sphinx-slot-empty {
+  justify-content: center !important;
+  border-style: dashed;
+  color: #a9b8ac;
+  font-size: 12px;
+}
+.puzzle-player .rite-clues {
+  max-height: none;
+  overflow: visible;
+}
+/* FEAR-53: below 1000px the omens, grimoire and altar are tabs under a
+   sticky bar that always shows the altar; from 1000px they sit side by side. */
+.puzzle-ritual-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 0 -6px 14px;
+  padding: 6px;
+  border-bottom: 1px solid #40574b;
+  border-radius: 0 0 12px 12px;
+  background: #0d1b18f2;
+  backdrop-filter: blur(8px);
+}
+.puzzle-ritual-tabs {
+  min-width: 0;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+}
+.puzzle-altar-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #88774c;
+  border-radius: 10px;
+  background: #1b2a22;
+  color: var(--rite-cream);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+.puzzle-altar-strip b {
+  color: #d9be6e;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.puzzle-divination .grimoire-tabs {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.puzzle-divination .grimoire-tabs button {
+  flex: 1 1 88px;
+}
+.puzzle-ritual-layout [data-panel] > h3 {
+  margin-top: 0;
+}
+@media (max-width: 999px) {
+  .puzzle-divination[data-view='omens'] [data-panel]:not([data-panel='omens']),
+  .puzzle-divination[data-view='grimoire']
+    [data-panel]:not([data-panel='grimoire']),
+  .puzzle-divination[data-view='altar'] [data-panel]:not([data-panel='altar']),
+  .puzzle-divination[data-view='altar'] .puzzle-altar-strip {
+    display: none;
+  }
+}
+@media (min-width: 1000px) {
+  .puzzle-ritual-bar {
+    display: none;
+  }
+  .puzzle-ritual-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    gap: 24px;
+    align-items: start;
+  }
+  .puzzle-ritual-layout .puzzle-altar.altar-scene {
+    margin-top: 0;
+  }
+}
+/* Wide screens: omens, grimoire and altar in three columns, so the grimoire
+   and the altar are on screen together. */
+@media (min-width: 1280px) {
+  .puzzle-ritual-layout {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(340px, 1.1fr);
+  }
+  .puzzle-ritual-reference {
+    display: contents;
+  }
+  .puzzle-ritual-reference > section + section {
+    margin-top: 0;
+  }
+}
+@media (max-width: 600px) {
+  .sphinx-tokens {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .sphinx-tokens .sphinx-token {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 60px;
+    padding: 4px 0;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+  .sphinx-tokens .sphinx-token .rite-art {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (min-width: 1000px) {
+  .sphinx-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    gap: 20px;
+    align-items: start;
+  }
+  .sphinx-layout .rite-clues {
+    margin-top: 0;
+  }
+}
+.puzzle-divination .puzzle-grimoire {
   padding: 0;
   border: 0;
   background: none;
@@ -666,5 +820,208 @@
   }
   .puzzle-choice[data-pattern='lab'] {
     --puzzle-scene: url('/rite/scenes/square-portrait.webp');
+  }
+}
+
+/* FEAR-50: puzzle first on phones. The heading, metrics and rules shrink to
+   about 160px above the puzzle, and the tools stay above the fixed bottom
+   navigation (app/styles/hub/shell-3.css, 700px and below). */
+.puzzle-copy-link svg,
+.puzzle-how-toggle {
+  display: none;
+}
+@media (max-width: 700px) {
+  .puzzle-player .puzzle-tools {
+    position: sticky;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    z-index: 40;
+    flex-wrap: nowrap;
+    margin: 16px 0 0;
+    padding: 8px;
+    border: 1px solid #40574b;
+    border-radius: 12px;
+    background: #0f1f1cf2;
+    backdrop-filter: blur(8px);
+  }
+  .puzzle-player .puzzle-tools button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 600px) {
+  .puzzle-play-area .puzzle-play-heading {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 6px;
+  }
+  .puzzle-player .escape-puzzle {
+    padding: 0 0 8px;
+  }
+  .puzzle-player .escape-frame {
+    margin: 4px auto;
+  }
+  .puzzle-play-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+  }
+  .puzzle-eyebrow-extra {
+    display: none;
+  }
+  .puzzle-play-area .puzzle-play-heading h2 {
+    order: -1;
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.3;
+  }
+  .puzzle-play-title .eyebrow {
+    margin: 0;
+    font-size: 11px;
+  }
+  .puzzle-seed-note {
+    display: none;
+  }
+  .puzzle-copy-link {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .puzzle-copy-link svg {
+    display: block;
+  }
+  .puzzle-copy-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .puzzle-metrics {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 8px 0 2px;
+  }
+  .puzzle-metrics > div {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+  .puzzle-metrics dt {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .puzzle-metrics dd {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  .puzzle-how-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: #d9be6e;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .puzzle-how-toggle::after {
+    content: '▾';
+    text-decoration: none;
+  }
+  .puzzle-how-toggle[aria-expanded='true']::after {
+    content: '▴';
+  }
+  .puzzle-how-text .hint {
+    margin: 0 0 8px;
+  }
+  .puzzle-how-collapsed .puzzle-how-text {
+    display: none;
+  }
+}
+
+/* FEAR-54: Puzzle Room laboratory. A selected vial lifts off the shelf, and
+   the vial that receives a pour glows briefly (statically under reduced
+   motion). Phones lay the vials out four to a shelf so each is larger. */
+.puzzle-player .lab-scene.lab-shelves .vial {
+  transition: transform 0.15s;
+}
+.puzzle-player .lab-scene.lab-shelves .vial.selected {
+  transform: translateY(-10px);
+  filter: drop-shadow(0 0 8px #f2d279aa);
+}
+.vial-pour {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid #9fe0b0;
+  border-radius: 10px;
+  box-shadow:
+    0 0 14px #9fe0b0aa,
+    inset 0 0 10px #9fe0b066;
+  pointer-events: none;
+  animation: vial-pour 0.9s ease-out both;
+}
+@keyframes vial-pour {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vial-pour {
+    animation: none;
+  }
+  .puzzle-player .lab-scene.lab-shelves .vial {
+    transition: none;
+  }
+}
+.reduce-motion .vial-pour {
+  animation: none;
+}
+.reduce-motion .puzzle-player .lab-scene.lab-shelves .vial {
+  transition: none;
+}
+@media (max-width: 600px) {
+  .puzzle-player .lab-shelf-rooms .lab-shelves.lab-scene {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 30px 8px;
+    aspect-ratio: auto;
+    min-width: 0;
+    padding: 28px 10px 26px;
+    background-size: cover;
+    background-position: center;
+  }
+  .puzzle-player .lab-scene.lab-shelves .vial {
+    position: relative;
+    left: auto;
+    top: auto;
+    justify-self: center;
+    width: 100%;
+    max-width: 72px;
+    height: auto;
+    aspect-ratio: 60 / 106;
   }
 }

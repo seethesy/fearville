@@ -1,3 +1,4 @@
+import { parseTimer } from '../timer-format.ts';
 import { assignAvatars } from '../avatars.ts';
 import {
   role,
@@ -296,7 +297,7 @@ export function setupCommand(
     case 'configure': {
       if (!g.sandbox)
         for (const key of Object.keys({ nightChoice: 60, ...g.timers })) {
-          const n = Number(
+          const n = parseTimer(
             c[key] ??
               (key === 'nightChoice'
                 ? (g.timers.nightChoice ?? 60)

@@ -35,7 +35,7 @@ function lobby(patterns: Pattern[] = ['grid', 'ritual'], n = 6): Game {
   }));
   configureRite(g, {
     action: 'configureRite',
-    config: { ...DEFAULT_CONFIG, patterns },
+    config: { ...DEFAULT_CONFIG, enabled: true, patterns },
     redeal: true, // Shuffle (FEAR-66)
   });
   return g;

@@ -1,11 +1,49 @@
 import { database } from '@/db';
-import { checkSeatAccount } from '@/lib/admin/access';
+import { adminAllowlist } from '@/lib/admin/access';
 import { readD1 } from '../store';
-import { inheritStored } from '../part-store';
 import { requireThat, nextDeadline } from '../engine';
 import { ObjectParts } from '../object-storage';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
+import {
+  BLOCKS_SQL,
+  cacheFresh,
+  checkSeat,
+  SEATS_SQL,
+  type BlockRow,
+  type SeatCache,
+  type SeatRow,
+} from './seats.ts';
+/**
+ * FEAR-78/FEAR-81: the table's seats and chat blocks, from the in-memory cache
+ * when it is fresh and holds the credential. Two D1 queries in parallel
+ * (members with admin grants, account seats and accounts; blocks) refresh it;
+ * `notify` drops it when D1 changes outside the object.
+ */
+export async function tableFactsMethod(
+  this: TableContext,
+  code: string,
+  credentialHash?: string,
+): Promise<SeatCache> {
+  const now = Date.now();
+  if (
+    cacheFresh(this.seats, code, now) &&
+    (!credentialHash ||
+      this.seats.rows.some((r) => r.token_hash === credentialHash))
+  )
+    return this.seats;
+  const db = database(),
+    epoch = this.seatEpoch;
+  const [rows, blocks] = await Promise.all([
+    db.prepare(SEATS_SQL).bind(code).all<SeatRow>(),
+    db.prepare(BLOCKS_SQL).bind(code).all<BlockRow>(),
+  ]);
+  const facts = { code, at: now, rows: rows.results, blocks: blocks.results };
+  // Dropped while loading: these rows may predate the change. Use them for
+  // this caller only; the next one reloads.
+  if (epoch === this.seatEpoch) this.seats = facts;
+  return facts;
+}
 export async function authenticateMethod(
   this: TableContext,
   actor: Actor,
@@ -14,21 +52,14 @@ export async function authenticateMethod(
 ): Promise<void> {
   requireThat(actor.credentialHash, 'AUTH');
   // FEAR-158: an admin credential must arrive with the matching observer flag.
-  const member = await database()
-    .prepare(
-      'SELECT m.player,m.host,g.mode FROM members m LEFT JOIN admin_table_grants g ON g.token=m.token_hash AND g.code=m.code WHERE m.code=? AND m.token_hash=? AND m.expires>?',
-    )
-    .bind(code, actor.credentialHash, Date.now())
-    .first<{ player: string; host: number; mode: string | null }>();
-  requireThat(
-    member &&
-      member.player === actor.id &&
-      !!member.host === actor.host &&
-      !!actor.observer === (member.mode === 'observe'),
-    'AUTH',
+  checkSeat(
+    (await this.tableFacts(code, actor.credentialHash)).rows,
+    actor,
+    Date.now(),
+    adminAllowlist(),
+    communication,
   );
   if (actor.observer) return;
-  await checkSeatAccount(code, actor.id, communication);
   requireThat(
     actor.host ||
       this.game?.players.some((p) => p.id === actor.id && !p.departed),
@@ -41,25 +72,46 @@ export async function importD1Method(
   reset = false,
 ): Promise<void> {
   const loaded = await readD1(code);
+  const previous = this.meta;
+  this.dropSeats();
+  this.d1PartsUnknown = false;
   if (reset) this.parts.reset();
   this.game = loaded.game;
+  // FEAR-79: a refused background projection was already pushed, so sockets
+  // can hold versions above D1's. Move on past them instead of back, so every
+  // client takes the reloaded view, and write that version to D1 too.
+  const ahead = reset && !!previous && previous.version >= loaded.version;
+  const version = ahead ? previous!.version + 1 : loaded.version;
+  // Receipts of the discarded commits must not report them as applied.
+  const discarded = previous?.projection?.version;
   this.meta = {
     code,
-    version: loaded.version,
+    version,
     created: loaded.created,
-    retainAt: this.meta?.retainAt ?? Date.now() + TABLE_RETENTION,
+    retainAt: previous?.retainAt ?? Date.now() + TABLE_RETENTION,
     receipts:
-      reset && this.meta?.projection
+      reset && discarded !== undefined
         ? Object.fromEntries(
-            Object.entries(this.meta.receipts ?? {}).map(([seat, receipts]) => [
+            Object.entries(previous!.receipts ?? {}).map(([seat, receipts]) => [
               seat,
               receipts.filter(
-                (ack) => !ack.ok || ack.version !== this.meta!.version,
+                (ack) => !ack.ok || (ack.version ?? 0) <= discarded,
               ),
             ]),
           )
-        : this.meta?.receipts,
+        : previous?.receipts,
+    projection: ahead
+      ? {
+          id: crypto.randomUUID(),
+          version: loaded.version,
+          target: version,
+          credentials: [],
+          syncRanked: false,
+        }
+      : undefined,
   };
+  // Views sent before the reload are no base for deltas.
+  if (reset) this.sentViews = new WeakMap();
   // Compatibility admin/account transactions can redact snapshots in D1.
   // Import them on an external revision, so a rewind cannot restore PII.
   const snapshots = await database()
@@ -74,35 +126,51 @@ export async function importD1Method(
   await this.schedule();
   this.publish();
 }
+/**
+ * The table's game, loaded from Durable Object storage. FEAR-78: an ordinary
+ * socket action trusts the object's copy and cached seats. `verify` re-reads
+ * the D1 revision (HTTP requests, connects, `hello`, `notify`), importing an
+ * admin revision; a revision that arrives without `notify` is still caught by
+ * the version guard on the next D1 projection, which re-imports it.
+ * FEAR-79: only `verify` and `flush` (the alarm) write a pending projection
+ * and result sync first; socket actions leave them to `settleLater`.
+ */
 export async function currentMethod(
   this: TableContext,
   code: string,
   actor?: Actor,
+  options: { communication?: boolean; verify?: boolean; flush?: boolean } = {},
 ): Promise<Game> {
+  const flush = options.verify || options.flush;
   if (!this.game) {
     const restored = this.parts.load();
     if (restored) {
+      // FEAR-84: waking reads only Durable Object storage. The D1 part
+      // revisions the projection diffs against load when it next writes.
       this.game = restored.game;
       this.meta = restored.meta;
-      const projection = await readD1(code);
-      inheritStored(projection.game, this.game);
+      this.d1PartsUnknown = true;
     } else await this.importD1(code);
   }
   requireThat(this.meta?.code === code, 'Session not found.');
-  if (this.meta!.projection) await this.flushProjection();
-  // D1 remains the account/admin compatibility projection during migration.
-  // Ordinary requests load only this small revision, never all the parts.
-  const indexed = await database()
-    .prepare('SELECT version FROM sessions WHERE code=?')
-    .bind(code)
-    .first<{ version: number }>();
-  if (!indexed) {
-    await this.destroy();
-    throw Error('Session not found.');
+  if (flush && this.meta!.projection) await this.flushProjection();
+  if (options.verify) {
+    // HTTP requests, connects and `hello` see D1 as it is now, as before FEAR-78.
+    this.dropSeats();
+    // D1 remains the account/admin compatibility projection during migration.
+    // This loads only the small revision, never all the parts.
+    const indexed = await database()
+      .prepare('SELECT version FROM sessions WHERE code=?')
+      .bind(code)
+      .first<{ version: number }>();
+    if (!indexed) {
+      await this.destroy();
+      throw Error('Session not found.');
+    }
+    if (indexed.version !== this.meta!.version) await this.importD1(code, true);
   }
-  if (indexed.version !== this.meta!.version) await this.importD1(code, true);
-  if (actor) await this.authenticate(actor, code);
-  await this.flushEffects();
+  if (actor) await this.authenticate(actor, code, options.communication);
+  if (flush) await this.flushEffects();
   return this.game!;
 }
 export async function scheduleMethod(this: TableContext): Promise<void> {
@@ -126,4 +194,6 @@ export async function destroyMethod(this: TableContext): Promise<void> {
   this.parts = new ObjectParts(this.ctx.storage);
   this.game = undefined;
   this.meta = undefined;
+  this.dropSeats();
+  this.d1PartsUnknown = false;
 }

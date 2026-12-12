@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link2 } from 'lucide-react';
 import { HubShell } from '@/components/hub/shell';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
@@ -126,7 +127,6 @@ export function PuzzleArcade() {
         setCompleted(false);
         setPlayKey((current) => current + 1);
         window.history.replaceState(null, '', puzzleUrl(next));
-        requestAnimationFrame(() => revealPuzzle(resultHeading.current));
       } catch (failure) {
         if (!controller.signal.aborted)
           setError(
@@ -197,6 +197,11 @@ export function PuzzleArcade() {
       request.current?.abort();
     };
   }, [generate]);
+  // Reveal each new puzzle once React has committed it; a requestAnimationFrame
+  // after setPuzzle could run before the heading existed and skip the scroll.
+  useEffect(() => {
+    if (playKey) revealPuzzle(resultHeading.current);
+  }, [playKey]);
   const recordCompletion = (result: PuzzleResult) => {
     if (!puzzle) return;
     const id = identity(puzzle);
@@ -351,9 +356,13 @@ export function PuzzleArcade() {
             aria-busy={busy}
           >
             <header className="puzzle-play-heading">
-              <div>
+              <div className="puzzle-play-title">
                 <p className="eyebrow">
-                  {LEVEL_NAMES[puzzle.difficulty]} · SOLO CHALLENGE
+                  {LEVEL_NAMES[puzzle.difficulty]}
+                  <span className="puzzle-eyebrow-extra">
+                    {' '}
+                    · SOLO CHALLENGE
+                  </span>
                 </p>
                 <h2 ref={resultHeading} tabIndex={-1}>
                   {PATTERNS[puzzle.pattern]}
@@ -362,8 +371,12 @@ export function PuzzleArcade() {
                   Seed <code>{puzzle.seed}</code> · Edition {puzzle.revision}
                 </p>
               </div>
+              {/* FEAR-50: on phones this shrinks to an icon button and the
+                  seed line hides; the seed stays in the Replay seed field. */}
               <button
-                className="secondary"
+                className="secondary puzzle-copy-link"
+                aria-label="Copy replay link"
+                title="Copy replay link"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(
@@ -377,7 +390,8 @@ export function PuzzleArcade() {
                   }
                 }}
               >
-                Copy replay link
+                <Link2 size={18} aria-hidden="true" />
+                <span className="puzzle-copy-text">Copy replay link</span>
               </button>
             </header>
             <PuzzlePlayer

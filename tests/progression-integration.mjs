@@ -62,7 +62,7 @@ async function action(room, command, seat = room.host) {
     call('/api/game', '', { ...command, version: state.version }, seat),
   );
 }
-async function setup(guest = false, script = 'horrors') {
+async function setup(guest = false, script = 'horrors', traveler = false) {
   const created = await ok(
     call('/api/session', accounts[0], {
       action: 'create',
@@ -94,7 +94,7 @@ async function setup(guest = false, script = 'horrors') {
     for (const [i, role] of [
       'mortician',
       'hoflibrarian',
-      'teacher',
+      traveler ? 'executioner' : 'teacher',
       'basilisk',
       'monster',
     ].entries()) {
@@ -112,33 +112,26 @@ async function setup(guest = false, script = 'horrors') {
   return room;
 }
 try {
-  const first = await setup(true);
-  await action(first, { action: 'setRanked', ranked: true });
-  const guestRejected = await call(
-    '/api/game',
-    '',
-    {
-      action: 'start',
-      version: (await ok(call('/api/game', '', undefined, first.host))).version,
-    },
-    first.host,
-  );
-  assert.equal(guestRejected.status, 400);
-  assert.match(guestRejected.data.error, /Everyone/);
-  assert.equal(
-    (await ok(call('/api/game', '', undefined, first.host))).phase,
-    'lobby',
-  );
-  await ok(
-    call('/api/accounts', accounts[5], { action: 'attach' }, first.seats[4]),
-  );
-  await action(first, { action: 'start' });
-  const preview = await ok(call('/api/game', '', undefined, first.seats[0]));
-  assert.deepEqual(preview.ratingPreview, {
-    rating: 1000,
-    win: 638,
-    loss: -637,
+  // FEAR-72: every non-sandbox game is rated and nothing blocks the start.
+  // Seat 5 stays a guest and seat 3 is an Executioner Traveler (a soft-rule
+  // team count, so the Storyteller overrides it).
+  const first = await setup(true, 'horrors', true);
+  await action(first, {
+    action: 'start',
+    override: true,
+    ...startPicks(await ok(call('/api/game', '', undefined, first.host))),
   });
+  const preview = await ok(call('/api/game', '', undefined, first.seats[0]));
+  assert.deepEqual(
+    preview.ratingPreview,
+    { rating: 1000, win: 213, loss: -212 },
+    'a first even game moves about 250 × 1.7 × 0.5',
+  );
+  assert.equal(
+    (await ok(call('/api/game', '', undefined, first.seats[4]))).ratingPreview,
+    null,
+    'guests are unrated',
+  );
   const forbidden = await call(
     '/api/game',
     '',
@@ -146,39 +139,46 @@ try {
     first.seats[0],
   );
   assert.equal(forbidden.status, 400);
+  // The same accounts start a second table: it starts, but they are rated
+  // only in the first one.
   const other = await setup(false, 'holyMoonStars');
-  await action(other, { action: 'setRanked', ranked: true });
   // FEAR-66: a random Holy Moon and Stars deal may leave hidden Villagers to
-  // pick; make the picks so the ranked conflict is what refuses the start.
+  // pick; make the picks before starting.
   const otherState = await ok(call('/api/game', '', undefined, other.host));
-  const conflict = await call(
-    '/api/game',
-    '',
-    {
-      action: 'start',
-      ...startPicks(otherState),
-      version: otherState.version,
-    },
-    other.host,
-  );
-  assert.equal(conflict.status, 400);
-  assert.match(conflict.data.error, /another ranked game/);
-  assert.equal(
+  await action(other, { action: 'start', ...startPicks(otherState) });
+  assert.notEqual(
     (await ok(call('/api/game', '', undefined, other.host))).phase,
     'lobby',
-    'failed reservation rolls back the whole game start',
+  );
+  assert.equal(
+    (await ok(call('/api/game', '', undefined, other.seats[0]))).ratingPreview,
+    null,
+    'an account already in a rated game is unrated here',
   );
   await action(first, { action: 'end', winner: 'evil' });
   let me = await ok(social(1));
-  assert.equal(me.stats.elo, 363);
+  assert.equal(me.stats.elo, 788);
   assert.equal(me.stats.progression.xp, 100);
   assert.equal(me.stats.ranked.played, 1);
   assert.equal(me.stats.scripts[0].script, 'horrors');
   assert.equal(me.stats.roleTypes[0].type, 'townsfolk');
   assert.equal(me.stats.averageOpponentElo, 1000);
   assert.equal(me.stats.averageTeamElo, 1000);
-  assert.equal((await ok(social(4))).stats.elo, 1638);
+  assert.equal((await ok(social(4))).stats.elo, 1213);
+  assert.equal(
+    (await ok(social(3))).stats.elo,
+    788,
+    'the Executioner missed their own goal and is rated against every other seat',
+  );
   assert.equal((await ok(social(0))).stats.progression.xp, 300);
+  // The guest saves their seat after the game: XP and history, never Elo.
+  await ok(
+    call('/api/accounts', accounts[5], { action: 'attach' }, first.seats[4]),
+  );
+  const guest = (await ok(social(5))).stats;
+  assert.equal(guest.elo, 1000);
+  assert.equal(guest.games, 1);
+  assert.ok(guest.progression.xp > 0);
   for (let i = 0; i < 3; i++)
     await ok(call('/api/game', '', undefined, first.seats[0]));
   assert.equal(
@@ -214,7 +214,7 @@ try {
   assert.equal(me.stats.progression.xp, 0);
   assert.equal(me.stats.games, 0);
   await action(first, { action: 'end', winner: 'good' });
-  assert.equal((await ok(social(1))).stats.elo, 1638);
+  assert.equal((await ok(social(1))).stats.elo, 1213);
   await action(first, { action: 'returnLobby' });
   const archived = (
     await ok(call('/api/game', '', undefined, first.host))
@@ -229,24 +229,15 @@ try {
     250,
     'archived MVP vote updates the existing reward',
   );
-  await action(other, {
-    action: 'start',
-    ...startPicks(await ok(call('/api/game', '', undefined, other.host))),
-  });
-  assert.equal(
-    (await ok(call('/api/game', '', undefined, other.seats[0]))).ratingPreview
-      .rating,
-    1638,
-    'next game sees settled Elo',
-  );
   await action(other, { action: 'end', winner: 'good' });
   me = await ok(social(1));
+  assert.equal(me.stats.elo, 1213, 'no change in the second table');
   assert.equal(me.stats.games, 2);
   assert.equal(me.stats.scripts.length, 2);
   assert.equal(me.stats.ranked.played, 2);
   const both = me.stats.progression.xp;
-  // Casual rematch preserves history and never changes Elo.
-  await action(first, { action: 'setRanked', ranked: false });
+  // A rematch is rated too (FEAR-72) and preserves history. FEAR-64: the
+  // Horrors deal is a role set shuffled onto seats.
   await dealRoles(
     await ok(call('/api/game', '', undefined, first.host)),
     (command) => action(first, command),
@@ -259,7 +250,7 @@ try {
   await action(first, { action: 'end', winner: 'good' });
   me = await ok(social(1));
   assert.equal(me.stats.games, 3);
-  assert.equal(me.stats.elo, priorElo);
+  assert.notEqual(me.stats.elo, priorElo);
   assert.ok(me.stats.progression.xp > both);
   const settledXp = me.stats.progression.xp;
   // Routine polling must not rewrite durable game records.
@@ -496,7 +487,7 @@ try {
   assert.equal(firstPage.games[0].id, `${prefix}-history:20`);
   assert.equal(lastPage.games[0].id, `${prefix}-history:0`);
   console.log(
-    'PASS: ranked eligibility and atomic locks, frozen predictions, XP/MVP shares, idempotence, rewinds, archived vote recovery, rematches, script breakdowns, casual Elo, API privacy, mutual requests and single-use invitations.',
+    'PASS: rated seats and atomic locks, frozen predictions, XP/MVP shares, idempotence, rewinds, archived vote recovery, rematches, script breakdowns, rated rematches, API privacy, mutual requests and single-use invitations.',
   );
 } finally {
   sql(

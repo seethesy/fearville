@@ -19,7 +19,7 @@ export type RiteConfig = {
 };
 export const DEFAULT_CONFIG: RiteConfig = {
   timed: false,
-  enabled: true,
+  enabled: false,
   patterns: ['board', 'grid', 'ritual', 'lab'],
   opensNight: 2,
   threshold: 0.5,

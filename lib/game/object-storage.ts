@@ -17,9 +17,15 @@ export type TableMeta = {
   receipts?: Record<string, Omit<ActionAck, 'data' | 'serverNow'>[]>;
   projection?: {
     id: string;
+    /** The D1 revision this projection replaces. */
     version: number;
+    /** FEAR-79: the revision it writes; absent in older intents (`version + 1`). */
+    target?: number;
+    /** Older single-commit intents. */
     credentialHash?: string;
     communication?: boolean;
+    /** FEAR-79: every acting credential the projection covers. */
+    credentials?: { hash: string; communication: boolean }[];
     syncRanked: boolean;
     removed?: string;
   };

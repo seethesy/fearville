@@ -75,7 +75,10 @@ export async function POST(r: Request) {
       return json(await accountView(r));
     }
     if (body.action === 'attach') {
-      await attachSeat(r, a.id);
+      // FEAR-78: live tables cache their seats until notified.
+      await Promise.allSettled(
+        (await attachSeat(r, a.id)).map((code) => table(code).notify(code)),
+      );
       return json(await accountView(r));
     }
     if (body.action === 'resume') {
@@ -112,11 +115,17 @@ export async function POST(r: Request) {
         .prepare('DELETE FROM account_sessions WHERE hash=?')
         .bind(await hash(accountToken(r)))
         .run();
-      if (tokenOf(r))
-        await db
-          .prepare('DELETE FROM members WHERE token_hash=?')
+      if (tokenOf(r)) {
+        const seat = await db
+          .prepare('DELETE FROM members WHERE token_hash=? RETURNING code')
           .bind(await hash(tokenOf(r)))
-          .run();
+          .first<{ code: string }>();
+        // FEAR-78: the live table caches its seats until notified.
+        if (seat)
+          await table(seat.code)
+            .notify(seat.code)
+            .catch(() => {});
+      }
     } else if (body.action === 'delete') {
       if (body.confirm !== 'DELETE')
         throw Error('Type DELETE to confirm account deletion.');

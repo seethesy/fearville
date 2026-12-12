@@ -206,6 +206,7 @@ export type SessionRecap = {
   decisions: Decision[];
   messages?: Message[];
   votes?: Record<string, string[]>;
+  travelerWins?: string[]; // Travelers who met their own goal (FEAR-72)
 };
 export type RoleSet = {
   /** The preset it came from (lib/game/hof/presets.ts); unset once edited. */

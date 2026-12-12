@@ -26,15 +26,34 @@ export function actionMethod(
   actor: Actor,
   c: Command,
   rite = false,
+  socket = false,
 ) {
   return this.queue.run(async () => {
+    // FEAR-79: only socket actions reply before D1 is written.
+    this.background = socket;
+    try {
+      return await run.call(this);
+    } finally {
+      this.background = false;
+    }
+  });
+  async function run(this: TableContext) {
     requireThat(!actor.observer, OBSERVER_READ_ONLY);
-    await this.current(code, actor);
+    // FEAR-78: a socket action trusts the object's game and cached seats
+    // (kept current by `notify`); HTTP actions keep re-checking D1.
+    await this.current(code, actor, {
+      communication: c?.action === 'chat',
+      verify: !socket,
+    });
     c = normalizeCommand(c);
+    // FEAR-83: an opted-in socket client gets its view by push only, so the
+    // ack carries no view. HTTP replies and Rite acks keep theirs.
+    const viewByPush = socket && !rite && c.viewByPush === true;
     const id = actionID(c.requestId) ? c.requestId : undefined;
     const cached =
       id && this.meta!.receipts?.[actor.id]?.find((ack) => ack.id === id);
-    if (cached) return this.actionReply(code, actor, c, rite, cached);
+    if (cached)
+      return this.actionReply(code, actor, c, rite, cached, viewByPush);
     try {
       const now = Date.now();
       const flags = await readFlags();
@@ -154,6 +173,7 @@ export function actionMethod(
             }
           : undefined,
       );
+      if (viewByPush) return { summary, version: this.meta!.version };
       return rite
         ? {
             code,
@@ -173,6 +193,7 @@ export function actionMethod(
               !!g.sandbox && actor.host,
               actor.id,
               c.compactRecaps === true,
+              await this.hiddenFor(code, actor.id),
             ),
           };
     } catch (error) {
@@ -203,5 +224,5 @@ export function actionMethod(
       this.remember(actor.id, ack);
       return { error: ack.error, status: ack.status };
     }
-  });
+  }
 }

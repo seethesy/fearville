@@ -7,11 +7,11 @@ System boundaries, request paths and data ownership. Navigation lives in
 
 One Cloudflare Worker serves everything ([worker.ts](../worker.ts)):
 
-| Path | Handled by |
-|---|---|
-| `/.well-known/apple-app-site-association` | `lib/mobile/apple-association.ts` |
-| `/api/table/socket` (WebSocket upgrade) | `app/api/table/socket/route.ts`, forwarded to the table's Durable Object |
-| Everything else | vinext (`vinext/server/fetch-handler`): React server components under `app/` and HTTP APIs in `app/api/*/route.ts` |
+| Path                                      | Handled by                                                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/.well-known/apple-app-site-association` | `lib/mobile/apple-association.ts`                                                                                  |
+| `/api/table/socket` (WebSocket upgrade)   | `app/api/table/socket/route.ts`, forwarded to the table's Durable Object                                           |
+| Everything else                           | vinext (`vinext/server/fetch-handler`): React server components under `app/` and HTTP APIs in `app/api/*/route.ts` |
 
 The Worker also exports two Durable Object classes: `GameTable`
 ([lib/game/table-object.ts](../lib/game/table-object.ts)) and
@@ -30,12 +30,12 @@ not pass through `worker.ts` and so lack these headers.
 Bindings ([wrangler.jsonc](../wrangler.jsonc), local:
 [wrangler.local.json](../wrangler.local.json)):
 
-| Binding | Purpose |
-|---|---|
-| `DB` (D1) | Accounts, members/credentials, social records, admin, flags, text, compatibility copy of tables. Schema: [db/schema.ts](../db/schema.ts); migrations: [drizzle/](../drizzle/) |
-| `GAME_TABLE` (Durable Object) | One `GameTable` per room code (`idFromName(code)`), the authoritative live game. See [realtime.md](realtime.md) |
-| `ENVIRONMENT_PROBE` (Durable Object, staging/production) | Infrastructure reachability check used by `/api/health` |
-| `STAGING_DB` (D1, production only) | Lets production admins edit staging remote switches only (`lib/flags/flags.ts`) |
+| Binding                                                  | Purpose                                                                                                                                                                       |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DB` (D1)                                                | Accounts, members/credentials, social records, admin, flags, text, compatibility copy of tables. Schema: [db/schema.ts](../db/schema.ts); migrations: [drizzle/](../drizzle/) |
+| `GAME_TABLE` (Durable Object)                            | One `GameTable` per room code (`idFromName(code)`), the authoritative live game. See [realtime.md](realtime.md)                                                               |
+| `ENVIRONMENT_PROBE` (Durable Object, staging/production) | Infrastructure reachability check used by `/api/health`                                                                                                                       |
+| `STAGING_DB` (D1, production only)                       | Lets production admins edit staging remote switches only (`lib/flags/flags.ts`)                                                                                               |
 
 Environments are `local`, `staging` and `production`, selected by the
 `ENVIRONMENT` variable (`lib/runtime/config.ts`). Local development sets
@@ -72,7 +72,8 @@ client ─► app/api/game/route.ts ─► authMember()      (lib/game/store.ts,
 1. The route authenticates the member credential against D1 (cookie
    `ct_session` or bearer token) and resolves admin observer grants.
 2. The `GameTable` object serializes whole operations (`lib/game/serial.ts`),
-   revalidates membership, runs the command through the engine and persists
+   revalidates membership against its seat cache (`table-object/seats.ts`,
+   dropped by `notify(code)` on any outside D1 change), runs the command through the engine and persists
    only changed SQLite parts before replying.
 3. Each viewer receives a filtered view built by `lib/game/view.ts`; hidden
    information never leaves the server unfiltered.
@@ -82,16 +83,16 @@ Details, retention, alarms and the D1 compatibility projection:
 
 ## Data ownership
 
-| Data | Owner | Notes |
-|---|---|---|
-| Live game state (`Game`) | `GameTable` Durable Object storage | Split into parts (`lib/game/parts.ts`); D1 keeps a projection for admin, lobby indexes, recaps and social queries |
-| Membership credentials | D1 `members` | Stored as SHA-256 hashes; see [features.md](features.md) |
-| Closed-lobby tombstones | D1 `lobby_closures` (`lib/game/closures.ts`) | Hashes of seated credentials whose lobby the Storyteller closed, kept until they would expire, so `GET /api/game` can answer 401 with `reason: 'lobbyClosed'` (FEAR-28) |
-| Accounts, identities, sessions | D1 (`lib/accounts/`) | Google/Apple OIDC: [account-setup.md](account-setup.md) |
-| Game records, ratings, friends, invites | D1 (`lib/social/`) | Survive table deletion: [social-system.md](social-system.md) |
-| Trust wallet, cosmetics | D1 (`lib/trust/`) | [trust-economy.md](trust-economy.md) |
-| Admin audit, text versions, flags, feedback | D1 (`lib/admin/`, `lib/ui-text/`, `lib/flags/`, `lib/feedback/`) | [admin-runbook.md](admin-runbook.md), [ui-text.md](ui-text.md), [feedback-forms.md](feedback-forms.md) |
-| Personal data inventory | — | [privacy-data-inventory.md](privacy-data-inventory.md) |
+| Data                                        | Owner                                                            | Notes                                                                                                                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live game state (`Game`)                    | `GameTable` Durable Object storage                               | Split into parts (`lib/game/parts.ts`); D1 keeps a projection for admin, lobby indexes, recaps and social queries                                                       |
+| Membership credentials                      | D1 `members`                                                     | Stored as SHA-256 hashes; see [features.md](features.md)                                                                                                                |
+| Closed-lobby tombstones                     | D1 `lobby_closures` (`lib/game/closures.ts`)                     | Hashes of seated credentials whose lobby the Storyteller closed, kept until they would expire, so `GET /api/game` can answer 401 with `reason: 'lobbyClosed'` (FEAR-28) |
+| Accounts, identities, sessions              | D1 (`lib/accounts/`)                                             | Google/Apple OIDC: [account-setup.md](account-setup.md)                                                                                                                 |
+| Game records, ratings, friends, invites     | D1 (`lib/social/`)                                               | Survive table deletion: [social-system.md](social-system.md)                                                                                                            |
+| Trust wallet, cosmetics                     | D1 (`lib/trust/`)                                                | [trust-economy.md](trust-economy.md)                                                                                                                                    |
+| Admin audit, text versions, flags, feedback | D1 (`lib/admin/`, `lib/ui-text/`, `lib/flags/`, `lib/feedback/`) | [admin-runbook.md](admin-runbook.md), [ui-text.md](ui-text.md), [feedback-forms.md](feedback-forms.md)                                                                  |
+| Personal data inventory                     | —                                                                | [privacy-data-inventory.md](privacy-data-inventory.md)                                                                                                                  |
 
 ## Constraints
 
@@ -104,7 +105,8 @@ Details, retention, alarms and the D1 compatibility projection:
   social, feedback, reports, tutorials, presence, OAuth start/exchange,
   standalone puzzles and the staging seed. Per player credential: table
   actions over `POST /api/game`, `POST /api/rite` and the socket, 600 a minute
-  in one shared bucket (`limitTableAction`). Per account: `POST /api/accounts`
+  in one shared bucket counted in memory by the table's Durable Object
+  (`limitTableAction`, `table-object/rate.ts`; FEAR-80, no D1 write). Per account: `POST /api/accounts`
   (60 a minute). Per client IP and account: admin and text-editing writes
   (through `requireAdmin` and `requireTextEditor`). Not limited: `DELETE /api/session` (clears a cookie)
   and the Apple OAuth callback. Over the limit returns 429.

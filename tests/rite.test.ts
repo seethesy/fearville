@@ -71,7 +71,7 @@ function game(kind: Pattern = 'grid', n = 6) {
   }));
   configureRite(g, {
     action: 'configureRite',
-    config: { ...DEFAULT_CONFIG, patterns: [kind] },
+    config: { ...DEFAULT_CONFIG, enabled: true, patterns: [kind] },
     redeal: true, // Shuffle (FEAR-66)
   });
   // Explicit certified fixtures isolate the turn machine from asynchronous preparation.
@@ -274,7 +274,7 @@ void test('resumable preparation persists across saves and supplies a certified 
   }));
   configureRite(g, {
     action: 'configureRite',
-    config: { ...DEFAULT_CONFIG, patterns: ['board'] },
+    config: { ...DEFAULT_CONFIG, enabled: true, patterns: ['board'] },
     redeal: true, // Shuffle (FEAR-66)
   });
   for (
