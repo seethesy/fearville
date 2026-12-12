@@ -61,19 +61,25 @@ export const HOF_OTHER = [
   'tracker',
   'deaths',
 ];
-// Divine Celestials night orders. Steps that are not characters:
+// Divine Celestials night orders (FEAR-101, the Standard and Plus script).
+// Steps that are not characters:
 // minioninfo/demoninfo — evil introductions (7+ players)
-// plague — resolve last night's Miasma infection before anyone acts
-// nightmare — an executed Nightmare picks a player, or later redirects
+// plague — last night's Miasma infection: fear the victim's Good neighbors
+//   and queue their protectable death
+// nightmare — an executed Nightmare's redirect, before anyone visits
+// nightmarediscovery — an executed Nightmare looking for a player to haunt
 // deaths — resolve queued Horror and other night deaths after the Insomniac
-// FEAR-94 sets both orders. A Fractured player is told tonight's role before
-// every other step (FEAR-88; hmsTasks adds that step).
+// Roles absent from the table are skipped. A Fractured player is told
+// tonight's role before every other step (FEAR-88; hmsTasks adds that step).
+// Carried fear (the Red Giant, the Sunspot) is applied when the night
+// begins; revivals, Gravedigger adoption, marks and the Comet resolve at
+// dawn.
 export const HMS_FIRST = [
   'minioninfo',
   'demoninfo',
-  'illomen',
   'sunspot',
   'blackhole',
+  'illomen',
   'stargazer',
   'astrologist',
   'astronaut',
@@ -85,19 +91,19 @@ export const HMS_FIRST = [
   'halo',
   'miasma',
   'grimreaper',
-  'dreameater',
   'insomniac',
   'deaths',
 ];
 export const HMS_OTHER = [
   'plague',
   'nightmare',
-  'illomen',
   'sunspot',
   'blackhole',
-  'eclipse',
-  'nova', // FEAR-100
+  'illomen',
+  'nightmarediscovery',
   'medium',
+  'eclipse',
+  'nova',
   'gravedigger',
   'priest',
   'necromancer',
@@ -110,7 +116,7 @@ export const HMS_OTHER = [
   'grimreaper',
   'werewolf',
   'dreameater',
-  'supernova', // FEAR-100
+  'supernova',
   'stargazer', // learns tonight's visitors to the watched player
   'insomniac',
   'deaths',

@@ -63,8 +63,10 @@ const STEP_NAMES: Record<string, string> = {
   fractured: 'Fractured players learn which of their two roles they have',
   minioninfo: 'Haunts learn the Horror (7+ players)',
   demoninfo: 'Horror learns Haunts and Horror masks (7+ players)',
-  plague: 'Last night’s plague victim dies; their neighbors are feared',
-  nightmare: 'An executed Nightmare picks a player, or redirects their visit',
+  plague:
+    'Last night’s plague: the victim’s Good neighbors are feared and the victim faces death',
+  nightmare: 'An executed Nightmare redirects a haunted player’s visit',
+  nightmarediscovery: 'An executed Nightmare looks for a player to haunt',
   deaths: 'Queued deaths resolve',
   fear: 'Banshee and Monster fear takes effect',
   sphinx: 'Gargoyle (automatic glimpse during the choice timer)',
@@ -119,6 +121,10 @@ export function RoleTeams({ script }: { script: RoleScript }) {
 function DivineCelestials() {
   const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
   const count = (t: string) => HMS_ROLES.filter((r) => r.team === t).length;
+  // FEAR-101: roles held back at smaller tables, from the role list.
+  const minimums = HMS_ROLES.filter((r) => r.minPlayers)
+    .map((r) => `${r.name} ${r.minPlayers}+`)
+    .join(', ');
   return (
     <section className="reference-section" aria-labelledby="hms-roles">
       <p className="eyebrow">
@@ -128,8 +134,11 @@ function DivineCelestials() {
       <h2 id="hms-roles">All {HMS_ROLES.length} roles</h2>
       <p className="muted">
         {count('townsfolk')} Villagers, {count('minion')} Haunts and{' '}
-        {count('demon')} Horrors. There are no Fools and no Travelers: curses
-        take the Fools’ place.
+        {count('demon')} Horrors. Standard uses{' '}
+        {scriptRoles('holyMoonStars').length} roles; Plus adds the{' '}
+        {HMS_ROLES.filter((r) => r.plus).length} roles marked Plus only, so
+        moving up never changes a role you know. There are no Fools and no
+        Travelers: curses take the Fools’ place.
       </p>
       <div className="rules-grid">
         <article>
@@ -139,30 +148,32 @@ function DivineCelestials() {
           </p>
         </article>
         <article>
-          <h3>Four Horrors</h3>
+          <h3>Five Horrors</h3>
           <p>
-            The Grim Reaper marks and reaps by day, the Werewolf strikes up to
-            three players on Nights 3, 6, 9…, the Dreameater guesses roles, and
-            the Miasma spreads a plague. There is no Horror succession.
+            Standard always uses the Grim Reaper, who marks and reaps by day, or
+            the Miasma, who spreads a plague. Plus adds the Werewolf (up to two
+            kills on Nights 3, 6, 9…, three at 11 or more players), the
+            Dreameater, who guesses roles, and the Supernova. There is no Horror
+            succession.
           </p>
         </article>
         <article>
           <h3>How a death resolves</h3>
           <p>
-            Redirects first (the Nightmare), then prevention (the Eclipse and
-            protection at night, an Extra Life, the Celestial’s once-per-game
-            day shield), and only then do death triggers happen (the Priest, the
-            Guardian Angel, an executed Celestial or Nightmare, the Vengeful
-            curse).
+            Redirects first (the Nightmare), then prevention (the Eclipse, the
+            Nova and protection at night, an Extra Life, the Celestial’s
+            once-per-game day shield), and only then do death triggers happen
+            (the Guardian Angel, an executed Celestial, Nightmare or Red Giant,
+            the Vengeful curse).
           </p>
         </article>
         <article>
           <h3>Dawn</h3>
           <p>
             Revivals from the Priest, the Necromancer and the Guardian Angel,
-            the Gravedigger’s new role, Grim Reaper marks and Ill Omen curses
-            take effect at dawn. The Comet’s reading is announced to everyone,
-            and the Medium’s chat closes.
+            the Gravedigger’s adopted ability, Grim Reaper marks and Ill Omen
+            curses take effect at dawn. The Comet’s reading is announced to
+            everyone, and the Medium’s chat closes.
           </p>
         </article>
       </div>
@@ -216,8 +227,8 @@ function DivineCelestials() {
       >
         <h3 id="dc-counts-title">Role counts</h3>
         <p className="muted">
-          Cursed Villagers are counted among the Villagers. The Comet is only
-          dealt at tables of 8 or more.
+          Cursed Villagers are counted among the Villagers. Rows above 10 are
+          Plus only. Some roles are only dealt at larger tables: {minimums}.
         </p>
         <table className="statistics-table">
           <thead>

@@ -125,17 +125,20 @@ export function hmsTasks(g: Game): Task[] {
         special('plague', 'Plague · ' + nameOf(g, s.infected.target));
       continue;
     }
-    if (r === 'nightmare') {
-      // FEAR-90: an executed Nightmare picks a player in this slot until
-      // they find one who picks players at night, then may redirect that
-      // player's visit once on a later night.
+    if (r === 'nightmare' || r === 'nightmarediscovery') {
+      // FEAR-90: an executed Nightmare picks a player until they find one
+      // who picks players at night, then may redirect that player's visit
+      // once on a later night. FEAR-101: the redirect comes before anyone
+      // visits; the discovery after the Ill Omen.
       const n = s.nightmare;
       const nightmare = n && g.players.find((p) => p.id === n.player);
       if (
         n &&
         nightmare &&
         !nightmare.departed &&
-        (!n.bound || (!n.used && g.night > (n.night ?? 0)))
+        (r === 'nightmarediscovery'
+          ? !n.bound
+          : !!n.bound && !n.used && g.night > (n.night ?? 0))
       )
         special(
           'nightmare:' + n.player,

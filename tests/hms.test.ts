@@ -1961,13 +1961,13 @@ void test('FEAR-100 AC4: an executed Red Giant’s pick is feared that day and t
 });
 // ---------------------------------------------------------------- FEAR-94
 
-void test('FEAR-94 AC1: the night orders match the script, and every night role has a slot', () => {
+void test('FEAR-94 AC1, FEAR-101 AC1: the night orders match the Standard and Plus script', () => {
   assert.deepEqual(HMS_FIRST, [
     'minioninfo',
     'demoninfo',
-    'illomen',
     'sunspot',
     'blackhole',
+    'illomen',
     'stargazer',
     'astrologist',
     'astronaut',
@@ -1979,19 +1979,19 @@ void test('FEAR-94 AC1: the night orders match the script, and every night role 
     'halo',
     'miasma',
     'grimreaper',
-    'dreameater',
     'insomniac',
     'deaths',
   ]);
   assert.deepEqual(HMS_OTHER, [
     'plague',
     'nightmare',
-    'illomen',
     'sunspot',
     'blackhole',
+    'illomen',
+    'nightmarediscovery',
+    'medium',
     'eclipse',
     'nova',
-    'medium',
     'gravedigger',
     'priest',
     'necromancer',

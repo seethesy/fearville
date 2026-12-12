@@ -83,6 +83,9 @@ void test('What’s new announces Divine Celestials at the top', () => {
     /5–10 players and Divine Celestials Plus 8–20/,
     /curses/,
     /Quasar/,
+    // FEAR-101: the Standard and Plus revision.
+    /18 roles and 30 roles/,
+    /Supernova/,
   ])
     assert.match(text, words);
 });
