@@ -11,7 +11,6 @@
 import {
   role,
   uuid,
-  HMS_ROLES,
   type Game,
   type Player,
   type Command,
@@ -26,8 +25,8 @@ import {
   enforce,
   roleName,
   GRANTABLE,
+  COPYABLE,
   actsAs,
-  ONCE,
   team,
   TARGETING,
   astrologistOptions,
@@ -51,6 +50,7 @@ export type ResolveAbilityContext = {
   isST: boolean;
   pass: boolean;
   once: () => void;
+  holder: Player; // whose limited uses this ability spends (FEAR-98)
   count: number;
 };
 export function resolveAbility(
@@ -210,8 +210,9 @@ export function resolveAbility(
       if (r === 'oracle')
         requireThat(!told[0].alive, 'The Oracle must visit a dead player.');
       if (r === 'quasar' && !isST) {
-        requireThat((p.uses ?? 0) < 2, 'The Quasar has no checks left.');
-        p.uses = (p.uses ?? 0) + 1;
+        const u = context.holder;
+        requireThat((u.uses ?? 0) < 2, 'The Quasar has no checks left.');
+        u.uses = (u.uses ?? 0) + 1;
       }
       if (r === 'comet') once();
       const suggested = suggestions(g, t, {
@@ -320,33 +321,49 @@ export function resolveAbility(
       break;
     }
     case 'medium': {
+      // FEAR-98: once per game, a dead Villager. The use is spent on
+      // submission; anything else (a Haunt, the Horror, a Nightmare redirect
+      // onto the living) reaches nobody.
+      if (pass) {
+        send('You save your ability for another night.', 'Passed');
+        summary = 'Medium passed.';
+        break;
+      }
       const target = H[0];
       enforce(
         s.nightStartDead.includes(told[0].id),
         'The Medium must choose a player who was dead at the start of the night.',
         c,
       );
-      // FEAR-90: a Nightmare redirect onto a living player reaches nobody.
-      const landed = s.nightStartDead.includes(target.id);
+      once();
+      const landed =
+        s.nightStartDead.includes(target.id) &&
+        team(target.role) === 'townsfolk';
       if (fine && landed) {
-        s.medium = { medium: p.id, target: target.id, night: g.night };
+        const r2 = actsAs(target);
+        const can =
+          GRANTABLE.includes(r2) &&
+          !(r2 === 'comet' && target.used) &&
+          !(r2 === 'quasar' && (target.uses ?? 0) >= 2) &&
+          !(r2 === 'astrologist' && g.night > 5);
+        if (can) s.medium = { medium: p.id, target: target.id, night: g.night };
         if (!isST)
           s.channel = { id: uuid(), a: p.id, b: target.id, night: g.night };
-        const can =
-          GRANTABLE.includes(actsAs(target)) &&
-          !(ONCE.includes(actsAs(target)) && target.used);
         message(
           g,
           target.id,
-          `The Medium has reached you. ${can ? 'You may use your night ability tonight.' : 'Your ability cannot be used again.'} You can talk privately with them until dawn.`,
+          `The Medium has reached you. ${can ? 'You may use your night ability tonight.' : 'Your ability cannot be used tonight.'} You can talk privately with them until dawn.`,
           now,
         );
         send(
           `You have reached ${target.name}. You can talk privately until dawn.`,
           target.name,
         );
-      } else send(`You reach out to ${told[0].name}…`, told[0].name);
-      summary = `Medium chose ${target.name}.${!fine ? ' Impaired: no channel or ability.' : landed ? '' : ' The Nightmare sent the visit to a living player: no channel or ability.'}`;
+        summary = `Medium reaches ${target.name}${can ? ', who may use their night ability tonight' : ', whose ability can’t be used tonight'}.`;
+      } else {
+        send(`You reach out to ${told[0].name}…`, told[0].name);
+        summary = `Medium chose ${target.name}: ${!fine ? 'impaired, so' : landed ? '' : s.nightStartDead.includes(target.id) ? 'not a Villager, so' : 'the Nightmare sent the visit to a living player, so'} no channel or ability. The use is spent.`;
+      }
       break;
     }
     case 'gravedigger':
@@ -363,50 +380,41 @@ export function resolveAbility(
         'Choose a player who was dead at the start of the night.',
         c,
       );
-      // FEAR-90: a Nightmare redirect may land the visit on a living
-      // player or the Horror; the ability is then spent and does nothing.
-      const landed =
-        s.nightStartDead.includes(target.id) && team(target.role) !== 'demon';
-      // FEAR-89: nobody brings back or takes the Horror's role.
-      requireThat(
-        team(told[0].role) !== 'demon',
-        r === 'gravedigger'
-          ? 'The Gravedigger cannot take the Horror’s role.'
-          : 'The Horror cannot be revived.',
-      );
-      let newRole = target.role;
-      if (landed && r === 'priest' && team(target.role) === 'minion')
-        newRole = clean(c.newRole);
-      if (landed && r === 'necromancer' && team(target.role) !== 'minion')
-        newRole = clean(c.newRole);
-      if (newRole !== target.role) {
-        const want = r === 'priest' ? 'townsfolk' : 'minion';
-        requireThat(
-          team(newRole) === want && HMS_ROLES.some((x) => x.id === newRole),
-          `Choose an out-of-play ${want === 'townsfolk' ? 'Villager' : 'Haunt'} for the revived player.`,
-        );
-        enforce(
-          !g.players.some((q) => q.role === newRole),
-          'That character is already in play.',
-          c,
-        );
-      }
+      // FEAR-98: the use is spent on submission. The Priest restores a dead
+      // Villager and the Necromancer a dead Haunt, each as themselves; the
+      // Gravedigger adopts a dead Villager's eligible ability. Any other
+      // landing (a Nightmare redirect included) does nothing.
       once();
+      const dead = s.nightStartDead.includes(target.id);
+      const want = r === 'necromancer' ? 'minion' : 'townsfolk';
+      const landed =
+        dead &&
+        team(target.role) === want &&
+        target.id !== p.id &&
+        (r !== 'gravedigger' || COPYABLE.includes(target.role));
       if (fine && landed) {
         s.dawnChanges.push({
           id: uuid(),
-          kind: r === 'gravedigger' ? 'become' : 'revive',
+          kind: r === 'gravedigger' ? 'copy' : 'revive',
           player: r === 'gravedigger' ? p.id : target.id,
-          role: newRole,
+          role: target.role,
           by: p.id,
           ...(r === 'gravedigger' ? { from: target.id } : {}),
         });
         summary =
           r === 'gravedigger'
-            ? `At dawn ${p.name} becomes the ${roleName(newRole)}.`
-            : `At dawn ${target.name} returns as the ${roleName(newRole)}.`;
+            ? `At dawn ${p.name} adopts the ${roleName(target.role)} ability of ${target.name}.`
+            : `At dawn ${target.name} returns as the ${roleName(target.role)}.`;
       } else
-        summary = `${role(r)?.name} chose ${target.name}. ${fine ? 'The Nightmare sent the visit where it can’t work' : 'Impaired'}: nothing happens.`;
+        summary = `${role(r)?.name} chose ${target.name}. ${
+          !fine
+            ? 'Impaired'
+            : !dead
+              ? 'The Nightmare sent the visit to a living player'
+              : r === 'gravedigger' && team(target.role) === 'townsfolk'
+                ? `The ${roleName(target.role)} ability can’t be adopted`
+                : `Not a dead ${want === 'minion' ? 'Haunt' : 'Villager'}`
+        }: nothing happens. The use is spent.`;
       send(`You chose ${told[0].name}.`, told[0].name);
       break;
     }

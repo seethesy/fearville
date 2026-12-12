@@ -75,10 +75,9 @@ export function celestialShield(g: Game, v: Player) {
       !q.used,
   );
 }
-// FEAR-89: the Priest returns only from a night death, before using the
-// ability; an executed Priest stays dead.
-const priestReturns = (v: Player, d: DeathItem) =>
-  v.role === 'priest' && d.night && !v.used && !v.revived && healthy(v);
+// FEAR-98: the Priest no longer returns themselves. Only a saved table whose
+// Priest kept the old self-return (`revived` unset, before FEAR-98) used it;
+// it is gone.
 // FEAR-89: Villagers an executed Celestial may make Drunk: uncursed, alive.
 export function celestialDrunkOptions(g: Game, v: Player) {
   return g.players.filter(
@@ -220,14 +219,6 @@ export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
       HMS_ROLES.some((r) => r.id === clean(c.zealotRole)),
       'Choose the ability the Zealot grants the Storyteller.',
     );
-  const next = clean(c.priestRole);
-  if (priestReturns(v, d) && next)
-    requireThat(
-      team(next) === 'townsfolk' &&
-        HMS_ROLES.some((r) => r.id === next) &&
-        !g.players.some((q) => q.role === next),
-      'Choose an out-of-play Villager.',
-    );
   const drunk = clean(c.celestialDrunk);
   if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
     const options = celestialDrunkOptions(g, v);
@@ -272,30 +263,6 @@ export function kill(
       `The Storyteller gains the ${roleName(granted)} ability (Zealot).`,
       now,
     );
-  }
-  if (priestReturns(v, d)) {
-    const next = clean(c.priestRole);
-    if (next) {
-      requireThat(
-        team(next) === 'townsfolk' &&
-          HMS_ROLES.some((r) => r.id === next) &&
-          !g.players.some((q) => q.role === next),
-        'Choose an out-of-play Villager.',
-      );
-      v.revived = true;
-      s.dawnChanges.push({
-        id: uuid(),
-        kind: 'revive',
-        player: v.id,
-        role: next,
-        by: v.id,
-      });
-      log(
-        g,
-        `${v.name} (Priest) returns at the next dawn as the ${roleName(next)}.`,
-        now,
-      );
-    }
   }
   if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
     // FEAR-89, FEAR-97: one uncursed Villager the Storyteller picks gets

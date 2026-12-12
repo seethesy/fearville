@@ -17,7 +17,7 @@ import {
 } from '../hms.ts';
 import { isHof } from '../hof.ts';
 import { hofDeathFields } from '../hof-view.ts';
-import { select, none, check, roleList, outOfPlay } from './fields.ts';
+import { select, none, check, roleList } from './fields.ts';
 export function deathControl(g: Game, ps: Option[]): Control | null {
   const s = hms(g);
   const d = pendingDeath(g);
@@ -73,14 +73,6 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
         none.concat(roleList()),
         '',
         true,
-      ),
-    );
-  if (v.role === 'priest' && d.night && !v.used && !v.revived && healthy(v))
-    fields.push(
-      select(
-        'priestRole',
-        'Priest: returns at the next dawn as',
-        none.concat(outOfPlay(g, 'townsfolk')),
       ),
     );
   if (v.role === 'celestial' && d.cause === 'execution' && healthy(v))

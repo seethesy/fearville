@@ -82,6 +82,7 @@ const PLAYER_KEYS = new Set<string>(
     revived: true,
     misses: true,
     uses: true,
+    copy: true,
     marked: true,
     pref: true,
     feared: true,

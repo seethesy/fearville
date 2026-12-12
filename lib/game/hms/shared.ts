@@ -100,25 +100,30 @@ export const TARGETING = [
   'exorcist',
   'hexer',
 ];
-// Abilities the Medium can grant to a dead player. Start-of-game abilities
-// count as already used, so those players only receive the channel.
+// FEAR-98: the active night information and protection abilities of
+// Villagers. The Medium can restore one of these to a dead Villager for a
+// night; not starting, passive, death-triggered, day, revival,
+// transformation or Medium abilities.
 export const GRANTABLE = [
-  'sunspot',
-  'blackhole',
-  'eclipse',
+  'astrologist',
+  'insomniac',
+  'quasar',
   'oracle',
   'halo',
-  'insomniac',
-  'gravedigger',
-  'priest',
-  'necromancer',
-  'medium',
-  'miasma',
-  'grimreaper',
-  'werewolf',
-  'dreameater',
+  'comet',
+  'eclipse',
+  'nova',
 ];
-export const ONCE = ['gravedigger', 'priest', 'necromancer'];
+// FEAR-98: abilities a Gravedigger can adopt: the Medium's list plus active
+// day abilities.
+export const COPYABLE = [...GRANTABLE, 'polestar'];
+export const ONCE = ['gravedigger', 'priest', 'necromancer', 'medium'];
+// FEAR-98: a Gravedigger's adopted ability shares the source player's
+// limited uses, so that player holds the ledger for it.
+export function usageHolder(g: Game, p: Player, r: string): Player {
+  if (p.copy?.role !== r || actsAs(p) === r) return p;
+  return g.players.find((q) => q.id === p.copy!.from) ?? p;
+}
 // The Ghoul (FEAR-42) kills a second player after a day with no execution
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.

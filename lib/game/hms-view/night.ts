@@ -22,7 +22,7 @@ import {
   fracturedFields,
   curseVisitFields,
 } from '../hof-view.ts';
-import { select, none, roleList, text, outOfPlay } from './fields.ts';
+import { select, none, roleList, text } from './fields.ts';
 export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const s = hms(g);
   const choice = g.nightChoices?.[t.key];
@@ -60,9 +60,14 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     chosen[0] = redirect;
   if (count) {
     const once =
-      ['gravedigger', 'priest', 'necromancer', 'exorcist', 'hexer'].includes(
-        r,
-      ) ||
+      [
+        'gravedigger',
+        'priest',
+        'necromancer',
+        'medium',
+        'exorcist',
+        'hexer',
+      ].includes(r) ||
       r === 'werewolf' ||
       (r === 'nightmare' && !!s.nightmare?.bound);
     for (let i = 0; i < count; i++)
@@ -195,27 +200,26 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       );
       break;
     }
+    // FEAR-98: the use is spent on submission; the wrong kind of dead
+    // player means nothing happens.
     case 'priest':
-      fields.push(
-        select(
-          'newRole',
-          'If reviving a Haunt: Villager they return as',
-          none.concat(outOfPlay(g, 'townsfolk')),
-        ),
+      notes.push(
+        'A dead Villager returns at dawn as themselves. Anyone else: nothing happens.',
       );
       break;
     case 'necromancer':
-      fields.push(
-        select(
-          'newRole',
-          'If reviving a Villager or Fool: Haunt they return as',
-          none.concat(outOfPlay(g, 'minion')),
-        ),
+      notes.push(
+        'A dead Haunt returns at dawn as themselves. Anyone else: nothing happens.',
       );
       break;
     case 'gravedigger':
       notes.push(
-        'The Gravedigger cannot take the Horror’s role. Taking a Haunt’s role makes them Evil and teaches them the Evil team.',
+        'At dawn the Gravedigger adopts a dead Villager’s night information or protection ability, or the Polestar’s, and stays the Gravedigger. Any other pick: nothing happens.',
+      );
+      break;
+    case 'medium':
+      notes.push(
+        'Once per game. A dead Villager gets a private chat and, if their ability is a night information or protection ability that isn’t spent, may use it tonight. Anyone else: nothing happens.',
       );
       break;
     case 'illomen':

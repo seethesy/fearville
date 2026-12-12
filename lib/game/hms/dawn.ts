@@ -26,6 +26,23 @@ export function hmsDawn(g: Game, now: number) {
   requireThat(!s.deathQueue.length, 'Resolve every queued death before dawn.');
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
+    // FEAR-98: the Gravedigger adopts the ability, keeping their own role,
+    // alignment and curse. Its uses stay the source player's.
+    if (ch.kind === 'copy') {
+      p.copy = { role: ch.role, from: ch.from ?? '' };
+      message(
+        g,
+        p.id,
+        `You adopt the ${roleName(ch.role)} ability for the rest of the game. You are still the ${roleName(p.role)}.\n${role(ch.role)?.description}`,
+        now,
+      );
+      log(
+        g,
+        `${p.name} (${roleName(p.role)}) adopts the ${roleName(ch.role)} ability of ${nameOf(g, ch.from ?? '')}.`,
+        now,
+      );
+      continue;
+    }
     const old = p.role;
     // FEAR-89: a spent once-per-game ability stays spent. The Gravedigger
     // inherits the dead player's; a Villager returning as themselves keeps

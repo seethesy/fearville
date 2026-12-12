@@ -28,6 +28,7 @@ import {
   enforce,
   actsAs,
   polestarShielded,
+  usageHolder,
 } from './shared.ts';
 import { enqueueDeath, requireNoPendingDeath } from './night.ts';
 import { resolveDeath } from './death.ts';
@@ -137,8 +138,14 @@ export function hmsAction(
     }
     case 'polestar': {
       // FEAR-92: once per game, public, before the vote closes.
+      // FEAR-98: a Gravedigger who adopted it spends the source's use.
+      const u = me ? usageHolder(g, me, 'polestar') : null;
       requireThat(
-        me && me.role === 'polestar' && me.alive && !me.used,
+        me &&
+          u &&
+          (me.role === 'polestar' || me.copy?.role === 'polestar') &&
+          me.alive &&
+          !u.used,
         'You cannot declare a player.',
       );
       requireThat(
@@ -151,7 +158,7 @@ export function hmsAction(
         target.alive && target.id !== me.id,
         'Choose another living player.',
       );
-      me.used = true;
+      u!.used = true;
       if (!ok(me)) {
         log(
           g,

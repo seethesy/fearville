@@ -49,6 +49,8 @@ export type Player = {
   revived?: boolean; // Priest self-revival spent
   misses?: number; // Dreameater wrong guesses
   uses?: number; // Quasar checks used (FEAR-91)
+  // FEAR-98: a Gravedigger's adopted ability and the player it came from.
+  copy?: { role: string; from: string };
   marked?: boolean; // Grim Reaper mark
   pref?: string; // Fateweaver's preferred redirect
   // Horrors of Fearville status.
@@ -111,11 +113,11 @@ export type DeathItem = {
 };
 export type DawnChange = {
   id: string;
-  kind: 'revive' | 'become';
+  kind: 'revive' | 'become' | 'copy'; // 'become': retired (FEAR-98)
   player: string;
   role: string;
   by: string;
-  from?: string; // the dead player a Gravedigger took the role of (FEAR-89)
+  from?: string; // the dead player a Gravedigger copies (FEAR-89, FEAR-98)
 };
 export type Visit = {
   from: string;

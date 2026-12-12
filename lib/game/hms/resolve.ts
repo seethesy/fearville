@@ -24,6 +24,7 @@ import {
   targetCount,
   TARGETING,
   overridden,
+  usageHolder,
 } from './shared.ts';
 import { requireNoPendingDeath, enqueueDeath, visit } from './night.ts';
 import { resolveAbility } from './abilities.ts';
@@ -86,6 +87,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
           'gravedigger',
           'priest',
           'necromancer',
+          'medium',
           'exorcist',
           'hexer',
           'quasar',
@@ -159,9 +161,11 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     if (!isST) message(g, p.id, delivered, now);
     info = delivered;
   };
+  // FEAR-98: an adopted ability spends the source player's uses.
+  const holder = isST ? p : usageHolder(g, p, r);
   const once = () => {
     if (isST) s.stUsed = true;
-    else p.used = true;
+    else holder.used = true;
   };
   if (isHof(g))
     summary = hofResolve(g, t, c, {
@@ -192,6 +196,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     isST,
     pass,
     once,
+    holder,
     count,
   });
   g.done.push(t.key);

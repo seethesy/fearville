@@ -136,6 +136,7 @@ function resolve(g: Game, c: Record<string, unknown> = {}) {
       'illomen',
       'quasar',
       'comet',
+      'medium',
     ].includes(t.role)
   )
     keys.forEach((k, i) => {
@@ -386,13 +387,13 @@ void test('Werewolf deaths wait until after the Insomniac, then pass through pre
   deaths(g);
   assert.equal(P(g, 2).alive, true);
   assert.equal(P(g, 2).extraLife, 0);
-  // P4 is the Priest: killed, they return at dawn as an out-of-play Villager.
-  deaths(g, { priestRole: 'medium' });
+  // P4 is the Priest: killed at night, they stay dead (FEAR-98).
+  deaths(g);
   deaths(g);
   execute(g, host, { action: 'dawn' }, after(g));
-  assert.equal(P(g, 4).alive, true);
-  assert.equal(P(g, 4).role, 'medium');
-  assert.deepEqual(g.dawnAnnouncement!.names, ['P6']);
+  assert.equal(P(g, 4).alive, false);
+  assert.equal(P(g, 4).role, 'priest');
+  assert.deepEqual(g.dawnAnnouncement!.names, ['P4', 'P6']);
 });
 
 function dayExecute(g: Game, seat: number, c: Record<string, unknown> = {}) {
@@ -581,106 +582,6 @@ void test('FEAR-89 AC3: the Stargazer learns every non-hidden visitor to the wat
   resolve(g);
   assert.match(lastMessage(g, 1), /P3 was visited tonight by: P7, P8\./);
 });
-void test('FEAR-89 AC6: the Priest can’t pick the Horror; executed, they stay dead; killed at night, they return', () => {
-  const g = game([
-    'priest',
-    'astronaut',
-    'insomniac',
-    'stargazer',
-    'prophet',
-    'medium',
-    'nightmare',
-    'werewolf',
-  ]);
-  finishNight(g);
-  // A dead Horror can't be revived.
-  toNight(g, 2);
-  P(g, 8).alive = false;
-  g.hms!.nightStartDead.push(P(g, 8).id);
-  while (tasks(g).find((t) => !t.done)!.role !== 'priest') step(g);
-  assert.throws(() => resolve(g, { target: P(g, 8).id }), /Horror cannot/);
-  P(g, 8).alive = true;
-  g.hms!.nightStartDead.pop();
-  finishNight(g);
-  // An executed Priest with an unused ability doesn't return.
-  execute(
-    g,
-    host,
-    { action: 'overridePhase', phase: 'dayReview', reason: 'testing' },
-    later(),
-  );
-  execute(
-    g,
-    host,
-    {
-      action: 'execute',
-      target: P(g, 1).id,
-      override: true,
-      reason: 'testing',
-    },
-    later(),
-  );
-  assert.ok(
-    !view(g, host, 1, clock)
-      .controls.find((c) => c.action === 'resolveDeath')!
-      .fields.some((f) => f.key === 'priestRole'),
-  );
-  deaths(g, { priestRole: 'gravedigger' });
-  assert.equal(g.hms!.dawnChanges.length, 0);
-  // A second Priest killed at night returns at the next dawn.
-  const h = game([
-    'priest',
-    'astronaut',
-    'insomniac',
-    'stargazer',
-    'prophet',
-    'medium',
-    'nightmare',
-    'werewolf',
-  ]);
-  finishNight(h);
-  toNight(h);
-  finishNight(h);
-  toNight(h);
-  choose(h, 8, {
-    target: P(h, 1).id,
-    target2: P(h, 2).id,
-    target3: P(h, 3).id,
-  });
-  const priestReturn = () =>
-    pendingDeath(h)!.player === P(h, 1).id ? { priestRole: 'gravedigger' } : {};
-  while (tasks(h).some((t) => !t.done)) {
-    if (pendingDeath(h)) deaths(h, priestReturn());
-    else step(h);
-  }
-  while (pendingDeath(h)) deaths(h, priestReturn());
-  execute(h, host, { action: 'dawn' }, after(h));
-  assert.equal(P(h, 1).alive, true);
-  assert.equal(P(h, 1).role, 'gravedigger');
-});
-void test('FEAR-89 AC7: a Gravedigger who takes a dead Haunt’s role becomes Evil and learns the Evil team', () => {
-  const g = game([
-    'gravedigger',
-    'astronaut',
-    'insomniac',
-    'stargazer',
-    'prophet',
-    'medium',
-    'nightmare',
-    'astrophage',
-    'grimreaper',
-  ]);
-  finishNight(g);
-  toNight(g, 7);
-  choose(g, 1, { target: P(g, 7).id });
-  finishNight(g);
-  assert.equal(P(g, 1).role, 'nightmare');
-  assert.match(lastMessage(g, 1), /alignment is evil/);
-  assert.match(
-    lastMessage(g, 1),
-    /The Evil team: P8 \(Astrophage\), P9 \(Grim Reaper\)/,
-  );
-});
 void test('Grim Reaper marks and reaps on confirmation; the Astrophage ends the day', () => {
   const g = game([
     'astronaut',
@@ -802,40 +703,6 @@ void test('Medium opens a private channel, grants a dead player their ability, a
   assert.ok(
     g.log.some((l) => /Medium channel[\s\S]*hello from beyond/.test(l.text)),
   );
-});
-
-void test('Priest and Necromancer revive at dawn with switched alignment; the Gravedigger becomes the character', () => {
-  const g = game([
-    'priest',
-    'gravedigger',
-    'astronaut',
-    'insomniac',
-    'stargazer',
-    'prophet',
-    'necromancer',
-    'grimreaper',
-  ]);
-  finishNight(g);
-  toNight(g, 3);
-  finishNight(g);
-  toNight(g, 4);
-  choose(g, 7, { target: P(g, 4).id });
-  choose(g, 2, { target: P(g, 3).id });
-  assert.deepEqual(order(g).slice(0, 3), [
-    'gravedigger:2',
-    'priest:1',
-    'necromancer:7',
-  ]);
-  resolve(g);
-  resolve(g);
-  assert.match(lastMessage(g, 1), /did not use/);
-  assert.throws(() => resolve(g), /out-of-play Haunt/);
-  resolve(g, { newRole: 'nightmare' });
-  finishNight(g);
-  assert.equal(P(g, 4).alive, true);
-  assert.equal(P(g, 4).role, 'nightmare');
-  assert.match(lastMessage(g, 4), /alignment is evil/);
-  assert.equal(P(g, 2).role, 'astronaut');
 });
 
 // FEAR-97 AC2: the Prophet's optional Night 1 invocation and its Night 2 cost.
@@ -1240,7 +1107,7 @@ void test('FEAR-97 AC1: the Villagers use the script’s text', () => {
 
 void test('FEAR-90 AC1: the kept Haunts and Horrors use the revised role text', () => {
   const text = (id: string) => HMS_ROLES.find((r) => r.id === id)?.description;
-  assert.match(text('necromancer')!, /a Haunt as themselves, and anyone else/);
+  assert.match(text('necromancer')!, /visit a dead Haunt/);
   assert.match(text('nightmare')!, /visit a player the next night/);
   assert.match(text('astrophage')!, /secretly end the day/);
   assert.match(text('grimreaper')!, /at most 3 marks/);
@@ -1252,37 +1119,6 @@ void test('FEAR-90 AC1: the kept Haunts and Horrors use the revised role text', 
       roleTips('holyMoonStars', id).join(' '),
       /Review your character/,
     );
-});
-void test('FEAR-90 AC2: the Necromancer can’t raise the Horror; a raised Villager is Evil, uncursed and learns the Evil team', () => {
-  const g = game([
-    'astronaut',
-    'insomniac',
-    'stargazer',
-    'prophet',
-    'medium',
-    'gravedigger',
-    'necromancer',
-    'grimreaper',
-  ]);
-  P(g, 2).curse = 'drunk';
-  finishNight(g);
-  toNight(g, 2);
-  P(g, 8).alive = false;
-  g.hms!.nightStartDead.push(P(g, 8).id);
-  while (tasks(g).find((t) => !t.done)!.role !== 'necromancer') step(g);
-  assert.throws(() => resolve(g, { target: P(g, 8).id }), /Horror cannot/);
-  P(g, 8).alive = true;
-  g.hms!.nightStartDead.pop();
-  resolve(g, { target: P(g, 2).id, newRole: 'astrophage' });
-  finishNight(g);
-  assert.equal(P(g, 2).alive, true);
-  assert.equal(P(g, 2).role, 'astrophage');
-  assert.equal(P(g, 2).curse, undefined);
-  assert.match(lastMessage(g, 2), /alignment is evil/);
-  assert.match(
-    lastMessage(g, 2),
-    /The Evil team: P7 \(Necromancer\), P8 \(Grim Reaper\)/,
-  );
 });
 void test('FEAR-90 AC3: the Grim Reaper holds at most 3 marks; a reap kills them all, clears marks and names nobody', () => {
   const g = game([
@@ -1955,4 +1791,144 @@ void test('FEAR-97: a living neighbor is an adjacent seat; dead seats are not sk
       .sort((a, b) => a - b),
     [3, 5],
   );
+});
+
+// ---------------------------------------------------------------- FEAR-98
+
+const AFTERLIFE = [
+  'gravedigger',
+  'priest',
+  'medium',
+  'halo',
+  'quasar',
+  'astronaut',
+  'necromancer',
+  'nightmare',
+  'astrophage',
+  'miasma',
+];
+const upTo = (g: Game, r: string) => {
+  while (tasks(g).find((t) => !t.done)!.role !== r) step(g);
+};
+// Night 1, then the day executes `seat`, then Night 2 begins.
+function afterlife(seat: number) {
+  const g = game(AFTERLIFE);
+  finishNight(g);
+  toNight(g, seat);
+  assert.equal(P(g, seat).alive, false);
+  return g;
+}
+void test('FEAR-98 AC1: the afterlife roles use the script’s text', () => {
+  const text: Record<string, string> = {
+    gravedigger:
+      'Once per game, at night, visit a dead Villager. At dawn, you may adopt their eligible ability for the rest of the game, retaining your own role and alignment.',
+    medium:
+      'Once per game, at night after the first, visit a dead Villager. Tonight they may use an eligible night ability as if alive. You share a private chat with them until dawn.',
+    priest:
+      'Once per game, at night after the first, visit a dead Villager. At dawn they return to life as themselves.',
+    necromancer:
+      'Once per game, at night after the first, visit a dead Haunt. At dawn they return to life as themselves.',
+  };
+  for (const [id, want] of Object.entries(text)) {
+    assert.equal(role(id)?.description, want, id);
+    assert.doesNotMatch(
+      roleTips('holyMoonStars', id).join(' '),
+      /Review your character/,
+      id,
+    );
+  }
+});
+void test('FEAR-98 AC2: a Gravedigger adopts a dead Halo’s ability from the next night and stays a Good Gravedigger', () => {
+  const g = afterlife(4);
+  choose(g, 1, { target: P(g, 4).id });
+  finishNight(g);
+  assert.deepEqual(P(g, 1).copy, { role: 'halo', from: P(g, 4).id });
+  assert.equal(P(g, 1).role, 'gravedigger');
+  assert.equal(P(g, 1).used, true);
+  assert.match(lastMessage(g, 1), /You adopt the Halo ability/);
+  assert.equal(
+    view(g, { id: P(g, 1).id, host: false }, 1, clock).character?.name,
+    'Gravedigger',
+  );
+  toNight(g);
+  assert.ok(order(g).includes('halo:1'), 'acts in the Halo’s slot');
+  choose(g, 1, { target: P(g, 6).id });
+  upTo(g, 'halo');
+  resolve(g);
+  assert.match(
+    lastMessage(g, 1),
+    /living neighbors register as Evil|of P6’s living neighbors/,
+  );
+});
+void test('FEAR-98 AC2: a Gravedigger can’t adopt a Medium, Priest, starting ability or a Haunt’s', () => {
+  for (const seat of [3, 2, 6, 9]) {
+    const g = afterlife(seat);
+    choose(g, 1, { target: P(g, seat).id });
+    finishNight(g);
+    assert.equal(P(g, 1).copy, undefined, AFTERLIFE[seat - 1]);
+    assert.equal(P(g, 1).used, true, 'the use is spent');
+    assert.equal(P(g, 1).role, 'gravedigger');
+  }
+});
+void test('FEAR-98 AC3: an adopted Quasar shares the source’s checks', () => {
+  const g = game(AFTERLIFE);
+  choose(g, 5, { target: P(g, 4).id });
+  finishNight(g);
+  assert.equal(P(g, 5).uses, 1);
+  toNight(g, 5);
+  choose(g, 1, { target: P(g, 5).id });
+  finishNight(g);
+  assert.equal(P(g, 1).copy?.role, 'quasar');
+  toNight(g);
+  choose(g, 1, { target: P(g, 6).id });
+  finishNight(g);
+  assert.equal(P(g, 5).uses, 2, 'the source’s ledger');
+  assert.equal(P(g, 1).uses, undefined);
+  toNight(g);
+  assert.ok(!order(g).includes('quasar:1'), 'no checks left');
+});
+void test('FEAR-98 AC4: the Medium reaches a dead Villager once; a dead Haunt gets nothing', () => {
+  const g = afterlife(4);
+  choose(g, 3, { target: P(g, 4).id });
+  upTo(g, 'medium');
+  resolve(g);
+  assert.equal(P(g, 3).used, true);
+  assert.ok(g.hms!.channel, 'a private chat opens');
+  assert.ok(order(g).includes('halo:4'), 'the dead Halo acts tonight');
+  finishNight(g);
+  toNight(g);
+  assert.ok(!order(g).some((k) => k.startsWith('medium')), 'once per game');
+  const h = afterlife(9);
+  choose(h, 3, { target: P(h, 9).id });
+  upTo(h, 'medium');
+  resolve(h);
+  assert.equal(P(h, 3).used, true, 'the use is spent');
+  assert.equal(h.hms!.channel, undefined);
+  assert.equal(h.hms!.medium, undefined);
+  assert.equal(lastMessage(h, 3), 'You reach out to P9…');
+});
+void test('FEAR-98 AC5: the Priest returns a dead Villager as themselves; a dead Haunt stays dead', () => {
+  const g = afterlife(4);
+  choose(g, 2, { target: P(g, 4).id });
+  finishNight(g);
+  assert.equal(P(g, 4).alive, true);
+  assert.equal(P(g, 4).role, 'halo');
+  const h = afterlife(9);
+  choose(h, 2, { target: P(h, 9).id });
+  finishNight(h);
+  assert.equal(P(h, 9).alive, false);
+  assert.equal(P(h, 2).used, true);
+});
+void test('FEAR-98 AC6: the Necromancer returns a dead Haunt as themselves; a dead Villager stays dead', () => {
+  const g = afterlife(9);
+  choose(g, 7, { target: P(g, 9).id });
+  finishNight(g);
+  assert.equal(P(g, 9).alive, true);
+  assert.equal(P(g, 9).role, 'astrophage');
+  const h = afterlife(4);
+  choose(h, 7, { target: P(h, 4).id });
+  finishNight(h);
+  assert.equal(P(h, 4).alive, false);
+  assert.equal(P(h, 4).role, 'halo');
+  assert.equal(P(h, 7).used, true);
 });

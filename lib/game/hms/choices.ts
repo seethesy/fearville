@@ -153,12 +153,9 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Once per game: choose a player. At dawn everyone learns whether they are Evil. Or pass to save it.',
         eligible: (q) => living(q) && notMe(q),
       };
+    // FEAR-98: any dead player can be picked; the ability works only on
+    // the right kind (a Villager, or a Haunt for the Necromancer).
     case 'medium':
-      return {
-        ...base,
-        label: lost ? pick(1) : 'Choose a dead player to reach tonight.',
-        eligible: dead,
-      };
     case 'gravedigger':
     case 'priest':
     case 'necromancer':
@@ -168,7 +165,13 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         optional: true,
         label: lost
           ? pick(1) + ', or pass.'
-          : `Once per game: choose a dead player to ${r === 'gravedigger' ? 'take the character of' : 'bring back at dawn'}, or pass to save it.`,
+          : `Once per game: choose a dead ${r === 'necromancer' ? 'Haunt' : 'Villager'} ${
+              r === 'medium'
+                ? 'to reach tonight'
+                : r === 'gravedigger'
+                  ? 'whose ability you adopt at dawn'
+                  : 'to bring back at dawn'
+            }, or pass to save it.`,
         eligible: dead,
       };
     case 'miasma':

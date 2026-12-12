@@ -154,13 +154,13 @@
       "Your visitors and your neighbors’ activity show who acts at night. Hidden visits never appear."
     ],
     "medium": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "You get one reach. Pick a dead Villager whose information the town still needs."
     ],
     "gravedigger": [
-      "A dead Villager’s role is safer to take. A dead Haunt’s role turns you Evil."
+      "Copy an ability the town still needs. You stay yourself, and spent uses stay spent."
     ],
     "priest": [
-      "Bring back the dead player whose information or ability the town misses most."
+      "Bring back the dead Villager whose information the town misses most."
     ],
     "celestial": [
       "Your shield works once by day. If it fires, the saved player is Good."
@@ -178,7 +178,7 @@
       "Review your character’s ability and confirm its timing with the Storyteller."
     ],
     "necromancer": [
-      "Turning a dead Villager gives Evil a new member the town thinks is gone."
+      "A returned Haunt is someone the town thinks is gone. Wait for the moment it hurts most."
     ],
     "moonshiner": [
       "Review your character’s ability and confirm its timing with the Storyteller."

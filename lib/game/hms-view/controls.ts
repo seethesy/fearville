@@ -1,6 +1,6 @@
 // Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { actsAs, stActor, team } from '../hms.ts';
+import { actsAs, stActor, team, usageHolder } from '../hms.ts';
 import { isHof } from '../hof.ts';
 import { hofControls, declarationControls } from '../hof-view.ts';
 import { check, select, none } from './fields.ts';
@@ -105,9 +105,9 @@ export function hmsControls(
     );
   // FEAR-92: the Polestar's public declaration, before the vote closes.
   if (
-    me.role === 'polestar' &&
+    (me.role === 'polestar' || me.copy?.role === 'polestar') &&
     me.alive &&
-    !me.used &&
+    !usageHolder(g, me, 'polestar').used &&
     day &&
     g.phase !== 'dayReview'
   )

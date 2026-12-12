@@ -70,19 +70,19 @@ export const HMS_ROLES: RoleDef[] = [
     'medium',
     'Medium',
     'townsfolk',
-    'Every night after the first, visit a dead player. Tonight they may use their night ability, and you share a private chat with them until dawn.',
+    'Once per game, at night after the first, visit a dead Villager. Tonight they may use an eligible night ability as if alive. You share a private chat with them until dawn.',
   ],
   [
     'gravedigger',
     'Gravedigger',
     'townsfolk',
-    'Once per game, at night, visit a dead player. At dawn you may take their role and alignment.',
+    'Once per game, at night, visit a dead Villager. At dawn, you may adopt their eligible ability for the rest of the game, retaining your own role and alignment.',
   ],
   [
     'priest',
     'Priest',
     'townsfolk',
-    'Once per game, at night, visit a dead player. At dawn they return: a Villager as themselves, and a Haunt as a Villager not in play, picked by the Storyteller. If you die at night before using this, you return at the next dawn as a Villager not in play.',
+    'Once per game, at night after the first, visit a dead Villager. At dawn they return to life as themselves.',
   ],
   [
     'celestial',
@@ -138,7 +138,7 @@ export const HMS_ROLES: RoleDef[] = [
     'necromancer',
     'Necromancer',
     'minion',
-    'Once per game, at night, visit a dead player. At dawn they return as Evil: a Haunt as themselves, and anyone else as a Haunt not in play, picked by the Storyteller.',
+    'Once per game, at night after the first, visit a dead Haunt. At dawn they return to life as themselves.',
   ],
   [
     'nightmare',
