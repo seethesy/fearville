@@ -323,6 +323,8 @@ export function SphinxPuzzle({
     null,
   );
   const place = (location: number, kind: TokenKind, value: number) => {
+    const row = placements.find((entry) => entry.location === location);
+    if (row?.[kind] === value) return;
     onChange(
       placements.map((row) =>
         row.location === location

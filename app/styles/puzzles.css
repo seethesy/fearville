@@ -569,7 +569,7 @@
   border-image: url('/rite/frames/character-tray.webp') 68 fill / 14px / 0
     stretch;
 }
-.puzzle-place > .rite-place-art {
+.puzzle-place .rite-place-art {
   width: 100%;
   height: 95px;
 }
