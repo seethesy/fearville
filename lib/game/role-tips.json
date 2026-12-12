@@ -201,9 +201,7 @@
     "miasma": [
       "Your victim dies a night late. Infect someone the town won’t think to protect."
     ],
-    "quasar": [
-      "Save your two checks for players whose claims don’t add up."
-    ],
+    "quasar": ["Save your two checks for players whose claims don’t add up."],
     "oracle": [
       "The dead can’t lie to you. Check the players whose deaths the town argued about."
     ],
@@ -216,18 +214,14 @@
     "guardianangel": [
       "Your ward is Good. Back them up, but don’t make them a target by saying so."
     ],
-    "eclipse": [
-      "Shield the player whose information Evil wants gone."
-    ],
+    "eclipse": ["Shield the player whose information Evil wants gone."],
     "polestar": [
       "Save it for a confirmed Villager the town is about to execute by mistake."
     ],
     "sunspot": [
       "Your neighbors’ information is the least reliable at the table. Help the town doubt it."
     ],
-    "blackhole": [
-      "Sit on the player Good is most likely to protect or check."
-    ],
+    "blackhole": ["Sit on the player Good is most likely to protect or check."],
     "illomen": [
       "Pick the curse that does the most damage to that Villager’s role."
     ]
