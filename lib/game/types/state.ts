@@ -114,6 +114,7 @@ export type DawnChange = {
   player: string;
   role: string;
   by: string;
+  from?: string; // the dead player a Gravedigger took the role of (FEAR-89)
 };
 export type Visit = {
   from: string;

@@ -197,9 +197,7 @@ class Driver {
     const used = (id: string) =>
       g.players.some((p) => [p.role, p.shown, p.acts].includes(id));
     const bluffs = scriptRoles(g.script)
-      .filter(
-        (r) => ['townsfolk', 'outsider'].includes(r.team) && !used(r.id),
-      )
+      .filter((r) => ['townsfolk', 'outsider'].includes(r.team) && !used(r.id))
       .map((r) => r.id);
     const charges = Object.fromEntries(
       g.players

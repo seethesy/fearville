@@ -8,7 +8,7 @@
 //      Nightmare execution, the Vengeful curse.
 // Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
 // death handling only for tables saved mid-game.
-import { HMS_ROLES, type Game, type NightChoice } from '../types.ts';
+import { type Game, type NightChoice } from '../types.ts';
 import { nameOf } from '../engine.ts';
 import {
   hms,
@@ -19,6 +19,8 @@ import {
   roleName,
   ST,
   livingNeighbors,
+  astrologistOptions,
+  stargazerVisitors,
 } from './shared.ts';
 export function suggestions(g: Game, t: Task, _choice?: NightChoice | null) {
   const s = hms(g);
@@ -35,8 +37,14 @@ export function suggestions(g: Game, t: Task, _choice?: NightChoice | null) {
           .map((q) => roleName(q.role))
           .join(', ') || 'none'
       );
+    case 'stargazer': {
+      const names = stargazerVisitors(g, p);
+      return names === null ? 'none' : names.join(', ') || 'nobody';
+    }
     case 'insomniac': {
-      const visitors = s.visits.filter((v) => v.to === p.id && v.from !== p.id);
+      const visitors = s.visits.filter(
+        (v) => v.to === p.id && v.from !== p.id && !v.hidden,
+      );
       const names = [
         ...new Set(
           visitors.map((v) =>
@@ -53,9 +61,7 @@ export function suggestions(g: Game, t: Task, _choice?: NightChoice | null) {
   }
   return '';
 }
-export function astrologistSuggestion(g: Game, ids: string[]) {
-  const inPlay = new Set(g.players.map((p) => p.role));
-  const owner = g.players.find((p) => ids.includes(p.id));
-  const others = HMS_ROLES.filter((r) => !inPlay.has(r.id)).map((r) => r.id);
-  return [owner?.role ?? '', others[0] ?? '', others[1] ?? ''];
+// FEAR-89: the first in-play Villager role the Astrologist hasn't seen.
+export function astrologistSuggestion(g: Game, t: Task) {
+  return astrologistOptions(g, actorOf(g, t.player))[0] ?? '';
 }

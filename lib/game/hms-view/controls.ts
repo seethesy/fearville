@@ -40,7 +40,7 @@ export function hmsControls(
         add(
           'prophetReveal',
           'Prophet revealed their information',
-          'Queue the Prophet and, optionally, one living neighbor to die tonight.',
+          'Queue the Prophet and a living neighbor of your choice to die tonight. Protection can still save them.',
           [
             select(
               'player',
@@ -51,12 +51,14 @@ export function hmsControls(
             ),
             select(
               'neighbor',
-              'Neighbor who also dies',
+              'Neighbor who also dies (your choice)',
               none.concat(
                 ps.filter((o) =>
                   livingNeighbors(g, prophets[0]).some((p) => p.id === o.value),
                 ),
               ),
+              '',
+              livingNeighbors(g, prophets[0]).length > 0,
             ),
           ],
           true,

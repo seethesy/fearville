@@ -56,14 +56,35 @@ export function preventedBy(g: Game, d: DeathItem) {
   if (d.night && v.protected) return 'Storyteller protection';
   if (isHof(g)) return hofPrevented(g, d);
   if ((v.extraLife ?? 0) > 0) return 'an extra life';
-  if (
-    !d.night &&
-    isGood(v) &&
-    v.role !== 'celestial' &&
-    g.players.some((q) => q.role === 'celestial' && q.alive && healthy(q))
-  )
-    return 'the Celestial';
+  if (!d.night && isGood(v) && celestialShield(g, v)) return 'the Celestial';
   return '';
+}
+// FEAR-89: a living, healthy Celestial saves the first other Good player who
+// would die by day, once per game (the Celestial's `used`).
+export function celestialShield(g: Game, v: Player) {
+  return g.players.find(
+    (q) =>
+      q.role === 'celestial' &&
+      q.id !== v.id &&
+      q.alive &&
+      healthy(q) &&
+      !q.used,
+  );
+}
+// FEAR-89: the Priest returns only from a night death, before using the
+// ability; an executed Priest stays dead.
+const priestReturns = (v: Player, d: DeathItem) =>
+  v.role === 'priest' && d.night && !v.used && !v.revived && healthy(v);
+// FEAR-89: Villagers an executed Celestial may make Drunk: uncursed, alive.
+export function celestialDrunkOptions(g: Game, v: Player) {
+  return g.players.filter(
+    (q) =>
+      q.id !== v.id &&
+      q.alive &&
+      !q.departed &&
+      team(q.role) === 'townsfolk' &&
+      !q.curse,
+  );
 }
 export function resolveDeath(g: Game, c: Command, now: number): string {
   const s = hms(g);
@@ -88,6 +109,11 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
   );
   if (outcome === 'spare') {
     if (reason === 'an extra life') v.extraLife = (v.extraLife ?? 1) - 1;
+    if (reason === 'the Celestial') {
+      const shield = celestialShield(g, v)!;
+      shield.used = true;
+      log(g, `The Celestial’s shield saves ${v.name}; it is now spent.`, now);
+    }
     remove();
     log(
       g,
@@ -191,7 +217,7 @@ export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
       'Choose the ability the Zealot grants the Storyteller.',
     );
   const next = clean(c.priestRole);
-  if (v.role === 'priest' && !v.revived && healthy(v) && next)
+  if (priestReturns(v, d) && next)
     requireThat(
       team(next) === 'townsfolk' &&
         HMS_ROLES.some((r) => r.id === next) &&
@@ -199,11 +225,13 @@ export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
       'Choose an out-of-play Villager.',
     );
   const drunk = clean(c.celestialDrunk);
-  if (v.role === 'celestial' && d.cause === 'execution' && drunk)
+  if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
+    const options = celestialDrunkOptions(g, v);
     requireThat(
-      team(person(g, drunk).role) === 'townsfolk',
-      'Choose a Villager to become drunk.',
+      drunk ? options.some((q) => q.id === drunk) : !options.length,
+      'Choose an uncursed Villager to become Drunk.',
     );
+  }
 }
 export function kill(
   g: Game,
@@ -241,7 +269,7 @@ export function kill(
       now,
     );
   }
-  if (v.role === 'priest' && !v.revived && healthy(v)) {
+  if (priestReturns(v, d)) {
     const next = clean(c.priestRole);
     if (next) {
       requireThat(
@@ -266,21 +294,16 @@ export function kill(
     }
   }
   if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
-    for (const q of g.players) {
-      q.poisoned = true;
-      q.poisonUntil = Math.max(q.poisonUntil ?? 0, g.night + 2);
-    }
+    // FEAR-89: one uncursed Villager the Storyteller picks gets the Drunk
+    // curse; every other player is feared the coming night.
     const drunk = clean(c.celestialDrunk);
-    if (drunk) {
-      requireThat(
-        team(person(g, drunk).role) === 'townsfolk',
-        'Choose a Villager to become drunk.',
-      );
-      person(g, drunk).drunk = true;
-    }
+    if (drunk) person(g, drunk).curse = 'drunk';
+    for (const q of g.players)
+      if (q.id !== drunk && q.id !== v.id)
+        q.poisonUntil = Math.max(q.poisonUntil ?? 0, g.night + 2);
     log(
       g,
-      `Celestial executed: everyone is feared until the next dusk${drunk ? '; ' + nameOf(g, drunk) + ' is drunk for the rest of the game' : ''}.`,
+      `Celestial executed: ${drunk ? nameOf(g, drunk) + ' is now Drunk, and ' : ''}everyone else is feared tonight.`,
       now,
     );
   }

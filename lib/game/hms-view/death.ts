@@ -7,7 +7,14 @@ import {
   type Option,
 } from '../types.ts';
 import { nameOf, healthy } from '../engine.ts';
-import { hms, pendingDeath, preventedBy, fateweaverFor, team } from '../hms.ts';
+import {
+  hms,
+  pendingDeath,
+  preventedBy,
+  fateweaverFor,
+  team,
+  celestialDrunkOptions,
+} from '../hms.ts';
 import { isHof } from '../hof.ts';
 import { hofDeathFields } from '../hof-view.ts';
 import { select, none, check, roleList, outOfPlay } from './fields.ts';
@@ -68,7 +75,7 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
         true,
       ),
     );
-  if (v.role === 'priest' && !v.revived && healthy(v))
+  if (v.role === 'priest' && d.night && !v.used && !v.revived && healthy(v))
     fields.push(
       select(
         'priestRole',
@@ -80,17 +87,14 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
     fields.push(
       select(
         'celestialDrunk',
-        'Celestial: Villager who becomes drunk',
+        'Celestial: uncursed Villager who becomes Drunk',
         none.concat(
           ps.filter((o) =>
-            g.players.some(
-              (p) =>
-                p.id === o.value &&
-                team(p.role) === 'townsfolk' &&
-                p.id !== v.id,
-            ),
+            celestialDrunkOptions(g, v).some((p) => p.id === o.value),
           ),
         ),
+        '',
+        celestialDrunkOptions(g, v).length > 0,
       ),
     );
   const notes = [`${v.name} (${role(v.role)?.name}) · ${d.cause}.`];

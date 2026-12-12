@@ -7,7 +7,8 @@ import { check, configureRite } from './setup.ts';
 import { finishVote, nextTurn, deal, turnPlayer, recordMove } from './night.ts';
 export const REFRESH_INFO = {
   horrors: ['hoflibrarian', 'teacher', 'carpenter', 'mayor'],
-  holyMoonStars: ['stargazer', 'astrologist', 'astronaut', 'prophet'],
+  // The Astrologist and Stargazer learn every night anyway (FEAR-89).
+  holyMoonStars: ['astronaut', 'prophet'],
 };
 export function refreshedInfoRoles(g: Game) {
   return g.rite?.infoNight === g.night

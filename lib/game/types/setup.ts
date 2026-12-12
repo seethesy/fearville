@@ -105,9 +105,7 @@ export function setupCounts(g: Game): Record<Team, number> | null {
 export function cursedCount(g: Game): number {
   const table = g.script === 'holyMoonStars' ? DC_COUNTS : HOF_COUNTS;
   const standard =
-    g.players.length <= maxPlayers(g.script)
-      ? table[g.players.length]?.[1]
-      : 0;
+    g.players.length <= maxPlayers(g.script) ? table[g.players.length]?.[1] : 0;
   const villagers = setupCounts(g)?.townsfolk ?? 0;
   return Math.min(g.cursed ?? standard ?? 0, villagers);
 }

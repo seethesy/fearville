@@ -30,6 +30,7 @@ import {
   ONCE,
   team,
   TARGETING,
+  astrologistOptions,
 } from './shared.ts';
 import { openNightmareDecision } from './choices.ts';
 import { enqueueDeath } from './night.ts';
@@ -57,8 +58,7 @@ export function resolveAbility(
   now: number,
   context: ResolveAbilityContext,
 ): string {
-  const { r, hits, s, p, fine, send, H, isST, pass, once, count } =
-    context;
+  const { r, hits, s, p, fine, send, H, isST, pass, once, count } = context;
   let summary = context.summary;
 
   // Horrors of Fearville abilities resolved above.
@@ -68,32 +68,60 @@ export function resolveAbility(
     case 'fractured':
       summary = resolveFractured(g, p, c, now, (text) => send(text));
       break;
-    case 'stargazer':
-      s.stargazer[p.id] = hits[0];
-      send(
-        `You are watching ${H[0].name}. Ask the Storyteller about them at any time.`,
-        H[0].name,
-      );
-      summary = `Stargazer watches ${H[0].name}.`;
-      break;
-    case 'astrologist': {
-      s.astrologist[p.id] = hits;
-      const shown = ['reveal1', 'reveal2', 'reveal3'].map((k) => clean(c[k]));
-      requireThat(
-        shown.every((x) => role(x)) && new Set(shown).size === 3,
-        'Choose three different characters.',
-      );
-      const inPlay = new Set(g.players.map((q) => q.role));
-      const owned = shown.filter((x) => H.some((q) => q.role === x)).length;
-      const absent = shown.filter((x) => !inPlay.has(x)).length;
+    case 'stargazer': {
+      // FEAR-89: night 1 picks the watched player; later nights learn the
+      // names of tonight's (non-hidden) visitors to them.
+      if (count) {
+        s.stargazer[p.id] = hits[0];
+        send(
+          `You are watching ${H[0].name}. Each night from now on you learn who visits them.`,
+          H[0].name,
+        );
+        summary = `Stargazer watches ${H[0].name}.`;
+        break;
+      }
+      const watched = s.stargazer[p.id];
+      if (!watched) {
+        send('You are not watching anyone.', 'Nobody');
+        summary = context.info;
+        break;
+      }
+      const suggested = suggestions(g, t);
+      const given = clean(c.info, 2000) || suggested;
       enforce(
-        !fine || (owned === 1 && absent === 2),
-        'Exactly one character must belong to a chosen player and two must be out of play.',
+        !fine || given === suggested,
+        'This differs from the calculated information.',
         c,
       );
       send(
-        `One of these characters belongs to one of ${H.map((q) => q.name).join(', ')}: ${shown.map(roleName).join(', ')}.`,
-        shown.map(roleName).join(', '),
+        given === 'nobody'
+          ? `Nobody visited ${nameOf(g, watched)} tonight.`
+          : `${nameOf(g, watched)} was visited tonight by: ${given}.`,
+        given,
+      );
+      summary = context.info;
+      break;
+    }
+    case 'astrologist': {
+      // FEAR-89: one in-play Villager role a night, never their own and
+      // never repeated. Nothing left to show shows nothing.
+      const shown = clean(c.reveal1);
+      const options = astrologistOptions(g, p);
+      requireThat(
+        !shown || role(shown),
+        'Choose a role to show, or leave it blank.',
+      );
+      enforce(
+        !fine || (shown ? options.includes(shown) : !options.length),
+        'Show a Villager role in play that is not theirs and was not shown before.',
+        c,
+      );
+      if (shown) (s.astrologist[p.id] ??= []).push(shown);
+      send(
+        shown
+          ? `The stars show you the ${roleName(shown)}.`
+          : 'The stars show you nothing tonight.',
+        shown ? roleName(shown) : 'Nothing',
       );
       summary = context.info;
       break;
@@ -115,8 +143,8 @@ export function resolveAbility(
       const text =
         r === 'astronaut'
           ? given === 'none'
-            ? 'There is no evil player near you.'
-            : `The nearest evil player is ${given} seat${given === '1' ? '' : 's'} from you.`
+            ? 'There is no Evil player near you.'
+            : `The nearest Evil player is ${given} seat${given === '1' ? '' : 's'} away.`
           : r === 'prophet'
             ? `Haunt and Horror characters in play: ${given}.`
             : given;
@@ -173,9 +201,12 @@ export function resolveAbility(
         'Choose a player who was dead at the start of the night.',
         c,
       );
+      // FEAR-89: nobody brings back or takes the Horror's role.
       requireThat(
-        r === 'gravedigger' || team(target.role) !== 'demon',
-        'The Horror cannot be revived.',
+        team(target.role) !== 'demon',
+        r === 'gravedigger'
+          ? 'The Gravedigger cannot take the Horror’s role.'
+          : 'The Horror cannot be revived.',
       );
       let newRole = target.role;
       if (r === 'priest' && team(target.role) === 'minion')
@@ -195,21 +226,21 @@ export function resolveAbility(
         );
       }
       once();
-      const allowed = r !== 'gravedigger' || c.refuse !== true;
-      if (fine && allowed) {
+      if (fine) {
         s.dawnChanges.push({
           id: uuid(),
           kind: r === 'gravedigger' ? 'become' : 'revive',
           player: r === 'gravedigger' ? p.id : target.id,
           role: newRole,
           by: p.id,
+          ...(r === 'gravedigger' ? { from: target.id } : {}),
         });
         summary =
           r === 'gravedigger'
             ? `At dawn ${p.name} becomes the ${roleName(newRole)}.`
             : `At dawn ${target.name} returns as the ${roleName(newRole)}.`;
       } else
-        summary = `${role(r)?.name} chose ${target.name}. ${fine ? 'The Storyteller refused the change.' : 'Impaired: nothing happens.'}`;
+        summary = `${role(r)?.name} chose ${target.name}. Impaired: nothing happens.`;
       send(`You chose ${target.name}.`, target.name);
       break;
     }

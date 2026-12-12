@@ -63,13 +63,9 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   const pick = (n: number) =>
     `Choose ${n === 1 ? 'a player' : n + ' different players'}`;
   switch (r) {
-    case 'astrologist':
-      return {
-        ...base,
-        label: lost ? pick(3) : 'Choose 3 players to read in the stars.',
-        eligible: (q) => living(q) && notMe(q),
-      };
     case 'stargazer':
+      // Night 1 only: later nights the Stargazer just learns (FEAR-89).
+      if (!base.count) return null;
       return {
         ...base,
         label: lost
@@ -144,9 +140,7 @@ export function choiceTasks(g: Game) {
   const list = hmsTasks(g).filter((t) => t.player && t.player !== ST);
   return list.filter((t) => {
     const p = g.players.find((q) => q.id === t.player)!;
-    return (
-      p.alive || ['nightmare', 'nightmareRedirect'].includes(t.role)
-    );
+    return p.alive || ['nightmare', 'nightmareRedirect'].includes(t.role);
   });
 }
 export const NIGHTMARE_DECISION_MS = 60_000;

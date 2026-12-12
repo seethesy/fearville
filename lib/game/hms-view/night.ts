@@ -14,7 +14,7 @@ import {
 } from '../hms.ts';
 import { isHof } from '../hof.ts';
 import { hofNightFields, curseNotes, fracturedFields } from '../hof-view.ts';
-import { select, none, roleList, text, outOfPlay, check } from './fields.ts';
+import { select, none, roleList, text, outOfPlay } from './fields.ts';
 export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const s = hms(g);
   const choice = g.nightChoices?.[t.key];
@@ -115,23 +115,25 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   }
   switch (r) {
     case 'astrologist': {
-      const sug = choice
-        ? astrologistSuggestion(g, chosen.filter(Boolean) as string[])
-        : ['', '', ''];
-      for (let i = 0; i < 3; i++)
-        fields.push(
-          select(
-            'reveal' + (i + 1),
-            `Character ${i + 1}`,
-            none.concat(roleList()),
-            sug[i],
-          ),
-        );
+      const sug = astrologistSuggestion(g, t);
+      fields.push(
+        select(
+          'reveal1',
+          'Villager role to show',
+          none.concat(roleList()),
+          sug,
+        ),
+      );
       notes.push(
-        'One character must belong to a chosen player and two must be out of play.',
+        sug
+          ? `Night ${g.night} of 5: show a Villager role in play, not their own and not shown before.`
+          : `Night ${g.night} of 5: no Villager role is left to show, so show nothing.`,
       );
       break;
     }
+    case 'stargazer':
+      if (count) break;
+    // falls through: later nights learn who visited the watched player
     case 'astronaut':
     case 'prophet':
     case 'insomniac': {
@@ -166,8 +168,8 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       );
       break;
     case 'gravedigger':
-      fields.push(
-        check('refuse', 'Refuse the change (setup-changing character)'),
+      notes.push(
+        'The Gravedigger cannot take the Horror’s role. Taking a Haunt’s role makes them Evil and teaches them the Evil team.',
       );
       break;
     case 'fractured':

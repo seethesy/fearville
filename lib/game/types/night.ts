@@ -91,10 +91,12 @@ export const HMS_OTHER = [
   'gravedigger',
   'priest',
   'necromancer',
+  'astrologist', // nights 2-5 (FEAR-89)
   'miasma',
   'grimreaper',
   'werewolf',
   'dreameater',
+  'stargazer', // learns tonight's visitors to the watched player (FEAR-89)
   'insomniac',
   'deaths',
 ];

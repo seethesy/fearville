@@ -60,7 +60,6 @@ export const roleName = (id: string) => role(id)?.name ?? id;
 // the Dazed or the Nightmare.
 export const TARGETING = [
   'stargazer',
-  'astrologist',
   'medium',
   'gravedigger',
   'priest',
@@ -107,21 +106,20 @@ export const ONCE = ['gravedigger', 'priest', 'necromancer'];
 // The Ghoul (FEAR-42) kills a second player after a day with no execution
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.
+// The Stargazer visits only on night 1; after that they learn who visits the
+// watched player (FEAR-89). The Astrologist is shown a role, no choice.
 export const targetCount = (r: string, g: Game) =>
-  r === 'astrologist'
-    ? 3
+  r === 'stargazer'
+    ? g.night === 1
+      ? 1
+      : 0
     : r === 'detective' || r === 'judge'
       ? 2
       : r === 'werewolf'
         ? g.night % 3 === 0
           ? 3
           : 0
-        : [
-              'insomniac',
-              'astronaut',
-              'prophet',
-              'dreameater',
-            ].includes(r)
+        : ['insomniac', 'astronaut', 'prophet', 'dreameater'].includes(r)
           ? 0
           : TARGETING.includes(r) || r === 'nightmareRedirect'
             ? r === 'ghoul' && !g.execution
@@ -194,6 +192,34 @@ export function evilDistance(g: Game, p: Player) {
     best = Math.min(best, d, s.length - d);
   });
   return best;
+}
+// FEAR-89: Villager roles in play the Astrologist may still be shown: not
+// their own, and not shown on an earlier night.
+export function astrologistOptions(g: Game, p: Player) {
+  const shown = hms(g).astrologist[p.id] ?? [];
+  return [
+    ...new Set(
+      g.players
+        .filter((q) => !q.departed && team(q.role) === 'townsfolk')
+        .map((q) => q.role),
+    ),
+  ].filter((r) => r !== p.role && !shown.includes(r));
+}
+// FEAR-89: the names of tonight's visitors to the player a Stargazer
+// watches. Hidden visits stay hidden.
+export function stargazerVisitors(g: Game, p: Player) {
+  const s = hms(g);
+  const watched = s.stargazer[p.id];
+  if (!watched) return null;
+  return [
+    ...new Set(
+      s.visits
+        .filter((v) => v.to === watched && v.from !== watched && !v.hidden)
+        .map((v) =>
+          v.from === ST ? 'an unseen visitor' : person(g, v.from).name,
+        ),
+    ),
+  ];
 }
 export function clean(x: unknown, max = 500) {
   return (typeof x === 'string' || typeof x === 'number' ? String(x) : '')

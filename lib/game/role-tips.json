@@ -139,16 +139,16 @@
   },
   "holyMoonStars": {
     "astrologist": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Every role you see is in play, so anyone claiming a different role is worth a closer look."
     ],
     "astronaut": [
       "Review your character’s ability and confirm its timing with the Storyteller."
     ],
     "stargazer": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Watch someone likely to be targeted. Their visitors tell you who acts at night."
     ],
     "prophet": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "You know exactly which Evil roles are out there. Steer the town without ever naming them."
     ],
     "insomniac": [
       "Review your character’s ability and confirm its timing with the Storyteller."
@@ -157,13 +157,13 @@
       "Review your character’s ability and confirm its timing with the Storyteller."
     ],
     "gravedigger": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "A dead Villager’s role is safer to take. A dead Haunt’s role turns you Evil."
     ],
     "priest": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Bring back the dead player whose information or ability the town misses most."
     ],
     "celestial": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Your shield works once by day. If it fires, the saved player is Good."
     ],
     "constellation": [
       "Review your character’s ability and confirm its timing with the Storyteller."

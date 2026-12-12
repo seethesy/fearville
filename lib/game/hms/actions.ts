@@ -61,9 +61,11 @@ export function hmsAction(
         p.role === 'prophet' && p.alive,
         'Choose the living Prophet.',
       );
+      // FEAR-89: the Storyteller picks the neighbor who dies with them.
       const near = clean(c.neighbor);
+      const neighbors = livingNeighbors(g, p);
       requireThat(
-        !near || livingNeighbors(g, p).some((q) => q.id === near),
+        near ? neighbors.some((q) => q.id === near) : !neighbors.length,
         'Choose one of the Prophet’s living neighbors.',
       );
       const night = g.phase === 'night';

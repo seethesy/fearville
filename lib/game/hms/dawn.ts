@@ -27,11 +27,20 @@ export function hmsDawn(g: Game, now: number) {
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
     const old = p.role;
+    // FEAR-89: a spent once-per-game ability stays spent. The Gravedigger
+    // inherits the dead player's; a Villager returning as themselves keeps
+    // theirs (and their curse).
+    const used =
+      ch.kind === 'become'
+        ? !!g.players.find((q) => q.id === ch.from)?.used
+        : ch.role === old
+          ? !!p.used
+          : false;
     p.role = ch.role;
     p.shown = ch.role;
     delete p.acts;
     p.drunk = false;
-    p.used = false;
+    p.used = used;
     p.misses = 0;
     if (ch.kind === 'revive') {
       p.alive = true;
@@ -40,10 +49,26 @@ export function hmsDawn(g: Game, now: number) {
       p.marked = false;
       p.executed = false;
     }
+    // FEAR-89: a Gravedigger who takes an Evil role learns the Evil team.
+    const evilTeam =
+      ch.kind === 'become' && ['minion', 'demon'].includes(team(ch.role))
+        ? `\nThe Evil team: ${
+            g.players
+              .filter(
+                (q) =>
+                  q.id !== p.id &&
+                  q.alive &&
+                  !q.departed &&
+                  ['minion', 'demon'].includes(team(q.role)),
+              )
+              .map((q) => `${q.name} (${roleName(q.role)})`)
+              .join(', ') || 'nobody else'
+          }.`
+        : '';
     message(
       g,
       p.id,
-      `${ch.kind === 'revive' ? 'You have returned to life. ' : ''}Your character is now ${roleName(ch.role)}. Your alignment is ${alignment(p)}.\n${role(ch.role)?.description}`,
+      `${ch.kind === 'revive' ? 'You have returned to life. ' : ''}Your character is now ${roleName(ch.role)}. Your alignment is ${alignment(p)}.\n${role(ch.role)?.description}${evilTeam}`,
       now,
     );
     log(
