@@ -1,5 +1,5 @@
 // Shared steps for the browser smoke suite (FEAR-7).
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Tutorial popups appear on a first visit and cover the table. Skip each one
@@ -71,28 +71,24 @@ export async function expectWithinWidth(locator: Locator) {
 /**
  * FEAR-74: sign this browser in as the staging demo account and create an
  * ordinary lobby, which live players can join (fixture tables are Sandbox
- * tables and refuse them). Lobby creation is limited to 5 a minute per
- * client; if a test earlier in the shard used them up, wait for the next
- * minute once. Returns the lobby code.
+ * tables and refuse them). Lobby creation is limited to 5 a minute per client
+ * address (`limited` reads `cf-connecting-ip`, which only Cloudflare sets in
+ * production), so each lobby is created from its own address and a shard
+ * never waits out the limit. Returns the lobby code.
  */
 export async function createLobby(page: Page, name: string) {
   const demo = await page.request.post('/api/staging', {
     data: { action: 'demo' },
   });
   expect(demo.ok(), await demo.text()).toBe(true);
-  for (let attempt = 0; ; attempt++) {
-    const created = await page.request.post('/api/session', {
-      data: { action: 'create', name },
-    });
-    if (created.status() === 429 && attempt === 0) {
-      const wait = 61_000 - (Date.now() % 60_000);
-      test.info().setTimeout(test.info().timeout + wait);
-      await page.waitForTimeout(wait);
-      continue;
-    }
-    expect(created.ok(), await created.text()).toBe(true);
-    return ((await created.json()) as { code: string }).code;
-  }
+  const created = await page.request.post('/api/session', {
+    data: { action: 'create', name },
+    headers: {
+      'cf-connecting-ip': `lobby-spec-${Math.random().toString(36).slice(2)}`,
+    },
+  });
+  expect(created.ok(), await created.text()).toBe(true);
+  return ((await created.json()) as { code: string }).code;
 }
 
 /**

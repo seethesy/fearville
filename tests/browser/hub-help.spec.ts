@@ -3,7 +3,13 @@
 // player walkthrough for a seated player (phone width). The player replays
 // it, and What's new clears its unread dot once opened.
 import { expect, test, type Page } from '@playwright/test';
-import { DESKTOP, PHONE, expectWithinWidth, skipTutorials } from './support';
+import {
+  DESKTOP,
+  PHONE,
+  createLobby,
+  expectWithinWidth,
+  skipTutorials,
+} from './support';
 
 // The same tutorial popup skipTutorials (support.ts) closes. Locator handlers
 // match by selector, so this removes that handler while a replay is checked.
@@ -23,15 +29,7 @@ test('Help: lists the tours for a player and the Storyteller, replays one and cl
   // because fixture tables refuse live players.
   await skipTutorials(page);
   await page.setViewportSize(DESKTOP);
-  const demo = await page.request.post('/api/staging', {
-    data: { action: 'demo' },
-  });
-  expect(demo.ok(), await demo.text()).toBe(true);
-  const created = await page.request.post('/api/session', {
-    data: { action: 'create', name: 'Help Storyteller' },
-  });
-  expect(created.ok(), await created.text()).toBe(true);
-  const { code } = (await created.json()) as { code: string };
+  const code = await createLobby(page, 'Help Storyteller');
   await page.goto('/table');
 
   await helpButton(page).click();
