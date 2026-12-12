@@ -945,3 +945,75 @@
     display: none;
   }
 }
+
+/* FEAR-54: Puzzle Room laboratory. A selected vial lifts off the shelf, and
+   the vial that receives a pour glows briefly (statically under reduced
+   motion). Phones lay the vials out four to a shelf so each is larger. */
+.puzzle-player .lab-scene.lab-shelves .vial {
+  transition: transform 0.15s;
+}
+.puzzle-player .lab-scene.lab-shelves .vial.selected {
+  transform: translateY(-10px);
+  filter: drop-shadow(0 0 8px #f2d279aa);
+}
+.vial-pour {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid #9fe0b0;
+  border-radius: 10px;
+  box-shadow:
+    0 0 14px #9fe0b0aa,
+    inset 0 0 10px #9fe0b066;
+  pointer-events: none;
+  animation: vial-pour 0.9s ease-out both;
+}
+@keyframes vial-pour {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vial-pour {
+    animation: none;
+  }
+  .puzzle-player .lab-scene.lab-shelves .vial {
+    transition: none;
+  }
+}
+.reduce-motion .vial-pour {
+  animation: none;
+}
+.reduce-motion .puzzle-player .lab-scene.lab-shelves .vial {
+  transition: none;
+}
+@media (max-width: 600px) {
+  .puzzle-player .lab-shelf-rooms .lab-shelves.lab-scene {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 30px 8px;
+    aspect-ratio: auto;
+    min-width: 0;
+    padding: 28px 10px 26px;
+    background-size: cover;
+    background-position: center;
+  }
+  .puzzle-player .lab-scene.lab-shelves .vial {
+    position: relative;
+    left: auto;
+    top: auto;
+    justify-self: center;
+    width: 100%;
+    max-width: 72px;
+    height: auto;
+    aspect-ratio: 60 / 106;
+  }
+}

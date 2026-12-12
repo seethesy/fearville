@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { slide } from '@/lib/rite/board';
@@ -220,9 +220,16 @@ export function LaboratoryPuzzle({
 }: {
   vials: Vial[];
   disabled: boolean;
-  onPour: (from: string, to: string) => void;
+  /** Returns whether the pour was legal (and counted as a move). */
+  onPour: (from: string, to: string) => boolean;
 }) {
   const [from, setFrom] = useState('');
+  // FEAR-54: the vial that just received a pour stays marked for 900ms.
+  const [received, setReceived] = useState<{ id: string; key: number }>();
+  const [poured, setPoured] = useState('');
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const number = (id: string) => vials.findIndex((vial) => vial.id === id) + 1;
   return (
     <div className="lab-puzzle">
       <HowToPlay pattern="lab">
@@ -237,17 +244,26 @@ export function LaboratoryPuzzle({
         selected={from}
         disabled={disabled}
         numbered
+        received={received}
         onSelect={(vial) => {
+          setPoured('');
           if (from && from !== vial.id) {
-            onPour(from, vial.id);
+            if (onPour(from, vial.id)) {
+              setReceived({ id: vial.id, key: (received?.key ?? 0) + 1 });
+              setPoured(
+                `Poured vial ${number(from)} into vial ${number(vial.id)}.`,
+              );
+              clearTimeout(timer.current);
+              timer.current = setTimeout(() => setReceived(undefined), 900);
+            }
             setFrom('');
           } else setFrom(from === vial.id ? '' : vial.id);
         }}
       />
       <output className="puzzle-selection">
         {from
-          ? `Vial ${vials.findIndex((vial) => vial.id === from) + 1} selected. Choose where to pour.`
-          : 'Choose a vial to begin a pour.'}
+          ? `Vial ${number(from)} selected. Choose where to pour.`
+          : poured || 'Choose a vial to begin a pour.'}
       </output>
     </div>
   );

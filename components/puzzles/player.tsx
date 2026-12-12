@@ -258,6 +258,7 @@ function PuzzleSession({
               setNotice(
                 'That pour is not possible. Use an empty vial or a matching top substance with room remaining.',
               );
+            return !!vials;
           }}
         />
       )}

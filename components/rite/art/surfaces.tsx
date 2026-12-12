@@ -26,12 +26,15 @@ export function LaboratoryShelves({
   disabled,
   onSelect,
   numbered = false,
+  received,
 }: {
   vials: Vial[];
   selected: string;
   disabled: boolean;
   onSelect: (vial: Vial) => void;
   numbered?: boolean;
+  /** Marks the vial that just received a pour; `key` restarts the mark. */
+  received?: { id: string; key: number };
 }) {
   return (
     <div className="lab-shelf-rooms">
@@ -68,6 +71,9 @@ export function LaboratoryShelves({
                   onClick={() => onSelect(vial)}
                 >
                   <VialArt vial={vial} selected={selected === vial.id} />
+                  {received?.id === vial.id && (
+                    <i className="vial-pour" key={received.key} />
+                  )}
                   {numbered && <span>{batch * 12 + index + 1}</span>}
                 </button>
               );
