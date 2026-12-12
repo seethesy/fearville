@@ -6,6 +6,7 @@ import { hash, limitedBy, tokenOf } from '@/lib/http';
 import type { Actor, Command, Game } from './types';
 import type { ScopedUpdate } from './scoped-update';
 import { table } from './table-client';
+import { isRated } from '@/lib/social/progression';
 import {
   SESSION_COLUMNS,
   loadStored,
@@ -137,7 +138,8 @@ export async function saveD1(
     );
   } else if (syncRanked && g.progression?.ranked) {
     for (const seat of g.progression.seats) {
-      if (!seat.account) continue;
+      // Only seats whose Elo can change hold a rated-game lock (FEAR-72).
+      if (!seat.account || !isRated(seat)) continue;
       lockStatements.push(
         db
           .prepare(

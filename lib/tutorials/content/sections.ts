@@ -165,7 +165,7 @@ export const SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Your appearance',
-        body: 'Pick an avatar or upload a photo, and change the name other players see. Changes apply straight away.',
+        body: 'Pick one of four hand-drawn avatars and a background color, or upload a photo, and change the name other players see. Changes apply straight away.',
         target: 'cosmetic-panel',
         illustration: 'appearance',
       },
@@ -238,7 +238,7 @@ export const SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Your record',
-        body: 'Finished games saved to your account build your record: level, results by character and team, MVP awards, ranked rating, and feedback when you Storytell.',
+        body: 'Finished games saved to your account build your record: level, results by character and team, MVP awards, your Elo rating from every non-sandbox game, and feedback when you Storytell.',
         illustration: 'stats',
       },
     ],

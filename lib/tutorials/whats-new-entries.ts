@@ -7,11 +7,31 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-12',
+    points: [
+      'Horrors of Fearville has its final roles. The Sphinx is now the Gargoyle, and the Horror’s bluffs are now called masks. The Rules page explains every role.',
+      'New in Standard and Plus: the Carpenter, Apothecary and Tracker for the Villagers, and the Drifter for the Travelers.',
+      'New in Plus only: the Mayor, Medium, Body Double, Pastor, Magistrate and Exorcist for the Villagers, the Juror for the Travelers, the Succubus and Hexer for the Haunts, and the Ghoul as a Horror.',
+      'The Bodyguard, Psychic, Sheriff and Researcher have retired.',
+      'Every game except Sandbox is now rated, even with guests or Travelers at the table. Guests, and anyone already playing another rated game, play without an Elo change. Each game moves your rating about a third as much as before.',
+      'After each vote, the nomination timer starts again from its full time. Every timer now shows minutes and seconds, like 2:30.',
+      'The Night Rite is off at new tables until the Storyteller turns it on.',
+    ],
+  },
+  {
     date: '2026-12-11',
     points: [
       'New: this What’s new page. Open it from Help to see what changed in each update. A dot on Help means there is something you haven’t read yet.',
+      'Horrors of Fearville has no Fools team now. Instead the Storyteller places curses on some Villagers; the Rules page explains each curse.',
+      'Horrors of Fearville comes in two versions: Standard for 5–10 players and Plus for 8–20, with extra Plus-only roles.',
+      'The Storyteller now chooses every setup pick (curses, targets, wards and the Horror’s bluffs) before the game starts.',
+      'The vote dialog starts on Abstain, and on phones your vote button stays beside your vote status.',
+      'Seated players are told when the Storyteller closes the lobby.',
+      'A bigger Claim seat button in the lobby.',
+      'The game-end popup names the winner in one sentence and asks for your feedback.',
       'New hand-drawn avatars, and you can choose a background color for yours.',
       'Deaths no longer play an animation.',
+      'Smaller polish: a themed page for broken links, one heading font, the Gargoyle’s street shows when there is more to scroll, and the Puzzle Room brings the board into view when a puzzle starts.',
     ],
   },
 ];
