@@ -1,7 +1,7 @@
 'use client';
 import { GlossaryText } from '@/components/glossary-text';
 import { eligibleField } from '@/lib/game/choices';
-import { Check, X } from 'lucide-react';
+import { Check, LoaderCircle, X } from 'lucide-react';
 import { role } from '@/lib/game/types';
 import { voteChoice } from '@/lib/game/view/fields';
 import {
@@ -12,10 +12,11 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { FieldInput } from './fields.tsx';
-import { type TableContext } from './display.tsx';
+import { PendingLabel, type TableContext } from './display.tsx';
 export function TableActionDialog({
   selected,
-  busy,
+  controlPending,
+  actionPending,
   setSelected,
   actionControl,
   submit,
@@ -33,7 +34,8 @@ export function TableActionDialog({
 }: Pick<
   TableContext,
   | 'selected'
-  | 'busy'
+  | 'controlPending'
+  | 'actionPending'
   | 'setSelected'
   | 'actionControl'
   | 'submit'
@@ -49,11 +51,17 @@ export function TableActionDialog({
   | 'error'
   | 'checkConfirmation'
 >) {
+  // FEAR-82: Apply shows the pending state of this dialog's own action. A
+  // conflicting action already in flight disables it until that one's ack.
+  const pending = actionControl
+    ? controlPending(actionControl, effectiveValues)
+    : 'idle';
+  const sending = pending === 'sending';
   return (
     <Dialog
       open={!!selected}
       onOpenChange={(v) => {
-        if (!v && !busy) setSelected(null);
+        if (!v && !sending) setSelected(null);
       }}
     >
       <DialogContent className="action-dialog">
@@ -89,7 +97,13 @@ export function TableActionDialog({
                     className={
                       status.active ? 'status-active' : 'status-inactive'
                     }
-                    disabled={busy || !socket.connected}
+                    disabled={
+                      sending ||
+                      !socket.connected ||
+                      actionPending('setPlayerStatus', {
+                        player: confirmation.playerId,
+                      }) !== 'idle'
+                    }
                     aria-pressed={status.active}
                     aria-label={
                       status.locked
@@ -275,29 +289,37 @@ export function TableActionDialog({
                 type="button"
                 className="confirmation-no"
                 aria-label="Cancel"
-                disabled={busy || !socket.connected}
+                disabled={sending || !socket.connected}
                 onClick={() => setSelected(null)}
               >
                 <X aria-hidden="true" />
               </button>
               <button
-                className="confirmation-yes"
-                aria-label="Confirm"
-                disabled={busy || !socket.connected}
+                className={
+                  'confirmation-yes' + (sending ? ' action-pending' : '')
+                }
+                aria-label={sending ? 'Sending…' : 'Confirm'}
+                aria-busy={sending || undefined}
+                disabled={pending !== 'idle' || !socket.connected}
               >
-                <Check aria-hidden="true" />
+                {sending ? (
+                  <LoaderCircle className="action-spinner" aria-hidden="true" />
+                ) : (
+                  <Check aria-hidden="true" />
+                )}
               </button>
             </div>
           ) : (
             <button
-              className="primary full"
+              className={'primary full' + (sending ? ' action-pending' : '')}
+              aria-busy={sending || undefined}
               disabled={
-                busy ||
+                pending !== 'idle' ||
                 !socket.connected ||
                 (selected?.action === 'night' && !confirmation)
               }
             >
-              {busy ? 'Applying…' : selected?.title || 'Apply'}
+              {sending ? <PendingLabel /> : selected?.title || 'Apply'}
             </button>
           )}
         </form>

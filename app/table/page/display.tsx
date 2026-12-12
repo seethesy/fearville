@@ -1,9 +1,10 @@
 'use client';
+import { LoaderCircle } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { type TableState } from './state.tsx';
 export function tableDisplay(state: TableState & { game: GameView }) {
-  const { game, now, offset, open, socket, busy, activeTab } = state;
+  const { game, now, offset, open, socket, controlPending, activeTab } = state;
 
   const nightWindowActive =
     game.nightChoiceDeadline !== null &&
@@ -51,20 +52,30 @@ export function tableDisplay(state: TableState & { game: GameView }) {
 
   const pendingDeath = game.controls.find((c) => c.action === 'resolveDeath');
 
-  const button = (c: Control, primary = false) => (
-    <button
-      key={c.action + c.title}
-      className={primary ? 'primary' : c.danger ? 'danger' : 'secondary'}
-      onClick={() => open(c)}
-      disabled={
-        !socket.connected ||
-        busy ||
-        (nightWindowActive && ['night', 'nightSkip', 'dawn'].includes(c.action))
-      }
-    >
-      {c.title}
-    </button>
-  );
+  // FEAR-82: the tapped control shows a pressed look and a spinner until its
+  // ack; only controls that would conflict with it are disabled meanwhile.
+  const button = (c: Control, primary = false) => {
+    const pending = controlPending(c);
+    return (
+      <button
+        key={c.action + c.title}
+        className={
+          (primary ? 'primary' : c.danger ? 'danger' : 'secondary') +
+          (pending === 'sending' ? ' action-pending' : '')
+        }
+        onClick={() => open(c)}
+        aria-busy={pending === 'sending' || undefined}
+        disabled={
+          !socket.connected ||
+          pending !== 'idle' ||
+          (nightWindowActive &&
+            ['night', 'nightSkip', 'dawn'].includes(c.action))
+        }
+      >
+        {pending === 'sending' ? <PendingLabel /> : c.title}
+      </button>
+    );
+  };
 
   const tab =
     game.phase === 'lobby' &&
@@ -111,3 +122,13 @@ export function tableDisplay(state: TableState & { game: GameView }) {
   };
 }
 export type TableContext = ReturnType<typeof tableDisplay>;
+
+/** The label of a control whose action waits for its ack. */
+export function PendingLabel() {
+  return (
+    <>
+      <LoaderCircle className="action-spinner" aria-hidden="true" />
+      Sending…
+    </>
+  );
+}

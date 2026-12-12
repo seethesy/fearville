@@ -20,6 +20,8 @@ export function TableFlow({
   button,
   setRevealed,
   revealed,
+  flash,
+  predictions,
 }: Pick<
   TableContext,
   | 'game'
@@ -32,6 +34,8 @@ export function TableFlow({
   | 'button'
   | 'setRevealed'
   | 'revealed'
+  | 'flash'
+  | 'predictions'
 >) {
   // A player's vote control sits beside their vote status (FEAR-18) instead of
   // below the live vote list, so it stays on screen on phones.
@@ -40,6 +44,10 @@ export function TableFlow({
       ? core.find((c) => c.action === 'vote')
       : undefined;
   const actions = voteControl ? core.filter((c) => c !== voteControl) : core;
+  // FEAR-82: this player's own nomination, shown as made until its ack.
+  const nominating = predictions.find(
+    (p) => p.action === 'nominate' && p.me === game.me,
+  );
   return (
     <TabsContent value="flow">
       {(!game.host || game.phase !== 'lobby') && (
@@ -63,7 +71,10 @@ export function TableFlow({
           game.phase !== 'night' ||
           core.length > 0 ||
           game.hints.length > 0) && (
-          <section className="panel flow-panel" data-tutorial="flow-panel">
+          <section
+            className={'panel flow-panel' + (flash ? ' rite-flash' : '')}
+            data-tutorial="flow-panel"
+          >
             {game.phase !== 'night' && (
               <p className="eyebrow">
                 {game.phase === 'lobby' ? 'SESSION SETUP' : 'TOWN SQUARE'}
@@ -193,6 +204,12 @@ export function TableFlow({
                             ? 'The Storyteller confirms the execution and any character effects before the next night.'
                             : ''}
                 </p>
+                {nominating?.action === 'nominate' &&
+                  game.phase === 'nomination' && (
+                    <div className="ballot-callout ballot-status">
+                      <p>You nominated {name(nominating.target)}.</p>
+                    </div>
+                  )}
                 {game.active && (
                   <div className="ballot-callout ballot-status">
                     <p>

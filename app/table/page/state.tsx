@@ -1,15 +1,24 @@
 'use client';
-import { playCue } from '@/components/hub/audio';
+import { errorCue, playCue } from '@/components/hub/audio';
 import { haptic } from '@/lib/native/bridge';
 import { useKeepAwake, useKeepAwakeSetting } from '@/hooks/use-keep-awake';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { newestView } from '@/lib/game/live';
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { useTableSocket } from '@/hooks/use-table-socket';
 import { type Values } from './fields.tsx';
+import {
+  controlValues,
+  pendingKey,
+  pendingState,
+  predictOwn,
+  withPredictions,
+  type PendingActions,
+  type Prediction,
+} from './pending.ts';
 export function useTableState() {
-  const [game, setGame] = useState<GameView | null>(null),
+  const [serverGame, setGame] = useState<GameView | null>(null),
     [error, setError] = useState(''),
     [connectionError, setConnectionError] = useState(''),
     [authError, setAuthError] = useState(false),
@@ -20,7 +29,10 @@ export function useTableState() {
     [offset, setOffset] = useState(0),
     [selected, setSelected] = useState<Control | null>(null),
     [values, setValues] = useState<Values>({}),
-    [busy, setBusy] = useState(false),
+    // FEAR-82: actions awaiting their ack, by pending key (./pending.ts).
+    [pending, setPending] = useState<PendingActions>(new Map()),
+    [predictions, setPredictions] = useState<Prediction[]>([]),
+    [flash, setFlash] = useState(false),
     [notice, setNotice] = useState(''),
     [settingsOpen, setSettingsOpen] = useState(false),
     [revealed, setRevealed] = useState(false),
@@ -31,6 +43,12 @@ export function useTableState() {
     [selectedRole, setSelectedRole] = useState(''),
     [dropSeat, setDropSeat] = useState(''),
     [roleError, setRoleError] = useState('');
+  // The rendered view: the server's, plus this player's own vote or
+  // nomination while it waits for its ack.
+  const game = useMemo(
+    () => serverGame && withPredictions(serverGame, predictions),
+    [serverGame, predictions],
+  );
   // Keep phones from auto-locking while seated at this table (lobby through
   // game end). Leaving the table screen unmounts this and releases the lock.
   const { enabled: keepAwake } = useKeepAwakeSetting();
@@ -188,12 +206,7 @@ export function useTableState() {
     }
     if (!socket.connected) return;
     if (control.fields.every((field) => field.type === 'hidden')) {
-      void submit(
-        control,
-        Object.fromEntries(
-          control.fields.map((field) => [field.key, field.value ?? '']),
-        ),
-      );
+      void submit(control, controlValues(control));
       return;
     }
     setSelected(control);
@@ -205,10 +218,43 @@ export function useTableState() {
 
     setError('');
   }
+  // The ref guards a double tap before React re-renders; the state renders it.
+  const pendingRef = useRef(new Map<string, string>());
+  const setPendingKey = (key: string, action: string | null) => {
+    if (action === null) pendingRef.current.delete(key);
+    else pendingRef.current.set(key, action);
+    setPending(new Map(pendingRef.current));
+  };
+  /** How a control looks while actions are in flight (./pending.ts). */
+  const actionPending = (action: string, payload: Record<string, unknown>) =>
+    pendingState(pending, pendingKey(action, payload, !!game?.host), action);
+  const controlPending = (control: Control, payload = controlValues(control)) =>
+    actionPending(control.action, payload);
+  const predictionNumber = useRef(0);
+  // A rolled-back prediction flashes red with the error cue, as Night Rite does.
+  const rejectCue = () => {
+    setFlash(true);
+    errorCue();
+    haptic('error');
+    setTimeout(() => setFlash(false), 400);
+  };
   async function submit(control = actionControl, payload = effectiveValues) {
-    if (!control || busy || !socket.connected) return;
-    setBusy(true);
+    if (!control || !socket.connected) return;
+    const key = pendingKey(control.action, payload, !!game?.host);
+    if (pendingRef.current.has(key)) return;
+    setPendingKey(key, control.action);
     setError('');
+    const opened = selected;
+    // A player's own vote or nomination shows as cast at once; its dialog
+    // closes and the control keeps the pending state until the ack.
+    const prediction =
+      game &&
+      predictOwn(game, control.action, payload, ++predictionNumber.current);
+    if (prediction) {
+      setPredictions((old) => [...old, prediction]);
+      setSelected(null);
+      haptic('tap');
+    }
     try {
       const r = await socket.fetch('/api/game', {
         method: 'POST',
@@ -217,11 +263,7 @@ export function useTableState() {
           ...payload,
           action: control.action,
           ...(control.action === 'edit'
-            ? {
-                base: Object.fromEntries(
-                  control.fields.map((field) => [field.key, field.value ?? '']),
-                ),
-              }
+            ? { base: controlValues(control) }
             : {}),
           ...(game?.sandboxHost && sandboxPov !== 'host'
             ? { pov: sandboxPov }
@@ -243,19 +285,29 @@ export function useTableState() {
         throw Error(data.error);
       }
       applyGame(data.game);
-      if (control.action === 'vote') haptic('tap');
-      setSelected(null);
+      if (control.action === 'vote' && !prediction) haptic('tap');
+      // Close the dialog this action came from, not one opened since.
+      setSelected((current) => (current === opened ? null : current));
       setNotice(data.summary);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Action failed.');
+      if (prediction) rejectCue();
     } finally {
-      setBusy(false);
+      if (prediction)
+        setPredictions((old) => old.filter((p) => p.id !== prediction.id));
+      setPendingKey(key, null);
     }
   }
   async function assignSeatRole(player: string, nextRole: string) {
-    if (!game?.host || game.phase !== 'lobby' || busy || !socket.connected)
+    const key = pendingKey('assignRole', { player }, true);
+    if (
+      !game?.host ||
+      game.phase !== 'lobby' ||
+      pendingRef.current.has(key) ||
+      !socket.connected
+    )
       return;
-    setBusy(true);
+    setPendingKey(key, 'assignRole');
     setRoleError('');
     try {
       const response = await socket.fetch('/api/game', {
@@ -285,7 +337,7 @@ export function useTableState() {
       await refresh();
     } finally {
       setDropSeat('');
-      setBusy(false);
+      setPendingKey(key, null);
     }
   }
   return {
@@ -298,7 +350,10 @@ export function useTableState() {
     offset,
     open,
     socket,
-    busy,
+    actionPending,
+    controlPending,
+    predictions,
+    flash,
     activeTab,
     setActiveTab,
     selected,

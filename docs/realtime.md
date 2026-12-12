@@ -100,7 +100,19 @@ HTTP `requestId` shares the same receipts, so losing an ack never applies a
 retried command twice. Rejections retain their original result too.
 Night Rite predicts only the acting player's slides, pours, grid marks and
 altar picks. A rejected ack clears the prediction, reveals the latest server
-view, flashes red and plays the error cue. Votes and nominations wait for ack.
+view, flashes red and plays the error cue.
+On the table screen (FEAR-82) the tapped control shows a pressed look and
+"Sending…" with a spinner until its ack, for one-tap controls and the dialog's
+Apply button alike. Pending state is per control key
+(`app/table/page/pending.ts`): unrelated controls stay usable, while
+Storyteller phase, timer and night-task controls share one key (the first to
+land would invalidate the others' phase token), as do Claim/Leave Seat. Seat
+corrections (edit, status, character assignment) pend per seat. The socket
+still sends one action at a time. A player's own vote and nomination show as
+cast immediately and their dialog closes; a rejection rolls the prediction
+back, flashes Town Square red, plays the error cue and shows the server's
+error. Other rejected actions clear their pending state and show the error as
+before; a 409 still refreshes the view.
 Escape moves hand off immediately; optional timed turns still expire by alarm.
 Night Rite consumes the same pushed game view.
 Sandbox shows request round-trip time and the arrival time of the matching
@@ -112,7 +124,9 @@ and native lifecycle resume. Retry delays grow from 250 ms to at most 5 s
 with jitter; resume and Retry replace even a socket that still reports OPEN.
 The client sends `hello` with `lastVersion`, receives a full authorized view
 and fresh `serverNow`, then resends pending actions in order using their
-original ids. Rejected stale actions remain visible in the initiating form.
+original ids. Rejected stale actions remain visible in the initiating form
+(a player's own vote or nomination, whose dialog has closed, is rolled back
+with the error instead).
 One second without a caught-up socket shows Reconnecting; fifteen seconds
 shows Offline and Retry. Server controls and Rite moves stay disabled during
 recovery. Reconnection reuses the existing HttpOnly seat cookie.
