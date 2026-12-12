@@ -1,7 +1,14 @@
 // FEAR-52: The Sphinx's Riddles is solved by tapping tokens onto places,
 // with full names, keyboard support and the clues beside the street.
 import { expect, test, type Page } from '@playwright/test';
-import { box, DESKTOP, metric, openPuzzle, PHONE } from './puzzles';
+import {
+  box,
+  DESKTOP,
+  metric,
+  openPuzzle,
+  ownRateLimit,
+  PHONE,
+} from './puzzles';
 
 const CHARACTERS = [
   'Watchman',
@@ -18,6 +25,7 @@ type Triple = { character: number; location: number; activity: number };
 
 /** Practice puzzles carry their solution for local checks (docs/night-rite.md). */
 async function solution(page: Page): Promise<Triple[]> {
+  await ownRateLimit(page);
   const response = await page.request.post('/api/puzzles', {
     data: { pattern: 'grid', difficulty: 'easy', seed: SEED },
   });

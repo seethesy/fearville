@@ -7,6 +7,18 @@ export const DESKTOP = { width: 1440, height: 900 };
 export type PuzzlePattern = 'board' | 'lab' | 'grid' | 'ritual';
 
 /**
+ * `/api/puzzles` allows 20 generations a minute per client address
+ * (`limited` reads `cf-connecting-ip`, which only Cloudflare sets in
+ * production). The specs open far more puzzles than that, so each page
+ * presents its own address to the local test server.
+ */
+export async function ownRateLimit(page: Page) {
+  await page.context().setExtraHTTPHeaders({
+    'cf-connecting-ip': `puzzle-spec-${Math.random().toString(36).slice(2)}`,
+  });
+}
+
+/**
  * Open a Puzzle Room puzzle from its replay URL (the same seed always gives
  * the same puzzle) and wait until FEAR-32 has brought its heading to the top.
  */
@@ -16,6 +28,7 @@ export async function openPuzzle(
   seed = 'browser-1',
   difficulty = 'easy',
 ) {
+  await ownRateLimit(page);
   await page.goto(
     `/puzzles?pattern=${pattern}&difficulty=${difficulty}&seed=${seed}`,
   );

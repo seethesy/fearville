@@ -4,6 +4,9 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { Pattern } from '@/lib/rite/types';
 
 const SEEN_KEY = 'fearville-puzzles-seen-v1';
+// The last open state per puzzle type on this page, so Reset puzzle (which
+// remounts the puzzle) keeps the rules as the player left them.
+const openNow = new Map<Pattern, boolean>();
 
 function seenPatterns(): string[] {
   try {
@@ -31,8 +34,13 @@ export function HowToPlay({
 }) {
   const id = useId();
   const [open, setOpen] = useState(
-    () => typeof window === 'undefined' || !seenPatterns().includes(pattern),
+    () =>
+      openNow.get(pattern) ??
+      (typeof window === 'undefined' || !seenPatterns().includes(pattern)),
   );
+  useEffect(() => {
+    openNow.set(pattern, open);
+  }, [pattern, open]);
   useEffect(() => {
     const seen = seenPatterns();
     if (seen.includes(pattern)) return;
