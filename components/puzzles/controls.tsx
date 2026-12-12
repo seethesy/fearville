@@ -117,7 +117,8 @@ export function EscapePuzzle({
                 }}
                 onClick={() => setSelected(block.id)}
                 onPointerDown={(event) => {
-                  if (!board.current || drag.current) return;
+                  // Primary button or touch only; a stale drag gives way.
+                  if (!board.current || event.button !== 0) return;
                   setSelected(block.id);
                   drag.current = {
                     id: block.id,
@@ -142,15 +143,22 @@ export function EscapePuzzle({
                     ),
                   });
                 }}
-                onPointerCancel={() => {
+                onPointerCancel={(event) => {
+                  if (drag.current?.pointer !== event.pointerId) return;
+                  drag.current = null;
+                  setOffset(null);
+                }}
+                onLostPointerCapture={(event) => {
+                  if (drag.current?.pointer !== event.pointerId) return;
                   drag.current = null;
                   setOffset(null);
                 }}
                 onPointerUp={(event) => {
                   const current = drag.current;
+                  if (!current || current.pointer !== event.pointerId) return;
                   drag.current = null;
                   setOffset(null);
-                  if (!current || current.pointer !== event.pointerId) return;
+                  if (current.id !== block.id) return;
                   const travel =
                     (block.horiz ? event.clientX : event.clientY) -
                     current.origin;
@@ -199,7 +207,21 @@ export function EscapePuzzle({
                     left: `${(((piece.horiz ? at : piece.x) + 0.5) / 6) * 100}%`,
                     top: `${(((piece.horiz ? piece.y : at) + 0.5) / 6) * 100}%`,
                   }}
-                  onClick={() => move(piece, step, true)}
+                  onClick={(event) => {
+                    const arrow = event.currentTarget;
+                    const boardElement = arrow.parentElement;
+                    move(piece, step, true);
+                    // At a blocker this arrow disappears; keep keyboard focus
+                    // on the piece rather than dropping it to the page.
+                    requestAnimationFrame(() => {
+                      if (arrow.isConnected) return;
+                      boardElement
+                        ?.querySelector<HTMLElement>(
+                          `.escape-piece[aria-label*=", ${piece.id}, "]`,
+                        )
+                        ?.focus();
+                    });
+                  }}
                 >
                   <span aria-hidden="true">
                     {{ left: '←', right: '→', up: '↑', down: '↓' }[direction]}

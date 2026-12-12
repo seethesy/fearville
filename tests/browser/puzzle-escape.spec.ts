@@ -166,7 +166,7 @@ for (const [name, viewport, touch] of [
         page.locator('.puzzle-player').getByRole('combobox'),
       ).toHaveCount(0);
       await expect(page.getByText('Slide distance')).toHaveCount(0);
-      const { piece } = await movablePiece(page);
+      const { piece, room } = await movablePiece(page);
       const el = pieceById(page, piece.id);
       await el.click();
       await expect(el).toHaveAttribute('aria-pressed', 'true');
@@ -192,6 +192,15 @@ for (const [name, viewport, touch] of [
       await page.getByRole('button', { name: `Move ${kind} ${back}` }).click();
       await expect(metric(page, 'Moves')).toHaveText('0');
       await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+      // Keyboard: tap the arrow until the piece reaches its blocker; focus
+      // then returns to the piece instead of falling to the page.
+      for (let i = 0; i < room; i++) {
+        await arrow.focus();
+        await page.keyboard.press('Enter');
+      }
+      await expect(arrow).toHaveCount(0);
+      await expect(el).toBeFocused();
+      await expect(metric(page, 'Moves')).toHaveText('1');
     });
 
     test('arrow keys on a focused piece still move it', async ({ page }) => {
