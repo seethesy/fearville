@@ -212,9 +212,12 @@ export function EscapePuzzle({
                     const boardElement = arrow.parentElement;
                     move(piece, step, true);
                     // At a blocker this arrow disappears; keep keyboard focus
-                    // on the piece rather than dropping it to the page.
+                    // on the piece rather than dropping it to the page. Leave
+                    // focus alone if something else took it in the meantime.
                     requestAnimationFrame(() => {
+                      const active = document.activeElement;
                       if (arrow.isConnected) return;
+                      if (active && active !== document.body) return;
                       boardElement
                         ?.querySelector<HTMLElement>(
                           `.escape-piece[aria-label*=", ${piece.id}, "]`,
