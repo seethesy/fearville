@@ -10,6 +10,7 @@ import {
   expectNoSidewaysScroll,
   expectWithinWidth,
 } from './support';
+import { ownRateLimit } from './puzzles';
 
 type Puzzle = {
   name: string;
@@ -24,6 +25,7 @@ type Puzzle = {
 // Start a puzzle from the Puzzle Room's setup form (`/puzzles`). Standalone
 // puzzles need no account. Returns the current puzzle region.
 async function startPuzzle(page: Page, name: string) {
+  await ownRateLimit(page);
   await page.goto('/puzzles');
   await page
     .getByRole('group', { name: 'Choose your puzzle' })
@@ -171,8 +173,11 @@ const PUZZLES: Puzzle[] = [
       await play
         .getByRole('button', { name: piece.label, exact: true })
         .click();
+      // FEAR-51: arrows on the board, named after the selected piece's kind.
       await play
-        .getByRole('button', { name: `Move selected piece ${direction}` })
+        .getByRole('button', {
+          name: `Move ${piece.label.split(',')[0]} ${direction}`,
+        })
         .click();
       await expect(
         play.getByRole('button', { name: after, exact: true }),
@@ -213,13 +218,17 @@ const PUZZLES: Puzzle[] = [
     board: (play) =>
       play.getByRole('region', { name: 'Street, scroll from west to east' }),
     move: async (play) => {
-      // Place a character at the first place on the street.
-      const character = play
-        .getByRole('combobox', { name: 'Character' })
-        .first();
-      await expect(character).toHaveValue('-1');
-      await character.selectOption({ index: 1 });
-      await expect(character).not.toHaveValue('-1');
+      // Place a character at the first place on the street (FEAR-52: pick
+      // a token, then the place).
+      await play
+        .getByRole('group', { name: 'Characters' })
+        .getByRole('button')
+        .first()
+        .click();
+      await play
+        .getByRole('button', { name: /^Put .+ at the / })
+        .first()
+        .click();
       await expect(metric(play, 'Changes')).toHaveText('1');
       await expect(metric(play, 'Placed')).toHaveText('1 / 10');
     },
@@ -231,8 +240,13 @@ const PUZZLES: Puzzle[] = [
     move: async (play) => {
       // Change the first altar control that has a setting to choose: a
       // button or offering bubble (FEAR-68) that is not already the current
-      // setting.
-      const altar = play.getByRole('region', { name: 'Your altar' });
+      // setting. On a phone the altar is behind its section tab (FEAR-53).
+      const sections = play.getByRole('group', { name: 'Ritual sections' });
+      const altarTab = sections.getByRole('button', { name: 'Your altar' });
+      if (await altarTab.isVisible()) await altarTab.click();
+      const altar = play
+        .getByRole('region', { name: 'Your altar', exact: true })
+        .locator('.altar-control');
       const buttons = altar.getByRole('button').or(altar.getByRole('radio'));
       let target: Locator | null = null;
       for (const button of await buttons.all()) {
@@ -250,6 +264,9 @@ const PUZZLES: Puzzle[] = [
         .poll(() => target!.evaluate((el) => el.outerHTML))
         .not.toBe(before);
       await expect(metric(play, 'Changes')).toHaveText('1');
+      // Back to the omens, which the layout checks below look at.
+      const omensTab = sections.getByRole('button', { name: 'Omens' });
+      if (await omensTab.isVisible()) await omensTab.click();
     },
   },
 ];
@@ -262,8 +279,7 @@ for (const puzzle of PUZZLES)
     // Sphinx street needs sideways scrolling.
     await page.setViewportSize(PHONE);
     const play = await startPuzzle(page, puzzle.name);
-    // The first start's scroll into view is flaky (see the fixme below), so
-    // only the board itself is checked here.
+    // The first start's scroll into view has its own test below.
     await expect(puzzle.board(play)).toBeVisible();
     await puzzle.move(play);
 
@@ -297,14 +313,10 @@ for (const puzzle of PUZZLES)
     await expectWithinWidth(puzzle.board(play));
   });
 
-// FEAR-32 on the first start: the arcade reveals the puzzle from a
-// requestAnimationFrame queued straight after setPuzzle, which often runs
-// before React has rendered the new puzzle section. The heading ref is then
-// still null, so the page neither scrolls nor moves focus. Locally the first
-// start was revealed in 12 of 24 tries (Sphinx 1 of 6). "New puzzle" works,
-// because its heading is already on the page. Turn this test on when the
-// reveal waits for the render.
-test.fixme('Puzzle Room: the first puzzle started on a phone comes into view', async ({
+// FEAR-32 on the first start: the arcade reveals the puzzle only after its
+// section has rendered (FEAR-50), so the first puzzle started on a phone
+// comes into view too, not just "New puzzle".
+test('Puzzle Room: the first puzzle started on a phone comes into view', async ({
   page,
 }) => {
   await page.setViewportSize(PHONE);
