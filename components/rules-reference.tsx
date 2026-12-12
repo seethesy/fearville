@@ -59,13 +59,13 @@ const teams = [
 const STEP_NAMES: Record<string, string> = {
   fractured: 'Fractured players learn which of their two roles they have',
   minioninfo: 'Haunts learn the Horror (7+ players)',
-  demoninfo: 'Horror learns Haunts and bluffs (7+ players)',
+  demoninfo: 'Horror learns Haunts and Horror masks (7+ players)',
   plague: 'Last night’s plague victim dies; their neighbors are poisoned',
   nightmare: 'An executed Nightmare chooses a player to haunt',
   guess: 'Constellation’s once-per-game guess',
   deaths: 'Queued deaths resolve',
   fear: 'Banshee and Monster fear takes effect',
-  sphinx: 'Sphinx (automatic glimpse during the choice timer)',
+  sphinx: 'Gargoyle (automatic glimpse during the choice timer)',
 };
 // Horrors of Fearville lists every role of both versions, with Plus-only roles
 // marked (FEAR-35).
@@ -206,24 +206,21 @@ function HorrorsOfFearville() {
         <article>
           <h3>Declarations</h3>
           <p>
-            <GlossaryText text="The Vigilante, the Researcher and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
+            <GlossaryText text="The Vigilante, the Magistrate and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
           </p>
         </article>
         <article>
           <h3>Travelers</h3>
           <p>
-            Executioner, Researcher and Guardian are neutral. They register as
-            neither good nor evil and win in addition to whichever team wins.
-            The Researcher learns their result at the end of the game.
+            Executioner, Drifter, Guardian and Juror are neutral. They register
+            as neither good nor evil and win in addition to whichever team wins.
           </p>
         </article>
         <article>
           <h3>How a death resolves</h3>
           <p>
             A save or an impaired killer prevents a night death. The Guardian
-            may die for their ward. After the Storyteller confirms a fatal night
-            outcome, the Bodyguard learns the target’s name and may take their
-            place. Death triggers then apply to whoever dies.
+            may die for their ward. Death triggers then apply to whoever dies.
           </p>
         </article>
       </div>
@@ -255,7 +252,7 @@ function HorrorsOfFearville() {
       >
         <h3 id="hof-curses-title">Curses</h3>
         <p className="muted">
-          <GlossaryText text="There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the setup counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse." />
+          <GlossaryText text="There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the setup counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse. In Plus, the Hexer can place a curse on an uncursed Villager during play and the Exorcist can lift one." />
         </p>
         <div className="reference-role-grid">
           {CURSES.map((c) => (
@@ -362,7 +359,7 @@ export function RulesReference({
           <article>
             <h3>Day and night</h3>
             <p>
-              By day, talk, share information, and bluff. At night, follow the
+              By day, talk, share information, and deceive. At night, follow the
               Storyteller’s private instructions. Some characters act only on
               the first night or when a condition is met.
             </p>
@@ -395,8 +392,9 @@ export function RulesReference({
           <article>
             <h3>Keep the game fair</h3>
             <p>
-              Bluffing is welcome; peeking at private screens is not. Respect
-              the other players and ask the neutral Storyteller for help.
+              Lying about your role is welcome; peeking at private screens is
+              not. Respect the other players and ask the neutral Storyteller for
+              help.
             </p>
           </article>
         </div>

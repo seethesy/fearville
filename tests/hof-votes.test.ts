@@ -1,0 +1,586 @@
+// FEAR-42: the Succubus, Magistrate, Juror and Ghoul (Plus only), four roles
+// that turn on votes and executions.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  newGame,
+  newPlayer,
+  role,
+  scriptRoles,
+  HOF_FIRST,
+  HOF_OTHER,
+  type Game,
+} from '../lib/game/types.ts';
+import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
+import { view } from '../lib/game/view.ts';
+import { pendingDeath } from '../lib/game/hms.ts';
+import { roleTips } from '../lib/game/role-tips.ts';
+
+const host = { id: 'host', host: true };
+let clock = 0;
+const later = () => (clock += 1000);
+const after = (g: Game) =>
+  (clock = Math.max(clock, g.nightChoiceDeadline ?? 0) + 1000);
+
+// Seat order follows the role list; seat n is P<n>. Always Plus.
+function game(roles: string[]) {
+  clock = 0;
+  const g = newGame('F42', 'Host');
+  g.script = 'horrorsPlus';
+  g.players = roles.map((r, i) => ({
+    ...newPlayer('P' + (i + 1), i + 1),
+    role: r,
+    shown: r,
+  }));
+  g.bluffs = [];
+  execute(g, host, { action: 'start', override: true }, later());
+  return g;
+}
+const P = (g: Game, n: number) => g.players[n - 1];
+const as = (g: Game, n: number) => ({ id: P(g, n).id, host: false });
+function choose(g: Game, seat: number, c: Record<string, unknown>) {
+  const t = nightChoiceTask(g, P(g, seat).id);
+  assert.ok(t, `seat ${seat} has a night choice`);
+  return execute(
+    g,
+    as(g, seat),
+    { action: 'nightChoice', task: t.key, round: t.round, ...c },
+    clock,
+  );
+}
+const form = (g: Game, action: string) =>
+  view(g, host, 1, clock).controls.find((x) => x.action === action);
+// Confirms the current night task with the form's defaults plus overrides.
+function resolve(g: Game, c: Record<string, unknown> = {}) {
+  const t = tasks(g).find((t) => !t.done)!;
+  const base: Record<string, unknown> = Object.fromEntries(
+    form(g, 'night')!.fields.map((f) => [f.key, f.value ?? '']),
+  );
+  const others = g.players.filter((p) => p.alive && p.id !== t.player);
+  ['target', 'target2'].forEach((k, i) => {
+    if (k in base && !base[k] && !c[k])
+      base[k] =
+        t.role === 'mortician' ? g.hms!.nightStartDead[0] : others[i].id;
+  });
+  return execute(
+    g,
+    host,
+    {
+      ...base,
+      choiceId: g.nightChoices?.[t.key]?.id ?? '',
+      ...c,
+      action: 'night',
+      task: t.key,
+    },
+    after(g),
+  );
+}
+function settle(g: Game) {
+  for (let d = pendingDeath(g); d; d = pendingDeath(g)) {
+    const base = Object.fromEntries(
+      form(g, 'resolveDeath')!.fields.map((f) => [f.key, f.value ?? '']),
+    );
+    // The Monster's feared neighbor and the Hunter's Haunt are picks.
+    for (const f of form(g, 'resolveDeath')!.fields)
+      if (f.type === 'select' && f.required && !base[f.key])
+        base[f.key] = f.options?.find((o) => o.value)?.value ?? '';
+    execute(g, host, { ...base, action: 'resolveDeath', death: d.id }, later());
+  }
+}
+// Runs the night: killers and fearers nobody chose are skipped.
+function runNight(g: Game) {
+  for (let i = 0; i < 40; i++) {
+    settle(g);
+    const t = tasks(g).find((t) => !t.done);
+    if (!t) break;
+    if (
+      ['monster', 'wraith', 'ghoul', 'basilisk', 'succubus', 'doctor'].includes(
+        t.role,
+      ) &&
+      !g.nightChoices?.[t.key]
+    )
+      execute(g, host, { action: 'nightSkip' }, after(g));
+    else resolve(g);
+  }
+  settle(g);
+}
+function dawn(g: Game) {
+  runNight(g);
+  execute(g, host, { action: 'dawn' }, later());
+}
+// Nominates `nominee` and records every eligible vote: seats in `yes` vote
+// yes, seats in `no` vote no, everyone else abstains. Returns the ballot.
+function ballot(
+  g: Game,
+  by: number,
+  nominee: number,
+  yes: number[],
+  no: number[] = [],
+) {
+  if (g.phase !== 'nomination')
+    execute(g, host, { action: 'overridePhase', phase: 'nomination' }, later());
+  execute(
+    g,
+    host,
+    { action: 'nominate', by: P(g, by).id, target: P(g, nominee).id },
+    later(),
+  );
+  execute(g, host, { action: 'advance' }, later());
+  const voters = view(g, host, 1, clock).active!.eligible;
+  for (const id of voters) {
+    const seat = g.players.findIndex((p) => p.id === id) + 1;
+    execute(
+      g,
+      host,
+      {
+        action: 'vote',
+        player: id,
+        yes: yes.includes(seat) ? true : no.includes(seat) ? false : null,
+      },
+      later(),
+    );
+  }
+  assert.equal(g.phase, 'nomination', 'the ballot closed');
+  return g.ballots.at(-1)!;
+}
+// Ends the day: the automatic execution, its death, then night.
+function endDay(g: Game) {
+  execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
+  execute(g, host, { action: 'finishDay' }, later());
+  if (pendingDeath(g)) {
+    settle(g);
+    execute(g, host, { action: 'finishDay' }, later());
+  }
+}
+
+// ---------------------------------------------------------------- Succubus
+
+// Succubus 1, Monster 2, Doctor 3, Watchman 4, Judge 5, Hunter 6,
+// Teacher 7, Mortician 8.
+const SUCCUBUS = [
+  'succubus',
+  'monster',
+  'doctor',
+  'watchman',
+  'judge',
+  'hunter',
+  'teacher',
+  'mortician',
+];
+// Night 1: the Succubus visits seat `target`; then dawn.
+function succubusDay(target: number) {
+  const g = game(SUCCUBUS);
+  choose(g, 1, { target: P(g, target).id });
+  dawn(g);
+  return g;
+}
+
+void test('the Succubus visits every night, night 1 included', () => {
+  assert.ok(HOF_FIRST.includes('succubus'));
+  assert.ok(HOF_OTHER.includes('succubus'));
+  const g = game(SUCCUBUS);
+  assert.match(
+    view(g, as(g, 1), 1, clock).nightChoice!.label,
+    /votes become yours tomorrow/,
+  );
+});
+
+void test('AC1: the visited player’s vote counts as the Succubus’s, and they are not told', () => {
+  const g = succubusDay(3);
+  const told = g.messages.filter((m) => m.to === P(g, 3).id).length;
+  // The Succubus votes yes; the Doctor votes no but counts as yes.
+  const b = ballot(g, 4, 5, [1], [3]);
+  assert.equal(b.votes[P(g, 3).id], true);
+  assert.equal(b.count, 2);
+  // The Succubus votes no; the Doctor votes yes but counts as no.
+  const b2 = ballot(g, 5, 6, [3, 4], [1]);
+  assert.equal(b2.votes[P(g, 3).id], false);
+  assert.equal(b2.count, 1);
+  assert.equal(
+    g.messages.filter((m) => m.to === P(g, 3).id).length,
+    told,
+    'the target gets no message',
+  );
+  assert.ok(
+    g.log.some(
+      (l) => !l.public && l.text.startsWith('Succubus: P3’s vote on P5'),
+    ),
+  );
+  assert.ok(!g.log.some((l) => l.public && /Succubus/.test(l.text)));
+  // The next day the votes are the player's own again.
+  endDay(g);
+  dawn(g);
+  const b3 = ballot(g, 4, 7, [1], [3]);
+  assert.equal(b3.votes[P(g, 3).id], false);
+});
+
+void test('AC2: if the Succubus doesn’t vote, or is the nominee, the target’s vote doesn’t count', () => {
+  const g = succubusDay(3);
+  const b = ballot(g, 4, 5, [3, 4]);
+  assert.equal(b.votes[P(g, 3).id], null);
+  assert.equal(b.count, 1);
+  // The audit's rules check: a nominated Succubus can't vote, so the
+  // target's yes on the Succubus's own nomination doesn't count either.
+  const b2 = ballot(g, 5, 1, [3, 4, 5]);
+  assert.equal(b2.votes[P(g, 3).id], null);
+  assert.equal(b2.count, 2);
+});
+
+void test('AC3: a dead target’s replaced yes spends their ghost vote; with none left it adds nothing', () => {
+  const g = succubusDay(3);
+  P(g, 3).alive = false;
+  assert.equal(P(g, 3).ghost, true);
+  // The dead Doctor abstains, but the Succubus's yes is counted for them.
+  const b = ballot(g, 4, 5, [1]);
+  assert.equal(b.votes[P(g, 3).id], true);
+  assert.equal(b.count, 2);
+  assert.equal(P(g, 3).ghost, false, 'the ghost vote is spent');
+  // With no ghost vote left, the target can't vote and adds nothing.
+  const b2 = ballot(g, 5, 6, [1]);
+  assert.ok(!(P(g, 3).id in b2.votes));
+  assert.equal(b2.count, 1);
+});
+
+void test('a feared Succubus’s visit replaces nothing; a corrected Succubus vote is copied again', () => {
+  const g = game(SUCCUBUS);
+  P(g, 1).feared = true;
+  choose(g, 1, { target: P(g, 3).id });
+  dawn(g);
+  const b = ballot(g, 4, 5, [1], [3]);
+  assert.equal(b.votes[P(g, 3).id], false);
+  const h = succubusDay(3);
+  const b2 = ballot(h, 4, 5, [1], [3]);
+  execute(
+    h,
+    host,
+    { action: 'correctVote', ballot: b2.id, player: P(h, 1).id, yes: false },
+    later(),
+  );
+  assert.equal(b2.votes[P(h, 3).id], false);
+  assert.equal(b2.count, 0);
+});
+
+// ---------------------------------------------------------------- Magistrate
+
+// Magistrate 1, Monster 2, Doctor 3, Watchman 4, Judge 5, Hunter 6,
+// Teacher 7, Basilisk 8.
+const MAGISTRATE = [
+  'magistrate',
+  'monster',
+  'doctor',
+  'watchman',
+  'judge',
+  'hunter',
+  'teacher',
+  'basilisk',
+];
+const controls = (g: Game, n: number) =>
+  view(g, as(g, n), 1, clock).controls.map((c) => c.action);
+
+void test('AC4: a pardon after a passed vote stops that execution and any other that day, in public view', () => {
+  const g = game(MAGISTRATE);
+  dawn(g);
+  assert.ok(!controls(g, 1).includes('magistrateDeclare'), 'nobody to pardon');
+  ballot(g, 4, 8, [1, 3, 4, 5, 6]);
+  assert.ok(controls(g, 1).includes('magistrateDeclare'));
+  execute(g, as(g, 1), { action: 'magistrateDeclare', confirm: true }, later());
+  assert.match(
+    g.messages.at(-1)!.text,
+    /P1: “I am the Magistrate and I pardon P8\.”/,
+  );
+  // The day outcome waits for the Storyteller's ruling.
+  execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
+  assert.throws(
+    () => execute(g, host, { action: 'finishDay' }, later()),
+    /Magistrate’s pardon/,
+  );
+  const rule = form(g, 'magistrate')!;
+  assert.match(rule.description, /Suggested: they are not executed/);
+  execute(g, host, { action: 'magistrate' }, later());
+  assert.ok(
+    g.log.some(
+      (l) => l.public && /P8 is pardoned and is not executed/.test(l.text),
+    ),
+  );
+  assert.match(form(g, 'finishDay')!.description, /Pardoned today: P8/);
+  // A later nomination that passes is not executed either.
+  ballot(g, 5, 7, [1, 3, 4, 5, 6]);
+  execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
+  assert.throws(
+    () => execute(g, host, { action: 'execute', target: P(g, 7).id }, later()),
+    /pardoned/,
+  );
+  endDay(g);
+  assert.equal(g.phase, 'night');
+  assert.equal(g.execution, '');
+  assert.ok(P(g, 8).alive && P(g, 7).alive);
+  // The ability can't be used twice.
+  dawn(g);
+  ballot(g, 4, 8, [1, 3, 4, 5, 6]);
+  assert.ok(!controls(g, 1).includes('magistrateDeclare'));
+  assert.throws(
+    () =>
+      execute(
+        g,
+        as(g, 1),
+        { action: 'magistrateDeclare', confirm: true },
+        later(),
+      ),
+    /cannot pardon/,
+  );
+  endDay(g);
+  assert.equal(P(g, 8).alive, false, 'the next day’s execution goes ahead');
+});
+
+void test('AC4: a Drunk or feared Magistrate’s pardon changes nothing and is spent', () => {
+  for (const impair of ['drunk', 'feared'] as const) {
+    const g = game(MAGISTRATE);
+    dawn(g);
+    if (impair === 'drunk') P(g, 1).curse = 'drunk';
+    else P(g, 1).feared = true;
+    ballot(g, 4, 8, [1, 3, 4, 5, 6]);
+    execute(
+      g,
+      as(g, 1),
+      { action: 'magistrateDeclare', confirm: true },
+      later(),
+    );
+    assert.match(form(g, 'magistrate')!.description, /Suggested: no effect/);
+    // Pardoning anyway needs a Storyteller override.
+    assert.throws(
+      () =>
+        execute(g, host, { action: 'magistrate', outcome: 'pardon' }, later()),
+      /differs from the suggested outcome/,
+    );
+    execute(g, host, { action: 'magistrate' }, later());
+    assert.ok(
+      g.log.some((l) => l.public && /pardon of P8 has no effect/.test(l.text)),
+      impair,
+    );
+    assert.equal(P(g, 1).used, true);
+    endDay(g);
+    assert.equal(g.execution, P(g, 8).id, impair);
+    assert.equal(P(g, 8).alive, false, impair);
+  }
+});
+
+void test('the Storyteller can record a pardon made aloud', () => {
+  const g = game(MAGISTRATE);
+  dawn(g);
+  ballot(g, 4, 8, [1, 3, 4, 5, 6]);
+  assert.match(form(g, 'magistrate')!.title, /Record a Magistrate’s pardon/);
+  execute(g, host, { action: 'magistrate', player: P(g, 1).id }, later());
+  assert.equal(g.hms!.pardon!.target, P(g, 8).id);
+  assert.match(g.messages.at(-2)!.text, /I am the Magistrate and I pardon P8/);
+  endDay(g);
+  assert.ok(P(g, 8).alive);
+});
+
+// ---------------------------------------------------------------- Juror
+
+// Juror 1, Monster 2, Doctor 3, Watchman 4, Judge 5, Hunter 6, Teacher 7,
+// Basilisk 8, Banshee 9, Magistrate 10.
+const JUROR = [
+  'juror',
+  'monster',
+  'doctor',
+  'watchman',
+  'judge',
+  'hunter',
+  'teacher',
+  'basilisk',
+  'banshee',
+  'magistrate',
+];
+const ALL_YES = [1, 3, 4, 5, 6, 7];
+
+void test('AC5: a Juror who voted yes on two executions of other players wins as a Traveler', () => {
+  const g = game(JUROR);
+  dawn(g);
+  ballot(g, 4, 8, ALL_YES);
+  endDay(g);
+  assert.equal(P(g, 8).alive, false);
+  assert.match(
+    g.messages.filter((m) => m.to === P(g, 1).id).at(-1)!.text,
+    /P8 was executed after you voted yes \(1 of 2\)/,
+  );
+  assert.ok(!g.hms!.travelerWins!.includes(P(g, 1).id));
+  dawn(g);
+  ballot(g, 4, 9, ALL_YES);
+  execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
+  execute(g, host, { action: 'finishDay' }, later());
+  const death = form(g, 'resolveDeath')!;
+  assert.match(
+    death.description ?? '',
+    /P1 \(Juror\) voted yes: this is their execution 2 of 2, so they win/,
+  );
+  settle(g);
+  assert.ok(g.hms!.travelerWins!.includes(P(g, 1).id));
+  execute(g, host, { action: 'end', winner: 'good' }, later());
+  assert.equal(g.winner, 'Good · Travelers: P1 (Juror) also win');
+});
+
+void test('AC5: a tied, pardoned or no-vote nomination doesn’t count for the Juror; a ghost yes does', () => {
+  const g = game(JUROR);
+  dawn(g);
+  // A tie executes nobody.
+  ballot(g, 4, 8, ALL_YES);
+  ballot(g, 5, 9, ALL_YES);
+  endDay(g);
+  assert.equal(g.execution, '');
+  dawn(g);
+  // A pardoned nomination executes nobody.
+  ballot(g, 4, 8, ALL_YES);
+  execute(
+    g,
+    as(g, 10),
+    { action: 'magistrateDeclare', confirm: true },
+    later(),
+  );
+  execute(g, host, { action: 'magistrate' }, later());
+  endDay(g);
+  assert.ok(P(g, 8).alive);
+  dawn(g);
+  // The Juror votes no: the execution doesn't count.
+  ballot(g, 4, 8, [3, 4, 5, 6, 7], [1]);
+  endDay(g);
+  assert.equal(P(g, 8).alive, false);
+  assert.equal(g.hms!.juror?.[P(g, 1).id], undefined);
+  dawn(g);
+  // A dead Juror's ghost yes counts.
+  P(g, 1).alive = false;
+  ballot(g, 4, 9, [1, 3, 4, 5, 6]);
+  endDay(g);
+  assert.deepEqual(g.hms!.juror?.[P(g, 1).id], [P(g, 9).id]);
+});
+
+// ---------------------------------------------------------------- Ghoul
+
+// Ghoul 1, Doctor 2, Watchman 3, Judge 4, Hunter 5, Teacher 6, Basilisk 7,
+// Magistrate 8, Mortician 9.
+const GHOUL = [
+  'ghoul',
+  'doctor',
+  'watchman',
+  'judge',
+  'hunter',
+  'teacher',
+  'basilisk',
+  'magistrate',
+  'mortician',
+];
+const prompt = (g: Game) => view(g, as(g, 1), 1, clock).nightChoice!;
+
+void test('AC6: the Ghoul kills once after an execution, twice after no execution, a tie or a pardon', () => {
+  const g = game(GHOUL);
+  assert.ok(!nightChoiceTask(g, P(g, 1).id), 'not on night 1');
+  dawn(g);
+  // An execution: one kill.
+  ballot(g, 3, 7, [2, 3, 4, 5, 6, 8]);
+  endDay(g);
+  assert.equal(prompt(g).count, 1);
+  assert.match(prompt(g).label, /^Choose a player to kill tonight/);
+  dawn(g);
+  // No nomination at all: two kills, each resolved like any other.
+  endDay(g);
+  assert.equal(prompt(g).count, 2);
+  assert.match(prompt(g).label, /Nobody was executed today: choose two/);
+  choose(g, 1, { target: P(g, 4).id, target2: P(g, 6).id });
+  runNight(g);
+  assert.equal(P(g, 4).alive, false);
+  assert.equal(P(g, 6).alive, false);
+  execute(g, host, { action: 'dawn' }, later());
+  // A tie: two kills.
+  assert.equal(ballot(g, 3, 5, [2, 3, 8]).count, 3);
+  assert.equal(ballot(g, 8, 9, [2, 3, 8]).count, 3);
+  endDay(g);
+  assert.equal(g.execution, '');
+  assert.equal(prompt(g).count, 2);
+  dawn(g);
+  // A pardon: two kills.
+  ballot(g, 3, 5, [2, 3, 5, 8, 9]);
+  execute(g, as(g, 8), { action: 'magistrateDeclare', confirm: true }, later());
+  execute(g, host, { action: 'magistrate' }, later());
+  endDay(g);
+  assert.equal(prompt(g).count, 2);
+});
+
+void test('each Ghoul kill can be saved like any other', () => {
+  const g = game(GHOUL);
+  dawn(g);
+  endDay(g);
+  choose(g, 2, { target: P(g, 4).id });
+  choose(g, 1, { target: P(g, 4).id, target2: P(g, 6).id });
+  // The Storyteller form offers both targets.
+  for (let i = 0; i < 20; i++) {
+    const t = tasks(g).find((t) => !t.done)!;
+    if (t.role === 'ghoul') break;
+    if (['basilisk'].includes(t.role))
+      execute(g, host, { action: 'nightSkip' }, after(g));
+    else resolve(g);
+  }
+  const fields = form(g, 'night')!.fields.map((f) => f.key);
+  assert.ok(fields.includes('target') && fields.includes('target2'));
+  runNight(g);
+  assert.equal(P(g, 4).alive, true, 'the Doctor saved them');
+  assert.equal(P(g, 6).alive, false);
+});
+
+// ---------------------------------------------------------------- catalog
+
+void test('AC7: all four are Plus only, with icons, tips and their catalog text', () => {
+  const text: Record<string, [string, string]> = {
+    succubus: [
+      'minion',
+      'Every night, visit a player. Tomorrow, their vote on each nomination is replaced by yours. If they are dead, a replaced yes spends their ghost vote.',
+    ],
+    magistrate: [
+      'townsfolk',
+      'Once per game, during the day, you may pardon the player about to be executed. They are not executed today.',
+    ],
+    juror: [
+      'traveler',
+      'Your win condition is to successfully vote yes on the execution of 2 other players.',
+    ],
+    ghoul: [
+      'demon',
+      'Every night after the first, visit a player to kill them. If no one was executed today, visit a second player to kill them too.',
+    ],
+  };
+  for (const [id, [team, description]] of Object.entries(text)) {
+    assert.equal(role(id)?.plus, true, id);
+    assert.equal(role(id)?.team, team, id);
+    assert.equal(role(id)?.description, description, id);
+    assert.ok(!scriptRoles('horrors').some((r) => r.id === id), id);
+    assert.ok(
+      scriptRoles('horrorsPlus').some((r) => r.id === id),
+      id,
+    );
+    // The tips show in the rules reference and the Game Flow tips list.
+    assert.equal(roleTips('horrorsPlus', id).length, 2, id);
+  }
+  assert.match(roleTips('horrors', 'ghoul')[1], /Ties and pardons/);
+  // A dealt player sees their tips in the Game Flow tab.
+  const g = game(SUCCUBUS);
+  assert.deepEqual(
+    view(g, as(g, 1), 1, clock).character?.tips?.slice(0, 2),
+    roleTips('horrorsPlus', 'succubus'),
+  );
+});
+
+void test('random Plus deals still give one Horror, picked among the Monster, Wraith and Ghoul', () => {
+  const seen = new Set<string>();
+  for (let k = 0; k < 40; k++) {
+    const g = newGame('RND', 'Host');
+    g.script = 'horrorsPlus';
+    g.players = Array.from({ length: 12 }, (_, i) =>
+      newPlayer('P' + (i + 1), i + 1),
+    );
+    g.assignmentSeed = `ghoul-${k}`;
+    execute(g, host, { action: 'randomAssign' }, 1);
+    const horrors = g.players.filter((p) => role(p.role)!.team === 'demon');
+    assert.equal(horrors.length, 1);
+    seen.add(horrors[0].role);
+  }
+  assert.deepEqual([...seen].sort(), ['ghoul', 'monster', 'wraith']);
+});

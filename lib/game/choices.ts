@@ -16,6 +16,14 @@ export function eligibleField(
       const other = values[field.key === 'target' ? 'target2' : 'target'];
       options = options.filter((o) => !o.value || o.value !== other);
     }
+    // The Mayor's three roles are different (FEAR-39).
+    const mayor = ['good1', 'good2', 'mask'];
+    if (mayor.includes(field.key))
+      options = options.filter(
+        (o) =>
+          !o.value ||
+          !mayor.some((key) => key !== field.key && values[key] === o.value),
+      );
   }
   if (
     ['configure', 'start'].includes(control.action) &&

@@ -51,6 +51,12 @@ export const GLOSSARY: GlossaryTerm[] = [
     definition:
       'A player sitting directly next to you; everyone has two. Neighbors include both living and dead players unless an ability says otherwise, for example “living neighbors”.',
   },
+  {
+    id: 'mask',
+    term: 'Horror mask',
+    definition:
+      'An out-of-play Villager role the Storyteller gives the Horror to pretend to be.',
+  },
 ];
 
 export const glossaryTerm = (id: string) => GLOSSARY.find((t) => t.id === id);
@@ -78,6 +84,10 @@ export const GLOSSARY_FORMS: Record<string, string> = {
   declaration: 'declare',
   neighbor: 'neighbor',
   neighbors: 'neighbor',
+  mask: 'mask',
+  masks: 'mask',
+  'horror mask': 'mask',
+  'horror masks': 'mask',
 };
 
 // Splits text into plain strings and glossary links, so role descriptions can

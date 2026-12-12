@@ -11,6 +11,7 @@ import { riteReady, resolveRite } from '../../rite/engine.ts';
 import { requireThat, enforce, log, person, nameOf } from './shared.ts';
 import { setPhase, tasks, winHints } from './lifecycle.ts';
 import { tally } from './voting.ts';
+import { succubusVote } from '../hof.ts';
 export function phaseCommand(
   g: Game,
   actor: Actor,
@@ -184,6 +185,8 @@ export function phaseCommand(
         'Choose yes, no, or abstain.',
       );
       b.votes[p.id] = c.yes;
+      // A corrected Succubus vote is copied to their target again.
+      succubusVote(g, b, now, p.id);
       for (const id of b.spentGhosts) person(g, id).ghost = true;
       const valid = new Set(
         b.voterState

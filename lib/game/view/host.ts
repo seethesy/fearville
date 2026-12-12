@@ -17,7 +17,7 @@ import {
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { isHof } from '../hof.ts';
+import { isHof, pardonedToday } from '../hof.ts';
 import {
   type AddControl,
   input,
@@ -166,7 +166,7 @@ export function hostPhaseControls(
       const bluffDefaults: string[] = [];
       for (let i = 0; i < 3; i++) {
         const current = g.bluffs[i];
-        // Horror bluffs are the Storyteller's pick: keep a valid choice, never fill one in.
+        // Horror masks are the Storyteller's pick: keep a valid choice, never fill one in.
         const value = bluffPool.some(
           (option) =>
             option.value === current && !bluffDefaults.includes(current),
@@ -180,7 +180,7 @@ export function hostPhaseControls(
           setupFields.push(
             select(
               `bluff${i + 1}`,
-              `Horror bluff ${i + 1}`,
+              `Horror mask ${i + 1}`,
               outOfPlayGood,
               bluffDefaults[i],
               g.players.length >= 7,
@@ -282,8 +282,8 @@ export function hostPhaseControls(
         'randomAssign',
         'Randomly assign roles',
         isHof(g)
-          ? `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses, the Detective’s Sinful Villager, Horror bluffs, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
-          : `Apply a balanced Holy Moon and Stars setup for ${playerRange(g.script)} players (never an Atheist). Replaces all assigned characters and hidden Villagers, and clears Horror bluffs for you to choose. You can edit individual roles in Seats afterward.`,
+          ? `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses, the Detective’s Sinful Villager, Horror masks, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
+          : `Apply a balanced Holy Moon and Stars setup for ${playerRange(g.script)} players (never an Atheist). Replaces all assigned characters and hidden Villagers, and clears Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
       );
       add(
         'start',
@@ -291,7 +291,7 @@ export function hostPhaseControls(
         (isHof(g) && cursedCount(g)
           ? `Place ${cursedCount(g)} curse${cursedCount(g) === 1 ? '' : 's'} on different Villagers below. `
           : '') +
-          'Review the script-specific setup decisions below. Curses, Horror bluffs and picks that name a player are never filled in: choose them yourself. ' +
+          'Review the script-specific setup decisions below. Curses, Horror masks and picks that name a player are never filled in: choose them yourself. ' +
           (setupIssues(g).join(' ') || 'Setup is ready.'),
         [...setupFields, ...overrideFields],
       );
@@ -383,9 +383,11 @@ export function hostPhaseControls(
         'Confirm day outcome',
         (g.execution
           ? `Executed today: ${nameOf(g, g.execution)}.`
-          : candidate(g).target
-            ? `Ballot leader: ${nameOf(g, candidate(g).target)}. Their execution and all win conditions will be calculated automatically.`
-            : 'No execution today.') +
+          : pardonedToday(g)
+            ? `Pardoned today: ${nameOf(g, g.hms!.pardon!.target)}. Nobody is executed today.`
+            : candidate(g).target
+              ? `Ballot leader: ${nameOf(g, candidate(g).target)}. Their execution and all win conditions will be calculated automatically.`
+              : 'No execution today.') +
           ' Confirm to apply the automatic result.',
         [],
       );

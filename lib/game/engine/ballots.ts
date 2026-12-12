@@ -17,6 +17,7 @@ import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate } from './voting.ts';
 import { winnerSentence } from '../winner.ts';
+import { pardonedToday, pardonPending } from '../hof.ts';
 export function voteCommand(
   g: Game,
   actor: Actor,
@@ -120,7 +121,12 @@ export function voteCommand(
       requireThat(g.phase === 'dayReview', 'Wait for the execution review.');
 
       requireNoPendingDeath(g);
-      const leader = candidate(g).target;
+      requireThat(
+        !pardonPending(g),
+        'Resolve the Magistrate’s pardon before confirming the day outcome.',
+      );
+      // A Magistrate's pardon (FEAR-42) stops every execution today.
+      const leader = pardonedToday(g) ? '' : candidate(g).target;
       if (leader && !g.execution) {
         const result = hmsAction(
           g,
@@ -147,7 +153,11 @@ export function voteCommand(
       }
       beginNight(g, now);
       return (
-        (g.execution ? '' : 'No execution today. ') + 'Begin the next night.'
+        (g.execution
+          ? ''
+          : pardonedToday(g)
+            ? 'Pardoned: no execution today. '
+            : 'No execution today. ') + 'Begin the next night.'
       );
     }
 

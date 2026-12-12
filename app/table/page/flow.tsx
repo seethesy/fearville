@@ -7,6 +7,7 @@ import { TableSeating } from '@/components/table-seating';
 import { TabsContent } from '@/components/ui/tabs';
 import { InviteFriends } from '@/components/social/invite-friends';
 import { RoleTipsPanel } from '@/components/role-tips';
+import { GlossaryText } from '@/components/glossary-text';
 import { type TableContext } from './display.tsx';
 export function TableFlow({
   game,
@@ -101,7 +102,11 @@ export function TableFlow({
                       Manually assign roles
                     </button>
                     {game.issues.length ? (
-                      game.issues.map((s) => <p key={s}>{s}</p>)
+                      game.issues.map((s) => (
+                        <p key={s}>
+                          <GlossaryText text={s} />
+                        </p>
+                      ))
                     ) : (
                       <p>All setup checks passed. Ready to deal.</p>
                     )}

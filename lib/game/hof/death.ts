@@ -30,15 +30,56 @@ import {
   message,
   healthy,
 } from '../engine.ts';
-import { hms, enqueueDeath, team } from '../hms.ts';
+import { hms, seats, enqueueDeath, team, livingNeighbors } from '../hms.ts';
 import { clean, roleName } from './shared.ts';
 import { savedTonight } from './night.ts';
+import { jurorExecution } from './votes.ts';
 // ---------------------------------------------------------------- deaths
 
 export function hofPrevented(g: Game, d: DeathItem) {
   if (d.spare) return d.spare;
   if (d.night && savedTonight(g, d.player)) return 'the Doctor’s save';
+  const pastor = pastorFor(g, d);
+  if (pastor) return `the Pastor (${pastor.name})`;
   return '';
+}
+// The Pastor's living neighbors (FEAR-40): the nearest player on each side
+// who was alive when the night began, so a death earlier tonight never
+// moves the protection to someone else.
+export function pastorNeighbors(g: Game, pastor: Player) {
+  const dead = hms(g).nightStartDead;
+  const s = seats(g);
+  const at = s.findIndex((q) => q.id === pastor.id);
+  if (at < 0) return [];
+  const found: Player[] = [];
+  for (const dir of [1, -1])
+    for (let i = 1; i < s.length; i++) {
+      const q = s[(at + dir * i + s.length * i) % s.length];
+      if (q.id === pastor.id) break;
+      if (!dead.includes(q.id)) {
+        if (!found.includes(q)) found.push(q);
+        break;
+      }
+    }
+  return found;
+}
+// The Pastor who stops this night kill (FEAR-40): only kills made by an Evil
+// role (a Haunt or Horror). The Hunter's kill, a Guardian dying in their
+// ward's place and a Vengeful declaration carry no Evil killer and are never
+// blocked. A Pastor alive when the night began protects all night, even if
+// killed earlier the same night; a feared or Drunk Pastor does nothing.
+export function pastorFor(g: Game, d: DeathItem) {
+  if (!d.night || !d.by || !['minion', 'demon'].includes(team(d.by))) return;
+  const dead = hms(g).nightStartDead;
+  return g.players.find(
+    (q) =>
+      q.role === 'pastor' &&
+      q.id !== d.player &&
+      !q.departed &&
+      !dead.includes(q.id) &&
+      healthy(q) &&
+      pastorNeighbors(g, q).some((n) => n.id === d.player),
+  );
 }
 export function guardianFor(g: Game, victim: Player) {
   return g.players.find(
@@ -50,12 +91,22 @@ export function guardianFor(g: Game, victim: Player) {
       healthy(q),
   );
 }
+// Retired Bodyguard (FEAR-38): only on tables saved mid-game.
 export function bodyguardFor(g: Game, victim: Player) {
   return g.players.find(
     (q) =>
       q.role === 'bodyguard' && q.alive && !q.departed && q.id !== victim.id,
   );
 }
+// A night death that triggers the Hunter, when a Haunt is alive to take.
+export const hunterTriggers = (g: Game, v: Player, d: DeathItem) =>
+  v.role === 'hunter' &&
+  d.night &&
+  healthy(v) &&
+  g.players.some((q) => q.alive && team(q.role) === 'minion');
+// A working Monster kill: the Storyteller picks a living neighbor to fear.
+export const monsterFearOptions = (g: Game, v: Player, d: DeathItem) =>
+  d.by === 'monster' && !d.impaired ? livingNeighbors(g, v) : [];
 export function validateHofTriggers(
   g: Game,
   v: Player,
@@ -63,14 +114,19 @@ export function validateHofTriggers(
   c: Command,
 ) {
   const haunt = clean(c.hunterHaunt);
-  if (haunt)
+  if (hunterTriggers(g, v, d))
     requireThat(
       g.players.some(
         (q) => q.id === haunt && q.alive && team(q.role) === 'minion',
       ),
       'Choose a living Haunt for the Hunter.',
     );
-  void d;
+  const near = monsterFearOptions(g, v, d);
+  if (near.length)
+    requireThat(
+      near.some((q) => q.id === clean(c.monsterFear)),
+      'Choose one of their living neighbors for the Monster to fear.',
+    );
 }
 // After a Horrors of Fearville death.
 export function hofAfterKill(
@@ -88,6 +144,7 @@ export function hofAfterKill(
       (q) => q.role === 'executioner' && q.charge === v.id,
     ))
       winTraveler(g, q, now, `${v.name} was executed`);
+    jurorExecution(g, v, now);
     if (v.role === 'banshee' && working) {
       const next = g.night + 1;
       for (const q of g.players.filter((q) => team(q.role) === 'townsfolk'))
@@ -124,11 +181,11 @@ export function hofAfterKill(
     const haunt = clean(c.hunterHaunt);
     if (haunt) {
       enqueueDeath(g, haunt, 'Hunter', { ready: true, night: true });
-      log(g, `Hunter: ${nameOf(g, haunt)} may die too.`, now);
+      log(g, `Hunter: ${nameOf(g, haunt)} dies too.`, now);
     }
   }
   if (d.by === 'monster' && !d.impaired) {
-    const feared = d.monsterFear;
+    const feared = clean(c.monsterFear);
     if (feared && person(g, feared).alive) {
       person(g, feared).fearNight = g.night + 1;
       log(
@@ -164,6 +221,7 @@ export function hofDawn(g: Game) {
   }
   s.saves = [];
   delete s.wanderer;
+  delete s.bodyDouble;
 }
 // Traveler wins are added to the team result when the game ends.
 export function hofFinish(g: Game, now: number) {
@@ -176,6 +234,10 @@ export function hofFinish(g: Game, now: number) {
       const ward = g.players.find((q) => q.id === p.charge);
       if (ward?.alive) winTraveler(g, p, now, `${ward.name} lived to the end`);
     }
+    // The Drifter (FEAR-38) wins by being alive at the end of the game.
+    if (p.role === 'drifter' && p.alive)
+      winTraveler(g, p, now, 'alive at the end of the game');
+    // Retired Researcher (FEAR-38): kept for tables saved mid-game.
     if (p.role === 'researcher') {
       const r = s.research?.[p.id];
       if (r?.correct) winTraveler(g, p, now, 'all three roles were correct');

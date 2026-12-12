@@ -192,7 +192,7 @@ class Driver {
     this.run({ action: 'randomAssign' });
     prepare?.();
     const g = this.g;
-    // FEAR-34: a random deal leaves Horror bluffs, Executioner targets and
+    // FEAR-34: a random deal leaves Horror masks, Executioner targets and
     // Guardian wards to the Storyteller, so the fixture picks them here.
     const used = (id: string) =>
       g.players.some((p) => [p.role, p.shown, p.acts].includes(id));

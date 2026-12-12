@@ -20,7 +20,7 @@ export async function skipTutorials(page: Page) {
  */
 export async function closeNightPopups(page: Page) {
   const popup = page.getByRole('dialog', {
-    name: /^(The Sphinx’s glimpse|Your team introduction|Your night choice)$/,
+    name: /^(The Gargoyle’s glimpse|Your team introduction|Your night choice)$/,
   });
   await page.addLocatorHandler(popup, async () => {
     await page.keyboard.press('Escape');

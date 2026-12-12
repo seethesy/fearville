@@ -203,8 +203,8 @@ export function setupCommand(
       g.redHerring = clean(c.redHerring);
       log(g, 'Updated timers and setup reminders.', now);
       return g.sandbox
-        ? 'Save Horror bluffs and the Sinful Villager. Sandbox timers stay disabled.'
-        : 'Save timers, Horror bluffs, and the Sinful Villager. Active timers keep their current time.';
+        ? 'Save Horror masks and the Sinful Villager. Sandbox timers stay disabled.'
+        : 'Save timers, Horror masks, and the Sinful Villager. Active timers keep their current time.';
     }
   }
 }

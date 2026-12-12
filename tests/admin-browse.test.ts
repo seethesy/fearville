@@ -77,13 +77,8 @@ void test('every state builds for each script at the edge seat counts', () => {
   const now = Date.now();
   for (const f of FIXTURES)
     for (const script of fixtureScripts(f.id))
-      // Plus at 19–20 waits for a fourth Haunt (FEAR-35): its largest
-      // dealt table is 18.
-      for (const seats of [
-        minPlayers(script),
-        9,
-        script === 'horrorsPlus' ? 18 : maxPlayers(script),
-      ]) {
+      // Plus deals up to 20 since the Succubus (FEAR-42).
+      for (const seats of [minPlayers(script), 9, maxPlayers(script)]) {
         if (f.id === 'rite-ritual' && seats % 3) continue; // see next test
         const g = buildFixture(f.id, now, {
           code: 'ADTEST',
@@ -117,9 +112,9 @@ void test('fixtures respect each script’s seat range', () => {
     () => buildFixture('night-1', now, { script: 'horrorsPlus', seats: 7 }),
     /Choose 8–20 players/,
   );
-  assert.throws(
-    () => buildFixture('night-1', now, { script: 'horrorsPlus', seats: 20 }),
-    /only 3 Haunts/,
+  assert.equal(
+    buildFixture('night-1', now, { script: 'horrorsPlus', seats: 20 }).phase,
+    'night',
   );
 });
 

@@ -38,7 +38,7 @@ import { hms, team } from '../hms.ts';
 import { isHof, isHofRole, clean, detectiveInPlay } from './shared.ts';
 // ---------------------------------------------------------------- setup
 
-// Bluffs: three distinct out-of-play good characters, or as many as remain
+// Horror masks (g.bluffs): three distinct out-of-play good characters, or as many as remain
 // at very large tables.
 export function bluffIssue(g: Game, good: string[]) {
   if (g.players.length < 7) return '';
@@ -56,8 +56,8 @@ export function bluffIssue(g: Game, good: string[]) {
     g.bluffs.every((id) => good.includes(id) && !used(id));
   if (ok) return '';
   return need === 3
-    ? 'Choose three distinct, out-of-play good characters as Horror bluffs.'
-    : `Choose ${need} distinct, out-of-play good character${need === 1 ? '' : 's'} as Horror bluffs (only ${need} remain).`;
+    ? 'Choose three distinct, out-of-play good characters as Horror masks.'
+    : `Choose ${need} distinct, out-of-play good character${need === 1 ? '' : 's'} as Horror masks (only ${need} remain).`;
 }
 // Horrors of Fearville has no Fools team (FEAR-33).
 export const HOF_TEAMS = TEAM_ORDER.filter((t) => t !== 'outsider');
@@ -229,9 +229,7 @@ export function hofStartState(g: Game, c: Command) {
   const s = hms(g);
   s.history = [];
   s.saves = [];
-  s.psychic = {};
   s.hag = {};
-  s.research = {};
   s.executed = [];
   s.travelerWins = [];
 }

@@ -61,7 +61,7 @@ const ROLES = [
   'doctor',
   'detective',
   'watchman',
-  'psychic',
+  'apothecary',
   'judge',
   'hunter',
   'mortician',

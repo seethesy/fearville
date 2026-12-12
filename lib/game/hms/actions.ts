@@ -9,7 +9,7 @@
 //   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
 //      Celestial execution, Nightmare execution, Moonshiner.
 import { role, scriptRoles, type Game, type Command } from '../types.ts';
-import { isHof, hofAction } from '../hof.ts';
+import { isHof, hofAction, pardonedToday, pardonPending } from '../hof.ts';
 import { requireThat, person, nameOf, log, message } from '../engine.ts';
 import {
   hms,
@@ -19,6 +19,7 @@ import {
   roleName,
   stActor,
   ok,
+  enforce,
   actsAs,
   ST,
   atheistInPlay,
@@ -181,6 +182,15 @@ export function hmsAction(
         'Execution is decided once, in the day review.',
       );
       requireNoPendingDeath(g);
+      requireThat(
+        !pardonPending(g),
+        'Resolve the Magistrate’s pardon before executing.',
+      );
+      enforce(
+        !pardonedToday(g),
+        'The Magistrate pardoned today’s execution: nobody is executed today.',
+        c,
+      );
       const target = clean(c.target);
       if (target === ST) {
         if (atheistInPlay(g)) {

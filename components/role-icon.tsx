@@ -50,21 +50,47 @@ const paths: Record<string, string> = {
   sheriff: 'M12 2l2.5 5.5L20 8l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',
   hoflibrarian: 'M4 4h5v16H4z M10 4h4v16h-4z M15 5l4-1 3 15-4 1z',
   teacher: 'M3 6h18v10H3z M7 20l2-4 M17 20l-2-4 M7 10h6',
+  carpenter: 'M3 6h12v5H3z M15 7q4 0 6 3 M8 11v10 M10 11v10 M8 21h2',
+  mayor: 'M8 3h8v9H8z M5 12h14 M8 8h8 M7 16q5 5 10 0 M12 18.5v2.5',
+  // A candle beside a crystal ball.
+  hofmedium:
+    'M14 10m-6 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0 M9 19h10 M10 16l-1 3 M18 16l1 3 M4 21V13 M2 21h4 M4 9.5q-1 1 0 2 1-1 0-2',
   hunter: 'M4 20L20 4 M15 4h5v5 M4 15l5 5 M9 9l-5-1 M15 15l1 5',
+  apothecary: 'M3 11h18 M5 11a7 7 0 0 0 14 0 M9 21h6 M12 18v3 M14 11l5-8',
+  tracker:
+    'M5.5 8a2.5 4 0 1 0 5 0 2.5 4 0 1 0-5 0 M6 15h4v2a2 2 0 0 1-4 0z M13.5 5a2.5 4 0 1 0 5 0 2.5 4 0 1 0-5 0 M14 12h4v2a2 2 0 0 1-4 0z',
+  bodydouble:
+    'M9 7m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M3 20v-2a5 5 0 0 1 10 0v2 M15 4a3 3 0 0 1 0 6 M17 20v-2a5 5 0 0 0-3-4.6',
+  pastor: 'M12 3v8 M9 6h6 M5 21v-4a7 7 0 0 1 14 0v4',
+  // FEAR-43: a cross with rays (lifts curses).
+  exorcist:
+    'M12 4v16 M8 9h8 M4 4l2.5 2.5 M20 4l-2.5 2.5 M4 20l2.5-2.5 M20 20l-2.5-2.5',
   hag: 'M12 3l7 12H5z M3 15h18 M8 19a4 4 0 0 0 8 0',
   lostwanderer:
     'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11 M10 9q2-3 4 0t-2 3v1 M12 16h.01',
   executioner: 'M6 21V8l6-5 6 5v13 M3 21h18 M10 12h4v4h-4z',
+  drifter: 'M3 21L14 9 M17 9m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M15 5l2 1 2-1',
   researcher: 'M9 3h6 M10 3v6L5 19h14L14 9V3 M8 14h8',
   guardian: 'M4 12a8 8 0 0 1 16 0 M12 4v16 M8 20h8 M4 12h16',
   banshee:
     'M7 21V10a5 5 0 0 1 10 0v11l-2-2-3 2-3-2z M10 10h.01 M14 10h.01 M10 14q2 2 4 0',
   basilisk: 'M4 18q4-8 8-4t8-6 M18 6l2 2-2 2 M6 18h.01',
   sphinx: 'M3 20h18 M6 20V11l6-7 6 7v9 M10 13h.01 M14 13h.01 M10 17h4',
+  // FEAR-43: a five-pointed hex star in a circle (places curses).
+  hexer:
+    'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0 M12 3l5.3 16.3L3.4 9.2h17.2L6.7 19.3z',
   monster:
     'M4 21V10l4-6 4 4 4-4 4 6v11 M8 13h.01 M16 13h.01 M8 17l2 1 2-1 2 1 2-1',
   wraith:
     'M6 21c0-8 1-17 6-17s6 9 6 17l-2-2-2 2-2-2-2 2-2-2z M10 10h.01 M14 10h.01',
+  // FEAR-42
+  magistrate:
+    'M14 3l7 7 M10 7l7 7 M12 5l-4 4 M15 12l-4-4 M9.5 10.5L3 17 M12 21h9',
+  juror: 'M4 11h16v10H4z M8 11V3h8v8 M10 7l1.5 1.5L14 5 M9 16h6',
+  succubus:
+    'M12 20s-7-4.5-7-10a3.5 3.5 0 0 1 7-1 3.5 3.5 0 0 1 7 1c0 5.5-7 10-7 10 M7 6L5 2 M17 6l2-4',
+  ghoul:
+    'M6 21v-4a6 6 0 1 1 12 0v4z M9.5 13h.01 M14.5 13h.01 M10 21v-3 M14 21v-3 M12 3v3',
 };
 export function RoleIcon({ role }: { role: string }) {
   return (

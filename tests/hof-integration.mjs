@@ -144,8 +144,8 @@ await action({
   nomination: 30,
   defense: 5,
   voting: 5,
-  bluff1: 'bodyguard',
-  bluff2: 'psychic',
+  bluff1: 'carpenter',
+  bluff2: 'apothecary',
   bluff3: 'hunter',
   redHerring: ids[1],
 });

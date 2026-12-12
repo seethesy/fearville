@@ -6,7 +6,7 @@ import { validAltar } from '../ritual.ts';
 import { check, configureRite } from './setup.ts';
 import { finishVote, nextTurn, deal, turnPlayer, recordMove } from './night.ts';
 export const REFRESH_INFO = {
-  horrors: ['sheriff', 'hoflibrarian', 'teacher'],
+  horrors: ['hoflibrarian', 'teacher', 'carpenter', 'mayor'],
   holyMoonStars: ['stargazer', 'astrologist', 'mystic', 'astronaut', 'prophet'],
 };
 export function refreshedInfoRoles(g: Game) {

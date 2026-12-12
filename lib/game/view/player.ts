@@ -29,12 +29,11 @@ import {
   nightChoiceDeadlineFor,
   nightChoiceWindowDeadline,
   pendingDeath,
-  livingNeighbors,
 } from '../hms.ts';
 import { recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
 import { BASE_XP, mvpShares } from '../../social/progression.ts';
-import { isHof, sphinxGlimpse, fracturedRoles } from '../hof.ts';
+import { isHof, sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
@@ -62,7 +61,7 @@ export function view(
     observer: !!a.observer,
     script: g.script ?? 'horrors',
     scriptName: SCRIPTS[g.script ?? 'horrors'],
-    // Horrors of Fearville: the Sphinx's glimpse of every role, shown until
+    // Horrors of Fearville: the Gargoyle's glimpse of every role, shown until
     // the night-choice timer ends.
     glimpse: a.host ? null : sphinxGlimpse(g, me, now),
     nightIntroduction:
@@ -92,6 +91,8 @@ export function view(
                 : [],
             optional: 'optional' in choiceTask ? !!choiceTask.optional : false,
             flag: 'flag' in choiceTask ? (choiceTask.flag ?? null) : null,
+            // A list to pick one value from (Hexer: the curse, FEAR-43).
+            pick: 'pick' in choiceTask ? (choiceTask.pick ?? null) : null,
             label: 'label' in choiceTask ? (choiceTask.label ?? '') : '',
             options: choiceTask.options.map((p) => ({
               ...p,
@@ -103,13 +104,11 @@ export function view(
                   : undefined,
             })),
             choice: g.nightChoices?.[choiceTask.key] ?? null,
-            fearOptions:
-              choiceTask.role === 'monster'
-                ? g.players.map((p) => ({
-                    target: p.id,
-                    neighbors: livingNeighbors(g, p).map((q) => q.id),
-                  }))
-                : null,
+            // The Storyteller now picks the Monster's feared neighbor when
+            // the death resolves; kept null for older clients.
+            fearOptions: null as
+              | { target: string; neighbors: string[] }[]
+              | null,
           }
         : null,
     nightConfirmation:
@@ -119,7 +118,9 @@ export function view(
             playerId: actingPlayer?.id ?? '',
             playerName: actingPlayer?.name ?? '',
             impaired:
-              !!actingPlayer && (!actingPlayer.alive || !healthy(actingPlayer)),
+              !!actingPlayer &&
+              ((!actingPlayer.alive && !isWoken(g, actingPlayer)) ||
+                !healthy(actingPlayer)),
             ability:
               role(currentTask.role)?.description ??
               (currentTask.role === 'nightmareRuling'

@@ -2,28 +2,34 @@
 import {
   role,
   TEAM_NAMES,
+  CURSES,
+  curseDef,
   type Game,
   type Field,
   type Option,
   type Team,
 } from '../types.ts';
 import { nameOf } from '../engine.ts';
-import {
-  hms,
-  seatNeighbors,
-  livingNeighbors,
-  team,
-  type Task,
-} from '../hms.ts';
+import { hms, seatNeighbors, team, type Task } from '../hms.ts';
 import {
   seenVisitors,
   morticianFinds,
-  psychicSuggestion,
+  trackedVisits,
+  carpenterGap,
+  apothecaryAnswer,
   detectiveAnswer,
   judgeAnswer,
   savedTonight,
   fracturedRoles,
   isSinful,
+  checkedAlignment,
+  mayorGoodRoles,
+  isWoken,
+  wakesAbility,
+  bodyDoubleFor,
+  pastorFor,
+  exorcistAnswer,
+  hexable,
 } from '../hof.ts';
 import { select, check, none, text, roles } from './fields.ts';
 // Night task fields for Horrors of Fearville abilities. Target selects for
@@ -40,14 +46,21 @@ export function hofNightFields(
   const p = g.players.find((q) => q.id === t.player);
   const value = (key: string) =>
     fields.find((f) => f.key === key)?.value as string | undefined;
+  // Where a chosen visit lands: an Evil visit to the Body Double's player goes
+  // to the Body Double (FEAR-40), so calculations use the Body Double.
   const chosen = (key: string) =>
-    g.players.find((q) => q.id === value(key)) ?? null;
+    (p && bodyDoubleFor(g, p, t.role, value(key))) ||
+    (g.players.find((q) => q.id === value(key)) ?? null);
   if (p?.feared) notes.push(`${p.name} is feared tonight.`);
   if (p?.curse === 'drunk')
     notes.push(`${p.name} carries the Drunk curse: their ability never works.`);
   if (p?.fracturedTonight && p.fracturedTonight !== p.role)
     notes.push(
       `${p.name} is Fractured and uses the role they were not dealt tonight: it works like fear.`,
+    );
+  if (p && isWoken(g, p))
+    notes.push(
+      `${p.name} is dead, but the Medium woke them: they use this ability as if alive.`,
     );
   if (p?.curse === 'amnesiac')
     notes.push(
@@ -71,6 +84,14 @@ export function hofNightFields(
           .join(', ')}).`,
       );
   }
+  if (p)
+    for (const key of ['target', 'target2']) {
+      const bd = bodyDoubleFor(g, p, t.role, value(key));
+      if (bd)
+        notes.push(
+          `${nameOf(g, value(key) ?? '')} is with the Body Double: ${p.name} registers as Evil, so this visit goes to ${bd.name} instead. ${p.name} is not told.`,
+        );
+    }
   const answer = (calc: string) => {
     fields.push(
       select(
@@ -110,8 +131,26 @@ export function hofNightFields(
       );
       break;
     }
+    case 'hofmedium': {
+      const target = chosen('target');
+      if (target)
+        notes.push(
+          wakesAbility(target)
+            ? `${target.name} (${role(target.role)?.name}) wakes: a night ability acts in its own slot tonight, a day ability can be used tomorrow. They are told.`
+            : `${target.name} (${role(target.role)?.name}) has a starting, on-death or spent ability: waking them does nothing, and they are not told.`,
+        );
+      notes.push(
+        'Any dead player can be woken, Evil included. Until the end of tomorrow they use their ability as if alive, but stay dead for votes and nominations. Curses and fear still apply; an impaired Medium wakes nobody.',
+      );
+      break;
+    }
     case 'basilisk':
       notes.push('The chosen player is feared for the rest of tonight.');
+      break;
+    case 'bodydouble':
+      notes.push(
+        'Tonight every visit to the chosen player by someone who registers as Evil (a Sinful Villager included) goes to the Body Double instead, with its effect. Good and Neutral visits still reach the chosen player.',
+      );
       break;
     case 'doctor':
       notes.push('The chosen player cannot die tonight.');
@@ -121,6 +160,20 @@ export function hofNightFields(
       const target = chosen('target');
       if (target && savedTonight(g, target.id))
         notes.push(`${target.name} is saved tonight.`);
+      const pastor = target
+        ? pastorFor(g, {
+            id: '',
+            player: target.id,
+            cause: '',
+            ready: false,
+            night: true,
+            by: t.role,
+          })
+        : undefined;
+      if (target && pastor)
+        notes.push(
+          `${target.name} is a living neighbor of the Pastor (${pastor.name}): this kill fails.`,
+        );
       if (t.role === 'wraith')
         fields.push(
           check(
@@ -129,19 +182,28 @@ export function hofNightFields(
             !!choice?.flag,
           ),
         );
-      else {
-        const near = target ? livingNeighbors(g, target) : [];
-        fields.push(
-          select(
-            'monsterFear',
-            'If the target dies: neighbor to fear next night',
-            none.concat(near.map((q) => ({ value: q.id, label: q.name }))),
-            near.some((q) => q.id === choice?.fearTarget)
-              ? choice!.fearTarget
-              : (near[0]?.id ?? ''),
-          ),
+      else
+        notes.push(
+          'If the target dies, you pick one of their living neighbors to be feared next night.',
         );
-      }
+      break;
+    }
+    // FEAR-42
+    case 'succubus':
+      notes.push(
+        'Tomorrow, at each tally, the chosen player’s vote counts as the Succubus’s; if the Succubus doesn’t vote or is the nominee, it doesn’t count. The player is not told.',
+      );
+      break;
+    case 'ghoul': {
+      const targets = [chosen('target'), chosen('target2')].filter((q) => !!q);
+      for (const target of targets)
+        if (savedTonight(g, target.id))
+          notes.push(`${target.name} is saved tonight.`);
+      notes.push(
+        g.execution
+          ? 'Someone was executed today: the Ghoul kills one player.'
+          : 'Nobody was executed today (a tie or a pardon counts): the Ghoul kills two players. Each kill can be saved like any other.',
+      );
       break;
     }
     case 'detective': {
@@ -157,7 +219,7 @@ export function hofNightFields(
       const [a, b] = [chosen('target'), chosen('target2')];
       answer(a && b ? judgeAnswer(g, a, b) : '');
       notes.push(
-        'Yes if both players have the same alignment. A Sinful Villager registers as Evil.',
+        'Yes if both players have the same alignment (Good, Evil or Neutral). A Sinful Villager registers as Evil. The Judge cannot choose themself.',
       );
       break;
     }
@@ -192,25 +254,74 @@ export function hofNightFields(
           'Roles that visited (blank uses the calculation)',
           target ? 'Calculated: ' + (found.roles.join(', ') || 'none') : '',
         ),
-        select(
-          'name',
-          'Visitor’s name (3 or more visitors)',
-          none.concat(
-            found.visitors.map((id) => ({ value: id, label: nameOf(g, id) })),
-          ),
-          found.visitors.length >= 3 ? found.visitors[0] : '',
+      );
+      if (target)
+        notes.push(
+          'Every role that visited them this game, feared visits included. Hidden Wraith visits are excluded.',
+        );
+      break;
+    }
+    case 'apothecary': {
+      const target = chosen('target');
+      answer(target ? apothecaryAnswer(target) : '');
+      notes.push(
+        'Yes if the player is feared tonight or carries the Drunk curse. Sinful is not detected.',
+      );
+      break;
+    }
+    case 'tracker': {
+      const target = chosen('target');
+      const calc = target
+        ? trackedVisits(g, target.id)
+            .map((id) => nameOf(g, id))
+            .join(', ')
+        : '';
+      fields.push(
+        text(
+          'info',
+          'Names of players they visited (blank uses the calculation)',
+          target ? 'Calculated: ' + (calc || 'nobody') : '',
         ),
       );
       if (target)
         notes.push(
-          `${target.name} was visited by ${found.visitors.length} different player${found.visitors.length === 1 ? '' : 's'} this game.`,
+          `${target.name} visited: ${calc || 'nobody'}. Hidden Wraith visits are excluded.`,
         );
       break;
     }
+    case 'carpenter': {
+      const gap = carpenterGap(g);
+      const most = Math.floor(g.players.filter((q) => !q.departed).length / 2);
+      fields.push(
+        select(
+          'info',
+          'Seats apart (blank uses the calculation)',
+          [
+            {
+              value: '',
+              label: `Use calculated (${gap ?? 'fewer than two Evil players'})`,
+            },
+            ...Array.from({ length: most }, (_, i) => ({
+              value: String(i + 1),
+              label: String(i + 1),
+            })),
+          ],
+          '',
+        ),
+      );
+      const evil = g.players.filter(
+        (q) => !q.departed && checkedAlignment(g, q) === 'evil',
+      );
+      notes.push(
+        `Registering as Evil: ${evil.map((q) => q.name).join(', ') || 'nobody'} (a Sinful Villager counts; Travelers do not). Neighbors are 1 seat apart, counted the short way round.`,
+      );
+      if (gap === null)
+        notes.push('Fewer than two players register as Evil: choose a number.');
+      break;
+    }
+    // Retired Psychic and Sheriff (FEAR-38): kept for tables saved mid-game.
     case 'psychic': {
       const last = s.psychic?.[p?.id ?? ''];
-      const field = fields.find((f) => f.key === 'target');
-      if (field && !field.value && p) field.value = psychicSuggestion(g, p);
       notes.push(
         'You choose who the Psychic visits.' +
           (g.night > 1 && last
@@ -253,6 +364,103 @@ export function hofNightFields(
         ),
       );
       notes.push('One of the two players must have the character.');
+      break;
+    }
+    case 'mayor': {
+      // The Storyteller picks two roles held by Good players and one Horror
+      // mask (FEAR-39); the player sees them in alphabetical order.
+      const held = p ? mayorGoodRoles(g, p) : [];
+      const villagers = none.concat(roles((x) => x === 'townsfolk'));
+      fields.push(
+        select('good1', 'Good player’s role', villagers, held[0] ?? '', true),
+        select(
+          'good2',
+          'Another Good player’s role',
+          villagers,
+          held[1] ?? '',
+          true,
+        ),
+        select('mask', 'Horror mask', villagers, g.bluffs[0] ?? '', true),
+      );
+      const holders = g.players
+        .filter((q) => q.id !== p?.id && !q.departed)
+        .flatMap((q) =>
+          [q.role, q.curse === 'fractured' ? q.fractured : '']
+            .filter((id) => id && held.includes(id))
+            .map((id) => `${role(id!)?.name} (${q.name})`),
+        );
+      notes.push(
+        `Held by Good players: ${holders.join(', ') || 'none'}. Horror masks: ${g.bluffs.map((id) => role(id)?.name).join(', ') || 'none chosen'}.`,
+        'The Mayor sees the three roles in alphabetical order, so the order never shows which one is the mask.',
+      );
+      break;
+    }
+    case 'exorcist': {
+      // FEAR-43: the calculated answer is the target's curse, or none.
+      const target = chosen('target');
+      const actual = target ? exorcistAnswer(g, target) : '';
+      const label = (id: string) =>
+        id === 'none' ? 'No curse' : (curseDef(id)?.name ?? id);
+      fields.push(
+        select(
+          'info',
+          'Answer (blank uses the calculation)',
+          [
+            {
+              value: '',
+              label: `Use calculated (${actual ? label(actual) : '…'})`,
+            },
+            { value: 'none', label: 'No curse' },
+            ...CURSES.map((k) => ({ value: k.id, label: k.name })),
+          ],
+          '',
+        ),
+      );
+      if (target)
+        notes.push(
+          actual === 'none'
+            ? `${target.name} carries no curse.`
+            : `${target.name} carries the ${label(actual)} curse${g.redHerring === target.id ? ' (the Detective’s Sinful Villager)' : ''}: a healthy Exorcist lifts it${curseDef(actual)?.hidden ? '' : ' and the player is told'}.`,
+        );
+      notes.push(
+        'Once per game; blank target to pass. Impaired, nothing is lifted and you may give any answer; the ability is spent either way.',
+      );
+      break;
+    }
+    case 'hexer': {
+      // FEAR-43: confirm the Hexer's curse; pick the second role for
+      // Fractured. Only an uncursed Villager is cursed.
+      const target = chosen('target');
+      const picked = choice?.pick ?? '';
+      fields.push(
+        select(
+          'curse',
+          'Curse',
+          none.concat(CURSES.map((k) => ({ value: k.id, label: k.name }))),
+          picked,
+        ),
+        select(
+          'fracturedRole',
+          'Second role if Fractured (an out-of-play Villager)',
+          none.concat(
+            roles((x) => x === 'townsfolk').filter(
+              (o) => !g.players.some((q) => q.role === o.value),
+            ),
+          ),
+          '',
+        ),
+      );
+      if (picked)
+        notes.push(`The Hexer chose ${curseDef(picked)?.name ?? picked}.`);
+      if (target)
+        notes.push(
+          hexable(g, target)
+            ? `${target.name} is an uncursed Villager: a healthy Hexer’s curse takes hold.`
+            : `${target.name} is ${team(target.role) === 'townsfolk' ? 'already cursed' : 'not a Villager'}: nothing happens.`,
+        );
+      notes.push(
+        'Once per game; blank target to pass. The Hexer is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.',
+      );
       break;
     }
     case 'teacher': {

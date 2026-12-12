@@ -52,7 +52,7 @@ export function assignRandomRoles(g: Game, requested?: unknown): string {
 }
 
 // Setup picks a random deal leaves empty for the Storyteller (see "Storyteller
-// picks" in docs/game-engine.md): Horror bluffs and picks that name a player.
+// picks" in docs/game-engine.md): Horror masks and picks that name a player.
 function stillToChoose(g: Game, bluffs: boolean) {
   const picks = g.players
     .slice()
@@ -62,7 +62,7 @@ function stillToChoose(g: Game, bluffs: boolean) {
       (p) =>
         `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
     );
-  if (bluffs && g.players.length >= 7) picks.unshift('Horror bluffs');
+  if (bluffs && g.players.length >= 7) picks.unshift('Horror masks');
   // Horrors of Fearville curses and the Detective's Sinful Villager (FEAR-33).
   if (g.script !== 'holyMoonStars') {
     const cursed = cursedCount(g);
@@ -170,7 +170,7 @@ function assignHms(
 }
 
 // Horrors of Fearville: the script's role breakdown, with Travelers. Deals
-// roles only: curses, the Detective's Sinful Villager, Horror bluffs,
+// roles only: curses, the Detective's Sinful Villager, Horror masks,
 // Executioner targets and Guardian wards are left empty for the Storyteller
 // to choose in the start form (FEAR-33, FEAR-34).
 function assignHof(

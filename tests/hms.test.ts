@@ -233,7 +233,7 @@ void test('Holy Moon and Stars starts, deals privately, and follows the Night 1 
 void test('setup checks counts, the Moonshiner, hidden Villagers, and the script', () => {
   const g = newGame('HMS', 'Host');
   g.script = 'holyMoonStars';
-  g.players = ['sheriff', 'teacher', 'judge', 'basilisk', 'monster'].map(
+  g.players = ['carpenter', 'teacher', 'judge', 'basilisk', 'monster'].map(
     (r, i) => ({ ...newPlayer('P' + i, i + 1), role: r, shown: r }),
   );
   assert.throws(
@@ -287,7 +287,7 @@ void test('random assignment deals valid setups for every size', () => {
         newPlayer('P' + i, i + 1),
       );
       execute(g, host, { action: 'randomAssign' }, 1);
-      // FEAR-34: Horror bluffs are left for the Storyteller to choose.
+      // FEAR-34: Horror masks are left for the Storyteller to choose.
       assert.deepEqual(g.bluffs, []);
       assert.equal(
         view(g, host, 1, 1).issues.length,

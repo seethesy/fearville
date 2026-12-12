@@ -4,6 +4,8 @@ export {
   checkedAlignment,
   detectiveInPlay,
   isAmnesiac,
+  isWoken,
+  wakesAbility,
 } from './hof/shared.ts';
 export {
   bluffIssue,
@@ -21,19 +23,28 @@ export {
   hofChoiceSpec,
   hofBeginNight,
   savedTonight,
+  bodyDoubleFor,
   threatened,
   seenVisitors,
   morticianFinds,
-  psychicSuggestion,
+  trackedVisits,
+  carpenterGap,
+  apothecaryAnswer,
   detectiveAnswer,
   judgeAnswer,
+  mayorGoodRoles,
+  exorcistAnswer,
+  hexable,
   type ResolveContext,
   hofResolve,
 } from './hof/night.ts';
 export {
   hofPrevented,
+  pastorFor,
   guardianFor,
   bodyguardFor,
+  hunterTriggers,
+  monsterFearOptions,
   validateHofTriggers,
   hofAfterKill,
   hofDawn,
@@ -41,3 +52,13 @@ export {
   hofWinHints,
 } from './hof/death.ts';
 export { hofAction, sphinxGlimpse } from './hof/actions.ts';
+export {
+  succubusToday,
+  succubusVote,
+  canPardon,
+  pardonedToday,
+  pardonPending,
+  aboutToBeExecuted,
+  pardonWorks,
+  jurorNotes,
+} from './hof/votes.ts';

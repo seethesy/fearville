@@ -35,7 +35,15 @@ import {
   isHof,
   hash,
   checkedAlignment,
+  isWoken,
 } from './shared.ts';
+import {
+  canPardon,
+  aboutToBeExecuted,
+  pardonWords,
+  pardonWorks,
+  rulePardon,
+} from './votes.ts';
 // ---------------------------------------------------------------- day
 
 // Day declarations and Storyteller rulings. Returns null when the action is
@@ -74,7 +82,7 @@ export function hofAction(
       requireThat(!actor.host, 'Use “Resolve Vigilante declaration”.');
       const me = person(g, actor.id);
       requireThat(
-        actsAs(me) === 'vigilante' && me.alive && !me.used,
+        actsAs(me) === 'vigilante' && (me.alive || isWoken(g, me)) && !me.used,
         'You cannot declare a kill.',
       );
       requireThat(isDay(g), 'Declarations are made during the day.');
@@ -112,7 +120,7 @@ export function hofAction(
       const declared = s.vigilante?.player === p.id;
       if (!declared)
         enforce(
-          actsAs(p) === 'vigilante' && p.alive && !p.used,
+          actsAs(p) === 'vigilante' && (p.alive || isWoken(g, p)) && !p.used,
           'This player cannot use the Vigilante ability.',
           c,
         );
@@ -154,6 +162,53 @@ export function hofAction(
       );
       message(g, 'all', `Nothing happens to ${target.name}.`, now);
       return 'No effect.';
+    }
+    // The Magistrate (FEAR-42): a public pardon of the player about to be
+    // executed, after a vote passes and before the execution. The
+    // Storyteller rules on it like the Vigilante's declaration.
+    case 'magistrateDeclare': {
+      requireThat(!actor.host, 'Use “Resolve the Magistrate’s pardon”.');
+      const me = person(g, actor.id);
+      requireThat(canPardon(g, me), 'You cannot pardon.');
+      requireThat(isDay(g), 'Pardons are made during the day.');
+      const target = aboutToBeExecuted(g);
+      requireThat(target, 'Nobody is about to be executed.');
+      requireThat(c.confirm === true, 'Confirm your pardon.');
+      me.used = true;
+      s.magistrate = { player: me.id, target };
+      message(g, 'all', pardonWords(me, nameOf(g, target)), now);
+      log(
+        g,
+        `${me.name} pardons ${nameOf(g, target)}${me.curse === 'amnesiac' ? '' : ' as the Magistrate'}.`,
+        now,
+        true,
+      );
+      return 'Pardon declared. The Storyteller decides what happens.';
+    }
+    case 'magistrate': {
+      requireThat(actor.host, 'Only the Storyteller can do that.');
+      requireThat(isDay(g), 'The Magistrate pardons during the day.');
+      const pending = s.magistrate;
+      const p = person(g, clean(c.player) || pending?.player);
+      const declared = pending?.player === p.id;
+      const target = declared ? pending.target : aboutToBeExecuted(g);
+      if (!declared) {
+        enforce(canPardon(g, p), 'This player cannot pardon.', c);
+        requireThat(target, 'Nobody is about to be executed.');
+      }
+      const works = pardonWorks(p);
+      const outcome = clean(c.outcome) || (works ? 'pardon' : 'none');
+      requireThat(
+        ['pardon', 'none'].includes(outcome),
+        'Choose pardon or no effect.',
+      );
+      enforce(
+        outcome === (works ? 'pardon' : 'none'),
+        'This differs from the suggested outcome.',
+        c,
+      );
+      if (!declared) message(g, 'all', pardonWords(p, nameOf(g, target)), now);
+      return rulePardon(g, p, target, outcome === 'pardon', now);
     }
     case 'researcherDeclare': {
       const p = actor.host ? person(g, c.player) : person(g, actor.id);
@@ -279,19 +334,25 @@ export function hofAction(
   }
   return null;
 }
-// ---------------------------------------------------------------- Sphinx
+// ---------------------------------------------------------------- Gargoyle
 
-// The Sphinx's glimpse: every player's role, shown in a popup until the
-// night-choice timer ends. A feared Sphinx sees a scrambled glimpse.
+// The Gargoyle's glimpse (role id 'sphinx'): every player's role, shown in a
+// popup until the night-choice timer ends. A feared Gargoyle sees a scrambled
+// glimpse.
 export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
   if (!isHof(g) || g.phase !== 'night' || !me || me.departed) return null;
-  if (me.role !== 'sphinx' || !me.alive) return null;
-  const deadline = g.nightChoiceDeadline ?? 0;
+  // A Gargoyle the Medium woke (FEAR-41) gets its own timer from then.
+  const woken = isWoken(g, me);
+  if (me.role !== 'sphinx' || !(me.alive || woken)) return null;
+  const deadline =
+    (woken ? g.nightChoiceDeadlines?.['sphinx:' + me.id] : undefined) ??
+    g.nightChoiceDeadline ??
+    0;
   if (!g.sandbox && now >= deadline) return null;
   const basilisk = g.players.find(
     (q) =>
       actsAs(q) === 'basilisk' &&
-      q.alive &&
+      (q.alive || isWoken(g, q)) &&
       healthy(q) &&
       Object.entries(g.nightChoices ?? {}).some(
         ([key, choice]) =>

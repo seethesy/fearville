@@ -12,29 +12,17 @@
       "Watch players the Horror may target or players whose visitors you want to verify.",
       "A hidden Wraith may escape notice, so compare your results with other claims."
     ],
-    "bodyguard": [
-      "Find an ally whose survival matters. If the Storyteller confirms they will die at night, you can take their place."
-    ],
-    "psychic": [
-      "Ask each player you visit what role type they claim, then look for a pattern across nights.",
-      "A broken pattern can expose a false claim, but fear or drunkenness can mislead you."
-    ],
     "judge": [
-      "Compare players whose claims you can check against other information.",
-      "Your answer reveals whether their alignments match, not what either role is."
+      "Your answer says whether two players share an alignment, not what either role is. Travelers count as Neutral.",
+      "A Sinful Villager reads as Evil to you, so a “No” between two trusted players can point to a hidden curse."
     ],
     "mortician": [
-      "Wait for a dead player who attracted several visitors if you want the extra name clue.",
-      "You can use this ability only once and only while alive."
+      "Visit the dead player whose visitors matter most; you learn every role that visited them all game.",
+      "Feared visitors still appear, but a Wraith that hid its visit does not."
     ],
     "vigilante": [
       "Use other players’ information before declaring a kill; a wrong target can hurt your team.",
       "A Haunt can be a useful target, especially one whose ability triggers on execution."
-    ],
-    "sheriff": [
-      "Speak privately with the two named players before revealing the Haunt you were shown.",
-      "Check their claims against other evidence; your first-night information may be unreliable.",
-      "Completing the Night Rite can refresh your starting clue."
     ],
     "hoflibrarian": [
       "Speak privately with the two named players before revealing the Villager you were shown.",
@@ -46,21 +34,34 @@
       "Check their claims against other evidence; your first-night information may be unreliable.",
       "Completing the Night Rite can refresh your starting clue."
     ],
+    "carpenter": [
+      "Your number is the shortest seat gap between two Evil players, counted the short way round the table.",
+      "A Sinful Villager counts as Evil and Travelers don’t, so test seat pairs against other claims before accusing.",
+      "Completing the Night Rite can refresh your starting clue."
+    ],
     "hunter": [
-      "If the Horror kills you at night, a Haunt may die too.",
-      "A convincing claim to be a valuable information role may draw the Horror’s attack."
+      "If the Horror kills you at night, a living Haunt dies with you, so your death always costs Evil.",
+      "Claiming the Hunter can steer the Horror away from you; staying quiet can bait it into a costly kill."
+    ],
+    "apothecary": [
+      "Check players whose information matters; a feared or Drunk result means their claims may be wrong.",
+      "Fear lasts one night but the Drunk curse lasts all game, so repeat a check to tell them apart."
+    ],
+    "tracker": [
+      "Follow a suspect to see whom they visit tonight; a visit to the night’s victim can expose a killer.",
+      "A Wraith that hides its visit won’t show, so an empty result is not proof of innocence."
     ],
     "executioner": [
-      "Your target’s execution wins your personal goal even if you have died.",
-      "You may bargain with either team, but reveal your target only when it helps."
+      "The Storyteller chose your target, and it is never the Horror. Push for their execution without revealing why.",
+      "Your target’s execution wins your goal even if you have died, so keep steering the talk."
     ],
-    "researcher": [
-      "Listen to claims and compare them with other players’ information before naming three roles.",
-      "You may declare during the day even after death; all three guesses must be right."
+    "drifter": [
+      "You win if you are alive at the end, whichever team wins, so stay useful without looking dangerous.",
+      "Offer help to both sides; a Drifter who seems a threat gets killed or executed."
     ],
     "guardian": [
-      "Learn what your ward needs to survive; they may belong to any team.",
-      "Your goal is for your ward to live to the end, even if you die first."
+      "Your ward is never the Horror but may be on any other team, so learn what they need to survive.",
+      "You die in their place, at night or at an execution; your goal is met only if they live to the end."
     ],
     "banshee": [
       "You want to be executed. Death from a night attack or a Villager ability will not trigger your fear.",
@@ -71,12 +72,12 @@
       "Keeping an information role feared can be more useful than eliminating them immediately."
     ],
     "sphinx": [
-      "Share useful glimpses with your evil team quickly, especially likely information and protection roles.",
-      "Use your clues to help the Horror choose kills and the Basilisk choose fear targets."
+      "Share useful glimpses with your Evil team quickly, especially likely information and protection roles.",
+      "Your glimpse shows roles, not curses, so a Villager you see may still be Drunk or Sinful."
     ],
     "monster": [
-      "Choose a victim and one of their living neighbors to fear if that victim dies.",
-      "Coordinate bluffs and target choices with your Haunts; a saved victim causes no fear."
+      "If your victim dies, the Storyteller fears one of their living neighbors the next night, so a kill can also silence an information role.",
+      "Coordinate targets and cover stories with your Haunts; a saved victim causes no fear."
     ],
     "wraith": [
       "Choose whether your visit is visible to the Watchman and Mortician.",
@@ -93,6 +94,47 @@
     "amnesiac": [
       "You never see your role’s name, only what to choose and what you learn. Work out your role from the prompts.",
       "Tell trusted players what you were asked and what you learned; they may recognize the role and help you use it."
+    ],
+    "mayor": [
+      "Two of your three roles belong to Good players and one is a Horror mask. Anyone claiming one of them could be the Horror.",
+      "Ask who holds each role. When two claims check out, whoever claims the third role is lying.",
+      "Completing the Night Rite can refresh your starting clue."
+    ],
+    "hofmedium": [
+      "Wake the dead player whose ability helps most tonight or tomorrow; a dead Vigilante who never fired gets one more chance.",
+      "You can wake any dead player, Evil included, so choose carefully. A spent once-per-game ability stays spent."
+    ],
+    "pastor": [
+      "While you live, Evil can’t kill your nearest living neighbors at night, so the Horror may come for you first.",
+      "Your protection is strongest beside trusted information roles; tell them so they can speak more boldly."
+    ],
+    "bodydouble": [
+      "Stand in for a player Evil is likely to visit; any Evil visit to them comes to you instead, kills included.",
+      "Ask a Watchman to watch you: the Evil players you draw in show up as visits to you."
+    ],
+    "succubus": [
+      "Your target’s votes tomorrow become copies of yours, and they are never told.",
+      "If you don’t vote, or you’re the nominee, your target doesn’t vote either, so vote whenever you need their voice."
+    ],
+    "juror": [
+      "You win once two other players you voted yes on are executed, so back the nominations most likely to pass.",
+      "Your ghost vote still counts after you die, so keep watching the nominations."
+    ],
+    "ghoul": [
+      "Each day without an execution gives you a second kill that night, so encourage doubt and split votes.",
+      "Ties and pardons count as no execution, so a stalled town is your best ally."
+    ],
+    "magistrate": [
+      "Save your pardon for a Good player about to be executed by mistake; it cancels the day’s execution.",
+      "Pardoning is public, so Evil will know who you are. Use it when the vote looks most wrong."
+    ],
+    "hexer": [
+      "Curse an uncursed Villager whose ability hurts your team; a Drunk curse silently ruins their results.",
+      "You aren’t told if the curse fails, and a shown curse tells its target, so a hidden curse is the quieter choice."
+    ],
+    "exorcist": [
+      "Use your one visit on a player whose results seem wrong; if they are cursed, the curse ends and you learn which.",
+      "A “no curse” answer says nothing about alignment, so that player may still be Evil."
     ]
   },
   "holyMoonStars": {

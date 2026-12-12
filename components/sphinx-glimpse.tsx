@@ -9,9 +9,9 @@ import {
 } from '@/components/ui/dialog';
 import type { GameView } from '@/lib/game/view';
 
-// The Sphinx's nightly glimpse of every player's role. It opens on its own
-// and disappears when the night-choice timer ends; it is never stored in
-// Messages.
+// The Gargoyle's (role id 'sphinx') nightly glimpse of every player's role.
+// It opens on its own and disappears when the night-choice timer ends; it is
+// never stored in Messages.
 export function SphinxGlimpse({
   glimpse,
   now,
@@ -34,7 +34,7 @@ export function SphinxGlimpse({
   if (seconds === 0) return null;
   return (
     <section className="panel night-choice-panel">
-      <p className="eyebrow">NIGHT {glimpse.night} · SPHINX</p>
+      <p className="eyebrow">NIGHT {glimpse.night} · GARGOYLE</p>
       <h2>Your glimpse</h2>
       <p>
         Every player’s role, visible until the night choice timer ends
@@ -46,7 +46,7 @@ export function SphinxGlimpse({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="action-dialog">
           <DialogHeader>
-            <DialogTitle>The Sphinx’s glimpse</DialogTitle>
+            <DialogTitle>The Gargoyle’s glimpse</DialogTitle>
             <DialogDescription>
               Keep this screen to yourself. It closes when the night choice
               timer ends.

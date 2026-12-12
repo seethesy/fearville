@@ -62,6 +62,39 @@ void test('every UI review fixture reaches its named state as a Sandbox table', 
   assert.ok(Object.keys(voting.active?.votes ?? {}).length > 0);
 });
 
+void test('FEAR-38: no fixture deals, offers or names a retired Horrors role', () => {
+  const now = Date.now();
+  const retired = /Bodyguard|Psychic|Sheriff|Researcher/;
+  const ids = ['bodyguard', 'psychic', 'sheriff', 'researcher'];
+  for (const [script, seats] of [
+    ['horrors', 5],
+    ['horrors', 10],
+    ['horrorsPlus', 12],
+    ['horrorsPlus', 18],
+  ] as const)
+    for (const id of ['night-1', 'discovery'] as const) {
+      const g = buildFixture(id, now, { script, seats });
+      assert.ok(
+        g.players.every((p) => !ids.includes(p.role) && !ids.includes(p.shown)),
+        `${script} ${seats}`,
+      );
+      assert.ok(!g.bluffs.some((b) => ids.includes(b)));
+      for (const who of [
+        { id: 'host', host: true },
+        ...g.players.map((p) => ({ id: p.id, host: false })),
+      ])
+        assert.doesNotMatch(
+          // pendingBodyguard is a legacy view-model field name, not text.
+          JSON.stringify(view(g, who, 1, now, true)).replace(
+            '"pendingBodyguard":null',
+            '',
+          ),
+          retired,
+          `${script} ${seats} ${who.id}`,
+        );
+    }
+});
+
 void test('demo account data is idempotent and creates no sign-in credentials', () => {
   const db = new DatabaseSync(':memory:');
   try {

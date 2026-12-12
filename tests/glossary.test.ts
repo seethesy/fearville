@@ -2,11 +2,41 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GLOSSARY, glossarySegments } from '../lib/game/glossary.ts';
 
-void test('glossary defines the seven key terms', () => {
+void test('glossary defines the eight key terms', () => {
   assert.deepEqual(
     GLOSSARY.map((t) => t.term),
-    ['Fear', 'Visit', 'Save', 'Learn', 'Curse', 'Declare', 'Neighbor'],
+    [
+      'Fear',
+      'Visit',
+      'Save',
+      'Learn',
+      'Curse',
+      'Declare',
+      'Neighbor',
+      'Horror mask',
+    ],
   );
+});
+
+void test('FEAR-39 AC2: “Horror mask” and its forms link to its definition', () => {
+  assert.equal(
+    GLOSSARY.find((t) => t.id === 'mask')?.definition,
+    'An out-of-play Villager role the Storyteller gives the Horror to pretend to be.',
+  );
+  assert.deepEqual(glossarySegments('Choose three Horror masks.'), [
+    'Choose three ',
+    { text: 'Horror masks', id: 'mask' },
+    '.',
+  ]);
+  assert.deepEqual(glossarySegments('1 is a Horror mask. A mask, masks.'), [
+    '1 is a ',
+    { text: 'Horror mask', id: 'mask' },
+    '. A mask, masks.',
+  ]);
+  assert.deepEqual(glossarySegments('Your masks'), [
+    'Your ',
+    { text: 'masks', id: 'mask' },
+  ]);
 });
 
 void test('only the first form of each term links, case insensitively', () => {

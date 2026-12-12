@@ -92,6 +92,7 @@ export type NightChoice = {
   pass?: boolean;
   flag?: boolean; // optional yes/no (Wraith: stay hidden)
   fearTarget?: string; // Monster's choice of a neighbor to fear if their victim dies
+  pick?: string; // value from the spec's pick list (Hexer: the curse, FEAR-43)
 };
 export type DeathItem = {
   id: string;
@@ -147,15 +148,25 @@ export type HmsState = {
   history?: Visit[]; // every visit this game (Mortician)
   saves?: string[]; // players saved tonight
   wanderer?: { player: string; target: string }; // tonight's Lost Wanderer
-  psychic?: Record<string, string>; // Psychic → role type visited last night
+  bodyDouble?: { player: string; target: string }; // tonight's working Body Double (FEAR-40)
+  psychic?: Record<string, string>; // retired Psychic → role type visited last night (saved tables)
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
   vigilante?: { player: string; target: string }; // declaration awaiting ruling
+  // retired Researcher declarations (saved tables)
   research?: Record<
     string,
     { guesses: { player: string; role: string }[]; correct: boolean }
   >;
   executed?: string[]; // everyone executed this game (Executioner)
+  // the dead player the Medium woke on this night (FEAR-41)
+  woken?: { medium: string; target: string; night: number };
   travelerWins?: string[]; // Travelers who met their win condition
+  // FEAR-42. The Succubus's working visit: on that day the target's vote on
+  // each nomination is replaced by the Succubus's at the tally.
+  succubus?: { player: string; target: string; day: number };
+  magistrate?: { player: string; target: string }; // pardon awaiting ruling
+  pardon?: { player: string; target: string; day: number }; // a working pardon: nobody is executed that day
+  juror?: Record<string, string[]>; // Juror → executed players they voted yes on
 };
 export type Notebook = {
   roles: Record<string, number>;

@@ -175,13 +175,23 @@ export const HMS_ROLES: RoleDef[] = [
 // Vigilante acts once per game by day. FEAR-33 replaced the Fools with curses.
 // Horrors of Fearville Plus-only roles (FEAR-35); every other Horrors role
 // is in both Standard and Plus.
+// The Medium's id is 'hofmedium' because Holy Moon and Stars already has a
+// 'medium' (role ids are unique across ALL_ROLES), like 'hoflibrarian'.
 export const HOF_PLUS = [
   'vigilante',
   'guardian',
-  'bodyguard',
-  'psychic',
-  'sheriff',
-  'researcher',
+  'mayor',
+  'hofmedium',
+  'bodydouble',
+  'pastor',
+  // FEAR-42
+  'succubus',
+  'magistrate',
+  'juror',
+  'ghoul',
+  // FEAR-43
+  'exorcist',
+  'hexer',
 ];
 export const HOF_ROLES: RoleDef[] = [
   [
@@ -203,18 +213,6 @@ export const HOF_ROLES: RoleDef[] = [
     'Every night after the first, visit a player to stay on lookout for them. You learn the names of all players who visit them.',
   ],
   [
-    'bodyguard',
-    'Bodyguard',
-    'townsfolk',
-    'After the Storyteller confirms that someone will die at night, learn their name and choose whether to die in their place.',
-  ],
-  [
-    'psychic',
-    'Psychic',
-    'townsfolk',
-    'Every night, the Storyteller chooses another player for you to visit. After the first night, that player’s role type will be different from the player you visited the previous night. You will not know their roles.',
-  ],
-  [
     'judge',
     'Judge',
     'townsfolk',
@@ -224,19 +222,13 @@ export const HOF_ROLES: RoleDef[] = [
     'mortician',
     'Mortician',
     'townsfolk',
-    'Once per game, at night, visit a dead player. Learn which roles have visited them in this game. If they were visited by 3 or more different players, learn 1 of their names.',
+    'Every night after the first, visit a dead player. Learn which roles have visited them in this game.',
   ],
   [
     'vigilante',
     'Vigilante',
     'townsfolk',
-    'Once per game, during the day, you may declare a player you want to kill. They may die instantly.',
-  ],
-  [
-    'sheriff',
-    'Sheriff',
-    'townsfolk',
-    'At the start of the game, learn that one of two players is a particular Haunt.',
+    'Once per game, during the day, you may declare a player you want to kill and they will die instantly.',
   ],
   [
     'hoflibrarian',
@@ -251,28 +243,88 @@ export const HOF_ROLES: RoleDef[] = [
     'At the start of the game, learn that one of your neighbors is a particular role.',
   ],
   [
+    'carpenter',
+    'Carpenter',
+    'townsfolk',
+    'At the start of the game, learn how many seats apart the two closest Evil players sit.',
+  ],
+  [
+    'mayor',
+    'Mayor',
+    'townsfolk',
+    'At the start of the game, learn 3 Villager roles. 2 belong to Good players, and 1 is a Horror mask.',
+  ],
+  [
     'hunter',
     'Hunter',
     'townsfolk',
-    'If you are killed at night, a Haunt may die the same night.',
+    'If you are killed at night, a Haunt will die the same night if any are alive.',
+  ],
+  [
+    'apothecary',
+    'Apothecary',
+    'townsfolk',
+    'Every night, visit a player. Learn if they are feared or Drunk tonight.',
+  ],
+  [
+    'tracker',
+    'Tracker',
+    'townsfolk',
+    'Every night after the first, visit a player. Learn the names of the players they visit tonight.',
+  ],
+  [
+    'hofmedium',
+    'Medium',
+    'townsfolk',
+    'Every night, visit a dead player. Until the end of tomorrow, they can use their ability as if they were alive.',
+  ],
+  [
+    'bodydouble',
+    'Body Double',
+    'townsfolk',
+    'Every night after the first, visit a player. Any Evil player who visits them tonight visits you instead.',
+  ],
+  [
+    'pastor',
+    'Pastor',
+    'townsfolk',
+    'While you are alive, Evil players can’t kill your living neighbors at night.',
+  ],
+  [
+    'magistrate',
+    'Magistrate',
+    'townsfolk',
+    'Once per game, during the day, you may pardon the player about to be executed. They are not executed today.',
+  ],
+  [
+    'exorcist',
+    'Exorcist',
+    'townsfolk',
+    'Once per game, at night, visit a player. If they are cursed, the curse is lifted and you learn which curse it was.',
   ],
   [
     'executioner',
     'Executioner',
     'traveler',
-    'At the start of the game, a random player becomes your execution target. You win if this player is executed. This player will never be the Horror.',
+    'At the start of the game, the Storyteller picks your execution target. You win if this player is executed. This player will never be the Horror.',
   ],
   [
-    'researcher',
-    'Researcher',
+    'drifter',
+    'Drifter',
     'traveler',
-    'Once per game, even while dead, you may declare the role of 3 living players. You win if you are correct about all of them.',
+    'You win if you are alive at the end of the game.',
   ],
   [
     'guardian',
     'Guardian',
     'traveler',
-    'At the start of the game, a random player becomes your ward. Any time this player is meant to die, you will die in their place. You win if your ward lives to the end of the game.',
+    'At the start of the game, the Storyteller picks your ward. This player will never be the Horror. Any time this player is meant to die, you will die in their place. Your win condition is for your ward to live to the end of the game.',
+  ],
+  [
+    'juror',
+    'Juror',
+    'traveler',
+    'Your win condition is to successfully vote yes on the execution of 2 other players.',
   ],
   [
     'banshee',
@@ -286,23 +338,42 @@ export const HOF_ROLES: RoleDef[] = [
     'minion',
     'Every night, visit one player to fear them that night.',
   ],
+  // The Gargoyle keeps the id 'sphinx' so saved tables still load.
   [
     'sphinx',
-    'Sphinx',
+    'Gargoyle',
     'minion',
     'Every night, receive a glimpse of every player’s role for the game.',
+  ],
+  [
+    'succubus',
+    'Succubus',
+    'minion',
+    'Every night, visit a player. Tomorrow, their vote on each nomination is replaced by yours. If they are dead, a replaced yes spends their ghost vote.',
+  ],
+  [
+    'hexer',
+    'Hexer',
+    'minion',
+    'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
   ],
   [
     'monster',
     'Monster',
     'demon',
-    'Every night after the first, visit one player to kill them and choose one of their living neighbors. If the target dies, your chosen neighbor is feared the following night.',
+    'Every night after the first, visit one player to kill them that night. If they die, the Storyteller picks one of their living neighbors to be feared the following night.',
   ],
   [
     'wraith',
     'Wraith',
     'demon',
     'Every night after the first, visit one player to kill them that night. You may choose whether or not you are detected visiting this player.',
+  ],
+  [
+    'ghoul',
+    'Ghoul',
+    'demon',
+    'Every night after the first, visit a player to kill them. If no one was executed today, visit a second player to kill them too.',
   ],
 ].map(([id, name, team, description]) => ({
   id,
@@ -311,9 +382,34 @@ export const HOF_ROLES: RoleDef[] = [
   description,
   ...(HOF_PLUS.includes(id) ? { plus: true } : {}),
 }));
-// Retired Horrors of Fearville Fools (FEAR-33). Never dealt or listed, but
+// Retired Horrors of Fearville roles: the Bodyguard, Psychic, Sheriff and
+// Researcher (FEAR-38) and the Fools (FEAR-33). Never dealt or listed, but
 // kept resolvable so tables saved mid-game with one still load and resolve.
 export const HOF_RETIRED_ROLES: RoleDef[] = [
+  [
+    'bodyguard',
+    'Bodyguard',
+    'townsfolk',
+    'After the Storyteller confirms that someone will die at night, learn their name and choose whether to die in their place.',
+  ],
+  [
+    'psychic',
+    'Psychic',
+    'townsfolk',
+    'Every night, the Storyteller chooses another player for you to visit. After the first night, that player’s role type will be different from the player you visited the previous night. You will not know their roles.',
+  ],
+  [
+    'sheriff',
+    'Sheriff',
+    'townsfolk',
+    'At the start of the game, learn that one of two players is a particular Haunt.',
+  ],
+  [
+    'researcher',
+    'Researcher',
+    'traveler',
+    'Once per game, even while dead, you may declare the role of 3 living players. You win if you are correct about all of them.',
+  ],
   [
     'drunk',
     'Drunk',

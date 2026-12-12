@@ -17,7 +17,7 @@ import {
   type NightChoice,
 } from '../types.ts';
 import { isHof, hofChoiceSpec } from '../hof.ts';
-import { requireThat, person, nameOf } from '../engine.ts';
+import { requireThat, nameOf } from '../engine.ts';
 import {
   type Task,
   hms,
@@ -27,7 +27,6 @@ import {
   TARGETING,
   isHms,
   clean,
-  livingNeighbors,
 } from './shared.ts';
 import { hmsTasks } from './tasks.ts';
 // What a player may submit during the night-choice window.
@@ -39,6 +38,8 @@ export type ChoiceSpec = {
   optional: boolean;
   label: string;
   flag?: string; // label of an optional yes/no the player may tick
+  // A list the player picks one value from (Hexer: the curse, FEAR-43).
+  pick?: { label: string; options: { value: string; label: string }[] };
   eligible: (q: Player) => boolean;
 };
 export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
@@ -271,17 +272,15 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
       ids[2] ?? '',
     ];
   }
-  if (isHof(g) && t.role === 'monster') {
-    const target = person(g, choice.target);
-    const near = livingNeighbors(g, target);
-    const feared = clean(c.fearTarget);
-    requireThat(
-      !feared || near.some((p) => p.id === feared),
-      'Choose one of the target’s living neighbors to fear.',
-    );
-    choice.fearTarget = feared;
-  }
   if (spec.flag) choice.flag = c.flag === true;
+  if (spec.pick) {
+    const value = clean(c.pick);
+    requireThat(
+      spec.pick.options.some((o) => o.value === value),
+      `${spec.pick.label}.`,
+    );
+    choice.pick = value;
+  }
   if (spec.text) {
     const text = clean(c.text, 500);
     requireThat(text, 'Write your question.');
