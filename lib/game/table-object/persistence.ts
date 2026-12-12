@@ -1,5 +1,5 @@
 import { database } from '@/db';
-import { saveD1 } from '../store';
+import { readD1, saveD1 } from '../store';
 import { inheritStored } from '../part-store';
 import { type ActionAck } from '../socket-protocol';
 import { syncResult, syncMvp, voidResult } from '../../social/results';
@@ -19,6 +19,12 @@ function projectionCredentials(p: Projection) {
 export async function flushProjectionMethod(this: TableContext): Promise<void> {
   const projection = this.meta?.projection;
   if (!projection) return;
+  if (this.d1PartsUnknown) {
+    // FEAR-84: after a wake, learn which parts D1 holds so only changed
+    // parts are written. This read is off the action path.
+    inheritStored((await readD1(this.meta!.code)).game, this.game!);
+    this.d1PartsUnknown = false;
+  }
   const target = projection.target ?? projection.version + 1;
   const indexed = await database()
     .prepare('SELECT write_id,version FROM sessions WHERE code=?')

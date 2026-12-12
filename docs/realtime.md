@@ -45,7 +45,10 @@ what is pending first, so a refusal discards only their own change. A failed
 background write keeps its durable intent for the 2-second alarm; an admin
 revision found by it is imported and pushed to every seat. HTTP requests,
 connects, `hello` and `notify` flush pending intents before they read. Pushes
-compare against the object's version, since D1 can lag behind it.
+compare against the object's version, since D1 can lag behind it. A woken
+object restores from its own storage only (FEAR-84); the D1 copy it diffs
+against, so only changed parts are written, is read when the next projection
+runs.
 
 Explicit lobby deletion clears the object immediately. Mutation activity
 refreshes a 30-day retention deadline; an alarm deletes abandoned or ended

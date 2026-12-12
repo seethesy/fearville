@@ -23,6 +23,7 @@ export type TableContext = {
   hiddenFor: GameTable['hiddenFor'];
   flushEffects: GameTable['flushEffects'];
   settling: GameTable['settling'];
+  d1PartsUnknown: GameTable['d1PartsUnknown'];
   background: GameTable['background'];
   limiter: GameTable['limiter'];
   settleLater: GameTable['settleLater'];

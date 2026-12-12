@@ -47,6 +47,7 @@ export class GameTable extends DurableObject {
   private meta?: TableMeta;
   private seats?: SeatCache;
   private settling = false;
+  private d1PartsUnknown = false;
   private background = false;
   private limiter = new ActionLimiter(TABLE_ACTION_LIMIT);
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {

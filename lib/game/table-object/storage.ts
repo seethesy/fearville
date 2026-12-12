@@ -1,7 +1,6 @@
 import { database } from '@/db';
 import { adminAllowlist } from '@/lib/admin/access';
 import { readD1 } from '../store';
-import { inheritStored } from '../part-store';
 import { requireThat, nextDeadline } from '../engine';
 import { ObjectParts } from '../object-storage';
 import type { Actor, Game } from '../types';
@@ -70,6 +69,7 @@ export async function importD1Method(
 ): Promise<void> {
   const loaded = await readD1(code);
   this.seats = undefined;
+  this.d1PartsUnknown = false;
   if (reset) this.parts.reset();
   this.game = loaded.game;
   this.meta = {
@@ -122,10 +122,11 @@ export async function currentMethod(
   if (!this.game) {
     const restored = this.parts.load();
     if (restored) {
+      // FEAR-84: waking reads only Durable Object storage. The D1 part
+      // revisions the projection diffs against load when it next writes.
       this.game = restored.game;
       this.meta = restored.meta;
-      const projection = await readD1(code);
-      inheritStored(projection.game, this.game);
+      this.d1PartsUnknown = true;
     } else await this.importD1(code);
   }
   requireThat(this.meta?.code === code, 'Session not found.');
@@ -171,4 +172,5 @@ export async function destroyMethod(this: TableContext): Promise<void> {
   this.game = undefined;
   this.meta = undefined;
   this.seats = undefined;
+  this.d1PartsUnknown = false;
 }
