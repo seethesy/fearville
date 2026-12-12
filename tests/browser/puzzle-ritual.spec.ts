@@ -55,10 +55,15 @@ test.describe('phone', () => {
     expect(bar.top).toBeLessThan(PHONE.height / 2);
     await altarTab.click();
     await expect(altar).toBeVisible();
-    // The altar's first control is on screen after that tap.
+    // The altar's heading and first control are on screen after that tap,
+    // below the sticky bar rather than under it.
     const control = altar.locator('.altar-control').first();
+    const heading = await box(
+      altar.getByRole('heading', { name: 'Your altar' }),
+    );
+    const barNow = await box(page.locator('.puzzle-ritual-bar'));
+    expect(heading.top).toBeGreaterThanOrEqual(barNow.bottom);
     const first = await box(control);
-    expect(first.top).toBeGreaterThanOrEqual(0);
     expect(first.top).toBeLessThan(PHONE.height);
 
     // AC4: controls keep their names and keyboard support.

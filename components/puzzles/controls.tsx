@@ -517,10 +517,13 @@ export function DivinationPuzzle({
   // reference material and the altar sit side by side and the bar hides.
   const [view, setView] = useState<RitualView>('omens');
   const layout = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const show = (next: RitualView) => {
     setView(next);
+    // Bring the section's top just below the sticky bar if it is above it.
     const top = layout.current?.getBoundingClientRect().top ?? 0;
-    if (top < 0) layout.current?.scrollIntoView({ block: 'start' });
+    const cover = bar.current?.offsetHeight ?? 0;
+    if (top < cover) window.scrollBy(0, top - cover - 8);
   };
   return (
     <div className="divination-puzzle puzzle-divination" data-view={view}>
@@ -531,7 +534,7 @@ export function DivinationPuzzle({
           apply any inscription rules in order and set the altar.
         </p>
       </HowToPlay>
-      <div className="puzzle-ritual-bar">
+      <div className="puzzle-ritual-bar" ref={bar}>
         <fieldset className="ritual-tabs puzzle-ritual-tabs">
           <legend className="sr-only">Ritual sections</legend>
           {RITUAL_VIEWS.map((entry) => (
