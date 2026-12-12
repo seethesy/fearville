@@ -444,6 +444,21 @@ export function SphinxPuzzle({
   );
 }
 
+type RitualView = 'omens' | 'grimoire' | 'altar';
+const RITUAL_VIEWS: { view: RitualView; label: string }[] = [
+  { view: 'omens', label: 'Omens' },
+  { view: 'grimoire', label: 'Grimoire' },
+  { view: 'altar', label: 'Your altar' },
+];
+const controlName = (control: Altar[number]['control']) =>
+  control === 'dial' ? 'Moon dial' : control;
+/** A short reading of one altar setting for the always-visible strip. */
+function stripSetting({ control, value }: Altar[number]) {
+  if (control !== 'candles') return controlLabel(control, value);
+  const lit = ['Red', 'White', 'Purple'].filter((_, i) => value & (1 << i));
+  return lit.length ? `${lit.join(', ')} lit` : 'none lit';
+}
+
 export function DivinationPuzzle({
   puzzle,
   altar,
@@ -457,8 +472,18 @@ export function DivinationPuzzle({
   onChange: (next: Altar) => void;
   onCheck: () => void;
 }) {
+  // FEAR-53: below 1000px the omens, grimoire and altar are tabs under a
+  // sticky bar that always shows the altar's settings; from 1000px the
+  // reference material and the altar sit side by side and the bar hides.
+  const [view, setView] = useState<RitualView>('omens');
+  const layout = useRef<HTMLDivElement>(null);
+  const show = (next: RitualView) => {
+    setView(next);
+    const top = layout.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) layout.current?.scrollIntoView({ block: 'start' });
+  };
   return (
-    <div className="divination-puzzle puzzle-divination">
+    <div className="divination-puzzle puzzle-divination" data-view={view}>
       <HowToPlay pattern="ritual">
         <p className="hint">
           Match each omen’s symbols with an entry in the grimoire to discover
@@ -466,62 +491,98 @@ export function DivinationPuzzle({
           apply any inscription rules in order and set the altar.
         </p>
       </HowToPlay>
-      <section aria-label="Omens">
-        <h3>The omens</h3>
-        <OmensTablet omens={puzzle.omens} />
-      </section>
-      {!!puzzle.rules?.length && (
-        <section className="puzzle-inscription">
-          <h3>The inscription</h3>
-          <ol>
-            {puzzle.rules.map((rule, index) => (
-              <li key={index}>{ritualRuleText(rule)}</li>
-            ))}
-          </ol>
-          <details>
-            <summary>Setting order for the inscription</summary>
-            {altar.map(({ control }) => (
-              <p key={control}>
-                <strong>{control}:</strong>{' '}
-                {Array.from(
-                  { length: CONTROL_COUNTS[control] },
-                  (_, value) => `${value + 1}. ${controlLabel(control, value)}`,
-                ).join(' → ')}
-              </p>
-            ))}
-          </details>
-        </section>
-      )}
-      <section className="puzzle-grimoire" aria-label="Grimoire">
-        <Grimoire book={puzzle.book} />
-      </section>
-      <section aria-label="Your altar">
-        <h3>Your altar</h3>
-        <div className="puzzle-altar altar-scene">
-          {altar.map((entry) => (
-            <div className="altar-control" key={entry.control}>
-              <h4>{entry.control === 'dial' ? 'Moon dial' : entry.control}</h4>
-              <RitualControl
-                control={entry.control}
-                value={entry.value}
-                disabled={disabled}
-                onChange={(value) =>
-                  onChange(
-                    altar.map((item) =>
-                      item.control === entry.control
-                        ? { ...item, value }
-                        : item,
-                    ),
-                  )
-                }
-              />
-            </div>
+      <div className="puzzle-ritual-bar">
+        <fieldset className="ritual-tabs puzzle-ritual-tabs">
+          <legend className="sr-only">Ritual sections</legend>
+          {RITUAL_VIEWS.map((entry) => (
+            <button
+              type="button"
+              key={entry.view}
+              aria-pressed={view === entry.view}
+              onClick={() => show(entry.view)}
+            >
+              {entry.label}
+            </button>
           ))}
-        </div>
-        <button className="primary" disabled={disabled} onClick={onCheck}>
-          Perform the ritual
+        </fieldset>
+        <button
+          type="button"
+          className="puzzle-altar-strip"
+          aria-label={`Your altar: ${altar.map((entry) => `${controlName(entry.control)} ${stripSetting(entry)}`).join(', ')}. Show the altar.`}
+          onClick={() => show('altar')}
+        >
+          {altar.map((entry) => (
+            <span key={entry.control}>
+              <b>{controlName(entry.control)}</b> {stripSetting(entry)}
+            </span>
+          ))}
         </button>
-      </section>
+      </div>
+      <div className="puzzle-ritual-layout" ref={layout}>
+        <div className="puzzle-ritual-reference">
+          <section data-panel="omens" aria-label="Omens">
+            <h3>The omens</h3>
+            <OmensTablet omens={puzzle.omens} />
+            {!!puzzle.rules?.length && (
+              <div className="puzzle-inscription">
+                <h3>The inscription</h3>
+                <ol>
+                  {puzzle.rules.map((rule, index) => (
+                    <li key={index}>{ritualRuleText(rule)}</li>
+                  ))}
+                </ol>
+                <details>
+                  <summary>Setting order for the inscription</summary>
+                  {altar.map(({ control }) => (
+                    <p key={control}>
+                      <strong>{control}:</strong>{' '}
+                      {Array.from(
+                        { length: CONTROL_COUNTS[control] },
+                        (_, value) =>
+                          `${value + 1}. ${controlLabel(control, value)}`,
+                      ).join(' → ')}
+                    </p>
+                  ))}
+                </details>
+              </div>
+            )}
+          </section>
+          <section
+            className="puzzle-grimoire"
+            data-panel="grimoire"
+            aria-label="Grimoire"
+          >
+            <Grimoire book={puzzle.book} />
+          </section>
+        </div>
+        <section data-panel="altar" aria-label="Your altar">
+          <h3>Your altar</h3>
+          <div className="puzzle-altar altar-scene">
+            {altar.map((entry) => (
+              <div className="altar-control" key={entry.control}>
+                <h4>{controlName(entry.control)}</h4>
+                <RitualControl
+                  control={entry.control}
+                  value={entry.value}
+                  disabled={disabled}
+                  onChange={(value) =>
+                    onChange(
+                      altar.map((item) =>
+                        item.control === entry.control
+                          ? { ...item, value }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+              </div>
+            ))}
+          </div>
+          <button className="primary" disabled={disabled} onClick={onCheck}>
+            Perform the ritual
+          </button>
+        </section>
+      </div>
     </div>
   );
 }

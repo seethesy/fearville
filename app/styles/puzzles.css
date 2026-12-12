@@ -314,8 +314,9 @@
   color: #a1b2a4;
   text-decoration: line-through;
 }
-.puzzle-divination > section {
-  margin-top: 24px;
+.puzzle-ritual-reference > section + section,
+.puzzle-inscription {
+  margin-top: 20px;
 }
 .puzzle-divination h3,
 .puzzle-divination h4 {
@@ -669,6 +670,91 @@
   max-height: none;
   overflow: visible;
 }
+/* FEAR-53: below 1000px the omens, grimoire and altar are tabs under a
+   sticky bar that always shows the altar; from 1000px they sit side by side. */
+.puzzle-ritual-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 0 -6px 14px;
+  padding: 6px;
+  border-bottom: 1px solid #40574b;
+  border-radius: 0 0 12px 12px;
+  background: #0d1b18f2;
+  backdrop-filter: blur(8px);
+}
+.puzzle-ritual-tabs {
+  min-width: 0;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+}
+.puzzle-altar-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #88774c;
+  border-radius: 10px;
+  background: #1b2a22;
+  color: var(--rite-cream);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+.puzzle-altar-strip b {
+  color: #d9be6e;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.puzzle-divination .grimoire-tabs {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.puzzle-divination .grimoire-tabs button {
+  flex: 1 1 88px;
+}
+.puzzle-ritual-layout [data-panel] > h3 {
+  margin-top: 0;
+}
+@media (max-width: 999px) {
+  .puzzle-divination[data-view='omens'] [data-panel]:not([data-panel='omens']),
+  .puzzle-divination[data-view='grimoire']
+    [data-panel]:not([data-panel='grimoire']),
+  .puzzle-divination[data-view='altar'] [data-panel]:not([data-panel='altar']),
+  .puzzle-divination[data-view='altar'] .puzzle-altar-strip {
+    display: none;
+  }
+}
+@media (min-width: 1000px) {
+  .puzzle-ritual-bar {
+    display: none;
+  }
+  .puzzle-ritual-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    gap: 24px;
+    align-items: start;
+  }
+  .puzzle-ritual-layout .puzzle-altar.altar-scene {
+    margin-top: 0;
+  }
+}
+/* Wide screens: omens, grimoire and altar in three columns, so the grimoire
+   and the altar are on screen together. */
+@media (min-width: 1280px) {
+  .puzzle-ritual-layout {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(340px, 1.1fr);
+  }
+  .puzzle-ritual-reference {
+    display: contents;
+  }
+  .puzzle-ritual-reference > section + section {
+    margin-top: 0;
+  }
+}
 @media (max-width: 600px) {
   .sphinx-tokens {
     display: grid;
@@ -701,7 +787,7 @@
     margin-top: 0;
   }
 }
-.puzzle-divination > .puzzle-grimoire {
+.puzzle-divination .puzzle-grimoire {
   padding: 0;
   border: 0;
   background: none;
