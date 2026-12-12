@@ -99,7 +99,7 @@ async function setup(guest = false, script = 'horrors', traveler = false) {
             'basilisk',
             'monster',
           ]
-        : ['astronaut', 'stargazer', 'prophet', 'nightmare', 'miasma'];
+        : ['astronaut', 'stargazer', 'halo', 'sunspot', 'miasma'];
     for (const [i, role] of roster.entries()) {
       const p = state.players[i];
       await action(room, {

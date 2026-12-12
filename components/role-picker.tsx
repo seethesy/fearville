@@ -4,6 +4,7 @@ import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { useState } from 'react';
 import {
   scriptRoles,
+  playerRange,
   role,
   TEAM_ORDER,
   TEAM_NAMES,
@@ -50,7 +51,9 @@ export function RolePicker({
           {selected.length} / {game.players.length} selected
         </strong>
       </p>
-      {!counts && <p>Join 5–18 players to deal a balanced setup.</p>}
+      {!counts && (
+        <p>Join {playerRange(game.script)} players to deal a balanced setup.</p>
+      )}
       {teams.map((team) => (
         <section key={team}>
           <h3>

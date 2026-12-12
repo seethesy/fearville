@@ -168,16 +168,21 @@ function scenarios(): Scenario[] {
           list.push({
             name: `${f.id}/${script}/seed${seed}`,
             script,
-            // Standard Horrors seats at most 10 (FEAR-35); 9 also keeps the
-            // Night Rite fixtures' seat count divisible by three. The other
-            // scripts keep the fixtures' default seat count.
+            // Standard scripts seat at most 10 (FEAR-35, FEAR-96); 9 also
+            // keeps the Night Rite fixtures' seat count divisible by three.
+            // The Plus scripts keep the fixtures' default seat count.
             g: buildFixture(f.id, NOW, {
               script,
-              ...(script === 'horrors' ? { seats: STANDARD_SEATS } : {}),
+              ...(script === 'horrors' || script === 'holyMoonStars'
+                ? { seats: STANDARD_SEATS }
+                : {}),
             }),
           });
       // The fixtures end only Horrors games; end a Divine Celestials one too.
-      const g = buildFixture('discovery', NOW, { script: 'holyMoonStars' });
+      const g = buildFixture('discovery', NOW, {
+        script: 'holyMoonStars',
+        seats: STANDARD_SEATS,
+      });
       execute(g, HOST, { action: 'end', winner: 'evil' }, NOW);
       list.push({
         name: `ended/holyMoonStars/seed${seed}`,

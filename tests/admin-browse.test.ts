@@ -132,7 +132,8 @@ void test('a Ritual-only state needs a player count divisible by three', () => {
 void test('fixture defaults are unchanged for the staging review page', () => {
   const g = buildFixture('hms-discovery', Date.now());
   assert.equal(g.code, 'QAHMSD');
-  assert.equal(g.script, 'holyMoonStars');
+  // 12 seats: Divine Celestials fixtures default to Plus (FEAR-96).
+  assert.equal(g.script, 'celestialsPlus');
   assert.equal(g.players.length, 12);
   assert.equal(newSandboxGame('X', 'Y').players.length, 6);
 });

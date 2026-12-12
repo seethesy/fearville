@@ -1,4 +1,4 @@
-import { role, uuid, type Game } from './types.ts';
+import { role, uuid, isCelestialsScript, type Game } from './types.ts';
 
 // Only called when the Storyteller resolves the corresponding first-night task.
 // Store the delivered information, rather than recomputing it after role changes.
@@ -9,7 +9,7 @@ export function deliverIntroduction(
 ) {
   const haunts = g.players.filter((p) => role(p.role)?.team === 'minion');
   const horrors = g.players.filter((p) => role(p.role)?.team === 'demon');
-  const detailed = g.script === 'holyMoonStars';
+  const detailed = isCelestialsScript(g.script);
   const list = (players: typeof haunts, withRoles = false) =>
     players
       .map((p) => `${p.name}${withRoles ? ` (${role(p.role)?.name})` : ''}`)

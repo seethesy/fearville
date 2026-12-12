@@ -397,10 +397,11 @@ void test('random assignment deals valid setups for 5–18 players', () => {
     }
 });
 
-void test('each script deals its largest table: Standard 10, Plus 18, Divine Celestials 18', () => {
+void test('each script deals its largest table: Standard 10, Plus 20', () => {
   for (const [script, n] of [
-    ['holyMoonStars', 18],
-    ['horrorsPlus', 18],
+    ['holyMoonStars', 10],
+    ['celestialsPlus', 20],
+    ['horrorsPlus', 20],
     ['horrors', 10],
   ] as const) {
     const g = newGame('BIG', 'Host');

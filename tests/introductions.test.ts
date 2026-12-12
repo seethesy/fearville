@@ -21,12 +21,13 @@ function setup(script: RoleScript) {
           'monster',
         ]
       : [
+          // Standard roles only (FEAR-96).
           'astronaut',
           'stargazer',
-          'gravedigger',
+          'halo',
           'medium',
-          'celestial',
-          'nightmare',
+          'oracle',
+          'sunspot',
           'miasma',
         ];
   g.players = roles.map((r, i) => ({
@@ -37,7 +38,7 @@ function setup(script: RoleScript) {
   g.bluffs =
     script === 'horrors'
       ? ['detective', 'judge', 'hunter']
-      : ['astrologist', 'insomniac', 'priest'];
+      : ['astrologist', 'insomniac', 'quasar'];
   execute(g, host, { action: 'start', ...storytellerPicks(g) }, 100);
   return g;
 }
@@ -74,8 +75,8 @@ for (const script of ['horrors', 'holyMoonStars'] as const) {
     assert.match(info.text, /Your Haunts: Seat 6/);
     assert.match(info.text, /Your Horror masks:/);
     if (script === 'holyMoonStars') {
-      assert.match(info.text, /Seat 6 \(Nightmare\)/);
-      assert.match(info.text, /A Celestial is in play/);
+      assert.match(info.text, /Seat 6 \(Sunspot\)/);
+      assert.match(info.text, /No Celestial is in play/);
     }
     assert.ok(
       playerView(horror.id).messages.some(

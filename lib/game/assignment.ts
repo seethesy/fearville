@@ -3,6 +3,7 @@ import {
   TEAM_NAMES,
   playerRange,
   scriptRoles,
+  fitsTable,
   dealShortage,
   setupCounts,
   cursedCount,
@@ -77,10 +78,7 @@ function assignHof(
   const pool = (t: string) =>
     shuffle(
       scriptRoles(g.script)
-        .filter(
-          (r) =>
-            r.team === t && !(r.minPlayers && g.players.length < r.minPlayers),
-        )
+        .filter((r) => r.team === t && fitsTable(r, g.players.length))
         .map((r) => r.id),
     );
   let selected: string[];

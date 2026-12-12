@@ -80,7 +80,7 @@ void test('What’s new announces Divine Celestials at the top', () => {
   const text = top.points.join(' ');
   for (const words of [
     /Divine Celestials replaces Holy Moon and Stars/,
-    /5–18 players/,
+    /5–10 players and Divine Celestials Plus 8–20/,
     /curses/,
     /Quasar/,
   ])

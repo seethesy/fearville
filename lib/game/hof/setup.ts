@@ -26,6 +26,8 @@ import {
   scriptRoles,
   dealShortage,
   isPlusScript,
+  plusScript,
+  fitsTable,
   role,
   curseDef,
   type Game,
@@ -94,7 +96,7 @@ export function hofSetupIssues(g: Game) {
     for (const p of g.players)
       if (role(p.role)?.plus)
         issues.push(
-          `${p.name}’s ${role(p.role)!.name} is a Horrors of Fearville Plus role. Choose a Standard character or switch to Plus.`,
+          `${p.name}’s ${role(p.role)!.name} is a ${SCRIPTS[plusScript(g.script)]} role. Choose a Standard character or switch to Plus.`,
         );
   if (
     TEAM_ORDER.some(
@@ -113,7 +115,7 @@ export function hofSetupIssues(g: Game) {
     );
   if (new Set(ids).size !== ids.length)
     issues.push('Characters must be unique at setup.');
-  // The Comet needs 8 or more players (FEAR-91).
+  // Restricted roles need a minimum player count (FEAR-91, FEAR-96).
   for (const p of g.players) {
     const min = role(p.role)?.minPlayers;
     if (min && g.players.length < min)
@@ -143,7 +145,11 @@ export function hofSetupIssues(g: Game) {
   const issue = bluffIssue(
     g,
     scriptRoles(g.script)
-      .filter((r) => ['townsfolk', 'outsider'].includes(r.team))
+      .filter(
+        (r) =>
+          ['townsfolk', 'outsider'].includes(r.team) &&
+          fitsTable(r, g.players.length),
+      )
       .map((r) => r.id),
   );
   if (issue) issues.push(issue);
@@ -171,7 +177,9 @@ export function curseIssues(g: Game) {
     const second = p.fractured ?? '';
     if (
       team(second) !== 'townsfolk' ||
-      !isScriptRole(g, second) ||
+      !scriptRoles(g.script).some(
+        (r) => r.id === second && fitsTable(r, g.players.length),
+      ) ||
       g.players.some((q) => q.role === second)
     )
       issues.push(

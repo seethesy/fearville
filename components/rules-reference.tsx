@@ -13,6 +13,8 @@ import {
   HOF_OTHER,
   playerRange,
   isHorrorsScript,
+  isCelestialsScript,
+  plusScript,
   catalogScript,
   CURSES,
   DC_COUNTS,
@@ -69,8 +71,7 @@ const STEP_NAMES: Record<string, string> = {
 };
 // Horrors of Fearville lists every role of both versions, with Plus-only roles
 // marked (FEAR-35).
-const referenceRoles = (script: RoleScript) =>
-  scriptRoles(isHorrorsScript(script) ? 'horrorsPlus' : script);
+const referenceRoles = (script: RoleScript) => scriptRoles(plusScript(script));
 const teamsFor = (script: RoleScript) =>
   teams.filter((team) =>
     referenceRoles(script).some((r) => r.team === team.id),
@@ -121,7 +122,8 @@ function DivineCelestials() {
   return (
     <section className="reference-section" aria-labelledby="hms-roles">
       <p className="eyebrow">
-        DIVINE CELESTIALS · {playerRange('holyMoonStars')} PLAYERS
+        DIVINE CELESTIALS · STANDARD {playerRange('holyMoonStars')} · PLUS{' '}
+        {playerRange('celestialsPlus')} PLAYERS
       </p>
       <h2 id="hms-roles">All {HMS_ROLES.length} roles</h2>
       <p className="muted">
@@ -506,10 +508,10 @@ export function RulesReference({
           <li>
             <strong>Join and prepare.</strong> One Storyteller creates a room
             for {script ? playerRange(script) : '5–20'} players (Horrors of
-            Fearville 5–10, Plus 8–20, Divine Celestials 5–18). They deal roles
-            at random or assign them by hand, then choose every setup pick
-            themselves (such as curses, targets, wards and masks): a random deal
-            leaves those empty. They review setup and start the game. Your
+            Fearville and Divine Celestials: Standard 5–10, Plus 8–20). They
+            deal roles at random or assign them by hand, then choose every setup
+            pick themselves (such as curses, targets, wards and masks): a random
+            deal leaves those empty. They review setup and start the game. Your
             character stays hidden until you reveal it on your own screen.
           </li>
           <li>
@@ -548,7 +550,7 @@ export function RulesReference({
           <RiteGuides patterns={riteGuides} />
         </section>
       )}
-      {(!script || script === 'holyMoonStars') && <DivineCelestials />}
+      {(!script || isCelestialsScript(script)) && <DivineCelestials />}
       {(!script || isHorrorsScript(script)) && <HorrorsOfFearville />}
     </div>
   );

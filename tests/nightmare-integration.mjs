@@ -24,7 +24,7 @@ const created = await ok('/api/session', '', {
 });
 const host = created.token;
 const joins = [];
-for (let i = 1; i <= 5; i++)
+for (let i = 1; i <= 8; i++)
   joins.push(
     await ok('/api/session', '', {
       action: 'join',
@@ -46,10 +46,21 @@ async function hostAction(command) {
   game = result.game;
   return result;
 }
-await hostAction({ action: 'setScript', script: 'holyMoonStars' });
+// The Prophet and Nightmare are Plus-only, which seats 8 or more (FEAR-96).
+await hostAction({ action: 'setScript', script: 'celestialsPlus' });
 // FEAR-90: an executed Nightmare visits a player who picks players at night,
 // learns their role, and once on a later night sends their visit elsewhere.
-const roles = ['astronaut', 'prophet', 'halo', 'nightmare', 'miasma'];
+// Seats 6-8 only gather information, so they never change the plot.
+const roles = [
+  'astronaut',
+  'prophet',
+  'halo',
+  'nightmare',
+  'miasma',
+  'polestar',
+  'insomniac',
+  'astrologist',
+];
 for (let i = 0; i < roles.length; i++)
   await hostAction({
     action: 'edit',
@@ -69,7 +80,12 @@ await hostAction({
   defense: 30,
   voting: 30,
 });
-await hostAction({ action: 'start' });
+// No curses or masks: the fixed deal is a testing setup.
+await hostAction({
+  action: 'start',
+  override: true,
+  reason: 'Nightmare integration setup',
+});
 await new Promise((resolve) => setTimeout(resolve, 5_500));
 await hostAction({
   action: 'dawn',

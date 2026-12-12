@@ -4,7 +4,7 @@ import { claimSeats } from './claim-seats.mjs';
 import { startPicks } from './start-picks.mjs';
 // Divine Celestials over HTTP: script selection, private night choices,
 // Storyteller resolution, the death queue, dawn and private night deaths,
-// then full games to a game end at 5, 10 and 18 players (FEAR-94 AC5).
+// then full games to a game end: Standard 5 and 10, Plus 8, 14 and 20.
 // Requires the development server (see README).
 import assert from 'node:assert/strict';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
@@ -22,13 +22,22 @@ async function call(path, token, body, ip) {
   return { status: r.status, data: await r.json() };
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function table(size, label) {
+async function table(size, label, script) {
   const ip = `dc-${size}-${randomBytes(6).toString('hex')}`;
   const create = await call('/api/session', '', {
     action: 'create',
     name: `${label} Host`,
   });
   assert.equal(create.status, 200, JSON.stringify(create.data));
+  // Choose the script first: a new table is Horrors of Fearville, which
+  // seats only 10 (FEAR-96).
+  const fresh = (await call('/api/game', create.data.token)).data;
+  const scripted = await call('/api/game', create.data.token, {
+    action: 'setScript',
+    script,
+    version: fresh.version,
+  });
+  assert.equal(scripted.status, 200, JSON.stringify(scripted.data));
   const joined = [];
   for (let i = 0; i < size; i++)
     joined.push(
@@ -117,9 +126,10 @@ async function confirmNext(t, extra = {}) {
 
 // Part 1: an 8-player table with a fixed deal.
 {
-  const t = await table(8, 'Star');
-  await t.action({ action: 'setScript', script: 'holyMoonStars' });
-  assert.equal(t.state.scriptName, 'Divine Celestials');
+  // The Nightmare is Plus-only (FEAR-96).
+  const t = await table(8, 'Star', 'celestialsPlus');
+  t.state = (await call('/api/game', t.host)).data;
+  assert.equal(t.state.scriptName, 'Divine Celestials Plus');
   const roles = [
     'stargazer',
     'astrologist',
@@ -244,8 +254,8 @@ async function confirmNext(t, extra = {}) {
   );
 }
 
-// Part 2 (FEAR-94 AC5): random deals at 5, 10 and 18 players play to a game
-// end. Players answer their night prompts, the Storyteller confirms every
+// Part 2 (FEAR-94 AC5, FEAR-96): random deals play to a game end in Standard
+// at 5 and 10 players and in Plus at 8, 14 and 20. Players answer their night prompts, the Storyteller confirms every
 // task, and each day executes someone (the Horror from day 3).
 function random(seed) {
   let h = 2166136261;
@@ -256,10 +266,15 @@ function random(seed) {
     return ((h ^= h >>> 16) >>> 0) / 2 ** 32;
   };
 }
-for (const size of [5, 10, 18]) {
-  const pick = random(`celestials-${size}`);
-  const t = await table(size, `Sky${size}`);
-  await t.action({ action: 'setScript', script: 'holyMoonStars' });
+for (const [script, size] of [
+  ['holyMoonStars', 5],
+  ['holyMoonStars', 10],
+  ['celestialsPlus', 8],
+  ['celestialsPlus', 14],
+  ['celestialsPlus', 20],
+]) {
+  const pick = random(`${script}-${size}`);
+  const t = await table(size, `Sky${size}`, script);
   await t.action({
     action: 'configure',
     nightChoice: 5,
@@ -347,5 +362,5 @@ for (const size of [5, 10, 18]) {
   }
   assert.equal(t.state.phase, 'ended', `${size}: reaches a game end`);
   assert.match(t.state.winner, /^(Good|Evil)/, `${size}: has a winner`);
-  console.log(`PASS: a ${size}-player Divine Celestials game ends.`);
+  console.log(`PASS: a ${size}-player ${script} game ends.`);
 }

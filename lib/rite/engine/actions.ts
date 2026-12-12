@@ -1,4 +1,10 @@
-import { uuid, type Actor, type Command, type Game } from '../../game/types.ts';
+import {
+  uuid,
+  catalogScript,
+  type Actor,
+  type Command,
+  type Game,
+} from '../../game/types.ts';
 import { slide, boardSolved, solveBoard } from '../board.ts';
 import { pour, labSolved, solveLab } from '../lab.ts';
 import { validTriples, validPlacements } from '../grid.ts';
@@ -12,7 +18,7 @@ export const REFRESH_INFO = {
 };
 export function refreshedInfoRoles(g: Game) {
   return g.rite?.infoNight === g.night
-    ? REFRESH_INFO[g.script === 'holyMoonStars' ? 'holyMoonStars' : 'horrors']
+    ? REFRESH_INFO[catalogScript(g.script)]
     : [];
 }
 export function riteAction(

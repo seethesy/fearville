@@ -4,7 +4,7 @@ export type BrowseCatalog = {
     id: string;
     title: string;
     description: string;
-    scripts: ('horrors' | 'horrorsPlus' | 'holyMoonStars')[];
+    scripts: ('horrors' | 'horrorsPlus' | 'holyMoonStars' | 'celestialsPlus')[];
   }[];
   seats: { min: number; max: number; default: number };
 };

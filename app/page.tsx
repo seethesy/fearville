@@ -391,7 +391,7 @@ export default function Home() {
           <p className="eyebrow">TRUST IS A DANGEROUS THING</p>
           <h2>What is Fearville?</h2>
           <p className="section-lead">
-            A social deduction game for 5–18 players and one Storyteller. A
+            A social deduction game for 5–20 players and one Storyteller. A
             hidden Horror haunts your town. Talk, deceive, and piece together
             clues before evil takes over.
           </p>

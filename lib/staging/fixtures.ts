@@ -7,6 +7,7 @@ import { newSandboxGame } from '../game/sandbox.ts';
 import {
   role,
   scriptRoles,
+  fitsTable,
   cursedCount,
   maxPlayers,
   minPlayers,
@@ -153,7 +154,11 @@ const teamOf = (id: string) => role(id)?.team ?? '';
 const SEATS = 12; // divisible by three so a Ritual-only Rite plans cleanly
 export const MIN_SEATS = 5;
 export const MAX_SEATS = 20;
-export type FixtureScript = 'horrors' | 'horrorsPlus' | 'holyMoonStars';
+export type FixtureScript =
+  | 'horrors'
+  | 'horrorsPlus'
+  | 'holyMoonStars'
+  | 'celestialsPlus';
 
 /** FEAR-158: admin sandbox tables reuse the fixtures with their own code, script and seats. */
 export type FixtureOptions = {
@@ -198,7 +203,12 @@ class Driver {
     const used = (id: string) =>
       g.players.some((p) => [p.role, p.shown, p.acts].includes(id));
     const bluffs = scriptRoles(g.script)
-      .filter((r) => ['townsfolk', 'outsider'].includes(r.team) && !used(r.id))
+      .filter(
+        (r) =>
+          ['townsfolk', 'outsider'].includes(r.team) &&
+          fitsTable(r, g.players.length) &&
+          !used(r.id),
+      )
       .map((r) => r.id);
     const charges = Object.fromEntries(
       g.players
@@ -229,7 +239,10 @@ class Driver {
       });
       if (curses.curse_fractured)
         curses.fracturedRole = scriptRoles(g.script).find(
-          (r) => r.team === 'townsfolk' && !used(r.id),
+          (r) =>
+            r.team === 'townsfolk' &&
+            fitsTable(r, g.players.length) &&
+            !used(r.id),
         )!.id;
       if (g.players.some((p) => p.role === 'detective'))
         sinful =
@@ -275,9 +288,9 @@ class Driver {
 
 /** Fixtures that only exist for some scripts (the Guardian is a Horrors of Fearville Plus Traveler). */
 export function fixtureScripts(id: FixtureId): FixtureScript[] {
-  if (id.startsWith('hms-')) return ['holyMoonStars'];
+  if (id.startsWith('hms-')) return ['holyMoonStars', 'celestialsPlus'];
   if (id === 'ended-traveler' || id === 'recap') return ['horrorsPlus'];
-  return ['horrors', 'horrorsPlus', 'holyMoonStars'];
+  return ['horrors', 'horrorsPlus', 'holyMoonStars', 'celestialsPlus'];
 }
 
 /** Build a fresh game for a fixture. `now` is the server clock. */
@@ -295,7 +308,9 @@ export function buildFixture(
   const script =
     options.script ??
     (id.startsWith('hms-')
-      ? 'holyMoonStars'
+      ? seats <= maxPlayers('holyMoonStars')
+        ? 'holyMoonStars'
+        : 'celestialsPlus'
       : seats <= maxPlayers('horrors') && fixtureScripts(id).includes('horrors')
         ? 'horrors'
         : 'horrorsPlus');

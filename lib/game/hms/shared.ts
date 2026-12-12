@@ -10,6 +10,7 @@
 // death handling only for tables saved mid-game.
 import {
   role,
+  isCelestialsScript,
   type Game,
   type Player,
   type Command,
@@ -21,10 +22,10 @@ import { checkedAlignment } from '../hof/shared.ts';
 // night tasks with player choices, visits, the death queue and dawn changes.
 // isMoon is Divine Celestials only.
 export const isHms = (g: Game) =>
-  g.script === 'holyMoonStars' ||
+  isCelestialsScript(g.script) ||
   g.script === 'horrors' ||
   g.script === 'horrorsPlus';
-export const isMoon = (g: Game) => g.script === 'holyMoonStars';
+export const isMoon = (g: Game) => isCelestialsScript(g.script);
 export const ST = 'storyteller';
 export function hms(g: Game): HmsState {
   g.hms ??= {

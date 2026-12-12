@@ -20,6 +20,7 @@ import {
   HMS_ROLES,
   HOF_ROLES,
   HOF_OTHER,
+  isCelestialsScript,
   type Game,
   type Player,
   type Command,
@@ -35,7 +36,7 @@ export const isHofRole = (id: string | undefined) =>
 // A role of this table's script family: every Horrors role (Standard and
 // Plus), or every Divine Celestials role. Retired roles are not.
 export const isScriptRole = (g: Game, id: string | undefined) =>
-  g.script === 'holyMoonStars'
+  isCelestialsScript(g.script)
     ? !!id && HMS_ROLES.some((r) => r.id === id)
     : isHofRole(id);
 // Sinful (FEAR-33): a Villager with the Sinful curse, or the Detective's

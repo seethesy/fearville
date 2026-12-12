@@ -331,7 +331,7 @@ void test('payloads never leak in Divine Celestials, and a Drunk Villager sees o
       'werewolf',
     ],
     ['grid', 'ritual'],
-    'holyMoonStars',
+    'celestialsPlus',
   );
   assertNoLeaks(g, 2000, 'DC night 1');
   const drunk = g.players.find((p) => p.curse === 'drunk')!;

@@ -1,5 +1,6 @@
 import {
   scriptRoles,
+  fitsTable,
   SCRIPTS,
   setupCounts,
   cursedCount,
@@ -69,7 +70,7 @@ export function hostPhaseControls(
       add(
         'setScript',
         'Change role script',
-        'Choose the script before starting. Horrors of Fearville seats 5–10 players, Horrors of Fearville Plus 8–20 (all of Standard plus Plus-only roles) and Divine Celestials 5–18 (it replaces Holy Moon and Stars). Assigned characters must come from the selected script.',
+        'Choose the script before starting. Horrors of Fearville seats 5–10 players, Horrors of Fearville Plus 8–20 (all of Standard plus Plus-only roles) Divine Celestials 5–10 and Divine Celestials Plus 8–20 (all of Standard plus Plus-only roles; Divine Celestials replaces Holy Moon and Stars). Assigned characters must come from the selected script.',
         [
           select(
             'script',
@@ -125,11 +126,14 @@ export function hostPhaseControls(
       const outOfPlayGood = SR.filter(
         (r) =>
           ['townsfolk', 'outsider'].includes(r.team) &&
+          fitsTable(r, g.players.length) &&
           !g.players.some((p) => p.role === r.id),
       ).map((r) => ({ value: r.id, label: r.name }));
       const outOfPlayVillagers = SR.filter(
         (r) =>
-          r.team === 'townsfolk' && !g.players.some((p) => p.role === r.id),
+          r.team === 'townsfolk' &&
+          fitsTable(r, g.players.length) &&
+          !g.players.some((p) => p.role === r.id),
       ).map((r) => ({ value: r.id, label: r.name }));
       const setupFields: Field[] = [
         { key: 'confirmSetup', label: '', type: 'hidden', value: true },

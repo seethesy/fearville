@@ -4,13 +4,37 @@ export type RoleDef = {
   name: string;
   team: Team;
   description: string;
-  // Horrors of Fearville: only in Horrors of Fearville Plus (FEAR-35).
+  // Only in the Plus version of its script (Horrors FEAR-35, Divine
+  // Celestials FEAR-96).
   plus?: boolean;
-  // Never dealt at smaller tables (the Comet: 8, FEAR-91).
+  // Never dealt at smaller tables (Divine Celestials, FEAR-91, FEAR-96).
   minPlayers?: number;
 };
-// Divine Celestials characters (the script id stays 'holyMoonStars' so saved
-// tables load). Wording follows the Fearville script sheet.
+// Divine Celestials Plus-only roles (FEAR-96); Standard deals the rest.
+const DC_PLUS = [
+  'prophet',
+  'gravedigger',
+  'celestial',
+  'priest',
+  'necromancer',
+  'nightmare',
+  'werewolf',
+  'dreameater',
+];
+// Never dealt, offered as a mask or Fractured role at smaller tables
+// (the Comet, FEAR-91; the rest, FEAR-96).
+const DC_MIN: Record<string, number> = {
+  comet: 8,
+  prophet: 8,
+  werewolf: 8,
+  dreameater: 8,
+  gravedigger: 10,
+  celestial: 10,
+  necromancer: 11,
+};
+// Divine Celestials characters (the Standard script id stays 'holyMoonStars'
+// so saved tables load; Plus is 'celestialsPlus'). Wording follows the
+// Fearville script sheet.
 export const HMS_ROLES: RoleDef[] = [
   [
     'astrologist',
@@ -176,7 +200,8 @@ export const HMS_ROLES: RoleDef[] = [
   name,
   team: team as Team,
   description,
-  ...(id === 'comet' ? { minPlayers: 8 } : {}),
+  ...(DC_PLUS.includes(id) ? { plus: true } : {}),
+  ...(DC_MIN[id] ? { minPlayers: DC_MIN[id] } : {}),
 }));
 // Retired Divine Celestials roles: the Atheist, Spirit, Mystic, Diviner and
 // Fateweaver (FEAR-87), and the Fools and the Moonshiner, replaced by curses

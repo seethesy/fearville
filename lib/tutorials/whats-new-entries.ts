@@ -10,7 +10,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     date: '2026-12-12',
     id: '2026-12-12-b',
     points: [
-      'Divine Celestials replaces Holy Moon and Stars. It seats 5–18 players, and the Rules page explains every role and shows how many of each team are dealt.',
+      'Divine Celestials replaces Holy Moon and Stars. Like Horrors of Fearville it comes in two versions: Divine Celestials seats 5–10 players and Divine Celestials Plus 8–20 with extra roles. The Rules page explains every role and shows how many of each team are dealt.',
       'Divine Celestials has no Fools team now: like Horrors of Fearville, the Storyteller places curses on some Villagers instead.',
       'New Villagers: the Quasar, Oracle, Halo, Comet, Guardian Angel, Eclipse and Polestar. New Haunts: the Sunspot, Black Hole and Ill Omen.',
       'The Astrologist, Stargazer, Gravedigger, Priest, Celestial, Nightmare, Werewolf, Grim Reaper, Astrophage and Miasma work in new ways; check their role texts before you play.',

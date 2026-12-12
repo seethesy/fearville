@@ -1,5 +1,5 @@
-// FEAR-94 AC5: Divine Celestials deals and plays to a game end at 5, 10 and
-// 18 players. Players make their night choices, the Storyteller confirms
+// FEAR-94 AC5, FEAR-101: Divine Celestials deals and plays to a game end:
+// Standard at 5 and 10 players, Plus at 8, 14 and 20. Players make their night choices, the Storyteller confirms
 // every task with the form's suggestions, and each day executes someone, so
 // abilities, curses, deaths and dawn all run. No step may throw.
 import test from 'node:test';
@@ -8,6 +8,8 @@ import {
   newGame,
   newPlayer,
   role,
+  SCRIPTS,
+  type RoleScript,
   HMS_RETIRED_ROLES,
   type Game,
   type Command,
@@ -35,10 +37,10 @@ function random(seed: string) {
   };
 }
 
-function table(n: number, seed: string): Game {
+function table(script: RoleScript, n: number, seed: string): Game {
   clock = 0;
   const g = newGame('CELESTIAL', 'Host');
-  g.script = 'holyMoonStars';
+  g.script = script;
   g.players = Array.from({ length: n }, (_, i) =>
     newPlayer('P' + (i + 1), i + 1),
   );
@@ -161,12 +163,18 @@ function day(g: Game, pick: () => number) {
     execute(g, host, { action: 'finishDay' }, later());
 }
 
-for (const n of [5, 10, 18])
-  void test(`AC5: Divine Celestials at ${n} players plays to a game end`, () => {
+for (const [script, n] of [
+  ['holyMoonStars', 5],
+  ['holyMoonStars', 10],
+  ['celestialsPlus', 8],
+  ['celestialsPlus', 14],
+  ['celestialsPlus', 20],
+] as const)
+  void test(`AC5: ${SCRIPTS[script]} at ${n} players plays to a game end`, () => {
     for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
-      const label = `${n} players, seed ${seed}`;
-      const pick = random(`${n}-${seed}`);
-      const g = table(n, `celestials-${n}-${seed}`);
+      const label = `${script} ${n} players, seed ${seed}`;
+      const pick = random(`${script}-${n}-${seed}`);
+      const g = table(script, n, `celestials-${n}-${seed}`);
       execute(g, host, { action: 'randomAssign' }, later());
       execute(g, host, { ...storytellerPicks(g), action: 'start' }, later());
       assert.equal(g.phase, 'night', `${label}: starts`);

@@ -51,12 +51,13 @@ for (const script of ['horrors', 'holyMoonStars']) {
           'monster',
         ]
       : [
+          // Standard roles only (FEAR-96).
           'astronaut',
           'stargazer',
           'halo',
           'medium',
-          'celestial',
-          'nightmare',
+          'oracle',
+          'sunspot',
           'miasma',
         ];
   for (let i = 0; i < 7; i++)
@@ -72,7 +73,7 @@ for (const script of ['horrors', 'holyMoonStars']) {
   const bluffs =
     script === 'horrors'
       ? ['detective', 'judge', 'hunter']
-      : ['astrologist', 'oracle', 'priest'];
+      : ['astrologist', 'insomniac', 'quasar'];
   await act({
     action: 'configure',
     discovery: 300,

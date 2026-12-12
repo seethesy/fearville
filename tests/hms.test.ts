@@ -28,6 +28,7 @@ const after = (g: Game) =>
 // Seat order follows the role list. Curses: [seat index, curse]; a Fractured
 // player's second role is `fractured`. Fixtures start with a rules override,
 // so a table need not match the standard counts.
+const FILLERS = ['polestar', 'eclipse', 'halo', 'quasar', 'comet', 'oracle'];
 function game(
   roles: string[],
   curses: Record<number, Curse> = {},
@@ -36,12 +37,30 @@ function game(
 ) {
   clock = 0;
   const g = newGame('HMS', 'Host');
-  g.script = 'holyMoonStars';
+  // FEAR-96: Standard seats 5-10 with no Plus-only roles; Plus seats 8-20.
+  g.script =
+    roles.length > 10 || roles.some((r) => role(r)?.plus)
+      ? 'celestialsPlus'
+      : 'holyMoonStars';
   g.players = roles.map((r, i) => ({
     ...newPlayer('P' + (i + 1), i + 1),
     role: r,
     shown: r,
   }));
+  // A Plus fixture below 8 gets dead Villagers after the list, so the
+  // listed seats keep their numbers and the extras never act.
+  for (const extra of FILLERS)
+    if (
+      g.script === 'celestialsPlus' &&
+      g.players.length < 8 &&
+      !roles.includes(extra)
+    )
+      g.players.push({
+        ...newPlayer('X' + (g.players.length + 1), g.players.length + 1),
+        role: extra,
+        shown: extra,
+        alive: false,
+      });
   for (const [i, k] of Object.entries(curses)) {
     const p = g.players[Number(i)];
     p.curse = k;
@@ -230,29 +249,36 @@ void test('Divine Celestials starts, deals privately, and follows the Night 1 or
 });
 
 void test('random assignment deals valid setups for every size', () => {
-  for (let n = 5; n <= 18; n++)
-    for (let k = 0; k < 12; k++) {
-      const g = newGame('HMS', 'Host');
-      g.script = 'holyMoonStars';
-      g.assignmentSeed = `seed-${n}-${k}`;
-      g.players = Array.from({ length: n }, (_, i) =>
-        newPlayer('P' + i, i + 1),
-      );
-      execute(g, host, { action: 'randomAssign' }, 1);
-      // FEAR-34: Horror masks and curses are left for the Storyteller.
-      assert.deepEqual(g.bluffs, []);
-      assert.ok(!g.players.some((p) => p.curse));
-      assert.equal(
-        view(g, host, 1, 1).issues.some((i) => /curse/.test(i)),
-        cursedCount(g) > 0,
-        `${n} players, seed ${k}`,
-      );
-      assert.ok(
-        !g.players.some((p) => HMS_RETIRED_ROLES.some((r) => r.id === p.role)),
-      );
-      execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
-      assert.equal(g.phase, 'night', `${n} players, seed ${k}`);
-    }
+  // FEAR-96: Standard deals 5-10, Plus 8-20.
+  for (const [script, from, to] of [
+    ['holyMoonStars', 5, 10],
+    ['celestialsPlus', 8, 20],
+  ] as const)
+    for (let n = from; n <= to; n++)
+      for (let k = 0; k < 12; k++) {
+        const g = newGame('HMS', 'Host');
+        g.script = script;
+        g.assignmentSeed = `seed-${n}-${k}`;
+        g.players = Array.from({ length: n }, (_, i) =>
+          newPlayer('P' + i, i + 1),
+        );
+        execute(g, host, { action: 'randomAssign' }, 1);
+        // FEAR-34: Horror masks and curses are left for the Storyteller.
+        assert.deepEqual(g.bluffs, []);
+        assert.ok(!g.players.some((p) => p.curse));
+        assert.equal(
+          view(g, host, 1, 1).issues.some((i) => /curse/.test(i)),
+          cursedCount(g) > 0,
+          `${n} players, seed ${k}`,
+        );
+        assert.ok(
+          !g.players.some((p) =>
+            HMS_RETIRED_ROLES.some((r) => r.id === p.role),
+          ),
+        );
+        execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
+        assert.equal(g.phase, 'night', `${n} players, seed ${k}`);
+      }
 });
 
 void test('Night 1 information and visits feed the Insomniac', () => {
@@ -858,13 +884,14 @@ const ROWS: Record<number, number[]> = {
   10: [7, 2, 2, 1],
   15: [11, 3, 3, 1],
   18: [13, 3, 4, 1],
+  20: [14, 4, 5, 1],
 };
 void test('FEAR-88 AC1: each table size needs its curses, Haunts and Horrors before dealing', () => {
   for (const [n, [villagers, cursed, haunts, horrors]] of Object.entries(
     ROWS,
   )) {
     const g = newGame('HMS', 'Host');
-    g.script = 'holyMoonStars';
+    g.script = Number(n) > 10 ? 'celestialsPlus' : 'holyMoonStars';
     g.players = Array.from({ length: Number(n) }, (_, i) =>
       newPlayer('P' + i, i + 1),
     );
@@ -883,7 +910,6 @@ void test('FEAR-88 AC1: each table size needs its curses, Haunts and Horrors bef
         `Expected ${villagers} Villagers${cursed ? ` \\(${cursed} Cursed\\)` : ''}, ${haunts} Haunts?`,
       ),
     );
-    if (Number(n) > 10) continue; // Dealt in full once every role exists.
     execute(g, host, { action: 'randomAssign' }, 1);
     if (cursed) {
       assert.throws(
@@ -972,7 +998,10 @@ void test('FEAR-87 AC3, FEAR-88 AC4: a saved table holding retired roles loads a
       'Dreameater',
     ],
   );
-  assert.equal(view(saved, host, 1, clock).scriptName, 'Divine Celestials');
+  assert.equal(
+    view(saved, host, 1, clock).scriptName,
+    'Divine Celestials Plus',
+  );
   finishNight(saved);
   execute(
     saved,
@@ -1114,7 +1143,7 @@ void test('FEAR-88 AC3: a Fractured player learns both roles and is told each ni
 
 void test('FEAR-88 AC3: an Amnesiac gets generic prompts and raw results', () => {
   const g = game(
-    ['stargazer', 'astronaut', 'insomniac', 'prophet', 'astrophage', 'miasma'],
+    ['stargazer', 'astronaut', 'insomniac', 'polestar', 'astrophage', 'miasma'],
     { 0: 'amnesiac', 1: 'amnesiac' },
   );
   const v = view(g, { id: P(g, 1).id, host: false }, 1, clock);
