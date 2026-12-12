@@ -20,6 +20,7 @@ export {
   heldMarks,
   polestarShielded,
   usageHolder,
+  werewolfCap,
 } from './hms/shared.ts';
 export { taskFor, hmsTasks } from './hms/tasks.ts';
 export {

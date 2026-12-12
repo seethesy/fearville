@@ -110,6 +110,7 @@ export type DeathItem = {
   monsterFear?: string; // Monster's chosen neighbor, applied only if target dies
   bodyguard?: { player: string; decision?: boolean }; // offer after a confirmed fatal outcome
   spare?: string; // suggested reason the death does not happen
+  certain?: boolean; // nothing prevents it (the Dreameater's third miss, FEAR-99)
 };
 export type DawnChange = {
   id: string;
@@ -159,6 +160,11 @@ export type HmsState = {
   prophetReveal?: string[]; // retired (FEAR-97); old saved tables only
   // FEAR-97: an invoked Prophet's cost, two death attempts on Night 2.
   prophecy?: { night: number; players: string[] };
+  // FEAR-99: fear that ends at the dawn after `night` (Black Hole, plague,
+  // Red Giant), kept apart from `poisonUntil`, which ends at a dusk.
+  fearUntilDawn?: { player: string; night: number }[];
+  // FEAR-99: which of a multi-target player's visits the Nightmare moves.
+  nightmareRedirectSlot?: number;
   questions: Record<string, string>; // Diviner questions this night
   // Horrors of Fearville. All optional so older saves load.
   history?: Visit[]; // every visit this game (Mortician)

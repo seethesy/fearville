@@ -270,18 +270,19 @@ export function TableNightChoice({
                   )}
                 </div>
               ))}
-              {prompt.guesses === 'free' && guessRows.length < 15 && (
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    setGuessRows([...guessRows, { player: '', role: '' }])
-                  }
-                >
-                  Add a guess
-                </button>
-              )}
+              {prompt.guesses === 'free' &&
+                guessRows.length < (prompt.guessLimit ?? 15) && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      setGuessRows([...guessRows, { player: '', role: '' }])
+                    }
+                  >
+                    Add a guess
+                  </button>
+                )}
             </div>
           )}
           {prompt.count > 0 && (

@@ -69,6 +69,7 @@ export function canAct(g: Game, p: Player, r: string) {
   if (r === 'comet' && u.used) return false;
   if (r === 'oracle' && (g.night < 2 || !s.nightStartDead.length)) return false;
   if (r === 'eclipse' && g.night < 2) return false; // FEAR-92
+  if (r === 'dreameater' && g.night < 2) return false; // FEAR-99
   // FEAR-97: a Sunspot with both adjacent seats dead has no valid target.
   if (
     r === 'sunspot' &&
@@ -115,7 +116,11 @@ export function hmsTasks(g: Game): Task[] {
       continue;
     }
     if (r === 'plague') {
-      if (s.infected && s.infected.night === g.night - 1)
+      if (
+        s.infected &&
+        s.infected.night === g.night - 1 &&
+        g.players.some((p) => p.id === s.infected!.target && p.alive)
+      )
         special('plague', 'Plague · ' + nameOf(g, s.infected.target));
       continue;
     }

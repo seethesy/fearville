@@ -11,7 +11,7 @@
 import { uuid, type Game, type DeathItem } from '../types.ts';
 import { isHof, hofBeginNight } from '../hof.ts';
 import { requireThat } from '../engine.ts';
-import { hms } from './shared.ts';
+import { hms, fearedToDawn } from './shared.ts';
 // ---------------------------------------------------------------- night
 
 export function hmsBeginNight(g: Game) {
@@ -22,9 +22,16 @@ export function hmsBeginNight(g: Game) {
   s.nightStartDead = g.players.filter((p) => !p.alive).map((p) => p.id);
   delete s.medium;
   for (const p of g.players) {
-    p.poisoned = !!p.poisonUntil && p.poisonUntil > g.night;
-    if (!p.poisoned) delete p.poisonUntil;
+    const carried = !!p.poisonUntil && p.poisonUntil > g.night;
+    if (!carried) delete p.poisonUntil;
+    p.poisoned = carried || fearedToDawn(g, p, g.night);
   }
+  // FEAR-99: an infection on a player who has since died expires.
+  if (
+    s.infected &&
+    !g.players.some((p) => p.id === s.infected!.target && p.alive)
+  )
+    delete s.infected;
   // FEAR-97: an invoked Prophet and their neighbor face death tonight. Each
   // is a night death attempt, resolved with the night's other deaths.
   if (s.prophecy && s.prophecy.night <= g.night) {

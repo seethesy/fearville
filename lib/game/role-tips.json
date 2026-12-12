@@ -184,7 +184,7 @@
       "Review your character’s ability and confirm its timing with the Storyteller."
     ],
     "nightmare": [
-      "Pick a player with a night ability. Your Horror learns who they are, so choose someone dangerous."
+      "Pick a player with a night ability. You and your Horror learn who they are and their role, so choose someone dangerous."
     ],
     "astrophage": [
       "End the day just before a vote you know would go badly for Evil."
@@ -193,13 +193,13 @@
       "Hold your marks until a reap would hurt most. Three at once can turn the game."
     ],
     "werewolf": [
-      "Nights 3, 6 and 9 are yours. Use the quiet nights to look harmless."
+      "Nights 3, 6 and 9 are yours: two kills at 8–10 players, three at 11 or more. Use the quiet nights to look harmless."
     ],
     "dreameater": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Guess only when you are confident: three wrong guesses in the game and you die, and Evil loses."
     ],
     "miasma": [
-      "Your victim dies a night late. Infect someone the town won’t think to protect."
+      "Your victim faces death a night late and can still be saved. Their Good neighbors are feared that night either way."
     ],
     "quasar": [
       "Save your two checks for players whose claims don’t add up. A cursed Villager still reads as a Villager."
@@ -225,7 +225,7 @@
     ],
     "blackhole": ["Sit on the player Good is most likely to protect or check."],
     "illomen": [
-      "Pick the curse that does the most damage to that Villager’s role."
+      "Curse a player you are sure is a Villager: you are never told if the curse fails."
     ]
   }
 }

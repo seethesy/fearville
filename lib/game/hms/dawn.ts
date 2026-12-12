@@ -18,7 +18,7 @@ import {
   message,
   alignment,
 } from '../engine.ts';
-import { hms, roleName, team } from './shared.ts';
+import { hms, roleName, team, fearedToDawn } from './shared.ts';
 // ---------------------------------------------------------------- dawn & day
 
 export function hmsDawn(g: Game, now: number) {
@@ -100,6 +100,17 @@ export function hmsDawn(g: Game, now: number) {
     );
   }
   s.dawnChanges = [];
+  // FEAR-99: fear that lasts until this dawn ends now.
+  const ending = (s.fearUntilDawn ?? []).filter((e) => e.night <= g.night);
+  s.fearUntilDawn = (s.fearUntilDawn ?? []).filter((e) => e.night > g.night);
+  if (!s.fearUntilDawn.length) delete s.fearUntilDawn;
+  for (const e of ending) {
+    const q = g.players.find((x) => x.id === e.player);
+    if (q)
+      q.poisoned =
+        (!!q.poisonUntil && q.poisonUntil > g.night) ||
+        fearedToDawn(g, q, g.night + 1);
+  }
   // FEAR-90: Grim Reaper marks take effect at dawn; marks on the dead fall away.
   for (const id of s.pendingMarks ?? []) {
     const q = g.players.find((x) => x.id === id);

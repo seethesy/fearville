@@ -26,6 +26,17 @@ export const isHms = (g: Game) =>
   g.script === 'horrors' ||
   g.script === 'horrorsPlus';
 export const isMoon = (g: Game) => isCelestialsScript(g.script);
+// FEAR-99: feared now and until the dawn after night `until` (tonight by
+// default).
+export function fearUntilDawn(g: Game, p: Player, until = g.night) {
+  p.poisoned = true;
+  (hms(g).fearUntilDawn ??= []).push({ player: p.id, night: until });
+}
+export const fearedToDawn = (g: Game, p: Player, night: number) =>
+  !!g.hms?.fearUntilDawn?.some((e) => e.player === p.id && e.night >= night);
+// FEAR-99: the Werewolf kills up to 2 at 8-10 players and up to 3 at 11 or
+// more, by the starting player count.
+export const werewolfCap = (g: Game) => (g.players.length >= 11 ? 3 : 2);
 export const ST = 'storyteller';
 export function hms(g: Game): HmsState {
   g.hms ??= {
@@ -138,7 +149,9 @@ export const targetCount = (r: string, g: Game) =>
       ? 2
       : r === 'werewolf'
         ? g.night % 3 === 0
-          ? 3
+          ? isMoon(g)
+            ? werewolfCap(g)
+            : 3
           : 0
         : ['insomniac', 'astronaut', 'prophet', 'dreameater'].includes(r)
           ? 0

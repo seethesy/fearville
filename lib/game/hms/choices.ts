@@ -26,6 +26,8 @@ import {
   isHms,
   clean,
   livingNeighbors,
+  actsAs,
+  werewolfCap,
 } from './shared.ts';
 import { hmsTasks } from './tasks.ts';
 // What a player may submit during the night-choice window.
@@ -36,6 +38,7 @@ export type ChoiceSpec = {
   members: string[];
   optional: boolean;
   min?: number; // fewer picks than `count` are allowed (Werewolf, FEAR-90)
+  guessLimit?: number; // most guesses allowed (the Dreameater's one, FEAR-99)
   label: string;
   flag?: string; // label of an optional yes/no the player may tick
   // A list the player picks one value from (Hexer: the curse, FEAR-43).
@@ -101,15 +104,21 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           'Choose a player. Every Good player who visits them tonight is feared.',
         eligible: living,
       };
-    case 'illomen':
+    case 'illomen': {
+      // FEAR-99: any living player; the Amnesiac is a setup-only curse.
+      const curses = cursePick();
       return {
         ...base,
         optional: true,
         label:
-          'Once per game: choose a Villager and a curse they carry for the rest of the game, or pass to save it.',
+          'Once per game: choose a player and a curse. If they are an uncursed Villager, they carry it for the rest of the game. Or pass to save it.',
         eligible: (q) => living(q) && notMe(q),
-        pick: cursePick(),
+        pick: {
+          ...curses,
+          options: curses.options.filter((o) => o.value !== 'amnesiac'),
+        },
       };
+    }
     case 'eclipse': // FEAR-92
       return {
         ...base,
@@ -188,20 +197,22 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
       };
     case 'werewolf':
       if (!base.count) return null;
-      // FEAR-90: up to 3 players.
+      // FEAR-90, FEAR-99: up to 2 players, or 3 at 11 or more.
       return {
         ...base,
         min: 1,
-        label: 'The full moon rises: choose up to 3 players to kill.',
+        label: `The full moon rises: choose up to ${base.count} players to kill.`,
         eligible: (q) => living(q) && notMe(q),
       };
     case 'dreameater':
+      // FEAR-99: one optional guess a night, from the second night.
       return {
         ...base,
         guesses: 'free',
+        guessLimit: 1,
         optional: true,
         label:
-          'Guess any number of players’ characters. Three wrong guesses in total kill you.',
+          'You may guess one player’s character. If you are right, they die. Three wrong guesses in total and you die. Or pass.',
         eligible: (q) => living(q) && notMe(q),
       };
     case 'nightmare': {
@@ -213,13 +224,29 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
             'Choose a player to visit. If they pick players at night, you haunt them.',
           eligible: (q) => living(q) && notMe(q),
         };
-      // FEAR-90: once, on a later night, send the haunted player's visit
-      // elsewhere. They aren't told.
+      // FEAR-90, FEAR-99: once, on a later night, send one of the haunted
+      // player's visits elsewhere. They aren't told. A player who visits
+      // several players (the Werewolf) has a slot to pick.
+      const slots =
+        actsAs(g.players.find((q) => q.id === bound)!) === 'werewolf'
+          ? werewolfCap(g)
+          : 1;
       return {
         ...base,
         optional: true,
         label: `Once per game: choose where ${nameOf(g, bound)}’s visit goes tonight, or pass to save it.`,
         eligible: (q) => living(q) && q.id !== bound,
+        ...(slots > 1
+          ? {
+              pick: {
+                label: 'Choose which of their visits',
+                options: Array.from({ length: slots }, (_, i) => ({
+                  value: String(i + 1),
+                  label: ['First', 'Second', 'Third'][i] + ' visit',
+                })),
+              },
+            }
+          : {}),
       };
     }
   }
@@ -326,6 +353,10 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
         'Guess a character for every member.',
       );
     else requireThat(guesses.length > 0, 'Make at least one guess, or pass.');
+    requireThat(
+      !spec.guessLimit || guesses.length <= spec.guessLimit,
+      `Make at most ${spec.guessLimit} guess${spec.guessLimit === 1 ? '' : 'es'}.`,
+    );
     choice.guesses = guesses;
   }
   return choice;

@@ -25,6 +25,7 @@ import {
   TARGETING,
   overridden,
   usageHolder,
+  fearUntilDawn,
 } from './shared.ts';
 import { requireNoPendingDeath, enqueueDeath, visit } from './night.ts';
 import { resolveAbility } from './abilities.ts';
@@ -41,16 +42,19 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   if (r === 'plague') {
     const inf = s.infected!;
     const victim = person(g, inf.target);
-    // FEAR-90: only Good neighbors are feared (a Sinful Villager is Good).
-    const near = livingNeighbors(g, victim).filter((n) => isGood(n));
-    for (const n of near) {
-      n.poisoned = true;
-      n.poisonUntil = Math.max(n.poisonUntil ?? 0, g.night + 1);
-    }
+    // FEAR-90, FEAR-99: only actual Good living neighbors are feared (a
+    // Sinful Villager is Good), for tonight, even if the death is prevented.
+    // An infection on a dead player has expired.
+    const near = victim.alive
+      ? livingNeighbors(g, victim).filter((n) => isGood(n))
+      : [];
+    for (const n of near) fearUntilDawn(g, n);
     delete s.infected;
     g.done.push(t.key);
-    if (victim.alive) enqueueDeath(g, victim.id, 'plague', { ready: true });
-    const summary = `The plague claims ${victim.name}. Feared tonight: ${near.map((n) => n.name).join(', ') || 'nobody'}. Resolve the death before continuing.`;
+    // FEAR-99: the plague is a protectable death attempt, resolved with the
+    // night's other deaths so the Eclipse can still save the victim.
+    if (victim.alive) enqueueDeath(g, victim.id, 'plague');
+    const summary = `The plague will claim ${victim.name} with tonight’s deaths unless they are saved. Feared tonight: ${near.map((n) => n.name).join(', ') || 'nobody'}.`;
     log(g, summary, now);
     return summary;
   }
@@ -146,8 +150,8 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     isGood(p) &&
     hits.includes(hole.target)
   ) {
-    p.poisoned = true;
-    p.poisonUntil = Math.max(p.poisonUntil ?? 0, g.night + 1);
+    // FEAR-99: the fear ends at dawn.
+    fearUntilDawn(g, p);
     fine = false;
   }
   // Who the player believes they visited: a redirected player isn't told

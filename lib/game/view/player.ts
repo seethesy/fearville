@@ -84,6 +84,12 @@ export function view(
             text: 'text' in choiceTask ? !!choiceTask.text : false,
             guesses:
               'guesses' in choiceTask ? (choiceTask.guesses ?? null) : null,
+            // How many guess rows a free guesser may add (Dreameater: 1).
+            guessLimit:
+              'guessLimit' in choiceTask &&
+              typeof choiceTask.guessLimit === 'number'
+                ? choiceTask.guessLimit
+                : null,
             members:
               'members' in choiceTask
                 ? (choiceTask.members ?? []).map((id) => ({

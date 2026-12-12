@@ -13,6 +13,9 @@ import {
   team,
   isGood,
   livingNeighbors,
+  isMoon,
+  werewolfCap,
+  actsAs,
   type Task,
 } from '../hms.ts';
 import { isHof } from '../hof.ts';
@@ -47,17 +50,18 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     count,
   );
   // FEAR-90: tonight's Nightmare redirect replaces the first pick (a pass
-  // stays a pass).
+  // stays a pass). FEAR-99: for a Werewolf, the slot the Nightmare chose.
   const redirect = nightmareRedirect(g);
+  const slot = Math.min((s.nightmareRedirectSlot ?? 1) - 1, count - 1);
   if (
     count &&
     r !== 'nightmare' &&
     s.nightmare?.bound === p?.id &&
     redirect &&
-    chosen[0] &&
+    chosen[slot] &&
     !choice?.pass
   )
-    chosen[0] = redirect;
+    chosen[slot] = redirect;
   if (count) {
     const once =
       [
@@ -237,7 +241,8 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       fracturedFields(p ?? undefined, fields, notes);
       break;
     case 'dreameater': {
-      const rows = Math.min(15, (choice?.guesses?.length ?? 0) + 3);
+      // FEAR-99: one guess per night.
+      const rows = 1;
       for (let i = 0; i < rows; i++) {
         const x = choice?.guesses?.[i];
         fields.push(
@@ -257,13 +262,13 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       }
       const misses = g.players.find((q) => q.id === t.player)?.misses ?? 0;
       notes.push(
-        `Wrong guesses so far: ${misses}. Guesses are judged against shown characters.`,
+        `Wrong guesses so far: ${misses}. One guess, judged against the actual character (not a Curse, mask or adopted ability). A correct guess can be saved; the third wrong guess kills the Dreameater.`,
       );
       break;
     }
     case 'plague':
       notes.push(
-        `${nameOf(g, s.infected?.target ?? '')} dies of the plague and their living neighbors are feared tonight.`,
+        `${nameOf(g, s.infected?.target ?? '')} faces the plague with tonight’s deaths (the Eclipse can save them), and their living Good neighbors are feared tonight either way.`,
       );
       break;
     case 'deaths':
@@ -272,15 +277,32 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       );
       break;
     case 'werewolf':
-      notes.push('Full moon: up to 3 players. Leave the rest blank.');
+      notes.push(
+        `Full moon: up to ${isMoon(g) ? werewolfCap(g) : 3} players. Leave the rest blank.`,
+      );
       break;
-    case 'nightmare':
+    case 'nightmare': {
+      // FEAR-99: a haunted Werewolf's visits are numbered; pick which moves.
+      const bound = g.players.find((q) => q.id === s.nightmare?.bound);
+      if (bound && actsAs(bound) === 'werewolf' && isMoon(g))
+        fields.push(
+          select(
+            'pick',
+            'Which of their visits',
+            Array.from({ length: werewolfCap(g) }, (_, i) => ({
+              value: String(i + 1),
+              label: ['First', 'Second', 'Third'][i] + ' visit',
+            })),
+            choice?.pick ?? '1',
+          ),
+        );
       notes.push(
         s.nightmare?.bound
           ? `Once per game: where ${nameOf(g, s.nightmare.bound)}’s visit goes tonight. Blank keeps the redirect for later.`
-          : 'If the chosen player picks players at night, the Nightmare learns their role and the Horror learns who they are; otherwise the Nightmare picks again next night.',
+          : 'If the chosen player picks players at night, the Nightmare and the Horror learn who they are and their role; otherwise the Nightmare picks again next night.',
       );
       break;
+    }
   }
   if (choice && count && !choice.pass)
     notes.push(

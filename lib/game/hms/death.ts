@@ -52,6 +52,7 @@ export function fateweaverFor(g: Game, victim: Player) {
 }
 export function preventedBy(g: Game, d: DeathItem) {
   const v = person(g, d.player);
+  if (d.certain) return '';
   if (d.impaired) return 'the killing ability is impaired';
   if (d.night && v.protected) return 'Storyteller protection';
   if (isHof(g)) return hofPrevented(g, d);

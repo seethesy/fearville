@@ -140,7 +140,10 @@ export function resolveAbility(
         'The Sunspot visits one of their living neighbors.',
         c,
       );
-      if (fine && target.alive) {
+      // FEAR-99: a redirect onto anyone but a living neighbor lands, and
+      // the fear fails.
+      const valid = livingNeighbors(g, p).some((q) => q.id === target.id);
+      if (fine && target.alive && valid) {
         // Feared tonight and tomorrow, until the next dusk.
         target.poisoned = true;
         target.poisonUntil = Math.max(target.poisonUntil ?? 0, g.night + 1);
@@ -161,8 +164,18 @@ export function resolveAbility(
         break;
       }
       // Same rules as the Horrors Hexer; the curse takes hold at dawn.
+      // FEAR-99: any player may be picked; a pending curse also blocks it,
+      // and the Amnesiac is setup-only. The Ill Omen is never told.
+      requireThat(
+        clean(c.curse || context.choice?.pick) !== 'amnesiac',
+        'The Amnesiac curse is placed only at setup.',
+      );
       const v = curseVisit(g, H[0], c, context.choice, fine, 'Ill Omen');
       once();
+      if (v.takes && (s.omens ?? []).some((o) => o.player === H[0].id)) {
+        v.takes = false;
+        v.summary = `Ill Omen visits ${H[0].name}: no effect (a curse is already pending).`;
+      }
       if (v.takes)
         (s.omens ??= []).push({
           player: H[0].id,
@@ -188,8 +201,10 @@ export function resolveAbility(
     }
     case 'eclipse':
       // FEAR-92: every night death of that player tonight is stopped.
-      requireThat(H[0].id !== p.id, 'The Eclipse visits another player.');
-      if (fine) s.eclipse = { target: H[0].id, night: g.night };
+      requireThat(told[0].id !== p.id, 'The Eclipse visits another player.');
+      // FEAR-99: redirected onto the Eclipse, the save fails.
+      if (fine && H[0].id !== p.id)
+        s.eclipse = { target: H[0].id, night: g.night };
       send(`You shield ${told[0].name} tonight.`, told[0].name);
       summary = `Eclipse shields ${H[0].name} tonight.${fine ? '' : ' Impaired: no shield.'}`;
       break;
@@ -209,6 +224,9 @@ export function resolveAbility(
       // visit on a living player, whose alignment the Oracle then reads.
       if (r === 'oracle')
         requireThat(!told[0].alive, 'The Oracle must visit a dead player.');
+      // FEAR-99: a visit redirected where the ability can't work lands, and
+      // the effect fails: the Storyteller may give anything.
+      const works = fine && !(r === 'oracle' && target.alive);
       if (r === 'quasar' && !isST) {
         const u = context.holder;
         requireThat((u.uses ?? 0) < 2, 'The Quasar has no checks left.');
@@ -222,7 +240,7 @@ export function resolveAbility(
       });
       const given = clean(c.info, 200) || suggested;
       enforce(
-        !fine || given === suggested,
+        !works || given === suggested,
         'This differs from the calculated information.',
         c,
       );
@@ -443,41 +461,41 @@ export function resolveAbility(
       break;
     }
     case 'dreameater': {
-      const guesses: { player: string; role: string }[] = [];
-      for (let i = 1; i <= 15; i++) {
-        const pl = clean(c[`g${i}player`]);
-        const ro = clean(c[`g${i}role`]);
-        if (pl && ro) guesses.push({ player: pl, role: ro });
-      }
+      // FEAR-99: one guess per night, actual role only; misses count only
+      // when the ability works and the third one kills the Dreameater.
+      const pl = clean(c.g1player);
+      const ro = clean(c.g1role);
       requireThat(
-        guesses.every(
-          (x) => g.players.some((q) => q.id === x.player) && role(x.role),
-        ),
+        (!pl && !ro) ||
+          (Boolean(pl && ro) &&
+            g.players.some((q) => q.id === pl) &&
+            Boolean(role(ro))),
         'Each guess needs a player and a character.',
       );
-      if (!guesses.length) {
-        send('You make no guesses tonight.');
-        summary = 'Dreameater made no guesses.';
+      if (!pl || !ro) {
+        send('You make no guess tonight.');
+        summary = 'Dreameater made no guess.';
         break;
       }
-      const right = guesses.filter((x) => {
-        const q = person(g, x.player);
-        return (q.shown || q.role) === x.role;
-      });
-      const wrong = guesses.length - right.length;
+      const right = person(g, pl).role === ro;
       if (fine) {
         const holder = isST ? null : p;
-        const misses = (holder?.misses ?? 0) + wrong;
-        if (holder) holder.misses = misses;
-        if (misses >= 3 && holder) {
-          enqueueDeath(g, holder.id, 'Dreameater’s third wrong guess');
-          summary = `Dreameater reaches ${misses} wrong guesses and will die; tonight’s correct guesses do not count.`;
+        if (right) {
+          enqueueDeath(g, pl, 'Dreameater');
+          summary = `Dreameater guesses ${nameOf(g, pl)} correctly.`;
         } else {
-          right.forEach((x) => enqueueDeath(g, x.player, 'Dreameater'));
-          summary = `Dreameater: ${right.length} correct (${right.map((x) => nameOf(g, x.player)).join(', ') || 'none'}), ${wrong} wrong (${misses} total).`;
+          const misses = (holder?.misses ?? 0) + 1;
+          if (holder) holder.misses = misses;
+          if (misses >= 3 && holder) {
+            enqueueDeath(g, holder.id, 'Dreameater’s third wrong guess', {
+              certain: true,
+            });
+            summary = `Dreameater reaches ${misses} wrong guesses and dies.`;
+          } else
+            summary = `Dreameater guesses ${nameOf(g, pl)} wrong (${misses} total).`;
         }
-      } else summary = 'Dreameater is impaired: no guesses take effect.';
-      send('Your guesses are recorded.');
+      } else summary = 'Dreameater is impaired: the guess has no effect.';
+      send('Your guess is recorded.');
       break;
     }
     case 'nightmare': {
@@ -492,8 +510,12 @@ export function resolveAbility(
         n.used = true;
         s.nightmareRedirectTarget = H[0].id;
         s.nightmareRedirectNight = g.night;
+        // FEAR-99: which of a Werewolf's visits moves (1-based).
+        const slot = Number(clean(c.pick)) || 1;
+        if (slot > 1) s.nightmareRedirectSlot = slot;
+        else delete s.nightmareRedirectSlot;
         send(
-          `Tonight ${nameOf(g, n.bound)}’s visit goes to ${H[0].name}.`,
+          `Tonight ${nameOf(g, n.bound)}’s ${slot > 1 ? ['', '', 'second ', 'third '][slot] : ''}visit goes to ${H[0].name}.`,
           H[0].name,
         );
         summary = `Nightmare sends ${nameOf(g, n.bound)}’s visit to ${H[0].name} tonight.`;
@@ -517,7 +539,12 @@ export function resolveAbility(
       for (const q of g.players.filter(
         (x) => x.alive && !x.departed && team(x.role) === 'demon',
       ))
-        message(g, q.id, `The Nightmare haunts ${target.name}.`, now);
+        message(
+          g,
+          q.id,
+          `The Nightmare haunts ${target.name}, the ${roleName(actsAs(target))}.`,
+          now,
+        );
       summary = `Nightmare haunts ${target.name} (${roleName(actsAs(target))}).`;
       break;
     }

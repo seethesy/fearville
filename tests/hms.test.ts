@@ -325,7 +325,7 @@ void test('Night 1 information and visits feed the Insomniac', () => {
   assert.equal(g.phase, 'discovery');
 });
 
-void test('the plague kills first and fears neighbors before they act', () => {
+void test('the plague fears neighbors first and kills with the night’s deaths', () => {
   const g = game(EIGHT);
   choose(g, 8, { target: P(g, 4).id });
   finishNight(g);
@@ -334,21 +334,11 @@ void test('the plague kills first and fears neighbors before they act', () => {
   resolve(g);
   assert.equal(P(g, 3).poisoned, true);
   assert.equal(P(g, 5).poisoned, true);
-  // Night tasks wait for the plague death.
-  assert.throws(
-    () =>
-      execute(
-        g,
-        host,
-        { action: 'night', task: tasks(g).find((t) => !t.done)!.key },
-        after(g),
-      ),
-    /pending death/,
-  );
-  deaths(g);
-  assert.equal(P(g, 4).alive, false);
-  assert.equal(P(g, 4).publicAlive, true);
+  // FEAR-99: the plague death waits for the night's death batch.
+  assert.equal(pendingDeath(g), null);
+  assert.equal(P(g, 4).alive, true);
   finishNight(g);
+  assert.equal(P(g, 4).alive, false);
   assert.deepEqual(g.dawnAnnouncement!.names, ['P4']);
   toNight(g);
   assert.equal(P(g, 3).poisoned, false);
@@ -371,14 +361,14 @@ void test('Werewolf deaths wait until after the Insomniac, then pass through pre
   toNight(g);
   assert.equal(g.night, 3);
   P(g, 2).extraLife = 1;
+  // 8 players: up to 2 targets (FEAR-99).
   choose(g, 8, {
     target: P(g, 2).id,
     target2: P(g, 4).id,
-    target3: P(g, 6).id,
   });
   assert.deepEqual(order(g), ['werewolf:8', 'stargazer:2', 'insomniac:3']);
   resolve(g);
-  assert.equal(g.hms!.deathQueue.length, 3);
+  assert.equal(g.hms!.deathQueue.length, 2);
   assert.equal(pendingDeath(g), null);
   resolve(g);
   resolve(g);
@@ -389,11 +379,10 @@ void test('Werewolf deaths wait until after the Insomniac, then pass through pre
   assert.equal(P(g, 2).extraLife, 0);
   // P4 is the Priest: killed at night, they stay dead (FEAR-98).
   deaths(g);
-  deaths(g);
   execute(g, host, { action: 'dawn' }, after(g));
   assert.equal(P(g, 4).alive, false);
   assert.equal(P(g, 4).role, 'priest');
-  assert.deepEqual(g.dawnAnnouncement!.names, ['P4', 'P6']);
+  assert.deepEqual(g.dawnAnnouncement!.names, ['P4']);
 });
 
 function dayExecute(g: Game, seat: number, c: Record<string, unknown> = {}) {
@@ -620,40 +609,72 @@ void test('Grim Reaper marks and reaps on confirmation; the Astrophage ends the 
   );
 });
 
-void test('Dreameater: correct guesses die, the third wrong guess kills it and voids that night', () => {
+void test('FEAR-99 AC4: the Dreameater guesses once a night from Night 2; a saved player survives; the third miss kills it', () => {
   const g = game([
     'astronaut',
     'insomniac',
     'stargazer',
     'gravedigger',
-    'priest',
+    'eclipse',
     'medium',
     'necromancer',
     'dreameater',
   ]);
-  choose(g, 8, {
-    guesses: [
-      { player: P(g, 1).id, role: 'astronaut' },
-      { player: P(g, 2).id, role: 'celestial' },
-    ],
-  });
+  assert.ok(!tasks(g).some((t) => t.role === 'dreameater'), 'not Night 1');
   finishNight(g);
-  assert.equal(P(g, 1).alive, false);
-  assert.equal(P(g, 8).misses, 1);
   toNight(g);
-  choose(g, 8, {
-    guesses: [
-      { player: P(g, 3).id, role: 'celestial' },
-      { player: P(g, 4).id, role: 'medium' },
-      { player: P(g, 5).id, role: 'astronaut' },
-    ],
-  });
+  assert.equal(g.night, 2);
+  assert.throws(
+    () =>
+      choose(g, 8, {
+        guesses: [
+          { player: P(g, 1).id, role: 'astronaut' },
+          { player: P(g, 2).id, role: 'insomniac' },
+        ],
+      }),
+    /at most 1 guess/,
+  );
+  // A correct guess on the Eclipse's player kills nobody.
+  choose(g, 5, { target: P(g, 1).id });
+  choose(g, 8, { guesses: [{ player: P(g, 1).id, role: 'astronaut' }] });
   finishNight(g);
+  assert.equal(P(g, 1).alive, true);
+  assert.equal(P(g, 8).misses ?? 0, 0);
+  // A correct guess otherwise kills.
+  toNight(g);
+  choose(g, 8, { guesses: [{ player: P(g, 2).id, role: 'insomniac' }] });
+  finishNight(g);
+  assert.equal(P(g, 2).alive, false);
+  // Three wrong guesses in total: the Dreameater dies and Good wins.
+  for (const misses of [1, 2, 3]) {
+    toNight(g);
+    choose(g, 8, { guesses: [{ player: P(g, 3).id, role: 'celestial' }] });
+    finishNight(g);
+    assert.equal(P(g, 8).misses, misses);
+  }
   assert.equal(P(g, 8).alive, false);
   assert.equal(P(g, 3).alive, true);
   assert.ok(
     view(g, host, 1, clock).hints.includes('No living Horror: good wins.'),
   );
+});
+void test('FEAR-99: a feared Dreameater’s wrong guess does not count', () => {
+  const g = game([
+    'astronaut',
+    'insomniac',
+    'stargazer',
+    'gravedigger',
+    'eclipse',
+    'medium',
+    'necromancer',
+    'dreameater',
+  ]);
+  finishNight(g);
+  toNight(g);
+  P(g, 8).poisoned = true;
+  choose(g, 8, { guesses: [{ player: P(g, 3).id, role: 'celestial' }] });
+  finishNight(g);
+  assert.equal(P(g, 8).misses ?? 0, 0);
 });
 
 void test('Medium opens a private channel, grants a dead player their ability, and hides the channel at dawn', () => {
@@ -1105,15 +1126,9 @@ void test('FEAR-97 AC1: the Villagers use the script’s text', () => {
 });
 // ---------------------------------------------------------------- FEAR-90
 
-void test('FEAR-90 AC1: the kept Haunts and Horrors use the revised role text', () => {
+void test('FEAR-90 AC1: the kept Haunts and Horrors have their own tips (text: FEAR-99 AC1)', () => {
   const text = (id: string) => HMS_ROLES.find((r) => r.id === id)?.description;
   assert.match(text('necromancer')!, /visit a dead Haunt/);
-  assert.match(text('nightmare')!, /visit a player the next night/);
-  assert.match(text('astrophage')!, /secretly end the day/);
-  assert.match(text('grimreaper')!, /at most 3 marks/);
-  assert.match(text('werewolf')!, /visit up to 3 players/);
-  assert.match(text('dreameater')!, /you die and Evil loses/);
-  assert.match(text('miasma')!, /their Good neighbors are feared/);
   for (const id of ['necromancer', 'nightmare', 'grimreaper', 'miasma'])
     assert.doesNotMatch(
       roleTips('holyMoonStars', id).join(' '),
@@ -1276,8 +1291,8 @@ void test('FEAR-90 AC5: an executed Nightmare who visits a player without a pick
   assert.equal(g.hms!.nightmare!.used, true);
   assert.doesNotMatch(lastMessage(g, 8), /P1/, 'the Miasma isn’t told');
 });
-void test('FEAR-90 AC6: the Werewolf may pick 1, 2 or 3 players on a full moon', () => {
-  for (const picks of [1, 2, 3]) {
+void test('FEAR-90 AC6: the Werewolf may pick fewer than its cap on a full moon (8 players: 1 or 2)', () => {
+  for (const picks of [1, 2]) {
     const g = game([
       'astronaut',
       'insomniac',
@@ -1323,8 +1338,8 @@ void test('FEAR-90 AC7: the plague fears only the victim’s Good neighbors, Sin
   resolve(g);
   assert.equal(P(g, 1).poisoned, true);
   assert.equal(P(g, 3).poisoned, false);
-  deaths(g);
-  assert.equal(P(g, 2).alive, false, 'the victim always dies');
+  finishNight(g);
+  assert.equal(P(g, 2).alive, false, 'an unsaved victim dies');
 });
 // ---------------------------------------------------------------- FEAR-91
 
@@ -1391,6 +1406,9 @@ void test('FEAR-91 AC5: the Halo counts the visited player’s Evil living neigh
 });
 void test('FEAR-91 AC6: the Comet’s reading is public at dawn, even when the Comet dies that night', () => {
   const g = game(SEEKERS);
+  // FEAR-99: the Dreameater first guesses on Night 2.
+  finishNight(g);
+  toNight(g);
   choose(g, 4, { target: P(g, 7).id });
   choose(g, 8, { guesses: [{ player: P(g, 4).id, role: 'comet' }] });
   finishNight(g);
@@ -1572,20 +1590,7 @@ const OMENS = [
   'blackhole',
   'miasma',
 ];
-void test('FEAR-93 AC1: the Sunspot, Black Hole and Ill Omen use the revised role text', () => {
-  const text = (id: string) => HMS_ROLES.find((r) => r.id === id)?.description;
-  assert.equal(
-    text('sunspot'),
-    'Every night, visit one of your living neighbors. They are feared tonight and tomorrow.',
-  );
-  assert.equal(
-    text('blackhole'),
-    'Every night, visit a player. Every Good player who visits them tonight is feared.',
-  );
-  assert.equal(
-    text('illomen'),
-    'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
-  );
+void test('FEAR-93 AC1: the Sunspot, Black Hole and Ill Omen are Haunts (text: FEAR-99 AC1)', () => {
   for (const id of ['sunspot', 'blackhole', 'illomen'])
     assert.equal(role(id)?.team, 'minion');
   assert.equal(
@@ -1643,6 +1648,171 @@ void test('FEAR-93 AC4, AC5: the Ill Omen curses an uncursed Villager from the n
     finishNight(h);
     assert.equal(P(h, seat).curse, seat === 4 ? 'amnesiac' : undefined);
   }
+});
+// ---------------------------------------------------------------- FEAR-99
+
+const EVIL_TEXT: Record<string, string> = {
+  sunspot:
+    'Every night, visit one of your living neighbors. They are feared tonight and tomorrow.',
+  blackhole:
+    'Every night, visit a player. Every actual Good player who visits them tonight is feared that night.',
+  illomen:
+    'Once per game, at night, visit a player and choose a Curse. If they are an eligible uncursed Villager, they carry it for the rest of the game.',
+  nightmare:
+    'If you are executed, visit a player the next night. If they have an active night ability that selects players, learn their role and your Horror learns their identity and role. Once, on a later night, you may redirect one of their submitted visits to a player you choose. They are not told.',
+  astrophage:
+    'Once per game, during the day, you may secretly end the day. Nominations stop at once. You cannot do this with four or fewer living players.',
+  grimreaper:
+    'Each night, visit a player to mark them. Marks take effect at dawn. During the day, you may secretly reap: every marked player dies and all marks clear. You can hold at most three marks.',
+  werewolf:
+    'Every full moon night, visit up to two players to kill them in games of 8–10 players, or up to three in games of 11 or more. Full moons occur on Nights 3, 6, 9 and so on.',
+  dreameater:
+    'Every night after the first, you may visit a player and guess their role. If correct, they die. If you reach three wrong guesses throughout the game, you die and Evil loses.',
+  miasma:
+    'Each night, visit a player to infect them with plague. The next night, they face death and their actual Good neighbors are feared that night.',
+};
+void test('FEAR-99 AC1: each Haunt and Horror uses the script’s text', () => {
+  for (const [id, want] of Object.entries(EVIL_TEXT)) {
+    assert.equal(role(id)?.description, want, id);
+    assert.ok(roleTips('holyMoonStars', id).length, id);
+  }
+});
+void test('FEAR-99 AC2: an Ill Omen who picks a Haunt is told the usual line and no curse is placed', () => {
+  const g = game(OMENS);
+  assert.throws(() => choose(g, 6, { target: P(g, 4).id, pick: 'amnesiac' }));
+  choose(g, 6, { target: P(g, 7).id, pick: 'drunk' });
+  while (tasks(g).find((t) => !t.done)!.role !== 'illomen') step(g);
+  resolve(g);
+  assert.match(lastMessage(g, 6), /You curse P7\./);
+  finishNight(g);
+  assert.equal(P(g, 7).curse, undefined);
+  toNight(g);
+  assert.ok(!tasks(g).some((t) => t.role === 'illomen'), 'the use is spent');
+});
+void test('FEAR-99 AC3: the Werewolf picks up to 2 at 9 players and up to 3 at 12', () => {
+  const base = [
+    'astronaut',
+    'insomniac',
+    'stargazer',
+    'prophet',
+    'medium',
+    'gravedigger',
+    'halo',
+    'quasar',
+    'oracle',
+    'comet',
+    'astrophage',
+  ];
+  for (const [n, cap] of [
+    [9, 2],
+    [12, 3],
+  ]) {
+    const g = game([...base.slice(0, n - 2), 'astrophage', 'werewolf']);
+    finishNight(g);
+    toNight(g);
+    finishNight(g);
+    toNight(g);
+    assert.equal(g.night, 3);
+    const wolf = { id: P(g, n).id, host: false };
+    const prompt = view(g, wolf, 1, clock).nightChoice!;
+    assert.equal(prompt.count, cap, `${n} players`);
+    assert.match(prompt.label, new RegExp(`up to ${cap}`));
+  }
+});
+void test('FEAR-99 AC5: an Eclipse-saved plague victim survives and their Good neighbors are still feared', () => {
+  const g = game([
+    'astronaut',
+    'insomniac',
+    'stargazer',
+    'gravedigger',
+    'eclipse',
+    'medium',
+    'necromancer',
+    'miasma',
+  ]);
+  choose(g, 8, { target: P(g, 2).id });
+  finishNight(g);
+  toNight(g);
+  choose(g, 5, { target: P(g, 2).id });
+  assert.equal(order(g)[0], 'plague');
+  resolve(g);
+  assert.equal(P(g, 1).poisoned, true);
+  assert.equal(P(g, 3).poisoned, true);
+  finishNight(g);
+  assert.equal(P(g, 2).alive, true);
+  assert.ok(!g.dawnAnnouncement!.names.includes('P2'));
+});
+void test('FEAR-99 AC6: a feared Grim Reaper’s reap kills nobody and still clears the marks', () => {
+  const g = game([
+    'astronaut',
+    'insomniac',
+    'stargazer',
+    'gravedigger',
+    'priest',
+    'medium',
+    'astrophage',
+    'grimreaper',
+  ]);
+  choose(g, 8, { target: P(g, 2).id });
+  finishNight(g);
+  assert.equal(P(g, 2).marked, true);
+  P(g, 8).poisoned = true;
+  execute(
+    g,
+    { id: P(g, 8).id, host: false },
+    { action: 'reap', confirm: true },
+    later(),
+  );
+  while (pendingDeath(g)) deaths(g);
+  assert.equal(P(g, 2).alive, true);
+  assert.ok(g.players.every((p) => !p.marked));
+});
+void test('FEAR-99: the Horror learns the haunted role; the Nightmare moves the Werewolf visit it picks', () => {
+  const g = game([
+    'stargazer',
+    'astronaut',
+    'insomniac',
+    'prophet',
+    'medium',
+    'gravedigger',
+    'nightmare',
+    'werewolf',
+  ]);
+  finishNight(g);
+  toNight(g, 7);
+  choose(g, 7, { target: P(g, 8).id });
+  finishNight(g);
+  assert.ok(
+    g.messages.some(
+      (m) =>
+        m.to === P(g, 8).id &&
+        /The Nightmare haunts P8, the Werewolf\./.test(m.text),
+    ),
+  );
+  toNight(g);
+  assert.equal(g.night, 3);
+  choose(g, 7, { target: P(g, 1).id, pick: '2' });
+  choose(g, 8, { target: P(g, 2).id, target2: P(g, 3).id });
+  while (tasks(g).find((t) => !t.done)!.role !== 'werewolf') step(g);
+  resolve(g);
+  assert.deepEqual(
+    g.hms!.deathQueue.map((d) => d.player).sort(),
+    [P(g, 1).id, P(g, 2).id].sort(),
+  );
+});
+void test('FEAR-99: the Black Hole’s fear ends at dawn', () => {
+  const g = game(OMENS);
+  finishNight(g);
+  toNight(g);
+  choose(g, 7, { target: P(g, 3).id });
+  choose(g, 1, { target: P(g, 3).id });
+  // The Sunspot fears its other neighbor, not the Halo.
+  choose(g, 2, { target: P(g, 3).id });
+  while (tasks(g).find((t) => !t.done)!.role !== 'halo') step(g);
+  resolve(g);
+  assert.equal(P(g, 1).poisoned, true, 'feared tonight');
+  finishNight(g);
+  assert.equal(P(g, 1).poisoned, false, 'not tomorrow');
 });
 // ---------------------------------------------------------------- FEAR-94
 
