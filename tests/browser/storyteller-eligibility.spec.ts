@@ -16,40 +16,38 @@ test('the override unlocks the Horror as the Executioner’s target, never a mis
   });
   await expect(dialog).toBeVisible();
 
-  const target = dialog.getByRole('combobox', {
+  // FEAR-67: the target is an inline bubble picker; a bubble's description
+  // carries its reason.
+  const target = dialog.getByRole('radiogroup', {
     name: /Executioner’s target/,
   });
-  const horror = page.getByRole('option', { name: /is the Horror/ });
-  await target.click();
+  const horror = target.getByRole('radio').filter({ hasText: /is the Horror/ });
   await expect(horror).toBeVisible();
-  await expect(horror).toBeDisabled();
+  await expect(horror).toHaveAttribute('aria-disabled', 'true');
   await expect(horror).toContainText(
     'The Executioner’s target is never the Horror.',
   );
   // A player with no reason (not the Horror, not the Executioner) is choosable.
   await expect(
-    page
-      .getByRole('option')
-      .filter({ hasNotText: / is the |^None$/ })
+    target
+      .getByRole('radio')
+      .filter({ hasNotText: / is the / })
       .first(),
-  ).toBeEnabled();
-  await page.keyboard.press('Escape');
-  await expect(horror).toBeHidden();
-  await expect(dialog).toBeVisible();
+  ).not.toHaveAttribute('aria-disabled', 'true');
 
   // The override makes the soft-rule pick choosable; the reason stays.
   await dialog
     .getByRole('checkbox', { name: 'Override standard rules' })
     .click();
-  await target.click();
-  await expect(horror).toBeEnabled();
+  await expect(horror).not.toHaveAttribute('aria-disabled', 'true');
   await expect(horror).toContainText('is the Horror');
   await horror.click();
-  await expect(horror).toBeHidden();
+  await expect(horror).toHaveAttribute('aria-checked', 'true');
   // The chosen option's reason shows under the picker.
-  await expect(target).not.toHaveText('Choose…');
   await expect(
-    dialog.getByText(/is the Horror\. The Executioner’s target/),
+    dialog.locator('.option-reason', {
+      hasText: /is the Horror\. The Executioner’s target/,
+    }),
   ).toBeVisible();
 
   // AC3: the override never skips a required pick (the Horror masks here).

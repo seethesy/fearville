@@ -1,14 +1,8 @@
 'use client';
 import { VoteChoices } from '@/components/vote-choices';
 import type { Field } from '@/lib/game/types';
-import { choosable } from '@/lib/game/eligibility';
-import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from '@/components/ui/select';
+import { BubblePicker } from '@/components/bubble-picker';
+import type { BubblePlayer } from '@/components/bubble-picker-model';
 import { Checkbox } from '@/components/ui/checkbox';
 export type Values = Record<string, string | number | boolean>;
 export function FieldInput({
@@ -16,12 +10,20 @@ export function FieldInput({
   value,
   onChange,
   override = false,
+  players = [],
+  script,
+  storyteller = false,
 }: {
   field: Field;
   value: string | number | boolean;
   onChange: (value: string | number | boolean) => void;
   /** The form's "Override standard rules" value: unlocks soft-rule options. */
   override?: boolean;
+  /** FEAR-67: seats, to name player bubbles (roles only in the host view). */
+  players?: readonly BubblePlayer[];
+  script?: string;
+  /** Team colours and role cards: the Storyteller's view only. */
+  storyteller?: boolean;
 }) {
   if (field.type === 'hidden') return null;
   if (field.key === 'yes' && field.label === 'Vote')
@@ -68,40 +70,33 @@ export function FieldInput({
         {field.label}
       </label>
     );
+  // FEAR-67: every other select is a bubble picker (players inline, roles in
+  // a popover grouped by team), greyed out with the reason when ineligible.
+  if (field.type === 'select') {
+    const chosen = field.options?.find((o) => o.value === String(value ?? ''));
+    return (
+      <div className="bubble-field-wrap">
+        <BubblePicker
+          label={field.label}
+          options={field.options ?? []}
+          value={String(value ?? '')}
+          onChange={(v) => onChange(v)}
+          override={override}
+          players={players}
+          script={script}
+          storyteller={storyteller}
+        />
+        {field.hint && <span className="hint">{field.hint}</span>}
+        {chosen?.reason && (
+          <span className="hint option-reason">{chosen.reason}</span>
+        )}
+      </div>
+    );
+  }
   return (
     <label className="field">
       {field.label}
-      {field.type === 'select' ? (
-        <Select
-          value={String(value ?? '')}
-          onValueChange={(v) => onChange(String(v ?? ''))}
-        >
-          <SelectTrigger className="select-field" aria-label={field.label}>
-            <SelectValue>
-              {field.options?.find((o) => o.value === String(value))?.label ||
-                'Choose…'}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {field.options?.map((o) => (
-              // FEAR-65: ineligible options are greyed out with the reason;
-              // the override unlocks soft-rule ones.
-              <SelectItem
-                key={o.value}
-                value={o.value}
-                disabled={!choosable(o, override)}
-              >
-                <span className="option-text">
-                  <span>{o.label}</span>
-                  {o.reason && (
-                    <small className="option-reason">{o.reason}</small>
-                  )}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      ) : field.type === 'textarea' ? (
+      {field.type === 'textarea' ? (
         <textarea
           rows={4}
           value={String(value ?? '')}
@@ -125,12 +120,6 @@ export function FieldInput({
         />
       )}{' '}
       {field.hint && <span className="hint">{field.hint}</span>}
-      {field.type === 'select' &&
-        field.options?.find((o) => o.value === String(value))?.reason && (
-          <span className="hint option-reason">
-            {field.options.find((o) => o.value === String(value))!.reason}
-          </span>
-        )}
     </label>
   );
 }

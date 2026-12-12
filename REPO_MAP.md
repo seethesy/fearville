@@ -74,6 +74,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | Runtime environment | `lib/runtime/config.ts` | [server-foundations](docs/server-foundations.md#runtime-environment-and-remote-switches) | `worker.ts` |
 | Official text registry | `lib/ui-text/registry.ts` | [ui-text](docs/ui-text.md) | `components/ui-text.tsx` |
 | UI primitives | `components/ui/` (shadcn; `components.json`) | Not documented (standard shadcn) | `components/table-dawn.tsx` |
+| Bubble picker (player and role picks for any `select` Field; team colours for the Storyteller, `neutral` mode for players) | `components/bubble-picker.tsx`, `components/bubble-picker-model.ts`, `app/styles/bubble-picker.css` | [features](docs/features.md#horrors-of-fearville) | `app/table/page/fields.tsx`, `app/table/page/seats.tsx`; `tests/bubble-picker.test.ts`, `tests/browser/storyteller-bubbles.spec.ts` |
 | Markdown and glossary text | `components/markdown-text.tsx`, `components/glossary-text.tsx` | — | `components/ui-text.tsx`, `components/role-text.tsx` |
 | Class names helper (`cn`) | `lib/utils.ts` | — | `components/ui/` |
 

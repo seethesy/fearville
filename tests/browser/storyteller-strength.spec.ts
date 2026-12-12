@@ -73,10 +73,14 @@ for (const [label, viewport] of [
       await expect(curses).toContainText('Curses strength 0 of 5');
 
       // The preset's curses are the ones to place (Amnesiac, Vengeful).
+      // FEAR-67: curse holders are inline bubbles; pick the first choosable
+      // Villager.
       await deal
-        .getByRole('combobox', { name: /^Amnesiac curse \(shown\)/ })
+        .getByRole('radiogroup', { name: /^Amnesiac curse \(shown\)/ })
+        .getByRole('radio', { disabled: false })
+        .filter({ hasNotText: /^None$/ })
+        .first()
         .click();
-      await page.getByRole('option', { disabled: false }).nth(1).click();
       await expect.poll(() => meterValue(page, deal)).toBeLessThan(before);
       await expect(curses).toContainText('Amnesiac');
       await expect(curses).toContainText('Curses strength 2 of 5');

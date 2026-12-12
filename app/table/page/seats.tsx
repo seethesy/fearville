@@ -1,6 +1,7 @@
 'use client';
 import { PlayerNotes } from '@/components/player-notes';
 import { RolePicker } from '@/components/role-picker';
+import { BubblePicker } from '@/components/bubble-picker';
 import { RoleAssignmentPalette } from '@/components/role-assignment-palette';
 import { RoleIcon } from '@/components/role-icon';
 import { PlayerAvatar } from '@/components/player-avatar';
@@ -217,33 +218,23 @@ export function TableSeats({
                     <>
                       {game.phase === 'lobby' && (
                         <div className="seat-role-assignment">
-                          <label className="field">
-                            Assign character
-                            <select
-                              aria-label={`Assign character to ${p.name}`}
-                              disabled={busy || !socket.connected}
-                              value={p.role ?? ''}
-                              onChange={(event) =>
-                                void assignSeatRole(p.id, event.target.value)
-                              }
-                            >
-                              <option value="">Choose a character</option>
-                              {seatRoleOptions(p.id).map((o) => (
-                                // FEAR-65: a role in play says whose it is
-                                // and that choosing it swaps them.
-                                <option
-                                  key={o.value}
-                                  value={o.value}
-                                  disabled={o.disabled}
-                                  title={o.reason}
-                                >
-                                  {o.reason
-                                    ? `${o.label} — ${o.reason}`
-                                    : o.label}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
+                          {/* FEAR-67: the role popover, grouped by team.
+                              A role in play stays choosable and says whose
+                              it is (choosing it swaps them, FEAR-65). */}
+                          <BubblePicker
+                            label="Assign character"
+                            triggerLabel={`Assign character to ${p.name}`}
+                            kind="role"
+                            options={seatRoleOptions(p.id)}
+                            value={p.role ?? ''}
+                            onChange={(v) => {
+                              if (v !== p.role) void assignSeatRole(p.id, v);
+                            }}
+                            players={game.players}
+                            script={game.script}
+                            storyteller
+                            disabled={busy || !socket.connected}
+                          />
                           {selectedRole && (
                             <button
                               type="button"

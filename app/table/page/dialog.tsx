@@ -255,6 +255,9 @@ export function TableActionDialog({
               field={eligibleField(f, actionControl, effectiveValues, game)}
               value={effectiveValues[f.key]}
               override={!!effectiveValues.override}
+              players={game.players}
+              script={game.script}
+              storyteller={!!game.host}
               onChange={(v) => {
                 const next = { ...effectiveValues, [f.key]: v };
                 if (['target', 'target2', 'target3'].includes(f.key))
