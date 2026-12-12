@@ -151,19 +151,62 @@ await action({
 });
 const start = state.controls.find((c) => c.action === 'start');
 const values = Object.fromEntries(start.fields.map((f) => [f.key, f.value]));
-// The Storyteller places the curse and picks the Sinful Villager (FEAR-33).
+// FEAR-65: ineligible picks come greyed out with the reason. The Horror as
+// the Guardian's ward is a soft rule; a curse on the Horror is a hard one.
+const pick = (key, id) =>
+  start.fields.find((f) => f.key === key).options.find((o) => o.value === id);
+assert.equal(pick('charge_' + ids[6], ids[8]).disabled, true);
+assert.equal(pick('charge_' + ids[6], ids[8]).soft, true);
+assert.match(
+  pick('charge_' + ids[6], ids[8]).reason,
+  /Townie 9 is the Horror\. The Guardian’s ward is never the Horror\./,
+);
+assert.equal(pick('curse_vengeful', ids[8]).disabled, true);
+assert.equal(pick('curse_vengeful', ids[8]).soft, undefined);
+assert.equal(pick('curse_vengeful', ids[5]).disabled, undefined);
+const refused = async (payload, reason) => {
+  const r = await call('/api/game', host, {
+    ...values,
+    action: 'start',
+    ['charge_' + ids[6]]: ids[3],
+    curse_vengeful: ids[5],
+    ...payload,
+    version: state.version,
+  });
+  assert.equal(r.status, 400, JSON.stringify(r.data));
+  assert.ok(r.data.error.includes(reason), r.data.error);
+};
+// The server refuses with the reason the option shows: the hard pick even
+// with the override, the soft pick without it, and an empty required pick.
+await refused(
+  { curse_vengeful: ids[8], override: true },
+  pick('curse_vengeful', ids[8]).reason,
+);
+await refused(
+  { ['charge_' + ids[6]]: ids[8] },
+  pick('charge_' + ids[6], ids[8]).reason,
+);
+await refused(
+  { ['charge_' + ids[6]]: '', override: true },
+  'Choose every required pick before dealing roles: Townie 7’s Guardian ward.',
+);
+assert.equal((await call('/api/game', host)).data.phase, 'lobby');
+// The Storyteller places the curse and picks the Sinful Villager (FEAR-33);
+// with the override, the Horror can be the Guardian's ward (FEAR-65).
 await action({
   ...values,
   action: 'start',
-  ['charge_' + ids[6]]: ids[3],
+  override: true,
+  ['charge_' + ids[6]]: ids[8],
   curse_vengeful: ids[5],
 });
 assert.deepEqual(state.issues ?? [], []);
+assert.equal(state.phase, 'night');
 
 // The Guardian learns their ward; the Traveler is neutral.
 const guardian = (await call('/api/game', T[6])).data;
 assert.equal(guardian.character.alignment, 'neutral');
-assert.ok(guardian.messages.some((m) => /Your ward is Townie 4/.test(m.text)));
+assert.ok(guardian.messages.some((m) => /Your ward is Townie 9/.test(m.text)));
 // The Sphinx sees every role in a popup; nobody else does.
 const sphinx = (await call('/api/game', T[7])).data;
 assert.equal(sphinx.glimpse.entries.length, 9);

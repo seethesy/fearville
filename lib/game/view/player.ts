@@ -192,6 +192,16 @@ export function view(
     customRoleDistribution: !!g.roleDistribution,
     // Horrors of Fearville: how many Villagers are cursed (public count).
     cursedCount: isHof(g) ? cursedCount(g) : null,
+    // FEAR-64: the Storyteller's role set (from a preset or edited) and the
+    // curses to place. Storyteller only: it names roles not yet on seats.
+    roleSet:
+      a.host && isHof(g) && g.phase === 'lobby' && g.roleSet
+        ? {
+            preset: g.roleSet.preset ?? null,
+            roles: [...g.roleSet.roles],
+            curses: [...g.roleSet.curses],
+          }
+        : null,
     channel:
       !a.host &&
       g.phase === 'night' &&

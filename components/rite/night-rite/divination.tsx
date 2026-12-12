@@ -11,6 +11,7 @@ import {
 import { AltarArt } from '../art';
 import { OmensTablet } from '../art/surfaces';
 import { Grimoire } from './grimoire';
+import { BubblePicker } from '@/components/bubble-picker';
 import { type Send } from './shell.tsx';
 export function RitualRules({ rules = [] }: { rules?: RitualRule[] }) {
   if (!rules.length) return null;
@@ -83,30 +84,29 @@ export function RitualControl({
     return (
       <>
         <AltarArt control={control} value={value} />
-        <div className="rite-control-buttons">
+        <div className="rite-offering-slots">
           {OFFERINGS[value].map((offering, slot) => (
-            <label key={slot}>
-              Slot {slot + 1}
-              <select
-                aria-label={`Offering slot ${slot + 1}`}
-                disabled={disabled}
-                value={offering}
-                onChange={(e) => {
-                  const next = [...OFFERINGS[value]],
-                    other = next.indexOf(e.target.value);
-                  [next[slot], next[other]] = [next[other], next[slot]];
-                  onChange(
-                    OFFERINGS.findIndex((p) =>
-                      p.every((x, i) => x === next[i]),
-                    ),
-                  );
-                }}
-              >
-                {['bone', 'feather', 'herb'].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </label>
+            // FEAR-68: a bubble picker per slot; picking swaps two offerings.
+            <BubblePicker
+              key={slot}
+              label={`Offering slot ${slot + 1}`}
+              kind="plain"
+              options={['bone', 'feather', 'herb'].map((x) => ({
+                value: x,
+                label: x[0].toUpperCase() + x.slice(1),
+              }))}
+              value={offering}
+              disabled={disabled}
+              onChange={(pick) => {
+                if (pick === offering) return;
+                const next = [...OFFERINGS[value]],
+                  other = next.indexOf(pick);
+                [next[slot], next[other]] = [next[other], next[slot]];
+                onChange(
+                  OFFERINGS.findIndex((p) => p.every((x, i) => x === next[i])),
+                );
+              }}
+            />
           ))}
         </div>
       </>

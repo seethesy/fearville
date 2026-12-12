@@ -7,6 +7,7 @@ import { TableSeating } from '@/components/table-seating';
 import { TabsContent } from '@/components/ui/tabs';
 import { InviteFriends } from '@/components/social/invite-friends';
 import { RoleTipsPanel } from '@/components/role-tips';
+import { RolePresets } from '@/components/role-presets';
 import { GlossaryText } from '@/components/glossary-text';
 import { type TableContext } from './display.tsx';
 export function TableFlow({
@@ -89,7 +90,9 @@ export function TableFlow({
                   {game.host
                     ? 'Share the code ' +
                       game.code +
-                      '. Players join on their own devices. Randomly assign roles below, or choose each character manually in Seats.'
+                      (game.script === 'holyMoonStars'
+                        ? '. Players join on their own devices. Randomly assign roles below, or choose each character manually in Seats.'
+                        : '. Players join on their own devices. Choose a role preset below, or build the role set in Seats, then place each role on a seat.')
                     : 'Your Storyteller will assign characters and begin the game. Keep this screen open.'}
                 </p>
                 <p data-tutorial="script">
@@ -104,6 +107,11 @@ export function TableFlow({
                 {game.host && !game.sandboxHost && (
                   <ShareInvite code={game.code} />
                 )}
+                <RolePresets
+                  game={game}
+                  refresh={refresh}
+                  onEdit={() => setActiveTab('seats')}
+                />
                 {game.host && (
                   <div className="checklist">
                     <button

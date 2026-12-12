@@ -1,16 +1,43 @@
 // FEAR-34: a random deal leaves Horror masks, Executioner targets and
-// Guardian wards blank. Tests make those picks the way the Storyteller does:
+// Guardian wards blank (FEAR-66: and Holy Moon and Stars hidden Villagers). Tests make those picks the way the Storyteller does:
 // read the start form and choose an option for each blank required field.
 // FEAR-33: in Horrors of Fearville it also places the Cursed column's number
 // of curses (least disruptive first, on the last-seated Villagers) and picks
 // an uncursed Detective's Sinful Villager.
-import { cursedCount, type Game } from '../lib/game/types.ts';
+import {
+  cursedCount,
+  role,
+  scriptRoles,
+  type Game,
+} from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
+import { execute } from '../lib/game/engine.ts';
+import { dealCommands } from '../lib/staging/role-set.ts';
 
 // Curses in the order tests place them: the ones that change least first.
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 
 const host = { id: 'host', host: true };
+
+// FEAR-64: Horrors of Fearville has no random role set. Tests give a table
+// a fixed role set (the first preset for its size, or the roster-order set;
+// `offset` rotates the roster) and press Shuffle onto seats, as the
+// Storyteller does. Holy Moon and Stars still uses Randomly assign roles.
+// Returns the last command's summary.
+export function dealRoles(g: Game, now: number, offset = 0) {
+  let summary = '';
+  for (const c of dealCommands(
+    {
+      script: g.script,
+      players: g.players,
+      roleDistribution: g.roleDistribution ?? null,
+      customRoleDistribution: !!g.roleDistribution,
+    },
+    offset,
+  ))
+    summary = execute(g, host, c, now);
+  return summary;
+}
 
 export function startForm(g: Game) {
   return view(g, host, 1, 1).controls.find((c) => c.action === 'start')!;
@@ -21,27 +48,47 @@ export function storytellerPicks(g: Game) {
   const values: Record<string, unknown> = Object.fromEntries(
     fields.map((f) => [f.key, f.value]),
   );
-  for (const f of fields)
-    if (f.type === 'select' && f.required && !values[f.key])
+  // FEAR-66: hidden Villagers first, so the bluffs can't use them all up.
+  const hiddenFirst = (key: string) => (/^(shown|acts)_/.test(key) ? 0 : 1);
+  for (const f of fields
+    .slice()
+    .sort((a, b) => hiddenFirst(a.key) - hiddenFirst(b.key)))
+    if (
+      f.type === 'select' &&
+      f.required &&
+      !values[f.key] &&
+      !f.key.startsWith('curse_') &&
+      f.key !== 'redHerring'
+    )
       values[f.key] =
         f.options?.find(
           (o) =>
-            f.key.startsWith('charge_') ||
-            !Object.values(values).includes(o.value),
+            !o.disabled &&
+            (f.key.startsWith('charge_') ||
+              !Object.values(values).includes(o.value)),
         )?.value ?? '';
   const curses = fields.filter((f) => f.key.startsWith('curse_'));
   if (curses.length && !curses.some((f) => values[f.key])) {
+    // FEAR-65: non-Villagers are listed but greyed out.
     const villagers = (curses[0].options ?? [])
+      .filter((o) => o.value && !o.disabled)
       .map((o) => o.value)
-      .filter(Boolean)
       .reverse();
     const want = cursedCount(g);
-    TEST_CURSES.slice(0, want).forEach((id, i) => {
+    // FEAR-64: a role set's curses are the only (required) curse fields.
+    const planned = curses.every((f) => f.required)
+      ? curses.map((f) => f.key.slice('curse_'.length))
+      : TEST_CURSES.slice(0, want);
+    planned.forEach((id, i) => {
       values['curse_' + id] = villagers[i];
     });
-    if (want >= 5) {
+    if (values.curse_fractured && !values.fracturedRole) {
       const second = fields.find((f) => f.key === 'fracturedRole');
-      values.fracturedRole = second?.options?.find((o) => o.value)?.value;
+      // Not one of the Horror masks just chosen.
+      values.fracturedRole = second?.options?.find(
+        (o) =>
+          o.value && !o.disabled && !Object.values(values).includes(o.value),
+      )?.value;
     }
     const sinful = fields.find((f) => f.key === 'redHerring');
     if (sinful && !values.redHerring)
@@ -54,7 +101,50 @@ export function storytellerPicks(g: Game) {
   } else {
     const sinful = fields.find((f) => f.key === 'redHerring');
     if (sinful?.required && !values.redHerring)
-      values.redHerring = sinful.options?.find((o) => o.value)?.value;
+      values.redHerring = sinful.options?.find(
+        (o) => o.value && !o.disabled,
+      )?.value;
   }
   return values;
+}
+
+// FEAR-65: the Storyteller override never skips a required pick. Unit tests
+// that deal a fixed setup with the override fill the still-empty required
+// picks in the saved state first: three out-of-play bluffs, Executioner
+// targets and Guardian wards (the first other non-Horror), the Detective's
+// Sinful Villager (the last-seated uncursed Villager) and a Fractured second
+// role (the first out-of-play Villager).
+export function fillRequiredPicks(g: Game) {
+  const team = (id: string) => role(id)?.team ?? '';
+  const used = (id: string) =>
+    g.players.some((p) => [p.role, p.shown, p.acts, p.fractured].includes(id));
+  const good = scriptRoles(g.script).filter(
+    (r) => ['townsfolk', 'outsider'].includes(r.team) && r.id !== 'atheist',
+  );
+  if (!g.bluffs.filter(Boolean).length && g.players.length >= 7)
+    g.bluffs = good
+      .filter((r) => !used(r.id))
+      .slice(0, 3)
+      .map((r) => r.id);
+  for (const p of g.players) {
+    if (
+      ['executioner', 'guardian'].includes(p.role) &&
+      !g.players.some((q) => q.id === p.charge)
+    )
+      p.charge = g.players.find(
+        (q) => q.id !== p.id && team(q.role) !== 'demon',
+      )?.id;
+    if (p.curse === 'fractured' && !p.fractured)
+      p.fractured = good.find((r) => r.team === 'townsfolk' && !used(r.id))?.id;
+  }
+  const detective = g.players.some(
+    (p) =>
+      p.role === 'detective' ||
+      (p.curse === 'fractured' && p.fractured === 'detective'),
+  );
+  if (detective && !g.players.some((p) => p.id === g.redHerring))
+    g.redHerring =
+      g.players
+        .filter((p) => team(p.role) === 'townsfolk' && !p.curse)
+        .sort((a, b) => b.seat - a.seat)[0]?.id ?? '';
 }

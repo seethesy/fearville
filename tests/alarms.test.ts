@@ -53,6 +53,7 @@ function rite(kind: 'board' | 'lab', timed = true) {
   configureRite(g, {
     action: 'configureRite',
     config: { enabled: true, timed, patterns: [kind], lockSeconds: 1 },
+    redeal: true, // Shuffle (FEAR-66)
   });
   tickRite(g, 0);
   g.phase = 'night';

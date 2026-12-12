@@ -893,6 +893,19 @@ footer {
 .action-dialog .hint {
   margin: 0;
 }
+/* FEAR-65: an option's eligibility reason, under its label. */
+.option-text {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+}
+.option-reason {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+.missing-picks {
+  display: block;
+}
 .preview-text {
   white-space: pre-wrap;
   font-size: 1rem;
@@ -2538,16 +2551,6 @@ h3,
 .night-choice-panel {
   margin-bottom: 1rem;
 }
-.night-player-choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-.night-player-choices button {
-  min-height: 52px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 
 .public-votes select,
 .ballot-vote-details select {
@@ -2902,7 +2905,7 @@ h3,
 }
 .notebook-player {
   display: grid;
-  grid-template-columns: minmax(100px, 1fr) minmax(120px, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   padding: 16px 0;
@@ -2912,17 +2915,16 @@ h3,
   display: block;
   color: var(--muted-foreground);
 }
-.notebook-player select {
-  width: 100%;
-  min-height: 44px;
-  color-scheme: dark;
-  color: #f5f1ed;
-  background: #28282e;
-  border-color: #756f77;
+/* FEAR-68: the role guess picker takes its own row, so its popover of roles
+   has the full width. */
+.notebook-player > .bubble-field {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-bottom: 0;
 }
-.notebook-player select option {
-  color: #f5f1ed;
-  background: #28282e;
+.notebook-player > .note-confidence {
+  grid-column: 2;
+  grid-row: 1;
 }
 .notes-circle {
   min-width: 480px;
@@ -2948,14 +2950,6 @@ h3,
 .notes-seat.is-dead small {
   color: #f2a4a4;
 }
-@media (max-width: 480px) {
-  .notebook-player {
-    grid-template-columns: 1fr auto;
-  }
-  .notebook-player > div:first-child {
-    grid-column: 1 / -1;
-  }
-}
 .timer-urgent,
 .timer-urgent strong {
   color: #ff6868 !important;
@@ -2968,23 +2962,6 @@ h3,
 .short-choices button[aria-pressed='true'] {
   border-color: var(--primary);
   outline: 2px solid var(--primary);
-}
-.night-player-choices button {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.guess-confirmed {
-  color: #a1f0be;
-  background: #153e2c;
-  padding: 3px 6px;
-  border-radius: 4px;
-}
-.guess-suspected {
-  color: #ffe396;
-  background: #423815;
-  padding: 3px 6px;
-  border-radius: 4px;
 }
 .countdown {
   font-weight: 700;
@@ -2999,21 +2976,16 @@ h3,
 }
 .night-guess-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 0.5rem;
-  align-items: center;
+  min-width: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #3a3a3a;
 }
-.night-guess-row [data-slot='native-select-wrapper'] {
-  width: 100%;
+.night-guess-row > .bubble-field {
+  margin-bottom: 0;
 }
-.night-guess-row select {
-  min-height: 44px;
-  font-size: 16px;
-}
-@media (max-width: 520px) {
-  .night-guess-row {
-    grid-template-columns: 1fr;
-  }
+.night-guess-row > .text-action {
+  justify-self: start;
 }
 
 /* Seat portraits remain decorative: names and life status stay readable. */
@@ -4092,4 +4064,232 @@ button.glossary-trigger:focus-visible {
   .feedback-buttons button {
     flex: 1 1 100%;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Role presets and the role set, Storyteller only (FEAR-64)           */
+/* ------------------------------------------------------------------ */
+.role-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.role-presets h3,
+.role-presets p {
+  margin: 0;
+}
+.role-preset-options {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.role-preset {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #585858;
+  background: #2b2b2b;
+  color: #f5f4f1;
+  text-align: left;
+}
+.role-preset small {
+  font-size: 0.72rem;
+  color: #c4c0ba;
+}
+.role-preset small[data-verdict='Balanced'] {
+  color: #cbe5c3;
+}
+.role-preset.chosen {
+  border-color: #86c17f;
+  background: #2f3d2e;
+}
+.role-set {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.role-set-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.role-set-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.role-set-list small {
+  color: #c4c0ba;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+/* ------------------------------------------------------------------ */
+/* Role and team strength, Storyteller only (FEAR-63)                  */
+/* Team colours follow .alignment-tag: Villagers green, Travelers amber, */
+/* Haunts and Horrors red, curses purple.                               */
+/* ------------------------------------------------------------------ */
+.strength-pips,
+.team-strength-meter {
+  --team: #86c17f;
+}
+.strength-pips[data-team='traveler'],
+.team-strength-meter[data-team='traveler'] {
+  --team: #dcae4f;
+}
+.strength-pips[data-team='evil'],
+.team-strength-meter[data-team='evil'] {
+  --team: #e0675a;
+}
+.strength-pips[data-team='curse'],
+.team-strength-meter[data-team='curse'] {
+  --team: #ad93dc;
+}
+.strength-pips {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  vertical-align: middle;
+}
+.strength-pips .pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--team);
+}
+.strength-pips .pip.on {
+  background: var(--team);
+}
+.role-strength {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #c4c0ba;
+}
+.team-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 16px;
+  min-width: 0;
+}
+.team-strength p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.team-strength-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #585858;
+  background: #2b2b2b;
+  font-size: 0.85rem;
+}
+.team-strength-verdict[data-verdict='Balanced'] {
+  background: #2f3d2e;
+  border-color: #5d7a56;
+}
+.team-strength-verdict[data-verdict='Favours Good'],
+.team-strength-verdict[data-verdict='Favours Evil'] {
+  background: #4d3431;
+  border-color: #8a4c45;
+}
+.team-strength-verdict span {
+  color: #e3e0da;
+}
+.team-strength-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px;
+}
+.team-strength-team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #585858;
+  border-radius: 10px;
+  background: #2b2b2b;
+}
+.team-strength-team h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.team-strength-team h4 small {
+  font-weight: 500;
+  color: #c4c0ba;
+}
+.team-strength-team ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.team-strength-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #c4c0ba;
+}
+.team-strength-meter {
+  position: relative;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: #474747;
+}
+.team-strength-meter .fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--team);
+  transition: width 0.2s ease;
+}
+.team-strength-meter .typical {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #f5f4f1;
+}
+.team-strength-sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 2.2em;
+  gap: 2px 8px;
+  align-items: center;
+  font-size: 0.8rem;
+}
+.team-strength-sub .value {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.team-strength-sub .who {
+  grid-column: 1 / -1;
+  color: #c4c0ba;
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
 }

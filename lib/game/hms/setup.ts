@@ -59,7 +59,7 @@ export function hmsSetupIssues(g: Game) {
     if (p.role === 'lostsoul') {
       if (!outOfPlayVillager(p.acts))
         issues.push(
-          `Give ${p.name} (Lost Soul) a hidden out-of-play Villager.`,
+          `Choose the hidden Villager ${p.name} (Lost Soul) acts as: an out-of-play Villager.`,
         );
       else hidden.push(p.acts!);
       if (p.shown !== 'lostsoul' && !(moon && outOfPlayVillager(p.shown)))
@@ -67,7 +67,7 @@ export function hmsSetupIssues(g: Game) {
     } else if (p.role === 'dazed' || (moon && team(p.role) === 'outsider')) {
       if (!outOfPlayVillager(p.shown))
         issues.push(
-          `Show ${p.name} (${roleName(p.role)}) an out-of-play Villager.`,
+          `Choose the role shown to ${p.name} (${roleName(p.role)}): an out-of-play Villager.`,
         );
       else hidden.push(p.shown);
     } else if (p.shown && p.shown !== p.role)

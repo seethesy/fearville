@@ -1,7 +1,7 @@
 import { hostFixtureFetch } from './host-fixture.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import assert from 'node:assert/strict';
-import { startPicks } from './start-picks.mjs';
+import { dealRoles, startPicks } from './start-picks.mjs';
 
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token = '', body) {
@@ -46,7 +46,7 @@ for (let i = 1; i <= 4; i++)
   await act({ action: 'addDummy', name: `Dummy ${i}` });
 const ids = game.players.map((player) => player.id);
 assert.ok(game.players.every((player) => player.dummy));
-await act({ action: 'randomAssign' });
+await dealRoles(game, act);
 await act({ action: 'start', ...startPicks(game) });
 assert.equal(game.deadline, null);
 assert.equal(game.nightChoiceDeadline, null);
@@ -100,7 +100,7 @@ async function sharedAct(tokenForAction, action) {
   assert.equal(result.status, 200, JSON.stringify(result.data));
   shared = result.data.game;
 }
-await sharedAct(lobby.data.token, { action: 'randomAssign' });
+await dealRoles(shared, (command) => sharedAct(lobby.data.token, command));
 await sharedAct(lobby.data.token, { action: 'start', ...startPicks(shared) });
 await sharedAct(lobby.data.token, { action: 'end', winner: 'evil' });
 const sharedIds = shared.players.map((player) => player.id);

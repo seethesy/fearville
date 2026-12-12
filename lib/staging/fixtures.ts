@@ -16,10 +16,13 @@ import {
   type Game,
 } from '../game/types.ts';
 import { configureRite } from '../rite/engine.ts';
+import { dealCommands } from './role-set.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
 
 export type FixtureId =
   | 'lobby'
+  | 'lobby-oversized'
+  | 'deal-roles'
   | 'night-1'
   | 'discovery'
   | 'discussion'
@@ -34,7 +37,10 @@ export type FixtureId =
   | 'ended-traveler'
   | 'recap'
   | 'hms-night-1'
-  | 'hms-discovery';
+  | 'hms-discovery'
+  | 'night-2-no-rite'
+  | 'voting-no-rite'
+  | 'ended-no-rite';
 
 export type Fixture = {
   id: FixtureId;
@@ -50,6 +56,20 @@ export const FIXTURES: Fixture[] = [
     title: 'Lobby',
     description:
       'Twelve seats, Night Rite configured with all four patterns, roles not yet assigned.',
+  },
+  {
+    id: 'lobby-oversized',
+    code: 'QAOVER',
+    title: 'Oversized Standard lobby',
+    description:
+      'A Horrors of Fearville (Standard) lobby saved before the 10-player cap, with twelve seats: dealing asks the Storyteller to switch to Plus.',
+  },
+  {
+    id: 'deal-roles',
+    code: 'QADEAL',
+    title: 'Deal roles',
+    description:
+      'Lobby with characters on every seat, one of them an Executioner; curses, bluffs and the target are still the Storyteller’s to pick.',
   },
   {
     id: 'night-1',
@@ -143,6 +163,29 @@ export const FIXTURES: Fixture[] = [
     title: 'Holy Moon and Stars · Discovery',
     description: 'Holy Moon and Stars script, Day 1 Discovery.',
   },
+  // FEAR-76: the same states with the Night Rite turned off, for the night
+  // and game-end browser tests.
+  {
+    id: 'night-2-no-rite',
+    code: 'QANGTW',
+    title: 'Night 2 · no Night Rite',
+    description:
+      'A quiet Day 1 led to Night 2 with the Night Rite off; the Horror’s kill is the active night task.',
+  },
+  {
+    id: 'voting-no-rite',
+    code: 'QAVOTQ',
+    title: 'Day 1 · Voting · no Night Rite',
+    description:
+      'Voting is open with the Night Rite off; half the table has voted.',
+  },
+  {
+    id: 'ended-no-rite',
+    code: 'QAENDQ',
+    title: 'Game end · no Night Rite',
+    description:
+      'The Night Rite is off. Good wins and the Guardian (Traveler) also wins because the ward lived.',
+  },
 ];
 
 export const fixture = (id: unknown) => FIXTURES.find((f) => f.id === id);
@@ -182,20 +225,54 @@ class Driver {
     for (let i = this.g.players.length + 1; i <= this.seats; i++)
       this.run({ action: 'addDummy', name: `Player ${i}` });
   }
-  rite(patterns: Pattern[]) {
+  rite(patterns: Pattern[], enabled = true) {
+    // FEAR-66: vigils are the Storyteller's picks; the fixture presses
+    // Shuffle so its teams are preset test data.
     configureRite(this.g, {
       action: 'configureRite',
-      config: { ...DEFAULT_CONFIG, enabled: true, patterns },
+      config: { ...DEFAULT_CONFIG, patterns, enabled },
+      redeal: true,
     });
   }
+  // FEAR-64: Horrors of Fearville has no random role set. The fixture
+  // chooses the first preset for its size (or a roster-order role set) and
+  // presses Shuffle onto seats; Holy Moon and Stars keeps its random deal.
+  deal() {
+    for (const c of dealCommands({
+      script: this.g.script,
+      players: this.g.players,
+      roleDistribution: this.g.roleDistribution ?? null,
+      customRoleDistribution: !!this.g.roleDistribution,
+    }))
+      this.run(c);
+  }
   start(prepare?: () => void) {
-    this.run({ action: 'randomAssign' });
+    this.deal();
     prepare?.();
     const g = this.g;
-    // FEAR-34: a random deal leaves Horror masks, Executioner targets and
+    // FEAR-34: a deal leaves Horror masks, Executioner targets and
     // Guardian wards to the Storyteller, so the fixture picks them here.
+    // FEAR-66: Holy Moon and Stars hidden Villagers (the role shown to a
+    // Dazed or Moonshiner Fool, the Lost Soul's Villager) are picks too.
+    const hidden: Record<string, string> = {};
     const used = (id: string) =>
-      g.players.some((p) => [p.role, p.shown, p.acts].includes(id));
+      g.players.some((p) => [p.role, p.shown, p.acts].includes(id)) ||
+      Object.values(hidden).includes(id);
+    if (g.script === 'holyMoonStars') {
+      const moon = g.players.some((p) => p.role === 'moonshiner');
+      for (const p of g.players.slice().sort((a, b) => a.seat - b.seat)) {
+        const key =
+          p.role === 'lostsoul'
+            ? 'acts_' + p.id
+            : p.role === 'dazed' || (moon && teamOf(p.role) === 'outsider')
+              ? 'shown_' + p.id
+              : '';
+        if (!key) continue;
+        hidden[key] = scriptRoles(g.script).find(
+          (r) => r.team === 'townsfolk' && !used(r.id),
+        )!.id;
+      }
+    }
     const bluffs = scriptRoles(g.script)
       .filter(
         (r) =>
@@ -242,7 +319,7 @@ class Driver {
       bluff3: bluffs[2],
       redHerring: sinful || g.redHerring,
     });
-    this.run({ action: 'start', ...charges, ...curses });
+    this.run({ action: 'start', ...charges, ...curses, ...hidden });
   }
   finishNight() {
     for (let guard = 0; guard < 60; guard++) {
@@ -275,7 +352,12 @@ class Driver {
 /** Fixtures that only exist for some scripts (the Guardian is a Horrors of Fearville Plus Traveler). */
 export function fixtureScripts(id: FixtureId): FixtureScript[] {
   if (id.startsWith('hms-')) return ['holyMoonStars'];
-  if (id === 'ended-traveler' || id === 'recap') return ['horrorsPlus'];
+  // FEAR-74: a fixed legacy state with no script to choose; buildFixture
+  // gives it Horrors of Fearville (Standard). The admin console leaves it out.
+  if (id === 'lobby-oversized') return [];
+  if (id === 'ended-traveler' || id === 'recap' || id === 'ended-no-rite')
+    return ['horrorsPlus'];
+  if (id === 'deal-roles') return ['horrors', 'horrorsPlus'];
   return ['horrors', 'horrorsPlus', 'holyMoonStars'];
 }
 
@@ -290,6 +372,28 @@ export function buildFixture(
   const seats = options.seats ?? SEATS;
   if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS)
     throw Error(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
+  // FEAR-74: a Standard lobby saved before FEAR-35 capped Standard at 10.
+  // The engine no longer seats one, so the fixture seats it as Plus and then
+  // writes the old script back, as such a save would load.
+  if (id === 'lobby-oversized') {
+    if (options.script && options.script !== 'horrors')
+      throw Error('That state is not available for this script.');
+    if (seats <= maxPlayers('horrors') || seats > maxPlayers('horrorsPlus'))
+      throw Error(
+        `Choose ${maxPlayers('horrors') + 1}–${maxPlayers('horrorsPlus')} players for an oversized ${SCRIPTS.horrors} lobby.`,
+      );
+    const d = new Driver(
+      options.code ?? f.code,
+      now,
+      seats,
+      options.hostName ?? 'QA Storyteller',
+    );
+    d.run({ action: 'setScript', script: 'horrorsPlus' });
+    d.seat();
+    d.rite(DEFAULT_CONFIG.patterns);
+    d.g.script = 'horrors';
+    return d.g;
+  }
   // Horrors fixtures default to Standard when it seats the table, else Plus.
   const script =
     options.script ??
@@ -314,10 +418,23 @@ export function buildFixture(
   if (script !== 'horrors') d.run({ action: 'setScript', script });
   d.seat();
   const pattern = id.startsWith('rite-') ? (id.slice(5) as Pattern) : undefined;
-  d.rite(pattern ? [pattern] : DEFAULT_CONFIG.patterns);
+  // FEAR-76: the `-no-rite` fixtures turn the Night Rite off.
+  const noRite = id.endsWith('-no-rite');
+  d.rite(pattern ? [pattern] : DEFAULT_CONFIG.patterns, !noRite);
   if (id === 'lobby') return d.g;
+  if (id === 'deal-roles') {
+    // FEAR-65: the Deal roles dialog's pickers, with an Executioner whose
+    // target is still blank (the Horror is greyed out as a soft rule).
+    d.deal();
+    const p = d.g.players.find((q) => teamOf(q.role) === 'traveler');
+    if (p && !d.g.players.some((q) => q.role === 'executioner'))
+      d.run({ action: 'assignRole', player: p.id, role: 'executioner' });
+    return d.g;
+  }
+  const ending =
+    id === 'ended-traveler' || id === 'recap' || id === 'ended-no-rite';
   d.start(
-    id === 'ended-traveler' || id === 'recap'
+    ending
       ? () => {
           // Swap a Traveler seat to Guardian so team counts stay standard.
           const p = d.g.players.find((q) => teamOf(q.role) === 'traveler');
@@ -337,12 +454,17 @@ export function buildFixture(
     d.toNominations();
     return d.g;
   }
-  if (id === 'defense' || id === 'voting' || id === 'day-review') {
+  if (
+    id === 'defense' ||
+    id === 'voting' ||
+    id === 'voting-no-rite' ||
+    id === 'day-review'
+  ) {
     d.toNominations();
     d.nominate();
     if (id === 'defense') return d.g;
     d.run({ action: 'advance' });
-    if (id === 'voting') {
+    if (id === 'voting' || id === 'voting-no-rite') {
       d.vote(Math.floor(eligibleVoters(d.g).length / 2));
       return d.g;
     }
@@ -350,11 +472,11 @@ export function buildFixture(
     d.run({ action: 'advance' });
     return d.g;
   }
-  if (pattern) {
-    d.finishDay(); // Night 2: the Rite opens
+  if (pattern || id === 'night-2-no-rite') {
+    d.finishDay(); // Night 2: the Rite opens unless it is off
     return d.g;
   }
-  // ended-traveler and recap
+  // ended-traveler, ended-no-rite and recap
   d.run({ action: 'end', winner: 'good' });
   if (id === 'recap') d.run({ action: 'returnLobby' });
   return d.g;

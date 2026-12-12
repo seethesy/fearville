@@ -538,3 +538,64 @@ void test('the sentinel check sees planted secrets where they are allowed', () =
   const member = JSON.stringify(render(h, { id: ch.a, host: false }));
   assert.ok(member.includes(token('message', `${ch.a}+${ch.b}`)));
 });
+
+// FEAR-63: role strength, categories and the balance verdict are
+// Storyteller-only. The Storyteller's client computes them from static
+// ratings (lib/game/hof/strength.ts), so no view carries them, and a player's
+// view must never start to.
+const STRENGTH_KEYS = new Set([
+  'strength',
+  'category',
+  'strengthCategory',
+  'teamStrength',
+  'typical',
+  'verdict',
+  'lean',
+  'ratings',
+]);
+const VERDICTS = new Set(['Balanced', 'Favours Good', 'Favours Evil']);
+
+void test('no player view carries role strength, categories or the verdict', () => {
+  const leaks: string[] = [];
+  for (const s of ALL)
+    for (const v of viewers(s.g)) {
+      if (v.actor.host) continue;
+      for (const [path, text] of strings(render(s.g, v.actor))) {
+        const key = path[path.length - 1];
+        if (text === key ? STRENGTH_KEYS.has(key) : VERDICTS.has(text))
+          leaks.push(`${s.name}: ${v.label} sees ${path.join('.')}`);
+      }
+    }
+  assert.equal(leaks.length, 0, report(leaks));
+});
+
+// FEAR-64: the Storyteller's role set (a preset's roles and curses, not yet
+// on seats) is hidden. Choosing or editing it changes no other viewer's view.
+void test('the role set reaches only the Storyteller', () => {
+  for (const script of ['horrors', 'horrorsPlus'] as const) {
+    const g = buildFixture('lobby', NOW, { script, seats: 9 });
+    const chosen = structuredClone(g);
+    execute(
+      chosen,
+      HOST,
+      {
+        action: 'choosePreset',
+        preset: `${script}-9-${script === 'horrors' ? 'fear-and-fire' : 'haunted'}`,
+      },
+      NOW,
+    );
+    assert.ok(chosen.roleSet);
+    // The log and undo history are the Storyteller's; strip them so only the
+    // role set differs.
+    const same = structuredClone(g);
+    chosen.log = same.log;
+    chosen.history = same.history;
+    chosen.decisions = same.decisions;
+    for (const v of viewers(chosen)) {
+      const before = JSON.stringify(view(same, v.actor, 1, NOW));
+      const after = JSON.stringify(view(chosen, v.actor, 1, NOW));
+      if (v.actor.host) assert.notEqual(before, after, v.label);
+      else assert.equal(after, before, `${script}: ${v.label}`);
+    }
+  }
+});

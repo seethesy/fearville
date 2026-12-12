@@ -2,6 +2,7 @@ import { UiText } from '@/components/ui-text';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { GlossaryText } from '@/components/glossary-text';
 import { RoleIcon } from './role-icon';
+import { RoleStrength } from './strength-pips';
 import { RiteGuides } from './tutorials/rite-diagram';
 import {
   HMS_ROLES,
@@ -75,7 +76,14 @@ const teamsFor = (script: RoleScript) =>
   teams.filter((team) =>
     referenceRoles(script).some((r) => r.team === team.id),
   );
-export function RoleTeams({ script }: { script: RoleScript }) {
+export function RoleTeams({
+  script,
+  strength = false,
+}: {
+  script: RoleScript;
+  // FEAR-63: strength pips, only for a Storyteller inside a Horrors game.
+  strength?: boolean;
+}) {
   const list = referenceRoles(script);
   const anchor = catalogScript(script);
   return (
@@ -102,6 +110,7 @@ export function RoleTeams({ script }: { script: RoleScript }) {
                       <span className="role-version"> · Plus only</span>
                     )}
                   </h4>
+                  {strength && <RoleStrength id={r.id} script={script} />}
                   <p>
                     <RoleAbility id={r.id} fallback={r.description} />
                   </p>
@@ -182,7 +191,7 @@ function MoonAndStars() {
 
 // Retired roles stay in the night order only for tables saved mid-game.
 const retired = (id: string) => HOF_RETIRED_ROLES.some((r) => r.id === id);
-function HorrorsOfFearville() {
+function HorrorsOfFearville({ strength = false }: { strength?: boolean }) {
   const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
   return (
     <section className="reference-section" aria-labelledby="hof-roles">
@@ -244,7 +253,7 @@ function HorrorsOfFearville() {
           </ol>
         </article>
       </div>
-      <RoleTeams script="horrors" />
+      <RoleTeams script="horrors" strength={strength} />
       <section
         id="hof-curses"
         className="reference-section"
@@ -260,6 +269,7 @@ function HorrorsOfFearville() {
               <h4>
                 {c.name} · {c.hidden ? 'hidden' : 'shown'}
               </h4>
+              {strength && <RoleStrength id={c.id} script="horrors" curse />}
               <p>{c.description}</p>
             </article>
           ))}
@@ -323,8 +333,12 @@ function HorrorsOfFearville() {
 export function RulesReference({
   script,
   riteGuides = [],
+  strength = false,
 }: {
   script?: RoleScript;
+  // FEAR-63: show role and curse strength. Pass only for the Storyteller of
+  // a game; the public reference and players never get it.
+  strength?: boolean;
   // Night Rite patterns whose guides to include (see RiteGuides).
   riteGuides?: string[];
 }) {
@@ -483,7 +497,9 @@ export function RulesReference({
         </section>
       )}
       {(!script || script === 'holyMoonStars') && <MoonAndStars />}
-      {(!script || isHorrorsScript(script)) && <HorrorsOfFearville />}
+      {(!script || isHorrorsScript(script)) && (
+        <HorrorsOfFearville strength={strength && !!script} />
+      )}
     </div>
   );
 }

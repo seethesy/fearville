@@ -82,6 +82,7 @@ g.players.forEach((p) => (p.role = p.shown = 'watchman'));
 configureRite(g, {
   action: 'configureRite',
   config: { enabled: true, timed: true, patterns: ['board'], lockSeconds: 0 },
+  redeal: true, // Shuffle (FEAR-66)
 });
 tickRite(g, Date.now());
 g.phase = 'night';

@@ -11,8 +11,10 @@ import {
   connections,
   livingNeighbors,
   ST,
+  targetLifeVerdict,
   type Task,
 } from '../hms.ts';
+import { withVerdict } from '../eligibility.ts';
 import { isHof } from '../hof.ts';
 import { hofNightFields } from '../hof-view.ts';
 import { select, none, roleList, text, outOfPlay, check } from './fields.ts';
@@ -22,6 +24,16 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const fields: Field[] = [];
   const notes: string[] = [];
   const r = t.role;
+  // FEAR-65: players this ability can't choose are greyed out with the reason.
+  const targets = ps.map((o) =>
+    withVerdict(
+      o,
+      targetLifeVerdict(
+        r,
+        g.players.find((q) => q.id === o.value)!,
+      ),
+    ),
+  );
   if (r === 'nightmareRuling') {
     const nightmare = s.nightmare;
     const plan = nightmare
@@ -29,7 +41,13 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       : undefined;
     return {
       fields: [
-        select('target', 'Redirected target', ps, plan?.target ?? '', true),
+        select(
+          'target',
+          'Redirected target',
+          targets,
+          plan?.target ?? '',
+          true,
+        ),
       ],
       description:
         'The Nightmare chose a redirect. Confirm or privately change where the haunted player’s ability lands; the haunted player is not notified.',
@@ -74,7 +92,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
           count === 1
             ? 'Chosen player' + (once ? ' (blank to pass)' : '')
             : `Chosen player ${i + 1}`,
-          none.concat(ps),
+          none.concat(targets),
           chosen[i] ?? '',
         ),
       );

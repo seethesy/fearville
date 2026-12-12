@@ -53,6 +53,7 @@ export {
   type Decision,
   type SessionRecap,
   type Game,
+  type RoleSet,
   type Actor,
   type Command,
   type Option,

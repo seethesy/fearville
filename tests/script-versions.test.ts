@@ -17,7 +17,7 @@ import { view } from '../lib/game/view.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { DEFAULT_FLAGS } from '../lib/flags/catalog.ts';
 import { applyStartFlags } from '../lib/flags/game.ts';
-import { storytellerPicks } from './setup-picks.ts';
+import { dealRoles, storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 function table(script: RoleScript, n: number, seeded = true): Game {
@@ -118,17 +118,17 @@ void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal a
     for (let k = 0; k < 12; k++) {
       const g = table('horrors', n);
       g.assignmentSeed = `std-${n}-${k}`;
-      execute(g, host, { action: 'randomAssign' }, 1);
+      dealRoles(g, 1, k);
       assert.ok(
         g.players.every((p) => !role(p.role)!.plus),
         `${n} players`,
       );
     }
   for (let n = 8; n <= 20; n++)
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < 18; k++) {
       const g = table('horrorsPlus', n);
       g.assignmentSeed = `plus-${n}-${k}`;
-      execute(g, host, { action: 'randomAssign' }, 1);
+      dealRoles(g, 1, k);
       for (const p of g.players) if (role(p.role)!.plus) seenPlus.add(p.role);
     }
   assert.deepEqual([...seenPlus].sort(), plusOnly.sort());
@@ -188,7 +188,7 @@ void test('AC5: Plus deals and starts every table size from 8 to 18; Plus refuse
   for (let n = 8; n <= 18; n++) {
     const g = table('horrorsPlus', n);
     g.assignmentSeed = `ac5-${n}`;
-    execute(g, host, { action: 'randomAssign' }, 1);
+    dealRoles(g, 1);
     execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
     assert.equal(g.phase, 'night', `${n} players`);
     // Plus shares the Horrors tips catalog.
@@ -202,8 +202,9 @@ void test('AC5: Plus deals and starts every table size from 8 to 18; Plus refuse
     );
   }
   const small = table('horrorsPlus', 7);
+  small.roleSet = { roles: ['doctor'], curses: [] };
   assert.throws(
-    () => execute(small, host, { action: 'randomAssign' }, 1),
+    () => execute(small, host, { action: 'shuffleRoles' }, 1),
     /Join 8–20 players/,
   );
 });
@@ -213,7 +214,7 @@ void test('Plus at 19 or 20 players deals four Haunts and starts', () => {
   for (const n of [19, 20]) {
     const g = table('horrorsPlus', n);
     g.assignmentSeed = `big-${n}`;
-    execute(g, host, { action: 'randomAssign' }, 1);
+    dealRoles(g, 1);
     assert.equal(
       g.players.filter((p) => role(p.role)!.team === 'minion').length,
       4,

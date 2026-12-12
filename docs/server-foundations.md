@@ -9,11 +9,11 @@ documented elsewhere; see [REPO_MAP.md](../REPO_MAP.md).
 **Use for** any route that acts for a seated player or the Storyteller.
 Canonical implementation: [lib/game/store.ts](../lib/game/store.ts).
 
-| Export | Contract |
-|---|---|
-| `authMember(r)` | Reads the `ct_session` cookie or `Authorization: Bearer` token, looks up its SHA-256 hash in D1 `members`, returns `{ actor, code }`. Admin table grants (FEAR-158) need the admin's own account session; observer grants are read-only |
-| `auth(r)` | `authMember` plus: not an observer, and the player has not departed |
-| `authenticatedRead(r)` | `authMember` plus the table's current `game` and `version` from `GameTable` |
+| Export                 | Contract                                                                                                                                                                                                                                |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `authMember(r)`        | Reads the `ct_session` cookie or `Authorization: Bearer` token, looks up its SHA-256 hash in D1 `members`, returns `{ actor, code }`. Admin table grants (FEAR-158) need the admin's own account session; observer grants are read-only |
+| `auth(r)`              | `authMember` plus: not an observer, and the player has not departed                                                                                                                                                                     |
+| `authenticatedRead(r)` | `authMember` plus the table's current `game` and `version` from `GameTable`                                                                                                                                                             |
 
 Reference consumer: [app/api/game/route.ts](../app/api/game/route.ts).
 
@@ -25,27 +25,27 @@ folder imports nothing from a `lib/<domain>/` folder, only `db/`
 (`tests/http-imports.test.ts`), so accounts, admin and social code use it
 without importing the game store.
 
-| Export | File | Contract |
-|---|---|---|
-| `json(data, status?, headers?)` | `response.ts` | JSON with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff` |
-| `errorResponse(e, where?)` | `response.ts` | Classifies a thrown value (FEAR-4, below). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'` |
-| `checkOrigin(r)` | `response.ts` | Rejects a cross-origin `Origin` header. Call first in write handlers |
-| `hash(token)` | `credentials.ts` | Lowercase hex SHA-256; credentials are stored as hashes |
-| `tokenOf(r)` | `credentials.ts` | Table credential: `Authorization: Bearer` header, else the `ct_session` (`cookieName`) cookie |
-| `readCookie(r, name)` | `credentials.ts` | One cookie's value, or `''` |
-| `limited(r, kind, limit)`, `limitedBy(id, kind, limit)` | `rate-limit.ts` | See [Rate limiting](#rate-limiting) |
+| Export                                                  | File             | Contract                                                                                                                        |
+| ------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `json(data, status?, headers?)`                         | `response.ts`    | JSON with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`                                              |
+| `errorResponse(e, where?)`                              | `response.ts`    | Classifies a thrown value (FEAR-4, below). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'` |
+| `checkOrigin(r)`                                        | `response.ts`    | Rejects a cross-origin `Origin` header. Call first in write handlers                                                            |
+| `hash(token)`                                           | `credentials.ts` | Lowercase hex SHA-256; credentials are stored as hashes                                                                         |
+| `tokenOf(r)`                                            | `credentials.ts` | Table credential: `Authorization: Bearer` header, else the `ct_session` (`cookieName`) cookie                                   |
+| `readCookie(r, name)`                                   | `credentials.ts` | One cookie's value, or `''`                                                                                                     |
+| `limited(r, kind, limit)`, `limitedBy(id, kind, limit)` | `rate-limit.ts`  | See [Rate limiting](#rate-limiting)                                                                                             |
 
 `errorResponse` classes, checked in this order:
 
-| Thrown | Status | Body `error` | Logged |
-|---|---|---|---|
-| `Error(RATE_LIMITED)` from `limited`/`limitedBy` | 429 | `RATE_LIMITED` | No |
-| `Error('FORBIDDEN' \| 'BANNED' \| 'ADMIN_GAMEPLAY' \| 'ADMIN_VIEW')` | 403 | Fixed text per code | No |
-| `Error('AUTH')` | 401 | Fixed session-expired text | No |
-| Message starts `D1_` or contains `SQLITE` | 503 | Fixed "service unavailable" text | `console.error` `database_error`: path, name, message |
-| `SyntaxError` (malformed JSON body from `JSON.parse` or `Request.json()`) | 400 | `INVALID_JSON` | `console.warn` `invalid_json`: path and name only (the message quotes the input) |
-| Any other `Error` whose `name` is `'Error'` (`throw Error(...)`, `requireThat`, subclasses such as `WalletError` that keep the name) | 400 | The error message | No |
-| Any other error type (`TypeError`, `RangeError`, `DOMException`…) or a non-`Error` value | 500 | `SERVER_ERROR` | `console.error` `server_error`: path, name, message, stack (non-`Error` values: path and `typeof` only) |
+| Thrown                                                                                                                               | Status | Body `error`                     | Logged                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `Error(RATE_LIMITED)` from `limited`/`limitedBy`                                                                                     | 429    | `RATE_LIMITED`                   | No                                                                                                      |
+| `Error('FORBIDDEN' \| 'BANNED' \| 'ADMIN_GAMEPLAY' \| 'ADMIN_VIEW')`                                                                 | 403    | Fixed text per code              | No                                                                                                      |
+| `Error('AUTH')`                                                                                                                      | 401    | Fixed session-expired text       | No                                                                                                      |
+| Message starts `D1_` or contains `SQLITE`                                                                                            | 503    | Fixed "service unavailable" text | `console.error` `database_error`: path, name, message                                                   |
+| `SyntaxError` (malformed JSON body from `JSON.parse` or `Request.json()`)                                                            | 400    | `INVALID_JSON`                   | `console.warn` `invalid_json`: path and name only (the message quotes the input)                        |
+| Any other `Error` whose `name` is `'Error'` (`throw Error(...)`, `requireThat`, subclasses such as `WalletError` that keep the name) | 400    | The error message                | No                                                                                                      |
+| Any other error type (`TypeError`, `RangeError`, `DOMException`…) or a non-`Error` value                                             | 500    | `SERVER_ERROR`                   | `console.error` `server_error`: path, name, message, stack (non-`Error` values: path and `typeof` only) |
 
 Socket acks (`lib/game/table-object/sockets.ts`) and stored action receipts
 (`lib/game/table-object/actions.ts`) build their `error`/`status` through
@@ -136,12 +136,12 @@ Live game state is not read from D1 directly; use `table(code)` from
 
 ## Verification
 
-| Test | Covers |
-|---|---|
-| `tests/flags.test.ts`, `tests/switches-integration.mjs` | Switch catalog and admin flow |
-| `tests/accounts.test.ts`, `tests/accounts-integration.mjs` | Account sessions |
-| `tests/runtime-config.test.ts` | Environment selection, the staging tools gate and response headers |
-| `tests/admin-integration.mjs`, `tests/concurrency-integration.mjs` | Authorization and credential guards (HTTP, CI) |
+| Test                                                               | Covers                                                             |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `tests/flags.test.ts`, `tests/switches-integration.mjs`            | Switch catalog and admin flow                                      |
+| `tests/accounts.test.ts`, `tests/accounts-integration.mjs`         | Account sessions                                                   |
+| `tests/runtime-config.test.ts`                                     | Environment selection, the staging tools gate and response headers |
+| `tests/admin-integration.mjs`, `tests/concurrency-integration.mjs` | Authorization and credential guards (HTTP, CI)                     |
 
 | `tests/http-response.test.ts` | `errorResponse` classes, status, text and log entries |
 

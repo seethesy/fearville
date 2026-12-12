@@ -1,8 +1,7 @@
 // FEAR-122: how remote switches act on a game. Pure functions (tested in
 // tests/flags.test.ts); the GameTable object calls them with current flags.
 import { uuid, type Game } from '../game/types.ts';
-import { planVigils, validatePlans } from '../rite/engine/setup.ts';
-import { PATTERNS, type Pattern } from '../rite/types.ts';
+import { PATTERNS, type Pattern, type Plan } from '../rite/types.ts';
 import {
   newGamesAllowed,
   patternEnabled,
@@ -29,9 +28,6 @@ function tell(g: Game, to: string[], text: string, now: number) {
       kind: 'info',
     });
 }
-function seated(g: Game) {
-  return g.players.filter((p) => !p.departed).map((p) => p.id);
-}
 
 /** End a running Rite gracefully: no reward, a message for everyone. */
 export function closeRite(g: Game, now: number, text = RITE_CLOSED) {
@@ -50,22 +46,31 @@ export function closeRite(g: Game, now: number, text = RITE_CLOSED) {
   return true;
 }
 
-/** Re-plan dormant vigils for the remaining patterns, or close the Rite. */
+/**
+ * Move dormant vigils off withdrawn patterns, or close the Rite. The
+ * Storyteller's teams stay as placed (FEAR-66): only a vigil whose pattern is
+ * gone gets the next remaining pattern that fits its size.
+ */
 function replan(g: Game, patterns: Pattern[], now: number, text: string) {
   const r = g.rite!;
   if (!patterns.length) return closeRite(g, now, text);
-  const ids = seated(g);
-  try {
-    const config = { ...r.config, patterns };
-    const plans = planVigils(ids, patterns, r.seed);
-    validatePlans(plans, ids, config);
-    r.config = config;
-    r.plans = plans;
-    return true;
-  } catch {
-    // e.g. only Divination left with a player count not divisible by three.
-    return closeRite(g, now, text);
+  let next = 0;
+  const plans: Plan[] = [];
+  for (const plan of r.plans) {
+    if (patterns.includes(plan.kind)) {
+      plans.push(plan);
+      continue;
+    }
+    const fits = patterns.filter(
+      (k) => k !== 'ritual' || plan.members.length === 3,
+    );
+    // e.g. only Divination left for a team that isn't three players.
+    if (!fits.length) return closeRite(g, now, text);
+    plans.push({ ...plan, kind: fits[next++ % fits.length] });
   }
+  r.config = { ...r.config, patterns };
+  r.plans = plans;
+  return true;
 }
 
 /**

@@ -68,6 +68,7 @@ void test('a vigil update guards its own puzzle and phase without locking other 
   configureRite(before, {
     action: 'configureRite',
     config: { enabled: true, patterns: ['board'] },
+    redeal: true, // Shuffle (FEAR-66)
   });
   tickRite(before, 10);
   before.phase = 'night';

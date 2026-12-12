@@ -1,5 +1,7 @@
 import type { Control, Field } from './types.ts';
 import type { GameView } from './view.ts';
+import { withVerdict } from './eligibility.ts';
+import { pickConflict } from './hof/picks.ts';
 
 // Only the Storyteller receives actual roles. Keep calculated choice lists in
 // their view; never add role information to a player's payload.
@@ -7,7 +9,7 @@ export function eligibleField(
   field: Field,
   control: Control,
   values: Record<string, unknown>,
-  _game: GameView,
+  game: GameView,
 ): Field {
   let options = field.options;
   if (!options) return field;
@@ -35,6 +37,26 @@ export function eligibleField(
         !['bluff1', 'bluff2', 'bluff3'].some(
           (key) => key !== field.key && values[key] === o.value,
         ),
+    );
+  // FEAR-65: picks that depend on other picks in the Deal roles dialog (one
+  // curse per player, an uncursed Sinful Villager) are greyed out with the
+  // reason the start command would give.
+  if (
+    control.action === 'start' &&
+    (field.key.startsWith('curse_') || field.key === 'redHerring')
+  )
+    options = options.map((o) =>
+      !o.value || o.disabled
+        ? o
+        : withVerdict(
+            o,
+            pickConflict(
+              field.key,
+              o.value,
+              game.players.find((p) => p.id === o.value)?.name ?? o.label,
+              values,
+            ),
+          ),
     );
   return { ...field, options };
 }

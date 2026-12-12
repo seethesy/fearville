@@ -11,6 +11,7 @@ import {
   AlertDialogFooter,
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
+import { BubblePicker } from '@/components/bubble-picker';
 
 export type ReportTarget =
   | { kind: 'player'; handle: string }
@@ -100,22 +101,14 @@ export function ReportDialog({
           <output>{done}</output>
         ) : (
           <>
-            <label className="field">
-              Reason
-              <select
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              >
-                <option value="" disabled>
-                  Choose a reason
-                </option>
-                {REASONS.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {/* FEAR-68: a bubble picker instead of a dropdown. */}
+            <BubblePicker
+              label="Reason"
+              kind="plain"
+              options={REASONS.map(([value, label]) => ({ value, label }))}
+              value={reason}
+              onChange={setReason}
+            />
             <label className="field">
               Note (optional)
               <textarea

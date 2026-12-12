@@ -208,9 +208,21 @@ export type SessionRecap = {
   votes?: Record<string, string[]>;
   travelerWins?: string[]; // Travelers who met their own goal (FEAR-72)
 };
+export type RoleSet = {
+  /** The preset it came from (lib/game/hof/presets.ts); unset once edited. */
+  preset?: string;
+  /** Role ids, at most one per seat. */
+  roles: string[];
+  /** Curse ids to place on Villagers in the Deal roles dialog. */
+  curses: string[];
+};
 export type Game = {
   roleDistribution?: Record<Team, number>;
   cursed?: number; // Horrors of Fearville: custom number of cursed Villagers
+  // Horrors of Fearville (FEAR-64): the Storyteller's role set, chosen from a
+  // preset or edited by hand, before the roles are placed on seats. Lobby
+  // only and Storyteller only: never in a player's view.
+  roleSet?: RoleSet;
   rite?: import('../../rite/types.ts').RiteState;
   ranked?: boolean;
   progression?: import('../../social/progression.ts').ProgressionSnapshot;
@@ -277,7 +289,16 @@ export type Actor = {
 /** FEAR-158: member id of an admin observer credential. Never a seat. */
 export const OBSERVER_ID = 'admin-observer';
 export type Command = { action: string; [key: string]: unknown };
-export type Option = { value: string; label: string };
+export type Option = {
+  value: string;
+  label: string;
+  /** FEAR-65: greyed out in a Storyteller picker (see lib/game/eligibility.ts). */
+  disabled?: boolean;
+  /** Why the option is greyed out, or a note on an enabled option. */
+  reason?: string;
+  /** A soft rule: "Override standard rules" makes a disabled option choosable. */
+  soft?: boolean;
+};
 export type Field = {
   key: string;
   label: string;

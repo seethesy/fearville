@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, newPlayer, type Game } from '../lib/game/types.ts';
+import { newGame, newPlayer, role, type Game } from '../lib/game/types.ts';
 import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { storytellerPicks } from './setup-picks.ts';
@@ -289,9 +289,17 @@ void test('random assignment deals valid setups for every size', () => {
       execute(g, host, { action: 'randomAssign' }, 1);
       // FEAR-34: Horror masks are left for the Storyteller to choose.
       assert.deepEqual(g.bluffs, []);
+      // FEAR-66: so are the hidden Villagers, one issue each.
+      const moon = g.players.some((p) => p.role === 'moonshiner');
+      const hidden = g.players.filter(
+        (p) =>
+          ['dazed', 'lostsoul'].includes(p.role) ||
+          (moon && role(p.role)?.team === 'outsider'),
+      );
+      assert.ok(hidden.every((p) => !p.acts && p.shown === p.role));
       assert.equal(
         view(g, host, 1, 1).issues.length,
-        n >= 7 ? 1 : 0,
+        (n >= 7 ? 1 : 0) + hidden.length,
         `${n} players, seed ${k}`,
       );
       assert.ok(!g.players.some((p) => p.role === 'atheist'));
@@ -1013,4 +1021,88 @@ void test('a Prophet reveal queues deaths for the night; rewind restores the scr
   toNight(g);
   finishNight(g);
   assert.equal(P(g, 5).alive, false);
+});
+
+void test('FEAR-66: hidden Villagers start blank and are required before dealing', () => {
+  const lobby = (roles: string[]) => {
+    const g = newGame('HMS', 'Host');
+    g.script = 'holyMoonStars';
+    g.players = roles.map((r, i) => ({
+      ...newPlayer('P' + (i + 1), i + 1),
+      role: r,
+      shown: r,
+    }));
+    return g;
+  };
+  const form = (g: Game) =>
+    view(g, host, 1, 1).controls.find((c) => c.action === 'start')!;
+  const bluffs = (g: Game, hidden: string) => {
+    const [bluff1, bluff2, bluff3] = HMS_ROLES.filter(
+      (r) =>
+        ['townsfolk', 'outsider'].includes(r.team) &&
+        r.id !== 'atheist' &&
+        r.id !== hidden &&
+        !g.players.some((p) => p.role === r.id),
+    ).map((r) => r.id);
+    return { bluff1, bluff2, bluff3 };
+  };
+  for (const [roles, key, text] of [
+    [
+      [
+        'astronaut',
+        'insomniac',
+        'dazed',
+        'spirit',
+        'priest',
+        'medium',
+        'nightmare',
+        'miasma',
+      ],
+      'shown_',
+      'Choose the role shown to P3 (Dazed): an out-of-play Villager.',
+    ],
+    [
+      [
+        'astronaut',
+        'insomniac',
+        'lostsoul',
+        'diviner',
+        'spirit',
+        'priest',
+        'necromancer',
+        'miasma',
+      ],
+      'acts_',
+      'Choose the hidden Villager P3 (Lost Soul) acts as: an out-of-play Villager.',
+    ],
+  ] as const) {
+    const g = lobby([...roles]);
+    const p = P(g, 3);
+    // AC1: the select is empty and required; Deal is refused with its name.
+    const field = form(g).fields.find((f) => f.key === key + p.id)!;
+    assert.equal(field.value, '');
+    assert.equal(field.required, true);
+    assert.ok(view(g, host, 1, 1).issues.includes(text));
+    assert.ok(form(g).description?.includes(text));
+    const pick = field.options!.find((o) => o.value)!.value;
+    assert.throws(
+      () => execute(g, host, { action: 'start', ...bluffs(g, pick) }, 2),
+      new RegExp(text.slice(0, 30).replace(/[()]/g, '\\$&')),
+    );
+    // A saved pick stays in the form.
+    if (key === 'shown_') p.shown = pick;
+    else p.acts = pick;
+    assert.equal(form(g).fields.find((f) => f.key === key + p.id)!.value, pick);
+    if (key === 'shown_') p.shown = p.role;
+    else delete p.acts;
+    execute(
+      g,
+      host,
+      { action: 'start', ...bluffs(g, pick), [key + p.id]: pick },
+      3,
+    );
+    assert.equal(g.phase, 'night');
+    assert.equal(key === 'shown_' ? p.shown : p.acts, pick);
+    assert.equal(p.drunk, true);
+  }
 });

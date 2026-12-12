@@ -3,7 +3,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { claimSeats } from './claim-seats.mjs';
-import { startPicks } from './start-picks.mjs';
+import { dealRoles, startPicks } from './start-picks.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 const prefix = 'hub-' + randomBytes(6).toString('hex');
@@ -208,7 +208,7 @@ try {
       )
     ).game;
   }
-  await act({ action: 'randomAssign' });
+  await dealRoles(await ok(call('/api/game', '', undefined, host.token)), act);
   await act({ action: 'start', ...startPicks(game) });
   await act(
     {

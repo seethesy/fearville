@@ -5,6 +5,7 @@ import { useAccount } from '@/components/hub/account-context';
 import { AccountPanel } from '@/components/account-panel';
 import { useText } from '@/components/ui-text';
 import type { HistoryEntry, WalletFilter } from '@/lib/trust/history';
+import { BubblePicker } from '@/components/bubble-picker';
 import './wallet.css';
 type View = { balance: number; entries: HistoryEntry[]; cursor: string | null };
 export default function Wallet() {
@@ -117,19 +118,16 @@ export default function Wallet() {
               ? text('wallet.balance', { amount: view.balance })
               : text('wallet.loading')}
           </h2>
-          <label className="field">
-            {text('wallet.filter')}
-            <select
-              value={filter}
-              onChange={(e) => setFilter(e.target.value as WalletFilter)}
-            >
-              {(['all', 'earned', 'spent', 'purchased'] as const).map((f) => (
-                <option key={f} value={f}>
-                  {text('wallet.' + f)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* FEAR-68: a bubble picker instead of a dropdown. */}
+          <BubblePicker
+            label={text('wallet.filter')}
+            kind="plain"
+            options={(['all', 'earned', 'spent', 'purchased'] as const).map(
+              (f) => ({ value: f, label: text('wallet.' + f) }),
+            )}
+            value={filter}
+            onChange={(v) => setFilter(v as WalletFilter)}
+          />
           {error && <p role="alert">{text('wallet.error')}</p>}
           {view?.entries.length === 0 && <p>{text('wallet.empty')}</p>}
           <ol className="wallet-history">

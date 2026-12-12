@@ -17,6 +17,7 @@ import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { bodyDoubleFor } from '../lib/game/hof.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
+import { fillRequiredPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -35,6 +36,8 @@ function game(roles: string[]) {
     shown: r,
   }));
   g.bluffs = [];
+  // FEAR-65: the override never skips a required pick.
+  fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, later());
   for (const p of g.players.filter((p) => p.role === 'guardian'))
     p.charge = g.players.find((q) =>

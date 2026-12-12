@@ -21,7 +21,8 @@ import {
   type Command,
   type Player,
 } from '../types.ts';
-import { assignRandomRoles } from '../assignment.ts';
+import { assignRandomRoles, shuffleRoleSet } from '../assignment.ts';
+import { presetById, presetsFor } from '../hof/presets.ts';
 import { requireThat, clean, log, person } from './shared.ts';
 export function setupCommand(
   g: Game,
@@ -71,6 +72,7 @@ export function setupCommand(
       if (g.script !== c.script) {
         delete g.roleDistribution;
         delete g.cursed;
+        delete g.roleSet;
       }
       g.script = next;
       log(g, 'Updated role script.', now, true);
@@ -151,6 +153,101 @@ export function setupCommand(
       return summary;
     }
 
+    // FEAR-64: Horrors of Fearville role presets and the role set. A preset
+    // or an edited role set names roles and curses only; the Storyteller
+    // places each role on a seat (assignRole) or presses Shuffle onto seats.
+    case 'choosePreset': {
+      requireThat(g.phase === 'lobby', 'Choose a preset in the lobby.');
+      requireThat(
+        g.script !== 'holyMoonStars',
+        'Holy Moon and Stars has no role presets.',
+      );
+      const preset = presetById(clean(c.preset));
+      requireThat(
+        preset &&
+          presetsFor(g.script, g.players.length).some(
+            (p) => p.id === preset.id,
+          ),
+        `Choose a preset for ${g.players.length} players in ${SCRIPTS[g.script ?? 'horrors']}.`,
+      );
+      requireThat(
+        !g.roleDistribution,
+        'Presets use the standard role distribution. Restore it first.',
+      );
+      g.roleSet = {
+        preset: preset.id,
+        roles: [...preset.roles],
+        curses: [...preset.curses],
+      };
+      const cleared = clearSeatsOutside(g, g.roleSet.roles);
+      log(g, `Chose the ${preset.name} role preset.`, now);
+      return (
+        `Role set: ${preset.name}. Place each role on a seat, or press Shuffle onto seats.` +
+        (cleared
+          ? ` Cleared ${cleared} seat${cleared === 1 ? '' : 's'} not in the set.`
+          : '')
+      );
+    }
+
+    case 'setRoleSet': {
+      requireThat(g.phase === 'lobby', 'Edit the role set in the lobby.');
+      requireThat(
+        g.script !== 'holyMoonStars',
+        'Holy Moon and Stars has no role set: assign roles in Seats.',
+      );
+      const roles = Array.isArray(c.roles) ? c.roles : [];
+      requireThat(
+        roles.length > 0 &&
+          roles.length <= g.players.length &&
+          roles.every(
+            (id) =>
+              typeof id === 'string' &&
+              scriptRoles(g.script).some((r) => r.id === id),
+          ) &&
+          new Set(roles).size === roles.length,
+        `Choose up to ${g.players.length} different characters from this script.`,
+      );
+      const curses = Array.isArray(c.curses) ? c.curses : [];
+      requireThat(
+        curses.every(
+          (id) => typeof id === 'string' && CURSES.some((k) => k.id === id),
+        ) && new Set(curses).size === curses.length,
+        'Choose different curses.',
+      );
+      const preset = presetById(g.roleSet?.preset ?? '');
+      const same = (a: readonly string[], b: readonly string[]) =>
+        a.length === b.length && a.every((id) => b.includes(id));
+      g.roleSet = {
+        ...(preset &&
+        same(preset.roles, roles as string[]) &&
+        same(preset.curses, curses as string[])
+          ? { preset: preset.id }
+          : {}),
+        roles: roles as string[],
+        curses: curses as string[],
+      };
+      const cleared = clearSeatsOutside(g, g.roleSet.roles);
+      log(g, 'Updated the role set.', now);
+      return (
+        `Saved a role set of ${roles.length} character${roles.length === 1 ? '' : 's'}.` +
+        (cleared
+          ? ` Cleared ${cleared} seat${cleared === 1 ? '' : 's'} not in the set.`
+          : '')
+      );
+    }
+
+    case 'shuffleRoles': {
+      requireThat(g.phase === 'lobby', 'Shuffle roles in the lobby.');
+      requireThat(
+        g.script !== 'holyMoonStars',
+        'Holy Moon and Stars deals with Randomly assign roles.',
+      );
+      const summary = shuffleRoleSet(g);
+      g.assignmentSeed = uuid();
+      log(g, 'Shuffled the role set onto seats.', now);
+      return summary;
+    }
+
     case 'assignRole': {
       requireThat(g.phase === 'lobby', 'Assign characters in the lobby.');
       const p = person(g, c.player);
@@ -177,6 +274,20 @@ export function setupCommand(
       };
       if (previousOwner) assign(previousOwner, previousRole);
       assign(p, nextRole);
+      // FEAR-64: a seat changed to a role outside the role set swaps that
+      // role into the set in place of the seat's old one.
+      const set = g.roleSet;
+      if (
+        set &&
+        !previousOwner &&
+        !set.roles.includes(nextRole) &&
+        set.roles.includes(previousRole)
+      ) {
+        set.roles = set.roles.map((id) =>
+          id === previousRole ? nextRole : id,
+        );
+        delete set.preset;
+      }
       log(g, `Assigned ${role(nextRole)?.name} to ${p.name}.`, now);
       return previousOwner
         ? `Assigned ${role(nextRole)?.name} to ${p.name} and ${previousRole ? 'swapped' : 'cleared'} ${previousOwner.name}'s character.`
@@ -208,4 +319,23 @@ export function setupCommand(
         : 'Save timers, Horror masks, and the Sinful Villager. Active timers keep their current time.';
     }
   }
+}
+
+// FEAR-64: seats whose role is not in a newly chosen role set are cleared
+// (with their curse and target), so every assigned seat is from the set.
+function clearSeatsOutside(g: Game, roles: string[]) {
+  let cleared = 0;
+  for (const p of g.players)
+    if (p.role && !roles.includes(p.role)) {
+      p.role = '';
+      p.shown = '';
+      delete p.acts;
+      delete p.charge;
+      delete p.curse;
+      delete p.fractured;
+      p.drunk = false;
+      p.feared = false;
+      cleared++;
+    }
+  return cleared;
 }

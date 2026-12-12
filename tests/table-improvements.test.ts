@@ -5,6 +5,7 @@ import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
 import { setupIssues } from '../lib/game/engine.ts';
+import { dealRoles } from './setup-picks.ts';
 const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('TEST', 'Host');
@@ -101,7 +102,7 @@ void test('Storyteller can publish and reset a custom role distribution', () => 
   assert.equal(publicView.customRoleDistribution, true);
   assert.ok(publicView.players.every((seat) => !('role' in seat)));
   assert.deepEqual(savedGame(JSON.stringify(g)).roleDistribution, counts);
-  execute(g, host, { action: 'randomAssign' }, 3);
+  dealRoles(g, 3);
   // FEAR-34: only the Traveler's target or ward is left to choose.
   assert.ok(
     setupIssues(g).every((issue) =>
@@ -130,7 +131,13 @@ void test('custom Holy Moon and Stars distribution controls random deals', () =>
   };
   execute(g, host, { action: 'setRoleDistribution', ...counts }, 1);
   execute(g, host, { action: 'randomAssign' }, 2);
-  assert.deepEqual(setupIssues(g), []);
+  // FEAR-66: only the hidden Villagers are left for the Storyteller.
+  assert.ok(
+    setupIssues(g).every((i) =>
+      /^Choose the (role shown to|hidden Villager)/.test(i),
+    ),
+    setupIssues(g).join(' '),
+  );
   assert.deepEqual(
     view(g, { id: g.players[0].id, host: false }, 1, 2).roleDistribution,
     counts,
@@ -149,8 +156,24 @@ void test('Storyteller sees the standard rules override when starting the night'
     () => execute(g, host, { action: 'start' }, 2),
     /Storyteller override/,
   );
-  execute(g, host, { action: 'start', override: true }, 3);
+  // FEAR-65: the override never skips a required pick.
+  assert.throws(
+    () => execute(g, host, { action: 'start', override: true }, 3),
+    /required pick before dealing roles: judge’s Executioner target/,
+  );
+  // It does unlock a soft rule: the Horror as the Executioner's target.
+  execute(
+    g,
+    host,
+    {
+      action: 'start',
+      override: true,
+      ['charge_' + g.players[2].id]: g.players[4].id,
+    },
+    3,
+  );
   assert.equal(g.phase, 'night');
+  assert.equal(g.players[2].charge, g.players[4].id);
 });
 void test('nomination lists exclude dead and used nominators and previously nominated targets', () => {
   const g = setup();

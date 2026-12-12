@@ -6,6 +6,7 @@ import { HubShell } from '@/components/hub/shell';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { PuzzlePlayer, type PuzzleResult } from './player';
+import { BubblePicker } from '@/components/bubble-picker';
 
 type Difficulty = StandalonePuzzle['difficulty'];
 type Progress = { solved: string[]; unassisted: string[] };
@@ -286,23 +287,20 @@ export function PuzzleArcade() {
             ))}
           </fieldset>
           <div className="puzzle-options">
-            <label>
-              Difficulty
-              <select
-                disabled={busy}
-                value={difficulty}
-                onChange={(event) => {
-                  setDifficulty(event.target.value as Difficulty);
-                  setRevision(undefined);
-                }}
-              >
-                {LEVELS.map((level) => (
-                  <option key={level} value={level}>
-                    {LEVEL_NAMES[level]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <BubblePicker
+              label="Difficulty"
+              kind="plain"
+              options={LEVELS.map((level) => ({
+                value: level,
+                label: LEVEL_NAMES[level],
+              }))}
+              value={difficulty}
+              disabled={busy}
+              onChange={(level) => {
+                setDifficulty(level as Difficulty);
+                setRevision(undefined);
+              }}
+            />
             <label className="puzzle-seed">
               Replay seed <span className="muted">(optional)</span>
               <input

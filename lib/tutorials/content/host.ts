@@ -34,14 +34,14 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Assign characters',
-        body: 'Deal a random setup or choose each seat’s character by hand. A random deal leaves the setup picks empty: before you start, choose every one yourself, such as curses, targets, wards and masks. Characters stay hidden until you begin the game.',
+        body: 'Start from a role preset or build your own role set, then place each role on a seat, or press Shuffle onto seats and adjust any seat. The setup picks stay empty: before you start, choose every one yourself, such as curses, targets, wards and masks. Characters stay hidden until you begin the game.',
         target: 'host-assign',
         tab: 'seats',
         illustration: 'character',
       },
       {
         title: 'Night Rite and vigils',
-        body: 'In Controls, choose whether to run the Night Rite (it is off until you turn it on), which patterns it uses and the night it opens. Vigils are dealt at random when the game starts, or arrange the teams yourself here.',
+        body: 'In Controls, choose whether to run the Night Rite (it is off until you turn it on), which patterns it uses and the night it opens. Place every seat in a vigil yourself, or press Shuffle vigils and move seats afterward. The game can’t start until every seat is placed.',
         target: 'rite-setup',
         tab: 'control',
         illustration: 'night',

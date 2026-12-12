@@ -1,6 +1,7 @@
 'use client';
 import { GlossaryText } from '@/components/glossary-text';
 import { eligibleField } from '@/lib/game/choices';
+import { choosable } from '@/lib/game/eligibility';
 import { Check, LoaderCircle, X } from 'lucide-react';
 import { role } from '@/lib/game/types';
 import { voteChoice } from '@/lib/game/view/fields';
@@ -12,6 +13,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { FieldInput } from './fields.tsx';
+import { DealStrength } from './deal-strength.tsx';
 import { PendingLabel, type TableContext } from './display.tsx';
 export function TableActionDialog({
   selected,
@@ -51,6 +53,15 @@ export function TableActionDialog({
   | 'error'
   | 'checkConfirmation'
 >) {
+  // FEAR-65: dealing needs every required setup pick, override or not.
+  const missingPicks =
+    actionControl?.action === 'start'
+      ? actionControl.fields
+          .filter(
+            (f) => f.type === 'select' && f.required && !effectiveValues[f.key],
+          )
+          .map((f) => f.label)
+      : [];
   // FEAR-82: Apply shows the pending state of this dialog's own action. A
   // conflicting action already in flight disables it until that one's ack.
   const pending = actionControl
@@ -249,11 +260,18 @@ export function TableActionDialog({
               )}
             </div>
           )}
+          {actionControl?.action === 'start' && (
+            <DealStrength game={game} values={effectiveValues} />
+          )}
           {actionControl?.fields.map((f) => (
             <FieldInput
               key={f.key}
               field={eligibleField(f, actionControl, effectiveValues, game)}
               value={effectiveValues[f.key]}
+              override={!!effectiveValues.override}
+              players={game.players}
+              script={game.script}
+              storyteller={!!game.host}
               onChange={(v) => {
                 const next = { ...effectiveValues, [f.key]: v };
                 if (['target', 'target2', 'target3'].includes(f.key))
@@ -267,10 +285,16 @@ export function TableActionDialog({
                     next,
                     game,
                   ).options;
+                  // Clear a pick the form no longer allows: gone, or greyed
+                  // out (FEAR-65), for example after unticking the override.
                   if (
                     options &&
                     next[field.key] &&
-                    !options.some((o) => o.value === String(next[field.key]))
+                    !options.some(
+                      (o) =>
+                        o.value === String(next[field.key]) &&
+                        choosable(o, !!next.override),
+                    )
                   )
                     next[field.key] = '';
                 }
@@ -278,6 +302,11 @@ export function TableActionDialog({
               }}
             />
           ))}
+          {missingPicks.length > 0 && (
+            <output className="hint missing-picks">
+              Still to choose: {missingPicks.join('; ')}.
+            </output>
+          )}
           {error && (
             <p role="alert" className="error">
               {error}
@@ -300,7 +329,11 @@ export function TableActionDialog({
                 }
                 aria-label={sending ? 'Sending…' : 'Confirm'}
                 aria-busy={sending || undefined}
-                disabled={pending !== 'idle' || !socket.connected}
+                disabled={
+                  pending !== 'idle' ||
+                  !socket.connected ||
+                  missingPicks.length > 0
+                }
               >
                 {sending ? (
                   <LoaderCircle className="action-spinner" aria-hidden="true" />
@@ -316,6 +349,7 @@ export function TableActionDialog({
               disabled={
                 pending !== 'idle' ||
                 !socket.connected ||
+                missingPicks.length > 0 ||
                 (selected?.action === 'night' && !confirmation)
               }
             >

@@ -3,6 +3,7 @@ export {
   validatePlans,
   configureRite,
   riteSetupCheck,
+  riteSetupIssues,
 } from './engine/setup.ts';
 export { beginRiteNight } from './engine/night.ts';
 export {
