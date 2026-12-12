@@ -97,33 +97,36 @@ async function converted(row: SessionRow) {
     return { game, version: version + 1, created };
   return { game, version, created };
 }
+/** A seat credential whose revocation must reject a D1 write (FEAR-79). */
+export type WriteCredential = { hash: string; communication: boolean };
 export async function saveD1(
   g: Game,
   version: number,
   syncRanked = true,
-  credentialHash?: string,
-  communication = false,
+  credentials: WriteCredential[] = [],
   extra?: (guard: string, bindings: [string, string]) => D1PreparedStatement[],
   writeId?: string,
+  nextVersion?: number,
 ) {
   const db = database();
+  const now = Date.now();
   const write = prepareWrite(
     db,
     g,
     version,
-    credentialHash
-      ? ' AND ' +
+    credentials
+      .map(
+        (c) =>
+          ' AND ' +
           credentialGuard +
-          (communication ? ' AND ' + communicationGuard : '')
-      : '',
-    credentialHash
-      ? [
-          credentialHash,
-          Date.now(),
-          ...(communication ? [credentialHash, Date.now()] : []),
-        ]
-      : [],
+          (c.communication ? ' AND ' + communicationGuard : ''),
+      )
+      .join(''),
+    credentials.flatMap((c) =>
+      c.communication ? [c.hash, now, c.hash, now] : [c.hash, now],
+    ),
     writeId,
+    nextVersion,
   );
   // Puzzle moves cannot change ranked membership. Keep their CAS write small
   // instead of rebuilding locks for every seat on every move.

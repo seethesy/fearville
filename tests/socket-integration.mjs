@@ -317,6 +317,43 @@ try {
     ).ok,
     false,
   );
+  // FEAR-79: a socket action replies before the D1 copy is written. While D1
+  // refuses writes the action still succeeds; the alarm catches D1 up after.
+  const d1Version = async () =>
+    (
+      await db
+        .prepare('SELECT version FROM sessions WHERE code=?')
+        .bind(game.code)
+        .first()
+    ).version;
+  await db
+    .prepare(
+      "CREATE TRIGGER fear79_outage BEFORE UPDATE OF version ON sessions BEGIN SELECT RAISE(ABORT, 'injected D1 outage'); END",
+    )
+    .run();
+  const outageID = randomUUID();
+  returning.socket.send(
+    JSON.stringify({
+      type: 'action',
+      id: outageID,
+      command: {
+        action: 'chat',
+        text: 'Sent while D1 is down',
+        messageId: randomUUID(),
+      },
+    }),
+  );
+  const outageAck = await returning.next(
+    (f) => f.type === 'ack' && f.id === outageID,
+  );
+  assert.equal(outageAck.ok, true, JSON.stringify(outageAck));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.ok((await d1Version()) < outageAck.version, 'D1 refused the write');
+  await db.prepare('DROP TRIGGER fear79_outage').run();
+  const caughtUpBy = Date.now() + 10000;
+  while ((await d1Version()) !== outageAck.version && Date.now() < caughtUpBy)
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  assert.equal(await d1Version(), outageAck.version, 'alarm retried D1');
   const privateResult = await request(tokens[1], {
     action: 'chat',
     text: 'Private to host',

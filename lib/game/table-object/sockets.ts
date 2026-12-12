@@ -76,7 +76,9 @@ export async function broadcastMethod(
       socket.close(1001, 'Table closed.');
     return;
   }
-  if (index.version !== version) return; // a newer queued push contains these changes
+  // A newer queued push contains these changes. FEAR-79: D1 may lag behind
+  // the object, so compare with the object's own version.
+  if (this.meta?.version !== version) return;
   const now = Date.now();
   for (const socket of this.ctx.getWebSockets()) {
     try {

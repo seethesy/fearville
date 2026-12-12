@@ -6,42 +6,61 @@ import { syncResult, syncMvp, voidResult } from '../../social/results';
 import { type TableMeta } from '../object-storage';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
+type Projection = NonNullable<TableMeta['projection']>;
+/** Credentials whose revocation rejects the projection, one entry per seat. */
+function projectionCredentials(p: Projection) {
+  return (
+    p.credentials ??
+    (p.credentialHash
+      ? [{ hash: p.credentialHash, communication: !!p.communication }]
+      : [])
+  );
+}
 export async function flushProjectionMethod(this: TableContext): Promise<void> {
   const projection = this.meta?.projection;
   if (!projection) return;
+  const target = projection.target ?? projection.version + 1;
   const indexed = await database()
-    .prepare('SELECT write_id FROM sessions WHERE code=?')
+    .prepare('SELECT write_id,version FROM sessions WHERE code=?')
     .bind(this.meta!.code)
-    .first<{ write_id: string | null }>();
+    .first<{ write_id: string | null; version: number }>();
   // The D1 transaction may have committed immediately before an eviction.
   // Its durable operation id makes replay (including revocation) idempotent.
+  // FEAR-79: a projection keeps its id while later commits join it, so D1 can
+  // hold an earlier state of this same projection. That row is ours: write
+  // the rest over it, replacing every part.
+  const applied = indexed?.write_id === projection.id;
   try {
-    if (
-      indexed?.write_id !== projection.id &&
-      !(await saveD1(
-        this.game!,
-        projection.version,
-        projection.syncRanked,
-        projection.credentialHash,
-        projection.communication,
-        (guard, bindings) =>
-          projection.removed
-            ? ['members', 'account_seats'].map((name) =>
-                database()
-                  .prepare(
-                    `DELETE FROM ${name} WHERE code=? AND player=? AND ${guard}`,
-                  )
-                  .bind(this.meta!.code, projection.removed!, ...bindings),
-              )
-            : [],
-        projection.id,
-      ))
-    ) {
-      // A concurrent admin revocation wins. Never publish a rejected write.
-      await this.importD1(this.meta!.code, true);
-      throw Error(
-        'The table was updated by administration. Refresh before continuing.',
-      );
+    if (!applied || indexed.version !== target) {
+      const game = applied ? structuredClone(this.game!) : this.game!;
+      if (
+        !(await saveD1(
+          game,
+          applied ? indexed.version : projection.version,
+          projection.syncRanked,
+          projectionCredentials(projection),
+          (guard, bindings) =>
+            projection.removed
+              ? ['members', 'account_seats'].map((name) =>
+                  database()
+                    .prepare(
+                      `DELETE FROM ${name} WHERE code=? AND player=? AND ${guard}`,
+                    )
+                    .bind(this.meta!.code, projection.removed!, ...bindings),
+                )
+              : [],
+          projection.id,
+          target,
+        ))
+      ) {
+        // A concurrent admin revocation wins. Never publish a rejected write.
+        // importD1 pushes the reloaded table to every connected seat.
+        await this.importD1(this.meta!.code, true);
+        throw Error(
+          'The table was updated by administration. Refresh before continuing.',
+        );
+      }
+      if (game !== this.game) inheritStored(game, this.game!);
     }
   } catch (error) {
     // A competing table may acquire a ranked account after eligibility was
@@ -88,6 +107,32 @@ export async function flushEffectsMethod(this: TableContext): Promise<void> {
   delete this.meta!.effects;
   this.parts.save(g, this.meta!);
 }
+/**
+ * FEAR-79: why a commit waits for D1 before it replies, or undefined when it
+ * replies after the Durable Object storage commit and D1 follows.
+ */
+export function waitReason(change: {
+  syncRanked: boolean;
+  removed?: string;
+  effectful: boolean;
+}): string | undefined {
+  // D1 can still refuse it: ranked seat locks conflict with another table.
+  if (change.syncRanked) return 'ranked seats';
+  // Removing a seat deletes its credentials in the same D1 write.
+  if (change.removed) return 'seat removal';
+  // Results, ratings and MVP are recorded in D1 and read at once elsewhere.
+  if (change.effectful) return 'game results';
+  return undefined;
+}
+/** Commits whose result sync (`flushEffectsMethod`) can do anything. */
+export function effectful(before: Game, next: Game, action: string) {
+  return (
+    before.phase === 'ended' ||
+    next.phase === 'ended' ||
+    action === 'mvpVote' ||
+    action === 'returnLobby'
+  );
+}
 export async function commitMethod(
   this: TableContext,
   next: Game,
@@ -98,41 +143,74 @@ export async function commitMethod(
   cause?: string,
   receipt?: { seat: string; ack: ActionAck },
 ): Promise<void> {
-  const before = this.game!,
-    oldMeta = this.meta!;
+  const before = this.game!;
+  const syncRanked =
+    JSON.stringify([
+      before.ranked,
+      before.progression,
+      before.gameStartedAt,
+      before.phase === 'lobby',
+      before.phase === 'ended',
+    ]) !==
+    JSON.stringify([
+      next.ranked,
+      next.progression,
+      next.gameStartedAt,
+      next.phase === 'lobby',
+      next.phase === 'ended',
+    ]);
+  const change = {
+    syncRanked,
+    removed,
+    effectful: effectful(before, next, action),
+  };
+  // HTTP actions, alarms and notifications keep writing D1 before replying.
+  const wait =
+    waitReason(change) ?? (this.background ? undefined : 'not a socket action');
+  // A waiting commit writes D1 on its own: first finish what is pending, so a
+  // refusal (ranked conflict, admin revision) discards only this commit.
+  if (wait) {
+    await this.flushProjection();
+    await this.flushEffects();
+  }
   inheritStored(before, next);
+  const oldMeta = this.meta!;
+  // FEAR-79: a commit made while the previous projection is still pending
+  // joins it, so D1 is written once, in order, with the newest state.
+  const pending = oldMeta.projection;
+  const credentials = pending
+    ? projectionCredentials(pending).map((c) => ({ ...c }))
+    : [];
+  if (actor?.credentialHash) {
+    const seen = credentials.find((c) => c.hash === actor.credentialHash);
+    if (seen) seen.communication ||= action === 'chat';
+    else
+      credentials.push({
+        hash: actor.credentialHash,
+        communication: action === 'chat',
+      });
+  }
   const meta: TableMeta = {
     ...oldMeta,
     version: oldMeta.version + 1,
     retainAt: now + TABLE_RETENTION,
     projection: {
-      id: crypto.randomUUID(),
-      version: oldMeta.version,
-      credentialHash: actor?.credentialHash,
-      communication: action === 'chat',
-      removed,
-      syncRanked:
-        JSON.stringify([
-          before.ranked,
-          before.progression,
-          before.gameStartedAt,
-          before.phase === 'lobby',
-          before.phase === 'ended',
-        ]) !==
-        JSON.stringify([
-          next.ranked,
-          next.progression,
-          next.gameStartedAt,
-          next.phase === 'lobby',
-          next.phase === 'ended',
-        ]),
+      id: pending?.id ?? crypto.randomUUID(),
+      version: pending?.version ?? oldMeta.version,
+      target: oldMeta.version + 1,
+      credentials,
+      removed: removed || pending?.removed,
+      syncRanked: syncRanked || !!pending?.syncRanked,
     },
-    effects: {
-      before: before.phase,
-      started: before.gameStartedAt ?? oldMeta.created,
-      action,
-      now,
-    },
+    // Effects are a no-op for other commits; a pending one is kept.
+    effects: change.effectful
+      ? {
+          before: before.phase,
+          started: before.gameStartedAt ?? oldMeta.created,
+          action,
+          now,
+        }
+      : oldMeta.effects,
   };
   if (receipt)
     meta.receipts = {
@@ -148,8 +226,35 @@ export async function commitMethod(
   this.game = next;
   this.meta = meta;
   await this.schedule();
-  await this.flushProjection();
-  await this.flushEffects();
-  await this.schedule();
+  if (wait) {
+    await this.flushProjection();
+    await this.flushEffects();
+    await this.schedule();
+  } else this.settleLater();
   this.publish(cause, committedAt);
+}
+/**
+ * FEAR-79: write the pending projection and effects after the reply. It runs
+ * in the table's queue, so it never overlaps a commit; commits that arrive
+ * first join the projection. A failure leaves the durable intents for the
+ * 2-second alarm; an admin revision was imported and pushed by the flush.
+ */
+export function settleLaterMethod(this: TableContext): void {
+  if (this.settling) return;
+  this.settling = true;
+  this.ctx.waitUntil(
+    new Promise((resolve) => setTimeout(resolve, 0)).then(() =>
+      this.queue.run(async () => {
+        this.settling = false;
+        if (!this.meta?.projection && !this.meta?.effects) return;
+        try {
+          await this.flushProjection();
+          await this.flushEffects();
+          await this.schedule();
+        } catch {
+          /* Retried by the alarm; see flushProjectionMethod. */
+        }
+      }),
+    ),
+  );
 }

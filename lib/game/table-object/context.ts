@@ -21,6 +21,9 @@ export type TableContext = {
   seats: GameTable['seats'];
   seatRows: GameTable['seatRows'];
   flushEffects: GameTable['flushEffects'];
+  settling: GameTable['settling'];
+  background: GameTable['background'];
+  settleLater: GameTable['settleLater'];
   ctx: DurableObjectState;
   queue: GameTable['queue'];
   current: GameTable['current'];

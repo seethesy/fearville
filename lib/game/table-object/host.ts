@@ -28,6 +28,7 @@ import {
   flushProjectionMethod,
   flushEffectsMethod,
   commitMethod,
+  settleLaterMethod,
 } from './persistence.ts';
 import { actionMethod } from './actions.ts';
 import {
@@ -43,6 +44,8 @@ export class GameTable extends DurableObject {
   private game?: Game;
   private meta?: TableMeta;
   private seats?: SeatCache;
+  private settling = false;
+  private background = false;
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     this.parts = new ObjectParts(ctx.storage);
@@ -63,7 +66,7 @@ export class GameTable extends DurableObject {
   private async current(
     code: string,
     actor?: Actor,
-    options?: { communication?: boolean; verify?: boolean },
+    options?: { communication?: boolean; verify?: boolean; flush?: boolean },
   ): Promise<Game> {
     return currentMethod.call(this.context(), code, actor, options);
   }
@@ -78,6 +81,9 @@ export class GameTable extends DurableObject {
   }
   private async flushEffects(): Promise<void> {
     return flushEffectsMethod.call(this.context());
+  }
+  private settleLater(): void {
+    return settleLaterMethod.call(this.context());
   }
   private async commit(
     next: Game,
@@ -224,7 +230,7 @@ export class GameTable extends DurableObject {
     return this.queue.run(async () => {
       const restored = this.meta ?? this.parts.load()?.meta;
       if (!restored) return;
-      await this.current(restored.code);
+      await this.current(restored.code, undefined, { flush: true });
       if (Date.now() >= this.meta!.retainAt) {
         await database()
           .prepare('DELETE FROM sessions WHERE code=?')

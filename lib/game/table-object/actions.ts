@@ -29,6 +29,15 @@ export function actionMethod(
   socket = false,
 ) {
   return this.queue.run(async () => {
+    // FEAR-79: only socket actions reply before D1 is written.
+    this.background = socket;
+    try {
+      return await run.call(this);
+    } finally {
+      this.background = false;
+    }
+  });
+  async function run(this: TableContext) {
     requireThat(!actor.observer, OBSERVER_READ_ONLY);
     // FEAR-78: a socket action trusts the object's game and cached seats
     // (kept current by `notify`); HTTP actions keep re-checking D1.
@@ -209,5 +218,5 @@ export function actionMethod(
       this.remember(actor.id, ack);
       return { error: ack.error, status: ack.status };
     }
-  });
+  }
 }

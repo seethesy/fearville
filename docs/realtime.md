@@ -30,9 +30,22 @@ when changed, and only changed parts are copied. A durable projection intent
 and unique write ID recover interrupted commits. Administrative revisions
 invalidate the object's cache and reload redacted snapshots, so deletion,
 moderation and host transfer remain effective. Results, MVP and ranked locks
-remain idempotent D1 operations after object persistence; unfinished result
-synchronization is retried before the next operation. Replacing these remaining
-compatibility consumers can retire the projection in a later migration.
+remain idempotent D1 operations after object persistence. Replacing these remaining compatibility consumers can retire the projection in a later migration.
+
+Since FEAR-79 an ordinary socket action replies (ack and push) once the
+object's own storage commit is done; the projection and result sync follow in
+the object's queue. HTTP actions, alarms and `notify` commits still write D1
+before replying. Commits made before it runs join the pending projection (same write ID,
+original base revision, newest state and every actor's credential guard), so D1
+is written once and in order. Socket commits D1 can still refuse, or whose
+results other pages read at once, also wait: ranked seat changes,
+seat removal, and anything that enters or leaves the ended phase, MVP votes and
+return to lobby (`waitReason` in `table-object/persistence.ts`). They flush
+what is pending first, so a refusal discards only their own change. A failed
+background write keeps its durable intent for the 2-second alarm; an admin
+revision found by it is imported and pushed to every seat. HTTP requests,
+connects, `hello` and `notify` flush pending intents before they read. Pushes
+compare against the object's version, since D1 can lag behind it.
 
 Explicit lobby deletion clears the object immediately. Mutation activity
 refreshes a 30-day retention deadline; an alarm deletes abandoned or ended

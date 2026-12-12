@@ -92,17 +92,20 @@ export async function importD1Method(
 }
 /**
  * The table's game, loaded from Durable Object storage. FEAR-78: an ordinary
- * action trusts the object's copy and cached seats. `verify` re-reads the D1
- * revision (HTTP reads, connects, `hello`, `notify`), importing an admin
- * revision; a revision that arrives without `notify` is still caught by the
- * version guard on the next D1 projection, which re-imports it.
+ * socket action trusts the object's copy and cached seats. `verify` re-reads
+ * the D1 revision (HTTP requests, connects, `hello`, `notify`), importing an
+ * admin revision; a revision that arrives without `notify` is still caught by
+ * the version guard on the next D1 projection, which re-imports it.
+ * FEAR-79: only `verify` and `flush` (the alarm) write a pending projection
+ * and result sync first; socket actions leave them to `settleLater`.
  */
 export async function currentMethod(
   this: TableContext,
   code: string,
   actor?: Actor,
-  options: { communication?: boolean; verify?: boolean } = {},
+  options: { communication?: boolean; verify?: boolean; flush?: boolean } = {},
 ): Promise<Game> {
+  const flush = options.verify || options.flush;
   if (!this.game) {
     const restored = this.parts.load();
     if (restored) {
@@ -113,7 +116,7 @@ export async function currentMethod(
     } else await this.importD1(code);
   }
   requireThat(this.meta?.code === code, 'Session not found.');
-  if (this.meta!.projection) await this.flushProjection();
+  if (flush && this.meta!.projection) await this.flushProjection();
   if (options.verify) {
     // HTTP requests, connects and `hello` see D1 as it is now, as before FEAR-78.
     this.seats = undefined;
@@ -130,7 +133,7 @@ export async function currentMethod(
     if (indexed.version !== this.meta!.version) await this.importD1(code, true);
   }
   if (actor) await this.authenticate(actor, code, options.communication);
-  await this.flushEffects();
+  if (flush) await this.flushEffects();
   return this.game!;
 }
 export async function scheduleMethod(this: TableContext): Promise<void> {
