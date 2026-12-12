@@ -314,6 +314,15 @@
 .reduce-motion .vial {
   transition: none !important;
 }
+/* FEAR-68: offering slots are bubble pickers, one row per slot. */
+.rite-offering-slots {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.rite-offering-slots > .bubble-field {
+  margin-bottom: 0;
+}
 .rite-control-buttons {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -1,7 +1,7 @@
 // FEAR-66: Night Rite vigils are the Storyteller's picks. An unplaced seat is
 // named as blocking the start (AC3); Shuffle fills every vigil only when
 // pressed, and every seat can still be moved afterward (AC4).
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { openFixture, skipTutorials } from './support';
 
 test('Shuffle fills every vigil and the Storyteller can still move a seat', async ({
@@ -12,19 +12,30 @@ test('Shuffle fills every vigil and the Storyteller can still move a seat', asyn
   await openFixture(page, 'lobby');
   await page.getByRole('tab', { name: 'Controls' }).click();
   const rite = page.getByRole('region', { name: 'Night Rite' });
-  const seats = rite.getByRole('combobox', { name: /’s vigil$/ });
+  // FEAR-68: each seat's vigil is a bubble picker (radiogroup).
+  const seats = rite.getByRole('radiogroup', { name: /’s vigil$/ });
   const seat = (n: number) =>
-    rite.getByRole('combobox', { name: `Player ${n}’s vigil`, exact: true });
+    rite.getByRole('radiogroup', { name: `Player ${n}’s vigil`, exact: true });
+  // The checked bubble's name ("Vigil 2", or "Not placed").
+  const vigil = (group: Locator) =>
+    group
+      .getByRole('radio', { checked: true })
+      .getAttribute('aria-label')
+      .then((name) => name ?? '');
+  const place = (group: Locator, name: string) =>
+    group.getByRole('radio', { name, exact: true }).click();
   const save = rite.getByRole('button', { name: 'Save Rite setup' });
   await expect(seats).toHaveCount(12);
 
   // Take a seat out of its vigil: the setup names it as unplaced.
-  await seat(5).selectOption({ label: 'Not placed' });
+  await place(seat(5), 'Not placed');
   await save.click();
   await expect(
     rite.getByText('Place this seat in a Night Rite vigil: Player 5 (seat 5).'),
   ).toBeVisible();
-  await expect(seat(5)).toHaveValue('');
+  await expect(
+    seat(5).getByRole('radio', { name: 'Not placed', exact: true }),
+  ).toBeChecked();
 
   // Shuffle places every seat.
   await rite.getByRole('button', { name: 'Shuffle vigils' }).click();
@@ -32,23 +43,29 @@ test('Shuffle fills every vigil and the Storyteller can still move a seat', asyn
     rite.getByText('Vigils shuffled.', { exact: false }),
   ).toBeVisible();
   await expect(rite.getByText(/Place (this seat|these seats)/)).toHaveCount(0);
-  for (const select of await seats.all())
-    await expect(select).not.toHaveValue('');
+  for (const group of await seats.all())
+    await expect(
+      group.getByRole('radio', { name: 'Not placed', exact: true }),
+    ).not.toBeChecked();
 
   // Every seat stays editable: swap two seats between vigils and save.
-  const first = await seat(1).inputValue();
+  const first = await vigil(seat(1));
   let other = 2;
-  while ((await seat(other).inputValue()) === first) other++;
-  const second = await seat(other).inputValue();
-  await seat(1).selectOption(second);
-  await seat(other).selectOption(first);
+  while ((await vigil(seat(other))) === first) other++;
+  const second = await vigil(seat(other));
+  await place(seat(1), second);
+  await place(seat(other), first);
   await save.click();
   await expect(rite.getByText('Night Rite setup saved.')).toBeVisible();
   // The swap was saved: it survives a reload.
   await page.reload();
   await page.getByRole('tab', { name: 'Controls' }).click();
-  await expect(seat(1)).toHaveValue(second);
-  await expect(seat(other)).toHaveValue(first);
+  await expect(
+    seat(1).getByRole('radio', { name: second, exact: true }),
+  ).toBeChecked();
+  await expect(
+    seat(other).getByRole('radio', { name: first, exact: true }),
+  ).toBeChecked();
   await expect(
     rite.getByText(/Night Rite vigils:|Place (this seat|these seats)/),
   ).toHaveCount(0);

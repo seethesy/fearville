@@ -324,8 +324,7 @@
   color: #18251a;
   background: #d3b16b;
 }
-.divination-puzzle .rite-control-buttons label,
-.divination-puzzle .rite-control-buttons select {
+.divination-puzzle .rite-offering-slots .bubble-label {
   font-size: 14px;
 }
 .omens-tablets {

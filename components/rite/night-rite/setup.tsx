@@ -10,6 +10,7 @@ import {
   type RiteConfig,
 } from '@/lib/rite/types';
 import { type Send } from './shell.tsx';
+import { BubblePicker } from '@/components/bubble-picker';
 export function RiteSetup({
   game,
   config,
@@ -186,57 +187,56 @@ export function RiteSetup({
             four players). Dead players keep their team. Divination needs
             exactly three.
           </p>
+          {/* FEAR-68: bubble pickers, named exactly as the old selects. */}
           {teams.map((t, i) => (
-            <label className="field" key={t.id}>
-              Vigil {i + 1} ({t.members.length}{' '}
-              {t.members.length === 1 ? 'player' : 'players'})
-              <select
-                aria-label={`Vigil ${i + 1} puzzle`}
+            <div className="bubble-field-wrap" key={t.id}>
+              <BubblePicker
+                label={`Vigil ${i + 1} puzzle`}
+                kind="plain"
+                options={draft.patterns.map((p) => ({
+                  value: p,
+                  label: PATTERNS[p],
+                }))}
                 value={t.kind}
-                onChange={(e) =>
+                onChange={(kind) =>
                   setTeams(() =>
                     teams.map((q) =>
-                      q.id === t.id
-                        ? { ...q, kind: e.target.value as Plan['kind'] }
-                        : q,
+                      q.id === t.id ? { ...q, kind: kind as Plan['kind'] } : q,
                     ),
                   )
                 }
-              >
-                {draft.patterns.map((p) => (
-                  <option key={p} value={p}>
-                    {PATTERNS[p]}
-                  </option>
-                ))}
-              </select>
-            </label>
+              />
+              <span className="hint">
+                {t.members.length}{' '}
+                {t.members.length === 1 ? 'player' : 'players'}
+              </span>
+            </div>
           ))}
           {seated.map((p) => (
-            <label className="field" key={p.id}>
-              {p.name}
-              <select
-                aria-label={`${p.name}’s vigil`}
-                value={teams.find((t) => t.members.includes(p.id))?.id ?? ''}
-                onChange={(e) =>
-                  setTeams(() =>
-                    teams.map((t) => ({
-                      ...t,
-                      members:
-                        t.id === e.target.value
-                          ? [...t.members.filter((id) => id !== p.id), p.id]
-                          : t.members.filter((id) => id !== p.id),
-                    })),
-                  )
-                }
-              >
-                <option value="">Not placed</option>
-                {teams.map((t, i) => (
-                  <option key={t.id} value={t.id}>
-                    Vigil {i + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <BubblePicker
+              key={p.id}
+              label={`${p.name}’s vigil`}
+              kind="plain"
+              options={[
+                { value: '', label: 'Not placed' },
+                ...teams.map((t, i) => ({
+                  value: t.id,
+                  label: `Vigil ${i + 1}`,
+                })),
+              ]}
+              value={teams.find((t) => t.members.includes(p.id))?.id ?? ''}
+              onChange={(id) =>
+                setTeams(() =>
+                  teams.map((t) => ({
+                    ...t,
+                    members:
+                      t.id === id
+                        ? [...t.members.filter((m) => m !== p.id), p.id]
+                        : t.members.filter((m) => m !== p.id),
+                  })),
+                )
+              }
+            />
           ))}
           {issues.map((issue) => (
             <p key={issue} className="hint">

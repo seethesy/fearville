@@ -2,6 +2,21 @@
 import { useEffect, useState } from 'react';
 import { load, social } from './api';
 import { defaultPrivacy, type Privacy } from '@/lib/social/privacy-options';
+import { BubblePicker } from '@/components/bubble-picker';
+
+const VISIBILITY = [
+  { value: 'public', label: 'Public' },
+  { value: 'friends', label: 'Friends' },
+  { value: 'private', label: 'Private' },
+];
+const REQUESTS = [
+  { value: 'everyone', label: 'Everyone' },
+  { value: 'nobody', label: 'Nobody' },
+];
+const INVITES = [
+  { value: 'friends', label: 'Friends' },
+  { value: 'nobody', label: 'Nobody' },
+];
 
 export function PrivacySettings() {
   const [settings, setSettings] = useState<Privacy>(defaultPrivacy);
@@ -47,55 +62,41 @@ export function PrivacySettings() {
         Private means only you. Blocking hides your record and history in both
         directions.
       </p>
+      {/* FEAR-68: bubble pickers instead of dropdowns. */}
       {(['stats', 'history'] as const).map((key) => (
-        <label className="field" key={key}>
-          {key === 'stats' ? 'Statistics, level & Elo' : 'Match history'}
-          <select
-            disabled={!loaded || busy}
-            value={settings[key]}
-            onChange={(e) => {
-              setMessage('');
-              setSettings({ ...settings, [key]: e.target.value });
-            }}
-          >
-            <option value="public">Public</option>
-            <option value="friends">Friends</option>
-            <option value="private">Private</option>
-          </select>
-        </label>
+        <BubblePicker
+          key={key}
+          label={key === 'stats' ? 'Statistics, level & Elo' : 'Match history'}
+          kind="plain"
+          options={VISIBILITY}
+          value={settings[key]}
+          disabled={!loaded || busy}
+          onChange={(v) => {
+            setMessage('');
+            setSettings({ ...settings, [key]: v as Privacy[typeof key] });
+          }}
+        />
       ))}
-      <label className="field">
-        Friend requests
-        <select
-          disabled={!loaded || busy}
-          value={settings.requests}
-          onChange={(e) =>
-            setSettings({
-              ...settings,
-              requests: e.target.value as Privacy['requests'],
-            })
-          }
-        >
-          <option value="everyone">Everyone</option>
-          <option value="nobody">Nobody</option>
-        </select>
-      </label>
-      <label className="field">
-        Game invitations
-        <select
-          disabled={!loaded || busy}
-          value={settings.invites}
-          onChange={(e) =>
-            setSettings({
-              ...settings,
-              invites: e.target.value as Privacy['invites'],
-            })
-          }
-        >
-          <option value="friends">Friends</option>
-          <option value="nobody">Nobody</option>
-        </select>
-      </label>
+      <BubblePicker
+        label="Friend requests"
+        kind="plain"
+        options={REQUESTS}
+        value={settings.requests}
+        disabled={!loaded || busy}
+        onChange={(v) =>
+          setSettings({ ...settings, requests: v as Privacy['requests'] })
+        }
+      />
+      <BubblePicker
+        label="Game invitations"
+        kind="plain"
+        options={INVITES}
+        value={settings.invites}
+        disabled={!loaded || busy}
+        onChange={(v) =>
+          setSettings({ ...settings, invites: v as Privacy['invites'] })
+        }
+      />
       <button
         className="primary"
         disabled={!loaded || busy}

@@ -230,14 +230,16 @@ const PUZZLES: Puzzle[] = [
     board: (play) => play.getByRole('region', { name: 'Omens' }),
     move: async (play) => {
       // Change the first altar control that has a setting to choose: a
-      // button that is not already the current setting.
+      // button or offering bubble (FEAR-68) that is not already the current
+      // setting.
       const altar = play.getByRole('region', { name: 'Your altar' });
-      const buttons = altar.getByRole('button');
+      const buttons = altar.getByRole('button').or(altar.getByRole('radio'));
       let target: Locator | null = null;
       for (const button of await buttons.all()) {
         const name = (await button.textContent()) ?? '';
         if (/Perform the ritual/.test(name)) continue;
         if ((await button.getAttribute('aria-pressed')) === 'true') continue;
+        if ((await button.getAttribute('aria-checked')) === 'true') continue;
         target = button;
         break;
       }

@@ -207,10 +207,63 @@ void test('the Deal roles dialog and Seats use bubbles, not selects', () => {
   assert.doesNotMatch(seats, /<select/);
   const picker = read('../components/bubble-picker.tsx');
   for (const attr of [
-    'role="radiogroup"',
-    'role="radio"',
+    "'radiogroup'",
+    "'radio'",
     'aria-checked',
     'aria-disabled',
   ])
     assert.ok(picker.includes(attr), attr);
+});
+
+// FEAR-68: plain lists, multi-picks and the viewer's own notes.
+void test('a plain list is named by its labels, all neutral', () => {
+  const r = buildBubbles({
+    options: [
+      { value: 'public', label: 'Public' },
+      { value: 'friends', label: 'Friends' },
+    ],
+    value: 'friends',
+    players: [],
+    storyteller: false,
+    kind: 'plain',
+  });
+  assert.equal(r.kind, 'plain');
+  assert.deepEqual(
+    flat(r).map((b) => [b.name, b.tone, b.checked]),
+    [
+      ['Public', 'neutral', false],
+      ['Friends', 'neutral', true],
+    ],
+  );
+});
+
+void test('a multi-pick checks every chosen value', () => {
+  const bubbles = flat(
+    buildBubbles({
+      options: targetOptions,
+      value: '',
+      values: ['p1', 'p4'],
+      players,
+      storyteller: false,
+    }),
+  );
+  assert.deepEqual(
+    bubbles.filter((b) => b.checked).map((b) => b.value),
+    ['p1', 'p4'],
+  );
+});
+
+void test('a player note is the second line in neutral mode, never a colour', () => {
+  const bubbles = flat(
+    buildBubbles({
+      options: [{ value: 'p1', label: 'Ava' }],
+      value: '',
+      players: [{ id: 'p1', name: 'Ava', note: 'Doctor · Suspected' }],
+      storyteller: false,
+    }),
+  );
+  assert.equal(bubbles[0].sub, 'Doctor · Suspected');
+  assert.equal(bubbles[0].tone, 'neutral');
+  assert.equal(bubbles[0].team, undefined);
+  assert.equal(describeBubble(bubbles[0], false), 'Doctor · Suspected');
 });

@@ -76,20 +76,23 @@ test('a legal Escape Fearville slide changes the board', async ({ page }) => {
   // Night 2 with only Escape Fearville vigils; the Sandbox Storyteller can
   // act as any seat through the point of view switcher.
   await openFixture(page, 'rite-board');
-  const pov = page.getByRole('combobox', { name: 'Point of view' });
+  // FEAR-68: the point of view is a bubble picker (one radio per seat).
+  const pov = page.getByRole('radiogroup', { name: 'Point of view' });
   const identity = page.locator('header.table-header .table-identity');
   const rite = page.getByRole('region', { name: 'Night Rite' });
   const pass = rite.getByRole('button', { name: 'Pass' });
 
   // Find a seat whose turn it is (turn order is hidden and shuffled).
   await expect(pov).toBeVisible();
-  await expect(pov.locator('option')).not.toHaveCount(0);
-  const seats = (await pov.locator('option').allTextContents()).filter(
-    (name) => name !== 'Storyteller',
-  );
+  await expect(pov.getByRole('radio')).not.toHaveCount(0);
+  const seats = (
+    await pov
+      .getByRole('radio')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+  ).filter((name): name is string => !!name && name !== 'Storyteller');
   let active = '';
   for (const seat of seats) {
-    await pov.selectOption({ label: seat });
+    await pov.getByRole('radio', { name: seat, exact: true }).click();
     await expect(identity).toHaveText(seat);
     await expect(
       pass.or(rite.getByText('Waiting for your turn')).first(),

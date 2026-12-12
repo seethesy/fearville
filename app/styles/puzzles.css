@@ -141,6 +141,14 @@
 .puzzle-options button {
   min-height: 46px;
 }
+/* FEAR-68: Difficulty is a bubble picker on its own row. */
+.puzzle-options > .bubble-field {
+  flex: 1 1 100%;
+  margin-bottom: 0;
+}
+.puzzle-options button.bubble {
+  flex: none;
+}
 .puzzle-play-area.night-rite {
   width: 100%;
   max-width: none;

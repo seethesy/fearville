@@ -1,7 +1,9 @@
 'use client';
-/* eslint-disable jsx-a11y/prefer-tag-over-role -- Bubbles are buttons with
+/* eslint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-static-element-interactions -- Bubbles are buttons with
    role="radio": a native radio selects on every arrow key (which would pick
-   and close the popover), and a disabled one can't take focus to read why. */
+   and close the popover), and a disabled one can't take focus to read why.
+   The group's role ("radiogroup", or "group" for a multi-pick) is chosen at
+   run time, which the static-interaction rule can't see. */
 // FEAR-67: one bubble picker for every select pick. Player picks are inline
 // pill bubbles; role picks open a popover with the roles grouped by team.
 // Hover, focus or tap a bubble for its card. Logic: ./bubble-picker-model.ts.
@@ -14,6 +16,11 @@
 // `storyteller` turns on team colours and role cards. Leave it off (neutral
 // mode) on player-facing screens: player bubbles never show another player's
 // team, and neutral mode never reads a player's role.
+//
+// FEAR-68: the same picker replaces every dropdown outside the admin pages.
+// `kind="plain"` lists any value/label options (settings, filters); `values`
+// makes a multi-pick, where the group is role="group" and each bubble a
+// role="checkbox" (onChange gets the toggled value).
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronDown, Check, Ban } from 'lucide-react';
 import { curseDef, role } from '@/lib/game/types';
@@ -36,11 +43,14 @@ export type BubblePickerProps = {
   label: string;
   options: readonly Option[];
   value: string;
+  /** Called with the picked value (in a multi-pick, the toggled value). */
   onChange: (value: string) => void;
+  /** Multi-pick (FEAR-68): every checked value. Bubbles become checkboxes. */
+  values?: readonly string[];
   /** "Override standard rules": unlocks soft-rule options. */
   override?: boolean;
-  /** Seats at the table, to name player bubbles. */
-  players: readonly BubblePlayer[];
+  /** Seats at the table, to name player bubbles (none for a plain list). */
+  players?: readonly BubblePlayer[];
   script?: string;
   /** Team colours, roles in player cards and strength pips. */
   storyteller?: boolean;
@@ -48,6 +58,8 @@ export type BubblePickerProps = {
   kind?: PickKind;
   /** Accessible name of the popover button (default: the label). */
   triggerLabel?: string;
+  /** The popover button's text while nothing is chosen (default "Choose…"). */
+  placeholder?: string;
   /** Hide the visible label (the caller shows its own). */
   hideLabel?: boolean;
   disabled?: boolean;
@@ -58,12 +70,14 @@ export function BubblePicker({
   options,
   value,
   onChange,
+  values,
   override = false,
-  players,
+  players = [],
   script,
   storyteller = false,
   kind,
   triggerLabel,
+  placeholder = 'Choose…',
   hideLabel = false,
   disabled = false,
 }: BubblePickerProps) {
@@ -72,12 +86,13 @@ export function BubblePicker({
   const { kind: picked, groups } = buildBubbles({
     options,
     value,
+    values,
     override,
     players,
     storyteller,
     kind,
   });
-  const popover = picked === 'role';
+  const popover = picked === 'role' && !values;
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -109,6 +124,7 @@ export function BubblePicker({
       storyteller={storyteller}
       script={script}
       disabled={disabled}
+      multiple={!!values}
       focusOnMount={popover}
       onSelect={select}
       onEscape={
@@ -135,7 +151,7 @@ export function BubblePicker({
             className="bubble-trigger"
             aria-expanded={open}
             aria-controls={open ? id + '-popover' : undefined}
-            aria-label={`${triggerLabel ?? label}: ${chosen?.name ?? 'Choose…'}`}
+            aria-label={`${triggerLabel ?? label}: ${chosen?.name ?? placeholder}`}
             disabled={disabled}
             onClick={() => setOpen((o) => !o)}
           >
@@ -143,7 +159,7 @@ export function BubblePicker({
               className="bubble bubble-value"
               data-tone={chosen ? chosen.tone : 'empty'}
             >
-              {chosen?.name ?? 'Choose…'}
+              {chosen?.name ?? placeholder}
             </span>
             <ChevronDown aria-hidden="true" className="bubble-chevron" />
           </button>
@@ -166,6 +182,7 @@ function BubbleGroup({
   storyteller,
   script,
   disabled,
+  multiple,
   focusOnMount,
   onSelect,
   onEscape,
@@ -175,6 +192,7 @@ function BubbleGroup({
   storyteller: boolean;
   script?: string;
   disabled: boolean;
+  multiple: boolean;
   focusOnMount: boolean;
   onSelect: (b: Bubble) => void;
   onEscape?: () => void;
@@ -219,7 +237,8 @@ function BubbleGroup({
   return (
     <div
       ref={container}
-      role="radiogroup"
+      // A multi-pick (FEAR-68) is a group of checkboxes instead.
+      role={multiple ? 'group' : 'radiogroup'}
       tabIndex={-1}
       aria-labelledby={labelId}
       aria-disabled={disabled || undefined}
@@ -254,7 +273,7 @@ function BubbleGroup({
                 <button
                   key={b.value || 'none'}
                   type="button"
-                  role="radio"
+                  role={multiple ? 'checkbox' : 'radio'}
                   ref={(el) => {
                     refs.current[i] = el;
                   }}

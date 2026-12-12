@@ -5,6 +5,7 @@ import { SCRIPTS, TEAM_NAMES } from '@/lib/game/types';
 import { countOf } from '@/lib/utils';
 import { HistoryRecap } from '@/components/hub/history-recap';
 import type { Stats, RecentGame, Breakdown } from '@/lib/social/stats';
+import { BubblePicker } from '@/components/bubble-picker';
 export type { Stats, RecentGame } from '@/lib/social/stats';
 const names: Record<string, string | undefined> = TEAM_NAMES;
 const number = (n: number) =>
@@ -119,34 +120,33 @@ export function Record({ stats }: { stats: Stats }) {
       </div>
       <p className="eyebrow section-gap">EXPLORE YOUR RECORD</p>
       <div className="record-filters">
-        <label className="field">
-          Script
-          <select
-            value={script}
-            onChange={(e) => {
-              setScript(e.target.value);
-              setType('');
-            }}
-          >
-            <option value="">All scripts</option>
-            {stats.scripts.map((s) => (
-              <option key={s.script} value={s.script}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Role type
-          <select value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="">All role types</option>
-            {types.map((t) => (
-              <option key={t.type} value={t.type}>
-                {names[t.type] ?? t.type}
-              </option>
-            ))}
-          </select>
-        </label>
+        {/* FEAR-68: bubble pickers instead of dropdowns. */}
+        <BubblePicker
+          label="Script"
+          kind="plain"
+          options={[
+            { value: '', label: 'All scripts' },
+            ...stats.scripts.map((s) => ({ value: s.script, label: s.name })),
+          ]}
+          value={script}
+          onChange={(v) => {
+            setScript(v);
+            setType('');
+          }}
+        />
+        <BubblePicker
+          label="Role type"
+          kind="plain"
+          options={[
+            { value: '', label: 'All role types' },
+            ...types.map((t) => ({
+              value: t.type,
+              label: names[t.type] ?? t.type,
+            })),
+          ]}
+          value={type}
+          onChange={setType}
+        />
       </div>
       <Summary value={filtered ?? selected} />
       {!type && (

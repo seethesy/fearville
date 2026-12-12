@@ -13,6 +13,7 @@ import { winnerSentence } from '@/lib/game/winner';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { TableAtmosphere } from '@/components/table-atmosphere';
 import { SettingsPanel } from '@/components/hub/settings';
+import { BubblePicker } from '@/components/bubble-picker';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import {
   Dialog,
@@ -133,27 +134,26 @@ export function TableScreen({
                       : `${Math.round(socket.push)} ms`}
                   </p>
                 </div>
-                <label className="field">
-                  Point of view
-                  <select
-                    value={sandboxPov}
-                    onChange={(event) => {
-                      setSelected(null);
-                      setSandboxPov(event.target.value);
-                    }}
-                  >
-                    <option value="host">Storyteller</option>
-                    {game.players
+                <BubblePicker
+                  label="Point of view"
+                  kind="plain"
+                  options={[
+                    { value: 'host', label: 'Storyteller' },
+                    ...game.players
                       .filter((player) =>
                         game.observer ? !player.departed : player.dummy,
                       )
-                      .map((player) => (
-                        <option key={player.id} value={player.id}>
-                          {player.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                      .map((player) => ({
+                        value: player.id,
+                        label: player.name,
+                      })),
+                  ]}
+                  value={sandboxPov}
+                  onChange={(pov) => {
+                    setSelected(null);
+                    setSandboxPov(pov);
+                  }}
+                />
               </section>
             )}
             <TableConnectionBanner phase={socket.phase} retry={socket.retry} />

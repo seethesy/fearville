@@ -8,9 +8,10 @@
 //   - role: every non-empty value is a role (or curse) id. A button opens a
 //     popover with the roles grouped by team (Villagers, Fools, Travelers,
 //     Haunts, Horrors, curses).
-//   - plain: anything else (scripts, seats, "Everyone"…). Inline bubbles with
-//     the option's label.
-// An empty value is the "None" bubble.
+//   - plain: anything else (scripts, seats, "Everyone"…, and FEAR-68's
+//     settings lists). Inline bubbles with the option's label.
+// An empty value is the "None" bubble. FEAR-68: `values` checks several
+// bubbles at once (a multi-pick, such as a night choice of two players).
 //
 // Team colours are for the Storyteller only. A player's bubble takes the team
 // of the role that player holds, which only the Storyteller's view carries,
@@ -25,14 +26,24 @@ import { choosable } from '../lib/game/eligibility.ts';
 export type Tone = 'good' | 'traveler' | 'evil' | 'curse' | 'neutral';
 export type PickKind = 'player' | 'role' | 'plain';
 /** What the picker may know about a seat. `role` only in Storyteller views. */
-export type BubblePlayer = { id: string; name: string; role?: string };
+export type BubblePlayer = {
+  id: string;
+  name: string;
+  role?: string;
+  /** FEAR-68: the viewer's own note on the seat (their guess, or a Haunt the
+   * Horror knows), shown as the small second line. Never colours the bubble. */
+  note?: string;
+};
 
 export type Bubble = {
   value: string;
   /** Accessible name: exactly the player's or role's name. */
   name: string;
-  /** Small second line: the role a player holds (Storyteller only). */
+  /** Small second line: the role a player holds (Storyteller only), or the
+   * viewer's own note on the player. */
   sub?: string;
+  /** The viewer's own note on the player (FEAR-68), for screen readers. */
+  note?: string;
   tone: Tone;
   /** The role the card describes (the role itself, or the player's role). */
   roleId?: string;
@@ -99,6 +110,7 @@ export function pickKind(
 export function buildBubbles({
   options,
   value,
+  values,
   override = false,
   players,
   storyteller,
@@ -106,6 +118,8 @@ export function buildBubbles({
 }: {
   options: readonly Option[];
   value: string;
+  /** Multi-pick: every checked value (overrides `value`). */
+  values?: readonly string[];
   override?: boolean;
   players: readonly BubblePlayer[];
   /** Team colours and roles in cards. False: neutral mode. */
@@ -115,7 +129,7 @@ export function buildBubbles({
   const bubble = (o: Option): Bubble => {
     const base = {
       value: o.value,
-      checked: o.value === value,
+      checked: values ? values.includes(o.value) : o.value === value,
       blocked: !choosable(o, override),
       ...(o.reason ? { reason: o.reason } : {}),
       ...(o.soft ? { soft: true } : {}),
@@ -129,7 +143,11 @@ export function buildBubbles({
         ...base,
         name: p.name,
         tone: held ? toneOf(held.team) : 'neutral',
-        ...(held ? { sub: held.name, roleId: held.id, team: held.team } : {}),
+        ...(held
+          ? { sub: held.name, roleId: held.id, team: held.team }
+          : p.note
+            ? { sub: p.note, note: p.note }
+            : {}),
       };
     }
     if (kind === 'role') {
@@ -197,6 +215,7 @@ export function tabStop(bubbles: readonly Bubble[]): number {
 /** Screen-reader description: team (Storyteller) and the reason. */
 export function describe(b: Bubble, storyteller: boolean): string {
   return [
+    b.note ?? '',
     storyteller && b.team ? teamLabel(b.team) : '',
     storyteller && b.curseId ? 'Curse' : '',
     b.reason
