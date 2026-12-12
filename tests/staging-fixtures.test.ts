@@ -5,7 +5,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { FIXTURES, buildFixture } from '../lib/staging/fixtures.ts';
 import { DEMO_ACCOUNT, demoStatements } from '../lib/staging/demo.ts';
 import { view } from '../lib/game/view.ts';
-import { execute } from '../lib/game/engine.ts';
+import {
+  eligibleVoters,
+  execute,
+  nightChoiceTask,
+  tasks,
+} from '../lib/game/engine.ts';
 
 const expected: Record<string, { phase: string; night?: number }> = {
   lobby: { phase: 'lobby' },
@@ -26,6 +31,9 @@ const expected: Record<string, { phase: string; night?: number }> = {
   recap: { phase: 'lobby' },
   'hms-night-1': { phase: 'night', night: 1 },
   'hms-discovery': { phase: 'discovery' },
+  'night-2-no-rite': { phase: 'night', night: 2 },
+  'voting-no-rite': { phase: 'voting' },
+  'ended-no-rite': { phase: 'ended' },
 };
 
 void test('every UI review fixture reaches its named state as a Sandbox table', () => {
@@ -108,6 +116,32 @@ void test('FEAR-74: the oversized Standard lobby asks to switch to Plus, and can
   );
   execute(g, host, { action: 'setScript', script: 'horrorsPlus' }, now);
   assert.equal(g.script, 'horrorsPlus');
+});
+
+void test('FEAR-76: the no-rite fixtures reach their state with the Night Rite off', () => {
+  const now = Date.now();
+  for (const f of FIXTURES.filter((f) => f.id.endsWith('-no-rite'))) {
+    const g = buildFixture(f.id, now);
+    assert.equal(g.rite?.config.enabled, false, f.id);
+    assert.equal(g.rite?.status, 'dormant', f.id);
+    assert.deepEqual(g.rite?.plans, [], f.id);
+  }
+  // Night 2: the Monster's kill is the first open task, with a night choice.
+  const night = buildFixture('night-2-no-rite', now);
+  const first = tasks(night).find((t) => !t.done)!;
+  assert.equal(first.role, 'monster');
+  assert.equal(nightChoiceTask(night, first.player)?.key, first.key);
+  // Voting: half the table has voted, the rest can still vote.
+  const voting = buildFixture('voting-no-rite', now);
+  assert.equal(
+    Object.keys(voting.active?.votes ?? {}).length,
+    Math.floor(eligibleVoters(voting).length / 2),
+  );
+  // Game end: one winner sentence with the Guardian (FEAR-17).
+  assert.match(
+    buildFixture('ended-no-rite', now).winner,
+    /Guardian\) also win/,
+  );
 });
 
 void test('FEAR-38: no fixture deals, offers or names a retired Horrors role', () => {

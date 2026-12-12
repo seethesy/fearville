@@ -161,24 +161,6 @@ export async function expectTapHeight(locator: Locator) {
 /** FEAR-75: the smallest phone width the day checks cover. */
 export const SMALL_PHONE = { width: 320, height: 640 };
 
-/**
- * FEAR-75: switch the Sandbox Storyteller's point of view to a seat (or back
- * to "Storyteller") and wait until the table shows it. The switcher is a
- * native select today; FEAR-68 may turn it into a bubble picker, so both a
- * combobox and a radiogroup named "Point of view" are handled.
- */
-export async function viewAs(page: Page, seat: string) {
-  const toolbar = page.getByRole('region', { name: 'Sandbox point of view' });
-  const select = toolbar.getByRole('combobox', { name: 'Point of view' });
-  const picker = toolbar.getByRole('radiogroup', { name: 'Point of view' });
-  await expect(select.or(picker)).toBeVisible();
-  if (await select.count()) await select.selectOption({ label: seat });
-  else await picker.getByRole('radio', { name: seat, exact: true }).click();
-  await expect(page.locator('header.table-header .table-identity')).toHaveText(
-    seat === 'Storyteller' ? 'STORYTELLER' : seat,
-  );
-}
-
 type Box = { x: number; y: number; width: number; height: number };
 
 /** FEAR-75: the visible element's bounding box (it must be rendered). */
@@ -207,4 +189,59 @@ export function expectNoOverlap(boxes: [string, Box][]) {
         overlaps(boxes[i][1], boxes[j][1]),
         `${boxes[i][0]} overlaps ${boxes[j][0]}`,
       ).toBe(false);
+}
+
+/**
+ * FEAR-76: switch the Sandbox Storyteller's point of view to a seat (or back
+ * to "Storyteller") and wait until the table shows it. Works for the native
+ * "Point of view" select and for a radiogroup of the same name. Close any
+ * open dialog first: a modal hides the switcher.
+ */
+export async function viewAs(page: Page, name: string) {
+  const select = page.getByRole('combobox', { name: 'Point of view' });
+  const radios = page.getByRole('radiogroup', { name: 'Point of view' });
+  await expect(select.or(radios)).toBeVisible();
+  if (await select.isVisible()) await select.selectOption({ label: name });
+  else await radios.getByRole('radio', { name, exact: true }).click();
+  // A dialog that opens for the new seat hides the toolbar from the
+  // accessibility tree, so match its text rather than its role.
+  await expect(
+    page.getByText(
+      name === 'Storyteller' ? 'Storyteller view' : `Viewing as ${name}`,
+      { exact: true },
+    ),
+  ).toBeAttached();
+}
+
+/**
+ * FEAR-76: the seat that acts in a Storyteller night task, read from the
+ * night order ("Monster · Player 5" gives "Player 5").
+ */
+export async function nightTaskPlayer(page: Page, task: string) {
+  const item = page
+    .getByRole('listitem')
+    .filter({ hasText: new RegExp(`${task} · Player \\d+`) });
+  await expect(item).toHaveCount(1);
+  return new RegExp(`${task} · (Player \\d+)`).exec(
+    (await item.textContent()) ?? '',
+  )![1];
+}
+
+/**
+ * FEAR-24 / FEAR-76: Tab and Shift+Tab keep focus inside an open dialog.
+ * Presses each key `presses` times and checks the focused element after
+ * every press.
+ */
+export async function expectFocusTrapped(dialog: Locator, presses = 30) {
+  const page = dialog.page();
+  const inside = () =>
+    dialog.evaluate((el) => el.contains(document.activeElement));
+  await expect(dialog).toBeVisible();
+  for (const key of ['Tab', 'Shift+Tab'])
+    for (let i = 0; i < presses; i++) {
+      await page.keyboard.press(key);
+      expect(await inside(), `${key} press ${i + 1} left the dialog`).toBe(
+        true,
+      );
+    }
 }

@@ -38,6 +38,7 @@ Open **https://staging.fearville.app/staging** in a browser that is **not signed
 | Game end · Traveler win                      | `QAENDT`                            | Good wins; Guardian also wins (ward survived)                                                                       |
 | Session recap                                | `QARCAP`                            | Finished game returned to the lobby with its recap                                                                  |
 | Holy Moon and Stars · Night 1 / Discovery    | `QAHMSN` / `QAHMSD`                 | Second script                                                                                                       |
+| Night Rite off: Night 2 / Voting / Game end  | `QANGTW` / `QAVOTQ` / `QAENDQ`      | FEAR-76: Night 2 with the Monster's kill up next; Day 1 voting half done; Traveler win                              |
 
 Viewer key: **G** guest (no account) · **A** signed-in account · **S** Storyteller · **P** seated player ·
 **E** evil player · **X** admin.

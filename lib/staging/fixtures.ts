@@ -37,7 +37,10 @@ export type FixtureId =
   | 'ended-traveler'
   | 'recap'
   | 'hms-night-1'
-  | 'hms-discovery';
+  | 'hms-discovery'
+  | 'night-2-no-rite'
+  | 'voting-no-rite'
+  | 'ended-no-rite';
 
 export type Fixture = {
   id: FixtureId;
@@ -160,6 +163,29 @@ export const FIXTURES: Fixture[] = [
     title: 'Holy Moon and Stars · Discovery',
     description: 'Holy Moon and Stars script, Day 1 Discovery.',
   },
+  // FEAR-76: the same states with the Night Rite turned off, for the night
+  // and game-end browser tests.
+  {
+    id: 'night-2-no-rite',
+    code: 'QANGTW',
+    title: 'Night 2 · no Night Rite',
+    description:
+      'A quiet Day 1 led to Night 2 with the Night Rite off; the Horror’s kill is the active night task.',
+  },
+  {
+    id: 'voting-no-rite',
+    code: 'QAVOTQ',
+    title: 'Day 1 · Voting · no Night Rite',
+    description:
+      'Voting is open with the Night Rite off; half the table has voted.',
+  },
+  {
+    id: 'ended-no-rite',
+    code: 'QAENDQ',
+    title: 'Game end · no Night Rite',
+    description:
+      'The Night Rite is off. Good wins and the Guardian (Traveler) also wins because the ward lived.',
+  },
 ];
 
 export const fixture = (id: unknown) => FIXTURES.find((f) => f.id === id);
@@ -199,12 +225,12 @@ class Driver {
     for (let i = this.g.players.length + 1; i <= this.seats; i++)
       this.run({ action: 'addDummy', name: `Player ${i}` });
   }
-  rite(patterns: Pattern[]) {
+  rite(patterns: Pattern[], enabled = true) {
     // FEAR-66: vigils are the Storyteller's picks; the fixture presses
     // Shuffle so its teams are preset test data.
     configureRite(this.g, {
       action: 'configureRite',
-      config: { ...DEFAULT_CONFIG, patterns },
+      config: { ...DEFAULT_CONFIG, patterns, enabled },
       redeal: true,
     });
   }
@@ -329,7 +355,8 @@ export function fixtureScripts(id: FixtureId): FixtureScript[] {
   // FEAR-74: a fixed legacy state with no script to choose; buildFixture
   // gives it Horrors of Fearville (Standard). The admin console leaves it out.
   if (id === 'lobby-oversized') return [];
-  if (id === 'ended-traveler' || id === 'recap') return ['horrorsPlus'];
+  if (id === 'ended-traveler' || id === 'recap' || id === 'ended-no-rite')
+    return ['horrorsPlus'];
   if (id === 'deal-roles') return ['horrors', 'horrorsPlus'];
   return ['horrors', 'horrorsPlus', 'holyMoonStars'];
 }
@@ -391,7 +418,9 @@ export function buildFixture(
   if (script !== 'horrors') d.run({ action: 'setScript', script });
   d.seat();
   const pattern = id.startsWith('rite-') ? (id.slice(5) as Pattern) : undefined;
-  d.rite(pattern ? [pattern] : DEFAULT_CONFIG.patterns);
+  // FEAR-76: the `-no-rite` fixtures turn the Night Rite off.
+  const noRite = id.endsWith('-no-rite');
+  d.rite(pattern ? [pattern] : DEFAULT_CONFIG.patterns, !noRite);
   if (id === 'lobby') return d.g;
   if (id === 'deal-roles') {
     // FEAR-65: the Deal roles dialog's pickers, with an Executioner whose
@@ -402,8 +431,10 @@ export function buildFixture(
       d.run({ action: 'assignRole', player: p.id, role: 'executioner' });
     return d.g;
   }
+  const ending =
+    id === 'ended-traveler' || id === 'recap' || id === 'ended-no-rite';
   d.start(
-    id === 'ended-traveler' || id === 'recap'
+    ending
       ? () => {
           // Swap a Traveler seat to Guardian so team counts stay standard.
           const p = d.g.players.find((q) => teamOf(q.role) === 'traveler');
@@ -423,12 +454,17 @@ export function buildFixture(
     d.toNominations();
     return d.g;
   }
-  if (id === 'defense' || id === 'voting' || id === 'day-review') {
+  if (
+    id === 'defense' ||
+    id === 'voting' ||
+    id === 'voting-no-rite' ||
+    id === 'day-review'
+  ) {
     d.toNominations();
     d.nominate();
     if (id === 'defense') return d.g;
     d.run({ action: 'advance' });
-    if (id === 'voting') {
+    if (id === 'voting' || id === 'voting-no-rite') {
       d.vote(Math.floor(eligibleVoters(d.g).length / 2));
       return d.g;
     }
@@ -436,11 +472,11 @@ export function buildFixture(
     d.run({ action: 'advance' });
     return d.g;
   }
-  if (pattern) {
-    d.finishDay(); // Night 2: the Rite opens
+  if (pattern || id === 'night-2-no-rite') {
+    d.finishDay(); // Night 2: the Rite opens unless it is off
     return d.g;
   }
-  // ended-traveler and recap
+  // ended-traveler, ended-no-rite and recap
   d.run({ action: 'end', winner: 'good' });
   if (id === 'recap') d.run({ action: 'returnLobby' });
   return d.g;
