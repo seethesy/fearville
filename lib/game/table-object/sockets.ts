@@ -18,13 +18,14 @@ export function publishMethod(
   this: TableContext,
   cause?: string,
   committedAt?: number,
+  actorHash?: string,
 ): void {
   if (!this.game || !this.meta || !this.ctx.getWebSockets().length) return;
   const game = structuredClone(this.game),
     version = this.meta.version;
   this.ctx.waitUntil(
     this.pushes
-      .run(() => this.broadcast(game, version, cause, committedAt))
+      .run(() => this.broadcast(game, version, cause, committedAt, actorHash))
       .catch(() => {
         for (const socket of this.ctx.getWebSockets())
           try {
@@ -41,6 +42,7 @@ export async function broadcastMethod(
   version: number,
   cause?: string,
   committedAt?: number,
+  actorHash?: string,
 ): Promise<void> {
   // A newer queued push contains these changes. FEAR-79: D1 may lag behind
   // the object, so compare with the object's own version.
@@ -61,7 +63,7 @@ export async function broadcastMethod(
       );
     })
   ) {
-    this.seats = undefined;
+    this.dropSeats();
     facts = await this.tableFacts(game.code);
   }
   const now = Date.now(),
@@ -90,7 +92,13 @@ export async function broadcastMethod(
         blockedChatSenders: hidden,
       };
       const fingerprint = await hash(viewContent(data));
-      if (fingerprint === seat.hash) continue;
+      // FEAR-83: the acting socket waits for a view at its ack's version, so
+      // it gets one even when nothing it can see changed.
+      if (
+        fingerprint === seat.hash &&
+        (!actorHash || seat.actor.credentialHash !== actorHash)
+      )
+        continue;
       const extra = {
         ...(cause ? { cause } : {}),
         ...(committedAt !== undefined ? { committedAt } : {}),

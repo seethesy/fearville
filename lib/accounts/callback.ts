@@ -223,7 +223,13 @@ export async function callback(r: Request, provider: Provider) {
       await Promise.allSettled(
         removal.changed.map((code) => table(code).notify(code)),
       );
-    } else if (flow.member) await attachMember(flow.member, existing.account);
+    } else if (flow.member)
+      // FEAR-78: live tables cache their seats until notified.
+      await Promise.allSettled(
+        (await attachMember(flow.member, existing.account)).map((code) =>
+          table(code).notify(code),
+        ),
+      );
     if (flow.native_challenge) {
       const code = random();
       await db

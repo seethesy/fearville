@@ -75,7 +75,10 @@ export async function POST(r: Request) {
       return json(await accountView(r));
     }
     if (body.action === 'attach') {
-      await attachSeat(r, a.id);
+      // FEAR-78: live tables cache their seats until notified.
+      await Promise.allSettled(
+        (await attachSeat(r, a.id)).map((code) => table(code).notify(code)),
+      );
       return json(await accountView(r));
     }
     if (body.action === 'resume') {

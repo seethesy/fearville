@@ -46,6 +46,9 @@ export class GameTable extends DurableObject {
   private game?: Game;
   private meta?: TableMeta;
   private seats?: SeatCache;
+  // FEAR-81: bumped whenever the seat cache is dropped, so a load that was
+  // already running when D1 changed does not store pre-change rows.
+  private seatEpoch = 0;
   private settling = false;
   private d1PartsUnknown = false;
   private background = false;
@@ -73,6 +76,10 @@ export class GameTable extends DurableObject {
   /** FEAR-81: chat senders `viewer` blocked, from the table's cache. */
   private async hiddenFor(code: string, viewer: string) {
     return hiddenSenders((await this.tableFacts(code)).blocks, viewer);
+  }
+  private dropSeats() {
+    this.seats = undefined;
+    this.seatEpoch++;
   }
   private async importD1(code: string, reset = false): Promise<void> {
     return importD1Method.call(this.context(), code, reset);
@@ -275,14 +282,19 @@ export class GameTable extends DurableObject {
       }
     });
   }
-  private publish(cause?: string, committedAt?: number): void {
-    return publishMethod.call(this.context(), cause, committedAt);
+  private publish(
+    cause?: string,
+    committedAt?: number,
+    actorHash?: string,
+  ): void {
+    return publishMethod.call(this.context(), cause, committedAt, actorHash);
   }
   private async broadcast(
     game: Game,
     version: number,
     cause?: string,
     committedAt?: number,
+    actorHash?: string,
   ): Promise<void> {
     return broadcastMethod.call(
       this.context(),
@@ -290,6 +302,7 @@ export class GameTable extends DurableObject {
       version,
       cause,
       committedAt,
+      actorHash,
     );
   }
   fetch(r: Request) {
@@ -319,7 +332,7 @@ export class GameTable extends DurableObject {
       try {
         // FEAR-78: D1 changed outside the object. Drop the cached seats and
         // re-check the revision before the next action or push uses them.
-        this.seats = undefined;
+        this.dropSeats();
         await this.current(code, undefined, { verify: true });
         // FEAR-122: a switch change may kill a running feature.
         const now = Date.now(),

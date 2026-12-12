@@ -199,19 +199,28 @@ export async function createAccountSession(
 }
 export async function attachSeat(r: Request, account: string) {
   const member = tokenOf(r);
-  if (!member) return;
-  await attachMember(await hash(member), account);
+  if (!member) return [];
+  return attachMember(await hash(member), account);
 }
-export async function attachMember(memberHash: string, account: string) {
+/**
+ * Links a seat to an account. Returns the tables whose seat gained the
+ * account: callers notify them, since a live table caches its seats (FEAR-78).
+ */
+export async function attachMember(
+  memberHash: string,
+  account: string,
+): Promise<string[]> {
   await requirePlayerAccount(account);
-  await database()
+  const attached = await database()
     .prepare(
-      'INSERT INTO account_seats (id,account,code,player,host) SELECT code || char(58) || player,?,code,player,host FROM members WHERE token_hash=? AND expires>? ON CONFLICT(id) DO NOTHING',
+      'INSERT INTO account_seats (id,account,code,player,host) SELECT code || char(58) || player,?,code,player,host FROM members WHERE token_hash=? AND expires>? ON CONFLICT(id) DO NOTHING RETURNING code',
     )
     .bind(account, memberHash, Date.now())
-    .run();
+    .all<{ code: string }>();
+
   // A seat attached after its game ended still counts toward the account.
   await linkSeatRecords(account);
+  return attached.results.map(({ code }) => code);
 }
 export async function accountView(r: Request) {
   const account = await accountAuth(r);

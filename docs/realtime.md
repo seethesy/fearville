@@ -36,14 +36,20 @@ Since FEAR-79 an ordinary socket action replies (ack and push) once the
 object's own storage commit is done; the projection and result sync follow in
 the object's queue. HTTP actions, alarms and `notify` commits still write D1
 before replying. Commits made before it runs join the pending projection (same write ID,
-original base revision, newest state and every actor's credential guard), so D1
-is written once and in order. Socket commits D1 can still refuse, or whose
+original base revision, newest state), so D1 is written once and in order.
+Only commits that wait for D1 add their actor's credential guard; a
+background commit is already applied and pushed, and revocations reach the
+object through `notify`, so one revoked seat cannot void the other commits
+that joined the projection. Socket commits D1 can still refuse, or whose
 results other pages read at once, also wait: ranked seat changes,
 seat removal, and anything that enters or leaves the ended phase, MVP votes and
 return to lobby (`waitReason` in `table-object/persistence.ts`). They flush
 what is pending first, so a refusal discards only their own change. A failed
 background write keeps its durable intent for the 2-second alarm; an admin
-revision found by it is imported and pushed to every seat. HTTP requests,
+revision found by it is imported and pushed to every seat. The refused commits
+were already pushed, so the table then moves to a version above them (and
+writes that version to D1) rather than back to D1's, drops their receipts and
+sends full views, so every client takes the reload. HTTP requests,
 connects, `hello` and `notify` flush pending intents before they read. Pushes
 compare against the object's version, since D1 can lag behind it. A woken
 object restores from its own storage only (FEAR-84); the D1 copy it diffs
@@ -88,7 +94,11 @@ again before sending. Blocking filters chat before paging and hashing. Since
 FEAR-81 both use the object's seat cache (members, accounts and blocks), so an
 action reply and its push read no D1 rows; blocking or unblocking someone at
 the same table calls `notify`, and a credential missing from a cache older
-than the push is re-checked against D1 once before its socket closes.
+than the push is re-checked against D1 once before its socket closes. A
+cache load that was running when `notify` dropped the cache serves only its
+own caller and is not kept. Attaching an account to a seat notifies the table
+too. The acting socket always gets the push for its own commit, even when its
+view did not change, since it waits for that version (FEAR-83).
 
 Clients that connect with `deltas=1` (FEAR-85; the web client does) receive
 `{type: 'delta', version, base, serverNow, ops, cause?, committedAt?}` instead

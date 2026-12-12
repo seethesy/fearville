@@ -359,6 +359,52 @@ try {
   while ((await d1Version()) !== outageAck.version && Date.now() < caughtUpBy)
     await new Promise((resolve) => setTimeout(resolve, 250));
   assert.equal(await d1Version(), outageAck.version, 'alarm retried D1');
+  // An administration revision that lands while a socket action is still
+  // waiting for D1 wins: the action is dropped, and the table moves on to a
+  // version above the one already pushed, so clients take the reload.
+  await db
+    .prepare(
+      "CREATE TRIGGER fear79_outage BEFORE UPDATE OF version ON sessions BEGIN SELECT RAISE(ABORT, 'injected D1 outage'); END",
+    )
+    .run();
+  const racedID = randomUUID();
+  returning.socket.send(
+    JSON.stringify({
+      type: 'action',
+      id: racedID,
+      command: {
+        action: 'chat',
+        text: 'Lost to an admin revision',
+        messageId: randomUUID(),
+      },
+    }),
+  );
+  const racedAck = await returning.next(
+    (f) => f.type === 'ack' && f.id === racedID,
+  );
+  assert.equal(racedAck.ok, true, JSON.stringify(racedAck));
+  await returning.next(
+    (f) => f.type === 'view' && f.version === racedAck.version,
+  );
+  await db.batch([
+    db.prepare('DROP TRIGGER fear79_outage'),
+    db
+      .prepare(
+        'UPDATE sessions SET version=version+1, write_id=NULL WHERE code=?',
+      )
+      .bind(game.code),
+  ]);
+  const reloaded = await returning.next(
+    (f) => f.type === 'view' && f.version > racedAck.version,
+  );
+  assert.ok(
+    !JSON.stringify(reloaded.data).includes('Lost to an admin revision'),
+    'the refused action is not in the reloaded view',
+  );
+  const settledBy = Date.now() + 10000;
+  while ((await d1Version()) !== reloaded.version && Date.now() < settledBy)
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  assert.equal(await d1Version(), reloaded.version, 'D1 moved on with it');
   // FEAR-83: an opted-in client's ack has no view; the push brings it once.
   const pushedID = randomUUID();
   returning.socket.send(

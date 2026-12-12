@@ -44,7 +44,8 @@ export async function flushProjectionMethod(this: TableContext): Promise<void> {
           game,
           applied ? indexed.version : projection.version,
           projection.syncRanked,
-          projectionCredentials(projection),
+          // Our row already passed these guards when it was first written.
+          applied ? [] : projectionCredentials(projection),
           (guard, bindings) =>
             projection.removed
               ? ['members', 'account_seats'].map((name) =>
@@ -80,7 +81,7 @@ export async function flushProjectionMethod(this: TableContext): Promise<void> {
     throw error;
   }
   // A removed seat's credentials are gone from D1 now; reload them.
-  if (projection.removed) this.seats = undefined;
+  if (projection.removed) this.dropSeats();
   delete this.meta!.projection;
   this.parts.save(this.game!, this.meta!);
   for (const entry of this.game!.history) entry.before = '';
@@ -187,7 +188,10 @@ export async function commitMethod(
   const credentials = pending
     ? projectionCredentials(pending).map((c) => ({ ...c }))
     : [];
-  if (actor?.credentialHash) {
+  // A background commit adds no credential guard: it is already applied and
+  // pushed, and revocations reach the object through `notify` (FEAR-78), so
+  // one revoked seat cannot void the other commits that joined it in D1.
+  if (wait && actor?.credentialHash) {
     const seen = credentials.find((c) => c.hash === actor.credentialHash);
     if (seen) seen.communication ||= action === 'chat';
     else
@@ -237,7 +241,7 @@ export async function commitMethod(
     await this.flushEffects();
     await this.schedule();
   } else this.settleLater();
-  this.publish(cause, committedAt);
+  this.publish(cause, committedAt, actor?.credentialHash);
 }
 /**
  * FEAR-79: write the pending projection and effects after the reply. It runs

@@ -32,13 +32,17 @@ export async function tableFactsMethod(
       this.seats.rows.some((r) => r.token_hash === credentialHash))
   )
     return this.seats;
-  const db = database();
+  const db = database(),
+    epoch = this.seatEpoch;
   const [rows, blocks] = await Promise.all([
     db.prepare(SEATS_SQL).bind(code).all<SeatRow>(),
     db.prepare(BLOCKS_SQL).bind(code).all<BlockRow>(),
   ]);
-  this.seats = { code, at: now, rows: rows.results, blocks: blocks.results };
-  return this.seats;
+  const facts = { code, at: now, rows: rows.results, blocks: blocks.results };
+  // Dropped while loading: these rows may predate the change. Use them for
+  // this caller only; the next one reloads.
+  if (epoch === this.seatEpoch) this.seats = facts;
+  return facts;
 }
 export async function authenticateMethod(
   this: TableContext,
@@ -68,27 +72,46 @@ export async function importD1Method(
   reset = false,
 ): Promise<void> {
   const loaded = await readD1(code);
-  this.seats = undefined;
+  const previous = this.meta;
+  this.dropSeats();
   this.d1PartsUnknown = false;
   if (reset) this.parts.reset();
   this.game = loaded.game;
+  // FEAR-79: a refused background projection was already pushed, so sockets
+  // can hold versions above D1's. Move on past them instead of back, so every
+  // client takes the reloaded view, and write that version to D1 too.
+  const ahead = reset && !!previous && previous.version >= loaded.version;
+  const version = ahead ? previous!.version + 1 : loaded.version;
+  // Receipts of the discarded commits must not report them as applied.
+  const discarded = previous?.projection?.version;
   this.meta = {
     code,
-    version: loaded.version,
+    version,
     created: loaded.created,
-    retainAt: this.meta?.retainAt ?? Date.now() + TABLE_RETENTION,
+    retainAt: previous?.retainAt ?? Date.now() + TABLE_RETENTION,
     receipts:
-      reset && this.meta?.projection
+      reset && discarded !== undefined
         ? Object.fromEntries(
-            Object.entries(this.meta.receipts ?? {}).map(([seat, receipts]) => [
+            Object.entries(previous!.receipts ?? {}).map(([seat, receipts]) => [
               seat,
               receipts.filter(
-                (ack) => !ack.ok || ack.version !== this.meta!.version,
+                (ack) => !ack.ok || (ack.version ?? 0) <= discarded,
               ),
             ]),
           )
-        : this.meta?.receipts,
+        : previous?.receipts,
+    projection: ahead
+      ? {
+          id: crypto.randomUUID(),
+          version: loaded.version,
+          target: version,
+          credentials: [],
+          syncRanked: false,
+        }
+      : undefined,
   };
+  // Views sent before the reload are no base for deltas.
+  if (reset) this.sentViews = new WeakMap();
   // Compatibility admin/account transactions can redact snapshots in D1.
   // Import them on an external revision, so a rewind cannot restore PII.
   const snapshots = await database()
@@ -133,7 +156,7 @@ export async function currentMethod(
   if (flush && this.meta!.projection) await this.flushProjection();
   if (options.verify) {
     // HTTP requests, connects and `hello` see D1 as it is now, as before FEAR-78.
-    this.seats = undefined;
+    this.dropSeats();
     // D1 remains the account/admin compatibility projection during migration.
     // This loads only the small revision, never all the parts.
     const indexed = await database()
@@ -171,6 +194,6 @@ export async function destroyMethod(this: TableContext): Promise<void> {
   this.parts = new ObjectParts(this.ctx.storage);
   this.game = undefined;
   this.meta = undefined;
-  this.seats = undefined;
+  this.dropSeats();
   this.d1PartsUnknown = false;
 }
