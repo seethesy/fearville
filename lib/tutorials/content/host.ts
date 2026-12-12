@@ -41,7 +41,7 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Night Rite and vigils',
-        body: 'In Controls, choose whether to run the Night Rite, which patterns it uses and the night it opens. Vigils are dealt at random when the game starts, or arrange the teams yourself here.',
+        body: 'In Controls, choose whether to run the Night Rite, which patterns it uses and the night it opens. Place every seat in a vigil yourself, or press Shuffle vigils and move seats afterward. The game can’t start until every seat is placed.',
         target: 'rite-setup',
         tab: 'control',
         illustration: 'night',

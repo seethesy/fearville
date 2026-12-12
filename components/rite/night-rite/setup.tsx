@@ -3,18 +3,25 @@ import { useState } from 'react';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { publicEnabled } from '@/lib/flags/catalog';
 import type { GameView } from '@/lib/game/view';
-import { PATTERNS, type Plan, type RiteConfig } from '@/lib/rite/types';
+import {
+  PATTERNS,
+  vigilSlots,
+  type Plan,
+  type RiteConfig,
+} from '@/lib/rite/types';
 import { type Send } from './shell.tsx';
 export function RiteSetup({
   game,
   config,
   plans,
+  issues = [],
   send,
   busy,
 }: {
   game: GameView;
   config: RiteConfig;
   plans: Plan[];
+  issues?: string[];
   send: Send;
   busy: boolean;
 }) {
@@ -32,7 +39,21 @@ export function RiteSetup({
     patterns: kept.length ? kept : stored.patterns,
     enabled: stored.enabled && riteAvailable && kept.length > 0,
   };
-  const teams = storedTeams.some((t) => !available(t.kind)) ? [] : storedTeams;
+  // FEAR-66: the Storyteller places every seat; unplaced seats start blank.
+  const seated = game.players
+    .filter((p) => !p.departed)
+    .sort((a, b) => a.seat - b.seat);
+  const teams =
+    draft.enabled && seated.length >= 2
+      ? vigilSlots(
+          storedTeams.map((t) => ({
+            ...t,
+            members: t.members.filter((id) => seated.some((p) => p.id === id)),
+          })),
+          seated.length,
+          draft.patterns,
+        )
+      : [];
   return (
     <form
       className="rite-setup"
@@ -161,17 +182,20 @@ export function RiteSetup({
         <fieldset>
           <legend>Vigil membership</legend>
           <p className="hint">
-            Keep teams as equal as possible. Dead players keep their team.
-            Divination needs exactly three.
+            Place every seat in a vigil. Keep teams as equal as possible (two to
+            four players). Dead players keep their team. Divination needs
+            exactly three.
           </p>
           {teams.map((t, i) => (
             <label className="field" key={t.id}>
-              Vigil {i + 1}
+              Vigil {i + 1} ({t.members.length}{' '}
+              {t.members.length === 1 ? 'player' : 'players'})
               <select
+                aria-label={`Vigil ${i + 1} puzzle`}
                 value={t.kind}
                 onChange={(e) =>
-                  setTeams((ts) =>
-                    ts.map((q) =>
+                  setTeams(() =>
+                    teams.map((q) =>
                       q.id === t.id
                         ? { ...q, kind: e.target.value as Plan['kind'] }
                         : q,
@@ -187,33 +211,38 @@ export function RiteSetup({
               </select>
             </label>
           ))}
-          {game.players
-            .filter((p) => !p.departed)
-            .map((p) => (
-              <label className="field" key={p.id}>
-                {p.name}
-                <select
-                  value={teams.find((t) => t.members.includes(p.id))?.id ?? ''}
-                  onChange={(e) =>
-                    setTeams((ts) =>
-                      ts.map((t) => ({
-                        ...t,
-                        members:
-                          t.id === e.target.value
-                            ? [...t.members, p.id]
-                            : t.members.filter((id) => id !== p.id),
-                      })),
-                    )
-                  }
-                >
-                  {teams.map((t, i) => (
-                    <option key={t.id} value={t.id}>
-                      Vigil {i + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
+          {seated.map((p) => (
+            <label className="field" key={p.id}>
+              {p.name}
+              <select
+                aria-label={`${p.name}’s vigil`}
+                value={teams.find((t) => t.members.includes(p.id))?.id ?? ''}
+                onChange={(e) =>
+                  setTeams(() =>
+                    teams.map((t) => ({
+                      ...t,
+                      members:
+                        t.id === e.target.value
+                          ? [...t.members.filter((id) => id !== p.id), p.id]
+                          : t.members.filter((id) => id !== p.id),
+                    })),
+                  )
+                }
+              >
+                <option value="">Not placed</option>
+                {teams.map((t, i) => (
+                  <option key={t.id} value={t.id}>
+                    Vigil {i + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          {issues.map((issue) => (
+            <p key={issue} className="hint">
+              {issue}
+            </p>
+          ))}
         </fieldset>
       )}
       <div className="rite-buttons">
@@ -223,14 +252,18 @@ export function RiteSetup({
         <button
           type="button"
           className="secondary"
-          disabled={busy || game.players.length < 2}
+          disabled={busy || !draft.enabled || seated.length < 2}
           onClick={() =>
             void send('configureRite', { config: draft, redeal: true })
           }
         >
-          Assign vigils automatically
+          Shuffle vigils
         </button>
       </div>
+      <p className="hint">
+        Shuffle places every seat at random only when you press it; you can
+        still move any seat afterward.
+      </p>
       <p className="hint">
         Completion refreshes spent abilities for all alignments. Starting
         information returns the next night. There is no night-8 hard cap.

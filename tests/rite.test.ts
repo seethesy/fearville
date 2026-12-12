@@ -10,6 +10,8 @@ import { execute, beginNight, tasks, snapshot } from '../lib/game/engine.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
 import {
   DEFAULT_CONFIG,
+  vigilSlots,
+  type Plan,
   type Pattern,
   type BoardState,
   type LabState,
@@ -20,6 +22,8 @@ import {
   planVigils,
   validatePlans,
   configureRite,
+  riteSetupCheck,
+  riteSetupIssues,
   riteAction,
   riteReady,
   resolveRite,
@@ -53,6 +57,7 @@ import {
   validOmen,
 } from '../lib/rite/ritual.ts';
 import { riteView } from '../lib/rite/view.ts';
+import { view } from '../lib/game/view.ts';
 import { nightChoiceDeadlineFor } from '../lib/game/hms.ts';
 const host = { id: 'host', host: true };
 function game(kind: Pattern = 'grid', n = 6) {
@@ -67,6 +72,7 @@ function game(kind: Pattern = 'grid', n = 6) {
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, patterns: [kind] },
+    redeal: true, // Shuffle (FEAR-66)
   });
   // Explicit certified fixtures isolate the turn machine from asynchronous preparation.
   if (kind === 'board' || kind === 'lab') {
@@ -269,6 +275,7 @@ void test('resumable preparation persists across saves and supplies a certified 
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, patterns: ['board'] },
+    redeal: true, // Shuffle (FEAR-66)
   });
   for (
     let i = 0;
@@ -877,4 +884,95 @@ void test('a pending redeal never stalls another vigil, and force close cancels 
   riteAction(g, host, { action: 'riteForce' }, 31200);
   assert.deepEqual(r.pendingRedeal, []);
   assert.equal(riteReady(g, 31200), true);
+});
+
+void test('FEAR-66: the Storyteller places every vigil seat; Shuffle fills teams only when pressed', () => {
+  const g = newGame('VIGL', 'Host');
+  g.players = Array.from({ length: 7 }, (_, i) => ({
+    ...newPlayer(`Player ${i}`, i + 1),
+    id: `p${i}`,
+  }));
+  const config = { ...DEFAULT_CONFIG, patterns: ['grid'] as Pattern[] };
+  // AC2: saving the Rite places nobody.
+  execute(g, host, { action: 'configureRite', config }, 1);
+  assert.equal(g.rite!.plans.length, 0);
+  assert.throws(
+    () => execute(g, host, { action: 'start' }, 2),
+    /Place these seats in a Night Rite vigil: Player 0 \(seat 1\), Player 1 \(seat 2\)/,
+  );
+  // Empty vigils for the setup form: as many as a Shuffle makes, nobody in them.
+  const slots = vigilSlots([], 7, ['grid', 'ritual']);
+  assert.deepEqual(
+    slots.map((p) => [p.id, p.kind, p.members.length]),
+    [
+      ['vigil-1', 'grid', 0],
+      ['vigil-2', 'ritual', 0],
+    ],
+  );
+  // AC3: one unplaced seat blocks the start, named in the reason.
+  const placed: Plan[] = [
+    { id: 'vigil-1', kind: 'grid', members: ['p0', 'p1', 'p2', 'p3'] },
+    { id: 'vigil-2', kind: 'grid', members: ['p4', 'p5'] },
+  ];
+  execute(g, host, { action: 'configureRite', config, plans: placed }, 3);
+  assert.deepEqual(riteSetupIssues(g), [
+    'Place this seat in a Night Rite vigil: Player 6 (seat 7).',
+  ]);
+  assert.throws(
+    () => execute(g, host, { action: 'start' }, 4),
+    /Place this seat in a Night Rite vigil: Player 6 \(seat 7\)\./,
+  );
+  assert.ok(
+    view(g, host, 1, 4).issues.includes(
+      'Place this seat in a Night Rite vigil: Player 6 (seat 7).',
+    ),
+  );
+  // A save without teams keeps the saved ones.
+  execute(
+    g,
+    host,
+    { action: 'configureRite', config: { ...config, threshold: 1 } },
+    5,
+  );
+  assert.deepEqual(g.rite!.plans, placed);
+  assert.throws(
+    () =>
+      execute(
+        g,
+        host,
+        {
+          action: 'configureRite',
+          config,
+          plans: [{ id: 'vigil-1', kind: 'grid', members: ['p0', 'p0'] }],
+        },
+        6,
+      ),
+    /exactly one vigil/,
+  );
+  // AC4: Shuffle fills every team...
+  execute(g, host, { action: 'configureRite', config, redeal: true }, 7);
+  const shuffled: Plan[] = g.rite!.plans;
+  assert.equal(new Set(shuffled.flatMap((p) => p.members)).size, 7);
+  assert.deepEqual(riteSetupIssues(g), []);
+  // ...and the Storyteller can still move a seat.
+  const [big, small]: Plan[] =
+    shuffled[0].members.length === 4 ? shuffled : [...shuffled].reverse();
+  const seat = big.members[0];
+  const moved = [
+    { ...big, members: big.members.slice(1) },
+    { ...small, members: [...small.members, seat] },
+  ];
+  execute(g, host, { action: 'configureRite', config, plans: moved }, 8);
+  assert.ok(
+    g.rite!.plans.find((p) => p.id === small.id)!.members.includes(seat),
+  );
+  assert.deepEqual(riteSetupIssues(g), []);
+  // A player who leaves drops out of their vigil; the others stay put.
+  const leaver = g.players.find((p) => p.id === moved[1].members[0])!;
+  leaver.departed = true;
+  riteSetupCheck(g);
+  assert.deepEqual(
+    g.rite!.plans.map((p) => p.members),
+    moved.map((p) => p.members.filter((id) => id !== leaver.id)),
+  );
 });

@@ -1,5 +1,5 @@
 // FEAR-34: a random deal leaves Horror masks, Executioner targets and
-// Guardian wards blank. Tests make those picks the way the Storyteller does:
+// Guardian wards blank (FEAR-66: and Holy Moon and Stars hidden Villagers). Tests make those picks the way the Storyteller does:
 // read the start form and choose an option for each blank required field.
 // FEAR-33: in Horrors of Fearville it also places the Cursed column's number
 // of curses (least disruptive first, on the last-seated Villagers) and picks
@@ -26,7 +26,11 @@ export function storytellerPicks(g: Game) {
   const values: Record<string, unknown> = Object.fromEntries(
     fields.map((f) => [f.key, f.value]),
   );
-  for (const f of fields)
+  // FEAR-66: hidden Villagers first, so the bluffs can't use them all up.
+  const hiddenFirst = (key: string) => (/^(shown|acts)_/.test(key) ? 0 : 1);
+  for (const f of fields
+    .slice()
+    .sort((a, b) => hiddenFirst(a.key) - hiddenFirst(b.key)))
     if (f.type === 'select' && f.required && !values[f.key])
       values[f.key] =
         f.options?.find(

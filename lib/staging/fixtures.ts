@@ -191,9 +191,12 @@ class Driver {
       this.run({ action: 'addDummy', name: `Player ${i}` });
   }
   rite(patterns: Pattern[]) {
+    // FEAR-66: vigils are the Storyteller's picks; the fixture presses
+    // Shuffle so its teams are preset test data.
     configureRite(this.g, {
       action: 'configureRite',
       config: { ...DEFAULT_CONFIG, patterns },
+      redeal: true,
     });
   }
   start(prepare?: () => void) {
@@ -202,8 +205,27 @@ class Driver {
     const g = this.g;
     // FEAR-34: a random deal leaves Horror masks, Executioner targets and
     // Guardian wards to the Storyteller, so the fixture picks them here.
+    // FEAR-66: Holy Moon and Stars hidden Villagers (the role shown to a
+    // Dazed or Moonshiner Fool, the Lost Soul's Villager) are picks too.
+    const hidden: Record<string, string> = {};
     const used = (id: string) =>
-      g.players.some((p) => [p.role, p.shown, p.acts].includes(id));
+      g.players.some((p) => [p.role, p.shown, p.acts].includes(id)) ||
+      Object.values(hidden).includes(id);
+    if (g.script === 'holyMoonStars') {
+      const moon = g.players.some((p) => p.role === 'moonshiner');
+      for (const p of g.players.slice().sort((a, b) => a.seat - b.seat)) {
+        const key =
+          p.role === 'lostsoul'
+            ? 'acts_' + p.id
+            : p.role === 'dazed' || (moon && teamOf(p.role) === 'outsider')
+              ? 'shown_' + p.id
+              : '';
+        if (!key) continue;
+        hidden[key] = scriptRoles(g.script).find(
+          (r) => r.team === 'townsfolk' && !used(r.id),
+        )!.id;
+      }
+    }
     const bluffs = scriptRoles(g.script)
       .filter(
         (r) =>
@@ -250,7 +272,7 @@ class Driver {
       bluff3: bluffs[2],
       redHerring: sinful || g.redHerring,
     });
-    this.run({ action: 'start', ...charges, ...curses });
+    this.run({ action: 'start', ...charges, ...curses, ...hidden });
   }
   finishNight() {
     for (let guard = 0; guard < 60; guard++) {

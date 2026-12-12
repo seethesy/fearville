@@ -62,6 +62,22 @@ function stillToChoose(g: Game, bluffs: boolean) {
       (p) =>
         `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
     );
+  // Holy Moon and Stars hidden Villagers (FEAR-66).
+  if (g.script === 'holyMoonStars') {
+    const moon = g.players.some((p) => p.role === 'moonshiner');
+    picks.unshift(
+      ...g.players
+        .slice()
+        .sort((a, b) => a.seat - b.seat)
+        .flatMap((p) =>
+          p.role === 'lostsoul'
+            ? [`the hidden Villager ${p.name} (Lost Soul) acts as`]
+            : p.role === 'dazed' || (moon && role(p.role)?.team === 'outsider')
+              ? [`the role shown to ${p.name}`]
+              : [],
+        ),
+    );
+  }
   if (bluffs && g.players.length >= 7) picks.unshift('Horror masks');
   // Horrors of Fearville curses and the Detective's Sinful Villager (FEAR-33).
   if (g.script !== 'holyMoonStars') {
@@ -78,8 +94,9 @@ function stillToChoose(g: Game, bluffs: boolean) {
 
 // Holy Moon and Stars: never deals an Atheist at random (it replaces the evil
 // team), though the Storyteller may request one. The Moonshiner swaps a
-// Villager for a Fool; Dazed, Lost Soul and Moonshiner Fools receive distinct
-// out-of-play Villagers.
+// Villager for a Fool. The out-of-play Villagers shown to Dazed and Moonshiner
+// Fools, and the Lost Soul's hidden Villager, are left blank for the
+// Storyteller (FEAR-66).
 function assignHms(
   g: Game,
   counts: number[],
@@ -141,28 +158,18 @@ function assignHms(
       );
   }
   const deal = shuffle(selected);
-  const moon = selected.includes('moonshiner');
-  const hidden = pool('townsfolk').filter((r) => !selected.includes(r));
   const ordered = g.players.slice().sort((a, b) => a.seat - b.seat);
   ordered.forEach((p, i) => {
     p.role = deal[i];
     p.shown = p.role;
     delete p.acts;
-    if (p.role === 'lostsoul') {
-      p.acts = hidden.shift();
-      p.shown = 'lostsoul';
-    } else if (p.role === 'dazed' || (moon && team(p.role) === 'outsider'))
-      p.shown = hidden.shift() ?? p.role;
   });
   g.bluffs = [];
   g.redHerring = '';
   return (
     'Assign this random setup (characters remain private until the game starts):\n' +
     ordered
-      .map(
-        (p) =>
-          `${p.seat}. ${p.name}: ${role(p.role)!.name}${p.acts ? ` (acts as ${role(p.acts)!.name})` : p.shown !== p.role ? ` (shown ${role(p.shown)!.name})` : ''}`,
-      )
+      .map((p) => `${p.seat}. ${p.name}: ${role(p.role)!.name}`)
       .join('\n') +
     stillToChoose(g, !selected.includes('atheist')) +
     '\nYou can change individual assignments in Seats before starting.'

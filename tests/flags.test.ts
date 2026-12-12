@@ -36,6 +36,7 @@ function lobby(patterns: Pattern[] = ['grid', 'ritual'], n = 6): Game {
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, patterns },
+    redeal: true, // Shuffle (FEAR-66)
   });
   return g;
 }
@@ -86,9 +87,15 @@ void test('switch values validate; unknown or broken rows never take features do
 
 void test('starting a game captures switches: off patterns leave the Rite, off scripts and paused games refuse', () => {
   const g = lobby(['grid', 'ritual', 'board']);
+  const teams = g.rite!.plans.map((p) => p.members);
   applyStartFlags(g, flags({ 'rite.board': 'off' }), 1);
   assert.deepEqual(g.rite!.config.patterns, ['grid', 'ritual']);
   assert.ok(g.rite!.plans.every((p) => p.kind !== 'board'));
+  // FEAR-66: the Storyteller's teams stay as placed; only patterns move.
+  assert.deepEqual(
+    g.rite!.plans.map((p) => p.members),
+    teams,
+  );
   assert.ok(g.rite!.config.enabled);
 
   const off = lobby();

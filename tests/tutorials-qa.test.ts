@@ -95,6 +95,7 @@ function started(
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, enabled: true, patterns },
+    redeal: true, // Shuffle (FEAR-66)
   });
   fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, 1000);
@@ -211,6 +212,7 @@ void test('real views: the Storyteller tour reaches only the Storyteller, the wa
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, enabled: true, patterns: ['grid', 'ritual'] },
+    redeal: true, // Shuffle (FEAR-66)
   });
   g.bluffs = [];
   fillRequiredPicks(g);

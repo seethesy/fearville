@@ -142,30 +142,30 @@ export function hostPhaseControls(
       const setupFields: Field[] = [
         { key: 'confirmSetup', label: '', type: 'hidden', value: true },
       ];
+      // Hidden Villagers (FEAR-66): the role shown to a Dazed or Moonshiner
+      // Fool and the Lost Soul's hidden Villager are Storyteller picks. A
+      // saved valid pick stays; a missing one starts blank, never filled in.
       const reservedHidden = new Set<string>();
-      const hiddenDefault = (current?: string) => {
-        const validCurrent = outOfPlayVillagers.some(
-          (option) => option.value === current,
-        );
+      const savedHidden = (current?: string) => {
         const value =
-          validCurrent && !reservedHidden.has(current!)
-            ? current!
-            : (outOfPlayVillagers.find(
-                (option) => !reservedHidden.has(option.value),
-              )?.value ?? '');
+          current &&
+          !reservedHidden.has(current) &&
+          outOfPlayVillagers.some((option) => option.value === current)
+            ? current
+            : '';
         if (value) reservedHidden.add(value);
         return value;
       };
-      const hiddenDefaults = new Map<string, string>();
+      const hiddenPicks = new Map<string, string>();
       for (const p of g.players) {
         if (
           p.role === 'dazed' ||
           (g.players.some((q) => q.role === 'moonshiner') &&
             role(p.role)?.team === 'outsider')
         )
-          hiddenDefaults.set('shown_' + p.id, hiddenDefault(p.shown));
+          hiddenPicks.set('shown_' + p.id, savedHidden(p.shown));
         if (p.role === 'lostsoul')
-          hiddenDefaults.set('acts_' + p.id, hiddenDefault(p.acts));
+          hiddenPicks.set('acts_' + p.id, savedHidden(p.acts));
       }
       const bluffPool = outOfPlayGood.filter(
         (option) => !reservedHidden.has(option.value),
@@ -208,7 +208,7 @@ export function hostPhaseControls(
               'shown_' + p.id,
               `${p.name} · shown Villager`,
               outOfPlayVillagers,
-              hiddenDefaults.get('shown_' + p.id) ?? '',
+              hiddenPicks.get('shown_' + p.id) ?? '',
               true,
             ),
           );
@@ -218,7 +218,7 @@ export function hostPhaseControls(
               'acts_' + p.id,
               `${p.name} · Lost Soul’s hidden Villager`,
               outOfPlayVillagers,
-              hiddenDefaults.get('acts_' + p.id) ?? '',
+              hiddenPicks.get('acts_' + p.id) ?? '',
               true,
             ),
           );
@@ -308,7 +308,7 @@ export function hostPhaseControls(
         'Randomly assign roles',
         isHof(g)
           ? `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses, the Detective’s Sinful Villager, Horror masks, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
-          : `Apply a balanced Holy Moon and Stars setup for ${playerRange(g.script)} players (never an Atheist). Replaces all assigned characters and hidden Villagers, and clears Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
+          : `Apply a balanced Holy Moon and Stars setup for ${playerRange(g.script)} players (never an Atheist). Replaces all assigned characters, and clears hidden Villagers and Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
       );
       add(
         'start',

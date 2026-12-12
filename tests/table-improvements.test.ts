@@ -130,7 +130,13 @@ void test('custom Holy Moon and Stars distribution controls random deals', () =>
   };
   execute(g, host, { action: 'setRoleDistribution', ...counts }, 1);
   execute(g, host, { action: 'randomAssign' }, 2);
-  assert.deepEqual(setupIssues(g), []);
+  // FEAR-66: only the hidden Villagers are left for the Storyteller.
+  assert.ok(
+    setupIssues(g).every((i) =>
+      /^Choose the (role shown to|hidden Villager)/.test(i),
+    ),
+    setupIssues(g).join(' '),
+  );
   assert.deepEqual(
     view(g, { id: g.players[0].id, host: false }, 1, 2).roleDistribution,
     counts,

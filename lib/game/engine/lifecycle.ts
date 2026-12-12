@@ -16,7 +16,12 @@ import {
   hmsWinHints,
 } from '../hms.ts';
 import { isHof, hofFinish } from '../hof.ts';
-import { beginRiteNight, tickRite, riteDeadlines } from '../../rite/engine.ts';
+import {
+  beginRiteNight,
+  tickRite,
+  riteDeadlines,
+  riteSetupIssues,
+} from '../../rite/engine.ts';
 import { log, nameOf } from './shared.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
 export function snapshot(g: Game, text: string, at: number) {
@@ -131,7 +136,7 @@ export function setupIssues(g: Game) {
   const seats = g.players.some((p) => p.seat < 1)
     ? ['Every player must claim a seat before roles are dealt.']
     : [];
-  return [...seats, ...hmsSetupIssues(g)];
+  return [...seats, ...hmsSetupIssues(g), ...riteSetupIssues(g)];
 }
 export function winHints(g: Game) {
   return hmsWinHints(g);

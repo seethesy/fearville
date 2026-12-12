@@ -127,6 +127,38 @@ export function configOf(value: unknown): RiteConfig {
     notifyCompletion: c.notifyCompletion,
   };
 }
+// FEAR-66: vigil teams are the Storyteller's picks. A save may hold an
+// unfinished placement; it only has to name seated players once each.
+function plansOf(value: unknown, ids: string[], config: RiteConfig): Plan[] {
+  check(Array.isArray(value) && value.length <= 9, 'Choose valid vigils.');
+  const placed = new Set<string>();
+  const plans = (value as unknown[]).map((item) => {
+    const p = (item ?? {}) as Partial<Plan>;
+    check(
+      typeof p.id === 'string' &&
+        p.id.length > 0 &&
+        p.id.length <= 50 &&
+        config.patterns.includes(p.kind as Pattern) &&
+        Array.isArray(p.members) &&
+        p.members.length <= 4,
+      'Use enabled patterns and teams of at most four.',
+    );
+    // Players who left drop out; nobody may be in two vigils.
+    const members = (p.members as unknown[]).filter(
+      (id): id is string => typeof id === 'string' && ids.includes(id),
+    );
+    for (const id of members) {
+      check(!placed.has(id), 'Every player must belong to exactly one vigil.');
+      placed.add(id);
+    }
+    return { id: p.id as string, kind: p.kind as Pattern, members };
+  });
+  check(
+    new Set(plans.map((p) => p.id)).size === plans.length,
+    'Choose valid vigils.',
+  );
+  return plans;
+}
 export function configureRite(g: Game, c: Command) {
   check(
     g.phase === 'lobby' ||
@@ -137,12 +169,15 @@ export function configureRite(g: Game, c: Command) {
   const config = configOf(c.config),
     seed = c.redeal || !g.rite ? uuid() : g.rite.seed;
   const ids = g.players.filter((p) => !p.departed).map((p) => p.id);
-  const plans = c.plans
-    ? structuredClone(c.plans as Plan[])
-    : config.enabled && ids.length >= 2
-      ? planVigils(ids, config.patterns, seed)
-      : [];
-  if (config.enabled && ids.length >= 2) validatePlans(plans, ids, config);
+  // Teams the Storyteller placed (`plans`), a Shuffle they pressed
+  // (`redeal`), or the teams already saved. Nothing is placed at random
+  // without the Shuffle button.
+  const plans =
+    c.plans !== undefined
+      ? plansOf(c.plans, ids, config)
+      : c.redeal && config.enabled && ids.length >= 2
+        ? planVigils(ids, config.patterns, seed)
+        : structuredClone(g.rite?.plans ?? []);
   g.rite = {
     generation: { revision: 0, settings: structuredClone(DEFAULT_GENERATION) },
     config,
@@ -154,17 +189,51 @@ export function configureRite(g: Game, c: Command) {
     timerless: !config.timed || !!g.sandbox,
     resolvedNight: 0,
   };
-  return 'Night Rite setup saved.';
+  return c.redeal && c.plans === undefined
+    ? 'Vigils shuffled. Every seat can still be moved.'
+    : 'Night Rite setup saved.';
 }
+// Saved vigils limited to seated players: players who left drop out (a
+// clean-up, not a pick) and empty vigils are ignored.
+function seatedPlans(plans: Plan[], ids: string[]): Plan[] {
+  return plans
+    .map((p) => ({ ...p, members: p.members.filter((id) => ids.includes(id)) }))
+    .filter((p) => p.members.length);
+}
+/**
+ * Why the Rite can't start or open yet (FEAR-66): every seat must be placed
+ * in a vigil by the Storyteller, in teams that pass `validatePlans`.
+ */
+export function riteSetupIssues(g: Game): string[] {
+  const r = g.rite;
+  if (!r?.config.enabled) return [];
+  const seated = g.players.filter((p) => !p.departed);
+  const ids = seated.map((p) => p.id);
+  const plans = seatedPlans(r.plans, ids);
+  const placed = new Set(plans.flatMap((p) => p.members));
+  const unplaced = seated
+    .filter((p) => !placed.has(p.id))
+    .sort((a, b) => a.seat - b.seat)
+    .map((p) => (p.seat > 0 ? `${p.name} (seat ${p.seat})` : p.name));
+  if (unplaced.length)
+    return [
+      `Place ${unplaced.length === 1 ? 'this seat' : 'these seats'} in a Night Rite vigil: ${unplaced.join(', ')}.`,
+    ];
+  try {
+    validatePlans(plans, ids, r.config);
+  } catch (error) {
+    return [`Night Rite vigils: ${(error as Error).message}`];
+  }
+  return [];
+}
+/** Refuses to start or open the Rite until the Storyteller's vigils are valid. */
 export function riteSetupCheck(g: Game) {
   const r = g.rite;
   if (!r?.config.enabled) return;
-  const ids = g.players.filter((p) => !p.departed).map((p) => p.id);
-  if (
-    !r.plans.length ||
-    r.plans.flatMap((p) => p.members).some((id) => !ids.includes(id)) ||
-    r.plans.flatMap((p) => p.members).length !== ids.length
-  )
-    r.plans = planVigils(ids, r.config.patterns, r.seed);
-  validatePlans(r.plans, ids, r.config);
+  const issues = riteSetupIssues(g);
+  check(!issues.length, issues.join(' '));
+  r.plans = seatedPlans(
+    r.plans,
+    g.players.filter((p) => !p.departed).map((p) => p.id),
+  );
 }

@@ -63,8 +63,14 @@ Observed in code:
   (`g.redHerring`). `randomAssign` deals roles to seats at random but
   leaves these empty and lists them as still to choose; the start form shows
   them blank and `start` refuses until each is made (`hofSetupIssues`,
-  `bluffIssue`, `curseIssues`). New roles follow the same rule. Roles shown to
-  hidden characters (Dazed, Lost Soul) are role picks, not player picks.
+  `bluffIssue`, `curseIssues`). New roles follow the same rule. The same goes
+  for Holy Moon and Stars hidden Villagers (FEAR-66): the start form's
+  `shown_<id>` (Dazed, Moonshiner Fools) and `acts_<id>` (Lost Soul) selects
+  keep a saved valid pick but never fill one in, and `hmsSetupIssues` names
+  each missing one. Night Rite vigil teams are placed seat by seat too
+  (`riteSetupIssues`); `planVigils` only runs when the Storyteller presses
+  Shuffle (`configureRite` with `redeal`). Roles shown to hidden characters (Dazed, Lost Soul) are
+  role picks, not player picks.
 - **Pick eligibility and the override (FEAR-65).** Every Storyteller picker
   at the table lists its ineligible choices greyed out with a reason, built
   on the server: `Option.disabled`, `Option.reason` and `Option.soft`

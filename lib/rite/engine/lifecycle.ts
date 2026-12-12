@@ -78,6 +78,7 @@ export function tickRite(g: Game, now: number) {
     for (const plan of r.plans.filter(
       (p) =>
         (p.kind === 'board' || p.kind === 'lab') &&
+        p.members.length >= 2 &&
         (r.status === 'dormant' || r.pendingRedeal?.includes(p.id)),
     )) {
       const key = `${plan.id}:${plan.kind}:${plan.members.length}`;

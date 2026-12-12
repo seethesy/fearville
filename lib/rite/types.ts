@@ -164,6 +164,46 @@ export type Squad = {
   state: BoardState | LabState | GridState | RitualState;
 };
 export type Plan = { id: string; kind: Pattern; members: string[] };
+/** How many vigils a table needs: as many as a Shuffle makes (FEAR-66). */
+export function vigilCount(players: number) {
+  return Math.max(1, Math.round(players / 3));
+}
+/**
+ * Saved vigils plus empty ones up to `vigilCount`, for the Storyteller to fill
+ * seat by seat (FEAR-66). New vigils take the enabled patterns in order, with
+ * Divination only where the team would be three; a vigil whose pattern was
+ * turned off moves to one that is on. Nobody is placed here.
+ */
+export function vigilSlots(
+  plans: Plan[],
+  players: number,
+  patterns: Pattern[],
+): Plan[] {
+  if (!patterns.length) return plans;
+  const count = vigilCount(players),
+    size = Math.floor(players / count),
+    extra = players % count;
+  const fit = (n: number, i: number) => {
+    const fits = patterns.filter((k) => k !== 'ritual' || n === 3);
+    const list = fits.length ? fits : patterns;
+    return list[i % list.length];
+  };
+  const slots = plans.map((p, i) =>
+    patterns.includes(p.kind)
+      ? p
+      : { ...p, kind: fit(p.members.length || size, i) },
+  );
+  for (let i = slots.length; i < count; i++) {
+    let n = i + 1;
+    while (slots.some((p) => p.id === `vigil-${n}`)) n++;
+    slots.push({
+      id: `vigil-${n}`,
+      kind: fit(size + Number(i < extra), i),
+      members: [],
+    });
+  }
+  return slots;
+}
 export type RiteState = {
   generation?: import('./generation-settings.ts').GenerationSnapshot;
   config: RiteConfig;
