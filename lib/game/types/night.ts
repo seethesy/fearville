@@ -90,6 +90,7 @@ export const HMS_OTHER = [
   'fractured',
   'plague',
   'nightmare',
+  'eclipse',
   'medium',
   'gravedigger',
   'priest',

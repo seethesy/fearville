@@ -14,6 +14,7 @@ import {
   hofAnnounceCharges,
   hofApplyCurses,
   hofCharacterText,
+  CHARGED,
 } from '../hof.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
 import {
@@ -255,13 +256,9 @@ export function statusCommand(
         ),
         'Choose the Drunk’s shown Villager.',
       );
-      if (isHof(g))
-        for (const p of g.players)
-          if (
-            ['executioner', 'guardian'].includes(p.role) &&
-            c['charge_' + p.id]
-          )
-            p.charge = clean(c['charge_' + p.id]);
+      for (const p of g.players)
+        if (CHARGED.includes(p.role) && c['charge_' + p.id])
+          p.charge = clean(c['charge_' + p.id]);
       hofApplyCurses(g, c);
       enforce(setupIssues(g).length === 0, setupIssues(g).join(' '), c);
       applyStartState(g, c);
@@ -284,7 +281,7 @@ export function statusCommand(
           now,
         ),
       );
-      if (isHof(g)) hofAnnounceCharges(g, now);
+      hofAnnounceCharges(g, now);
       beginNight(g, now);
       return 'Deal every player their private character and begin the first night.';
     }

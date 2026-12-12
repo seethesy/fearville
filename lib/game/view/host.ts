@@ -17,7 +17,7 @@ import {
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { isHof, pardonedToday } from '../hof.ts';
+import { isHof, pardonedToday, CHARGED } from '../hof.ts';
 import {
   type AddControl,
   input,
@@ -202,14 +202,17 @@ export function hostPhaseControls(
               g.players.some((p) => p.role === 'detective'),
             ),
           );
-        for (const p of g.players.filter((p) =>
-          ['executioner', 'guardian'].includes(p.role),
-        )) {
+        for (const p of g.players.filter((p) => CHARGED.includes(p.role))) {
+          // FEAR-92: the Guardian Angel's ward is another Villager.
           const options = ps.filter(
             (o) =>
               o.value !== p.id &&
               g.players.some(
-                (q) => q.id === o.value && role(q.role)?.team !== 'demon',
+                (q) =>
+                  q.id === o.value &&
+                  (p.role === 'guardianangel'
+                    ? role(q.role)?.team === 'townsfolk'
+                    : role(q.role)?.team !== 'demon'),
               ),
           );
           setupFields.push(
@@ -217,7 +220,9 @@ export function hostPhaseControls(
               'charge_' + p.id,
               p.role === 'executioner'
                 ? `${p.name} · Executioner’s target (never the Horror)`
-                : `${p.name} · Guardian’s ward (never the Horror)`,
+                : p.role === 'guardian'
+                  ? `${p.name} · Guardian’s ward (never the Horror)`
+                  : `${p.name} · Guardian Angel’s ward (a Villager; they learn the role)`,
               options,
               p.charge && options.some((o) => o.value === p.charge)
                 ? p.charge

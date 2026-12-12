@@ -15,7 +15,7 @@ import {
   hmsBeginNight,
   hmsWinHints,
 } from '../hms.ts';
-import { isHof, hofFinish } from '../hof.ts';
+import { isHof, hofFinish, CHARGED } from '../hof.ts';
 import { beginRiteNight, tickRite, riteDeadlines } from '../../rite/engine.ts';
 import { log, nameOf } from './shared.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
@@ -70,8 +70,8 @@ export function beginNight(g: Game, at: number) {
     for (const p of g.players.filter((p) => p.alive && !p.departed)) {
       const target = g.players.find((q) => q.id === p.charge);
       const text =
-        target && (p.role === 'executioner' || p.role === 'guardian')
-          ? `Your ${p.role === 'guardian' ? 'ward' : 'execution target'} remains ${target.name}.`
+        target && CHARGED.includes(p.role)
+          ? `Your ${p.role === 'executioner' ? 'execution target' : 'ward'} remains ${target.name}.`
           : g.hms?.constellation?.owner === p.id
             ? `Your Constellation remains ${g.hms.constellation.members.map((id) => nameOf(g, id)).join(', ')}. Its link ${g.hms.constellation.linked ? 'is active' : 'remains broken'}.`
             : '';

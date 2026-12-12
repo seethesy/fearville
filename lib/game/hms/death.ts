@@ -55,6 +55,10 @@ export function preventedBy(g: Game, d: DeathItem) {
   if (d.impaired) return 'the killing ability is impaired';
   if (d.night && v.protected) return 'Storyteller protection';
   if (isHof(g)) return hofPrevented(g, d);
+  // FEAR-92: the Eclipse stops every night death of their player tonight.
+  const eclipse = hms(g).eclipse;
+  if (d.night && eclipse?.target === v.id && eclipse.night === g.night)
+    return 'the Eclipse';
   if ((v.extraLife ?? 0) > 0) return 'an extra life';
   if (!d.night && isGood(v) && celestialShield(g, v)) return 'the Celestial';
   return '';
@@ -306,6 +310,29 @@ export function kill(
       `Celestial executed: ${drunk ? nameOf(g, drunk) + ' is now Drunk, and ' : ''}everyone else is feared tonight.`,
       now,
     );
+  }
+  // FEAR-92: the Guardian Angel's ward returns once, at the next dawn (after
+  // a night death, or the start of the next day after an execution), with
+  // their role, alignment and curse.
+  const angel = g.players.find(
+    (q) =>
+      q.role === 'guardianangel' &&
+      q.charge === v.id &&
+      q.id !== v.id &&
+      q.alive &&
+      healthy(q) &&
+      !q.used,
+  );
+  if (angel) {
+    angel.used = true;
+    s.dawnChanges.push({
+      id: uuid(),
+      kind: 'revive',
+      player: v.id,
+      role: v.role,
+      by: angel.id,
+    });
+    log(g, `${v.name} returns at the next dawn (Guardian Angel).`, now);
   }
   if (v.role === 'nightmare' && d.cause === 'execution')
     s.nightmare = { player: v.id, bound: '', used: false };

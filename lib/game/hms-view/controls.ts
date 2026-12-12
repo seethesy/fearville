@@ -84,12 +84,13 @@ export function hmsControls(
         add(
           'astrophage',
           'End the day early (Storyteller’s Astrophage)',
-          'Ends today with no execution and starts the night.',
+          'Nominations stop at once and the night begins.',
           confirm('End the day now'),
           true,
         );
       if (
         st?.role === 'grimreaper' &&
+        day &&
         g.players.some((p) => p.marked && p.alive)
       )
         add(
@@ -108,13 +109,14 @@ export function hmsControls(
     add(
       'astrophage',
       'End the day early',
-      'Once per game. Ends today immediately with no execution; everyone sees that the day ended.',
+      'Once per game. Nominations stop at once and the night begins. Everyone hears that the day ended, but not who ended it.',
       confirm('End the day now'),
       true,
     );
   if (
     me.role === 'grimreaper' &&
     me.alive &&
+    day &&
     g.players.some((p) => p.marked && p.alive)
   )
     add(
@@ -123,8 +125,34 @@ export function hmsControls(
       `Marked: ${g.players
         .filter((p) => p.marked && p.alive)
         .map((p) => p.name)
-        .join(', ')}. Every marked player dies now.`,
+        .join(
+          ', ',
+        )}. Every marked player dies now and all marks clear. Nobody learns it was you.`,
       confirm('Kill every marked player'),
+      true,
+    );
+  // FEAR-92: the Polestar's public declaration, before the vote closes.
+  if (
+    me.role === 'polestar' &&
+    me.alive &&
+    !me.used &&
+    day &&
+    g.phase !== 'dayReview'
+  )
+    add(
+      'polestar',
+      'Polestar: shield a player from execution',
+      'Once per game. Everyone sees your declaration. The player can’t be executed today.',
+      [
+        select(
+          'target',
+          'Player',
+          ps.filter((o) => g.players.some((p) => p.id === o.value && p.alive)),
+          '',
+          true,
+        ),
+        ...confirm('Declare it to everyone'),
+      ],
       true,
     );
   if (actsAs(me) === 'fateweaver' && me.alive && !me.used)

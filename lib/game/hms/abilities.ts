@@ -128,6 +128,13 @@ export function resolveAbility(
       summary = context.info;
       break;
     }
+    case 'eclipse':
+      // FEAR-92: every night death of that player tonight is stopped.
+      requireThat(H[0].id !== p.id, 'The Eclipse visits another player.');
+      if (fine) s.eclipse = { target: H[0].id, night: g.night };
+      send(`You shield ${told[0].name} tonight.`, told[0].name);
+      summary = `Eclipse shields ${H[0].name} tonight.${fine ? '' : ' Impaired: no shield.'}`;
+      break;
     // FEAR-91: the Quasar, Oracle, Halo and Comet. The Storyteller may give
     // false information only when the player is impaired.
     case 'quasar':

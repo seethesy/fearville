@@ -15,6 +15,7 @@ import {
   type Command,
   type Game,
 } from '../game/types.ts';
+import { CHARGED } from '../game/hof.ts';
 import { configureRite } from '../rite/engine.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
 
@@ -201,11 +202,16 @@ class Driver {
       .map((r) => r.id);
     const charges = Object.fromEntries(
       g.players
-        .filter((p) => p.role === 'executioner' || p.role === 'guardian')
+        .filter((p) => CHARGED.includes(p.role))
         .map((p) => [
           'charge_' + p.id,
-          g.players.find((q) => q.id !== p.id && teamOf(q.role) !== 'demon')!
-            .id,
+          g.players.find(
+            (q) =>
+              q.id !== p.id &&
+              (p.role === 'guardianangel'
+                ? teamOf(q.role) === 'townsfolk'
+                : teamOf(q.role) !== 'demon'),
+          )!.id,
         ]),
     );
     // FEAR-33, FEAR-88: curses (both scripts) and the Detective's Sinful

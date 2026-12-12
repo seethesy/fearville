@@ -67,6 +67,16 @@ export const DAY = [
   'dayReview',
 ];
 export const isDay = (g: Game) => DAY.includes(g.phase);
+// Roles whose player the Storyteller picks at setup (FEAR-34): the
+// Executioner's target, the Guardian's ward and the Guardian Angel's ward
+// (Divine Celestials, FEAR-92). The Guardian Angel's ward is a Villager.
+export const CHARGED = ['executioner', 'guardian', 'guardianangel'];
+export const chargeName = (r: string) =>
+  r === 'executioner'
+    ? 'Executioner target'
+    : r === 'guardian'
+      ? 'Guardian ward'
+      : 'Guardian Angel ward';
 export const running = (g: Game) => g.phase !== 'lobby' && g.phase !== 'ended';
 export function clean(x: unknown, max = 500) {
   return (typeof x === 'string' || typeof x === 'number' ? String(x) : '')

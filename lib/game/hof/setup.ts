@@ -35,7 +35,7 @@ import {
 } from '../types.ts';
 import { nameOf, message, requireThat, alignment } from '../engine.ts';
 import { hms, team } from '../hms.ts';
-import { isScriptRole, clean, detectiveInPlay } from './shared.ts';
+import { isScriptRole, clean, detectiveInPlay, CHARGED } from './shared.ts';
 // ---------------------------------------------------------------- setup
 
 // Horror masks (g.bluffs): three distinct out-of-play good characters, or as many as remain
@@ -125,12 +125,15 @@ export function hofSetupIssues(g: Game) {
     if (p.shown && p.shown !== p.role)
       issues.push(`${p.name} should be shown their own character.`);
     // The Storyteller always chooses these; nothing fills them in.
-    if (p.role === 'executioner' || p.role === 'guardian') {
+    if (CHARGED.includes(p.role)) {
       const kind = p.role === 'executioner' ? 'target' : 'ward';
-      const who = `${p.name} (${p.role === 'executioner' ? 'Executioner' : 'Guardian'})`;
+      const who = `${p.name} (${role(p.role)!.name})`;
       const charge = g.players.find((q) => q.id === p.charge);
       if (!charge) issues.push(`Choose a ${kind} for ${who}.`);
-      else if (charge.id === p.id || team(charge.role) === 'demon')
+      else if (p.role === 'guardianangel') {
+        if (charge.id === p.id || team(charge.role) !== 'townsfolk')
+          issues.push(`${who} needs another Villager as their ward.`);
+      } else if (charge.id === p.id || team(charge.role) === 'demon')
         issues.push(
           `${who} needs a ${kind} who is not the Horror or themself.`,
         );
@@ -244,7 +247,7 @@ export function hofStartState(g: Game, c: Command) {
     delete p.fearNight;
     delete p.fracturedTonight;
     if (p.curse !== 'fractured') delete p.fractured;
-    if (p.role === 'executioner' || p.role === 'guardian')
+    if (CHARGED.includes(p.role))
       p.charge = clean(c['charge_' + p.id]) || p.charge;
     else delete p.charge;
   }
@@ -271,6 +274,15 @@ export function hofAnnounceCharges(g: Game, now: number) {
         g,
         p.id,
         `Your ward is ${nameOf(g, p.charge)}. If they are meant to die, you die in their place. You win if they live to the end of the game.`,
+        now,
+      );
+    // FEAR-92: the Guardian Angel learns their ward's role.
+    const ward = g.players.find((q) => q.id === p.charge);
+    if (p.role === 'guardianangel' && ward)
+      message(
+        g,
+        p.id,
+        `Your ward is ${ward.name}, the ${role(ward.role)?.name}. The first time they die while you are alive, they return the next day.`,
         now,
       );
   }

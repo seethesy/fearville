@@ -107,6 +107,15 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
   if (v.role === 'nightmare' && d.cause === 'execution')
     notes.push('An executed Nightmare haunts a player from the next night.');
   if (team(v.role) === 'demon') notes.push('The Horror dying means good wins.');
+  // FEAR-92: the Guardian Angel's ward returns once.
+  const angel = g.players.find(
+    (q) =>
+      q.role === 'guardianangel' && q.charge === v.id && q.alive && !q.used,
+  );
+  if (angel)
+    notes.push(
+      `${angel.name} (Guardian Angel) watches over ${v.name}: if they die, they return at the next dawn${healthy(angel) ? '' : ' (the Angel is impaired, so they don’t)'}.`,
+    );
   return {
     action: 'resolveDeath',
     title: 'Resolve death · ' + v.name,

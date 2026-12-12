@@ -6,7 +6,12 @@ import {
   type Command,
   type Phase,
 } from '../types.ts';
-import { hmsAction, pendingDeath, requireNoPendingDeath } from '../hms.ts';
+import {
+  hmsAction,
+  pendingDeath,
+  requireNoPendingDeath,
+  polestarShielded,
+} from '../hms.ts';
 import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate } from './voting.ts';
@@ -93,8 +98,11 @@ export function voteCommand(
         !pardonPending(g),
         'Resolve the Magistrate’s pardon before confirming the day outcome.',
       );
-      // A Magistrate's pardon (FEAR-42) stops every execution today.
-      const leader = pardonedToday(g) ? '' : candidate(g).target;
+      // A Magistrate's pardon (FEAR-42) stops every execution today; so does
+      // the Polestar's shield when its player leads the vote (FEAR-92).
+      const top = candidate(g).target;
+      const shielded = !!top && top === polestarShielded(g);
+      const leader = pardonedToday(g) || shielded ? '' : top;
       if (leader && !g.execution) {
         const result = hmsAction(
           g,
@@ -117,7 +125,9 @@ export function voteCommand(
           ? ''
           : pardonedToday(g)
             ? 'Pardoned: no execution today. '
-            : 'No execution today. ') + 'Begin the next night.'
+            : shielded
+              ? 'The Polestar’s shield holds: no execution today. '
+              : 'No execution today. ') + 'Begin the next night.'
       );
     }
 

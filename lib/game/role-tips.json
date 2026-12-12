@@ -212,6 +212,15 @@
     ],
     "comet": [
       "Your result goes to everyone. Use it on the player the town is split over."
+    ],
+    "guardianangel": [
+      "Your ward is Good. Back them up, but don’t make them a target by saying so."
+    ],
+    "eclipse": [
+      "Shield the player whose information Evil wants gone."
+    ],
+    "polestar": [
+      "Save it for a confirmed Villager the town is about to execute by mistake."
     ]
   }
 }

@@ -9,6 +9,7 @@ import {
   role,
   type Game,
 } from './types.ts';
+import { CHARGED, chargeName } from './hof/shared.ts';
 
 // A saved seed makes previews and confirmation deal exactly the same roles.
 // The engine rotates it only when a deal is committed to the saved game.
@@ -48,11 +49,8 @@ function stillToChoose(g: Game, bluffs: boolean) {
   const picks = g.players
     .slice()
     .sort((a, b) => a.seat - b.seat)
-    .filter((p) => p.role === 'executioner' || p.role === 'guardian')
-    .map(
-      (p) =>
-        `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
-    );
+    .filter((p) => CHARGED.includes(p.role))
+    .map((p) => `${p.name}’s ${chargeName(p.role)}`);
   if (bluffs && g.players.length >= 7) picks.unshift('Horror masks');
   // Curses (FEAR-33, FEAR-88) and the Detective's Sinful Villager.
   const cursed = cursedCount(g);

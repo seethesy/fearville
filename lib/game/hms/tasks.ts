@@ -55,6 +55,7 @@ export function canAct(g: Game, p: Player, r: string) {
   if (r === 'quasar' && (p.uses ?? 0) >= 2) return false;
   if (r === 'comet' && p.used) return false;
   if (r === 'oracle' && (g.night < 2 || !s.nightStartDead.length)) return false;
+  if (r === 'eclipse' && g.night < 2) return false; // FEAR-92
   // The Astrologist learns on the first 5 nights only (FEAR-89).
   if (r === 'astrologist' && g.night > 5) return false;
   if (p.alive) return true;

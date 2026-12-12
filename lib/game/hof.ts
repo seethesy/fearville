@@ -6,6 +6,8 @@ export {
   isAmnesiac,
   isWoken,
   wakesAbility,
+  CHARGED,
+  chargeName,
 } from './hof/shared.ts';
 export {
   bluffIssue,

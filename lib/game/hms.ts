@@ -18,6 +18,7 @@ export {
   evilDistance,
   nightmareRedirect,
   heldMarks,
+  polestarShielded,
 } from './hms/shared.ts';
 export { taskFor, hmsTasks } from './hms/tasks.ts';
 export {

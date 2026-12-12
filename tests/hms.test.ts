@@ -32,6 +32,7 @@ function game(
   roles: string[],
   curses: Record<number, Curse> = {},
   fractured = '',
+  prepare?: (g: Game) => void,
 ) {
   clock = 0;
   const g = newGame('HMS', 'Host');
@@ -53,6 +54,7 @@ function game(
           .slice(0, 3)
           .map((r) => r.id)
       : [];
+  prepare?.(g);
   execute(
     g,
     host,
@@ -1505,5 +1507,145 @@ void test('FEAR-91 AC7: the Comet is never dealt at tables of 5 to 7', () => {
   g.players[0].role = g.players[0].shown = 'comet';
   assert.ok(
     view(g, host, 1, 1).issues.some((i) => /Comet needs 8 or more/.test(i)),
+  );
+});
+// ---------------------------------------------------------------- FEAR-92
+
+const KEEPERS = [
+  'guardianangel',
+  'astronaut',
+  'eclipse',
+  'polestar',
+  'insomniac',
+  'medium',
+  'astrophage',
+  'werewolf',
+];
+const warded = (seat = 2) =>
+  game(KEEPERS, {}, '', (g) => {
+    P(g, 1).charge = P(g, seat).id;
+  });
+void test('FEAR-92 AC1: the Guardian Angel, Eclipse and Polestar use the revised role text', () => {
+  const text = (id: string) => HMS_ROLES.find((r) => r.id === id)?.description;
+  assert.match(text('guardianangel')!, /the Storyteller picks a Villager/);
+  assert.equal(
+    text('eclipse'),
+    'Every night after the first, visit another player. If they would die tonight, they survive.',
+  );
+  assert.equal(
+    text('polestar'),
+    'Once per game, during the day, declare a player. They can’t be executed today.',
+  );
+  for (const id of ['guardianangel', 'eclipse', 'polestar'])
+    assert.ok(roleTips('holyMoonStars', id).length, id);
+});
+void test('FEAR-92 AC2: the Storyteller picks the Guardian Angel’s ward at setup; the Angel learns their role', () => {
+  const g = newGame('HMS', 'Host');
+  g.script = 'holyMoonStars';
+  g.players = KEEPERS.map((r, i) => ({
+    ...newPlayer('P' + (i + 1), i + 1),
+    role: r,
+    shown: r,
+  }));
+  const field = view(g, host, 1, 1)
+    .controls.find((c) => c.action === 'start')!
+    .fields.find((f) => f.key === 'charge_' + P(g, 1).id)!;
+  assert.equal(field.required, true);
+  assert.equal(field.value, '');
+  // Only other Villagers can be the ward.
+  assert.deepEqual(
+    field.options!.map((o) => o.value),
+    [2, 3, 4, 5, 6].map((seat) => P(g, seat).id),
+  );
+  assert.ok(view(g, host, 1, 1).issues.some((i) => /ward for P1/.test(i)));
+  const g2 = warded(2);
+  assert.ok(
+    g2.messages.some(
+      (m) =>
+        m.to === P(g2, 1).id && /Your ward is P2, the Astronaut\./.test(m.text),
+    ),
+  );
+});
+void test('FEAR-92 AC3: a ward who dies while the Guardian Angel lives returns once', () => {
+  const g = warded(2);
+  finishNight(g);
+  toNight(g, 2);
+  assert.equal(P(g, 2).alive, false);
+  finishNight(g);
+  assert.equal(P(g, 2).alive, true, 'returns at the next dawn');
+  assert.equal(P(g, 2).role, 'astronaut');
+  assert.equal(P(g, 1).used, true);
+  toNight(g, 2);
+  finishNight(g);
+  assert.equal(P(g, 2).alive, false, 'the second death is permanent');
+});
+void test('FEAR-92 AC4: a ward who dies after the Guardian Angel does not return', () => {
+  const g = warded(2);
+  finishNight(g);
+  toNight(g, 1);
+  finishNight(g);
+  toNight(g, 2);
+  finishNight(g);
+  assert.equal(P(g, 2).alive, false);
+});
+void test('FEAR-92 AC5: the Eclipse’s player survives a Horror kill; no self-visit, not on night 1', () => {
+  const g = warded(5);
+  assert.ok(!tasks(g).some((t) => t.role === 'eclipse'), 'not on night 1');
+  finishNight(g);
+  toNight(g);
+  assert.throws(() => choose(g, 3, { target: P(g, 3).id }), /eligible/);
+  finishNight(g);
+  toNight(g);
+  assert.equal(g.night, 3);
+  choose(g, 3, { target: P(g, 4).id });
+  choose(g, 8, { target: P(g, 4).id, target2: P(g, 6).id });
+  finishNight(g);
+  assert.equal(P(g, 4).alive, true, 'the Eclipse saves them');
+  assert.equal(P(g, 6).alive, false);
+});
+void test('FEAR-92 AC6: the Polestar’s declaration is public, and its player leading the vote means no execution', () => {
+  const g = warded(2);
+  finishNight(g);
+  const star = { id: P(g, 4).id, host: false };
+  execute(
+    g,
+    star,
+    { action: 'polestar', target: P(g, 5).id, confirm: true },
+    later(),
+  );
+  for (const p of g.players)
+    assert.ok(
+      view(g, { id: p.id, host: false }, 1, clock).messages.some((m) =>
+        /Polestar declares that P5 can’t be executed today/.test(m.text),
+      ),
+      p.name,
+    );
+  // P5 leads the vote: finishing the day executes nobody.
+  execute(
+    g,
+    host,
+    { action: 'overridePhase', phase: 'dayReview', reason: 'testing' },
+    later(),
+  );
+  g.ballots = [
+    { target: P(g, 5).id, count: 6, threshold: 4 } as Game['ballots'][number],
+  ];
+  assert.throws(
+    () => execute(g, host, { action: 'execute', target: P(g, 5).id }, later()),
+    /Polestar/,
+  );
+  execute(g, host, { action: 'finishDay' }, later());
+  assert.equal(g.phase, 'night');
+  assert.equal(P(g, 5).alive, true);
+  assert.equal(g.execution, '');
+  assert.throws(
+    () =>
+      execute(
+        g,
+        star,
+        { action: 'polestar', target: P(g, 6).id, confirm: true },
+        later(),
+      ),
+    /cannot declare/,
   );
 });

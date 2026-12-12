@@ -68,6 +68,7 @@ export const TARGETING = [
   'grimreaper',
   'werewolf',
   'nightmare',
+  'eclipse', // FEAR-92
   // FEAR-91
   'quasar',
   'oracle',
@@ -97,6 +98,7 @@ export const TARGETING = [
 // Abilities the Medium can grant to a dead player. Start-of-game abilities
 // count as already used, so those players only receive the channel.
 export const GRANTABLE = [
+  'eclipse',
   'oracle',
   'halo',
   'insomniac',
@@ -247,6 +249,9 @@ export function nightmareRedirect(g: Game) {
 // FEAR-91: a Quasar reads a Villager unless they register as Evil (Sinful).
 export const readsVillager = (g: Game, p: Player) =>
   team(p.role) === 'townsfolk' && !registersEvil(g, p);
+// FEAR-92: the player the Polestar shielded from execution today.
+export const polestarShielded = (g: Game) =>
+  g.hms?.polestar?.day === g.day ? g.hms.polestar.target : '';
 export function clean(x: unknown, max = 500) {
   return (typeof x === 'string' || typeof x === 'number' ? String(x) : '')
     .trim()

@@ -10,7 +10,14 @@
 // death handling only for tables saved mid-game.
 import { role, scriptRoles, type Game, type Command } from '../types.ts';
 import { isHof, hofAction, pardonedToday, pardonPending } from '../hof.ts';
-import { requireThat, person, nameOf, log, message } from '../engine.ts';
+import {
+  requireThat,
+  person,
+  nameOf,
+  log,
+  message,
+  candidate,
+} from '../engine.ts';
 import {
   hms,
   clean,
@@ -21,6 +28,7 @@ import {
   ok,
   enforce,
   actsAs,
+  polestarShielded,
 } from './shared.ts';
 import { enqueueDeath, requireNoPendingDeath } from './night.ts';
 import { resolveDeath } from './death.ts';
@@ -164,6 +172,40 @@ export function hmsAction(
         ? `Reaping ${marked.map((q) => q.name).join(', ')}. Resolve the deaths now.`
         : 'You reap your marks.';
     }
+    case 'polestar': {
+      // FEAR-92: once per game, public, before the vote closes.
+      requireThat(
+        me && me.role === 'polestar' && me.alive && !me.used,
+        'You cannot declare a player.',
+      );
+      requireThat(
+        day && g.phase !== 'dayReview',
+        'Declare before the day’s votes close.',
+      );
+      requireThat(c.confirm === true, 'Confirm your declaration.');
+      const target = person(g, clean(c.target));
+      requireThat(target.alive, 'Choose a living player.');
+      me.used = true;
+      if (!ok(me)) {
+        log(
+          g,
+          `${me.name} (Polestar) declared ${target.name}, but is impaired.`,
+          now,
+        );
+        message(
+          g,
+          'all',
+          `The Polestar declares that ${target.name} can’t be executed today.`,
+          now,
+        );
+        return 'Your declaration is made.';
+      }
+      s.polestar = { player: me.id, target: target.id, day: g.day };
+      const text = `The Polestar declares that ${target.name} can’t be executed today.`;
+      message(g, 'all', text, now);
+      log(g, text, now, true);
+      return 'Your declaration is made.';
+    }
     case 'fateweaverPref': {
       requireThat(
         me && actsAs(me) === 'fateweaver',
@@ -195,6 +237,14 @@ export function hmsAction(
       const target = clean(c.target);
       const p = person(g, target);
       requireThat(p.alive, 'Choose a living player.');
+      // FEAR-92: the Polestar's player can't be executed today, and if they
+      // lead the vote nobody is.
+      const shielded = polestarShielded(g);
+      enforce(
+        !shielded || (shielded !== p.id && candidate(g).target !== shielded),
+        `The Polestar shielded ${nameOf(g, shielded)} today: ${shielded === p.id ? 'they can’t be executed' : 'they lead the vote, so nobody is executed'}.`,
+        c,
+      );
       g.execution = p.id;
       enqueueDeath(g, p.id, 'execution');
       log(g, `${p.name} is executed.`, now, true);

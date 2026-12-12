@@ -91,6 +91,25 @@ export const HMS_ROLES: RoleDef[] = [
     'townsfolk',
     'Once per game, at night, visit a player. At dawn, everyone learns whether that player is Evil.',
   ],
+  // FEAR-92
+  [
+    'guardianangel',
+    'Guardian Angel',
+    'townsfolk',
+    'At the start of the game, the Storyteller picks a Villager and tells you their role. The first time they die while you are alive, they return the next day.',
+  ],
+  [
+    'eclipse',
+    'Eclipse',
+    'townsfolk',
+    'Every night after the first, visit another player. If they would die tonight, they survive.',
+  ],
+  [
+    'polestar',
+    'Polestar',
+    'townsfolk',
+    'Once per game, during the day, declare a player. They can’t be executed today.',
+  ],
   [
     'necromancer',
     'Necromancer',

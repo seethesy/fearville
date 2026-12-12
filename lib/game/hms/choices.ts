@@ -66,6 +66,14 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Choose a player to watch for the rest of the game.',
         eligible: (q) => living(q) && notMe(q),
       };
+    case 'eclipse': // FEAR-92
+      return {
+        ...base,
+        label: lost
+          ? pick(1)
+          : 'Choose another player. If they would die tonight, they survive.',
+        eligible: (q) => living(q) && notMe(q),
+      };
     // FEAR-91
     case 'quasar':
       return {
