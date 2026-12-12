@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
+import { slide } from '@/lib/rite/board';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
 import {
   CONTROL_COUNTS,
@@ -25,6 +26,39 @@ import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
 import { HowToPlay } from './how-to-play';
 
+type Drag = {
+  id: string;
+  pointer: number;
+  /** Pointer position along the piece's axis when the drag began. */
+  origin: number;
+  /** Reachable offsets in cells, from `slide` (lib/rite/board.ts). */
+  min: number;
+  max: number;
+  cell: number;
+};
+
+/** How far a piece can slide each way before a piece or the edge stops it. */
+export function reachable(blocks: Block[], block: Block) {
+  const at = block.horiz ? block.x : block.y;
+  const target = (cell: number) =>
+    block.horiz ? { x: cell, y: block.y } : { x: block.x, y: cell };
+  let min = 0,
+    max = 0;
+  while (
+    at + min - 1 >= 0 &&
+    slide(blocks, { block: block.id, ...target(at + min - 1) })
+  )
+    min--;
+  while (
+    at + max + 1 + block.len <= 6 &&
+    slide(blocks, { block: block.id, ...target(at + max + 1) })
+  )
+    max++;
+  return { min, max };
+}
+
+const pieceName = (block: Block) => (block.key ? 'Red carriage' : block.kind);
+
 export function EscapePuzzle({
   blocks,
   disabled,
@@ -32,127 +66,149 @@ export function EscapePuzzle({
 }: {
   blocks: Block[];
   disabled: boolean;
-  onMove: (block: string, x: number, y: number) => void;
+  /** `nudge` marks a one-space arrow tap, which the player may merge. */
+  onMove: (block: string, x: number, y: number, nudge?: boolean) => void;
 }) {
   const [selected, setSelected] = useState('key');
-  const [distance, setDistance] = useState(1);
+  // FEAR-51: the dragged piece follows the pointer along its axis, clamped
+  // to the cells it can reach, and snaps to the nearest cell on release.
+  const [offset, setOffset] = useState<{ id: string; px: number } | null>(null);
   const board = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: string; x: number; y: number } | null>(null);
-  const piece = blocks.find((block) => block.id === selected);
-  const move = (block: Block, delta: number) =>
+  const drag = useRef<Drag | null>(null);
+  const piece = disabled
+    ? undefined
+    : blocks.find((block) => block.id === selected);
+  const move = (block: Block, delta: number, nudge?: boolean) =>
     onMove(
       block.id,
       block.x + (block.horiz ? delta : 0),
       block.y + (block.horiz ? 0 : delta),
+      nudge,
     );
+  const range = piece && !offset ? reachable(blocks, piece) : null;
   return (
     <div className="escape-puzzle">
       <HowToPlay pattern="board">
         <p className="hint">
           Clear a path for the red carriage to the gate. Pieces slide along
-          their length. Drag a piece, or select it and use the direction buttons
-          or arrow keys.
+          their length. Drag a piece, or tap it and use the arrows beside it
+          (taps on the same piece add up to one move). Arrow keys also work.
         </p>
       </HowToPlay>
       <EscapeFrame>
         <div className="escape-board" ref={board}>
-          {blocks.map((block) => (
-            <button
-              key={block.id}
-              className={`escape-piece ${selected === block.id ? 'selected' : ''}`}
-              disabled={disabled}
-              aria-label={`${block.key ? 'Red carriage' : block.kind}, ${block.id}, ${block.horiz ? 'horizontal' : 'vertical'}, column ${block.x + 1}, row ${block.y + 1}`}
-              aria-pressed={selected === block.id}
-              style={{
-                left: `${(block.x / 6) * 100}%`,
-                top: `${(block.y / 6) * 100}%`,
-                width: `${((block.horiz ? block.len : 1) / 6) * 100}%`,
-                height: `${((block.horiz ? 1 : block.len) / 6) * 100}%`,
-              }}
-              onClick={() => setSelected(block.id)}
-              onPointerDown={(event) => {
-                setSelected(block.id);
-                drag.current = {
-                  id: block.id,
-                  x: event.clientX,
-                  y: event.clientY,
-                };
-                event.currentTarget.setPointerCapture(event.pointerId);
-              }}
-              onPointerCancel={() => {
-                drag.current = null;
-              }}
-              onPointerUp={(event) => {
-                const start = drag.current;
-                drag.current = null;
-                if (!start || start.id !== block.id || !board.current) return;
-                const distance = block.horiz
-                  ? event.clientX - start.x
-                  : event.clientY - start.y;
-                const delta = Math.round(
-                  distance / (board.current.clientWidth / 6),
-                );
-                if (delta) move(block, delta);
-              }}
-              onKeyDown={(event) => {
-                const arrows = block.horiz
-                  ? ['ArrowLeft', 'ArrowRight']
-                  : ['ArrowUp', 'ArrowDown'];
-                const direction = arrows.indexOf(event.key);
-                if (direction < 0) return;
-                event.preventDefault();
-                move(block, direction ? 1 : -1);
-              }}
-            >
-              <Wreckage block={block} />
-            </button>
-          ))}
+          {blocks.map((block) => {
+            const px = offset?.id === block.id ? offset.px : 0;
+            return (
+              <button
+                key={block.id}
+                className={`escape-piece ${selected === block.id ? 'selected' : ''} ${px ? 'dragging' : ''}`}
+                disabled={disabled}
+                aria-label={`${pieceName(block)}, ${block.id}, ${block.horiz ? 'horizontal' : 'vertical'}, column ${block.x + 1}, row ${block.y + 1}`}
+                aria-pressed={selected === block.id}
+                style={{
+                  left: `${(block.x / 6) * 100}%`,
+                  top: `${(block.y / 6) * 100}%`,
+                  width: `${((block.horiz ? block.len : 1) / 6) * 100}%`,
+                  height: `${((block.horiz ? 1 : block.len) / 6) * 100}%`,
+                  transform: px
+                    ? `translate${block.horiz ? 'X' : 'Y'}(${px}px)`
+                    : undefined,
+                }}
+                onClick={() => setSelected(block.id)}
+                onPointerDown={(event) => {
+                  if (!board.current || drag.current) return;
+                  setSelected(block.id);
+                  drag.current = {
+                    id: block.id,
+                    pointer: event.pointerId,
+                    origin: block.horiz ? event.clientX : event.clientY,
+                    cell: board.current.clientWidth / 6,
+                    ...reachable(blocks, block),
+                  };
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onPointerMove={(event) => {
+                  const current = drag.current;
+                  if (!current || current.pointer !== event.pointerId) return;
+                  const travel =
+                    (block.horiz ? event.clientX : event.clientY) -
+                    current.origin;
+                  setOffset({
+                    id: block.id,
+                    px: Math.max(
+                      current.min * current.cell,
+                      Math.min(current.max * current.cell, travel),
+                    ),
+                  });
+                }}
+                onPointerCancel={() => {
+                  drag.current = null;
+                  setOffset(null);
+                }}
+                onPointerUp={(event) => {
+                  const current = drag.current;
+                  drag.current = null;
+                  setOffset(null);
+                  if (!current || current.pointer !== event.pointerId) return;
+                  const travel =
+                    (block.horiz ? event.clientX : event.clientY) -
+                    current.origin;
+                  const cells = Math.round(
+                    Math.max(
+                      current.min,
+                      Math.min(current.max, travel / current.cell),
+                    ),
+                  );
+                  if (cells) move(block, cells);
+                }}
+                onKeyDown={(event) => {
+                  const arrows = block.horiz
+                    ? ['ArrowLeft', 'ArrowRight']
+                    : ['ArrowUp', 'ArrowDown'];
+                  const direction = arrows.indexOf(event.key);
+                  if (direction < 0) return;
+                  event.preventDefault();
+                  move(block, direction ? 1 : -1);
+                }}
+              >
+                <Wreckage block={block} />
+              </button>
+            );
+          })}
+          {piece &&
+            range &&
+            ([-1, 1] as const).map((step) => {
+              if (step < 0 ? !range.min : !range.max) return null;
+              const at =
+                (piece.horiz ? piece.x : piece.y) + (step < 0 ? -1 : piece.len);
+              const direction = piece.horiz
+                ? step < 0
+                  ? 'left'
+                  : 'right'
+                : step < 0
+                  ? 'up'
+                  : 'down';
+              return (
+                <button
+                  key={direction}
+                  type="button"
+                  className={`escape-arrow escape-arrow-${direction}`}
+                  aria-label={`Move ${pieceName(piece)} ${direction}`}
+                  style={{
+                    left: `${(((piece.horiz ? at : piece.x) + 0.5) / 6) * 100}%`,
+                    top: `${(((piece.horiz ? piece.y : at) + 0.5) / 6) * 100}%`,
+                  }}
+                  onClick={() => move(piece, step, true)}
+                >
+                  <span aria-hidden="true">
+                    {{ left: '←', right: '→', up: '↑', down: '↓' }[direction]}
+                  </span>
+                </button>
+              );
+            })}
         </div>
       </EscapeFrame>
-      <div className="puzzle-move-pad">
-        <span>
-          {piece
-            ? `${piece.key ? 'Red carriage' : piece.kind} · ${piece.id}`
-            : 'Select a piece'}
-        </span>
-        <label>
-          Slide distance
-          <select
-            value={Math.min(distance, 6 - (piece?.len ?? 2))}
-            disabled={disabled || !piece}
-            onChange={(event) => setDistance(Number(event.target.value))}
-          >
-            {Array.from({ length: 6 - (piece?.len ?? 2) }, (_, index) => (
-              <option key={index} value={index + 1}>
-                {index + 1} {index ? 'spaces' : 'space'}
-              </option>
-            ))}
-          </select>
-        </label>
-        {[0, 1].map((direction) => (
-          <button
-            key={direction}
-            className="secondary"
-            disabled={!piece || disabled}
-            onClick={() =>
-              piece &&
-              move(
-                piece,
-                (direction ? 1 : -1) * Math.min(distance, 6 - piece.len),
-              )
-            }
-            aria-label={`Move selected piece ${piece?.horiz ? (direction ? 'right' : 'left') : direction ? 'down' : 'up'}`}
-          >
-            {piece?.horiz
-              ? direction
-                ? 'Right →'
-                : '← Left'
-              : direction
-                ? 'Down ↓'
-                : '↑ Up'}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

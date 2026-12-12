@@ -214,35 +214,43 @@
 .puzzle-player .escape-piece {
   touch-action: none;
 }
+/* FEAR-51: a dragged piece rides above the others and follows the pointer. */
+.puzzle-player .escape-piece.dragging {
+  z-index: 4;
+  cursor: grabbing;
+}
+/* Arrows for the selected piece sit in the empty cell it can move into. */
+.escape-arrow {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: min(44px, calc(100% / 6 - 4px));
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #f3d174;
+  border-radius: 50%;
+  background: #1d2b24e6;
+  color: #f8e3a1;
+  font-size: 20px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px #0009;
+}
+.escape-arrow:hover {
+  background: #2c4234;
+}
+.escape-arrow:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
 .puzzle-player button:disabled {
   cursor: default;
 }
 .puzzle-player-complete .escape-piece:disabled,
 .puzzle-player-complete .vial:disabled {
   opacity: 1;
-}
-.puzzle-move-pad {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 18px 0;
-}
-.puzzle-move-pad span {
-  width: 100%;
-  text-align: center;
-  text-transform: capitalize;
-  font-size: 13px;
-}
-.puzzle-move-pad label {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-}
-.puzzle-move-pad button {
-  align-self: end;
-  min-height: 44px;
 }
 .puzzle-player .lab-shelves {
   max-width: 760px;
