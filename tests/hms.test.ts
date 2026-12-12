@@ -69,7 +69,7 @@ function game(
   }
   const used = g.players.flatMap((p) => [p.role, p.fractured ?? '']);
   g.bluffs =
-    roles.length >= 7
+    g.players.length >= 7
       ? HMS_ROLES.filter((r) => r.team === 'townsfolk' && !used.includes(r.id))
           .slice(0, 3)
           .map((r) => r.id)
@@ -1477,9 +1477,9 @@ void test('FEAR-92 AC2: the Storyteller picks the Guardian Angel’s ward at set
     .fields.find((f) => f.key === 'charge_' + P(g, 1).id)!;
   assert.equal(field.required, true);
   assert.equal(field.value, '');
-  // Only other Villagers can be the ward.
+  // Only other Villagers can be the ward; the rest are greyed out (FEAR-65).
   assert.deepEqual(
-    field.options!.map((o) => o.value),
+    field.options!.filter((o) => !o.disabled).map((o) => o.value),
     [2, 3, 4, 5, 6].map((seat) => P(g, seat).id),
   );
   assert.ok(view(g, host, 1, 1).issues.some((i) => /ward for P1/.test(i)));

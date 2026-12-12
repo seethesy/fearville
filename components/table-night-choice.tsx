@@ -4,10 +4,7 @@ import { GlossaryText } from '@/components/glossary-text';
 import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { role, scriptRoles } from '@/lib/game/types';
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from '@/components/ui/native-select';
+import { BubblePicker } from '@/components/bubble-picker';
 import type { GameView } from '@/lib/game/view';
 import { Checkbox } from '@/components/ui/checkbox';
 import { formatTimer } from '@/lib/game/timer-format';
@@ -81,7 +78,45 @@ export function TableNightChoice({
         }))
       : (prompt.choice?.guesses ?? [{ player: '', role: '' }]),
   );
-  const roleChoices = scriptRoles(game.script);
+  const roleOptions = scriptRoles(game.script).map((r) => ({
+    value: r.id,
+    label: r.name,
+  }));
+  // FEAR-68: player bubbles carry a name and this player's own note only
+  // (never another player's role or team).
+  const note = (p: (typeof prompt.options)[number]) => {
+    const guess = guesses[p.id];
+    const name = p.knownRole ?? role(guess?.role ?? '')?.name;
+    if (!name) return undefined;
+    return `${name} · ${
+      p.knownRole
+        ? 'Known Haunt'
+        : guess?.confidence === 'confirmed'
+          ? 'Confirmed'
+          : guess?.confidence === 'suspected'
+            ? 'Suspected'
+            : 'Unmarked'
+    }`;
+  };
+  const bubblePlayers = prompt.options.map((p) => ({
+    id: p.id,
+    name: p.name,
+    note: note(p),
+  }));
+  const playerOptions = prompt.options.map((p) => ({
+    value: p.id,
+    label: p.name,
+    ...(p.eligible
+      ? {}
+      : {
+          disabled: true,
+          reason:
+            p.id === game.me ? 'You can’t choose yourself.' : 'Not eligible.',
+        }),
+  }));
+  const guessPlayerOptions = prompt.options
+    .filter((p) => p.eligible)
+    .map((p) => ({ value: p.id, label: p.name }));
   const filledGuesses = guessRows.filter((g) => g.player && g.role);
   // The Werewolf may pick fewer than `count` (FEAR-90).
   const fewest = prompt.min ?? prompt.count;
@@ -215,47 +250,36 @@ export function TableNightChoice({
                       {prompt.members.find((m) => m.id === row.player)?.name}
                     </strong>
                   ) : (
-                    <NativeSelect
-                      aria-label={`Guess ${i + 1}: player`}
+                    <BubblePicker
+                      label={`Guess ${i + 1}: player`}
+                      options={guessPlayerOptions}
                       value={row.player}
+                      players={bubblePlayers}
                       disabled={busy}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         setGuessRows(
                           guessRows.map((r, j) =>
-                            j === i ? { ...r, player: e.target.value } : r,
+                            j === i ? { ...r, player: v } : r,
                           ),
                         )
                       }
-                    >
-                      <NativeSelectOption value="">Player…</NativeSelectOption>
-                      {prompt.options
-                        .filter((p) => p.eligible)
-                        .map((p) => (
-                          <NativeSelectOption key={p.id} value={p.id}>
-                            {p.seat}. {p.name}
-                          </NativeSelectOption>
-                        ))}
-                    </NativeSelect>
+                    />
                   )}
-                  <NativeSelect
-                    aria-label={`Guess ${i + 1}: character`}
+                  <BubblePicker
+                    label={`Guess ${i + 1}: character`}
+                    options={roleOptions}
                     value={row.role}
+                    kind="role"
+                    script={game.script}
                     disabled={busy}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setGuessRows(
                         guessRows.map((r, j) =>
-                          j === i ? { ...r, role: e.target.value } : r,
+                          j === i ? { ...r, role: v } : r,
                         ),
                       )
                     }
-                  >
-                    <NativeSelectOption value="">Character…</NativeSelectOption>
-                    {roleChoices.map((r) => (
-                      <NativeSelectOption key={r.id} value={r.id}>
-                        {r.name}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+                  />
                   {prompt.guesses === 'free' && guessRows.length > 1 && (
                     <button
                       type="button"
@@ -286,100 +310,62 @@ export function TableNightChoice({
             </div>
           )}
           {prompt.count > 0 && (
-            <div className="night-player-choices">
-              {prompt.options.map((p) => (
-                <button
-                  key={p.id}
-                  className={picked.includes(p.id) ? 'primary' : 'secondary'}
-                  aria-pressed={picked.includes(p.id)}
-                  disabled={busy || !p.eligible}
-                  onClick={() => {
-                    const next =
-                      prompt.count === 1
-                        ? [p.id]
-                        : picked.includes(p.id)
-                          ? picked.filter((id) => id !== p.id)
-                          : picked.length < prompt.count
-                            ? [...picked, p.id]
-                            : [p.id];
-                    setPicked(next);
-                    if (prompt.fearOptions && next[0] !== picked[0])
-                      setFearTarget('');
-                    setError('');
-                  }}
-                >
-                  <span>
-                    {p.seat}. {p.name}
-                    {!p.eligible
-                      ? p.id === game.me
-                        ? ' (cannot choose yourself)'
-                        : ' (not eligible)'
-                      : ''}
-                  </span>
-                  {(p.knownRole || guesses[p.id]?.role) && (
-                    <small
-                      className={
-                        p.knownRole || guesses[p.id]?.confidence === 'confirmed'
-                          ? 'guess-confirmed'
-                          : guesses[p.id]?.confidence === 'suspected'
-                            ? 'guess-suspected'
-                            : ''
-                      }
-                    >
-                      {p.knownRole ?? role(guesses[p.id]?.role ?? '')?.name} ·{' '}
-                      {p.knownRole
-                        ? 'Known Haunt'
-                        : guesses[p.id]?.confidence === 'confirmed'
-                          ? 'Confirmed'
-                          : guesses[p.id]?.confidence === 'suspected'
-                            ? 'Suspected'
-                            : 'Unmarked'}
-                    </small>
-                  )}
-                </button>
-              ))}
-            </div>
+            // FEAR-68: neutral bubbles. A seat's second line is only what
+            // this player already knows (a Haunt the Horror sees, or their
+            // own note); no bubble ever takes a team colour.
+            <BubblePicker
+              label={
+                prompt.count === 1
+                  ? 'Choose a player'
+                  : `Choose ${prompt.count} players`
+              }
+              options={playerOptions}
+              value={picked[0] ?? ''}
+              values={prompt.count > 1 ? picked : undefined}
+              players={bubblePlayers}
+              kind="player"
+              disabled={busy}
+              onChange={(id) => {
+                const next =
+                  prompt.count === 1
+                    ? [id]
+                    : picked.includes(id)
+                      ? picked.filter((p) => p !== id)
+                      : picked.length < prompt.count
+                        ? [...picked, id]
+                        : [id];
+                setPicked(next);
+                if (prompt.fearOptions && next[0] !== picked[0])
+                  setFearTarget('');
+                setError('');
+              }}
+            />
           )}
           {prompt.fearOptions && picked[0] && fearChoices.length > 0 && (
-            <label className="field">
-              If this player dies, choose a living neighbor to fear next night
-              <NativeSelect
-                value={fearTarget}
-                disabled={busy}
-                onChange={(e) => setFearTarget(e.target.value)}
-              >
-                <NativeSelectOption value="">
-                  Choose a neighbor…
-                </NativeSelectOption>
-                {prompt.options
-                  .filter((p) => fearChoices.includes(p.id))
-                  .map((p) => (
-                    <NativeSelectOption key={p.id} value={p.id}>
-                      {p.seat}. {p.name}
-                    </NativeSelectOption>
-                  ))}
-              </NativeSelect>
-            </label>
+            <BubblePicker
+              label="If this player dies, choose a living neighbor to fear next night"
+              options={prompt.options
+                .filter((p) => fearChoices.includes(p.id))
+                .map((p) => ({ value: p.id, label: p.name }))}
+              value={fearTarget}
+              players={bubblePlayers}
+              kind="player"
+              disabled={busy}
+              onChange={setFearTarget}
+            />
           )}
           {pickList && (
-            <label className="field">
-              {pickList.label}
-              <NativeSelect
-                value={pick}
-                disabled={busy}
-                onChange={(e) => {
-                  setPick(e.target.value);
-                  setError('');
-                }}
-              >
-                <NativeSelectOption value="">Choose…</NativeSelectOption>
-                {pickList.options.map((o) => (
-                  <NativeSelectOption key={o.value} value={o.value}>
-                    {o.label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </label>
+            <BubblePicker
+              label={pickList.label}
+              options={pickList.options}
+              value={pick}
+              kind="plain"
+              disabled={busy}
+              onChange={(v) => {
+                setPick(v);
+                setError('');
+              }}
+            />
           )}
           {prompt.flag && (
             <label className="check-field">

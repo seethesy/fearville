@@ -26,6 +26,7 @@ import {
   scriptRoles,
   dealShortage,
   isPlusScript,
+  isCelestialsScript,
   plusScript,
   fitsTable,
   role,
@@ -37,20 +38,40 @@ import {
 } from '../types.ts';
 import { nameOf, message, requireThat, alignment } from '../engine.ts';
 import { hms, team } from '../hms.ts';
-import { isScriptRole, clean, detectiveInPlay, CHARGED } from './shared.ts';
+import {
+  isHof,
+  isScriptRole,
+  clean,
+  detectiveInPlay,
+  CHARGED,
+} from './shared.ts';
+import { checkPick } from '../eligibility.ts';
+import {
+  curseVerdict,
+  sinfulVerdict,
+  chargeVerdict,
+  fracturedRoleVerdict,
+  pickConflict,
+} from './picks.ts';
 // ---------------------------------------------------------------- setup
 
 // Horror masks (g.bluffs): three distinct out-of-play good characters, or as many as remain
 // at very large tables.
+const bluffUsed = (g: Game, id: string) =>
+  g.players.some(
+    (p) =>
+      p.role === id || p.shown === id || p.acts === id || p.fractured === id,
+  );
+// How many Horror bluffs the table needs: none below 7 players, else three,
+// or as many out-of-play good characters as remain.
+export function bluffsNeeded(g: Game, good: string[]) {
+  if (g.players.length < 7) return 0;
+  return Math.min(3, good.filter((id) => !bluffUsed(g, id)).length);
+}
 export function bluffIssue(g: Game, good: string[]) {
   if (g.players.length < 7) return '';
-  const used = (id: string) =>
-    g.players.some(
-      (p) =>
-        p.role === id || p.shown === id || p.acts === id || p.fractured === id,
-    );
-  const available = good.filter((id) => !used(id)).length;
-  const need = Math.min(3, available);
+  const used = (id: string) => bluffUsed(g, id);
+  const need = bluffsNeeded(g, good);
   const ok =
     g.bluffs.length >= need &&
     g.bluffs.length <= 3 &&
@@ -287,3 +308,99 @@ export function hofAnnounceCharges(g: Game, now: number) {
     // The Guardian Angel learns their ward's role in their night 1 slot.
   }
 }
+// ---------------------------------------------------------------- picks (FEAR-65)
+
+/**
+ * The curse and Sinful picks a start command makes, over the saved ones: any
+ * curse_<id> key replaces every saved curse, as hofApplyCurses does.
+ */
+export function startPickValues(g: Game, c: Command) {
+  const values: Record<string, string> = {};
+  const replace = CURSES.some((k) => 'curse_' + k.id in c);
+  for (const k of CURSES)
+    values['curse_' + k.id] = replace
+      ? clean(c['curse_' + k.id])
+      : (g.players.find((p) => p.curse === k.id)?.id ?? '');
+  values.redHerring = clean(c.redHerring) || g.redHerring;
+  return values;
+}
+
+/**
+ * Reject a start command's picks that break a rule, with the reason the
+ * greyed-out option shows. Soft rules pass with the Storyteller override.
+ */
+export function hofCheckPicks(g: Game, c: Command) {
+  const values = startPickValues(g, c);
+  const named = (id: string) => {
+    const p = g.players.find((q) => q.id === id);
+    requireThat(p, 'Choose a player at this table.');
+    return p;
+  };
+  // Two curses on one player: the later curse is the refused pick, so the
+  // reason names the earlier one, as the dialog shows once one is chosen.
+  const earlier: Record<string, string> = {};
+  for (const k of CURSES) {
+    const id = clean(c['curse_' + k.id]);
+    if (!id) continue;
+    const p = named(id);
+    checkPick(
+      curseVerdict(p) ?? pickConflict('curse_' + k.id, id, p.name, earlier),
+      c,
+    );
+    earlier['curse_' + k.id] = id;
+  }
+  const sinful = clean(c.redHerring);
+  if (sinful) {
+    const p = named(sinful);
+    checkPick(
+      sinfulVerdict(p) ?? pickConflict('redHerring', sinful, p.name, values),
+      c,
+    );
+  }
+  const second = clean(c.fracturedRole);
+  if (second) checkPick(fracturedRoleVerdict(g, second), c);
+  for (const holder of g.players.filter((p) => CHARGED.includes(p.role))) {
+    const id = clean(c['charge_' + holder.id]);
+    if (id) checkPick(chargeVerdict(holder, named(id)), c);
+  }
+}
+
+/**
+ * Required setup picks still empty after the start command's picks are
+ * applied. The override never skips these: dealing needs every one.
+ */
+export function missingSetupPicks(g: Game) {
+  const missing: string[] = [];
+  // Curses and charged roles are in both scripts (FEAR-88, FEAR-92).
+  if (isHof(g) || isCelestialsScript(g.script)) {
+    for (const p of g.players) {
+      if (CHARGED.includes(p.role) && !g.players.some((q) => q.id === p.charge))
+        missing.push(
+          `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : p.role === 'guardian' ? 'Guardian ward' : 'Guardian Angel ward'}`,
+        );
+      if (p.curse === 'fractured' && !p.fractured)
+        missing.push(`${p.name}’s second role (Fractured)`);
+    }
+    if (detectiveInPlay(g) && !g.players.some((p) => p.id === g.redHerring))
+      missing.push('the Detective’s Sinful Villager');
+  }
+  if (!g.players.some((p) => p.role === 'atheist')) {
+    const need = bluffsNeeded(
+      g,
+      scriptRoles(g.script)
+        .filter(
+          (r) =>
+            ['townsfolk', 'outsider'].includes(r.team) && r.id !== 'atheist',
+        )
+        .map((r) => r.id),
+    );
+    const short = need - new Set(g.bluffs.filter(Boolean)).size;
+    if (short > 0)
+      missing.push(short === 1 ? 'a Horror mask' : `${short} Horror masks`);
+  }
+  return missing;
+}
+
+/** The start command's error while a required pick is empty. */
+export const missingPicksText = (missing: string[]) =>
+  `Choose every required pick before dealing roles: ${missing.join(', ')}.`;

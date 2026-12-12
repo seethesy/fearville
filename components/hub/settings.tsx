@@ -4,6 +4,16 @@ import { useAccount, accountAction } from './account-context';
 import { load, social } from '@/components/social/api';
 import { defaultPrivacy, type Privacy } from '@/lib/social/privacy-options';
 import { RoleTipsToggle } from '@/components/role-tips';
+import { BubblePicker } from '@/components/bubble-picker';
+const VISIBILITY = [
+  { value: 'public', label: 'Public' },
+  { value: 'friends', label: 'Friends' },
+  { value: 'private', label: 'Only me' },
+];
+const INVITES = [
+  { value: 'friends', label: 'Friends' },
+  { value: 'nobody', label: 'Nobody' },
+];
 export function SettingsPanel() {
   const { state, preferences, preview, refresh } = useAccount();
   // Privacy, online status and saving belong to an account. Signed out, the
@@ -136,56 +146,37 @@ export function SettingsPanel() {
             />
             <span>Receive friend requests</span>
           </label>
-          <label className="field">
-            Record visibility
-            <select
-              disabled={!loaded}
-              value={privacy.stats}
-              onChange={(e) =>
-                setPrivacy({
-                  ...privacy,
-                  stats: e.target.value as Privacy['stats'],
-                })
-              }
-            >
-              <option value="public">Public</option>
-              <option value="friends">Friends</option>
-              <option value="private">Only me</option>
-            </select>
-          </label>
-          <label className="field">
-            Game history visibility
-            <select
-              disabled={!loaded}
-              value={privacy.history}
-              onChange={(e) =>
-                setPrivacy({
-                  ...privacy,
-                  history: e.target.value as Privacy['history'],
-                })
-              }
-            >
-              <option value="public">Public</option>
-              <option value="friends">Friends</option>
-              <option value="private">Only me</option>
-            </select>
-          </label>
-          <label className="field">
-            Game invitations
-            <select
-              disabled={!loaded}
-              value={privacy.invites}
-              onChange={(e) =>
-                setPrivacy({
-                  ...privacy,
-                  invites: e.target.value as Privacy['invites'],
-                })
-              }
-            >
-              <option value="friends">Friends</option>
-              <option value="nobody">Nobody</option>
-            </select>
-          </label>
+          {/* FEAR-68: bubble pickers instead of dropdowns. */}
+          <BubblePicker
+            label="Record visibility"
+            kind="plain"
+            options={VISIBILITY}
+            value={privacy.stats}
+            disabled={!loaded}
+            onChange={(v) =>
+              setPrivacy({ ...privacy, stats: v as Privacy['stats'] })
+            }
+          />
+          <BubblePicker
+            label="Game history visibility"
+            kind="plain"
+            options={VISIBILITY}
+            value={privacy.history}
+            disabled={!loaded}
+            onChange={(v) =>
+              setPrivacy({ ...privacy, history: v as Privacy['history'] })
+            }
+          />
+          <BubblePicker
+            label="Game invitations"
+            kind="plain"
+            options={INVITES}
+            value={privacy.invites}
+            disabled={!loaded}
+            onChange={(v) =>
+              setPrivacy({ ...privacy, invites: v as Privacy['invites'] })
+            }
+          />
           <p className="hint">
             Detailed recaps are only accessible to participants. Blocking hides
             your profile record and history in both directions.

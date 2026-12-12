@@ -18,6 +18,7 @@ import {
 } from '../types.ts';
 import { requireThat, person, healthy, evil } from '../engine.ts';
 import { checkedAlignment } from '../hof/shared.ts';
+import { hardRule, type Verdict } from '../eligibility.ts';
 // The queued engine: Divine Celestials and Horrors of Fearville share
 // night tasks with player choices, visits, the death queue and dawn changes.
 // isMoon is Divine Celestials only.
@@ -68,6 +69,61 @@ export const isGood = (p: Player) => !evil(p);
 export const registersEvil = (g: Game, p: Player) =>
   checkedAlignment(g, p) === 'evil';
 export const roleName = (id: string) => role(id)?.name ?? id;
+// FEAR-65: abilities whose chosen players must be living, or dead. Matches
+// the player's own choice rules (choiceSpec) on life; the Storyteller's night
+// task greys out the others and hmsResolve refuses them with the same reason.
+// A hard rule: the Storyteller override never unlocks it.
+export const TARGET_LIFE: Record<string, 'living' | 'dead'> = {
+  // Divine Celestials (FEAR-89 to FEAR-100)
+  stargazer: 'living',
+  eclipse: 'living',
+  nova: 'living',
+  sunspot: 'living',
+  blackhole: 'living',
+  illomen: 'living',
+  quasar: 'living',
+  oracle: 'dead',
+  halo: 'living',
+  comet: 'living',
+  supernova: 'living',
+  miasma: 'living',
+  grimreaper: 'living',
+  werewolf: 'living',
+  nightmare: 'living',
+  nightmareRedirect: 'living',
+  nightmareRuling: 'living',
+  medium: 'dead',
+  gravedigger: 'dead',
+  priest: 'dead',
+  necromancer: 'dead',
+  // Horrors of Fearville
+  basilisk: 'living',
+  lostwanderer: 'living',
+  doctor: 'living',
+  watchman: 'living',
+  monster: 'living',
+  wraith: 'living',
+  mortician: 'dead',
+  apothecary: 'living',
+  tracker: 'living',
+  bodydouble: 'living',
+  exorcist: 'living',
+  hexer: 'living',
+  succubus: 'living',
+  ghoul: 'living',
+  hofmedium: 'dead',
+};
+/** Why this ability can't choose the player, or null. */
+export function targetLifeVerdict(ability: string, p: Player): Verdict {
+  const need = TARGET_LIFE[ability];
+  if (!need) return null;
+  if (p.departed) return hardRule(`${p.name} has left the table.`);
+  if (need === 'living' && !p.publicAlive)
+    return hardRule(`${p.name} is dead. This ability needs a living player.`);
+  if (need === 'dead' && p.publicAlive)
+    return hardRule(`${p.name} is alive. This ability needs a dead player.`);
+  return null;
+}
 // Abilities that choose players. These are "visits" and can be redirected by
 // the Dazed or the Nightmare.
 export const TARGETING = [

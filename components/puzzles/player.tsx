@@ -64,6 +64,9 @@ function PuzzleSession({
   const [notice, setNotice] = useState('');
   const [hint, setHint] = useState('');
   const [reset, setReset] = useState(0);
+  // FEAR-51: consecutive one-space arrow taps on the same Escape piece count
+  // as one slide, like a drag; this holds that piece's id between taps.
+  const [nudging, setNudging] = useState('');
   const par = puzzle.board?.par ?? puzzle.lab?.par;
   const complete = (result: PuzzleResult) => {
     setSolved(true);
@@ -71,18 +74,28 @@ function PuzzleSession({
     setHint('');
     onComplete?.(result);
   };
-  const change = (next: Position) => {
+  const change = (next: Position, nudge = '') => {
     if (solved) return;
-    setHistory((current) => [...current.slice(-499), position]);
+    let count = moves + 1;
+    const before = history[history.length - 1];
+    if (nudge && nudge === nudging && before) {
+      // Continue the same slide. Back where it started, it is no move.
+      if (JSON.stringify(before.blocks) === JSON.stringify(next.blocks)) {
+        setHistory(history.slice(0, -1));
+        count = moves - 1;
+        nudge = '';
+      } else count = moves;
+    } else setHistory((current) => [...current.slice(-499), position]);
+    setNudging(nudge);
     setPosition(next);
-    setMoves(moves + 1);
+    setMoves(count);
     setNotice('');
     setHint('');
     if (
       (puzzle.pattern === 'board' && boardSolved(next.blocks)) ||
       (puzzle.pattern === 'lab' && labSolved(next.vials))
     )
-      complete({ moves: moves + 1, checks, hints });
+      complete({ moves: count, checks, hints });
   };
   const check = () => {
     const correct = puzzle.grid
@@ -223,9 +236,9 @@ function PuzzleSession({
           key={reset}
           blocks={position.blocks}
           disabled={solved}
-          onMove={(block, x, y) => {
+          onMove={(block, x, y, nudge) => {
             const blocks = slide(position.blocks, { block, x, y });
-            if (blocks) change({ ...position, blocks });
+            if (blocks) change({ ...position, blocks }, nudge ? block : '');
             else
               setNotice(
                 'That slide is blocked. Pieces must stay on the board and cannot pass through each other.',
@@ -245,6 +258,7 @@ function PuzzleSession({
               setNotice(
                 'That pour is not possible. Use an empty vial or a matching top substance with room remaining.',
               );
+            return !!vials;
           }}
         />
       )}
@@ -275,6 +289,7 @@ function PuzzleSession({
           onClick={() => {
             setPosition(history[history.length - 1]);
             setHistory(history.slice(0, -1));
+            setNudging('');
             setNotice('Last change undone.');
             setHint('');
           }}
@@ -286,6 +301,7 @@ function PuzzleSession({
           onClick={() => {
             setPosition(startPosition(puzzle));
             setHistory([]);
+            setNudging('');
             setMoves(0);
             setChecks(0);
             setSolved(false);

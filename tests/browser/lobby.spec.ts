@@ -1,7 +1,7 @@
 // AC2: a player joining from a second browser appears on the Storyteller's
 // lobby without a reload (socket push or polling, not navigation).
 import { expect, test } from '@playwright/test';
-import { skipTutorials } from './support';
+import { createLobby, skipTutorials } from './support';
 
 test('Storyteller sees a joining player appear without a reload', async ({
   page,
@@ -11,16 +11,7 @@ test('Storyteller sees a joining player appear without a reload', async ({
   // Staging fixtures sandbox tables refuse live players, so the Storyteller
   // signs in as the synthetic staging demo account (no provider sign-in) and
   // creates an ordinary lobby.
-  const demo = await page.request.post('/api/staging', {
-    data: { action: 'demo' },
-  });
-  expect(demo.ok(), await demo.text()).toBe(true);
-  const created = await page.request.post('/api/session', {
-    data: { action: 'create', name: 'Smoke Storyteller' },
-  });
-  expect(created.ok(), await created.text()).toBe(true);
-  const { code } = (await created.json()) as { code: string };
-
+  const code = await createLobby(page, 'Smoke Storyteller');
   await page.goto('/table');
   await expect(
     page.getByRole('heading', { name: 'Gather your town.' }),

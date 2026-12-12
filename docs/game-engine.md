@@ -14,22 +14,22 @@ reached through `riteAction`), accounts and social records
 
 ## Implementation map
 
-| Path | Responsibility |
-|---|---|
-| `app/table/page.tsx`, `app/table/page/` | Live table route: state, per-control pending actions and predictions (`pending.ts`), display values, fields, header/navigation, flow, seats, dialogs, entry screen |
-| `components/table-*.tsx`, `components/session-recap/` | Table UI pieces and recaps |
-| `hooks/use-table-socket.ts`, `hooks/use-table-actions.ts` | Client transport and action posting |
-| `app/api/session/route.ts` | Create, join, leave (rate-limited) |
-| `app/api/game/route.ts` | `GET` view, `POST` command |
-| `app/api/table/socket/route.ts`, `feed/`, `recap/` | WebSocket upgrade, older feed pages, recaps |
-| `lib/game/table-object/` | `GameTable` Durable Object: host class, storage, persistence, actions, sockets |
-| `lib/game/engine.ts` → `engine/` | `execute()` and shared rules: seats, setup, status, phases, ballots, voting, lifecycle |
-| `lib/game/hms.ts` → `hms/` | Queued night engine shared by both scripts (tasks, choices, resolution, deaths, dawn, actions) |
-| `lib/game/hof.ts` → `hof/` | Horrors of Fearville specifics, called from `hms/` when `isHof(g)` |
-| `lib/game/view.ts` → `view/`; `hms-view.ts`, `hof-view.ts` | Per-player view and controls |
-| `lib/game/visible-view.ts` | Applies chat blocks, then builds the view for HTTP and socket |
-| `lib/game/types.ts` → `types/` | `Game`, `Command`, role catalogs, setup counts, night orders |
-| `lib/game/saved-state.ts` | Loading older saved tables |
+| Path                                                       | Responsibility                                                                                                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/table/page.tsx`, `app/table/page/`                    | Live table route: state, per-control pending actions and predictions (`pending.ts`), display values, fields, header/navigation, flow, seats, dialogs, entry screen |
+| `components/table-*.tsx`, `components/session-recap/`      | Table UI pieces and recaps                                                                                                                                         |
+| `hooks/use-table-socket.ts`, `hooks/use-table-actions.ts`  | Client transport and action posting                                                                                                                                |
+| `app/api/session/route.ts`                                 | Create, join, leave (rate-limited)                                                                                                                                 |
+| `app/api/game/route.ts`                                    | `GET` view, `POST` command                                                                                                                                         |
+| `app/api/table/socket/route.ts`, `feed/`, `recap/`         | WebSocket upgrade, older feed pages, recaps                                                                                                                        |
+| `lib/game/table-object/`                                   | `GameTable` Durable Object: host class, storage, persistence, actions, sockets                                                                                     |
+| `lib/game/engine.ts` → `engine/`                           | `execute()` and shared rules: seats, setup, status, phases, ballots, voting, lifecycle                                                                             |
+| `lib/game/hms.ts` → `hms/`                                 | Queued night engine shared by both scripts (tasks, choices, resolution, deaths, dawn, actions)                                                                     |
+| `lib/game/hof.ts` → `hof/`                                 | Horrors of Fearville specifics, called from `hms/` when `isHof(g)`                                                                                                 |
+| `lib/game/view.ts` → `view/`; `hms-view.ts`, `hof-view.ts` | Per-player view and controls                                                                                                                                       |
+| `lib/game/visible-view.ts`                                 | Applies chat blocks, then builds the view for HTTP and socket                                                                                                      |
+| `lib/game/types.ts` → `types/`                             | `Game`, `Command`, role catalogs, setup counts, night orders                                                                                                       |
+| `lib/game/saved-state.ts`                                  | Loading older saved tables                                                                                                                                         |
 
 ## Behavior and invariants
 
@@ -57,14 +57,73 @@ Observed in code:
 - **Storyteller picks.** Wherever a game decision names a player, the
   Storyteller picks it, in every script: nothing is preselected, defaulted or
   randomized. Today that covers the Executioner's target and the Guardian's
-  ward (never the Horror, never the role holder), the Horror masks
+  ward (never the role holder; the Horror only with the override), the Horror masks
   (`g.bluffs`, `bluff1`–`bluff3` start fields; required from 7 players), Horrors of Fearville curses (`curse_<id>` start
   fields, the Fractured second role) and the Detective's Sinful Villager
-  (`g.redHerring`). `randomAssign` deals roles to seats at random but
-  leaves these empty and lists them as still to choose; the start form shows
+  (`g.redHerring`). Holy Moon and Stars' `randomAssign` deals roles to
+  seats at random but leaves these empty and lists them as still to choose;
+  Horrors of Fearville has no random role set (see Role presets below), and
+  its Shuffle onto seats fills none of them either. The start form shows
   them blank and `start` refuses until each is made (`hofSetupIssues`,
-  `bluffIssue`, `curseIssues`). New roles follow the same rule. Roles shown to
-  hidden characters (Dazed, Lost Soul) are role picks, not player picks.
+  `bluffIssue`, `curseIssues`). New roles follow the same rule. The same goes
+  for Holy Moon and Stars hidden Villagers (FEAR-66): the start form's
+  `shown_<id>` (Dazed, Moonshiner Fools) and `acts_<id>` (Lost Soul) selects
+  keep a saved valid pick but never fill one in, and `hmsSetupIssues` names
+  each missing one. Night Rite vigil teams are placed seat by seat too
+  (`riteSetupIssues`); `planVigils` only runs when the Storyteller presses
+  Shuffle (`configureRite` with `redeal`). Roles shown to hidden characters (Dazed, Lost Soul) are
+  role picks, not player picks.
+- **Role presets and the role set (FEAR-64).** Horrors of Fearville has 24
+  balanced presets (`lib/game/hof/presets.ts`: three per player count,
+  Standard 8–10 and Plus 8–12; `presetsFor(script, players)`). A preset is
+  a role list plus the curses to place; it never names a player.
+  `choosePreset` (standard counts only) and `setRoleSet` (the Storyteller's
+  edited list, up to one role per seat, plus distinct curses) store
+  `g.roleSet = { preset?, roles, curses }` and clear any seat whose role is
+  not in the set. `shuffleRoles` ("Shuffle onto seats",
+  `shuffleRoleSet` in `lib/game/assignment.ts`) needs a full set that fits
+  the counts and places each role on one seat with the seeded shuffle;
+  nothing else changes (curses, masks, targets and the Sinful Villager stay
+  Storyteller picks). `assignRole` keeps the set in step: a seat changed to
+  a role outside the set swaps it in for the seat's old role and drops the
+  preset name. When the set's curses match the Cursed count, the start form
+  lists only those `curse_<id>` fields, each required. `randomAssign`
+  without a `roles` list is refused in Horrors (a legacy client's explicit
+  list is still shuffled onto the seats); Holy Moon and Stars keeps its
+  random deal until it has presets. `g.roleSet` is Storyteller-only:
+  `view()` sends it as `roleSet` to the host in the lobby and `null` to
+  everyone else (`tests/hidden-info-leak.test.ts`). Saved tables without it
+  load unchanged. Fixtures and tests deal a fixed set with `dealCommands`
+  (`lib/staging/role-set.ts`).
+- **Pick eligibility and the override (FEAR-65).** Every Storyteller picker
+  at the table lists its ineligible choices greyed out with a reason, built
+  on the server: `Option.disabled`, `Option.reason` and `Option.soft`
+  (`lib/game/types/state.ts`), applied with `withVerdict` /
+  `eligibleOptions` from `lib/game/eligibility.ts`. A **soft** rule (an
+  `enforce` check) is unlocked by the form's "Override standard rules"
+  checkbox (`choosable(option, override)`); a **hard** rule (a `requireThat`
+  check, or an impossible pick) never is. The engine refuses a pick with
+  `checkPick(verdict, c)`, so the error says exactly what the option said.
+  The rules live in one place each: Deal roles picks in
+  `lib/game/hof/picks.ts` (hard: a curse or the Sinful Villager on a
+  non-Villager, two curses on one player, an Executioner or Guardian naming
+  themself, a Fractured second role in play; soft: the Horror as a target or
+  ward, a cursed Sinful Villager), checked by `hofCheckPicks` before `start`
+  applies anything. Picks that depend on other picks in the same form (one
+  curse per player, an uncursed Sinful Villager) are re-checked as the form
+  changes by `eligibleField` (`lib/game/choices.ts`) with the same
+  `pickConflict`. The override never skips a required pick:
+  `missingSetupPicks` (targets, wards, the Sinful Villager, a Fractured
+  second role, the Horror bluffs the table needs) blocks `start` even with
+  it, and the dialog keeps Deal disabled, naming what is left. Night task
+  target fields grey out players of the wrong life state for the ability
+  (`TARGET_LIFE`, `targetLifeVerdict` in `lib/game/hms/shared.ts`; hard), and
+  `hmsResolve` refuses them. The Seats tab's "Assign character" picker reads
+  the host-only `assignRole` controls: only the script's roles, and a role in
+  play says whose it is and that choosing it swaps the two characters. An
+  enabled option may carry a `reason` as such a note. Renderers:
+  `app/table/page/fields.tsx` (greyed items with the reason line) and
+  `app/table/page/seats.tsx`.
 - **Curses (Horrors of Fearville).** `Player.curse` (with `fractured` and
   `fracturedTonight` for the Fractured curse). Impairment goes through
   `healthy()`; alignment checks use `checkedAlignment()` / `isSinful()` in
@@ -110,12 +169,12 @@ module, add it to the host list in `execute.ts` if it is Storyteller-only, add
 it to `concurrency.ts` only if it is safe against newer state, then expose a
 control in `lib/game/view/` (or `hms-view/`, `hof-view/`).
 
-| Test | Covers |
-|---|---|
-| `tests/engine.test.ts`, `tests/voting.test.ts`, `tests/night-choice.test.ts`, `tests/assignment.test.ts` | Core rules |
-| `tests/hms.test.ts`, `tests/hof.test.ts` | Script rules |
-| `tests/saved-state.test.ts`, `tests/game-parts.test.ts` | Saved tables and part storage |
-| `tests/concurrency.test.ts`, `tests/scoped-update.test.ts`, `tests/socket-client.test.ts` | Concurrent writes and transport |
+| Test                                                                                                                                                   | Covers                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `tests/engine.test.ts`, `tests/voting.test.ts`, `tests/night-choice.test.ts`, `tests/assignment.test.ts`                                               | Core rules                                     |
+| `tests/hms.test.ts`, `tests/hof.test.ts`                                                                                                               | Script rules                                   |
+| `tests/saved-state.test.ts`, `tests/game-parts.test.ts`                                                                                                | Saved tables and part storage                  |
+| `tests/concurrency.test.ts`, `tests/scoped-update.test.ts`, `tests/socket-client.test.ts`                                                              | Concurrent writes and transport                |
 | `tests/integration.mjs`, `tests/hof-integration.mjs`, `tests/hms-integration.mjs`, `tests/socket-integration.mjs`, `tests/concurrency-integration.mjs` | HTTP suites (CI; see [testing.md](testing.md)) |
 
 Run one file: `npm run test:unit -- tests/engine.test.ts`.

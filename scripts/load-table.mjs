@@ -9,6 +9,8 @@ import { TableConnection } from '../lib/game/socket-client.ts';
 import { boardMoves } from '../lib/rite/board.ts';
 import { pour } from '../lib/rite/lab.ts';
 import { claimSeats } from '../tests/claim-seats.mjs';
+import { startPicks } from '../tests/start-picks.mjs';
+import { dealCommands } from '../lib/staging/role-set.ts';
 
 export function targetURL(input) {
   const url = new URL(input);
@@ -356,8 +358,16 @@ async function riteBurst(table) {
 }
 async function play(table, options) {
   const { host, bots } = table;
-  await host.control('randomAssign', { override: true }, { measured: false });
-  await host.control('start', { override: true }, { measured: false });
+  // FEAR-64: a fixed role set (a preset or the roster), shuffled onto seats.
+  for (const command of dealCommands(host.view))
+    await host.control(command.action, command, { measured: false });
+  // FEAR-65: the override never skips a required pick, so the host makes
+  // the Storyteller's picks (bluffs, curses, targets) from the start form.
+  await host.control(
+    'start',
+    { override: true, ...startPicks(host.view) },
+    { measured: false },
+  );
   for (let cycle = 0; cycle < options.cycles; cycle++) {
     await waitFor(() =>
       bots.every(

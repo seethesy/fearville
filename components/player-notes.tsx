@@ -5,6 +5,7 @@ import { Check, CircleHelp } from 'lucide-react';
 import { scriptRoles } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { RoleIcon } from './role-icon';
+import { BubblePicker } from './bubble-picker';
 import { PlayerAvatar } from './player-avatar';
 import { SeatChartZoom } from './seat-chart-zoom';
 type Notebook = {
@@ -125,6 +126,11 @@ export function PlayerNotes({ game }: { game: GameView }) {
     }
   }
   const roles = scriptRoles(game.script);
+  // FEAR-68: the role guess is a neutral bubble picker (popover by team).
+  const roleOptions = [
+    { value: '', label: 'Unknown' },
+    ...roles.map((r) => ({ value: r.id, label: r.name })),
+  ];
   const seatCount = Math.max(
     5,
     game.players.length,
@@ -284,21 +290,17 @@ export function PlayerNotes({ game }: { game: GameView }) {
                     {p.departed ? ' · Left table' : ''}
                   </small>
                 </div>
-                <label className="field">
-                  <select
-                    aria-label={`Role for ${p.name}`}
-                    disabled={!ready}
-                    value={entry.role}
-                    onChange={(e) => change({ role: e.target.value })}
-                  >
-                    <option value="">Unknown</option>
-                    {roles.map((r) => (
-                      <option value={r.id} key={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <BubblePicker
+                  label={`Role for ${p.name}`}
+                  hideLabel
+                  options={roleOptions}
+                  value={entry.role}
+                  kind="role"
+                  placeholder="Unknown"
+                  script={game.script}
+                  disabled={!ready}
+                  onChange={(role) => change({ role })}
+                />
                 <fieldset
                   className="note-confidence"
                   aria-label={`Confidence for ${p.name}`}

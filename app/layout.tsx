@@ -4,6 +4,7 @@ import './hub.css';
 import './rite.css';
 import './admin.css';
 import './styles/puzzles.css';
+import './styles/bubble-picker.css';
 import { TextProvider } from '@/components/ui-text';
 import { AccountBoundary } from '@/components/admin/boundary';
 import { AccountProvider } from '@/components/hub/account-context';

@@ -27,7 +27,9 @@ const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 /** What the admin console offers: every fixture, the scripts it supports, and the seat range. */
 export function browseCatalog() {
   return {
-    fixtures: FIXTURES.map((f) => ({
+    // A fixture with no script to choose (FEAR-74's oversized Standard
+    // lobby) is a staging test state, not one to open at any size.
+    fixtures: FIXTURES.filter((f) => fixtureScripts(f.id).length).map((f) => ({
       id: f.id,
       title: f.title,
       description: f.description,

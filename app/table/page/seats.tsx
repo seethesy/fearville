@@ -1,10 +1,11 @@
 'use client';
 import { PlayerNotes } from '@/components/player-notes';
 import { RolePicker } from '@/components/role-picker';
+import { BubblePicker } from '@/components/bubble-picker';
 import { RoleAssignmentPalette } from '@/components/role-assignment-palette';
 import { RoleIcon } from '@/components/role-icon';
 import { PlayerAvatar } from '@/components/player-avatar';
-import { role, curseDef, scriptRoles } from '@/lib/game/types';
+import { role, curseDef, scriptRoles, type Option } from '@/lib/game/types';
 import { TabsContent } from '@/components/ui/tabs';
 import { TableMembership } from '@/components/table-membership';
 import { PendingLabel, type TableContext } from './display.tsx';
@@ -42,6 +43,12 @@ export function TableSeats({
 >) {
   // FEAR-122: switched-off scripts leave the picker (the server refuses them).
   const switches = useRemoteSwitches();
+  // FEAR-65: the server sends each seat's role options with their notes.
+  const seatRoleOptions = (player: string): Option[] =>
+    game.controls
+      .find((c) => c.action === 'assignRole' && c.fields[0]?.value === player)
+      ?.fields.find((f) => f.key === 'role')?.options ??
+    scriptRoles(game.script).map((r) => ({ value: r.id, label: r.name }));
   return (
     <TabsContent value="seats" keepMounted>
       {!game.host && (
@@ -106,7 +113,7 @@ export function TableSeats({
           )}
           {game.host && game.phase === 'lobby' && (
             <RolePicker
-              key={`${game.script}:${game.players.map((p) => p.role).join(',')}`}
+              key={`${game.script}:${game.players.map((p) => p.role).join(',')}:${game.roleSet ? game.roleSet.roles.join(',') + '|' + game.roleSet.curses.join(',') : ''}`}
               game={game}
               refresh={refresh}
             />
@@ -116,13 +123,15 @@ export function TableSeats({
             <section className="panel" data-tutorial="host-assign">
               <h2>Assign the town’s characters.</h2>
               <p className="muted">
-                Edit each seat to choose its character manually, or start with a
-                random setup and adjust it. Roles are revealed only when you
-                begin the game.
+                {game.script === 'holyMoonStars'
+                  ? 'Edit each seat to choose its character manually, or start with a random setup and adjust it. Roles are revealed only when you begin the game.'
+                  : 'Place each role of the role set on a seat, or press Shuffle onto seats and adjust any seat. Roles are revealed only when you begin the game.'}
               </p>
               <div className="actions">
                 {game.controls
-                  .filter((c) => c.action === 'randomAssign')
+                  .filter((c) =>
+                    ['randomAssign', 'shuffleRoles'].includes(c.action),
+                  )
                   .map((c) => button(c, true))}
                 {game.controls
                   .filter((c) => c.action === 'configure')
@@ -216,27 +225,25 @@ export function TableSeats({
                       <>
                         {game.phase === 'lobby' && (
                           <div className="seat-role-assignment">
-                            <label className="field">
-                              Assign character
-                              <select
-                                aria-label={`Assign character to ${p.name}`}
-                                disabled={
-                                  assigning !== 'idle' || !socket.connected
-                                }
-                                aria-busy={assigning === 'sending' || undefined}
-                                value={p.role ?? ''}
-                                onChange={(event) =>
-                                  void assignSeatRole(p.id, event.target.value)
-                                }
-                              >
-                                <option value="">Choose a character</option>
-                                {scriptRoles(game.script).map((r) => (
-                                  <option key={r.id} value={r.id}>
-                                    {r.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
+                            {/* FEAR-67: the role popover, grouped by team.
+                                A role in play stays choosable and says whose
+                                it is (choosing it swaps them, FEAR-65). */}
+                            <BubblePicker
+                              label="Assign character"
+                              triggerLabel={`Assign character to ${p.name}`}
+                              kind="role"
+                              options={seatRoleOptions(p.id)}
+                              value={p.role ?? ''}
+                              onChange={(v) => {
+                                if (v !== p.role) void assignSeatRole(p.id, v);
+                              }}
+                              players={game.players}
+                              script={game.script}
+                              storyteller
+                              disabled={
+                                assigning !== 'idle' || !socket.connected
+                              }
+                            />
                             {selectedRole && (
                               <button
                                 type="button"

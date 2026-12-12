@@ -8,6 +8,8 @@ export {
   team,
   isGood,
   TARGETING,
+  TARGET_LIFE,
+  targetLifeVerdict,
   targetCount,
   stActor,
   actorOf,

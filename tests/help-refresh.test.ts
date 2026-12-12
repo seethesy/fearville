@@ -20,7 +20,10 @@ void test('the Storyteller tour describes Standard/Plus and setup picks', () => 
   assert.match(script, /Standard for 5–10 players and Plus for 8–20/);
   assert.match(script, /switch to Plus/);
   const assign = step('tour.lobby', 'Assign characters');
-  assert.match(assign, /random deal leaves the setup picks empty/);
+  assert.match(
+    assign,
+    /role preset.*Shuffle onto seats.*setup picks stay empty/,
+  );
   // tests/tutorials.test.ts forbids character and team names in tutorials.
   assert.match(assign, /curses, targets, wards and masks/);
   assert.match(step('tour.lobby', 'Night Rite and vigils'), /off until/);

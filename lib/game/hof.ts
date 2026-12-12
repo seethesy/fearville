@@ -11,6 +11,11 @@ export {
 } from './hof/shared.ts';
 export {
   bluffIssue,
+  bluffsNeeded,
+  hofCheckPicks,
+  missingSetupPicks,
+  missingPicksText,
+  startPickValues,
   hofSetupIssues,
   curseIssues,
   hofApplyCurses,

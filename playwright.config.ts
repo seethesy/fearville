@@ -23,10 +23,15 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: [
-    ['list'],
-    ['html', { outputFolder: 'work/browser-logs/report', open: 'never' }],
-  ],
+  // CI runs the suite as 6 shards (FEAR-73): each writes a blob report that
+  // the `browser` job merges into one HTML report. Locally, re-run one shard
+  // with `npm run test:browser -- --shard=2/6`.
+  reporter: process.env.CI
+    ? [['list'], ['blob', { outputDir: 'work/browser-logs/blob' }]]
+    : [
+        ['list'],
+        ['html', { outputFolder: 'work/browser-logs/report', open: 'never' }],
+      ],
   use: {
     baseURL,
     trace: 'retain-on-failure',

@@ -10,6 +10,7 @@ import {
   Swords,
   WandSparkles,
   BookOpen,
+  Puzzle,
 } from 'lucide-react';
 import { AccountPanel } from '@/components/account-panel';
 import { useAccount, accountAction } from '@/components/hub/account-context';
@@ -210,6 +211,19 @@ export default function Home() {
                 </span>
                 <ArrowRight size={20} />
               </button>
+              <AppLink
+                className="mode-button mode-custom mode-link"
+                href="/puzzles"
+              >
+                <Puzzle size={24} aria-hidden="true" />
+                <span>
+                  <UiText id="home.puzzles" />
+                  <small>
+                    <UiText id="home.puzzlesHint" />
+                  </small>
+                </span>
+                <ArrowRight size={20} aria-hidden="true" />
+              </AppLink>
             </div>
             {custom && (
               <div className="custom-options">
@@ -299,10 +313,6 @@ export default function Home() {
             </section>
             <AppLink className="learn-link" href="/rules">
               <BookOpen size={20} /> Brush up on the rules{' '}
-              <ArrowRight size={16} />
-            </AppLink>
-            <AppLink className="learn-link" href="/puzzles">
-              <WandSparkles size={20} /> Play the puzzle room{' '}
               <ArrowRight size={16} />
             </AppLink>
           </aside>

@@ -40,6 +40,7 @@ import {
 } from '../lib/tutorials/engine.ts';
 import { TUTORIALS, tutorial } from '../lib/tutorials/content.ts';
 import { readGuest, writeGuest, isNewScope } from '../lib/tutorials/guest.ts';
+import { fillRequiredPicks } from './setup-picks.ts';
 
 type View = ReturnType<typeof view>;
 const host = { id: 'host', host: true };
@@ -95,7 +96,9 @@ function started(
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, enabled: true, patterns },
+    redeal: true, // Shuffle (FEAR-66)
   });
+  fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, 1000);
   return g;
 }
@@ -210,8 +213,10 @@ void test('real views: the Storyteller tour reaches only the Storyteller, the wa
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, enabled: true, patterns: ['grid', 'ritual'] },
+    redeal: true, // Shuffle (FEAR-66)
   });
   g.bluffs = [];
+  fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, 1000);
   assert.equal(g.phase, 'night');
   check('night 1');

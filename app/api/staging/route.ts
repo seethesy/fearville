@@ -12,7 +12,13 @@ import { memberCookie, memberExpiry } from '@/lib/game/join';
 import { table } from '@/lib/game/table-client';
 import { checkOrigin, errorResponse, hash, json, limited } from '@/lib/http';
 import { uuid } from '@/lib/game/types';
-import { FIXTURES, buildFixture, fixture } from '@/lib/staging/fixtures';
+import {
+  FIXTURES,
+  buildFixture,
+  fixture,
+  type FixtureOptions,
+  type FixtureScript,
+} from '@/lib/staging/fixtures';
 import { DEMO_ACCOUNT, demoStatements } from '@/lib/staging/demo';
 
 const notFound = () => json({ error: 'Not found.' }, 404);
@@ -23,13 +29,17 @@ export function GET() {
   return json({ fixtures: FIXTURES });
 }
 
-/** Replace (or create) a fixture table and return a fresh host credential. */
-async function loadFixture(id: string) {
+/**
+ * Replace (or create) a fixture table and return a fresh host credential.
+ * FEAR-64: `seats` and `script` optionally size the table and pick the
+ * version (buildFixture validates both), for example a 9-seat Standard lobby.
+ */
+async function loadFixture(id: string, options: FixtureOptions = {}) {
   const f = fixture(id);
   if (!f) throw Error('Unknown fixture.');
   const db = database();
   const now = Date.now();
-  const game = buildFixture(f.id, now);
+  const game = buildFixture(f.id, now, options);
   const token = uuid() + uuid();
   const existing = await db
     .prepare('SELECT version FROM sessions WHERE code=?')
@@ -65,7 +75,14 @@ export async function POST(r: Request) {
     if (raw.length > 2000) throw Error('Request is too large.');
     const body = JSON.parse(raw);
     if (body.action === 'open') {
-      const { code, token } = await loadFixture(String(body.fixture));
+      const options: FixtureOptions = {};
+      if (body.seats !== undefined) options.seats = Number(body.seats);
+      if (body.script !== undefined) {
+        if (!['horrors', 'horrorsPlus', 'holyMoonStars'].includes(body.script))
+          throw Error('Unknown script.');
+        options.script = body.script as FixtureScript;
+      }
+      const { code, token } = await loadFixture(String(body.fixture), options);
       return json({ code }, 200, { 'Set-Cookie': memberCookie(r, token) });
     }
     if (body.action === 'demo') {

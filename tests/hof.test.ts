@@ -16,7 +16,12 @@ import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { deriveResult } from '../lib/social/derive.ts';
 import { ROLE_TIPS, roleTips } from '../lib/game/role-tips.ts';
-import { startForm, storytellerPicks } from './setup-picks.ts';
+import {
+  dealRoles,
+  startForm,
+  storytellerPicks,
+  fillRequiredPicks,
+} from './setup-picks.ts';
 import { hofCharacterText } from '../lib/game/hof.ts';
 import { splitGame } from '../lib/game/parts.ts';
 import { loadStored } from '../lib/game/part-store.ts';
@@ -55,6 +60,7 @@ function deal(roles: string[], extra: Record<string, unknown> = {}) {
     shown: r,
   }));
   g.bluffs = [];
+  fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true, ...extra }, later());
   return g;
 }
@@ -276,10 +282,16 @@ void test('the Storyteller must choose the Executioner’s target and the Guardi
     const field = form.fields.find((f) => f.key === 'charge_' + p.id)!;
     assert.equal(field.value, '');
     assert.ok(field.required);
-    assert.ok(
-      !field.options!.some((o) => [p.id, horror.id].includes(o.value)),
-      'the Horror and the role holder are not offered',
-    );
+    // FEAR-65: they are listed but greyed out, with the reason: the Horror
+    // as a soft rule (the override unlocks it), themself as a hard one.
+    const option = (id: string) => field.options!.find((o) => o.value === id)!;
+    assert.equal(option(horror.id).disabled, true);
+    assert.equal(option(horror.id).soft, true);
+    assert.match(option(horror.id).reason!, /P9 is the Horror/);
+    assert.equal(option(p.id).disabled, true);
+    assert.equal(option(p.id).soft, undefined);
+    assert.match(option(p.id).reason!, /can’t be their own/);
+    assert.ok(!option(P(g, 1).id).disabled);
   }
   assert.deepEqual(view(g, host, 1, 1).issues, [
     'Choose a target for P6 (Executioner).',
@@ -291,13 +303,13 @@ void test('the Storyteller must choose the Executioner’s target and the Guardi
     () => start({ ['charge_' + exec.id]: P(g, 1).id }),
     /Choose a ward for P7/,
   );
-  // AC2: never the Horror, never the role holder.
-  for (const [p, bad] of [
-    [exec, horror],
-    [exec, exec],
-    [guard, horror],
-    [guard, guard],
-  ])
+  // AC2: never the Horror (without the override), never the role holder.
+  for (const [p, bad, reason] of [
+    [exec, horror, /P9 is the Horror\. The Executioner’s target is never/],
+    [exec, exec, /P6 is the Executioner and can’t be their own target/],
+    [guard, horror, /P9 is the Horror\. The Guardian’s ward is never/],
+    [guard, guard, /P7 is the Guardian and can’t be their own ward/],
+  ] as const)
     assert.throws(
       () =>
         start({
@@ -305,7 +317,7 @@ void test('the Storyteller must choose the Executioner’s target and the Guardi
           ['charge_' + guard.id]: P(g, 2).id,
           ['charge_' + p.id]: bad.id,
         }),
-      /needs a (target|ward) who is not the Horror or themself/,
+      reason,
     );
   start({
     ['charge_' + exec.id]: P(g, 1).id,
@@ -316,7 +328,7 @@ void test('the Storyteller must choose the Executioner’s target and the Guardi
   assert.equal(guard.charge, P(g, 2).id);
 });
 
-void test('random assignment deals valid setups for 5–18 players', () => {
+void test('a shuffled role set deals valid setups for 5–18 players', () => {
   for (let n = 5; n <= 18; n++)
     for (let k = 0; k < 10; k++) {
       const g = newGame('HOF', 'Host');
@@ -325,7 +337,9 @@ void test('random assignment deals valid setups for 5–18 players', () => {
       g.players = Array.from({ length: n }, (_, i) =>
         newPlayer('P' + i, i + 1),
       );
-      const summary = execute(g, host, { action: 'randomAssign' }, 1);
+      // FEAR-64: a fixed role set (a preset or the roster rotated by k),
+      // shuffled onto the seats.
+      dealRoles(g, 1, k);
       // FEAR-34: the deal leaves bluffs, targets and wards to the Storyteller.
       const charged = g.players.filter((p) =>
         ['executioner', 'guardian'].includes(p.role),
@@ -337,12 +351,6 @@ void test('random assignment deals valid setups for 5–18 players', () => {
       const cursed = HOF_COUNTS[n][1];
       const detective = g.players.some((p) => p.role === 'detective');
       assert.ok(g.players.every((p) => !p.curse) && !g.redHerring);
-      if (cursed)
-        assert.match(
-          summary!,
-          new RegExp(`${cursed} curses? on different Villagers`),
-        );
-      if (detective) assert.match(summary!, /the Detective’s Sinful Villager/);
       assert.equal(
         issues.length,
         (n >= 7 ? 1 : 0) +
@@ -351,18 +359,11 @@ void test('random assignment deals valid setups for 5–18 players', () => {
           (detective ? 1 : 0),
         `${n} players, seed ${k}: ${issues.join(' ')}`,
       );
-      if (n >= 7) assert.match(summary!, /Still to choose: Horror masks/);
-      for (const p of charged) {
+      for (const p of charged)
         assert.ok(
           issues.some((i) => i.includes(p.name)),
           `${n} players, seed ${k}`,
         );
-        assert.ok(
-          summary!.includes(
-            `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
-          ),
-        );
-      }
       const counts = TEAM_ORDER.map(
         (t) => g.players.filter((p) => role(p.role)?.team === t).length,
       );
@@ -407,7 +408,7 @@ void test('each script deals its largest table: Standard 10, Plus 20', () => {
     const g = newGame('BIG', 'Host');
     g.script = script;
     g.players = Array.from({ length: n }, (_, i) => newPlayer('P' + i, i + 1));
-    execute(g, host, { action: 'randomAssign' }, 1);
+    dealRoles(g, 1);
     execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
     assert.equal(g.phase, 'night', script);
   }
@@ -1010,11 +1011,16 @@ void test('curses: the Storyteller places every curse and the Sinful Villager be
   for (const k of ['drunk', 'vengeful', 'sinful', 'fractured', 'amnesiac']) {
     const field = form.fields.find((f) => f.key === 'curse_' + k)!;
     assert.equal(field.value, '', `${k} is not preselected`);
+    // FEAR-65: non-Villagers are listed, greyed out for good.
     assert.ok(
-      !field.options!.some((o) =>
-        [P(g, 8).id, P(g, 9).id, P(g, 10).id].includes(o.value),
-      ),
-      'only Villagers are offered',
+      field
+        .options!.filter((o) =>
+          [P(g, 8).id, P(g, 9).id, P(g, 10).id].includes(o.value),
+        )
+        .every(
+          (o) => o.disabled && !o.soft && /Only Villagers/.test(o.reason!),
+        ),
+      'only Villagers can be chosen',
     );
   }
   assert.equal(form.fields.find((f) => f.key === 'redHerring')!.value, '');
@@ -1039,7 +1045,7 @@ void test('curses: the Storyteller places every curse and the Sinful Villager be
         curse_vengeful: P(g, 3).id,
         redHerring: P(g, 3).id,
       }),
-    /uncursed Villager/,
+    /P3 carries the Vengeful curse\. The Sinful Villager is uncursed\./,
   );
   assert.throws(
     () =>
@@ -1432,7 +1438,7 @@ void test('the four new roles are Standard roles dealt in both versions; the ret
       g.players = Array.from({ length: n }, (_, i) =>
         newPlayer('P' + i, i + 1),
       );
-      execute(g, host, { action: 'randomAssign' }, 1);
+      dealRoles(g, 1, k);
       for (const p of g.players) dealt.add(p.role);
       // AC6: with 11 Standard Villagers, a 10-player table has three Horror masks again.
       if (script === 'horrors')

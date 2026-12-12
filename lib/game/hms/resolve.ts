@@ -26,7 +26,10 @@ import {
   overridden,
   usageHolder,
   fearUntilDawn,
+  targetLifeVerdict,
+  nightmareRedirect,
 } from './shared.ts';
+import { checkPick } from '../eligibility.ts';
 import { requireNoPendingDeath, enqueueDeath, visit } from './night.ts';
 import { resolveAbility } from './abilities.ts';
 // Resolve the current night task. Returns the Storyteller summary.
@@ -110,6 +113,14 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
       new Set(chosen).size === chosen.length,
       'Choose different players.',
     );
+    // Where tonight's Nightmare redirect lands isn't the haunted player's
+    // pick, so it skips the life rule (FEAR-94: it lands, then fails).
+    const landing =
+      r !== 'nightmare' && s.nightmare?.bound === p.id
+        ? nightmareRedirect(g)
+        : undefined;
+    for (const id of chosen)
+      if (id !== landing) checkPick(targetLifeVerdict(r, person(g, id)), c);
     const original = [choice?.target, choice?.target2, choice?.target3].slice(
       0,
       count,

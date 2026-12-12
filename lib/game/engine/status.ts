@@ -15,6 +15,9 @@ import {
   hofApplyCurses,
   hofCharacterText,
   CHARGED,
+  hofCheckPicks,
+  missingSetupPicks,
+  missingPicksText,
 } from '../hof.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
 import {
@@ -224,6 +227,9 @@ export function statusCommand(
         ),
         'Assign characters from this script.',
       );
+      // FEAR-65: a pick the Deal roles dialog greys out is refused with the
+      // same reason, before anything is applied.
+      if (isHof(g) || isMoon(g)) hofCheckPicks(g, c);
       const goodRoles = scriptRoles(g.script).filter((r) =>
         ['townsfolk', 'outsider'].includes(r.team),
       );
@@ -261,6 +267,9 @@ export function statusCommand(
           p.charge = clean(c['charge_' + p.id]);
       hofApplyCurses(g, c);
       enforce(setupIssues(g).length === 0, setupIssues(g).join(' '), c);
+      // The override never skips a required pick (FEAR-65).
+      const missing = missingSetupPicks(g);
+      requireThat(!missing.length, missingPicksText(missing));
       applyStartState(g, c);
       g.gameStartedAt = now;
       delete g.gameEndedAt;

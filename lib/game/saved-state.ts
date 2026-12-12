@@ -7,6 +7,7 @@ const GAME_KEYS = new Set<string>(
   Object.keys({
     roleDistribution: true,
     cursed: true,
+    roleSet: true,
     rite: true,
     ranked: true,
     progression: true,

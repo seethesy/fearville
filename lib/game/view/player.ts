@@ -33,7 +33,7 @@ import {
 import { recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
 import { BASE_XP, isRated, mvpShares } from '../../social/progression.ts';
-import { sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
+import { isHof, sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
@@ -192,6 +192,16 @@ export function view(
     customRoleDistribution: !!g.roleDistribution,
     // How many Villagers are cursed (public count; every script).
     cursedCount: cursedCount(g),
+    // FEAR-64: the Storyteller's role set (from a preset or edited) and the
+    // curses to place. Storyteller only: it names roles not yet on seats.
+    roleSet:
+      a.host && isHof(g) && g.phase === 'lobby' && g.roleSet
+        ? {
+            preset: g.roleSet.preset ?? null,
+            roles: [...g.roleSet.roles],
+            curses: [...g.roleSet.curses],
+          }
+        : null,
     channel:
       !a.host &&
       g.phase === 'night' &&

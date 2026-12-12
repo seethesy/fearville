@@ -9,6 +9,7 @@ import {
   type Altar,
   type RitualRule,
 } from './types.ts';
+import { riteSetupIssues } from './engine/setup.ts';
 export type RitePuzzleView = {
   type: 'board' | 'lab' | 'grid' | 'ritual';
   blocks?: Block[];
@@ -57,6 +58,11 @@ export function riteView(g: Game, a: Actor, now: number) {
       enabled: r?.config.enabled ?? false,
       config: r?.config ?? { ...DEFAULT_CONFIG, enabled: false },
       plans: r?.plans ?? [],
+      // FEAR-66: what still blocks the start (unplaced seats, team sizes).
+      issues:
+        g.phase === 'lobby' || r?.status === 'dormant'
+          ? riteSetupIssues(g)
+          : [],
       squads: r?.squads ?? [],
       status: r?.status ?? 'dormant',
       epoch: r?.epoch ?? '',
@@ -70,6 +76,7 @@ export function riteView(g: Game, a: Actor, now: number) {
             r.plans.some(
               (p) =>
                 (p.kind === 'board' || p.kind === 'lab') &&
+                p.members.length >= 2 &&
                 !r.prepared?.[`${p.id}:${p.kind}:${p.members.length}`],
             ))),
     };

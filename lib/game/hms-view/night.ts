@@ -18,8 +18,10 @@ import {
   actsAs,
   seatNeighbors,
   registersEvil,
+  targetLifeVerdict,
   type Task,
 } from '../hms.ts';
+import { withVerdict } from '../eligibility.ts';
 import { isHof } from '../hof.ts';
 import {
   hofNightFields,
@@ -35,6 +37,24 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const notes: string[] = [];
   const r = t.role;
   const p = t.player ? actorOf(g, t.player) : null;
+  // FEAR-65: players this ability can't choose are greyed out with the reason.
+  // Where tonight's Nightmare redirect lands is never greyed out: the haunted
+  // player didn't choose it (FEAR-94).
+  const landing =
+    r !== 'nightmare' && p && s.nightmare?.bound === p.id
+      ? nightmareRedirect(g)
+      : undefined;
+  const targets = ps.map((o) =>
+    o.value === landing
+      ? o
+      : withVerdict(
+          o,
+          targetLifeVerdict(
+            r,
+            g.players.find((q) => q.id === o.value)!,
+          ),
+        ),
+  );
   if (p && p.id !== ST)
     notes.push(
       healthy(p)
@@ -83,7 +103,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
           count === 1
             ? 'Chosen player' + (once ? ' (blank to pass)' : '')
             : `Chosen player ${i + 1}`,
-          none.concat(ps),
+          none.concat(targets),
           chosen[i] ?? '',
         ),
       );

@@ -179,6 +179,7 @@ export function NightRite({
                 game={game}
                 config={r.config}
                 plans={r.plans}
+                issues={r.issues}
                 send={send}
                 busy={busy || !online}
               />

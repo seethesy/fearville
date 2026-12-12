@@ -4,7 +4,7 @@ import { execute } from '../lib/game/engine.ts';
 import { newGame } from '../lib/game/types.ts';
 import { newSandboxGame } from '../lib/game/sandbox.ts';
 import { view } from '../lib/game/view.ts';
-import { storytellerPicks } from './setup-picks.ts';
+import { dealRoles, storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 
@@ -25,7 +25,7 @@ void test('Sandbox adds dummy players, disables timers, and supports private POV
   for (let i = 1; i <= 5; i++)
     execute(g, host, { action: 'addDummy', name: `Dummy ${i}` }, i);
   assert.ok(g.players.every((p) => p.dummy));
-  execute(g, host, { action: 'randomAssign' }, 10);
+  dealRoles(g, 10);
   execute(
     g,
     host,
@@ -63,7 +63,7 @@ void test('completed games return to the same lobby with seats and a recap', () 
   for (let i = 1; i <= 5; i++)
     execute(g, host, { action: 'addDummy', name: `Dummy ${i}` }, i);
   const ids = g.players.map((p) => p.id);
-  execute(g, host, { action: 'randomAssign' }, 10);
+  dealRoles(g, 10);
   execute(g, host, { action: 'start', ...storytellerPicks(g) }, 20);
   g.decisions = [
     { id: 'decision', at: 25, actor: 'Dummy 1', text: 'Selected Dummy 2.' },
