@@ -1,17 +1,17 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import { uuid, type Game, type DeathItem } from '../types.ts';
 import { isHof, hofBeginNight } from '../hof.ts';
 import { requireThat } from '../engine.ts';
-import { hms } from './shared.ts';
+import { hms, fearedToDawn } from './shared.ts';
 // ---------------------------------------------------------------- night
 
 export function hmsBeginNight(g: Game) {
@@ -22,8 +22,23 @@ export function hmsBeginNight(g: Game) {
   s.nightStartDead = g.players.filter((p) => !p.alive).map((p) => p.id);
   delete s.medium;
   for (const p of g.players) {
-    p.poisoned = !!p.poisonUntil && p.poisonUntil > g.night;
-    if (!p.poisoned) delete p.poisonUntil;
+    const carried = !!p.poisonUntil && p.poisonUntil > g.night;
+    if (!carried) delete p.poisonUntil;
+    p.poisoned = carried || fearedToDawn(g, p, g.night);
+  }
+  // FEAR-99: an infection on a player who has since died expires.
+  if (
+    s.infected &&
+    !g.players.some((p) => p.id === s.infected!.target && p.alive)
+  )
+    delete s.infected;
+  // FEAR-97: an invoked Prophet and their neighbor face death tonight. Each
+  // is a night death attempt, resolved with the night's other deaths.
+  if (s.prophecy && s.prophecy.night <= g.night) {
+    for (const id of s.prophecy.players)
+      if (g.players.some((p) => p.id === id && p.alive))
+        enqueueDeath(g, id, 'the prophecy', { night: true, ready: false });
+    delete s.prophecy;
   }
   if (isHof(g)) hofBeginNight(g);
 }

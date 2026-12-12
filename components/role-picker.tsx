@@ -4,6 +4,8 @@ import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { useState } from 'react';
 import {
   scriptRoles,
+  playerRange,
+  isCelestialsScript,
   role,
   CURSES,
   TEAM_ORDER,
@@ -23,7 +25,8 @@ export function RolePicker({
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  const hms = game.script === 'holyMoonStars';
+  // Divine Celestials (both versions) still deals at random.
+  const hms = isCelestialsScript(game.script);
   // FEAR-64: in Horrors of Fearville this edits the role set (a preset's or
   // the Storyteller's own) and the curses to place; it never deals roles.
   const [selected, setSelected] = useState<string[]>(
@@ -39,24 +42,7 @@ export function RolePicker({
   const [error, setError] = useState('');
   const counts = game.roleDistribution;
   const ROLES = scriptRoles(game.script);
-  const atheist = hms && selected.includes('atheist');
-  const extra = hms && selected.includes('moonshiner') ? 1 : 0;
-  const expected: Record<Team, number> | null = !counts
-    ? null
-    : game.customRoleDistribution
-      ? counts
-      : atheist
-        ? {
-            ...counts,
-            townsfolk: game.players.length - counts.outsider,
-            minion: 0,
-            demon: 0,
-          }
-        : {
-            ...counts,
-            townsfolk: counts.townsfolk - extra,
-            outsider: counts.outsider + extra,
-          };
+  const expected: Record<Team, number> | null = counts;
   const teams = TEAM_ORDER.filter((t) => ROLES.some((r) => r.team === t));
   const valid =
     expected &&
@@ -78,13 +64,10 @@ export function RolePicker({
         <strong>
           {selected.length} / {game.players.length} selected
         </strong>
-        {atheist
-          ? ' · Atheist: every player is good'
-          : extra > 0
-            ? ' · Moonshiner: one Villager becomes a Fool, and every Fool is drunk'
-            : ''}
       </p>
-      {!counts && <p>Join 5–18 players to deal a balanced setup.</p>}
+      {!counts && (
+        <p>Join {playerRange(game.script)} players to deal a balanced setup.</p>
+      )}
       {teams.map((team) => (
         <section key={team}>
           <h3>

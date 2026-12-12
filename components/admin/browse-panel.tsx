@@ -11,14 +11,15 @@ import {
 const SCRIPTS = [
   { id: 'horrors', label: 'Horrors of Fearville (5–10)' },
   { id: 'horrorsPlus', label: 'Horrors of Fearville Plus (8–20)' },
-  { id: 'holyMoonStars', label: 'Holy Moon and Stars (5–18)' },
+  { id: 'holyMoonStars', label: 'Divine Celestials (5–10)' },
+  { id: 'celestialsPlus', label: 'Divine Celestials Plus (8–20)' },
 ] as const;
 
 export function BrowsePanel() {
   const [catalog, setCatalog] = useState<BrowseCatalog | null>(null),
-    [script, setScript] = useState<'horrors' | 'horrorsPlus' | 'holyMoonStars'>(
-      'horrorsPlus',
-    ),
+    [script, setScript] = useState<
+      'horrors' | 'horrorsPlus' | 'holyMoonStars' | 'celestialsPlus'
+    >('horrorsPlus'),
     [fixture, setFixture] = useState('lobby'),
     [seats, setSeats] = useState(12),
     [code, setCode] = useState(''),

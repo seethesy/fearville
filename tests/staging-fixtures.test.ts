@@ -51,10 +51,10 @@ void test('every UI review fixture reaches its named state as a Sandbox table', 
     assert.equal(g.players.length, 12);
     assert.equal(
       g.script,
-      // 12 seats: Horrors fixtures default to Plus (FEAR-35), except the
-      // oversized Standard lobby saved before that cap (FEAR-74).
+      // 12 seats: both scripts default to Plus (FEAR-35, FEAR-96), except
+      // the oversized Standard lobby saved before that cap (FEAR-74).
       f.id.startsWith('hms-')
-        ? 'holyMoonStars'
+        ? 'celestialsPlus'
         : f.id === 'lobby-oversized'
           ? 'horrors'
           : 'horrorsPlus',

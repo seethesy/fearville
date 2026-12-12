@@ -40,7 +40,7 @@ export type Player = {
   used: boolean;
   nightDeath: number;
   notes: string;
-  // Holy Moon and Stars status. All optional for compatibility with older saves.
+  // Divine Celestials status. All optional for compatibility with older saves.
   acts?: string; // character whose night slot this player takes (Lost Soul)
   drunk?: boolean; // permanent malfunction (Dazed, Lost Soul, Moonshiner, Celestial)
   poisonUntil?: number; // poison persists until this night begins
@@ -48,6 +48,9 @@ export type Player = {
   executed?: boolean;
   revived?: boolean; // Priest self-revival spent
   misses?: number; // Dreameater wrong guesses
+  uses?: number; // Quasar checks used (FEAR-91)
+  // FEAR-98: a Gravedigger's adopted ability and the player it came from.
+  copy?: { role: string; from: string };
   marked?: boolean; // Grim Reaper mark
   pref?: string; // Fateweaver's preferred redirect
   // Horrors of Fearville status.
@@ -107,13 +110,15 @@ export type DeathItem = {
   monsterFear?: string; // Monster's chosen neighbor, applied only if target dies
   bodyguard?: { player: string; decision?: boolean }; // offer after a confirmed fatal outcome
   spare?: string; // suggested reason the death does not happen
+  certain?: boolean; // nothing prevents it (the Dreameater's third miss, FEAR-99)
 };
 export type DawnChange = {
   id: string;
-  kind: 'revive' | 'become';
+  kind: 'revive' | 'become' | 'copy'; // 'become': retired (FEAR-98)
   player: string;
   role: string;
   by: string;
+  from?: string; // the dead player a Gravedigger copies (FEAR-89, FEAR-98)
 };
 export type Visit = {
   from: string;
@@ -140,9 +145,27 @@ export type HmsState = {
   stRole?: string; // ability granted to the Storyteller by a Zealot
   stNight?: number; // the granted ability acts from the night after this one
   stUsed?: boolean;
-  nightmare?: { player: string; bound: string; used: boolean };
+  // FEAR-90: `night` is when the Nightmare found their player; the redirect
+  // works on a later night only, and only on `nightmareRedirectNight`.
+  nightmare?: { player: string; bound: string; used: boolean; night?: number };
   nightmareRedirectTarget?: string;
-  prophetReveal?: string[]; // players queued by a Prophet reveal tonight
+  nightmareRedirectNight?: number;
+  pendingMarks?: string[]; // Grim Reaper marks that take effect at dawn (FEAR-90)
+  comet?: { player: string; evil: boolean }[]; // read publicly at dawn (FEAR-91)
+  eclipse?: { target: string; night: number }; // tonight's Eclipse shield (FEAR-92)
+  nova?: { players: string[]; night: number }; // tonight's Nova saves (FEAR-100)
+  blackhole?: { target: string; night: number }; // FEAR-93
+  // Ill Omen curses placed at the next dawn (FEAR-93)
+  omens?: { player: string; curse: string; second: string }[];
+  polestar?: { player: string; target: string; day: number }; // FEAR-92
+  prophetReveal?: string[]; // retired (FEAR-97); old saved tables only
+  // FEAR-97: an invoked Prophet's cost, two death attempts on Night 2.
+  prophecy?: { night: number; players: string[] };
+  // FEAR-99: fear that ends at the dawn after `night` (Black Hole, plague,
+  // Red Giant), kept apart from `poisonUntil`, which ends at a dusk.
+  fearUntilDawn?: { player: string; night: number }[];
+  // FEAR-99: which of a multi-target player's visits the Nightmare moves.
+  nightmareRedirectSlot?: number;
   questions: Record<string, string>; // Diviner questions this night
   // Horrors of Fearville. All optional so older saves load.
   history?: Visit[]; // every visit this game (Mortician)

@@ -1,13 +1,13 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import {
   uuid,
   HMS_ROLES,
@@ -16,17 +16,18 @@ import {
   type Command,
   type NightChoice,
 } from '../types.ts';
-import { isHof, hofChoiceSpec } from '../hof.ts';
+import { isHof, hofChoiceSpec, cursePick } from '../hof.ts';
 import { requireThat, nameOf } from '../engine.ts';
 import {
   type Task,
   hms,
   targetCount,
-  seatNeighbors,
   ST,
-  TARGETING,
   isHms,
   clean,
+  livingNeighbors,
+  actsAs,
+  werewolfCap,
 } from './shared.ts';
 import { hmsTasks } from './tasks.ts';
 // What a player may submit during the night-choice window.
@@ -36,6 +37,8 @@ export type ChoiceSpec = {
   guesses: 'free' | 'members' | null;
   members: string[];
   optional: boolean;
+  min?: number; // fewer picks than `count` are allowed (Werewolf, FEAR-90)
+  guessLimit?: number; // most guesses allowed (the Dreameater's one, FEAR-99)
   label: string;
   flag?: string; // label of an optional yes/no the player may tick
   // A list the player picks one value from (Hexer: the curse, FEAR-43).
@@ -50,7 +53,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   const dead = (q: Player) => !q.publicAlive && !q.departed;
   const notMe = (q: Player) => q.id !== me.id;
   const base = {
-    count: targetCount(t.role, g),
+    count: targetCount(t.role, g, me),
     text: false,
     guesses: null as ChoiceSpec['guesses'],
     members: [] as string[],
@@ -58,26 +61,15 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   };
   const r = t.role;
   if (isHof(g)) return hofChoiceSpec(g, t, me, base);
-  // A Lost Soul never learns which ability it is using.
-  const lost = me.role === 'lostsoul';
+  // A Lost Soul (retired) and an Amnesiac (FEAR-88) never learn which
+  // ability they are using.
+  const lost = me.role === 'lostsoul' || me.curse === 'amnesiac';
   const pick = (n: number) =>
     `Choose ${n === 1 ? 'a player' : n + ' different players'}`;
   switch (r) {
-    case 'constellation':
-      return {
-        ...base,
-        label: lost
-          ? pick(3)
-          : 'Choose 3 players to form your Constellation (you may include yourself).',
-        eligible: living,
-      };
-    case 'astrologist':
-      return {
-        ...base,
-        label: lost ? pick(3) : 'Choose 3 players to read in the stars.',
-        eligible: (q) => living(q) && notMe(q),
-      };
     case 'stargazer':
+      // Night 1 only: later nights the Stargazer just learns (FEAR-89).
+      if (!base.count) return null;
       return {
         ...base,
         label: lost
@@ -85,26 +77,94 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Choose a player to watch for the rest of the game.',
         eligible: (q) => living(q) && notMe(q),
       };
-    case 'mystic': {
-      const near = seatNeighbors(g, me).map((q) => q.id);
+    // FEAR-97: invoking is optional; Confirm invokes, Pass stays silent.
+    case 'prophet':
       return {
         ...base,
-        label: lost ? pick(1) : 'Choose one of your neighbors.',
-        eligible: (q) => near.includes(q.id),
+        optional: true,
+        label: lost
+          ? 'Confirm to use your ability, or pass.'
+          : 'Invoke your prophecy? Confirm to learn which Haunts and Horror are in play: you and one of your neighbors will then face death on Night 2. Pass to stay silent.',
+        eligible: () => false,
+      };
+    // FEAR-93
+    case 'sunspot': {
+      const near = livingNeighbors(g, me);
+      return {
+        ...base,
+        label:
+          'Choose one of your living neighbors to fear tonight and tomorrow.',
+        eligible: (q) => near.some((n) => n.id === q.id),
       };
     }
-    case 'spirit':
+    case 'blackhole':
       return {
         ...base,
-        label: lost ? pick(1) : 'Choose a player to watch tonight.',
-        eligible: (q) => !q.departed && notMe(q),
+        label:
+          'Choose a player. Every Good player who visits them tonight is feared.',
+        eligible: living,
       };
-    case 'medium':
+    case 'illomen': {
+      // FEAR-99: any living player; the Amnesiac is a setup-only curse.
+      const curses = cursePick();
       return {
         ...base,
-        label: lost ? pick(1) : 'Choose a dead player to reach tonight.',
+        optional: true,
+        label:
+          'Once per game: choose a player and a curse. If they are an uncursed Villager, they carry it for the rest of the game. Or pass to save it.',
+        eligible: (q) => living(q) && notMe(q),
+        pick: {
+          ...curses,
+          options: curses.options.filter((o) => o.value !== 'amnesiac'),
+        },
+      };
+    }
+    case 'eclipse': // FEAR-92
+      return {
+        ...base,
+        label: lost
+          ? pick(1)
+          : 'Choose another player. If they would die tonight, they survive.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    // FEAR-91
+    case 'quasar':
+      return {
+        ...base,
+        optional: true,
+        label: lost
+          ? pick(1) + ', or pass.'
+          : 'Twice per game: choose a player to learn whether they are a Villager, or pass to save it.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    case 'oracle':
+      return {
+        ...base,
+        label: lost
+          ? pick(1)
+          : 'Choose a dead player to learn their alignment.',
         eligible: dead,
       };
+    case 'halo':
+      return {
+        ...base,
+        label: lost
+          ? pick(1)
+          : 'Choose a player to learn how many of their living neighbors are Evil.',
+        eligible: living,
+      };
+    case 'comet':
+      return {
+        ...base,
+        optional: true,
+        label: lost
+          ? pick(1) + ', or pass.'
+          : 'Once per game: choose a player. At dawn everyone learns whether they are Evil. Or pass to save it.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    // FEAR-98: any dead player can be picked; the ability works only on
+    // the right kind (a Villager, or a Haunt for the Necromancer).
+    case 'medium':
     case 'gravedigger':
     case 'priest':
     case 'necromancer':
@@ -114,27 +174,14 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         optional: true,
         label: lost
           ? pick(1) + ', or pass.'
-          : `Once per game: choose a dead player to ${r === 'gravedigger' ? 'take the character of' : 'bring back at dawn'}, or pass to save it.`,
+          : `Once per game: choose a dead ${r === 'necromancer' ? 'Haunt' : 'Villager'} ${
+              r === 'medium'
+                ? 'to reach tonight'
+                : r === 'gravedigger'
+                  ? 'whose ability you adopt at dawn'
+                  : 'to bring back at dawn'
+            }, or pass to save it.`,
         eligible: dead,
-      };
-    case 'diviner':
-      return {
-        ...base,
-        text: true,
-        label: lost
-          ? 'Ask the Storyteller a question.'
-          : 'Ask the Storyteller a question. They will name a player to speak to.',
-        eligible: () => false,
-      };
-    case 'guess':
-      return {
-        ...base,
-        guesses: 'members',
-        members: s.constellation?.members ?? [],
-        optional: true,
-        label:
-          'Once per game: guess every member’s character, or pass to wait.',
-        eligible: () => false,
       };
     case 'miasma':
       return {
@@ -150,33 +197,78 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
       };
     case 'werewolf':
       if (!base.count) return null;
+      // FEAR-90, FEAR-99: up to 2 players, or 3 at 11 or more.
       return {
         ...base,
-        label: 'The full moon rises: choose 3 players to die.',
+        min: 1,
+        label: `The full moon rises: choose up to ${base.count} players to kill.`,
         eligible: (q) => living(q) && notMe(q),
       };
+    // FEAR-100: the Supernova's second kill is once per game.
+    case 'supernova':
+      return {
+        ...base,
+        min: 1,
+        label: me.used
+          ? 'Choose a player to kill.'
+          : 'Choose a player to kill. Once per game you may also choose a second player.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    // FEAR-100: no target; Confirm saves both living neighbors tonight.
+    case 'nova':
+      return {
+        ...base,
+        optional: true,
+        label: lost
+          ? 'Confirm to use your ability, or pass.'
+          : 'Once per game: confirm to save both of your living neighbors tonight, or pass to save it.',
+        eligible: () => false,
+      };
     case 'dreameater':
+      // FEAR-99: one optional guess a night, from the second night.
       return {
         ...base,
         guesses: 'free',
+        guessLimit: 1,
         optional: true,
         label:
-          'Guess any number of players’ characters. Three wrong guesses in total kill you.',
+          'You may guess one player’s character. If you are right, they die. Three wrong guesses in total and you die. Or pass.',
         eligible: (q) => living(q) && notMe(q),
       };
-    case 'nightmare':
-      return {
-        ...base,
-        label: 'Choose a player with a nighttime targeting ability to haunt.',
-        eligible: (q) => living(q),
-      };
-    case 'nightmareRedirect':
+    case 'nightmare': {
+      const bound = s.nightmare?.bound;
+      if (!bound)
+        return {
+          ...base,
+          label:
+            'Choose a player to visit. If they pick players at night, you haunt them.',
+          eligible: (q) => living(q) && notMe(q),
+        };
+      // FEAR-90, FEAR-99: once, on a later night, send one of the haunted
+      // player's visits elsewhere. They aren't told. A player who visits
+      // several players (the Werewolf) has a slot to pick.
+      const slots =
+        actsAs(g.players.find((q) => q.id === bound)!) === 'werewolf'
+          ? werewolfCap(g)
+          : 1;
       return {
         ...base,
         optional: true,
-        label: `${nameOf(g, s.nightmare?.bound ?? '')} chose a player. Redirect their ability to a different player (once per game), or pass:`,
-        eligible: living,
+        label: `Once per game: choose where ${nameOf(g, bound)}’s visit goes tonight, or pass to save it.`,
+        eligible: (q) => living(q) && q.id !== bound,
+        ...(slots > 1
+          ? {
+              pick: {
+                label: 'Choose which of their visits',
+                options: Array.from({ length: slots }, (_, i) => ({
+                  value: String(i + 1),
+                  label: ['First', 'Second', 'Third'][i] + ' visit',
+                })),
+              },
+            }
+          : {}),
       };
+    }
   }
   return null;
 }
@@ -185,12 +277,9 @@ export function choiceTasks(g: Game) {
   const list = hmsTasks(g).filter((t) => t.player && t.player !== ST);
   return list.filter((t) => {
     const p = g.players.find((q) => q.id === t.player)!;
-    return (
-      p.alive || ['spirit', 'nightmare', 'nightmareRedirect'].includes(t.role)
-    );
+    return p.alive || t.role === 'nightmare';
   });
 }
-export const NIGHTMARE_DECISION_MS = 60_000;
 export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
   if (g.sandbox) return Number.MAX_SAFE_INTEGER;
   const deadline =
@@ -201,33 +290,7 @@ export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
     ? Math.min(deadline, g.rite.lockUntil ?? deadline)
     : deadline;
 }
-export function openNightmareDecision(g: Game, now: number) {
-  const n = hms(g).nightmare;
-  if (!n?.bound || n.used || !g.nightChoices) return;
-  const boundChoice = Object.entries(g.nightChoices).find(([key, choice]) => {
-    const task = g.nightChoiceTasks?.find((t) => t.key === key);
-    return (
-      task?.player === n.bound && TARGETING.includes(task.role) && !choice.pass
-    );
-  });
-  const nightmare = g.players.find((p) => p.id === n.player);
-  if (!boundChoice || !nightmare || nightmare.departed) return;
-  const key = 'nightmareRedirect:' + nightmare.id;
-  if (!g.nightChoiceTasks?.some((t) => t.key === key))
-    g.nightChoiceTasks?.push({
-      key,
-      role: 'nightmareRedirect',
-      player: nightmare.id,
-      name: 'Nightmare redirect · ' + nightmare.name,
-      done: false,
-    });
-  g.nightChoiceDeadlines ??= {};
-  g.nightChoiceDeadlines[key] ??= now + NIGHTMARE_DECISION_MS;
-}
-export function afterNightChoice(g: Game, t: Task, now: number) {
-  const n = hms(g).nightmare;
-  if (n?.bound === t.player && TARGETING.includes(t.role))
-    openNightmareDecision(g, now);
+export function afterNightChoice(g: Game, _t: Task, now: number) {
   if (nightChoicesReady(g, now)) g.nightChoiceDeadline = now;
 }
 export function nightChoicesReady(g: Game, now: number) {
@@ -255,10 +318,12 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
   }
   const ids = [c.target, c.target2, c.target3]
     .slice(0, spec.count)
-    .map((v) => clean(v));
+    .map((v) => clean(v))
+    .filter((v, i) => v || !spec.min || i < spec.min);
   if (spec.count) {
     requireThat(
-      new Set(ids).size === spec.count &&
+      new Set(ids).size === ids.length &&
+        ids.length >= (spec.min ?? spec.count) &&
         ids.every((id) =>
           g.players.some((p) => p.id === id && spec.eligible(p)),
         ),
@@ -308,6 +373,10 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
         'Guess a character for every member.',
       );
     else requireThat(guesses.length > 0, 'Make at least one guess, or pass.');
+    requireThat(
+      !spec.guessLimit || guesses.length <= spec.guessLimit,
+      `Make at most ${spec.guessLimit} guess${spec.guessLimit === 1 ? '' : 'es'}.`,
+    );
     choice.guesses = guesses;
   }
   return choice;

@@ -14,25 +14,25 @@ function setup() {
   return g;
 }
 const actor = (id: string) => ({ id, host: false });
-void test('all eighteen players can claim distinct seats; seat nineteen remains invalid', () => {
+void test('all twenty players can claim distinct seats; seat twenty-one remains invalid', () => {
   const g = newGame('FULL', 'Storyteller');
-  g.script = 'holyMoonStars'; // seats 18 (FEAR-35)
-  g.players = Array.from({ length: 18 }, (_, i) =>
+  g.script = 'celestialsPlus'; // seats 20 (FEAR-96)
+  g.players = Array.from({ length: 20 }, (_, i) =>
     newPlayer(`Player ${i + 1}`, 0),
   );
   for (const [i, player] of g.players.entries())
     execute(g, actor(player.id), { action: 'claimSeat', seat: i + 1 }, i);
   assert.deepEqual(
     g.players.map((player) => player.seat),
-    Array.from({ length: 18 }, (_, i) => i + 1),
+    Array.from({ length: 20 }, (_, i) => i + 1),
   );
-  execute(g, actor(g.players[17].id), { action: 'leaveSeat' }, 20);
+  execute(g, actor(g.players[19].id), { action: 'leaveSeat' }, 20);
   assert.throws(
     () =>
       execute(
         g,
-        actor(g.players[17].id),
-        { action: 'claimSeat', seat: 19 },
+        actor(g.players[19].id),
+        { action: 'claimSeat', seat: 21 },
         21,
       ),
     /valid seat/,

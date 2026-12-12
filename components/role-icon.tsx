@@ -1,7 +1,7 @@
 // Original geometric icons drawn for Fearville; dedicated to the public domain.
 const paths: Record<string, string> = {
   drunk: 'M6 3h12l-2 10-4 3-4-3z M12 16v5m-4 0h8 M7 8h10',
-  // Holy Moon and Stars
+  // Divine Celestials
   astrologist:
     'M4 20l16-16 M6 5h.01 M18 19h.01 M5 13h.01 M14 6l1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
   mystic:
@@ -36,6 +36,35 @@ const paths: Record<string, string> = {
   dreameater: 'M3 12q9-9 18 0 M3 12q9 9 18 0 M8 12l2 2 2-2 2 2 2-2',
   miasma:
     'M12 21a5 5 0 0 1-5-5c0-4 5-9 5-13 0 4 5 9 5 13a5 5 0 0 1-5 5 M10 15h.01 M14 17h.01',
+  // FEAR-91
+  quasar:
+    'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 2v6m0 8v6 M5 12h3m8 0h3 M7 7l2 2m6 6 2 2',
+  oracle:
+    'M2 12q10-10 20 0-10 10-20 0 M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M12 12h.01',
+  halo: 'M12 5m-7 0a7 2 0 1 0 14 0 7 2 0 1 0-14 0 M12 21a5 5 0 0 1-5-5 5 5 0 0 1 10 0 5 5 0 0 1-5 5',
+  comet:
+    'M14 10m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M11 13L3 21 M10 9L4 15 M15 14l-6 6',
+  // FEAR-92
+  guardianangel:
+    'M12 4m-5 0a5 1.5 0 1 0 10 0 5 1.5 0 1 0-10 0 M12 8v13 M12 11q-7-1-9 5 5-1 9-2 M12 11q7-1 9 5-5-1-9-2',
+  eclipse:
+    'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0 M14 4.3a8 8 0 0 1 0 15.4 6 6 0 0 0 0-15.4',
+  polestar: 'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z',
+  // FEAR-93
+  sunspot:
+    'M12 12m-6 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0 M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 2v2m0 16v2M2 12h2m16 0h2',
+  blackhole:
+    'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 4a8 8 0 0 1 8 8 M20 12a8 8 0 0 1-8 8 M12 20a8 8 0 0 1-8-8 M4 12a8 8 0 0 1 8-8',
+  illomen: 'M4 20h16 M12 3l8 14H4z M12 9v4 M12 15.5v.01',
+  // FEAR-100: the Plus Constellation (id 'asterism'), Nova, Red Giant and
+  // Supernova.
+  asterism:
+    'M5 18l7-11 7 8 M5 18h.01 M19 15h.01 M12 7m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  nova: 'M12 2v5m0 10v5M2 12h5m10 0h5 M5 5l3.5 3.5m7 7L19 19M19 5l-3.5 3.5m-7 7L5 19 M12 12m-1.5 0a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
+  redgiant:
+    'M10 13m-7 0a7 7 0 1 0 14 0 7 7 0 1 0-14 0 M19 5m-1.5 0a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
+  supernova:
+    'M12 2l2 6 6-2-3 5 5 3-6 1 1 6-5-4-5 4 1-6-6-1 5-3-3-5 6 2z M12 12h.01',
   // Horrors of Fearville
   doctor: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
   detective:

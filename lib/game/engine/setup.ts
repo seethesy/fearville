@@ -90,8 +90,8 @@ export function setupCommand(
       );
       const distribution = {} as Record<Team, number>;
       for (const team of TEAM_ORDER) {
-        // Teams the script does not use (Holy Moon and Stars Travelers,
-        // Horrors of Fearville Fools) stay at zero.
+        // Teams the script does not use (Fools in every script, Divine
+        // Celestials Travelers) stay at zero.
         const count = scriptRoles(g.script).some((r) => r.team === team)
           ? Number(c[team])
           : 0;
@@ -113,7 +113,7 @@ export function setupCommand(
           g.players.length,
         'Role counts must add up to the number of players.',
       );
-      if (g.script !== 'holyMoonStars' && c.cursed !== undefined) {
+      if (c.cursed !== undefined) {
         const cursed = Number(c.cursed);
         requireThat(
           Number.isInteger(cursed) &&

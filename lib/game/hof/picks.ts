@@ -44,8 +44,20 @@ export const sinfulVerdict = (p: Player): Verdict =>
     ? null
     : hardRule(`Only Villagers can be the Sinful Villager. ${teamText(p)}`);
 
-/** The player an Executioner (target) or Guardian (ward) is given. */
+/**
+ * The player an Executioner (target), Guardian (ward) or Guardian Angel
+ * (ward, FEAR-92: another Villager) is given.
+ */
 export function chargeVerdict(holder: Player, p: Player): Verdict {
+  if (holder.role === 'guardianangel') {
+    if (p.id === holder.id)
+      return hardRule(
+        `${holder.name} is the Guardian Angel and can’t be their own ward.`,
+      );
+    return team(p.role) === 'townsfolk'
+      ? null
+      : hardRule(`The Guardian Angel’s ward is a Villager. ${teamText(p)}`);
+  }
   const executioner = holder.role === 'executioner';
   const kind = executioner ? 'target' : 'ward';
   if (p.id === holder.id)

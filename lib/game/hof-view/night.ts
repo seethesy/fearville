@@ -5,6 +5,7 @@ import {
   CURSES,
   curseDef,
   type Game,
+  type Player,
   type Field,
   type Option,
   type Team,
@@ -52,19 +53,10 @@ export function hofNightFields(
     (p && bodyDoubleFor(g, p, t.role, value(key))) ||
     (g.players.find((q) => q.id === value(key)) ?? null);
   if (p?.feared) notes.push(`${p.name} is feared tonight.`);
-  if (p?.curse === 'drunk')
-    notes.push(`${p.name} carries the Drunk curse: their ability never works.`);
-  if (p?.fracturedTonight && p.fracturedTonight !== p.role)
-    notes.push(
-      `${p.name} is Fractured and uses the role they were not dealt tonight: it works like fear.`,
-    );
+  curseNotes(p, notes);
   if (p && isWoken(g, p))
     notes.push(
       `${p.name} is dead, but the Medium woke them: they use this ability as if alive.`,
-    );
-  if (p?.curse === 'amnesiac')
-    notes.push(
-      `${p.name} is Amnesiac: they do not know their role, so send only the raw answer.`,
     );
   // Lost Wanderer: others visiting their player may be redirected.
   const w = s.wanderer;
@@ -108,29 +100,9 @@ export function hofNightFields(
     if (calc) notes.push('Calculated: ' + calc + '.');
   };
   switch (t.role) {
-    case 'fractured': {
-      const options = p
-        ? fracturedRoles(p).map((r) => ({
-            value: r.id,
-            label:
-              r.name +
-              (r.id === p.role ? ' (dealt role)' : ' (works like fear)'),
-          }))
-        : [];
-      fields.push(
-        select(
-          'role',
-          'Role they have tonight',
-          none.concat(options),
-          '',
-          true,
-        ),
-      );
-      notes.push(
-        `Tell ${p?.name} which of their two roles they have tonight. They choose after you confirm. On nights they use the role they were not dealt, it works like fear.`,
-      );
+    case 'fractured':
+      fracturedFields(p, fields, notes);
       break;
-    }
     case 'hofmedium': {
       const target = chosen('target');
       if (target)
@@ -427,42 +399,17 @@ export function hofNightFields(
       );
       break;
     }
-    case 'hexer': {
-      // FEAR-43: confirm the Hexer's curse; pick the second role for
-      // Fractured. Only an uncursed Villager is cursed.
-      const target = chosen('target');
-      const picked = choice?.pick ?? '';
-      fields.push(
-        select(
-          'curse',
-          'Curse',
-          none.concat(CURSES.map((k) => ({ value: k.id, label: k.name }))),
-          picked,
-        ),
-        select(
-          'fracturedRole',
-          'Second role if Fractured (an out-of-play Villager)',
-          none.concat(
-            roles((x) => x === 'townsfolk').filter(
-              (o) => !g.players.some((q) => q.role === o.value),
-            ),
-          ),
-          '',
-        ),
-      );
-      if (picked)
-        notes.push(`The Hexer chose ${curseDef(picked)?.name ?? picked}.`);
-      if (target)
-        notes.push(
-          hexable(g, target)
-            ? `${target.name} is an uncursed Villager: a healthy Hexer’s curse takes hold.`
-            : `${target.name} is ${team(target.role) === 'townsfolk' ? 'already cursed' : 'not a Villager'}: nothing happens.`,
-        );
-      notes.push(
-        'Once per game; blank target to pass. The Hexer is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.',
+    case 'hexer':
+      curseVisitFields(
+        g,
+        chosen('target'),
+        choice?.pick ?? '',
+        'Hexer',
+        roles((x) => x === 'townsfolk'),
+        fields,
+        notes,
       );
       break;
-    }
     case 'teacher': {
       const near = p ? seatNeighbors(g, p) : [];
       fields.push(
@@ -480,4 +427,77 @@ export function hofNightFields(
       break;
     }
   }
+}
+
+// Storyteller notes for an acting player's curse (FEAR-33). Both scripts.
+// FEAR-43, FEAR-93: confirm a Hexer's or Ill Omen's curse and pick the
+// second role for Fractured. Only an uncursed Villager is cursed.
+export function curseVisitFields(
+  g: Game,
+  target: Player | null | undefined,
+  picked: string,
+  who: string,
+  villagers: Option[],
+  fields: Field[],
+  notes: string[],
+) {
+  fields.push(
+    select(
+      'curse',
+      'Curse',
+      none.concat(CURSES.map((k) => ({ value: k.id, label: k.name }))),
+      picked,
+    ),
+    select(
+      'fracturedRole',
+      'Second role if Fractured (an out-of-play Villager)',
+      none.concat(
+        villagers.filter((o) => !g.players.some((q) => q.role === o.value)),
+      ),
+      '',
+    ),
+  );
+  if (picked)
+    notes.push(`The ${who} chose ${curseDef(picked)?.name ?? picked}.`);
+  if (target)
+    notes.push(
+      hexable(g, target)
+        ? `${target.name} is an uncursed Villager: a healthy ${who}’s curse takes hold.`
+        : `${target.name} is ${team(target.role) === 'townsfolk' ? 'already cursed' : 'not a Villager'}: nothing happens.`,
+    );
+  notes.push(
+    `Once per game; blank target to pass. The ${who} is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.`,
+  );
+}
+export function curseNotes(p: Player | undefined, notes: string[]) {
+  if (p?.curse === 'drunk')
+    notes.push(`${p.name} carries the Drunk curse: their ability never works.`);
+  if (p?.fracturedTonight && p.fracturedTonight !== p.role)
+    notes.push(
+      `${p.name} is Fractured and uses the role they were not dealt tonight: it works like fear.`,
+    );
+  if (p?.curse === 'amnesiac')
+    notes.push(
+      `${p.name} is Amnesiac: they do not know their role, so send only the raw answer.`,
+    );
+}
+// The Storyteller tells a Fractured player tonight's role. Both scripts.
+export function fracturedFields(
+  p: Player | undefined,
+  fields: Field[],
+  notes: string[],
+) {
+  const options = p
+    ? fracturedRoles(p).map((r) => ({
+        value: r.id,
+        label:
+          r.name + (r.id === p.role ? ' (dealt role)' : ' (works like fear)'),
+      }))
+    : [];
+  fields.push(
+    select('role', 'Role they have tonight', none.concat(options), '', true),
+  );
+  notes.push(
+    `Tell ${p?.name} which of their two roles they have tonight. They choose after you confirm. On nights they use the role they were not dealt, it works like fear.`,
+  );
 }

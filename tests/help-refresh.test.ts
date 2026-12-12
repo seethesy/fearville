@@ -60,8 +60,10 @@ void test('no tutorial mentions a Fools team', () => {
 
 // FEAR-70: the December release and the Horrors rosters in What's new.
 void test('What’s new has the rosters entry above the 11 December release', () => {
-  const [latest, december] = WHATS_NEW;
-  assert.equal(december.date, '2026-12-11');
+  // Later releases sit above these two (FEAR-94 added Divine Celestials).
+  const latest = WHATS_NEW.find((e) => e.date === '2026-12-12' && !e.id)!;
+  const december = WHATS_NEW.find((e) => e.date === '2026-12-11')!;
+  assert.equal(WHATS_NEW.indexOf(december), WHATS_NEW.indexOf(latest) + 1);
   assert.ok(latest.date > december.date);
   assert.equal(
     hasUnread([seenId(december)], WHATS_NEW),
@@ -73,4 +75,20 @@ void test('What’s new has the rosters entry above the 11 December release', ()
     assert.match(text(december), words);
   for (const words of [/Gargoyle/, /masks/, /Rules page/, /rated/, /2:30/])
     assert.match(text(latest), words);
+});
+
+// FEAR-94 AC4: What's new announces Divine Celestials.
+void test('What’s new announces Divine Celestials at the top', () => {
+  const [top] = WHATS_NEW;
+  const text = top.points.join(' ');
+  for (const words of [
+    /Divine Celestials replaces Holy Moon and Stars/,
+    /5–10 players and Divine Celestials Plus 8–20/,
+    /curses/,
+    /Quasar/,
+    // FEAR-101: the Standard and Plus revision.
+    /18 roles and 30 roles/,
+    /Supernova/,
+  ])
+    assert.match(text, words);
 });

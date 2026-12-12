@@ -1,5 +1,6 @@
 import {
   scriptRoles,
+  fitsTable,
   SCRIPTS,
   setupCounts,
   cursedCount,
@@ -7,7 +8,6 @@ import {
   TEAM_ORDER,
   TEAM_NAMES,
   playerRange,
-  role,
   type Game,
   type Actor,
   type Field,
@@ -17,7 +17,7 @@ import {
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { isHof, bluffsNeeded, pardonedToday } from '../hof.ts';
+import { isHof, bluffsNeeded, pardonedToday, CHARGED } from '../hof.ts';
 import { withVerdict } from '../eligibility.ts';
 import {
   curseVerdict,
@@ -76,7 +76,7 @@ export function hostPhaseControls(
       add(
         'setScript',
         'Change role script',
-        'Choose the script before starting. Horrors of Fearville seats 5–10 players, Horrors of Fearville Plus 8–20 (all of Standard plus Plus-only roles) and Holy Moon and Stars 5–18. Assigned characters must come from the selected script.',
+        'Choose the script before starting. Horrors of Fearville seats 5–10 players, Horrors of Fearville Plus 8–20 (all of Standard plus Plus-only roles) Divine Celestials 5–10 and Divine Celestials Plus 8–20 (all of Standard plus Plus-only roles; Divine Celestials replaces Holy Moon and Stars). Assigned characters must come from the selected script.',
         [
           select(
             'script',
@@ -105,8 +105,8 @@ export function hostPhaseControls(
                 0,
                 g.players.length,
               ),
-              // Horrors of Fearville: cursed Villagers are a sub-count.
-              ...(team === 'townsfolk' && isHof(g)
+              // Cursed Villagers are a sub-count (every script).
+              ...(team === 'townsfolk'
                 ? [
                     num(
                       'cursed',
@@ -132,44 +132,15 @@ export function hostPhaseControls(
       const outOfPlayGood = SR.filter(
         (r) =>
           ['townsfolk', 'outsider'].includes(r.team) &&
-          r.id !== 'atheist' &&
+          fitsTable(r, g.players.length) &&
           !g.players.some((p) => p.role === r.id),
-      ).map((r) => ({ value: r.id, label: r.name }));
-      const outOfPlayVillagers = SR.filter(
-        (r) =>
-          r.team === 'townsfolk' && !g.players.some((p) => p.role === r.id),
       ).map((r) => ({ value: r.id, label: r.name }));
       const setupFields: Field[] = [
         { key: 'confirmSetup', label: '', type: 'hidden', value: true },
       ];
-      // Hidden Villagers (FEAR-66): the role shown to a Dazed or Moonshiner
-      // Fool and the Lost Soul's hidden Villager are Storyteller picks. A
-      // saved valid pick stays; a missing one starts blank, never filled in.
-      const reservedHidden = new Set<string>();
-      const savedHidden = (current?: string) => {
-        const value =
-          current &&
-          !reservedHidden.has(current) &&
-          outOfPlayVillagers.some((option) => option.value === current)
-            ? current
-            : '';
-        if (value) reservedHidden.add(value);
-        return value;
-      };
-      const hiddenPicks = new Map<string, string>();
-      for (const p of g.players) {
-        if (
-          p.role === 'dazed' ||
-          (g.players.some((q) => q.role === 'moonshiner') &&
-            role(p.role)?.team === 'outsider')
-        )
-          hiddenPicks.set('shown_' + p.id, savedHidden(p.shown));
-        if (p.role === 'lostsoul')
-          hiddenPicks.set('acts_' + p.id, savedHidden(p.acts));
-      }
-      const bluffPool = outOfPlayGood.filter(
-        (option) => !reservedHidden.has(option.value),
-      );
+      // Fools (with hidden Villagers) are retired in every script (FEAR-33,
+      // FEAR-88), so every out-of-play good role can be a Horror mask.
+      const bluffPool = outOfPlayGood;
       const bluffDefaults: string[] = [];
       for (let i = 0; i < 3; i++) {
         const current = g.bluffs[i];
@@ -185,49 +156,23 @@ export function hostPhaseControls(
       const goodIds = SR.filter(
         (r) => ['townsfolk', 'outsider'].includes(r.team) && r.id !== 'atheist',
       ).map((r) => r.id);
-      if (!g.players.some((p) => p.role === 'atheist'))
-        for (let i = 0; i < 3; i++)
-          setupFields.push(
-            select(
-              `bluff${i + 1}`,
-              `Horror mask ${i + 1}`,
-              outOfPlayGood,
-              bluffDefaults[i],
-              // FEAR-65: required while the table still needs this many.
-              i < bluffsNeeded(g, goodIds),
-            ),
-          );
-      for (const p of g.players) {
-        if (
-          p.role === 'dazed' ||
-          (g.players.some((q) => q.role === 'moonshiner') &&
-            role(p.role)?.team === 'outsider')
-        )
-          setupFields.push(
-            select(
-              'shown_' + p.id,
-              `${p.name} · shown Villager`,
-              outOfPlayVillagers,
-              hiddenPicks.get('shown_' + p.id) ?? '',
-              true,
-            ),
-          );
-        if (p.role === 'lostsoul')
-          setupFields.push(
-            select(
-              'acts_' + p.id,
-              `${p.name} · Lost Soul’s hidden Villager`,
-              outOfPlayVillagers,
-              hiddenPicks.get('acts_' + p.id) ?? '',
-              true,
-            ),
-          );
-      }
-      if (isHof(g)) {
-        // Curses (FEAR-33): the Storyteller names the Villager who carries
-        // each curse. Nothing is pre-filled or placed at random. FEAR-65:
-        // every player is listed; ineligible ones are greyed out with the
-        // reason (lib/game/hof/picks.ts), and the override unlocks soft ones.
+      for (let i = 0; i < 3; i++)
+        setupFields.push(
+          select(
+            `bluff${i + 1}`,
+            `Horror mask ${i + 1}`,
+            outOfPlayGood,
+            bluffDefaults[i],
+            // FEAR-65: required while the table still needs this many.
+            i < bluffsNeeded(g, goodIds),
+          ),
+        );
+      {
+        // Curses (FEAR-33, FEAR-88): the Storyteller names the Villager who
+        // carries each curse. Nothing is pre-filled or placed at random.
+        // FEAR-65: every player is listed; ineligible ones are greyed out
+        // with the reason (lib/game/hof/picks.ts), and the override unlocks
+        // soft ones.
         const seatOf = (o: Option) => g.players.find((p) => p.id === o.value)!;
         const pickable = (options: Option[], value?: string) =>
           value && options.some((o) => o.value === value && !o.disabled)
@@ -259,12 +204,13 @@ export function hostPhaseControls(
                 fromSet,
               ),
             );
-          const secondRoles = SR.filter((r) => r.team === 'townsfolk').map(
-            (r) =>
-              withVerdict(
-                { value: r.id, label: r.name },
-                fracturedRoleVerdict(g, r.id),
-              ),
+          const secondRoles = SR.filter(
+            (r) => r.team === 'townsfolk' && fitsTable(r, g.players.length),
+          ).map((r) =>
+            withVerdict(
+              { value: r.id, label: r.name },
+              fracturedRoleVerdict(g, r.id),
+            ),
           );
           setupFields.push(
             select(
@@ -278,7 +224,10 @@ export function hostPhaseControls(
             ),
           );
         }
-        if (cursed || g.players.some((p) => p.role === 'detective')) {
+        if (
+          isHof(g) &&
+          (cursed || g.players.some((p) => p.role === 'detective'))
+        ) {
           const sinfulOptions = ps.map((o) =>
             withVerdict(o, sinfulVerdict(seatOf(o))),
           );
@@ -292,9 +241,8 @@ export function hostPhaseControls(
             ),
           );
         }
-        for (const p of g.players.filter((p) =>
-          ['executioner', 'guardian'].includes(p.role),
-        )) {
+        // FEAR-92: the Guardian Angel's ward is another Villager.
+        for (const p of g.players.filter((p) => CHARGED.includes(p.role))) {
           const options = ps.map((o) =>
             withVerdict(o, chargeVerdict(p, seatOf(o))),
           );
@@ -303,7 +251,9 @@ export function hostPhaseControls(
               'charge_' + p.id,
               p.role === 'executioner'
                 ? `${p.name} · Executioner’s target (never the Horror)`
-                : `${p.name} · Guardian’s ward (never the Horror)`,
+                : p.role === 'guardian'
+                  ? `${p.name} · Guardian’s ward (never the Horror)`
+                  : `${p.name} · Guardian Angel’s ward (a Villager; they learn the role)`,
               options,
               pickable(options, p.charge),
               true,
@@ -314,13 +264,13 @@ export function hostPhaseControls(
 
       // FEAR-64: Horrors of Fearville has no random role set. The
       // Storyteller chooses a preset or a role set, then places each role or
-      // shuffles that set onto the seats. Holy Moon and Stars keeps its
-      // random deal until it has presets.
+      // shuffles that set onto the seats. Divine Celestials keeps its random
+      // deal until it has presets.
       if (!isHof(g))
         add(
           'randomAssign',
           'Randomly assign roles',
-          `Apply a balanced Holy Moon and Stars setup for ${playerRange(g.script)} players (never an Atheist). Replaces all assigned characters, and clears hidden Villagers and Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
+          `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses and Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
         );
       else if (g.roleSet?.roles.length)
         add(
@@ -331,7 +281,7 @@ export function hostPhaseControls(
       add(
         'start',
         'Deal roles & begin night',
-        (isHof(g) && cursedCount(g)
+        (cursedCount(g)
           ? `Place ${cursedCount(g)} curse${cursedCount(g) === 1 ? '' : 's'} on different Villagers below. `
           : '') +
           'Review the script-specific setup decisions below. Curses, Horror masks and picks that name a player are never filled in: choose them yourself. ' +

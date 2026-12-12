@@ -1,5 +1,5 @@
-// Horrors of Fearville rules. Holy
-// Moon and Stars and Horrors of Fearville share the queued engine in hms.ts,
+// Horrors of Fearville rules. Divine
+// Celestials and Horrors of Fearville share the queued engine in hms.ts,
 // which calls in here for everything specific to this script.
 //
 // Key terms (see lib/game/glossary.ts):
@@ -26,6 +26,9 @@ import {
   scriptRoles,
   dealShortage,
   isPlusScript,
+  isCelestialsScript,
+  plusScript,
+  fitsTable,
   role,
   curseDef,
   type Game,
@@ -35,7 +38,13 @@ import {
 } from '../types.ts';
 import { nameOf, message, requireThat, alignment } from '../engine.ts';
 import { hms, team } from '../hms.ts';
-import { isHof, isHofRole, clean, detectiveInPlay } from './shared.ts';
+import {
+  isHof,
+  isScriptRole,
+  clean,
+  detectiveInPlay,
+  CHARGED,
+} from './shared.ts';
 import { checkPick } from '../eligibility.ts';
 import {
   curseVerdict,
@@ -75,12 +84,17 @@ export function bluffIssue(g: Game, good: string[]) {
 }
 // Horrors of Fearville has no Fools team (FEAR-33).
 export const HOF_TEAMS = TEAM_ORDER.filter((t) => t !== 'outsider');
-export const countText = (expected: Record<Team, number>, cursed = 0) =>
+export const countText = (
+  expected: Record<Team, number>,
+  cursed = 0,
+  teams = HOF_TEAMS,
+) =>
   'Expected ' +
-  HOF_TEAMS.map(
-    (t) =>
-      `${expected[t]} ${expected[t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' && cursed ? ` (${cursed} Cursed)` : ''}`,
-  )
+  teams
+    .map(
+      (t) =>
+        `${expected[t]} ${expected[t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' && cursed ? ` (${cursed} Cursed)` : ''}`,
+    )
     .join(', ')
     .replace(/, ([^,]*)$/, ' and $1') +
   '.';
@@ -94,33 +108,55 @@ export function hofSetupIssues(g: Game) {
   const shortage = dealShortage(g);
   if (shortage) issues.push(shortage);
   const ids = g.players.map((p) => p.role);
-  if (g.players.some((p) => !isHofRole(p.role)))
-    issues.push('Assign a Horrors of Fearville character to every seat.');
+  if (g.players.some((p) => !isScriptRole(g, p.role)))
+    issues.push(
+      `Assign a ${SCRIPTS[g.script ?? 'horrors']} character to every seat.`,
+    );
   // Standard tables use only Standard roles (FEAR-35).
   if (!isPlusScript(g.script))
     for (const p of g.players)
       if (role(p.role)?.plus)
         issues.push(
-          `${p.name}’s ${role(p.role)!.name} is a Horrors of Fearville Plus role. Choose a Standard character or switch to Plus.`,
+          `${p.name}’s ${role(p.role)!.name} is a ${SCRIPTS[plusScript(g.script)]} role. Choose a Standard character or switch to Plus.`,
         );
   if (
     TEAM_ORDER.some(
       (t) => ids.filter((id) => team(id) === t).length !== expected[t],
     )
   )
-    issues.push(countText(expected, cursedCount(g)));
+    issues.push(
+      countText(
+        expected,
+        cursedCount(g),
+        // Divine Celestials has no Travelers (FEAR-88).
+        HOF_TEAMS.filter((t) =>
+          scriptRoles(g.script).some((r) => r.team === t),
+        ),
+      ),
+    );
   if (new Set(ids).size !== ids.length)
     issues.push('Characters must be unique at setup.');
+  // Restricted roles need a minimum player count (FEAR-91, FEAR-96).
+  for (const p of g.players) {
+    const min = role(p.role)?.minPlayers;
+    if (min && g.players.length < min)
+      issues.push(
+        `The ${role(p.role)!.name} needs ${min} or more players. Choose another character for ${p.name}.`,
+      );
+  }
   for (const p of g.players) {
     if (p.shown && p.shown !== p.role)
       issues.push(`${p.name} should be shown their own character.`);
     // The Storyteller always chooses these; nothing fills them in.
-    if (p.role === 'executioner' || p.role === 'guardian') {
+    if (CHARGED.includes(p.role)) {
       const kind = p.role === 'executioner' ? 'target' : 'ward';
-      const who = `${p.name} (${p.role === 'executioner' ? 'Executioner' : 'Guardian'})`;
+      const who = `${p.name} (${role(p.role)!.name})`;
       const charge = g.players.find((q) => q.id === p.charge);
       if (!charge) issues.push(`Choose a ${kind} for ${who}.`);
-      else if (charge.id === p.id || team(charge.role) === 'demon')
+      else if (p.role === 'guardianangel') {
+        if (charge.id === p.id || team(charge.role) !== 'townsfolk')
+          issues.push(`${who} needs another Villager as their ward.`);
+      } else if (charge.id === p.id || team(charge.role) === 'demon')
         issues.push(
           `${who} needs a ${kind} who is not the Horror or themself.`,
         );
@@ -130,7 +166,11 @@ export function hofSetupIssues(g: Game) {
   const issue = bluffIssue(
     g,
     scriptRoles(g.script)
-      .filter((r) => ['townsfolk', 'outsider'].includes(r.team))
+      .filter(
+        (r) =>
+          ['townsfolk', 'outsider'].includes(r.team) &&
+          fitsTable(r, g.players.length),
+      )
       .map((r) => r.id),
   );
   if (issue) issues.push(issue);
@@ -158,7 +198,9 @@ export function curseIssues(g: Game) {
     const second = p.fractured ?? '';
     if (
       team(second) !== 'townsfolk' ||
-      !isHofRole(second) ||
+      !scriptRoles(g.script).some(
+        (r) => r.id === second && fitsTable(r, g.players.length),
+      ) ||
       g.players.some((q) => q.role === second)
     )
       issues.push(
@@ -207,9 +249,9 @@ export const fracturedRoles = (p: Player) =>
     .filter((r) => !!r)
     .sort((a, b) => a.name.localeCompare(b.name));
 // The private character message for a player with a shown curse, or null
-// for everyone else. An Amnesiac never sees their role's name.
-export function hofCharacterText(g: Game, p: Player): string | null {
-  if (!isHof(g)) return null;
+// for everyone else. An Amnesiac never sees their role's name. Both scripts
+// use curses (Divine Celestials since FEAR-88).
+export function hofCharacterText(_g: Game, p: Player): string | null {
   const side = `Your alignment is ${alignment(p)}.`;
   if (p.curse === 'amnesiac')
     return `You are Amnesiac: you never learn your role’s name. ${side}\n${curseDef('amnesiac')!.description}`;
@@ -234,7 +276,7 @@ export function hofStartState(g: Game, c: Command) {
     delete p.fearNight;
     delete p.fracturedTonight;
     if (p.curse !== 'fractured') delete p.fractured;
-    if (p.role === 'executioner' || p.role === 'guardian')
+    if (CHARGED.includes(p.role))
       p.charge = clean(c['charge_' + p.id]) || p.charge;
     else delete p.charge;
   }
@@ -263,6 +305,7 @@ export function hofAnnounceCharges(g: Game, now: number) {
         `Your ward is ${nameOf(g, p.charge)}. If they are meant to die, you die in their place. You win if they live to the end of the game.`,
         now,
       );
+    // The Guardian Angel learns their ward's role in their night 1 slot.
   }
 }
 // ---------------------------------------------------------------- picks (FEAR-65)
@@ -316,9 +359,7 @@ export function hofCheckPicks(g: Game, c: Command) {
   }
   const second = clean(c.fracturedRole);
   if (second) checkPick(fracturedRoleVerdict(g, second), c);
-  for (const holder of g.players.filter((p) =>
-    ['executioner', 'guardian'].includes(p.role),
-  )) {
+  for (const holder of g.players.filter((p) => CHARGED.includes(p.role))) {
     const id = clean(c['charge_' + holder.id]);
     if (id) checkPick(chargeVerdict(holder, named(id)), c);
   }
@@ -330,14 +371,12 @@ export function hofCheckPicks(g: Game, c: Command) {
  */
 export function missingSetupPicks(g: Game) {
   const missing: string[] = [];
-  if (isHof(g)) {
+  // Curses and charged roles are in both scripts (FEAR-88, FEAR-92).
+  if (isHof(g) || isCelestialsScript(g.script)) {
     for (const p of g.players) {
-      if (
-        (p.role === 'executioner' || p.role === 'guardian') &&
-        !g.players.some((q) => q.id === p.charge)
-      )
+      if (CHARGED.includes(p.role) && !g.players.some((q) => q.id === p.charge))
         missing.push(
-          `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
+          `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : p.role === 'guardian' ? 'Guardian ward' : 'Guardian Angel ward'}`,
         );
       if (p.curse === 'fractured' && !p.fractured)
         missing.push(`${p.name}’s second role (Fractured)`);

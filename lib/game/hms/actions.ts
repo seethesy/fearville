@@ -1,28 +1,34 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import { role, scriptRoles, type Game, type Command } from '../types.ts';
 import { isHof, hofAction, pardonedToday, pardonPending } from '../hof.ts';
-import { requireThat, person, nameOf, log, message } from '../engine.ts';
+import {
+  requireThat,
+  person,
+  nameOf,
+  log,
+  message,
+  candidate,
+} from '../engine.ts';
 import {
   hms,
   clean,
-  livingNeighbors,
   team,
   roleName,
   stActor,
   ok,
   enforce,
   actsAs,
-  ST,
-  atheistInPlay,
+  polestarShielded,
+  usageHolder,
 } from './shared.ts';
 import { enqueueDeath, requireNoPendingDeath } from './night.ts';
 import { resolveDeath } from './death.ts';
@@ -34,7 +40,8 @@ export function hmsAction(
   now: number,
 ): string | null {
   const s = hms(g);
-  if (isHof(g)) {
+  // Divine Celestials shares the Vengeful curse's declaration (FEAR-88).
+  if (isHof(g) || c.action === 'hagDeclare') {
     const result = hofAction(g, actor, c, now);
     if (result !== null) return result;
   }
@@ -51,40 +58,6 @@ export function hmsAction(
     case 'resolveDeath':
       requireThat(actor.host, 'Only the Storyteller can do that.');
       return resolveDeath(g, c, now);
-    case 'prophetReveal': {
-      requireThat(actor.host, 'Only the Storyteller can do that.');
-      requireThat(
-        g.phase !== 'lobby' && g.phase !== 'ended',
-        'The game is not running.',
-      );
-      const p = person(g, c.player);
-      requireThat(
-        p.role === 'prophet' && p.alive,
-        'Choose the living Prophet.',
-      );
-      const near = clean(c.neighbor);
-      requireThat(
-        !near || livingNeighbors(g, p).some((q) => q.id === near),
-        'Choose one of the Prophet’s living neighbors.',
-      );
-      const night = g.phase === 'night';
-      const ready = night && g.done.includes('deaths');
-      for (const id of [p.id, near].filter(Boolean))
-        enqueueDeath(g, id, 'Prophet reveal', { ready, night: true });
-      log(
-        g,
-        `Prophet reveal: ${[p.id, near]
-          .filter(Boolean)
-          .map((id) => nameOf(g, id))
-          .join(' and ')} may die tonight.`,
-        now,
-      );
-      return (
-        'The Prophet' +
-        (near ? ' and ' + nameOf(g, near) : '') +
-        ' are queued to die at night.'
-      );
-    }
     case 'soberFools': {
       requireThat(actor.host, 'Only the Storyteller can do that.');
       const fools = g.players.filter(
@@ -135,10 +108,12 @@ export function hmsAction(
         log(g, `${p.name} tried to end the day early, but is impaired.`, now);
         return 'Nothing happens.';
       }
+      // FEAR-90: nominations stop at once; an execution already decided
+      // still happens. The announcement never names the Astrophage.
       g.active = null;
-      g.execution = '';
       message(g, 'all', 'The day ends early.', now);
-      log(g, 'The Astrophage ends the day early.', now, true);
+      log(g, 'The day ends early.', now, true);
+      log(g, `${p.name} (Astrophage) ended the day.`, now);
       return 'END_DAY';
     }
     case 'reap': {
@@ -148,20 +123,61 @@ export function hmsAction(
         c.confirm === true,
         'Confirm that you want to kill every marked player.',
       );
-      requireThat(
-        g.phase !== 'lobby' && g.phase !== 'ended',
-        'The game is not running.',
-      );
+      // FEAR-90: a secret day action; every mark clears and the deaths are
+      // announced without naming the Reaper.
+      requireThat(day, 'You can only reap during the day.');
       const marked = g.players.filter((q) => q.marked && q.alive);
       requireThat(marked.length, 'No living player is marked.');
-      for (const q of marked) {
-        q.marked = false;
-        enqueueDeath(g, q.id, 'Grim Reaper', { ready: true, impaired: !ok(p) });
-      }
+      for (const q of g.players) q.marked = false;
+      for (const q of marked)
+        enqueueDeath(g, q.id, 'reaped', { ready: true, impaired: !ok(p) });
       log(g, `${p.name} reaps: ${marked.map((q) => q.name).join(', ')}.`, now);
       return actor.host
         ? `Reaping ${marked.map((q) => q.name).join(', ')}. Resolve the deaths now.`
         : 'You reap your marks.';
+    }
+    case 'polestar': {
+      // FEAR-92: once per game, public, before the vote closes.
+      // FEAR-98: a Gravedigger who adopted it spends the source's use.
+      const u = me ? usageHolder(g, me, 'polestar') : null;
+      requireThat(
+        me &&
+          u &&
+          (me.role === 'polestar' || me.copy?.role === 'polestar') &&
+          me.alive &&
+          !u.used,
+        'You cannot declare a player.',
+      );
+      requireThat(
+        day && g.phase !== 'dayReview',
+        'Declare before the day’s votes close.',
+      );
+      requireThat(c.confirm === true, 'Confirm your declaration.');
+      const target = person(g, clean(c.target));
+      requireThat(
+        target.alive && target.id !== me.id,
+        'Choose another living player.',
+      );
+      u!.used = true;
+      if (!ok(me)) {
+        log(
+          g,
+          `${me.name} (Polestar) declared ${target.name}, but is impaired.`,
+          now,
+        );
+        message(
+          g,
+          'all',
+          `The Polestar declares that ${target.name} can’t be executed today.`,
+          now,
+        );
+        return 'Your declaration is made.';
+      }
+      s.polestar = { player: me.id, target: target.id, day: g.day };
+      const text = `The Polestar declares that ${target.name} can’t be executed today.`;
+      message(g, 'all', text, now);
+      log(g, text, now, true);
+      return 'Your declaration is made.';
     }
     case 'fateweaverPref': {
       requireThat(
@@ -192,33 +208,16 @@ export function hmsAction(
         c,
       );
       const target = clean(c.target);
-      if (target === ST) {
-        if (atheistInPlay(g)) {
-          g.winner = 'Good · The Storyteller was executed';
-          return 'END_GAME';
-        }
-        const ruling = clean(c.atheistRuling);
-        requireThat(
-          ['nominator', 'none'].includes(ruling),
-          'No Atheist is in play: choose what happens.',
-        );
-        g.execution = ST;
-        if (ruling === 'nominator') {
-          const by = g.ballots.find((b) => b.target === ST)?.by;
-          if (by) enqueueDeath(g, by, 'execution');
-        }
-        log(
-          g,
-          'The Storyteller was executed with no Atheist in play.',
-          now,
-          true,
-        );
-        return ruling === 'nominator'
-          ? 'No Atheist: the nominator is executed. Resolve the death.'
-          : 'No Atheist: nothing happens.';
-      }
       const p = person(g, target);
       requireThat(p.alive, 'Choose a living player.');
+      // FEAR-92: the Polestar's player can't be executed today, and if they
+      // lead the vote nobody is.
+      const shielded = polestarShielded(g);
+      enforce(
+        !shielded || (shielded !== p.id && candidate(g).target !== shielded),
+        `The Polestar shielded ${nameOf(g, shielded)} today: ${shielded === p.id ? 'they can’t be executed' : 'they lead the vote, so nobody is executed'}.`,
+        c,
+      );
       g.execution = p.id;
       enqueueDeath(g, p.id, 'execution');
       log(g, `${p.name} is executed.`, now, true);

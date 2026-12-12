@@ -1,26 +1,34 @@
-import { type Team, HMS_ROLES, HOF_ROLES } from './roles.ts';
+import { type Team, type RoleDef, HMS_ROLES, HOF_ROLES } from './roles.ts';
 import { type Game } from './state.ts';
-// Tables seat 5 players or more. The cap depends on the script (FEAR-35):
-// Horrors of Fearville (Standard) 10, Horrors of Fearville Plus 20, Holy Moon
-// and Stars 18. MAX_PLAYERS is the largest cap of any script.
+// Tables seat 5 players or more. The cap depends on the script (FEAR-35,
+// FEAR-96): each Standard version seats 10, each Plus version 20.
+// MAX_PLAYERS is the largest cap of any script.
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 20;
-export const COUNTS: Record<number, number[]> = {
+// Divine Celestials role breakdown (FEAR-88): Villagers, of which Cursed,
+// Haunts, Horrors. Cursed Villagers are counted inside the Villagers column.
+// There are no Fools and no Travelers.
+export const DC_COUNTS: Record<
+  number,
+  [villagers: number, cursed: number, haunts: number, horrors: number]
+> = {
   5: [3, 0, 1, 1],
-  6: [3, 1, 1, 1],
-  7: [5, 0, 1, 1],
-  8: [5, 1, 1, 1],
-  9: [5, 2, 1, 1],
-  10: [7, 0, 2, 1],
-  11: [7, 1, 2, 1],
-  12: [7, 2, 2, 1],
-  13: [9, 0, 3, 1],
-  14: [9, 1, 3, 1],
-  15: [9, 2, 3, 1],
-  // The official sheet stops at 15 players; Fearville extends it to 18.
-  16: [10, 2, 3, 1],
-  17: [11, 2, 3, 1],
-  18: [11, 2, 4, 1],
+  6: [4, 0, 1, 1],
+  7: [5, 1, 1, 1],
+  8: [6, 1, 1, 1],
+  9: [7, 1, 1, 1],
+  10: [7, 2, 2, 1],
+  11: [8, 2, 2, 1],
+  12: [9, 2, 2, 1],
+  13: [9, 2, 3, 1],
+  14: [10, 2, 3, 1],
+  15: [11, 3, 3, 1],
+  16: [12, 3, 3, 1],
+  17: [12, 3, 4, 1],
+  18: [13, 3, 4, 1],
+  // Plus only (FEAR-96).
+  19: [14, 3, 4, 1],
+  20: [14, 4, 5, 1],
 };
 // Horrors of Fearville role breakdown (FEAR-33): Villagers, of which Cursed,
 // Travelers, Haunts, Horrors. Cursed Villagers are counted inside the
@@ -67,70 +75,71 @@ export const TEAM_NAMES: Record<Team, string> = {
   minion: 'Haunts',
   demon: 'Horrors',
 };
-// Standard team sizes for a table, keyed by team. Holy Moon and Stars has no Travelers.
+// Standard team sizes for a table, keyed by team. No script has Fools any
+// more (FEAR-33, FEAR-88); Divine Celestials has no Travelers either.
 export function standardCounts(
   script: string | undefined,
   players: number,
 ): Record<Team, number> | null {
-  if (script !== 'holyMoonStars') {
-    const c =
-      players >= minPlayers(script) && players <= maxPlayers(script)
-        ? HOF_COUNTS[players]
-        : undefined;
+  const fits = players >= minPlayers(script) && players <= maxPlayers(script);
+  if (isCelestialsScript(script)) {
+    const c = fits ? DC_COUNTS[players] : undefined;
     return c
-      ? {
-          townsfolk: c[0],
-          outsider: 0,
-          traveler: c[2],
-          minion: c[3],
-          demon: c[4],
-        }
+      ? { townsfolk: c[0], outsider: 0, traveler: 0, minion: c[2], demon: c[3] }
       : null;
   }
-  const c = players <= maxPlayers(script) ? COUNTS[players] : undefined;
+  const c = fits ? HOF_COUNTS[players] : undefined;
   return c
     ? {
         townsfolk: c[0],
-        outsider: c[1],
-        traveler: 0,
-        minion: c[2],
-        demon: c[3],
+        outsider: 0,
+        traveler: c[2],
+        minion: c[3],
+        demon: c[4],
       }
     : null;
 }
 export function setupCounts(g: Game): Record<Team, number> | null {
   return g.roleDistribution ?? standardCounts(g.script, g.players.length);
 }
-// Horrors of Fearville: how many Villagers the Storyteller must curse. A
-// custom distribution may set its own number (Game.cursed).
+// How many Villagers the Storyteller must curse (Horrors of Fearville,
+// FEAR-33; Divine Celestials, FEAR-88). A custom distribution may set its own
+// number (Game.cursed).
 export function cursedCount(g: Game): number {
-  if (g.script === 'holyMoonStars') return 0;
+  const table = isCelestialsScript(g.script) ? DC_COUNTS : HOF_COUNTS;
   const standard =
-    g.players.length <= maxPlayers(g.script)
-      ? HOF_COUNTS[g.players.length]?.[1]
-      : 0;
+    g.players.length <= maxPlayers(g.script) ? table[g.players.length]?.[1] : 0;
   const villagers = setupCounts(g)?.townsfolk ?? 0;
   return Math.min(g.cursed ?? standard ?? 0, villagers);
 }
-// Listed in the order the lobby offers them. Horrors of Fearville is the
-// Standard version; Plus is all of Standard plus the Plus-only roles.
+// Listed in the order the lobby offers them. Each script has a Standard
+// version and a Plus version: all of Standard plus the Plus-only roles.
 export const SCRIPTS = {
   horrors: 'Horrors of Fearville',
   horrorsPlus: 'Horrors of Fearville Plus',
-  holyMoonStars: 'Holy Moon and Stars',
+  holyMoonStars: 'Divine Celestials',
+  celestialsPlus: 'Divine Celestials Plus',
 } as const;
 export type RoleScript = keyof typeof SCRIPTS;
-// Both Horrors versions run the same engine, tips and rules (an unset script
-// is Horrors of Fearville, as on older saves).
-export const isHorrorsScript = (script?: string) => script !== 'holyMoonStars';
-export const isPlusScript = (script?: string) => script === 'horrorsPlus';
+// Both Divine Celestials versions (FEAR-96) run the same engine, tips and
+// rules, as both Horrors versions do (an unset script is Horrors of
+// Fearville, as on older saves).
+export const isCelestialsScript = (script?: string) =>
+  script === 'holyMoonStars' || script === 'celestialsPlus';
+export const isHorrorsScript = (script?: string) => !isCelestialsScript(script);
+export const isPlusScript = (script?: string) =>
+  script === 'horrorsPlus' || script === 'celestialsPlus';
+// The Plus version of a table's script.
+export const plusScript = (script?: string): RoleScript =>
+  isCelestialsScript(script) ? 'celestialsPlus' : 'horrorsPlus';
 // The script that keys shared catalogs (role tips, Night Rite rewards).
 export const catalogScript = (script?: string): 'horrors' | 'holyMoonStars' =>
-  script === 'holyMoonStars' ? 'holyMoonStars' : 'horrors';
+  isCelestialsScript(script) ? 'holyMoonStars' : 'horrors';
 const CAPS: Record<RoleScript, [min: number, max: number]> = {
   horrors: [5, 10],
   horrorsPlus: [8, 20],
-  holyMoonStars: [5, 18],
+  holyMoonStars: [5, 10],
+  celestialsPlus: [8, 20],
 };
 const caps = (script?: string) =>
   CAPS[(script ?? 'horrors') as RoleScript] ?? CAPS.horrors;
@@ -158,13 +167,13 @@ export function dealShortage(g: Game): string | undefined {
 export function sizeText(g: Pick<Game, 'script' | 'players'>) {
   const n = g.players.length;
   const name = SCRIPTS[(g.script ?? 'horrors') as RoleScript] ?? 'This script';
+  const plus = plusScript(g.script);
   if (
     !isPlusScript(g.script) &&
-    isHorrorsScript(g.script) &&
     n > maxPlayers(g.script) &&
-    n <= maxPlayers('horrorsPlus')
+    n <= maxPlayers(plus)
   )
-    return `${name} seats up to ${maxPlayers(g.script)} players. Switch to ${SCRIPTS.horrorsPlus} to play with ${n}.`;
+    return `${name} seats up to ${maxPlayers(g.script)} players. Switch to ${SCRIPTS[plus]} to play with ${n}.`;
   return `Join ${playerRange(g.script)} players before starting ${name}.`;
 }
 // Joining, invites and Sandbox dummies stop at the script's cap.
@@ -172,9 +181,11 @@ export const tableFull = (g: Pick<Game, 'script' | 'players'>) =>
   g.players.length >= maxPlayers(g.script);
 export const tableFullText = (g: Pick<Game, 'script'>) =>
   `This table is full: ${SCRIPTS[(g.script ?? 'horrors') as RoleScript] ?? 'this script'} seats up to ${maxPlayers(g.script)} players.`;
-export const scriptRoles = (script?: string) =>
-  script === 'holyMoonStars'
-    ? HMS_ROLES
-    : isPlusScript(script)
-      ? HOF_ROLES
-      : HOF_ROLES.filter((r) => !r.plus);
+export const scriptRoles = (script?: string) => {
+  const all = isCelestialsScript(script) ? HMS_ROLES : HOF_ROLES;
+  return isPlusScript(script) ? all : all.filter((r) => !r.plus);
+};
+// A role with a minimum player count (FEAR-91, FEAR-96) is not dealt, used as
+// a Horror mask or given as a Fractured second role below that count.
+export const fitsTable = (r: RoleDef | undefined, players: number) =>
+  !!r && !(r.minPlayers && players < r.minPlayers);

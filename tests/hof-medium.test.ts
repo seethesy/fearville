@@ -384,7 +384,7 @@ void test('AC7: the Medium is Plus only, and its tips show in the rules referenc
   assert.equal(
     role('medium')?.name,
     'Medium',
-    'Holy Moon and Stars keeps its own',
+    'Divine Celestials keeps its own',
   );
   assert.ok(!scriptRoles('horrors').some((r) => r.id === 'hofmedium'));
   assert.ok(scriptRoles('horrorsPlus').some((r) => r.id === 'hofmedium'));

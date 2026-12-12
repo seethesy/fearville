@@ -168,16 +168,21 @@ function scenarios(): Scenario[] {
           list.push({
             name: `${f.id}/${script}/seed${seed}`,
             script,
-            // Standard Horrors seats at most 10 (FEAR-35); 9 also keeps the
-            // Night Rite fixtures' seat count divisible by three. The other
-            // scripts keep the fixtures' default seat count.
+            // Standard scripts seat at most 10 (FEAR-35, FEAR-96); 9 also
+            // keeps the Night Rite fixtures' seat count divisible by three.
+            // The Plus scripts keep the fixtures' default seat count.
             g: buildFixture(f.id, NOW, {
               script,
-              ...(script === 'horrors' ? { seats: STANDARD_SEATS } : {}),
+              ...(script === 'horrors' || script === 'holyMoonStars'
+                ? { seats: STANDARD_SEATS }
+                : {}),
             }),
           });
-      // The fixtures end only Horrors games; end a Holy Moon and Stars one too.
-      const g = buildFixture('discovery', NOW, { script: 'holyMoonStars' });
+      // The fixtures end only Horrors games; end a Divine Celestials one too.
+      const g = buildFixture('discovery', NOW, {
+        script: 'holyMoonStars',
+        seats: STANDARD_SEATS,
+      });
       execute(g, HOST, { action: 'end', winner: 'evil' }, NOW);
       list.push({
         name: `ended/holyMoonStars/seed${seed}`,
@@ -262,7 +267,7 @@ function planted(source: Game): Game {
       text: token('storytellerLog', 'host'),
     },
   ];
-  // A Medium's night channel (Holy Moon and Stars) between the first two seats.
+  // A Medium's night channel (Divine Celestials) between the first two seats.
   if (g.hms && g.script === 'holyMoonStars' && g.phase === 'night') {
     const [a, b] = g.players;
     g.hms.channel ??= { id: 'channel-1', a: a.id, b: b.id, night: g.night };

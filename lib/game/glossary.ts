@@ -12,7 +12,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'fear',
     term: 'Fear',
     definition:
-      'A feared player’s ability malfunctions, exactly as if they were poisoned or drunk. They are not told. They still wake and make choices, but their ability has no effect and anything they learn may be false. Fear lasts only as long as the ability that caused it says.',
+      'A feared player’s ability malfunctions, exactly as if they were drunk. They are not told. They still wake and make choices, but their ability has no effect and anything they learn may be false. Fear lasts only as long as the ability that caused it says.',
   },
   {
     id: 'visit',
@@ -30,13 +30,13 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'learn',
     term: 'Learn',
     definition:
-      'The Storyteller privately tells you information that players cannot normally access. This is the main ability of information roles. If you are feared, poisoned or drunk, what you learn may be false.',
+      'The Storyteller privately tells you information that players cannot normally access. This is the main ability of information roles. If you are feared or drunk, what you learn may be false.',
   },
   {
     id: 'curse',
     term: 'Curse',
     definition:
-      'An affliction the Storyteller places on a Villager at setup in Horrors of Fearville. The Villager keeps their role, team and win condition. Hidden curses (Drunk, Sinful) are never told to anyone but the Storyteller; shown curses (Vengeful, Fractured, Amnesiac) are told to the player who carries them.',
+      'An affliction the Storyteller places on a Villager at setup in Horrors of Fearville and Divine Celestials. The Villager keeps their role, team and win condition. Hidden curses (Drunk, Sinful) are never told to anyone but the Storyteller; shown curses (Vengeful, Fractured, Amnesiac) are told to the player who carries them.',
   },
   {
     id: 'declare',

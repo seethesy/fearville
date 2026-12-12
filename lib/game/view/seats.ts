@@ -91,9 +91,7 @@ export function hostSeatControls(
           ),
           select(
             'shown',
-            isMoon(g)
-              ? 'Shown Villager (Dazed, Moonshiner Fools, drunk players)'
-              : 'Shown Villager (Drunk only)',
+            'Shown Villager (Drunk only)',
             optional.concat(
               SR.filter((r) => r.team === 'townsfolk').map((r) => ({
                 value: r.id,
@@ -137,7 +135,8 @@ export function hostSeatControls(
             : []),
           check('alive', 'Alive', p.alive),
           check('ghost', 'Dead vote available', p.ghost),
-          ...(isMoon(g) ? [check('poisoned', 'Poisoned', p.poisoned)] : []),
+          // Divine Celestials keeps its fear in the poisoned flag (FEAR-87).
+          ...(isMoon(g) ? [check('poisoned', 'Feared', p.poisoned)] : []),
           check('protected', 'Protected', p.protected),
           check('used', 'Once-per-game ability used', p.used),
           input('notes', 'Private reminders', p.notes, 'textarea'),

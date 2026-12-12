@@ -10,7 +10,7 @@ import {
   Settings,
   Radio,
 } from 'lucide-react';
-import { TEAM_ORDER, TEAM_NAMES } from '@/lib/game/types';
+import { TEAM_ORDER, TEAM_NAMES, isCelestialsScript } from '@/lib/game/types';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HelpMenu } from '@/components/tutorials/help-menu';
 import { type TableContext } from './display.tsx';
@@ -100,11 +100,12 @@ export function TableHeader({
             />
           </strong>
           <small>
-            {TEAM_ORDER.filter((t) =>
-              // Horrors of Fearville has Travelers and no Fools (FEAR-33).
-              game.script !== 'holyMoonStars'
-                ? t !== 'outsider'
-                : t !== 'traveler',
+            {TEAM_ORDER.filter(
+              (t) =>
+                // No script has Fools (FEAR-33, FEAR-88); Divine Celestials
+                // has no Travelers.
+                t !== 'outsider' &&
+                (!isCelestialsScript(game.script) || t !== 'traveler'),
             )
               .map(
                 (t) =>

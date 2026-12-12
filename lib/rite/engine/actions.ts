@@ -1,4 +1,10 @@
-import { uuid, type Actor, type Command, type Game } from '../../game/types.ts';
+import {
+  uuid,
+  catalogScript,
+  type Actor,
+  type Command,
+  type Game,
+} from '../../game/types.ts';
 import { slide, boardSolved, solveBoard } from '../board.ts';
 import { pour, labSolved, solveLab } from '../lab.ts';
 import { validTriples, validPlacements } from '../grid.ts';
@@ -7,11 +13,12 @@ import { check, configureRite } from './setup.ts';
 import { finishVote, nextTurn, deal, turnPlayer, recordMove } from './night.ts';
 export const REFRESH_INFO = {
   horrors: ['hoflibrarian', 'teacher', 'carpenter', 'mayor'],
-  holyMoonStars: ['stargazer', 'astrologist', 'mystic', 'astronaut', 'prophet'],
+  // The Astrologist and Stargazer learn every night anyway (FEAR-89).
+  holyMoonStars: ['astronaut', 'prophet'],
 };
 export function refreshedInfoRoles(g: Game) {
   return g.rite?.infoNight === g.night
-    ? REFRESH_INFO[g.script === 'holyMoonStars' ? 'holyMoonStars' : 'horrors']
+    ? REFRESH_INFO[catalogScript(g.script)]
     : [];
 }
 export function riteAction(

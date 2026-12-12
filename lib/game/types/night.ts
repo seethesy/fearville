@@ -61,44 +61,63 @@ export const HOF_OTHER = [
   'tracker',
   'deaths',
 ];
-// Holy Moon and Stars night orders. Steps that are not characters:
-// minioninfo/demoninfo — evil introductions (7+ players; none with an Atheist)
-// plague — resolve last night's Miasma infection before anyone acts
-// nightmare — an executed Nightmare binds to a player (once)
-// guess — the Constellation's once-per-game guess (never on Night 1)
-// deaths — resolve queued Horror and other night deaths after Spirit/Insomniac
+// Divine Celestials night orders (FEAR-101, the Standard and Plus script).
+// Steps that are not characters:
+// minioninfo/demoninfo — evil introductions (7+ players)
+// plague — last night's Miasma infection: fear the victim's Good neighbors
+//   and queue their protectable death
+// nightmare — an executed Nightmare's redirect, before anyone visits
+// nightmarediscovery — an executed Nightmare looking for a player to haunt
+// deaths — resolve queued Horror and other night deaths after the Insomniac
+// Roles absent from the table are skipped. A Fractured player is told
+// tonight's role before every other step (FEAR-88; hmsTasks adds that step).
+// Carried fear (the Red Giant, the Sunspot) is applied when the night
+// begins; revivals, Gravedigger adoption, marks and the Comet resolve at
+// dawn.
 export const HMS_FIRST = [
   'minioninfo',
   'demoninfo',
-  'constellation',
+  'sunspot',
+  'blackhole',
+  'illomen',
   'stargazer',
   'astrologist',
-  'mystic',
   'astronaut',
   'prophet',
-  'diviner',
+  'guardianangel',
+  'asterism', // the Plus Constellation (FEAR-100)
+  'quasar',
+  'comet',
+  'halo',
   'miasma',
   'grimreaper',
-  'werewolf',
-  'dreameater',
-  'spirit',
   'insomniac',
   'deaths',
 ];
 export const HMS_OTHER = [
   'plague',
   'nightmare',
+  'sunspot',
+  'blackhole',
+  'illomen',
+  'nightmarediscovery',
   'medium',
+  'eclipse',
+  'nova',
   'gravedigger',
   'priest',
   'necromancer',
-  'guess',
-  'diviner',
+  'quasar',
+  'comet',
+  'oracle',
+  'halo',
+  'astrologist', // to night 5
   'miasma',
   'grimreaper',
   'werewolf',
   'dreameater',
-  'spirit',
+  'supernova',
+  'stargazer', // learns tonight's visitors to the watched player
   'insomniac',
   'deaths',
 ];

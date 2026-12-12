@@ -5,6 +5,7 @@
 import { presetsFor } from '../game/hof/presets.ts';
 import {
   TEAM_ORDER,
+  isCelestialsScript,
   scriptRoles,
   standardCounts,
   type Team,
@@ -34,8 +35,8 @@ export function rosterRoleSet(
 /**
  * The Storyteller commands that give a Horrors table a fixed role set and
  * shuffle it onto the seats: choose the first preset (standard counts), or
- * save the roster-order role set, then press Shuffle onto seats. Holy Moon
- * and Stars keeps "Randomly assign roles".
+ * save the roster-order role set, then press Shuffle onto seats. Divine
+ * Celestials (both versions) keeps "Randomly assign roles".
  */
 export function dealCommands(
   table: {
@@ -46,7 +47,7 @@ export function dealCommands(
   },
   offset = 0,
 ): { action: string; [key: string]: unknown }[] {
-  if (table.script === 'holyMoonStars') return [{ action: 'randomAssign' }];
+  if (isCelestialsScript(table.script)) return [{ action: 'randomAssign' }];
   const n = table.players.length;
   const preset =
     !table.customRoleDistribution && !offset

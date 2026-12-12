@@ -89,15 +89,21 @@ async function setup(guest = false, script = 'horrors', traveler = false) {
     await ok(call('/api/game', '', undefined, room.host)),
     (command) => action(room, command),
   );
-  if (script === 'horrors') {
+  {
+    // Fixed rosters: a random Divine Celestials deal may include the
+    // Guardian Angel, whose ward the Storyteller must pick before starting.
     const state = await ok(call('/api/game', '', undefined, room.host));
-    for (const [i, role] of [
-      'mortician',
-      'hoflibrarian',
-      traveler ? 'executioner' : 'teacher',
-      'basilisk',
-      'monster',
-    ].entries()) {
+    const roster =
+      script === 'horrors'
+        ? [
+            'mortician',
+            'hoflibrarian',
+            traveler ? 'executioner' : 'teacher',
+            'basilisk',
+            'monster',
+          ]
+        : ['astronaut', 'stargazer', 'halo', 'sunspot', 'miasma'];
+    for (const [i, role] of roster.entries()) {
       const p = state.players[i];
       await action(room, {
         action: 'edit',

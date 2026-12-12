@@ -1,14 +1,14 @@
 import { refreshedInfoRoles } from '../../rite/engine.ts';
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
-//   1. Targeting: Dazed and Nightmare redirects are applied when the
-//      ability resolves, so a queued death already names the final target.
+//   1. Targeting: the Nightmare's redirect is applied when the ability
+//      resolves, so a queued death already names the final target.
 //   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Fateweaver: may move a remaining death once; the new target is queued
-//      again and passes through prevention again.
-//   4. Death, then triggers: Constellation link, Zealot, Priest self-revival,
-//      Celestial execution, Nightmare execution, Moonshiner.
+//   3. Death, then triggers: Priest self-revival, Celestial execution,
+//      Nightmare execution, the Vengeful curse.
+// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
+// death handling only for tables saved mid-game.
 import {
   role,
   HMS_FIRST,
@@ -16,7 +16,7 @@ import {
   type Game,
   type Player,
 } from '../types.ts';
-import { isHof, hofTasks } from '../hof.ts';
+import { isHof, hofTasks, hofActs } from '../hof.ts';
 import { nameOf } from '../engine.ts';
 import {
   type Task,
@@ -24,10 +24,11 @@ import {
   hms,
   ONCE,
   GRANTABLE,
+  usageHolder,
+  livingNeighbors,
   stActor,
-  atheistInPlay,
-  actsAs,
   seats,
+  heldMarks,
 } from './shared.ts';
 // ---------------------------------------------------------------- tasks
 
@@ -44,10 +45,42 @@ export function taskFor(r: string, p: Player, done: string[]): Task {
 }
 export function canAct(g: Game, p: Player, r: string) {
   const s = hms(g);
+  // FEAR-98: an adopted ability's limited uses are the source player's.
+  const u = usageHolder(g, p, r);
   if (ONCE.includes(r) && p.used) return false;
   if ((ONCE.includes(r) || r === 'medium') && !s.nightStartDead.length)
     return false;
-  if (r === 'werewolf' || r === 'spirit') return p.alive || r === 'spirit';
+  // FEAR-90: the Werewolf acts only on full moons (nights 3, 6, 9...).
+  if (r === 'werewolf') return p.alive && g.night % 3 === 0;
+  // FEAR-90: a Grim Reaper holding 3 marks can't mark again, nor when
+  // every other living player is already marked.
+  if (
+    r === 'grimreaper' &&
+    !g.done.includes(r + ':' + p.id) &&
+    (heldMarks(g) >= 3 ||
+      !g.players.some(
+        (q) => q.alive && !q.departed && q.id !== p.id && !q.marked,
+      ))
+  )
+    return false;
+  // FEAR-91: two Quasar checks, one Comet, the Oracle from night 2 when
+  // someone is dead.
+  if (r === 'quasar' && (u.uses ?? 0) >= 2) return false;
+  if (r === 'comet' && u.used) return false;
+  if (r === 'oracle' && (g.night < 2 || !s.nightStartDead.length)) return false;
+  if (r === 'eclipse' && g.night < 2) return false; // FEAR-92
+  if (r === 'dreameater' && g.night < 2) return false; // FEAR-99
+  if (r === 'nova' && (g.night < 2 || u.used)) return false; // FEAR-100
+  // FEAR-97: a Sunspot with both adjacent seats dead has no valid target.
+  if (
+    r === 'sunspot' &&
+    !g.done.includes(r + ':' + p.id) &&
+    !livingNeighbors(g, p).length
+  )
+    return false;
+  if (r === 'illomen' && p.used) return false; // FEAR-93
+  // The Astrologist learns on the first 5 nights only (FEAR-89).
+  if (r === 'astrologist' && g.night > 5) return false;
   if (p.alive) return true;
   return (
     s.medium?.night === g.night &&
@@ -70,19 +103,13 @@ export function hmsTasks(g: Game): Task[] {
       name,
       done: g.done.includes(key),
     });
-  const nightmare = s.nightmare;
-  const nightmarePlan = nightmare
-    ? g.nightChoices?.['nightmareRedirect:' + nightmare.player]
-    : undefined;
-  if (nightmare && nightmarePlan && !nightmarePlan.pass && !nightmare.used)
-    special(
-      'nightmareRuling:' + nightmare.player,
-      'Resolve Nightmare redirect',
-      nightmare.player,
-    );
+  // FEAR-88: each Fractured player learns tonight's role before any step.
+  for (const p of seats(g))
+    if (p.curse === 'fractured' && p.fractured && p.alive)
+      special('fractured:' + p.id, 'Fractured · ' + p.name, p.id);
   for (const r of order) {
     if (r === 'minioninfo' || r === 'demoninfo') {
-      if (g.players.length >= 7 && !atheistInPlay(g))
+      if (g.players.length >= 7)
         special(
           r,
           r === 'minioninfo' ? 'Haunt introductions' : 'Horror introductions',
@@ -90,33 +117,33 @@ export function hmsTasks(g: Game): Task[] {
       continue;
     }
     if (r === 'plague') {
-      if (s.infected && s.infected.night === g.night - 1)
+      if (
+        s.infected &&
+        s.infected.night === g.night - 1 &&
+        g.players.some((p) => p.id === s.infected!.target && p.alive)
+      )
         special('plague', 'Plague · ' + nameOf(g, s.infected.target));
       continue;
     }
-    if (r === 'nightmare') {
+    if (r === 'nightmare' || r === 'nightmarediscovery') {
+      // FEAR-90: an executed Nightmare picks a player until they find one
+      // who picks players at night, then may redirect that player's visit
+      // once on a later night. FEAR-101: the redirect comes before anyone
+      // visits; the discovery after the Ill Omen.
       const n = s.nightmare;
-      if (n && !n.bound)
+      const nightmare = n && g.players.find((p) => p.id === n.player);
+      if (
+        n &&
+        nightmare &&
+        !nightmare.departed &&
+        (r === 'nightmarediscovery'
+          ? !n.bound
+          : !!n.bound && !n.used && g.night > (n.night ?? 0))
+      )
         special(
           'nightmare:' + n.player,
           'Nightmare · ' + nameOf(g, n.player),
           n.player,
-        );
-      continue;
-    }
-    if (r === 'guess') {
-      const c = s.constellation;
-      const owner = c && g.players.find((p) => p.id === c.owner);
-      if (
-        c?.linked &&
-        owner?.alive &&
-        !owner.used &&
-        actsAs(owner) === 'constellation'
-      )
-        special(
-          'guess:' + owner.id,
-          'Constellation guess · ' + owner.name,
-          owner.id,
         );
       continue;
     }
@@ -125,8 +152,14 @@ export function hmsTasks(g: Game): Task[] {
         special('deaths', 'Resolve night deaths');
       continue;
     }
+    // A Fractured player acts only once told tonight's role (hofActs). A
+    // Gravedigger's adopted ability acts in its own slot (FEAR-98).
     for (const p of seats(g))
-      if (actsAs(p) === r && canAct(g, p, r)) out.push(taskFor(r, p, g.done));
+      if (
+        (hofActs(p) === r || (p.copy?.role === r && p.alive)) &&
+        canAct(g, p, r)
+      )
+        out.push(taskFor(r, p, g.done));
     if (
       st &&
       st.role === r &&

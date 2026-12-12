@@ -2,7 +2,7 @@ import { role, uuid, type Game, type Actor, type Command } from '../types.ts';
 import { nightChoicesReady, hmsAction } from '../hms.ts';
 import { riteAction } from '../../rite/engine.ts';
 import { requireThat, nameOf, clean } from './shared.ts';
-import { snapshot, setPhase, beginNight, tasks } from './lifecycle.ts';
+import { snapshot, beginNight, tasks } from './lifecycle.ts';
 import { executeSeatCommand } from './seats.ts';
 import { setupCommand } from './setup.ts';
 import { statusCommand } from './status.ts';
@@ -69,7 +69,6 @@ export function executeCommand(
     'overridePhase',
     'revoke',
     'resolveDeath',
-    'prophetReveal',
     'soberFools',
     'execute',
   ];
@@ -98,10 +97,6 @@ export function executeCommand(
   }
 
   const result = hmsAction(g, actor, c, now);
-  if (result === 'END_GAME') {
-    setPhase(g, 'ended', now);
-    return 'The Storyteller is executed with the Atheist in play: good wins.';
-  }
   if (result === 'END_DAY') {
     beginNight(g, now);
     return 'The day ends early. Night begins.';
@@ -172,7 +167,7 @@ export function execute(
     if (!old) continue;
     for (const [key, on, off] of [
       ['alive', 'revived', 'died'],
-      ['poisoned', 'poisoned', 'no longer poisoned'],
+      ['poisoned', 'feared', 'no longer feared'],
       ['protected', 'protected', 'protection ended'],
       ['drunk', 'drunk', 'sober'],
       ['marked', 'marked for death', 'death mark removed'],

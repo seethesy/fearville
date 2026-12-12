@@ -24,7 +24,7 @@ const created = await ok('/api/session', '', {
 });
 const host = created.token;
 const joins = [];
-for (let i = 1; i <= 5; i++)
+for (let i = 1; i <= 8; i++)
   joins.push(
     await ok('/api/session', '', {
       action: 'join',
@@ -32,7 +32,10 @@ for (let i = 1; i <= 5; i++)
       name: 'Dream ' + i,
     }),
   );
-await claimSeats(base, joins.map((s) => s.token));
+await claimSeats(
+  base,
+  joins.map((s) => s.token),
+);
 let game = await ok('/api/game', host);
 async function hostAction(command) {
   game = await ok('/api/game', host);
@@ -43,8 +46,21 @@ async function hostAction(command) {
   game = result.game;
   return result;
 }
-await hostAction({ action: 'setScript', script: 'holyMoonStars' });
-const roles = ['astronaut', 'prophet', 'spirit', 'nightmare', 'miasma'];
+// The Prophet and Nightmare are Plus-only, which seats 8 or more (FEAR-96).
+await hostAction({ action: 'setScript', script: 'celestialsPlus' });
+// FEAR-90: an executed Nightmare visits a player who picks players at night,
+// learns their role, and once on a later night sends their visit elsewhere.
+// Seats 6-8 only gather information, so they never change the plot.
+const roles = [
+  'astronaut',
+  'prophet',
+  'halo',
+  'nightmare',
+  'miasma',
+  'polestar',
+  'insomniac',
+  'astrologist',
+];
 for (let i = 0; i < roles.length; i++)
   await hostAction({
     action: 'edit',
@@ -64,7 +80,16 @@ await hostAction({
   defense: 30,
   voting: 30,
 });
-await hostAction({ action: 'start' });
+// No curses: the fixed deal is a testing setup. The override never skips the
+// Horror masks, a required pick (FEAR-65).
+await hostAction({
+  action: 'start',
+  bluff1: 'stargazer',
+  bluff2: 'oracle',
+  bluff3: 'eclipse',
+  override: true,
+  reason: 'Nightmare integration setup',
+});
 await new Promise((resolve) => setTimeout(resolve, 5_500));
 await hostAction({
   action: 'dawn',
@@ -110,62 +135,80 @@ async function submit(seat, command) {
     ...command,
   });
 }
+// Confirms every remaining night task with the form's values.
+async function finishNight() {
+  for (let i = 0; i < 40; i++) {
+    game = await ok('/api/game', host);
+    const control =
+      game.controls.find((c) => c.action === 'resolveDeath') ??
+      game.controls.find((c) => c.action === 'night');
+    if (!control) return;
+    await hostAction({
+      action: control.action,
+      ...Object.fromEntries(
+        control.fields.map((field) => [field.key, field.value ?? '']),
+      ),
+      choiceId: game.nightConfirmation?.choice?.id ?? '',
+      poisonAcknowledged: true,
+    });
+  }
+  assert.fail('night tasks did not finish');
+}
+const messages = async (seat) =>
+  (await ok('/api/game', joins[seat - 1].token)).messages.map((m) => m.text);
+
+// Night 2: the dead Nightmare visits the Halo and binds.
+const first = await ok('/api/game', joins[3].token);
+assert.match(first.nightChoice.label, /If they pick players at night/);
 await submit(4, { target: ids[2] });
-await submit(3, { target: ids[1] });
+await submit(3, { target: ids[0] });
 await submit(5, { target: ids[0] });
-
-// All initial choices are confirmed, so the Storyteller can bind immediately.
-game = await ok('/api/game', host);
-const bind = game.controls.find((control) => control.action === 'night');
-assert.equal(
-  bind.fields.find((field) => field.key === 'task').value,
-  'nightmare:' + ids[3],
+await finishNight();
+assert.ok(
+  (await messages(4)).some((m) => m.startsWith('Dream 3 is the Halo.')),
+  'the Nightmare learns the role',
 );
+assert.ok(
+  (await messages(5)).includes('The Nightmare haunts Dream 3, the Halo.'),
+  'the Horror learns who is haunted',
+);
+assert.ok(
+  !(await messages(3)).some((m) => /Nightmare/.test(m)),
+  'the haunted player is not told',
+);
+await hostAction({ action: 'dawn' });
 await hostAction({
-  action: 'night',
-  ...Object.fromEntries(
-    bind.fields.map((field) => [field.key, field.value ?? '']),
-  ),
-  choiceId: game.nightConfirmation.choice.id,
-  poisonAcknowledged: true,
+  action: 'overridePhase',
+  phase: 'dayReview',
+  reason: 'Nightmare integration setup',
+});
+await hostAction({
+  action: 'finishDay',
+  ruling: 'continue',
+  override: true,
+  reason: 'Nightmare integration setup',
 });
 
-const nightmare = await ok('/api/game', joins[3].token);
-assert.match(nightmare.nightChoice.task, /^nightmareRedirect:/);
-assert.match(nightmare.nightChoice.label, /Dream 3 chose a player/);
-assert.ok(nightmare.nightChoice.deadline - nightmare.serverNow <= 60_000);
-assert.ok(nightmare.nightChoice.deadline > nightmare.serverNow);
+// Night 3: the Nightmare may send the Halo's visit elsewhere, once.
+const later = await ok('/api/game', joins[3].token);
+assert.equal(later.nightChoice.optional, true);
+assert.match(later.nightChoice.label, /Dream 3’s visit/);
+await submit(4, { target: ids[4] });
+await submit(3, { target: ids[1] });
+await submit(5, { target: ids[1] });
 const haunted = await ok('/api/game', joins[2].token);
-assert.equal(haunted.nightChoice, null);
-
-// The special decision blocks resolution during its 60-second window.
-game = await ok('/api/game', host);
-const next = game.controls.find((control) => control.action === 'night');
-const blocked = await request('/api/game', host, {
-  action: 'night',
-  ...Object.fromEntries(
-    next.fields.map((field) => [field.key, field.value ?? '']),
-  ),
-  version: game.version,
-  choiceId: game.nightConfirmation?.choice?.id ?? '',
-  poisonAcknowledged: true,
-});
-assert.equal(blocked.status, 400);
-assert.match(blocked.data.error, /timer to finish/);
-
-await submit(4, { pass: true });
-game = await ok('/api/game', host);
-const ready = game.controls.find((control) => control.action === 'night');
-const resolved = await request('/api/game', host, {
-  action: 'night',
-  ...Object.fromEntries(
-    ready.fields.map((field) => [field.key, field.value ?? '']),
-  ),
-  version: game.version,
-  choiceId: game.nightConfirmation?.choice?.id ?? '',
-  poisonAcknowledged: true,
-});
-assert.equal(resolved.status, 200, JSON.stringify(resolved.data));
+assert.ok(
+  !JSON.stringify(haunted).includes('visit goes to'),
+  'the redirect stays private',
+);
+await finishNight();
+assert.ok(
+  (await messages(4)).includes('Tonight Dream 3’s visit goes to Dream 5.'),
+);
+// The Halo is told about the player they picked, not where the visit went.
+assert.ok(
+  (await messages(3)).some((m) => /of Dream 2’s living neighbors/.test(m)),
+);
 console.log(
-  'PASS: Nightmare popup starts after the haunted choice, is private, lasts 60 seconds, and closes early on confirmation.',
+  'PASS: an executed Nightmare binds to a player who picks at night, the Horror learns who, and the private redirect works once.',
 );

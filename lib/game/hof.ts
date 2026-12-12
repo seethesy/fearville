@@ -6,6 +6,8 @@ export {
   isAmnesiac,
   isWoken,
   wakesAbility,
+  CHARGED,
+  chargeName,
 } from './hof/shared.ts';
 export {
   bluffIssue,
@@ -24,6 +26,7 @@ export {
   hofAnnounceCharges,
 } from './hof/setup.ts';
 export {
+  hofActs,
   hofTasks,
   hofChoiceSpec,
   hofBeginNight,
@@ -42,6 +45,10 @@ export {
   hexable,
   type ResolveContext,
   hofResolve,
+  resolveFractured,
+  curseVisit,
+  placeCurse,
+  cursePick,
 } from './hof/night.ts';
 export {
   hofPrevented,
@@ -52,6 +59,7 @@ export {
   monsterFearOptions,
   validateHofTriggers,
   hofAfterKill,
+  vengefulDied,
   hofDawn,
   hofFinish,
   hofWinHints,

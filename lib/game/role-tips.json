@@ -139,46 +139,31 @@
   },
   "holyMoonStars": {
     "astrologist": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
-    ],
-    "mystic": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Every role you see is in play, so anyone claiming a different role is worth a closer look."
     ],
     "astronaut": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "A small number narrows the search. Compare it with who sits that close to you."
     ],
     "stargazer": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Watch someone likely to be targeted. Their visitors tell you who acts at night."
     ],
     "prophet": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Invoking tells you every Evil role, but you and a neighbor face death on Night 2. Pass if the town needs you alive longer."
     ],
     "insomniac": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
-    ],
-    "diviner": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Your visitors and your neighbors’ activity show who acts at night. Hidden visits never appear."
     ],
     "medium": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
-    ],
-    "spirit": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "You get one reach. Pick a dead Villager whose information the town still needs."
     ],
     "gravedigger": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
-    ],
-    "fateweaver": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Copy an ability the town still needs. You stay yourself, and spent uses stay spent."
     ],
     "priest": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
-    ],
-    "atheist": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Bring back the dead Villager whose information the town misses most."
     ],
     "celestial": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Your shield works once by day. If it fires, the saved player is Good."
     ],
     "constellation": [
       "Review your character’s ability and confirm its timing with the Storyteller."
@@ -193,28 +178,67 @@
       "Review your character’s ability and confirm its timing with the Storyteller."
     ],
     "necromancer": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "A returned Haunt is someone the town thinks is gone. Wait for the moment it hurts most."
     ],
     "moonshiner": [
       "Review your character’s ability and confirm its timing with the Storyteller."
     ],
     "nightmare": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Pick a player with a night ability. You and your Horror learn who they are and their role, so choose someone dangerous."
     ],
     "astrophage": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "End the day just before a vote you know would go badly for Evil."
     ],
     "grimreaper": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Hold your marks until a reap would hurt most. Three at once can turn the game."
     ],
     "werewolf": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Nights 3, 6 and 9 are yours: two kills at 8–10 players, three at 11 or more. Use the quiet nights to look harmless."
     ],
     "dreameater": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Guess only when you are confident: three wrong guesses in the game and you die, and Evil loses."
     ],
     "miasma": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Your victim faces death a night late and can still be saved. Their Good neighbors are feared that night either way."
+    ],
+    "quasar": [
+      "Save your two checks for players whose claims don’t add up. A cursed Villager still reads as a Villager."
+    ],
+    "oracle": [
+      "The dead can’t lie to you. Check the players whose deaths the town argued about."
+    ],
+    "halo": [
+      "Visit players with talkative neighbors. A zero clears both sides at once."
+    ],
+    "comet": [
+      "Your result goes to everyone. Use it on the player the town is split over."
+    ],
+    "guardianangel": [
+      "You know your ward’s role, not their name. Whoever claims it truthfully is the player you protect."
+    ],
+    "eclipse": ["Shield the player whose information Evil wants gone."],
+    "polestar": [
+      "Save it for a confirmed Villager the town is about to execute by mistake."
+    ],
+    "sunspot": [
+      "Your neighbors’ information is the least reliable at the table. Help the town doubt it."
+    ],
+    "blackhole": ["Sit on the player Good is most likely to protect or check."],
+    "illomen": [
+      "Curse a player you are sure is a Villager: you are never told if the curse fails."
+    ],
+    "asterism": [
+      "One of your three is Evil. Compare notes with players who can clear the other two."
+    ],
+    "nova": [
+      "Wait for a night when Evil is likely to strike next to you, then shine.",
+      "Your save covers only the seats beside you; a dead seat is not skipped."
+    ],
+    "redgiant": [
+      "If you are executed, fear the player whose information or vote would hurt Evil most tomorrow."
+    ],
+    "supernova": [
+      "Save your second kill for the night that breaks Good’s best plan."
     ]
   }
 }

@@ -8,6 +8,17 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-12',
+    id: '2026-12-12-b',
+    points: [
+      'Divine Celestials replaces Holy Moon and Stars. Like Horrors of Fearville it comes in two versions: Divine Celestials seats 5–10 players and Divine Celestials Plus 8–20 with extra roles (18 roles and 30 roles). The Rules page explains every role, marks the Plus-only ones and shows how many of each team are dealt.',
+      'Divine Celestials has no Fools team now: like Horrors of Fearville, the Storyteller places curses on some Villagers instead.',
+      'New Villagers: the Quasar, Oracle, Halo, Comet, Guardian Angel, Eclipse and Polestar, plus the Constellation and Nova in Plus. New Haunts: the Sunspot, Black Hole and Ill Omen, plus the Red Giant in Plus. New Horror in Plus: the Supernova.',
+      'The Astrologist, Stargazer, Prophet, Medium, Gravedigger, Priest, Necromancer, Celestial, Nightmare, Werewolf, Dreameater, Grim Reaper, Astrophage and Miasma work in new ways; check their role texts before you play.',
+      'The Atheist, Spirit, Mystic, Diviner, Fateweaver, Lost Soul, Zealot, Dazed and Moonshiner have retired. The old Constellation is replaced by a new Plus role of the same name.',
+    ],
+  },
+  {
+    date: '2026-12-12',
     points: [
       'Horrors of Fearville has its final roles. The Sphinx is now the Gargoyle, and the Horror’s bluffs are now called masks. The Rules page explains every role.',
       'New in Standard and Plus: the Carpenter, Apothecary and Tracker for the Villagers, and the Drifter for the Travelers.',

@@ -1,4 +1,4 @@
-// Storyteller and player controls for Holy Moon and Stars.
+// Storyteller and player controls for Divine Celestials.
 import {
   role,
   type Game,
@@ -7,10 +7,18 @@ import {
   type Option,
 } from '../types.ts';
 import { nameOf, healthy } from '../engine.ts';
-import { hms, pendingDeath, preventedBy, fateweaverFor, team } from '../hms.ts';
+import {
+  hms,
+  pendingDeath,
+  preventedBy,
+  fateweaverFor,
+  team,
+  celestialDrunkOptions,
+  redGiantOptions,
+} from '../hms.ts';
 import { isHof } from '../hof.ts';
 import { hofDeathFields } from '../hof-view.ts';
-import { select, none, check, roleList, outOfPlay } from './fields.ts';
+import { select, none, check, roleList } from './fields.ts';
 export function deathControl(g: Game, ps: Option[]): Control | null {
   const s = hms(g);
   const d = pendingDeath(g);
@@ -68,29 +76,31 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
         true,
       ),
     );
-  if (v.role === 'priest' && !v.revived && healthy(v))
-    fields.push(
-      select(
-        'priestRole',
-        'Priest: returns at the next dawn as',
-        none.concat(outOfPlay(g, 'townsfolk')),
-      ),
-    );
   if (v.role === 'celestial' && d.cause === 'execution' && healthy(v))
     fields.push(
       select(
         'celestialDrunk',
-        'Celestial: Villager who becomes drunk',
+        'Celestial: uncursed Villager who becomes Drunk',
         none.concat(
           ps.filter((o) =>
-            g.players.some(
-              (p) =>
-                p.id === o.value &&
-                team(p.role) === 'townsfolk' &&
-                p.id !== v.id,
-            ),
+            celestialDrunkOptions(g, v).some((p) => p.id === o.value),
           ),
         ),
+        '',
+        celestialDrunkOptions(g, v).length > 0,
+      ),
+    );
+  // FEAR-100: the executed Red Giant tells the Storyteller their pick.
+  if (v.role === 'redgiant' && d.cause === 'execution')
+    fields.push(
+      select(
+        'redGiantFear',
+        'Red Giant: living player they fear until the next dawn (their private pick)',
+        none.concat(
+          ps.filter((o) => redGiantOptions(g, v).some((p) => p.id === o.value)),
+        ),
+        '',
+        healthy(v) && redGiantOptions(g, v).length > 0,
       ),
     );
   const notes = [`${v.name} (${role(v.role)?.name}) · ${d.cause}.`];
@@ -103,6 +113,15 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
   if (v.role === 'nightmare' && d.cause === 'execution')
     notes.push('An executed Nightmare haunts a player from the next night.');
   if (team(v.role) === 'demon') notes.push('The Horror dying means good wins.');
+  // FEAR-92: the Guardian Angel's ward returns once.
+  const angel = g.players.find(
+    (q) =>
+      q.role === 'guardianangel' && q.charge === v.id && q.alive && !q.used,
+  );
+  if (angel)
+    notes.push(
+      `${angel.name} (Guardian Angel) watches over ${v.name}: if they die, they return at the next dawn${healthy(angel) ? '' : ' (the Angel is impaired, so they don’t)'}.`,
+    );
   return {
     action: 'resolveDeath',
     title: 'Resolve death · ' + v.name,

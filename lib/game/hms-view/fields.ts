@@ -1,4 +1,4 @@
-// Storyteller and player controls for Holy Moon and Stars.
+// Storyteller and player controls for Divine Celestials.
 import { HMS_ROLES, type Game, type Field, type Option } from '../types.ts';
 import { team } from '../hms.ts';
 export const select = (

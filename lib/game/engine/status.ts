@@ -14,6 +14,7 @@ import {
   hofAnnounceCharges,
   hofApplyCurses,
   hofCharacterText,
+  CHARGED,
   hofCheckPicks,
   missingSetupPicks,
   missingPicksText,
@@ -52,9 +53,14 @@ export function statusCommand(
       const active = c.active;
       switch (status) {
         case 'feared':
-          requireThat(isHof(g), 'Fear belongs to Horrors of Fearville.');
-          p.feared = active;
-          p.poisoned = false;
+          // Divine Celestials keeps its fear in the poisoned flag (FEAR-87).
+          if (isMoon(g)) {
+            p.poisoned = active;
+            if (!active) delete p.poisonUntil;
+          } else {
+            p.feared = active;
+            p.poisoned = false;
+          }
           break;
         case 'drunk':
           requireThat(
@@ -67,7 +73,7 @@ export function statusCommand(
           p.protected = active;
           break;
         case 'marked':
-          requireThat(isMoon(g), 'Death marks belong to Holy Moon and Stars.');
+          requireThat(isMoon(g), 'Death marks belong to Divine Celestials.');
           p.marked = active;
           break;
         case 'haunted': {
@@ -100,6 +106,7 @@ export function statusCommand(
               'Choose another player as the redirect target.',
             );
             g.hms!.nightmareRedirectTarget = target.id;
+            g.hms!.nightmareRedirectNight = g.night;
             nightmare.used = true;
           } else {
             delete g.hms!.nightmareRedirectTarget;
@@ -222,7 +229,7 @@ export function statusCommand(
       );
       // FEAR-65: a pick the Deal roles dialog greys out is refused with the
       // same reason, before anything is applied.
-      if (isHof(g)) hofCheckPicks(g, c);
+      if (isHof(g) || isMoon(g)) hofCheckPicks(g, c);
       const goodRoles = scriptRoles(g.script).filter((r) =>
         ['townsfolk', 'outsider'].includes(r.team),
       );
@@ -255,14 +262,10 @@ export function statusCommand(
         ),
         'Choose the Drunk’s shown Villager.',
       );
-      if (isHof(g))
-        for (const p of g.players)
-          if (
-            ['executioner', 'guardian'].includes(p.role) &&
-            c['charge_' + p.id]
-          )
-            p.charge = clean(c['charge_' + p.id]);
-      if (isHof(g)) hofApplyCurses(g, c);
+      for (const p of g.players)
+        if (CHARGED.includes(p.role) && c['charge_' + p.id])
+          p.charge = clean(c['charge_' + p.id]);
+      hofApplyCurses(g, c);
       enforce(setupIssues(g).length === 0, setupIssues(g).join(' '), c);
       // The override never skips a required pick (FEAR-65).
       const missing = missingSetupPicks(g);
@@ -287,7 +290,7 @@ export function statusCommand(
           now,
         ),
       );
-      if (isHof(g)) hofAnnounceCharges(g, now);
+      hofAnnounceCharges(g, now);
       beginNight(g, now);
       return 'Deal every player their private character and begin the first night.';
     }

@@ -1,296 +1,188 @@
+import { randomBytes } from 'node:crypto';
 import { hostFixtureFetch } from './host-fixture.mjs';
 import { claimSeats } from './claim-seats.mjs';
-// Holy Moon and Stars over HTTP: script selection, private night choices,
-// Storyteller resolution, the death queue, dawn, and channel privacy.
+import { startPicks } from './start-picks.mjs';
+// Divine Celestials over HTTP: script selection, private night choices,
+// Storyteller resolution, the death queue, dawn and private night deaths,
+// then full games to a game end: Standard 5 and 10, Plus 8, 14 and 20.
 // Requires the development server (see README).
 import assert from 'node:assert/strict';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
-async function call(path, token, body) {
+// `ip` gives a table's joins their own entry rate-limit bucket.
+async function call(path, token, body, ip) {
   const r = await hostFixtureFetch(base + path, {
     method: body ? 'POST' : 'GET',
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...(ip ? { 'cf-connecting-ip': ip } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   return { status: r.status, data: await r.json() };
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const create = await call('/api/session', '', {
-  action: 'create',
-  name: 'Moon Host',
-});
-assert.equal(create.status, 200, JSON.stringify(create.data));
-const host = create.data.token;
-const code = create.data.code;
-const joined = [];
-for (let i = 0; i < 8; i++)
-  joined.push(
-    await call('/api/session', '', {
-      action: 'join',
-      code,
-      name: 'Star ' + (i + 1),
-    }),
-  );
-assert.ok(
-  joined.every((r) => r.status === 200),
-  JSON.stringify(joined.map((r) => r.data.error)),
-);
-const tokens = joined.map((r) => r.data.token);
-await claimSeats(base, tokens);
-let state;
-async function action(payload, token = host) {
-  state = (await call('/api/game', host)).data;
-  const r = await call('/api/game', token, {
-    ...payload,
-    version: state.version,
-  });
-  assert.equal(r.status, 200, JSON.stringify(r.data));
-  if (token === host) state = r.data.game;
-  return r.data;
-}
-await action({ action: 'setScript', script: 'holyMoonStars' });
-assert.equal(state.scriptName, 'Holy Moon and Stars');
-const roles = [
-  'constellation',
-  'astrologist',
-  'mystic',
-  'medium',
-  'diviner',
-  'insomniac',
-  'nightmare',
-  'miasma',
-];
-const seats = state.players.slice().sort((a, b) => a.seat - b.seat);
-for (let i = 0; i < 8; i++)
-  await action({
-    action: 'edit',
-    player: seats[i].id,
-    name: seats[i].name,
-    seat: seats[i].seat,
-    role: roles[i],
-    alive: true,
-    ghost: true,
-  });
-const tokenFor = async (i) => {
-  for (const t of tokens)
-    if ((await call('/api/game', t)).data.me === seats[i].id) return t;
-  throw Error('no token');
-};
-const T = [];
-for (let i = 0; i < 8; i++) T.push(await tokenFor(i));
-await action({
-  action: 'configure',
-  nightChoice: 5,
-  discovery: 5,
-  discussion: 5,
-  nomination: 30,
-  defense: 5,
-  voting: 5,
-  bluff1: 'stargazer',
-  bluff2: 'spirit',
-  bluff3: 'priest',
-});
-assert.deepEqual(state.issues, []);
-await action({ action: 'start' });
-// Players see only their own character, and the Constellation is asked for three players.
-const con = (await call('/api/game', T[0])).data;
-assert.equal(con.character.name, 'Constellation');
-assert.equal(con.nightChoice.count, 3);
-assert.ok(con.players.every((p) => !Object.hasOwn(p, 'role')));
-const ids = seats.map((p) => p.id);
-let r = await call('/api/game', T[0], {
-  action: 'nightChoice',
-  task: con.nightChoice.task,
-  round: con.nightChoice.round,
-  target: ids[1],
-  target2: ids[4],
-  target3: ids[5],
-});
-assert.equal(r.status, 200, JSON.stringify(r.data));
-const astro = (await call('/api/game', T[1])).data;
-r = await call('/api/game', T[1], {
-  action: 'nightChoice',
-  task: astro.nightChoice.task,
-  round: astro.nightChoice.round,
-  target: ids[5],
-  target2: ids[6],
-  target3: ids[7],
-});
-assert.equal(r.status, 200, JSON.stringify(r.data));
-const div = (await call('/api/game', T[4])).data;
-assert.equal(div.nightChoice.text, true);
-r = await call('/api/game', T[4], {
-  action: 'nightChoice',
-  task: div.nightChoice.task,
-  round: div.nightChoice.round,
-  text: 'Who should I trust?',
-});
-assert.equal(r.status, 200, JSON.stringify(r.data));
-const mia = (await call('/api/game', T[7])).data;
-r = await call('/api/game', T[7], {
-  action: 'nightChoice',
-  task: mia.nightChoice.task,
-  round: mia.nightChoice.round,
-  target: ids[3],
-});
-assert.equal(r.status, 200, JSON.stringify(r.data));
-// Night actions wait for the choice window.
-r = await call('/api/game', host, {
-  action: 'night',
-  task: state.tasks[0].key,
-  version: (await call('/api/game', host)).data.version,
-});
-assert.equal(r.status, 400);
-await wait(5500);
-// The Storyteller confirms each task with the form's defaults.
-async function confirmNext(extra = {}) {
-  state = (await call('/api/game', host)).data;
-  const c = state.controls.find(
-    (x) => x.action === 'night' || x.action === 'resolveDeath',
-  );
-  const values = Object.fromEntries(
-    c.fields.map((f) => [f.key, f.value ?? '']),
-  );
-  if (c.action === 'night') {
-    values.choiceId = state.nightConfirmation?.choice?.id ?? '';
-    values.poisonAcknowledged = true;
+async function table(size, label, script) {
+  const ip = `dc-${size}-${randomBytes(6).toString('hex')}`;
+  // Creating is limited to 5 a minute, and the host fixture sends every
+  // create from one address, so the sixth table waits for the next minute.
+  let create;
+  for (let tries = 0; tries < 3; tries++) {
+    create = await call(
+      '/api/session',
+      '',
+      { action: 'create', name: `${label} Host` },
+      ip,
+    );
+    if (create.status !== 429) break;
+    await wait(60_000 - (Date.now() % 60_000) + 1000);
   }
-  return action({ ...values, ...extra, action: c.action });
-}
-await confirmNext();
-await confirmNext();
-await confirmNext();
-const constellationMsg = (await call('/api/game', T[0])).data.messages.at(
-  -1,
-).text;
-assert.match(constellationMsg, /Your Constellation: Star 2, Star 5, Star 6/);
-await confirmNext();
-assert.match(
-  (await call('/api/game', T[1])).data.messages.at(-1).text,
-  /One of these characters belongs to one of Star 6, Star 7, Star 8/,
-);
-// The Mystic did not choose; the Storyteller picks a neighbor.
-await confirmNext({ target: ids[1] });
-await confirmNext({ target: ids[0] });
-assert.match(
-  (await call('/api/game', T[4])).data.messages.at(-1).text,
-  /Who should I trust\?/,
-);
-await confirmNext();
-await confirmNext();
-assert.match(
-  (await call('/api/game', T[5])).data.messages.at(-1).text,
-  /Visited by: Star 1, Star 2\. Neighbors who visited someone: 0/,
-);
-await action({ action: 'dawn' });
-assert.equal(state.phase, 'discovery');
-// Day: execute the Nightmare through the death queue.
-await action({
-  action: 'overridePhase',
-  phase: 'dayReview',
-  reason: 'integration',
-});
-await action({
-  action: 'execute',
-  target: ids[6],
-  override: true,
-  reason: 'integration',
-});
-state = (await call('/api/game', host)).data;
-assert.ok(state.controls.some((c) => c.action === 'resolveDeath'));
-await confirmNext();
-assert.equal(state.players.find((p) => p.id === ids[6]).alive, false);
-await action({
-  action: 'finishDay',
-  ruling: 'continue',
-  override: true,
-  reason: 'integration',
-});
-assert.equal(state.phase, 'night');
-// Night 2: plague first, then the Nightmare binds, then the Medium reaches the dead.
-assert.deepEqual(
-  state.tasks.slice(0, 3).map((t) => t.key.split(':')[0]),
-  ['plague', 'nightmare', 'medium'],
-);
-await wait(5500);
-await confirmNext();
-await confirmNext();
-assert.equal(
-  (await call('/api/game', host)).data.players.find((p) => p.id === ids[3])
-    .alive,
-  false,
-);
-const mediumNeighbors = state.players
-  .filter((p) => p.poisoned)
-  .map((p) => p.name)
-  .sort();
-assert.deepEqual(mediumNeighbors, ['Star 3', 'Star 5']);
-const mystic = (await call('/api/game', T[2])).data;
-assert.ok(
-  mystic.players.find((p) => p.id === ids[3]).alive,
-  'night deaths stay private',
-);
-// FEAR-66: hidden Villagers (shown to the Dazed and Moonshiner Fools, acted
-// on by the Lost Soul) start blank; the deal is refused until the Storyteller
-// chooses them, then deals with those picks.
-{
-  const made = await call('/api/session', '', {
-    action: 'create',
-    name: 'Hidden Host',
+  assert.equal(create.status, 200, JSON.stringify(create.data));
+  // Choose the script first: a new table is Horrors of Fearville, which
+  // seats only 10 (FEAR-96).
+  const fresh = (await call('/api/game', create.data.token)).data;
+  const scripted = await call('/api/game', create.data.token, {
+    action: 'setScript',
+    script,
+    version: fresh.version,
   });
-  assert.equal(made.status, 200, JSON.stringify(made.data));
-  const h = made.data.token;
-  const people = [];
-  for (let i = 0; i < 8; i++)
-    people.push(
-      await call('/api/session', '', {
-        action: 'join',
-        code: made.data.code,
-        name: 'Moth ' + (i + 1),
-      }),
+  assert.equal(scripted.status, 200, JSON.stringify(scripted.data));
+  const joined = [];
+  for (let i = 0; i < size; i++)
+    joined.push(
+      await call(
+        '/api/session',
+        '',
+        { action: 'join', code: create.data.code, name: `${label} ${i + 1}` },
+        ip,
+      ),
     );
   assert.ok(
-    people.every((r) => r.status === 200),
-    JSON.stringify(people.map((r) => r.data.error)),
+    joined.every((r) => r.status === 200),
+    JSON.stringify(joined.map((r) => r.data.error)),
   );
-  const ptokens = people.map((r) => r.data.token);
-  await claimSeats(base, ptokens);
-  let view;
-  async function hostAct(payload, expect = 200) {
-    view = (await call('/api/game', h)).data;
-    const res = await call('/api/game', h, {
+  const tokens = joined.map((r) => r.data.token);
+  await claimSeats(base, tokens);
+  const host = create.data.token;
+  const t = { host, tokens, state: null };
+  // Seat order: tokens[i] holds seat i + 1.
+  t.action = async (payload, token = host) => {
+    t.state = (await call('/api/game', host)).data;
+    const r = await call('/api/game', token, {
       ...payload,
-      version: view.version,
+      version: t.state.version,
     });
-    assert.equal(res.status, expect, JSON.stringify(res.data));
-    if (res.status === 200) view = res.data.game;
-    return res.data;
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    if (token === host) t.state = r.data.game;
+    return r.data;
+  };
+  t.try = async (payload) => {
+    t.state = (await call('/api/game', host)).data;
+    const r = await call('/api/game', host, {
+      ...payload,
+      version: t.state.version,
+    });
+    if (r.status === 200) t.state = r.data.game;
+    return r;
+  };
+  return t;
+}
+// The form's values. With `all`, empty lists take their first option.
+function defaults(fields, all = false) {
+  return Object.fromEntries(
+    fields.map((f) => [
+      f.key,
+      f.value || !(f.required || all)
+        ? (f.value ?? '')
+        : (f.options?.find((o) => o.value)?.value ?? ''),
+    ]),
+  );
+}
+// The Storyteller confirms the next night task or death with the form's
+// values, filling empty lists only if the server asks for a pick. It waits
+// while a player's choice timer is still running.
+async function confirmNext(t, extra = {}) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    t.state = (await call('/api/game', t.host)).data;
+    const c =
+      t.state.controls.find((x) => x.action === 'resolveDeath') ??
+      t.state.controls.find((x) => x.action === 'night');
+    if (!c) return false;
+    const command = { action: c.action, ...extra };
+    if (c.action === 'night') {
+      command.choiceId = t.state.nightConfirmation?.choice?.id ?? '';
+      command.poisonAcknowledged = true;
+    }
+    // FEAR-100: the Constellation's three players are the Storyteller's
+    // pick. The form's note names who registers Evil: take one of them and
+    // two others.
+    const stars = c.fields.find((f) => f.key === 'star1');
+    if (stars) {
+      const evil = (c.description.match(/\(([^)]*) do\)/)?.[1] ?? '')
+        .split(', ')
+        .filter(Boolean);
+      // Option labels read "seat. Name (Role)".
+      const name = (o) =>
+        o.label.replace(/^\d+\. /, '').replace(/ \([^)]*\)$/, '');
+      const opts = stars.options.filter((o) => o.value);
+      const trio = [
+        ...opts.filter((o) => evil.includes(name(o))).slice(0, 1),
+        ...opts.filter((o) => !evil.includes(name(o))).slice(0, 2),
+        ...opts,
+      ];
+      const ids = [...new Set(trio.map((o) => o.value))];
+      [command.star1, command.star2, command.star3] = ids;
+    }
+    let r = await t.try({ ...defaults(c.fields), ...command });
+    if (r.status === 200) return true;
+    if (/timer|Wait/i.test(r.data.error ?? '')) {
+      await wait(1000);
+      continue;
+    }
+    const empty = c.fields.find((f) => !f.value && f.options?.length);
+    for (const o of (empty?.options ?? []).filter((x) => x.value)) {
+      r = await t.try({
+        ...defaults(c.fields, true),
+        ...command,
+        [empty.key]: o.value,
+      });
+      if (r.status === 200) return true;
+    }
+    assert.fail(`${c.action}: ${JSON.stringify(r.data)}`);
   }
-  await hostAct({ action: 'setScript', script: 'holyMoonStars' });
-  const hiddenRoles = [
-    'lostsoul',
-    'astronaut',
-    'insomniac',
-    'dazed',
-    'priest',
+  assert.fail('The night choice timer never ended.');
+}
+
+// Part 1: an 8-player table with a fixed deal.
+{
+  // The Nightmare is Plus-only (FEAR-96).
+  const t = await table(8, 'Star', 'celestialsPlus');
+  t.state = (await call('/api/game', t.host)).data;
+  assert.equal(t.state.scriptName, 'Divine Celestials Plus');
+  const roles = [
+    'stargazer',
+    'astrologist',
+    'halo',
     'medium',
-    'moonshiner',
+    'oracle',
+    'insomniac',
+    'nightmare',
     'miasma',
   ];
-  const order = view.players.slice().sort((a, b) => a.seat - b.seat);
+  const seats = t.state.players.slice().sort((a, b) => a.seat - b.seat);
   for (let i = 0; i < 8; i++)
-    await hostAct({
+    await t.action({
       action: 'edit',
-      player: order[i].id,
-      name: order[i].name,
-      seat: order[i].seat,
-      role: hiddenRoles[i],
+      player: seats[i].id,
+      name: seats[i].name,
+      seat: seats[i].seat,
+      role: roles[i],
       alive: true,
       ghost: true,
     });
-  await hostAct({
+  const ids = seats.map((p) => p.id);
+  const T = t.tokens;
+  await t.action({
     action: 'configure',
     nightChoice: 5,
     discovery: 5,
@@ -298,43 +190,207 @@ assert.ok(
     nomination: 30,
     defense: 5,
     voting: 5,
-    bluff1: 'stargazer',
-    bluff2: 'spirit',
-    bluff3: 'zealot',
+    bluff1: 'astronaut',
+    bluff2: 'prophet',
+    bluff3: 'priest',
   });
-  const lost = order[0],
-    dazed = order[3];
-  assert.deepEqual(view.issues, [
-    `Choose the hidden Villager ${lost.name} (Lost Soul) acts as: an out-of-play Villager.`,
-    `Choose the role shown to ${dazed.name} (Dazed): an out-of-play Villager.`,
-  ]);
-  const form = view.controls.find((c) => c.action === 'start');
-  assert.equal(form.fields.find((f) => f.key === 'acts_' + lost.id).value, '');
-  assert.equal(
-    form.fields.find((f) => f.key === 'shown_' + dazed.id).value,
-    '',
-  );
-  const refused = await hostAct({ action: 'start' }, 400);
-  assert.match(
-    refused.error,
-    new RegExp(`Choose the role shown to ${dazed.name}`),
-  );
-  await hostAct({
-    action: 'start',
-    ['acts_' + lost.id]: 'prophet',
-    ['shown_' + dazed.id]: 'diviner',
-  });
-  assert.equal(view.phase, 'night');
-  const tokenOf = async (id) => {
-    for (const t of ptokens)
-      if ((await call('/api/game', t)).data.me === id) return t;
-    throw Error('no token');
+  // A fixed deal need not match the count table, so the start overrides it.
+  await t.action({ action: 'start', override: true, reason: 'integration' });
+  // Players see only their own character; the Stargazer picks one player.
+  const gazer = (await call('/api/game', T[0])).data;
+  assert.equal(gazer.character.name, 'Stargazer');
+  assert.equal(gazer.nightChoice.count, 1);
+  assert.ok(gazer.players.every((p) => !Object.hasOwn(p, 'role')));
+  const choose = async (seat, body) => {
+    const v = (await call('/api/game', T[seat - 1])).data;
+    assert.ok(v.nightChoice, `seat ${seat} has a night choice`);
+    const r = await call('/api/game', T[seat - 1], {
+      action: 'nightChoice',
+      task: v.nightChoice.task,
+      round: v.nightChoice.round,
+      ...body,
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
   };
-  const dazedView = (await call('/api/game', await tokenOf(dazed.id))).data;
-  assert.equal(dazedView.character.name, 'Diviner');
-  const lostView = (await call('/api/game', await tokenOf(lost.id))).data;
-  assert.equal(lostView.character.name, 'Lost Soul');
+  await choose(1, { target: ids[5] });
+  await choose(3, { target: ids[1] });
+  await choose(8, { target: ids[3] });
+  await wait(5500);
+  while (await confirmNext(t));
+  const halo = (await call('/api/game', T[2])).data.messages.map((m) => m.text);
+  assert.ok(
+    halo.some((m) => m.startsWith('0 of Star 2’s living neighbors are Evil.')),
+    JSON.stringify(halo),
+  );
+  await t.action({ action: 'dawn' });
+  assert.equal(t.state.phase, 'discovery');
+  // Day: execute the Nightmare through the death queue.
+  await t.action({
+    action: 'overridePhase',
+    phase: 'dayReview',
+    reason: 'integration',
+  });
+  await t.action({
+    action: 'execute',
+    target: ids[6],
+    override: true,
+    reason: 'integration',
+  });
+  t.state = (await call('/api/game', t.host)).data;
+  assert.ok(t.state.controls.some((c) => c.action === 'resolveDeath'));
+  await confirmNext(t);
+  assert.equal(t.state.players.find((p) => p.id === ids[6]).alive, false);
+  await t.action({
+    action: 'finishDay',
+    ruling: 'continue',
+    override: true,
+    reason: 'integration',
+  });
+  assert.equal(t.state.phase, 'night');
+  // Night 2: the plague first, then the executed Nightmare, then the Medium.
+  assert.deepEqual(
+    t.state.tasks.slice(0, 3).map((x) => x.key.split(':')[0]),
+    ['plague', 'nightmare', 'medium'],
+  );
+  await choose(7, { target: ids[2] });
+  await wait(5500);
+  await confirmNext(t);
+  // FEAR-99: the plague death waits for the night's death queue.
+  assert.equal(
+    (await call('/api/game', t.host)).data.players.find((p) => p.id === ids[3])
+      .alive,
+    true,
+  );
+  // The plague fears the victim's Good neighbors.
+  const feared = t.state.players
+    .filter((p) => p.poisoned)
+    .map((p) => p.name)
+    .sort();
+  assert.deepEqual(feared, ['Star 3', 'Star 5']);
+  // The rest of the night, then the death queue: the victim dies.
+  while (await confirmNext(t));
+  assert.equal(
+    (await call('/api/game', t.host)).data.players.find((p) => p.id === ids[3])
+      .alive,
+    false,
+  );
+  const other = (await call('/api/game', T[1])).data;
+  assert.ok(
+    other.players.find((p) => p.id === ids[3]).alive,
+    'night deaths stay private',
+  );
+  console.log(
+    'PASS: Divine Celestials script selection, private choices, Storyteller resolution, death queue, plague order and private night deaths.',
+  );
 }
-console.log(
-  'PASS: Holy Moon and Stars script selection, private choices (players, question), Storyteller resolution, death queue, plague order, and private night deaths; hidden Villagers are the Storyteller’s picks before the deal.',
-);
+
+// Part 2 (FEAR-94 AC5, FEAR-96): random deals play to a game end in Standard
+// at 5 and 10 players and in Plus at 8, 14 and 20. Players answer their night prompts, the Storyteller confirms every
+// task, and each day executes someone (the Horror from day 3).
+function random(seed) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 2 ** 32;
+  };
+}
+for (const [script, size] of [
+  ['holyMoonStars', 5],
+  ['holyMoonStars', 10],
+  ['celestialsPlus', 8],
+  ['celestialsPlus', 14],
+  ['celestialsPlus', 20],
+]) {
+  const pick = random(`${script}-${size}`);
+  const t = await table(size, `Sky${size}`, script);
+  await t.action({
+    action: 'configure',
+    nightChoice: 5,
+    discovery: 5,
+    discussion: 5,
+    nomination: 30,
+    defense: 5,
+    voting: 5,
+  });
+  await t.action({ action: 'randomAssign' });
+  t.state = (await call('/api/game', t.host)).data;
+  assert.deepEqual(
+    t.state.players.filter((p) => !p.role).map((p) => p.name),
+    [],
+    `${size}: every seat is dealt`,
+  );
+  await t.action({ action: 'start', ...startPicks(t.state) });
+  assert.equal(t.state.phase, 'night', `${size}: the game starts`);
+  for (let round = 0; round < 12 && t.state.phase !== 'ended'; round++) {
+    // Night: open prompts first, then the Storyteller works through tasks.
+    for (const token of t.tokens) {
+      const v = (await call('/api/game', token)).data;
+      const c = v.nightChoice;
+      if (!c) continue;
+      const ids = c.options
+        .filter((o) => o.eligible !== false)
+        .map((o) => o.id)
+        .sort(() => pick() - 0.5)
+        .slice(0, c.count ?? 0);
+      const short = ids.length < (c.min ?? c.count ?? 0);
+      if (short && !c.optional) continue;
+      const body = {
+        action: 'nightChoice',
+        task: c.task,
+        round: c.round,
+        target: ids[0] ?? '',
+        target2: ids[1] ?? '',
+        target3: ids[2] ?? '',
+      };
+      if (c.pick) body.pick = c.pick.options[0]?.value;
+      if (c.text) body.text = 'Who can I trust?';
+      if (c.guesses || short || (c.optional && pick() < 0.3)) body.pass = true;
+      const r = await call('/api/game', token, body);
+      assert.equal(r.status, 200, `${size}: ${JSON.stringify(r.data)}`);
+    }
+    while (t.state.phase === 'night' && (await confirmNext(t)));
+    t.state = (await call('/api/game', t.host)).data;
+    if (t.state.phase === 'night') {
+      for (let i = 0; i < 20; i++) {
+        const r = await t.try({ action: 'dawn' });
+        if (r.status === 200) break;
+        assert.match(r.data.error ?? '', /timer|Wait|Rite/i, r.data.error);
+        await wait(1000);
+      }
+    }
+    if (t.state.phase === 'ended') break;
+    // Day: execute a random living player, or the Horror from day 3.
+    await t.action({
+      action: 'overridePhase',
+      phase: 'dayReview',
+      reason: 'integration',
+    });
+    const living = t.state.players.filter((p) => p.alive);
+    const horror = living.find((p) =>
+      ['grimreaper', 'werewolf', 'dreameater', 'miasma'].includes(p.role),
+    );
+    const target =
+      round >= 2 && horror
+        ? horror
+        : living[Math.floor(pick() * living.length)];
+    await t.action({
+      action: 'execute',
+      target: target.id,
+      override: true,
+      reason: 'integration',
+    });
+    while (await confirmNext(t));
+    t.state = (await call('/api/game', t.host)).data;
+    if (t.state.phase === 'dayReview')
+      await t.action({
+        action: 'finishDay',
+        override: true,
+        reason: 'integration',
+      });
+  }
+  assert.equal(t.state.phase, 'ended', `${size}: reaches a game end`);
+  assert.match(t.state.winner, /^(Good|Evil)/, `${size}: has a winner`);
+  console.log(`PASS: a ${size}-player ${script} game ends.`);
+}

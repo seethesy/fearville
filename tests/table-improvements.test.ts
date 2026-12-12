@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, newPlayer } from '../lib/game/types.ts';
+import { newGame, newPlayer, role } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
@@ -116,27 +116,35 @@ void test('Storyteller can publish and reset a custom role distribution', () => 
     view(g, player, 3, 4).standardCounts,
   );
 });
-void test('custom Holy Moon and Stars distribution controls random deals', () => {
+void test('custom Divine Celestials distribution controls random deals', () => {
   const g = newGame('MOON', 'Host');
   g.script = 'holyMoonStars';
   g.players = Array.from({ length: 6 }, (_, index) =>
     newPlayer(`Player ${index + 1}`, index + 1),
   );
+  // FEAR-88: Divine Celestials has no Fools; curses replace them.
   const counts = {
-    townsfolk: 2,
-    outsider: 1,
+    townsfolk: 3,
+    outsider: 0,
     traveler: 0,
     minion: 2,
     demon: 1,
   };
-  execute(g, host, { action: 'setRoleDistribution', ...counts }, 1);
+  execute(
+    g,
+    host,
+    { action: 'setRoleDistribution', ...counts, outsider: 1, cursed: 0 },
+    1,
+  );
   execute(g, host, { action: 'randomAssign' }, 2);
-  // FEAR-66: only the hidden Villagers are left for the Storyteller.
-  assert.ok(
-    setupIssues(g).every((i) =>
-      /^Choose the (role shown to|hidden Villager)/.test(i),
-    ),
-    setupIssues(g).join(' '),
+  // A random deal may include the Guardian Angel, whose ward is a pick.
+  assert.deepEqual(
+    setupIssues(g).filter((i) => !i.startsWith('Choose a ward for ')),
+    [],
+  );
+  assert.deepEqual(
+    g.players.filter((p) => role(p.role)?.team === 'outsider'),
+    [],
   );
   assert.deepEqual(
     view(g, { id: g.players[0].id, host: false }, 1, 2).roleDistribution,
@@ -205,13 +213,13 @@ void test('role scripts are public, host-only, lobby-only, and need characters f
   );
   execute(g, host, { action: 'setScript', script: 'holyMoonStars' }, 3);
   const v = view(g, player, 2, 3);
-  assert.equal(v.scriptName, 'Holy Moon and Stars');
+  assert.equal(v.scriptName, 'Divine Celestials');
   assert.ok(
     ['start', 'randomAssign'].every((action) =>
       view(g, host, 2, 3).controls.some((c) => c.action === action),
     ),
   );
-  // Retired characters cannot start a Holy Moon and Stars game, even with an override.
+  // Retired characters cannot start a Divine Celestials game, even with an override.
   assert.throws(
     () =>
       execute(

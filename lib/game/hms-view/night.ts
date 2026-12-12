@@ -1,4 +1,4 @@
-// Storyteller and player controls for Holy Moon and Stars.
+// Storyteller and player controls for Divine Celestials.
 import { role, type Game, type Field, type Option } from '../types.ts';
 import { nameOf, healthy } from '../engine.ts';
 import {
@@ -8,83 +8,94 @@ import {
   TARGETING,
   suggestions,
   astrologistSuggestion,
-  connections,
-  livingNeighbors,
+  nightmareRedirect,
   ST,
+  team,
+  isGood,
+  livingNeighbors,
+  isMoon,
+  werewolfCap,
+  actsAs,
+  seatNeighbors,
+  registersEvil,
   targetLifeVerdict,
   type Task,
 } from '../hms.ts';
 import { withVerdict } from '../eligibility.ts';
 import { isHof } from '../hof.ts';
-import { hofNightFields } from '../hof-view.ts';
-import { select, none, roleList, text, outOfPlay, check } from './fields.ts';
+import {
+  hofNightFields,
+  curseNotes,
+  fracturedFields,
+  curseVisitFields,
+} from '../hof-view.ts';
+import { select, none, roleList, text } from './fields.ts';
 export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const s = hms(g);
   const choice = g.nightChoices?.[t.key];
   const fields: Field[] = [];
   const notes: string[] = [];
   const r = t.role;
-  // FEAR-65: players this ability can't choose are greyed out with the reason.
-  const targets = ps.map((o) =>
-    withVerdict(
-      o,
-      targetLifeVerdict(
-        r,
-        g.players.find((q) => q.id === o.value)!,
-      ),
-    ),
-  );
-  if (r === 'nightmareRuling') {
-    const nightmare = s.nightmare;
-    const plan = nightmare
-      ? g.nightChoices?.['nightmareRedirect:' + nightmare.player]
-      : undefined;
-    return {
-      fields: [
-        select(
-          'target',
-          'Redirected target',
-          targets,
-          plan?.target ?? '',
-          true,
-        ),
-      ],
-      description:
-        'The Nightmare chose a redirect. Confirm or privately change where the haunted player’s ability lands; the haunted player is not notified.',
-    };
-  }
   const p = t.player ? actorOf(g, t.player) : null;
+  // FEAR-65: players this ability can't choose are greyed out with the reason.
+  // Where tonight's Nightmare redirect lands is never greyed out: the haunted
+  // player didn't choose it (FEAR-94).
+  const landing =
+    r !== 'nightmare' && p && s.nightmare?.bound === p.id
+      ? nightmareRedirect(g)
+      : undefined;
+  const targets = ps.map((o) =>
+    o.value === landing
+      ? o
+      : withVerdict(
+          o,
+          targetLifeVerdict(
+            r,
+            g.players.find((q) => q.id === o.value)!,
+          ),
+        ),
+  );
   if (p && p.id !== ST)
     notes.push(
       healthy(p)
         ? 'Acting player is healthy.'
-        : `Acting player is ${isHof(g) ? 'feared or drunk' : 'drunk or poisoned'}: their ability fails, but you may still give (false) information.`,
+        : 'Acting player is feared or drunk: their ability fails, but you may still give (false) information.',
     );
+  if (p && p.id !== ST && !isHof(g)) curseNotes(p, notes);
   if (p?.role === 'lostsoul')
     notes.push(
       `${p.name} is a Lost Soul acting as the ${role(r)?.name} without knowing it.`,
     );
-  const count = r === 'guess' ? 0 : targetCount(r, g);
+  const count = targetCount(r, g, p);
   const chosen = [choice?.target, choice?.target2, choice?.target3].slice(
     0,
     count,
   );
-  const submitted = chosen.slice();
+  // FEAR-90: tonight's Nightmare redirect replaces the first pick (a pass
+  // stays a pass). FEAR-99: for a Werewolf, the slot the Nightmare chose.
+  const redirect = nightmareRedirect(g);
+  const slot = Math.min((s.nightmareRedirectSlot ?? 1) - 1, count - 1);
   if (
     count &&
+    r !== 'nightmare' &&
     s.nightmare?.bound === p?.id &&
-    s.nightmareRedirectTarget &&
-    s.nightmare?.used
+    redirect &&
+    chosen[slot] &&
+    !choice?.pass
   )
-    chosen[0] = s.nightmareRedirectTarget;
+    chosen[slot] = redirect;
   if (count) {
-    const once = [
-      'gravedigger',
-      'priest',
-      'necromancer',
-      'exorcist',
-      'hexer',
-    ].includes(r);
+    const once =
+      [
+        'gravedigger',
+        'priest',
+        'necromancer',
+        'medium',
+        'exorcist',
+        'hexer',
+      ].includes(r) ||
+      r === 'werewolf' ||
+      (r === 'nightmare' && !!s.nightmare?.bound);
     for (let i = 0; i < count; i++)
       fields.push(
         select(
@@ -96,30 +107,29 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
           chosen[i] ?? '',
         ),
       );
-    if (TARGETING.includes(r)) {
+    // FEAR-93: a Good visitor to the Black Hole's player is feared first.
+    const hole = s.blackhole;
+    if (
+      hole?.night === g.night &&
+      TARGETING.includes(r) &&
+      p &&
+      p.id !== ST &&
+      isGood(p) &&
+      chosen.includes(hole.target)
+    )
+      notes.push(
+        `${nameOf(g, hole.target)} is the Black Hole’s player: ${p.name} is feared before this resolves, so their ability fails or gives false information.`,
+      );
+    if (TARGETING.includes(r) && r !== 'nightmare') {
       const n = s.nightmare;
-      const bound = !!n && !n.used && n.bound === p?.id;
-      const plan = bound
-        ? g.nightChoices?.['nightmareRedirect:' + n!.player]
-        : undefined;
-      submitted.forEach((id) => {
-        const q = g.players.find((x) => x.id === id);
-        if (q?.role === 'dazed')
-          notes.push(
-            `${q.name} is Dazed: you may redirect to a living neighbor (${livingNeighbors(
-              g,
-              q,
-            )
-              .map((x) => x.name)
-              .join(', ')}) or a player of their choice.`,
-          );
-      });
-      if (bound)
+      if (n && n.bound === p?.id && redirect)
         notes.push(
-          `The Nightmare (${nameOf(g, n!.player)}) haunts this player and may redirect once${plan && !plan.pass ? `; they asked for ${nameOf(g, plan.target)}` : plan?.pass ? '; they passed tonight' : ''}. Apply Dazed redirects first, then the Nightmare’s.`,
+          `The Nightmare (${nameOf(g, n.player)}) sends this visit to ${nameOf(g, redirect)} tonight. The player isn’t told.`,
         );
-      if (bound && plan && !plan.pass)
-        notes.push('Resolve the Nightmare redirect task before this ability.');
+      else if (n && n.bound === p?.id && !n.used)
+        notes.push(
+          `The Nightmare (${nameOf(g, n.player)}) haunts this player and may redirect their visit once on a later night.`,
+        );
     }
   }
   if (choice?.pass) notes.push('The player passed.');
@@ -133,45 +143,31 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   }
   switch (r) {
     case 'astrologist': {
-      const sug = choice
-        ? astrologistSuggestion(g, chosen.filter(Boolean) as string[])
-        : ['', '', ''];
-      for (let i = 0; i < 3; i++)
-        fields.push(
-          select(
-            'reveal' + (i + 1),
-            `Character ${i + 1}`,
-            none.concat(roleList()),
-            sug[i],
-          ),
-        );
+      const sug = astrologistSuggestion(g, t);
+      fields.push(
+        select(
+          'reveal1',
+          'Villager role to show',
+          none.concat(roleList()),
+          sug,
+        ),
+      );
       notes.push(
-        'One character must belong to a chosen player and two must be out of play.',
+        sug
+          ? `Night ${g.night} of 5: show a Villager role in play, not their own and not shown before.`
+          : `Night ${g.night} of 5: no Villager role is left to show, so show nothing.`,
       );
       break;
     }
-    case 'mystic': {
-      const sug = choice
-        ? connections(
-            g,
-            g.players.find((q) => q.id === choice.target)!,
-          ).slice(0, 3)
-        : [];
-      for (let i = 0; i < 3; i++)
-        fields.push(
-          select(
-            'link' + (i + 1),
-            `Connected player ${i + 1}`,
-            none.concat(ps),
-            sug[i] ?? '',
-          ),
-        );
-      break;
-    }
+    case 'stargazer':
+      if (count) break;
+    // falls through: later nights learn who visited the watched player
+    case 'quasar':
+    case 'oracle':
+    case 'halo':
+    case 'comet':
     case 'astronaut':
-    case 'prophet':
-    case 'insomniac':
-    case 'spirit': {
+    case 'insomniac': {
       const sug = suggestions(g, t, choice);
       fields.push(
         text(
@@ -184,92 +180,136 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       if (sug) notes.push('Calculated: ' + sug);
       break;
     }
-    case 'diviner':
-      notes.push(
-        choice?.text
-          ? `Question: “${choice.text}”`
-          : 'No question was submitted; ask them directly.',
-      );
-      fields.push(
-        select('target', 'Player to suggest', none.concat(ps), '', true),
-      );
-      break;
-    case 'priest':
-      fields.push(
-        select(
-          'newRole',
-          'If reviving a Haunt: Villager they return as',
-          none.concat(outOfPlay(g, 'townsfolk')),
-        ),
-      );
-      break;
-    case 'necromancer':
-      fields.push(
-        select(
-          'newRole',
-          'If reviving a Villager or Fool: Haunt they return as',
-          none.concat(outOfPlay(g, 'minion')),
-        ),
-      );
-      break;
-    case 'gravedigger':
-      fields.push(
-        check('refuse', 'Refuse the change (setup-changing character)'),
-      );
-      break;
-    case 'guess': {
-      const members = s.constellation?.members ?? [];
-      const mo = members.map((id) => ({ value: id, label: nameOf(g, id) }));
-      members.forEach((id, i) =>
+    case 'asterism': {
+      // FEAR-100: the Storyteller picks the three players.
+      const others = ps.filter((o) => o.value !== p?.id);
+      for (const [i, key] of ['star1', 'star2', 'star3'].entries())
         fields.push(
-          select(
-            'guess' + (i + 1),
-            `Guess for ${nameOf(g, id)}`,
-            none.concat(roleList()),
-            choice?.guesses?.find((x) => x.player === id)?.role ?? '',
-          ),
-        ),
-      );
-      const right = members.every((id, i) => {
-        const q = g.players.find((x) => x.id === id);
-        return q && (q.shown || q.role) === choice?.guesses?.[i]?.role;
-      });
-      if (choice?.guesses)
-        notes.push(
-          `The guess is ${right ? 'correct' : 'wrong'} by shown characters.`,
+          select(key, `Constellation player ${i + 1}`, none.concat(others), ''),
         );
-      fields.push(
-        check(
-          'pass',
-          'The Constellation passes (keeps the guess)',
-          !!choice?.pass,
-        ),
-        select('outcome', 'Outcome', [
-          { value: '', label: 'Use suggested result' },
-          { value: 'correct', label: 'Correct' },
-          { value: 'wrong', label: 'Wrong' },
-        ]),
-        select(
-          'reward',
-          'If correct: reward',
-          [
-            { value: 'life', label: 'Grant an extra life' },
-            { value: 'revive', label: 'Revive at dawn' },
-          ],
-          'life',
-        ),
-        select('rewardPlayer', 'If correct: member', none.concat(mo)),
-        check('killSelf', 'If wrong: the Constellation dies tonight'),
-        select(
-          'killMember',
-          'If wrong: another member dies tonight',
-          none.concat(mo.filter((o) => o.value !== p?.id)),
-        ),
+      const evil = g.players
+        .filter((q) => q.id !== p?.id && registersEvil(g, q))
+        .map((q) => q.name);
+      notes.push(
+        `Pick three other players, exactly one registering Evil (${evil.join(', ') || 'none'} do). An impaired Constellation may be shown any three.`,
       );
       break;
     }
+    case 'nova': {
+      // FEAR-100: the player's choice decides, as for the Prophet.
+      const invoked = !!choice && !choice.pass;
+      fields.push(
+        select(
+          'invoke',
+          'Nova used',
+          [
+            { value: 'yes', label: 'Used' },
+            { value: 'no', label: 'Not used' },
+          ],
+          invoked ? 'yes' : 'no',
+        ),
+      );
+      const near =
+        p && p.id !== ST
+          ? seatNeighbors(g, p).filter((q) => q.alive && q.id !== p.id)
+          : [];
+      notes.push(
+        `Saves ${near.map((q) => q.name).join(' and ') || 'nobody'} from tonight’s deaths (adjacent living seats only). The use is spent even if impaired.`,
+      );
+      break;
+    }
+    case 'supernova':
+      notes.push(
+        p?.used
+          ? 'One kill tonight; the second kill is spent.'
+          : 'One kill, or two once per game (the second is spent when chosen, even if impaired).',
+      );
+      break;
+    case 'prophet': {
+      // FEAR-97: the player's choice decides; with no phone answer the
+      // Storyteller records it. The Storyteller picks the neighbor.
+      const invoked = !!choice && !choice.pass;
+      fields.push(
+        select(
+          'invoke',
+          'Prophecy invoked',
+          [
+            { value: 'yes', label: 'Invoked' },
+            { value: 'no', label: 'Not invoked' },
+          ],
+          invoked ? 'yes' : 'no',
+        ),
+      );
+      const near = p && p.id !== ST ? livingNeighbors(g, p) : [];
+      fields.push(
+        select(
+          'neighbor',
+          'Neighbor who also faces death on Night 2 (your choice)',
+          none.concat(ps.filter((o) => near.some((q) => q.id === o.value))),
+          '',
+        ),
+      );
+      const sug = suggestions(g, t, choice);
+      fields.push(
+        text(
+          'info',
+          'Information (blank uses the calculation)',
+          '',
+          'Calculated: ' + sug,
+        ),
+      );
+      notes.push(
+        choice
+          ? choice.pass
+            ? 'The Prophet chose not to invoke: they learn nothing and face no cost.'
+            : 'The Prophet invoked the prophecy.'
+          : 'The Prophet has not answered: record whether they invoke.',
+        `Calculated: ${sug}.`,
+        p && healthy(p)
+          ? 'If invoked, the Prophet and the neighbor you choose each face a night death on Night 2 (the Eclipse can save them).'
+          : 'The Prophet is impaired: you may give false information, and no cost is scheduled.',
+      );
+      break;
+    }
+    // FEAR-98: the use is spent on submission; the wrong kind of dead
+    // player means nothing happens.
+    case 'priest':
+      notes.push(
+        'A dead Villager returns at dawn as themselves. Anyone else: nothing happens.',
+      );
+      break;
+    case 'necromancer':
+      notes.push(
+        'A dead Haunt returns at dawn as themselves. Anyone else: nothing happens.',
+      );
+      break;
+    case 'gravedigger':
+      notes.push(
+        'At dawn the Gravedigger adopts a dead Villager’s night information or protection ability, or the Polestar’s, and stays the Gravedigger. Any other pick: nothing happens.',
+      );
+      break;
+    case 'medium':
+      notes.push(
+        'Once per game. A dead Villager gets a private chat and, if their ability is a night information or protection ability that isn’t spent, may use it tonight. Anyone else: nothing happens.',
+      );
+      break;
+    case 'illomen':
+      curseVisitFields(
+        g,
+        g.players.find((q) => q.id === chosen[0]),
+        choice?.pick ?? '',
+        'Ill Omen',
+        roleList((id) => team(id) === 'townsfolk'),
+        fields,
+        notes,
+      );
+      break;
+    case 'fractured':
+      fracturedFields(p ?? undefined, fields, notes);
+      break;
     case 'dreameater': {
-      const rows = Math.min(15, (choice?.guesses?.length ?? 0) + 3);
+      // FEAR-99: one guess per night.
+      const rows = 1;
       for (let i = 0; i < rows; i++) {
         const x = choice?.guesses?.[i];
         fields.push(
@@ -289,13 +329,13 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       }
       const misses = g.players.find((q) => q.id === t.player)?.misses ?? 0;
       notes.push(
-        `Wrong guesses so far: ${misses}. Guesses are judged against shown characters.`,
+        `Wrong guesses so far: ${misses}. One guess, judged against the actual character (not a Curse, mask or adopted ability). A correct guess can be saved; the third wrong guess kills the Dreameater.`,
       );
       break;
     }
     case 'plague':
       notes.push(
-        `${nameOf(g, s.infected?.target ?? '')} dies of the plague and their living neighbors are poisoned tonight.`,
+        `${nameOf(g, s.infected?.target ?? '')} faces the plague with tonight’s deaths (the Eclipse can save them), and their living Good neighbors are feared tonight either way.`,
       );
       break;
     case 'deaths':
@@ -304,13 +344,32 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       );
       break;
     case 'werewolf':
-      if (!count) notes.push(`Preparation night (${g.night % 3}/2).`);
-      break;
-    case 'nightmare':
       notes.push(
-        'Choose a living player whose ability targets players at night.',
+        `Full moon: up to ${isMoon(g) ? werewolfCap(g) : 3} players. Leave the rest blank.`,
       );
       break;
+    case 'nightmare': {
+      // FEAR-99: a haunted Werewolf's visits are numbered; pick which moves.
+      const bound = g.players.find((q) => q.id === s.nightmare?.bound);
+      if (bound && actsAs(bound) === 'werewolf' && isMoon(g))
+        fields.push(
+          select(
+            'pick',
+            'Which of their visits',
+            Array.from({ length: werewolfCap(g) }, (_, i) => ({
+              value: String(i + 1),
+              label: ['First', 'Second', 'Third'][i] + ' visit',
+            })),
+            choice?.pick ?? '1',
+          ),
+        );
+      notes.push(
+        s.nightmare?.bound
+          ? `Once per game: where ${nameOf(g, s.nightmare.bound)}’s visit goes tonight. Blank keeps the redirect for later.`
+          : 'If the chosen player picks players at night, the Nightmare and the Horror learn who they are and their role; otherwise the Nightmare picks again next night.',
+      );
+      break;
+    }
   }
   if (choice && count && !choice.pass)
     notes.push(

@@ -7,11 +7,10 @@ import {
   type Phase,
 } from '../types.ts';
 import {
-  isMoon,
   hmsAction,
   pendingDeath,
   requireNoPendingDeath,
-  ST,
+  polestarShielded,
 } from '../hms.ts';
 import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
@@ -30,32 +29,6 @@ export function voteCommand(
       if (actor.host) requireThat(c.by, 'Choose a nominator.');
       requireThat(c.target, 'Choose a nominee.');
       const by = person(g, actor.host ? c.by : actor.id);
-      if (isMoon(g) && c.target === ST) {
-        enforce(
-          by.alive,
-          'Dead players cannot nominate.',
-          actor.host ? c : ({} as Command),
-        );
-        enforce(
-          !g.nominators.includes(by.id) && !g.nominees.includes(ST),
-          'This nomination has already been made today.',
-          actor.host ? c : ({} as Command),
-        );
-        g.nominators.push(by.id);
-        g.nominees.push(ST);
-        g.nominationRemaining = g.deadline
-          ? Math.max(0, (g.deadline - now) / 1000)
-          : g.remaining;
-        g.active = {
-          id: uuid(),
-          by: by.id,
-          target: ST,
-          votes: {},
-          threshold: Math.ceil(g.players.filter((p) => p.alive).length / 2),
-        };
-        setPhase(g, 'defense', now);
-        return `${by.name} nominates the Storyteller. Start Defense.`;
-      }
       const target = person(g, c.target);
       requireThat(
         target.alive && !target.departed,
@@ -125,23 +98,18 @@ export function voteCommand(
         !pardonPending(g),
         'Resolve the Magistrate’s pardon before confirming the day outcome.',
       );
-      // A Magistrate's pardon (FEAR-42) stops every execution today.
-      const leader = pardonedToday(g) ? '' : candidate(g).target;
+      // A Magistrate's pardon (FEAR-42) stops every execution today; so does
+      // the Polestar's shield when its player leads the vote (FEAR-92).
+      const top = candidate(g).target;
+      const shielded = !!top && top === polestarShielded(g);
+      const leader = pardonedToday(g) || shielded ? '' : top;
       if (leader && !g.execution) {
         const result = hmsAction(
           g,
           { id: 'host', host: true },
-          {
-            action: 'execute',
-            target: leader,
-            atheistRuling: 'none',
-          },
+          { action: 'execute', target: leader },
           now,
         );
-        if (result === 'END_GAME') {
-          setPhase(g, 'ended', now);
-          return 'The Storyteller is executed with the Atheist in play: good wins.';
-        }
         if (pendingDeath(g))
           return `${result ?? `Execute ${nameOf(g, leader)}.`} Resolve the execution death, then confirm the day outcome again.`;
       }
@@ -157,7 +125,9 @@ export function voteCommand(
           ? ''
           : pardonedToday(g)
             ? 'Pardoned: no execution today. '
-            : 'No execution today. ') + 'Begin the next night.'
+            : shielded
+              ? 'The Polestar’s shield holds: no execution today. '
+              : 'No execution today. ') + 'Begin the next night.'
       );
     }
 

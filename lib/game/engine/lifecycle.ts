@@ -15,7 +15,7 @@ import {
   hmsBeginNight,
   hmsWinHints,
 } from '../hms.ts';
-import { isHof, hofFinish } from '../hof.ts';
+import { isHof, hofFinish, CHARGED } from '../hof.ts';
 import {
   beginRiteNight,
   tickRite,
@@ -75,8 +75,8 @@ export function beginNight(g: Game, at: number) {
     for (const p of g.players.filter((p) => p.alive && !p.departed)) {
       const target = g.players.find((q) => q.id === p.charge);
       const text =
-        target && (p.role === 'executioner' || p.role === 'guardian')
-          ? `Your ${p.role === 'guardian' ? 'ward' : 'execution target'} remains ${target.name}.`
+        target && CHARGED.includes(p.role)
+          ? `Your ${p.role === 'executioner' ? 'execution target' : 'ward'} remains ${target.name}.`
           : g.hms?.constellation?.owner === p.id
             ? `Your Constellation remains ${g.hms.constellation.members.map((id) => nameOf(g, id)).join(', ')}. Its link ${g.hms.constellation.linked ? 'is active' : 'remains broken'}.`
             : '';
@@ -114,6 +114,7 @@ export function nightChoiceTask(g: Game, player?: string) {
     ...task,
     round: g.nightChoiceRound ?? `${g.gameStartedAt ?? 0}:${g.night}`,
     count: spec.count,
+    min: spec.min,
     text: spec.text,
     guesses: spec.guesses,
     members: spec.members,
@@ -143,8 +144,6 @@ export function winHints(g: Game) {
 }
 export function automaticWinner(g: Game) {
   const alive = g.players.filter((p) => p.alive);
-  if (g.players.some((p) => p.role === 'atheist'))
-    return alive.length <= 2 ? 'Evil' : '';
   if (!alive.some((p) => role(p.role)?.team === 'demon')) return 'Good';
   return alive.length <= 2 ? 'Evil' : '';
 }

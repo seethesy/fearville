@@ -67,13 +67,6 @@ export function hofControls(
       ),
       select('role' + i, `Role ${i}`, none.concat(roles()), '', true),
     ]);
-  // Owed declarations: the retired Hag and the Vengeful curse share s.hag.
-  const hags = g.players.filter(
-    (q) =>
-      (q.role === 'hag' || q.curse === 'vengeful') && s?.hag && q.id in s.hag,
-  );
-  const canHag = (q: Player) =>
-    !(g.phase === 'night' && q.nightDeath === g.night);
   if (a.host) {
     if (!running) return;
     const vigilantes = g.players.filter(
@@ -172,29 +165,7 @@ export function hofControls(
           ...researchFields(''),
         ],
       );
-    const ready = hags.filter(canHag);
-    const vengeful = ready.every((q) => q.curse === 'vengeful');
-    if (ready.length)
-      add(
-        'hagDeclare',
-        vengeful
-          ? 'Record the Vengeful player’s declaration'
-          : 'Record the Hag’s declaration',
-        vengeful
-          ? 'A Good target dies at once. An Evil or Neutral target survives, in public view.'
-          : 'The declared player may die tonight if they are Good.',
-        [
-          select(
-            'player',
-            vengeful ? 'Vengeful player' : 'Hag',
-            ps.filter((o) => ready.some((q) => q.id === o.value)),
-            ready[0].id,
-            true,
-          ),
-          select('target', 'Declared player', living(), '', true),
-        ],
-        true,
-      );
+    declarationControls(g, a, ps, add);
     return;
   }
   const me = g.players.find((q) => q.id === a.id);
@@ -235,6 +206,66 @@ export function hofControls(
       'Once per game. Your declaration is public. You learn whether you were right at the end of the game.',
       researchFields(me.id),
     );
+  declarationControls(g, a, ps, add);
+}
+
+// Owed declarations: the retired Hag and the Vengeful curse share s.hag.
+// Both scripts (Divine Celestials since FEAR-88).
+export function declarationControls(
+  g: Game,
+  a: Actor,
+  ps: Option[],
+  add: (
+    action: string,
+    title: string,
+    description: string,
+    fields?: Field[],
+    danger?: boolean,
+  ) => void,
+) {
+  const s = g.hms;
+  const running = g.phase !== 'lobby' && g.phase !== 'ended';
+  if (!running) return;
+  const living = (except = '') =>
+    ps.filter((o) =>
+      g.players.some(
+        (q) => q.id === o.value && q.alive && !q.departed && q.id !== except,
+      ),
+    );
+  const hags = g.players.filter(
+    (q) =>
+      (q.role === 'hag' || q.curse === 'vengeful') && s?.hag && q.id in s.hag,
+  );
+  const canHag = (q: Player) =>
+    !(g.phase === 'night' && q.nightDeath === g.night);
+  if (a.host) {
+    const ready = hags.filter(canHag);
+    const vengeful = ready.every((q) => q.curse === 'vengeful');
+    if (ready.length)
+      add(
+        'hagDeclare',
+        vengeful
+          ? 'Record the Vengeful player’s declaration'
+          : 'Record the Hag’s declaration',
+        vengeful
+          ? 'A Good target dies at once. An Evil or Neutral target survives, in public view.'
+          : 'The declared player may die tonight if they are Good.',
+        [
+          select(
+            'player',
+            vengeful ? 'Vengeful player' : 'Hag',
+            ps.filter((o) => ready.some((q) => q.id === o.value)),
+            ready[0].id,
+            true,
+          ),
+          select('target', 'Declared player', living(), '', true),
+        ],
+        true,
+      );
+    return;
+  }
+  const me = g.players.find((q) => q.id === a.id);
+  if (!me) return;
   if (hags.includes(me) && canHag(me))
     add(
       'hagDeclare',

@@ -182,18 +182,18 @@ void test('a deal leaves every Storyteller pick empty in both scripts', () => {
     }
   assert.deepEqual([...seen].sort(), ['executioner', 'guardian']);
 });
-void test('a 7-player Holy Moon and Stars game needs the Storyteller’s Horror masks', () => {
+void test('a 7-player Divine Celestials game needs the Storyteller’s curse and Horror masks', () => {
   const g = lobby(7);
   g.script = 'holyMoonStars';
   execute(g, host, { action: 'randomAssign' }, 100);
-  // FEAR-66: hidden Villagers (a dealt Lost Soul, Dazed or Moonshiner
-  // Fool) are also left for the Storyteller.
-  assert.deepEqual(
-    view(g, host, 1, 1).issues.filter(
-      (i) => !/^Choose the (hidden|role shown)/.test(i),
-    ),
-    ['Choose three distinct, out-of-play good characters as Horror masks.'],
+  // A random deal may include the Guardian Angel, whose ward is also a pick.
+  const issues = view(g, host, 1, 1).issues.filter(
+    (i) => !i.startsWith('Choose a ward for '),
   );
+  assert.deepEqual(issues, [
+    'Place exactly 1 curse on different Villagers (0 placed).',
+    'Choose three distinct, out-of-play good characters as Horror masks.',
+  ]);
   assert.throws(
     () => execute(g, host, { action: 'start' }, 101),
     /Horror masks/,

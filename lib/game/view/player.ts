@@ -79,9 +79,17 @@ export function view(
             conditional: false,
             round: choiceTask.round,
             count: choiceTask.count,
+            // Fewer picks allowed (the Werewolf's "up to 3", FEAR-90).
+            min: 'min' in choiceTask ? (choiceTask.min ?? null) : null,
             text: 'text' in choiceTask ? !!choiceTask.text : false,
             guesses:
               'guesses' in choiceTask ? (choiceTask.guesses ?? null) : null,
+            // How many guess rows a free guesser may add (Dreameater: 1).
+            guessLimit:
+              'guessLimit' in choiceTask &&
+              typeof choiceTask.guessLimit === 'number'
+                ? choiceTask.guessLimit
+                : null,
             members:
               'members' in choiceTask
                 ? (choiceTask.members ?? []).map((id) => ({
@@ -121,24 +129,16 @@ export function view(
               !!actingPlayer &&
               ((!actingPlayer.alive && !isWoken(g, actingPlayer)) ||
                 !healthy(actingPlayer)),
-            ability:
-              role(currentTask.role)?.description ??
-              (currentTask.role === 'nightmareRuling'
-                ? 'Privately resolve the Nightmare’s requested redirect before the haunted ability lands.'
-                : ''),
+            ability: role(currentTask.role)?.description ?? '',
             statuses:
               actingPlayer && actingPlayer.id !== ST
                 ? [
-                    ...(isHof(g)
-                      ? [
-                          {
-                            key: 'feared',
-                            name: 'Feared',
-                            active:
-                              !!actingPlayer.feared || !!actingPlayer.poisoned,
-                          },
-                        ]
-                      : []),
+                    // Divine Celestials keeps its fear in the poisoned flag.
+                    {
+                      key: 'feared',
+                      name: 'Feared',
+                      active: !!actingPlayer.feared || !!actingPlayer.poisoned,
+                    },
                     {
                       key: 'drunk',
                       name: 'Drunk',
@@ -190,8 +190,8 @@ export function view(
     standardCounts: standardCounts(g.script, g.players.length),
     roleDistribution: setupCounts(g),
     customRoleDistribution: !!g.roleDistribution,
-    // Horrors of Fearville: how many Villagers are cursed (public count).
-    cursedCount: isHof(g) ? cursedCount(g) : null,
+    // How many Villagers are cursed (public count; every script).
+    cursedCount: cursedCount(g),
     // FEAR-64: the Storyteller's role set (from a preset or edited) and the
     // curses to place. Storyteller only: it names roles not yet on seats.
     roleSet:
@@ -416,7 +416,7 @@ function maskedTaskKey(me: Player | undefined, key: string) {
 function characterView(g: Game, me: Player) {
   const perceived = me.shown || me.role;
   const side = alignment({ ...me, role: perceived });
-  const curse = isHof(g) ? curseDef(me.curse) : undefined;
+  const curse = curseDef(me.curse);
   const shownCurse =
     curse && !curse.hidden
       ? { id: curse.id, name: curse.name, description: curse.description }
@@ -440,7 +440,10 @@ function characterView(g: Game, me: Player) {
       name: both.map((r) => r.name).join(' or '),
       description: both.map((r) => `${r.name}: ${r.description}`).join(' '),
       alignment: side,
-      tips: [...both.flatMap((r) => roleTips('horrors', r.id)), ...curseTips],
+      tips: [
+        ...both.flatMap((r) => roleTips(g.script ?? 'horrors', r.id)),
+        ...curseTips,
+      ],
       curse: shownCurse,
       roles: both.map((r) => ({
         id: r.id,

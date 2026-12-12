@@ -757,21 +757,25 @@ void test('reward refreshes all alignments once, respects death restrictions and
   );
 });
 void test('both scripts queue refreshed first-night information only on the next night, with usual actor eligibility', () => {
-  for (const [script, roles] of [
+  // Divine Celestials refreshes only the Astronaut and Prophet: the
+  // Astrologist and Stargazer learn every night anyway (FEAR-89).
+  for (const [script, roles, refreshed] of [
     [
       'horrors',
       ['hoflibrarian', 'teacher', 'carpenter', 'mayor', 'drifter', 'monster'],
+      4,
     ],
     [
       'holyMoonStars',
       [
-        'astrologist',
-        'mystic',
         'astronaut',
-        'stargazer',
         'prophet',
+        'insomniac',
+        'gravedigger',
+        'priest',
         'necromancer',
       ],
+      2,
     ],
   ] as const) {
     const g = game(),
@@ -790,10 +794,10 @@ void test('both scripts queue refreshed first-night information only on the next
     resolveRite(g, 300);
     beginNight(g, 100000);
     const types = tasks(g).map((t) => t.role);
-    for (const role of roles.slice(0, script === 'horrors' ? 4 : 5))
+    for (const role of roles.slice(0, refreshed))
       assert.ok(types.includes(role), role);
     beginNight(g, 210000);
-    for (const role of roles.slice(0, script === 'horrors' ? 4 : 5))
+    for (const role of roles.slice(0, refreshed))
       assert.ok(!tasks(g).some((t) => t.role === role), role);
   }
 });

@@ -21,12 +21,13 @@ function setup(script: RoleScript) {
           'monster',
         ]
       : [
+          // Standard roles only (FEAR-96).
           'astronaut',
           'stargazer',
-          'diviner',
+          'halo',
           'medium',
-          'celestial',
-          'nightmare',
+          'oracle',
+          'sunspot',
           'miasma',
         ];
   g.players = roles.map((r, i) => ({
@@ -37,7 +38,7 @@ function setup(script: RoleScript) {
   g.bluffs =
     script === 'horrors'
       ? ['detective', 'judge', 'hunter']
-      : ['astrologist', 'mystic', 'priest'];
+      : ['astrologist', 'insomniac', 'quasar'];
   execute(g, host, { action: 'start', ...storytellerPicks(g) }, 100);
   return g;
 }
@@ -74,8 +75,8 @@ for (const script of ['horrors', 'holyMoonStars'] as const) {
     assert.match(info.text, /Your Haunts: Seat 6/);
     assert.match(info.text, /Your Horror masks:/);
     if (script === 'holyMoonStars') {
-      assert.match(info.text, /Seat 6 \(Nightmare\)/);
-      assert.match(info.text, /A Celestial is in play/);
+      assert.match(info.text, /Seat 6 \(Sunspot\)/);
+      assert.doesNotMatch(info.text, /Celestial/);
     }
     assert.ok(
       playerView(horror.id).messages.some(
@@ -150,7 +151,7 @@ void test('older saves without introductions remain readable', () => {
   );
 });
 
-void test('small tables and Atheist games keep existing introduction restrictions', () => {
+void test('small tables keep existing introduction restrictions', () => {
   for (const script of ['horrors', 'holyMoonStars'] as const) {
     const g = setup(script);
     g.players = g.players.slice(2);
@@ -158,9 +159,4 @@ void test('small tables and Atheist games keep existing introduction restriction
       !tasks(g).some((t) => ['minioninfo', 'demoninfo'].includes(t.key)),
     );
   }
-  const atheist = setup('holyMoonStars');
-  atheist.players[0].role = 'atheist';
-  assert.ok(
-    !tasks(atheist).some((t) => ['minioninfo', 'demoninfo'].includes(t.key)),
-  );
 });

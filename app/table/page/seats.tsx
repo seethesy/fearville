@@ -271,7 +271,7 @@ export function TableSeats({
                           </div>
                         )}
                         <p className="tags">
-                          {p.feared ? 'FEARED ' : ''}
+                          {p.feared || p.poisoned ? 'FEARED ' : ''}
                           {p.protected ? 'PROTECTED ' : ''}
                           {p.used ? 'ABILITY USED' : ''}
                         </p>

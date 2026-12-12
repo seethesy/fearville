@@ -147,7 +147,7 @@ export function TableFlow({
                   </h2>
                   <p className="muted">
                     {pendingDeath
-                      ? 'Resolve this death before the next night task: prevention, the Fateweaver, then any triggered abilities.'
+                      ? 'Resolve this death before the next night task: prevention, then any triggered abilities.'
                       : game.pendingBodyguard
                         ? `${game.pendingBodyguard} has been told who will die and may take their place.`
                         : first

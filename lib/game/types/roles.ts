@@ -4,40 +4,66 @@ export type RoleDef = {
   name: string;
   team: Team;
   description: string;
-  // Horrors of Fearville: only in Horrors of Fearville Plus (FEAR-35).
+  // Only in the Plus version of its script (Horrors FEAR-35, Divine
+  // Celestials FEAR-96).
   plus?: boolean;
+  // Never dealt at smaller tables (Divine Celestials, FEAR-91, FEAR-96).
+  minPlayers?: number;
 };
-// Holy Moon and Stars characters. Wording follows the Fearville script sheet.
+// Divine Celestials Plus-only roles (FEAR-96); Standard deals the rest.
+const DC_PLUS = [
+  'prophet',
+  'gravedigger',
+  'celestial',
+  'priest',
+  'necromancer',
+  'nightmare',
+  'werewolf',
+  'dreameater',
+  // FEAR-100
+  'asterism',
+  'nova',
+  'redgiant',
+  'supernova',
+];
+// Never dealt, offered as a mask or Fractured role at smaller tables
+// (the Comet, FEAR-91; the rest, FEAR-96).
+const DC_MIN: Record<string, number> = {
+  comet: 8,
+  prophet: 8,
+  werewolf: 8,
+  dreameater: 8,
+  gravedigger: 10,
+  celestial: 10,
+  necromancer: 11,
+};
+// Divine Celestials characters (the Standard script id stays 'holyMoonStars'
+// so saved tables load; Plus is 'celestialsPlus'). Wording follows the
+// Fearville script sheet.
 export const HMS_ROLES: RoleDef[] = [
   [
     'astrologist',
     'Astrologist',
     'townsfolk',
-    'At the start of the game, choose 3 players. You are told 3 roles: 1 belongs to one of them and 2 do not belong to anyone.',
-  ],
-  [
-    'mystic',
-    'Mystic',
-    'townsfolk',
-    'At the start of the game, choose 1 of your neighbors. You learn up to 3 other players they may be connected to.',
+    'Each of the first five nights, learn a different Villager role in play, other than your own.',
   ],
   [
     'astronaut',
     'Astronaut',
     'townsfolk',
-    'At the start of the game, learn how far the nearest evil player is from you.',
+    'At the start of the game, learn how many seats away the nearest player who registers as Evil sits.',
   ],
   [
     'stargazer',
     'Stargazer',
     'townsfolk',
-    'At the start of the game, choose a player. Alive or dead, you may ask the Storyteller who they spoke with or what they discussed. Answers are at Storyteller discretion.',
+    'At the start of the game, visit a player. Each night after, learn the names of players who visit them.',
   ],
   [
     'prophet',
     'Prophet',
     'townsfolk',
-    'At the start of the game, learn which Haunt and Horror characters are in play. If the Storyteller hears you reveal this, you and one of your neighbors may die that night.',
+    'At the start of the game, you may invoke a prophecy. Learn which Haunts and Horror are in play. If you invoke it successfully, you and one of your neighbors will face death on Night 2.',
   ],
   [
     'insomniac',
@@ -46,16 +72,184 @@ export const HMS_ROLES: RoleDef[] = [
     'Each night, learn which players visited you and how many of your neighbors visited another player.',
   ],
   [
+    'medium',
+    'Medium',
+    'townsfolk',
+    'Once per game, at night after the first, visit a dead Villager. Tonight they may use an eligible night ability as if alive. You share a private chat with them until dawn.',
+  ],
+  [
+    'gravedigger',
+    'Gravedigger',
+    'townsfolk',
+    'Once per game, at night, visit a dead Villager. At dawn, you may adopt their eligible ability for the rest of the game, retaining your own role and alignment.',
+  ],
+  [
+    'priest',
+    'Priest',
+    'townsfolk',
+    'Once per game, at night after the first, visit a dead Villager. At dawn they return to life as themselves.',
+  ],
+  [
+    'celestial',
+    'Celestial',
+    'townsfolk',
+    'While you are alive, the first time another Good player would die during the day, they survive instead. If you are executed, the Storyteller makes one eligible uncursed Villager Drunk. Evil knows whether a Celestial is in play.',
+  ],
+  // FEAR-91
+  [
+    'quasar',
+    'Quasar',
+    'townsfolk',
+    'Twice per game, at night, visit a player. Learn whether they are a Villager.',
+  ],
+  [
+    'oracle',
+    'Oracle',
+    'townsfolk',
+    'Every night after the first, visit a dead player. Learn their registered alignment.',
+  ],
+  [
+    'halo',
+    'Halo',
+    'townsfolk',
+    'Every night, visit a player. Learn how many of their living neighbors register as Evil.',
+  ],
+  [
+    'comet',
+    'Comet',
+    'townsfolk',
+    'Once per game, at night, visit a player. At dawn, everyone learns whether that player registers as Evil.',
+  ],
+  // FEAR-92
+  [
+    'guardianangel',
+    'Guardian Angel',
+    'townsfolk',
+    'At the start of the game, the Storyteller chooses another Villager and tells you their role. The first time they die while you are alive, they return at the next dawn.',
+  ],
+  [
+    'eclipse',
+    'Eclipse',
+    'townsfolk',
+    'Every night after the first, visit another player. Save them tonight.',
+  ],
+  [
+    'polestar',
+    'Polestar',
+    'townsfolk',
+    'Once per game, during the day, declare another player. They cannot be executed today.',
+  ],
+  [
+    'necromancer',
+    'Necromancer',
+    'minion',
+    'Once per game, at night after the first, visit a dead Haunt. At dawn they return to life as themselves.',
+  ],
+  [
+    'nightmare',
+    'Nightmare',
+    'minion',
+    'If you are executed, visit a player the next night. If they have an active night ability that selects players, learn their role and your Horror learns their identity and role. Once, on a later night, you may redirect one of their submitted visits to a player you choose. They are not told.',
+  ],
+  // FEAR-93
+  // FEAR-100: the Plus Constellation. Its id is 'asterism' because the
+  // retired Holy Moon and Stars Constellation keeps 'constellation'.
+  [
+    'asterism',
+    'Constellation',
+    'townsfolk',
+    'At the start of the game, learn three other players. Exactly one of them registers as Evil.',
+  ],
+  [
+    'nova',
+    'Nova',
+    'townsfolk',
+    'Once per game, at night after the first, you may save both of your living neighbors tonight.',
+  ],
+  [
+    'sunspot',
+    'Sunspot',
+    'minion',
+    'Every night, visit one of your living neighbors. They are feared tonight and tomorrow.',
+  ],
+  [
+    'blackhole',
+    'Black Hole',
+    'minion',
+    'Every night, visit a player. Every actual Good player who visits them tonight is feared that night.',
+  ],
+  [
+    'illomen',
+    'Ill Omen',
+    'minion',
+    'Once per game, at night, visit a player and choose a Curse. If they are an eligible uncursed Villager, they carry it for the rest of the game.',
+  ],
+  [
+    'redgiant',
+    'Red Giant',
+    'minion',
+    'If you are executed, privately choose another living player. They are feared until the following dawn.',
+  ],
+  [
+    'astrophage',
+    'Astrophage',
+    'minion',
+    'Once per game, during the day, you may secretly end the day. Nominations stop at once. You cannot do this with four or fewer living players.',
+  ],
+  [
+    'grimreaper',
+    'Grim Reaper',
+    'demon',
+    'Each night, visit a player to mark them. Marks take effect at dawn. During the day, you may secretly reap: every marked player dies and all marks clear. You can hold at most three marks.',
+  ],
+  [
+    'werewolf',
+    'Werewolf',
+    'demon',
+    'Every full moon night, visit up to two players to kill them in games of 8–10 players, or up to three in games of 11 or more. Full moons occur on Nights 3, 6, 9 and so on.',
+  ],
+  [
+    'dreameater',
+    'Dreameater',
+    'demon',
+    'Every night after the first, you may visit a player and guess their role. If correct, they die. If you reach three wrong guesses throughout the game, you die and Evil loses.',
+  ],
+  [
+    'miasma',
+    'Miasma',
+    'demon',
+    'Each night, visit a player to infect them with plague. The next night, they face death and their actual Good neighbors are feared that night.',
+  ],
+  [
+    'supernova',
+    'Supernova',
+    'demon',
+    'Every night after the first, visit a player to kill them. Once per game, you may visit a second player to kill them that same night.',
+  ],
+].map(([id, name, team, description]) => ({
+  id,
+  name,
+  team: team as Team,
+  description,
+  ...(DC_PLUS.includes(id) ? { plus: true } : {}),
+  ...(DC_MIN[id] ? { minPlayers: DC_MIN[id] } : {}),
+}));
+// Retired Divine Celestials roles: the Atheist, Spirit, Mystic, Diviner and
+// Fateweaver (FEAR-87), and the Fools and the Moonshiner, replaced by curses
+// (FEAR-88). Never dealt, offered or listed, but kept so tables saved with
+// one still load and show the role. None has a night slot.
+export const HMS_RETIRED_ROLES: RoleDef[] = [
+  [
+    'mystic',
+    'Mystic',
+    'townsfolk',
+    'At the start of the game, choose 1 of your neighbors. You learn up to 3 other players they may be connected to.',
+  ],
+  [
     'diviner',
     'Diviner',
     'townsfolk',
     'Each night, ask the Storyteller a question. They answer with the name of a player you should speak to the next day.',
-  ],
-  [
-    'medium',
-    'Medium',
-    'townsfolk',
-    'Each night after the first, choose a dead player. They may use their night ability tonight (spent once-per-game abilities are not reset), and you share a private channel with them until dawn.',
   ],
   [
     'spirit',
@@ -64,34 +258,16 @@ export const HMS_ROLES: RoleDef[] = [
     'Each night, choose a player. Learn how many of their visitors are good and evil. If nobody visited, learn “0 people.” If you die, learn only the number of visitors.',
   ],
   [
-    'gravedigger',
-    'Gravedigger',
-    'townsfolk',
-    'Once per game, at night, choose a dead player. You may become their character and alignment at dawn. The Storyteller may refuse setup-changing characters.',
-  ],
-  [
     'fateweaver',
     'Fateweaver',
     'townsfolk',
     'The first time either of your living neighbors dies, you may redirect their death. The Storyteller may or may not follow your choice.',
   ],
   [
-    'priest',
-    'Priest',
-    'townsfolk',
-    'Once per game, at night, choose a dead player: they return at dawn (Villagers as themselves, Fools as themselves, Haunts as an out-of-play Villager). If you are killed, you return at the next dawn as an out-of-play Villager.',
-  ],
-  [
     'atheist',
     'Atheist',
     'townsfolk',
     'If the Atheist is in play, every player is good. Good wins by executing the Storyteller; evil wins when two players remain. The Storyteller may break any rule.',
-  ],
-  [
-    'celestial',
-    'Celestial',
-    'townsfolk',
-    'While you live, other good players cannot die during the day. If you are executed, everyone is poisoned until the next dusk and one Villager becomes drunk for the rest of the game. Evil learns whether a Celestial is in play.',
   ],
   [
     'constellation',
@@ -118,52 +294,10 @@ export const HMS_ROLES: RoleDef[] = [
     'You are drunk and believe you are a Villager. Whenever another player targets you with an ability, the Storyteller may redirect it to one of your living neighbors or to a player of your choice.',
   ],
   [
-    'necromancer',
-    'Necromancer',
-    'minion',
-    'Once per game, at night, choose a dead player: they return at dawn as evil (Haunts as themselves; others as an out-of-play Haunt). The Horror cannot be revived.',
-  ],
-  [
     'moonshiner',
     'Moonshiner',
     'minion',
     'Adds a Fool to the game. Every Fool is drunk and believes they are a Villager, though their own Fool ability still works. After you die, the Fools may sober up and learn their real characters.',
-  ],
-  [
-    'nightmare',
-    'Nightmare',
-    'minion',
-    'If you are executed, at night choose a player with a nighttime targeting ability. Once per game, when they choose a target, you have 60 seconds to redirect it without them knowing.',
-  ],
-  [
-    'astrophage',
-    'Astrophage',
-    'minion',
-    'Once per game, during the day, you may end the day early. Not available with 4 or fewer living players.',
-  ],
-  [
-    'grimreaper',
-    'Grim Reaper',
-    'demon',
-    'Each night, mark a player for death. At any time you may reap: every marked player dies.',
-  ],
-  [
-    'werewolf',
-    'Werewolf',
-    'demon',
-    'Each night, prepare for the full moon. After two nights of preparation, choose 3 players to die (Nights 3, 6, 9…).',
-  ],
-  [
-    'dreameater',
-    'Dreameater',
-    'demon',
-    'Each night, guess any number of players’ characters. Correct guesses die. At 3 total wrong guesses you die instead, and that night’s correct guesses do not count.',
-  ],
-  [
-    'miasma',
-    'Miasma',
-    'demon',
-    'Each night, infect a player with the plague. The next night they die and both of their living neighbors are poisoned that night.',
   ],
 ].map(([id, name, team, description]) => ({
   id,
@@ -175,7 +309,7 @@ export const HMS_ROLES: RoleDef[] = [
 // Vigilante acts once per game by day. FEAR-33 replaced the Fools with curses.
 // Horrors of Fearville Plus-only roles (FEAR-35); every other Horrors role
 // is in both Standard and Plus.
-// The Medium's id is 'hofmedium' because Holy Moon and Stars already has a
+// The Medium's id is 'hofmedium' because Divine Celestials already has a
 // 'medium' (role ids are unique across ALL_ROLES), like 'hoflibrarian'.
 export const HOF_PLUS = [
   'vigilante',
@@ -436,6 +570,7 @@ export const HOF_RETIRED_ROLES: RoleDef[] = [
 }));
 export const ALL_ROLES: RoleDef[] = [
   ...HMS_ROLES,
+  ...HMS_RETIRED_ROLES,
   ...HOF_ROLES,
   ...HOF_RETIRED_ROLES,
 ];

@@ -1,8 +1,8 @@
-// Storyteller and player controls for Holy Moon and Stars.
+// Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { actsAs, livingNeighbors, stActor, team } from '../hms.ts';
+import { actsAs, stActor, team, usageHolder } from '../hms.ts';
 import { isHof } from '../hof.ts';
-import { hofControls } from '../hof-view.ts';
+import { hofControls, declarationControls } from '../hof-view.ts';
 import { check, select, none } from './fields.ts';
 export function hmsControls(
   g: Game,
@@ -17,6 +17,8 @@ export function hmsControls(
   ) => void,
 ) {
   if (isHof(g)) return hofControls(g, a, ps, add);
+  // The Vengeful curse's declaration (FEAR-88).
+  declarationControls(g, a, ps, add);
   const s = g.hms;
   const running = g.phase !== 'lobby' && g.phase !== 'ended';
   const day = [
@@ -33,32 +35,6 @@ export function hmsControls(
   ];
   if (a.host) {
     if (running) {
-      const prophets = g.players.filter((p) => p.role === 'prophet' && p.alive);
-      if (prophets.length)
-        add(
-          'prophetReveal',
-          'Prophet revealed their information',
-          'Queue the Prophet and, optionally, one living neighbor to die tonight.',
-          [
-            select(
-              'player',
-              'Prophet',
-              ps.filter((o) => prophets.some((p) => p.id === o.value)),
-              prophets[0].id,
-              true,
-            ),
-            select(
-              'neighbor',
-              'Neighbor who also dies',
-              none.concat(
-                ps.filter((o) =>
-                  livingNeighbors(g, prophets[0]).some((p) => p.id === o.value),
-                ),
-              ),
-            ),
-          ],
-          true,
-        );
       if (
         g.players.some(
           (p) =>
@@ -80,12 +56,13 @@ export function hmsControls(
         add(
           'astrophage',
           'End the day early (Storyteller’s Astrophage)',
-          'Ends today with no execution and starts the night.',
+          'Nominations stop at once and the night begins.',
           confirm('End the day now'),
           true,
         );
       if (
         st?.role === 'grimreaper' &&
+        day &&
         g.players.some((p) => p.marked && p.alive)
       )
         add(
@@ -104,13 +81,14 @@ export function hmsControls(
     add(
       'astrophage',
       'End the day early',
-      'Once per game. Ends today immediately with no execution; everyone sees that the day ended.',
+      'Once per game. Nominations stop at once and the night begins. Everyone hears that the day ended, but not who ended it.',
       confirm('End the day now'),
       true,
     );
   if (
     me.role === 'grimreaper' &&
     me.alive &&
+    day &&
     g.players.some((p) => p.marked && p.alive)
   )
     add(
@@ -119,8 +97,38 @@ export function hmsControls(
       `Marked: ${g.players
         .filter((p) => p.marked && p.alive)
         .map((p) => p.name)
-        .join(', ')}. Every marked player dies now.`,
+        .join(
+          ', ',
+        )}. Every marked player dies now and all marks clear. Nobody learns it was you.`,
       confirm('Kill every marked player'),
+      true,
+    );
+  // FEAR-92: the Polestar's public declaration, before the vote closes.
+  if (
+    (me.role === 'polestar' || me.copy?.role === 'polestar') &&
+    me.alive &&
+    !usageHolder(g, me, 'polestar').used &&
+    day &&
+    g.phase !== 'dayReview'
+  )
+    add(
+      'polestar',
+      'Polestar: shield a player from execution',
+      'Once per game. Everyone sees your declaration. The player can’t be executed today.',
+      [
+        select(
+          'target',
+          'Player',
+          ps.filter((o) =>
+            g.players.some(
+              (p) => p.id === o.value && p.alive && p.id !== me.id,
+            ),
+          ),
+          '',
+          true,
+        ),
+        ...confirm('Declare it to everyone'),
+      ],
       true,
     );
   if (actsAs(me) === 'fateweaver' && me.alive && !me.used)

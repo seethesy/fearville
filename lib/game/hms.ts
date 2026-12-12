@@ -7,7 +7,6 @@ export {
   actsAs,
   team,
   isGood,
-  atheistInPlay,
   TARGETING,
   TARGET_LIFE,
   targetLifeVerdict,
@@ -19,6 +18,12 @@ export {
   livingNeighbors,
   seatNeighbors,
   evilDistance,
+  nightmareRedirect,
+  heldMarks,
+  polestarShielded,
+  usageHolder,
+  werewolfCap,
+  registersEvil,
 } from './hms/shared.ts';
 export { taskFor, hmsTasks } from './hms/tasks.ts';
 export {
@@ -39,12 +44,14 @@ export {
   pendingDeath,
   requireNoPendingDeath,
 } from './hms/night.ts';
-export {
-  connections,
-  suggestions,
-  astrologistSuggestion,
-} from './hms/suggestions.ts';
+export { suggestions, astrologistSuggestion } from './hms/suggestions.ts';
 export { hmsResolve } from './hms/resolve.ts';
-export { fateweaverFor, preventedBy, resolveDeath } from './hms/death.ts';
+export {
+  fateweaverFor,
+  preventedBy,
+  resolveDeath,
+  celestialDrunkOptions,
+  redGiantOptions,
+} from './hms/death.ts';
 export { hmsDawn, hmsWinHints } from './hms/dawn.ts';
 export { hmsAction, scriptRoleOptions } from './hms/actions.ts';

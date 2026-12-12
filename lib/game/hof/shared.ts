@@ -1,5 +1,5 @@
-// Horrors of Fearville rules. Holy
-// Moon and Stars and Horrors of Fearville share the queued engine in hms.ts,
+// Horrors of Fearville rules. Divine
+// Celestials and Horrors of Fearville share the queued engine in hms.ts,
 // which calls in here for everything specific to this script.
 //
 // Key terms (see lib/game/glossary.ts):
@@ -17,8 +17,10 @@
 //   3. Death, then triggers: Executioner, Banshee, Hag, Hunter, Monster.
 import {
   role,
+  HMS_ROLES,
   HOF_ROLES,
   HOF_OTHER,
+  isCelestialsScript,
   type Game,
   type Player,
   type Command,
@@ -31,6 +33,12 @@ export const isHof = (g: Game) =>
 export const roleName = (id: string) => role(id)?.name ?? id;
 export const isHofRole = (id: string | undefined) =>
   !!id && HOF_ROLES.some((r) => r.id === id);
+// A role of this table's script family: every Horrors role (Standard and
+// Plus), or every Divine Celestials role. Retired roles are not.
+export const isScriptRole = (g: Game, id: string | undefined) =>
+  isCelestialsScript(g.script)
+    ? !!id && HMS_ROLES.some((r) => r.id === id)
+    : isHofRole(id);
 // Sinful (FEAR-33): a Villager with the Sinful curse, or the Detective's
 // Sinful Villager (g.redHerring), registers as Evil to every alignment check
 // and as a Horror to the Detective. Team and win condition do not change.
@@ -60,6 +68,16 @@ export const DAY = [
   'dayReview',
 ];
 export const isDay = (g: Game) => DAY.includes(g.phase);
+// Roles whose player the Storyteller picks at setup (FEAR-34): the
+// Executioner's target, the Guardian's ward and the Guardian Angel's ward
+// (Divine Celestials, FEAR-92). The Guardian Angel's ward is a Villager.
+export const CHARGED = ['executioner', 'guardian', 'guardianangel'];
+export const chargeName = (r: string) =>
+  r === 'executioner'
+    ? 'Executioner target'
+    : r === 'guardian'
+      ? 'Guardian ward'
+      : 'Guardian Angel ward';
 export const running = (g: Game) => g.phase !== 'lobby' && g.phase !== 'ended';
 export function clean(x: unknown, max = 500) {
   return (typeof x === 'string' || typeof x === 'number' ? String(x) : '')
