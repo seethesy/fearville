@@ -892,7 +892,11 @@ void test('FEAR-66: the Storyteller places every vigil seat; Shuffle fills teams
     ...newPlayer(`Player ${i}`, i + 1),
     id: `p${i}`,
   }));
-  const config = { ...DEFAULT_CONFIG, patterns: ['grid'] as Pattern[] };
+  const config = {
+    ...DEFAULT_CONFIG,
+    enabled: true,
+    patterns: ['grid'] as Pattern[],
+  };
   // AC2: saving the Rite places nobody.
   execute(g, host, { action: 'configureRite', config }, 1);
   assert.equal(g.rite!.plans.length, 0);
