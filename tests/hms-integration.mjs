@@ -216,6 +216,13 @@ async function confirmNext(t, extra = {}) {
   await choose(7, { target: ids[2] });
   await wait(5500);
   await confirmNext(t);
+  // The plague death goes through the death queue.
+  while (
+    (await call('/api/game', t.host)).data.controls.some(
+      (c) => c.action === 'resolveDeath',
+    )
+  )
+    await confirmNext(t);
   assert.equal(
     (await call('/api/game', t.host)).data.players.find((p) => p.id === ids[3])
       .alive,
