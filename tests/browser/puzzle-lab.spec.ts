@@ -81,17 +81,29 @@ for (const [name, viewport, motion] of [
         .poll(async () => (await box(source)).top)
         .toBeLessThan(resting.top - 4);
 
+      // Time the mark in the page itself, so a slow runner cannot skew it.
+      await page.evaluate(() => {
+        const times: number[] = [];
+        (window as unknown as { pourTimes: number[] }).pourTimes = times;
+        new MutationObserver(() => {
+          const shown = !!document.querySelector('.vial-pour');
+          if (shown !== (times.length % 2 === 1)) times.push(performance.now());
+        }).observe(document.body, { childList: true, subtree: true });
+      });
       await shelf.nth(to).click();
       await expect(metric(page, 'Moves')).toHaveText('1');
       const mark = shelf.nth(to).locator('.vial-pour');
-      await expect(mark).toBeVisible();
+      await expect(mark).toHaveCount(1);
       expect(
         await mark.evaluate((el) => getComputedStyle(el).animationName),
       ).toBe(motion === 'reduce' ? 'none' : 'vial-pour');
-      // AC3: still marked after 300ms, then cleared.
-      await page.waitForTimeout(350);
-      await expect(mark).toBeVisible();
+      // AC3: marked for at least 300ms, then cleared.
       await expect(mark).toHaveCount(0, { timeout: 3000 });
+      const times = await page.evaluate(
+        () => (window as unknown as { pourTimes: number[] }).pourTimes,
+      );
+      expect(times).toHaveLength(2);
+      expect(times[1] - times[0]).toBeGreaterThanOrEqual(300);
       await expect(
         page.getByText(`Poured vial ${from + 1} into vial ${to + 1}.`),
       ).toBeVisible();
