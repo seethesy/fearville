@@ -113,6 +113,26 @@ async function confirmNext(t, extra = {}) {
       command.choiceId = t.state.nightConfirmation?.choice?.id ?? '';
       command.poisonAcknowledged = true;
     }
+    // FEAR-100: the Constellation's three players are the Storyteller's
+    // pick. The form's note names who registers Evil: take one of them and
+    // two others.
+    const stars = c.fields.find((f) => f.key === 'star1');
+    if (stars) {
+      const evil = (c.description.match(/\(([^)]*) do\)/)?.[1] ?? '')
+        .split(', ')
+        .filter(Boolean);
+      // Option labels read "seat. Name (Role)".
+      const name = (o) =>
+        o.label.replace(/^\d+\. /, '').replace(/ \([^)]*\)$/, '');
+      const opts = stars.options.filter((o) => o.value);
+      const trio = [
+        ...opts.filter((o) => evil.includes(name(o))).slice(0, 1),
+        ...opts.filter((o) => !evil.includes(name(o))).slice(0, 2),
+        ...opts,
+      ];
+      const ids = [...new Set(trio.map((o) => o.value))];
+      [command.star1, command.star2, command.star3] = ids;
+    }
     let r = await t.try({ ...defaults(c.fields), ...command });
     if (r.status === 200) return true;
     if (/timer|Wait/i.test(r.data.error ?? '')) {
