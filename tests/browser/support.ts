@@ -157,3 +157,54 @@ export async function expectTapHeight(locator: Locator) {
     true,
   ]);
 }
+
+/** FEAR-75: the smallest phone width the day checks cover. */
+export const SMALL_PHONE = { width: 320, height: 640 };
+
+/**
+ * FEAR-75: switch the Sandbox Storyteller's point of view to a seat (or back
+ * to "Storyteller") and wait until the table shows it. The switcher is a
+ * native select today; FEAR-68 may turn it into a bubble picker, so both a
+ * combobox and a radiogroup named "Point of view" are handled.
+ */
+export async function viewAs(page: Page, seat: string) {
+  const toolbar = page.getByRole('region', { name: 'Sandbox point of view' });
+  const select = toolbar.getByRole('combobox', { name: 'Point of view' });
+  const picker = toolbar.getByRole('radiogroup', { name: 'Point of view' });
+  await expect(select.or(picker)).toBeVisible();
+  if (await select.count()) await select.selectOption({ label: seat });
+  else await picker.getByRole('radio', { name: seat, exact: true }).click();
+  await expect(page.locator('header.table-header .table-identity')).toHaveText(
+    seat === 'Storyteller' ? 'STORYTELLER' : seat,
+  );
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** FEAR-75: the visible element's bounding box (it must be rendered). */
+export async function boxOf(locator: Locator): Promise<Box> {
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
+  expect(box, 'element has no box').not.toBeNull();
+  return box!;
+}
+
+/** True when two boxes share more than a hairline of area. */
+export function overlaps(a: Box, b: Box, tolerance = 1) {
+  return (
+    a.x + a.width - tolerance > b.x &&
+    b.x + b.width - tolerance > a.x &&
+    a.y + a.height - tolerance > b.y &&
+    b.y + b.height - tolerance > a.y
+  );
+}
+
+/** FEAR-75: no two of the named boxes overlap. */
+export function expectNoOverlap(boxes: [string, Box][]) {
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++)
+      expect(
+        overlaps(boxes[i][1], boxes[j][1]),
+        `${boxes[i][0]} overlaps ${boxes[j][0]}`,
+      ).toBe(false);
+}
