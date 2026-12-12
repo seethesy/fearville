@@ -314,7 +314,7 @@ void test('payloads never carry other players’ roles, other vigils’ patterns
   assertNoLeaks(g, 9001, 'night 3');
 });
 
-void test('payloads never leak in Holy Moon and Stars, and the Dazed sees their believed role’s tips', () => {
+void test('payloads never leak in Divine Celestials, and the Dazed sees their believed role’s tips', () => {
   const g = started(
     [
       'astrologist',

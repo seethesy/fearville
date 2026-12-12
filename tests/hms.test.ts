@@ -202,7 +202,7 @@ const EIGHT = [
   'miasma',
 ];
 
-void test('Holy Moon and Stars starts, deals privately, and follows the Night 1 order', () => {
+void test('Divine Celestials starts, deals privately, and follows the Night 1 order', () => {
   const g = game(EIGHT);
   assert.equal(g.phase, 'night');
   assert.deepEqual(order(g), [

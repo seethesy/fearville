@@ -129,16 +129,12 @@ export function view(
             statuses:
               actingPlayer && actingPlayer.id !== ST
                 ? [
-                    ...(isHof(g)
-                      ? [
-                          {
-                            key: 'feared',
-                            name: 'Feared',
-                            active:
-                              !!actingPlayer.feared || !!actingPlayer.poisoned,
-                          },
-                        ]
-                      : []),
+                    // Divine Celestials keeps its fear in the poisoned flag.
+                    {
+                      key: 'feared',
+                      name: 'Feared',
+                      active: !!actingPlayer.feared || !!actingPlayer.poisoned,
+                    },
                     {
                       key: 'drunk',
                       name: 'Drunk',

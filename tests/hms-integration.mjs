@@ -1,6 +1,6 @@
 import { hostFixtureFetch } from './host-fixture.mjs';
 import { claimSeats } from './claim-seats.mjs';
-// Holy Moon and Stars over HTTP: script selection, private night choices,
+// Divine Celestials over HTTP: script selection, private night choices,
 // Storyteller resolution, the death queue, dawn, and channel privacy.
 // Requires the development server (see README).
 import assert from 'node:assert/strict';
@@ -36,7 +36,7 @@ async function action(payload, token = host) {
   return r.data;
 }
 await action({ action: 'setScript', script: 'holyMoonStars' });
-assert.equal(state.scriptName, 'Holy Moon and Stars');
+assert.equal(state.scriptName, 'Divine Celestials');
 const roles = ['constellation', 'astrologist', 'mystic', 'medium', 'diviner', 'insomniac', 'nightmare', 'miasma'];
 const seats = state.players.slice().sort((a, b) => a.seat - b.seat);
 for (let i = 0; i < 8; i++)
@@ -118,4 +118,4 @@ const mediumNeighbors = state.players.filter((p) => p.poisoned).map((p) => p.nam
 assert.deepEqual(mediumNeighbors, ['Star 3', 'Star 5']);
 const mystic = (await call('/api/game', T[2])).data;
 assert.ok(mystic.players.find((p) => p.id === ids[3]).alive, 'night deaths stay private');
-console.log('PASS: Holy Moon and Stars script selection, private choices (players, question), Storyteller resolution, death queue, plague order, and private night deaths.');
+console.log('PASS: Divine Celestials script selection, private choices (players, question), Storyteller resolution, death queue, plague order, and private night deaths.');

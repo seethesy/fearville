@@ -23,7 +23,7 @@ function setup(script: RoleScript) {
       : [
           'astronaut',
           'stargazer',
-          'diviner',
+          'gravedigger',
           'medium',
           'celestial',
           'nightmare',
@@ -37,7 +37,7 @@ function setup(script: RoleScript) {
   g.bluffs =
     script === 'horrors'
       ? ['detective', 'judge', 'hunter']
-      : ['astrologist', 'mystic', 'priest'];
+      : ['astrologist', 'insomniac', 'priest'];
   execute(g, host, { action: 'start', ...storytellerPicks(g) }, 100);
   return g;
 }
@@ -150,7 +150,7 @@ void test('older saves without introductions remain readable', () => {
   );
 });
 
-void test('small tables and Atheist games keep existing introduction restrictions', () => {
+void test('small tables keep existing introduction restrictions', () => {
   for (const script of ['horrors', 'holyMoonStars'] as const) {
     const g = setup(script);
     g.players = g.players.slice(2);
@@ -158,9 +158,4 @@ void test('small tables and Atheist games keep existing introduction restriction
       !tasks(g).some((t) => ['minioninfo', 'demoninfo'].includes(t.key)),
     );
   }
-  const atheist = setup('holyMoonStars');
-  atheist.players[0].role = 'atheist';
-  assert.ok(
-    !tasks(atheist).some((t) => ['minioninfo', 'demoninfo'].includes(t.key)),
-  );
 });

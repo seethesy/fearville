@@ -1,4 +1,4 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
 //   1. Targeting: Dazed and Nightmare redirects are applied when the
@@ -16,9 +16,9 @@ import {
   type HmsState,
 } from '../types.ts';
 import { requireThat, person, healthy, evil } from '../engine.ts';
-// The queued engine: Holy Moon and Stars and Horrors of Fearville share
+// The queued engine: Divine Celestials and Horrors of Fearville share
 // night tasks with player choices, visits, the death queue and dawn changes.
-// isMoon is Holy Moon and Stars only.
+// isMoon is Divine Celestials only.
 export const isHms = (g: Game) =>
   g.script === 'holyMoonStars' ||
   g.script === 'horrors' ||
@@ -50,8 +50,6 @@ export type Task = {
 export const actsAs = (p: Player) => p.acts || p.shown || p.role;
 export const team = (id: string) => role(id)?.team ?? '';
 export const isGood = (p: Player) => !evil(p);
-export const atheistInPlay = (g: Game) =>
-  g.players.some((p) => p.role === 'atheist');
 export const roleName = (id: string) => role(id)?.name ?? id;
 // Abilities that choose players. These are "visits" and can be redirected by
 // the Dazed or the Nightmare.
@@ -59,12 +57,10 @@ export const TARGETING = [
   'constellation',
   'stargazer',
   'astrologist',
-  'mystic',
   'medium',
   'gravedigger',
   'priest',
   'necromancer',
-  'spirit',
   'miasma',
   'grimreaper',
   'werewolf',
@@ -94,8 +90,6 @@ export const TARGETING = [
 // count as already used, so those players only receive the channel.
 export const GRANTABLE = [
   'insomniac',
-  'diviner',
-  'spirit',
   'gravedigger',
   'priest',
   'necromancer',
@@ -119,7 +113,6 @@ export const targetCount = (r: string, g: Game) =>
           ? 3
           : 0
         : [
-              'diviner',
               'insomniac',
               'astronaut',
               'prophet',

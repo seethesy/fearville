@@ -87,7 +87,7 @@ export function setupCommand(
       );
       const distribution = {} as Record<Team, number>;
       for (const team of TEAM_ORDER) {
-        // Teams the script does not use (Holy Moon and Stars Travelers,
+        // Teams the script does not use (Divine Celestials Travelers,
         // Horrors of Fearville Fools) stay at zero.
         const count = scriptRoles(g.script).some((r) => r.team === team)
           ? Number(c[team])

@@ -1,4 +1,4 @@
-// Storyteller and player controls for Holy Moon and Stars.
+// Storyteller and player controls for Divine Celestials.
 import { role, type Game, type Field, type Option } from '../types.ts';
 import { nameOf, healthy } from '../engine.ts';
 import {
@@ -8,7 +8,6 @@ import {
   TARGETING,
   suggestions,
   astrologistSuggestion,
-  connections,
   livingNeighbors,
   ST,
   type Task,
@@ -40,7 +39,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     notes.push(
       healthy(p)
         ? 'Acting player is healthy.'
-        : `Acting player is ${isHof(g) ? 'feared or drunk' : 'drunk or poisoned'}: their ability fails, but you may still give (false) information.`,
+        : 'Acting player is feared or drunk: their ability fails, but you may still give (false) information.',
     );
   if (p?.role === 'lostsoul')
     notes.push(
@@ -132,28 +131,9 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       );
       break;
     }
-    case 'mystic': {
-      const sug = choice
-        ? connections(
-            g,
-            g.players.find((q) => q.id === choice.target)!,
-          ).slice(0, 3)
-        : [];
-      for (let i = 0; i < 3; i++)
-        fields.push(
-          select(
-            'link' + (i + 1),
-            `Connected player ${i + 1}`,
-            none.concat(ps),
-            sug[i] ?? '',
-          ),
-        );
-      break;
-    }
     case 'astronaut':
     case 'prophet':
-    case 'insomniac':
-    case 'spirit': {
+    case 'insomniac': {
       const sug = suggestions(g, t, choice);
       fields.push(
         text(
@@ -166,16 +146,6 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       if (sug) notes.push('Calculated: ' + sug);
       break;
     }
-    case 'diviner':
-      notes.push(
-        choice?.text
-          ? `Question: “${choice.text}”`
-          : 'No question was submitted; ask them directly.',
-      );
-      fields.push(
-        select('target', 'Player to suggest', none.concat(ps), '', true),
-      );
-      break;
     case 'priest':
       fields.push(
         select(
@@ -277,7 +247,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     }
     case 'plague':
       notes.push(
-        `${nameOf(g, s.infected?.target ?? '')} dies of the plague and their living neighbors are poisoned tonight.`,
+        `${nameOf(g, s.infected?.target ?? '')} dies of the plague and their living neighbors are feared tonight.`,
       );
       break;
     case 'deaths':

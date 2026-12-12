@@ -69,7 +69,7 @@ export function hostPhaseControls(
       add(
         'setScript',
         'Change role script',
-        'Choose the script before starting. Horrors of Fearville seats 5–10 players, Horrors of Fearville Plus 8–20 (all of Standard plus Plus-only roles) and Holy Moon and Stars 5–18. Assigned characters must come from the selected script.',
+        'Choose the script before starting. Horrors of Fearville seats 5–10 players, Horrors of Fearville Plus 8–20 (all of Standard plus Plus-only roles) and Divine Celestials 5–18. Assigned characters must come from the selected script.',
         [
           select(
             'script',
@@ -125,7 +125,6 @@ export function hostPhaseControls(
       const outOfPlayGood = SR.filter(
         (r) =>
           ['townsfolk', 'outsider'].includes(r.team) &&
-          r.id !== 'atheist' &&
           !g.players.some((p) => p.role === r.id),
       ).map((r) => ({ value: r.id, label: r.name }));
       const outOfPlayVillagers = SR.filter(
@@ -175,17 +174,16 @@ export function hostPhaseControls(
           : '';
         bluffDefaults.push(value);
       }
-      if (!g.players.some((p) => p.role === 'atheist'))
-        for (let i = 0; i < 3; i++)
-          setupFields.push(
-            select(
-              `bluff${i + 1}`,
-              `Horror mask ${i + 1}`,
-              outOfPlayGood,
-              bluffDefaults[i],
-              g.players.length >= 7,
-            ),
-          );
+      for (let i = 0; i < 3; i++)
+        setupFields.push(
+          select(
+            `bluff${i + 1}`,
+            `Horror mask ${i + 1}`,
+            outOfPlayGood,
+            bluffDefaults[i],
+            g.players.length >= 7,
+          ),
+        );
       for (const p of g.players) {
         if (
           p.role === 'dazed' ||
@@ -283,7 +281,7 @@ export function hostPhaseControls(
         'Randomly assign roles',
         isHof(g)
           ? `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses, the Detective’s Sinful Villager, Horror masks, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
-          : `Apply a balanced Holy Moon and Stars setup for ${playerRange(g.script)} players (never an Atheist). Replaces all assigned characters and hidden Villagers, and clears Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
+          : `Apply a balanced Divine Celestials setup for ${playerRange(g.script)} players. Replaces all assigned characters and hidden Villagers, and clears Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
       );
       add(
         'start',

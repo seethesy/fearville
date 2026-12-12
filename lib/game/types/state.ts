@@ -40,7 +40,7 @@ export type Player = {
   used: boolean;
   nightDeath: number;
   notes: string;
-  // Holy Moon and Stars status. All optional for compatibility with older saves.
+  // Divine Celestials status. All optional for compatibility with older saves.
   acts?: string; // character whose night slot this player takes (Lost Soul)
   drunk?: boolean; // permanent malfunction (Dazed, Lost Soul, Moonshiner, Celestial)
   poisonUntil?: number; // poison persists until this night begins

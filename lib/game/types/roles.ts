@@ -7,19 +7,14 @@ export type RoleDef = {
   // Horrors of Fearville: only in Horrors of Fearville Plus (FEAR-35).
   plus?: boolean;
 };
-// Holy Moon and Stars characters. Wording follows the Fearville script sheet.
+// Divine Celestials characters (the script id stays 'holyMoonStars' so saved
+// tables load). Wording follows the Fearville script sheet.
 export const HMS_ROLES: RoleDef[] = [
   [
     'astrologist',
     'Astrologist',
     'townsfolk',
     'At the start of the game, choose 3 players. You are told 3 roles: 1 belongs to one of them and 2 do not belong to anyone.',
-  ],
-  [
-    'mystic',
-    'Mystic',
-    'townsfolk',
-    'At the start of the game, choose 1 of your neighbors. You learn up to 3 other players they may be connected to.',
   ],
   [
     'astronaut',
@@ -46,22 +41,10 @@ export const HMS_ROLES: RoleDef[] = [
     'Each night, learn which players visited you and how many of your neighbors visited another player.',
   ],
   [
-    'diviner',
-    'Diviner',
-    'townsfolk',
-    'Each night, ask the Storyteller a question. They answer with the name of a player you should speak to the next day.',
-  ],
-  [
     'medium',
     'Medium',
     'townsfolk',
     'Each night after the first, choose a dead player. They may use their night ability tonight (spent once-per-game abilities are not reset), and you share a private channel with them until dawn.',
-  ],
-  [
-    'spirit',
-    'Spirit',
-    'townsfolk',
-    'Each night, choose a player. Learn how many of their visitors are good and evil. If nobody visited, learn “0 people.” If you die, learn only the number of visitors.',
   ],
   [
     'gravedigger',
@@ -70,28 +53,16 @@ export const HMS_ROLES: RoleDef[] = [
     'Once per game, at night, choose a dead player. You may become their character and alignment at dawn. The Storyteller may refuse setup-changing characters.',
   ],
   [
-    'fateweaver',
-    'Fateweaver',
-    'townsfolk',
-    'The first time either of your living neighbors dies, you may redirect their death. The Storyteller may or may not follow your choice.',
-  ],
-  [
     'priest',
     'Priest',
     'townsfolk',
     'Once per game, at night, choose a dead player: they return at dawn (Villagers as themselves, Fools as themselves, Haunts as an out-of-play Villager). If you are killed, you return at the next dawn as an out-of-play Villager.',
   ],
   [
-    'atheist',
-    'Atheist',
-    'townsfolk',
-    'If the Atheist is in play, every player is good. Good wins by executing the Storyteller; evil wins when two players remain. The Storyteller may break any rule.',
-  ],
-  [
     'celestial',
     'Celestial',
     'townsfolk',
-    'While you live, other good players cannot die during the day. If you are executed, everyone is poisoned until the next dusk and one Villager becomes drunk for the rest of the game. Evil learns whether a Celestial is in play.',
+    'While you live, other good players cannot die during the day. If you are executed, everyone is feared until the next dusk and one Villager becomes drunk for the rest of the game. Evil learns whether a Celestial is in play.',
   ],
   [
     'constellation',
@@ -163,7 +134,47 @@ export const HMS_ROLES: RoleDef[] = [
     'miasma',
     'Miasma',
     'demon',
-    'Each night, infect a player with the plague. The next night they die and both of their living neighbors are poisoned that night.',
+    'Each night, infect a player with the plague. The next night they die and both of their living neighbors are feared that night.',
+  ],
+].map(([id, name, team, description]) => ({
+  id,
+  name,
+  team: team as Team,
+  description,
+}));
+// Retired Divine Celestials roles (FEAR-87): the Atheist, Spirit, Mystic,
+// Diviner and Fateweaver. Never dealt, offered or listed, but kept so tables
+// saved with one still load and show the role. They have no night slot.
+export const HMS_RETIRED_ROLES: RoleDef[] = [
+  [
+    'mystic',
+    'Mystic',
+    'townsfolk',
+    'At the start of the game, choose 1 of your neighbors. You learn up to 3 other players they may be connected to.',
+  ],
+  [
+    'diviner',
+    'Diviner',
+    'townsfolk',
+    'Each night, ask the Storyteller a question. They answer with the name of a player you should speak to the next day.',
+  ],
+  [
+    'spirit',
+    'Spirit',
+    'townsfolk',
+    'Each night, choose a player. Learn how many of their visitors are good and evil. If nobody visited, learn “0 people.” If you die, learn only the number of visitors.',
+  ],
+  [
+    'fateweaver',
+    'Fateweaver',
+    'townsfolk',
+    'The first time either of your living neighbors dies, you may redirect their death. The Storyteller may or may not follow your choice.',
+  ],
+  [
+    'atheist',
+    'Atheist',
+    'townsfolk',
+    'If the Atheist is in play, every player is good. Good wins by executing the Storyteller; evil wins when two players remain. The Storyteller may break any rule.',
   ],
 ].map(([id, name, team, description]) => ({
   id,
@@ -175,7 +186,7 @@ export const HMS_ROLES: RoleDef[] = [
 // Vigilante acts once per game by day. FEAR-33 replaced the Fools with curses.
 // Horrors of Fearville Plus-only roles (FEAR-35); every other Horrors role
 // is in both Standard and Plus.
-// The Medium's id is 'hofmedium' because Holy Moon and Stars already has a
+// The Medium's id is 'hofmedium' because Divine Celestials already has a
 // 'medium' (role ids are unique across ALL_ROLES), like 'hoflibrarian'.
 export const HOF_PLUS = [
   'vigilante',
@@ -436,6 +447,7 @@ export const HOF_RETIRED_ROLES: RoleDef[] = [
 }));
 export const ALL_ROLES: RoleDef[] = [
   ...HMS_ROLES,
+  ...HMS_RETIRED_ROLES,
   ...HOF_ROLES,
   ...HOF_RETIRED_ROLES,
 ];

@@ -29,24 +29,16 @@ export function RolePicker({
   const counts = game.roleDistribution;
   const ROLES = scriptRoles(game.script);
   const hms = game.script === 'holyMoonStars';
-  const atheist = hms && selected.includes('atheist');
   const extra = hms && selected.includes('moonshiner') ? 1 : 0;
   const expected: Record<Team, number> | null = !counts
     ? null
     : game.customRoleDistribution
       ? counts
-      : atheist
-        ? {
-            ...counts,
-            townsfolk: game.players.length - counts.outsider,
-            minion: 0,
-            demon: 0,
-          }
-        : {
-            ...counts,
-            townsfolk: counts.townsfolk - extra,
-            outsider: counts.outsider + extra,
-          };
+      : {
+          ...counts,
+          townsfolk: counts.townsfolk - extra,
+          outsider: counts.outsider + extra,
+        };
   const teams = TEAM_ORDER.filter((t) => ROLES.some((r) => r.team === t));
   const valid =
     expected &&
@@ -67,11 +59,9 @@ export function RolePicker({
         <strong>
           {selected.length} / {game.players.length} selected
         </strong>
-        {atheist
-          ? ' · Atheist: every player is good'
-          : extra > 0
-            ? ' · Moonshiner: one Villager becomes a Fool, and every Fool is drunk'
-            : ''}
+        {extra > 0
+          ? ' · Moonshiner: one Villager becomes a Fool, and every Fool is drunk'
+          : ''}
       </p>
       {!counts && <p>Join 5–18 players to deal a balanced setup.</p>}
       {teams.map((team) => (

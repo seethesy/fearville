@@ -1,4 +1,4 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
 //   1. Targeting: Dazed and Nightmare redirects are applied when the
@@ -25,7 +25,6 @@ import {
   clean,
   enforce,
   roleName,
-  seatNeighbors,
   GRANTABLE,
   actsAs,
   ONCE,
@@ -106,33 +105,9 @@ export function resolveAbility(
       summary = context.info;
       break;
     }
-    case 'mystic': {
-      enforce(
-        seatNeighbors(g, p).some((q) => q.id === hits[0]),
-        'The Mystic must choose a neighbor.',
-        c,
-      );
-      const links = ['link1', 'link2', 'link3']
-        .map((k) => clean(c[k]))
-        .filter(Boolean);
-      requireThat(
-        links.every((id) => g.players.some((q) => q.id === id)) &&
-          new Set(links).size === links.length,
-        'Choose different players.',
-      );
-      send(
-        links.length
-          ? `${H[0].name} may be connected to ${links.map((id) => nameOf(g, id)).join(', ')}.`
-          : `You sense no connections around ${H[0].name}.`,
-        links.length ? links.map((id) => nameOf(g, id)).join(', ') : 'Nobody',
-      );
-      summary = context.info;
-      break;
-    }
     case 'astronaut':
     case 'prophet':
-    case 'insomniac':
-    case 'spirit': {
+    case 'insomniac': {
       const suggested = suggestions(g, t, {
         id: '',
         target: hits[0] ?? '',
@@ -161,21 +136,6 @@ export function resolveAbility(
           : given;
       send(text, minimal);
       summary = text;
-      break;
-    }
-    case 'diviner': {
-      const q = choice?.text || clean(c.question, 500) || 'your question';
-      s.questions[p.id] = q;
-      const answer = clean(c.target);
-      requireThat(
-        g.players.some((x) => x.id === answer),
-        'Choose the player to suggest.',
-      );
-      send(
-        `You asked: “${q}”. The Storyteller suggests you speak to ${nameOf(g, answer)}.`,
-        nameOf(g, answer),
-      );
-      summary = context.info;
       break;
     }
     case 'medium': {

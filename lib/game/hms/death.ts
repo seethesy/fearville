@@ -1,4 +1,4 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
 //   1. Targeting: Dazed and Nightmare redirects are applied when the
@@ -279,7 +279,7 @@ export function kill(
     }
     log(
       g,
-      `Celestial executed: everyone is poisoned until the next dusk${drunk ? '; ' + nameOf(g, drunk) + ' is drunk for the rest of the game' : ''}.`,
+      `Celestial executed: everyone is feared until the next dusk${drunk ? '; ' + nameOf(g, drunk) + ' is drunk for the rest of the game' : ''}.`,
       now,
     );
   }

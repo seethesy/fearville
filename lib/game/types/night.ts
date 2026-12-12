@@ -61,27 +61,24 @@ export const HOF_OTHER = [
   'tracker',
   'deaths',
 ];
-// Holy Moon and Stars night orders. Steps that are not characters:
-// minioninfo/demoninfo — evil introductions (7+ players; none with an Atheist)
+// Divine Celestials night orders. Steps that are not characters:
+// minioninfo/demoninfo — evil introductions (7+ players)
 // plague — resolve last night's Miasma infection before anyone acts
 // nightmare — an executed Nightmare binds to a player (once)
 // guess — the Constellation's once-per-game guess (never on Night 1)
-// deaths — resolve queued Horror and other night deaths after Spirit/Insomniac
+// deaths — resolve queued Horror and other night deaths after the Insomniac
 export const HMS_FIRST = [
   'minioninfo',
   'demoninfo',
   'constellation',
   'stargazer',
   'astrologist',
-  'mystic',
   'astronaut',
   'prophet',
-  'diviner',
   'miasma',
   'grimreaper',
   'werewolf',
   'dreameater',
-  'spirit',
   'insomniac',
   'deaths',
 ];
@@ -93,12 +90,10 @@ export const HMS_OTHER = [
   'priest',
   'necromancer',
   'guess',
-  'diviner',
   'miasma',
   'grimreaper',
   'werewolf',
   'dreameater',
-  'spirit',
   'insomniac',
   'deaths',
 ];

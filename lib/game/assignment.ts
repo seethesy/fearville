@@ -76,8 +76,7 @@ function stillToChoose(g: Game, bluffs: boolean) {
   return picks.length ? '\nStill to choose: ' + picks.join(', ') : '';
 }
 
-// Holy Moon and Stars: never deals an Atheist at random (it replaces the evil
-// team), though the Storyteller may request one. The Moonshiner swaps a
+// Divine Celestials. The Moonshiner swaps a
 // Villager for a Fool; Dazed, Lost Soul and Moonshiner Fools receive distinct
 // out-of-play Villagers.
 function assignHms(
@@ -89,14 +88,10 @@ function assignHms(
   const team = (id: string) => role(id)?.team;
   const pool = (t: string) =>
     shuffle(
-      HMS_ROLES.filter((r) => r.team === t && r.id !== 'atheist').map(
-        (r) => r.id,
-      ),
+      HMS_ROLES.filter((r) => r.team === t).map((r) => r.id),
     );
   const expectedFor = (ids: string[]) => {
     if (g.roleDistribution) return counts;
-    if (ids.includes('atheist'))
-      return [g.players.length - counts[1], counts[1], 0, 0];
     const moon = ids.includes('moonshiner') ? 1 : 0;
     return [counts[0] - moon, counts[1] + moon, counts[2], counts[3]];
   };
@@ -164,7 +159,7 @@ function assignHms(
           `${p.seat}. ${p.name}: ${role(p.role)!.name}${p.acts ? ` (acts as ${role(p.acts)!.name})` : p.shown !== p.role ? ` (shown ${role(p.shown)!.name})` : ''}`,
       )
       .join('\n') +
-    stillToChoose(g, !selected.includes('atheist')) +
+    stillToChoose(g, true) +
     '\nYou can change individual assignments in Seats before starting.'
   );
 }

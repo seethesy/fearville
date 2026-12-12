@@ -1,4 +1,4 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
 //   1. Targeting: Dazed and Nightmare redirects are applied when the
@@ -21,8 +21,6 @@ import {
   ok,
   enforce,
   actsAs,
-  ST,
-  atheistInPlay,
 } from './shared.ts';
 import { enqueueDeath, requireNoPendingDeath } from './night.ts';
 import { resolveDeath } from './death.ts';
@@ -192,31 +190,6 @@ export function hmsAction(
         c,
       );
       const target = clean(c.target);
-      if (target === ST) {
-        if (atheistInPlay(g)) {
-          g.winner = 'Good · The Storyteller was executed';
-          return 'END_GAME';
-        }
-        const ruling = clean(c.atheistRuling);
-        requireThat(
-          ['nominator', 'none'].includes(ruling),
-          'No Atheist is in play: choose what happens.',
-        );
-        g.execution = ST;
-        if (ruling === 'nominator') {
-          const by = g.ballots.find((b) => b.target === ST)?.by;
-          if (by) enqueueDeath(g, by, 'execution');
-        }
-        log(
-          g,
-          'The Storyteller was executed with no Atheist in play.',
-          now,
-          true,
-        );
-        return ruling === 'nominator'
-          ? 'No Atheist: the nominator is executed. Resolve the death.'
-          : 'No Atheist: nothing happens.';
-      }
       const p = person(g, target);
       requireThat(p.alive, 'Choose a living player.');
       g.execution = p.id;

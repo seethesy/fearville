@@ -7,7 +7,6 @@ import {
   type Control,
 } from '../types.ts';
 import { eligibleVoters } from '../engine.ts';
-import { isMoon, ST } from '../hms.ts';
 import { hmsControls } from '../hms-view.ts';
 import { select, overrideFields, input, voteChoice } from './fields.ts';
 import { hostPhaseControls } from './host.ts';
@@ -110,17 +109,10 @@ export function controls(g: Game, a: Actor): Control[] {
         select(
           'target',
           'Nominee',
-          (isMoon(g) && !g.nominees.includes(ST)
-            ? [{ value: ST, label: 'The Storyteller' }]
-            : []
-          ).concat(
-            ps.filter(
-              (o) =>
-                !g.nominees.includes(o.value) &&
-                g.players.some(
-                  (p) => p.id === o.value && p.alive && !p.departed,
-                ),
-            ),
+          ps.filter(
+            (o) =>
+              !g.nominees.includes(o.value) &&
+              g.players.some((p) => p.id === o.value && p.alive && !p.departed),
           ),
           '',
           true,

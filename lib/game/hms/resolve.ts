@@ -1,4 +1,4 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
 //   1. Targeting: Dazed and Nightmare redirects are applied when the
@@ -47,7 +47,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     delete s.infected;
     g.done.push(t.key);
     if (victim.alive) enqueueDeath(g, victim.id, 'plague', { ready: true });
-    const summary = `The plague claims ${victim.name}. Poisoned tonight: ${near.map((n) => n.name).join(', ') || 'nobody'}. Resolve the death before continuing.`;
+    const summary = `The plague claims ${victim.name}. Feared tonight: ${near.map((n) => n.name).join(', ') || 'nobody'}. Resolve the death before continuing.`;
     log(g, summary, now);
     return summary;
   }

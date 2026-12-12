@@ -7,11 +7,9 @@ import {
   type Phase,
 } from '../types.ts';
 import {
-  isMoon,
   hmsAction,
   pendingDeath,
   requireNoPendingDeath,
-  ST,
 } from '../hms.ts';
 import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
@@ -30,32 +28,6 @@ export function voteCommand(
       if (actor.host) requireThat(c.by, 'Choose a nominator.');
       requireThat(c.target, 'Choose a nominee.');
       const by = person(g, actor.host ? c.by : actor.id);
-      if (isMoon(g) && c.target === ST) {
-        enforce(
-          by.alive,
-          'Dead players cannot nominate.',
-          actor.host ? c : ({} as Command),
-        );
-        enforce(
-          !g.nominators.includes(by.id) && !g.nominees.includes(ST),
-          'This nomination has already been made today.',
-          actor.host ? c : ({} as Command),
-        );
-        g.nominators.push(by.id);
-        g.nominees.push(ST);
-        g.nominationRemaining = g.deadline
-          ? Math.max(0, (g.deadline - now) / 1000)
-          : g.remaining;
-        g.active = {
-          id: uuid(),
-          by: by.id,
-          target: ST,
-          votes: {},
-          threshold: Math.ceil(g.players.filter((p) => p.alive).length / 2),
-        };
-        setPhase(g, 'defense', now);
-        return `${by.name} nominates the Storyteller. Start Defense.`;
-      }
       const target = person(g, c.target);
       requireThat(
         target.alive && !target.departed,
@@ -131,17 +103,9 @@ export function voteCommand(
         const result = hmsAction(
           g,
           { id: 'host', host: true },
-          {
-            action: 'execute',
-            target: leader,
-            atheistRuling: 'none',
-          },
+          { action: 'execute', target: leader },
           now,
         );
-        if (result === 'END_GAME') {
-          setPhase(g, 'ended', now);
-          return 'The Storyteller is executed with the Atheist in play: good wins.';
-        }
         if (pendingDeath(g))
           return `${result ?? `Execute ${nameOf(g, leader)}.`} Resolve the execution death, then confirm the day outcome again.`;
       }

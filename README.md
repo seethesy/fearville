@@ -4,7 +4,7 @@ Own-account Cloudflare configuration and durable-data transfer: [Deploy](docs/cl
 
 A text-only, in-person game companion: a web app, shared Cloudflare Worker/D1 backend, and Capacitor iPhone shell. The shell loads the hosted web UI, so features use the same server-authoritative rules and action forms everywhere. Android shell work is tracked in FEAR-95.
 
-Horrors of Fearville (default) and Holy Moon and Stars support 5–18 players. The Storyteller runs the game; players use their phones at the table.
+Horrors of Fearville (default) and Divine Celestials support 5–18 players. The Storyteller runs the game; players use their phones at the table.
 
 ## Quick start
 

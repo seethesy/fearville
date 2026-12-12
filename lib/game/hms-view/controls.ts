@@ -1,4 +1,4 @@
-// Storyteller and player controls for Holy Moon and Stars.
+// Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
 import { actsAs, livingNeighbors, stActor, team } from '../hms.ts';
 import { isHof } from '../hof.ts';

@@ -60,7 +60,7 @@ const STEP_NAMES: Record<string, string> = {
   fractured: 'Fractured players learn which of their two roles they have',
   minioninfo: 'Haunts learn the Horror (7+ players)',
   demoninfo: 'Horror learns Haunts and Horror masks (7+ players)',
-  plague: 'Last night’s plague victim dies; their neighbors are poisoned',
+  plague: 'Last night’s plague victim dies; their neighbors are feared',
   nightmare: 'An executed Nightmare chooses a player to haunt',
   guess: 'Constellation’s once-per-game guess',
   deaths: 'Queued deaths resolve',
@@ -117,7 +117,7 @@ function MoonAndStars() {
   const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
   return (
     <section className="reference-section" aria-labelledby="hms-roles">
-      <p className="eyebrow">HOLY MOON AND STARS</p>
+      <p className="eyebrow">DIVINE CELESTIALS</p>
       <h2 id="hms-roles">All {HMS_ROLES.length} roles</h2>
       <div className="rules-grid">
         <article>
@@ -132,17 +132,16 @@ function MoonAndStars() {
           <h3>How a death resolves</h3>
           <p>
             Redirects first (Dazed, then the Nightmare), then prevention (Extra
-            Life; the Celestial by day), then the Fateweaver may move the death
-            once, and only then do death triggers happen (Constellation, Zealot,
-            Priest, Moonshiner).
+            Life; the Celestial by day), and only then do death triggers happen
+            (Constellation, Zealot, Priest, Moonshiner).
           </p>
         </article>
         <article>
           <h3>Visits</h3>
           <p>
-            Choosing a player with a night ability visits them. The Spirit and
-            Insomniac act after nearly every visit, and before the night’s
-            Horror deaths resolve.
+            Choosing a player with a night ability visits them. The Insomniac
+            acts after nearly every visit, and before the night’s Horror deaths
+            resolve.
           </p>
         </article>
         <article>
@@ -384,7 +383,7 @@ export function RulesReference({
           <article>
             <h3>Information can be wrong</h3>
             <p>
-              Drunkenness and poison disable abilities without telling their
+              Drunkenness and fear disable abilities without telling their
               owners. Information may be false. Ask the Storyteller privately
               when unsure.
             </p>
@@ -440,7 +439,7 @@ export function RulesReference({
           <li>
             <strong>Join and prepare.</strong> One Storyteller creates a room
             for {script ? playerRange(script) : '5–20'} players (Horrors of
-            Fearville 5–10, Plus 8–20, Holy Moon and Stars 5–18). They assign
+            Fearville 5–10, Plus 8–20, Divine Celestials 5–18). They assign
             roles randomly or manually, review setup, and start the game. Your
             character stays hidden until you reveal it on your own screen.
           </li>

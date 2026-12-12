@@ -134,14 +134,14 @@ export const FIXTURES: Fixture[] = [
   {
     id: 'hms-night-1',
     code: 'QAHMSN',
-    title: 'Holy Moon and Stars · Night 1',
-    description: 'Holy Moon and Stars script, first night.',
+    title: 'Divine Celestials · Night 1',
+    description: 'Divine Celestials script, first night.',
   },
   {
     id: 'hms-discovery',
     code: 'QAHMSD',
-    title: 'Holy Moon and Stars · Discovery',
-    description: 'Holy Moon and Stars script, Day 1 Discovery.',
+    title: 'Divine Celestials · Discovery',
+    description: 'Divine Celestials script, Day 1 Discovery.',
   },
 ];
 
@@ -198,10 +198,7 @@ class Driver {
       g.players.some((p) => [p.role, p.shown, p.acts].includes(id));
     const bluffs = scriptRoles(g.script)
       .filter(
-        (r) =>
-          ['townsfolk', 'outsider'].includes(r.team) &&
-          r.id !== 'atheist' &&
-          !used(r.id),
+        (r) => ['townsfolk', 'outsider'].includes(r.team) && !used(r.id),
       )
       .map((r) => r.id);
     const charges = Object.fromEntries(

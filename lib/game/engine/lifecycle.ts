@@ -138,8 +138,6 @@ export function winHints(g: Game) {
 }
 export function automaticWinner(g: Game) {
   const alive = g.players.filter((p) => p.alive);
-  if (g.players.some((p) => p.role === 'atheist'))
-    return alive.length <= 2 ? 'Evil' : '';
   if (!alive.some((p) => role(p.role)?.team === 'demon')) return 'Good';
   return alive.length <= 2 ? 'Evil' : '';
 }

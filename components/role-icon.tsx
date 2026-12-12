@@ -1,7 +1,7 @@
 // Original geometric icons drawn for Fearville; dedicated to the public domain.
 const paths: Record<string, string> = {
   drunk: 'M6 3h12l-2 10-4 3-4-3z M12 16v5m-4 0h8 M7 8h10',
-  // Holy Moon and Stars
+  // Divine Celestials
   astrologist:
     'M4 20l16-16 M6 5h.01 M18 19h.01 M5 13h.01 M14 6l1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
   mystic:

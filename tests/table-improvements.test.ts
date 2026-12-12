@@ -115,7 +115,7 @@ void test('Storyteller can publish and reset a custom role distribution', () => 
     view(g, player, 3, 4).standardCounts,
   );
 });
-void test('custom Holy Moon and Stars distribution controls random deals', () => {
+void test('custom Divine Celestials distribution controls random deals', () => {
   const g = newGame('MOON', 'Host');
   g.script = 'holyMoonStars';
   g.players = Array.from({ length: 6 }, (_, index) =>
@@ -182,13 +182,13 @@ void test('role scripts are public, host-only, lobby-only, and need characters f
   );
   execute(g, host, { action: 'setScript', script: 'holyMoonStars' }, 3);
   const v = view(g, player, 2, 3);
-  assert.equal(v.scriptName, 'Holy Moon and Stars');
+  assert.equal(v.scriptName, 'Divine Celestials');
   assert.ok(
     ['start', 'randomAssign'].every((action) =>
       view(g, host, 2, 3).controls.some((c) => c.action === action),
     ),
   );
-  // Retired characters cannot start a Holy Moon and Stars game, even with an override.
+  // Retired characters cannot start a Divine Celestials game, even with an override.
   assert.throws(
     () =>
       execute(

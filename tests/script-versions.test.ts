@@ -44,7 +44,7 @@ void test('AC1: the lobby offers the three scripts and saves the choice', () => 
     [
       'Horrors of Fearville (5–10)',
       'Horrors of Fearville Plus (8–20)',
-      'Holy Moon and Stars (5–18)',
+      'Divine Celestials (5–18)',
     ],
   );
   execute(g, host, { action: 'setScript', script: 'horrorsPlus' }, 2);
@@ -175,12 +175,12 @@ void test('AC4: with 12 seated, switching to Standard is refused with a message'
   );
   execute(g, host, { action: 'setScript', script: 'holyMoonStars' }, 2);
   assert.equal(g.script, 'holyMoonStars');
-  // Holy Moon and Stars refuses 19 (AC6).
+  // Divine Celestials refuses 19 (AC6).
   const big = table('horrorsPlus', 19);
   assert.throws(
     () =>
       execute(big, host, { action: 'setScript', script: 'holyMoonStars' }, 3),
-    /Holy Moon and Stars seats at most 18 players/,
+    /Divine Celestials seats at most 18 players/,
   );
 });
 
@@ -240,13 +240,13 @@ void test('a custom distribution with more Haunts than the script has still says
   );
 });
 
-void test('AC6: Holy Moon and Stars still caps at 18', () => {
+void test('AC6: Divine Celestials still caps at 18', () => {
   assert.equal(maxPlayers('holyMoonStars'), 18);
   const g = table('holyMoonStars', 18);
   g.sandbox = true;
   assert.throws(
     () => execute(g, host, { action: 'addDummy', name: 'Nineteen' }, 1),
-    /Holy Moon and Stars seats up to 18 players/,
+    /Divine Celestials seats up to 18 players/,
   );
 });
 

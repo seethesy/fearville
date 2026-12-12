@@ -159,7 +159,7 @@ void test('a random deal leaves every Storyteller pick empty in both scripts', (
     }
   assert.deepEqual([...seen].sort(), ['executioner', 'guardian']);
 });
-void test('a 7-player Holy Moon and Stars game needs the Storyteller’s Horror masks', () => {
+void test('a 7-player Divine Celestials game needs the Storyteller’s Horror masks', () => {
   const g = lobby(7);
   g.script = 'holyMoonStars';
   execute(g, host, { action: 'randomAssign' }, 100);

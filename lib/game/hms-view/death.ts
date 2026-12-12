@@ -1,4 +1,4 @@
-// Storyteller and player controls for Holy Moon and Stars.
+// Storyteller and player controls for Divine Celestials.
 import {
   role,
   type Game,

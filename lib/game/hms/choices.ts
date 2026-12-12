@@ -1,4 +1,4 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
 //   1. Targeting: Dazed and Nightmare redirects are applied when the
@@ -22,7 +22,6 @@ import {
   type Task,
   hms,
   targetCount,
-  seatNeighbors,
   ST,
   TARGETING,
   isHms,
@@ -85,20 +84,6 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Choose a player to watch for the rest of the game.',
         eligible: (q) => living(q) && notMe(q),
       };
-    case 'mystic': {
-      const near = seatNeighbors(g, me).map((q) => q.id);
-      return {
-        ...base,
-        label: lost ? pick(1) : 'Choose one of your neighbors.',
-        eligible: (q) => near.includes(q.id),
-      };
-    }
-    case 'spirit':
-      return {
-        ...base,
-        label: lost ? pick(1) : 'Choose a player to watch tonight.',
-        eligible: (q) => !q.departed && notMe(q),
-      };
     case 'medium':
       return {
         ...base,
@@ -116,15 +101,6 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           ? pick(1) + ', or pass.'
           : `Once per game: choose a dead player to ${r === 'gravedigger' ? 'take the character of' : 'bring back at dawn'}, or pass to save it.`,
         eligible: dead,
-      };
-    case 'diviner':
-      return {
-        ...base,
-        text: true,
-        label: lost
-          ? 'Ask the Storyteller a question.'
-          : 'Ask the Storyteller a question. They will name a player to speak to.',
-        eligible: () => false,
       };
     case 'guess':
       return {
@@ -186,7 +162,7 @@ export function choiceTasks(g: Game) {
   return list.filter((t) => {
     const p = g.players.find((q) => q.id === t.player)!;
     return (
-      p.alive || ['spirit', 'nightmare', 'nightmareRedirect'].includes(t.role)
+      p.alive || ['nightmare', 'nightmareRedirect'].includes(t.role)
     );
   });
 }

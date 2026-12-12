@@ -1,4 +1,4 @@
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
 //   1. Targeting: Dazed and Nightmare redirects are applied when the
@@ -18,7 +18,7 @@ import {
   message,
   alignment,
 } from '../engine.ts';
-import { hms, roleName, atheistInPlay, team } from './shared.ts';
+import { hms, roleName, team } from './shared.ts';
 // ---------------------------------------------------------------- dawn & day
 
 export function hmsDawn(g: Game, now: number) {
@@ -70,12 +70,6 @@ export function hmsDawn(g: Game, now: number) {
 export function hmsWinHints(g: Game) {
   const alive = g.players.filter((p) => p.alive);
   const travelers = isHof(g) ? hofWinHints(g) : [];
-  if (atheistInPlay(g))
-    return alive.length <= 2
-      ? [
-          'Two players remain with an Atheist in play: evil (the Storyteller) wins.',
-        ]
-      : [];
   const horror = alive.some((p) => team(p.role) === 'demon');
   const hints: string[] = [];
   if (!horror) hints.push('No living Horror: good wins.');

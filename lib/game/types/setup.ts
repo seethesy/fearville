@@ -1,8 +1,8 @@
 import { type Team, HMS_ROLES, HOF_ROLES } from './roles.ts';
 import { type Game } from './state.ts';
 // Tables seat 5 players or more. The cap depends on the script (FEAR-35):
-// Horrors of Fearville (Standard) 10, Horrors of Fearville Plus 20, Holy Moon
-// and Stars 18. MAX_PLAYERS is the largest cap of any script.
+// Horrors of Fearville (Standard) 10, Horrors of Fearville Plus 20, Divine
+// Celestials 18. MAX_PLAYERS is the largest cap of any script.
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 20;
 export const COUNTS: Record<number, number[]> = {
@@ -67,7 +67,7 @@ export const TEAM_NAMES: Record<Team, string> = {
   minion: 'Haunts',
   demon: 'Horrors',
 };
-// Standard team sizes for a table, keyed by team. Holy Moon and Stars has no Travelers.
+// Standard team sizes for a table, keyed by team. Divine Celestials has no Travelers.
 export function standardCounts(
   script: string | undefined,
   players: number,
@@ -117,7 +117,7 @@ export function cursedCount(g: Game): number {
 export const SCRIPTS = {
   horrors: 'Horrors of Fearville',
   horrorsPlus: 'Horrors of Fearville Plus',
-  holyMoonStars: 'Holy Moon and Stars',
+  holyMoonStars: 'Divine Celestials',
 } as const;
 export type RoleScript = keyof typeof SCRIPTS;
 // Both Horrors versions run the same engine, tips and rules (an unset script

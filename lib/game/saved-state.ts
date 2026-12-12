@@ -149,7 +149,7 @@ export function savedGame(state: string, includeHistory = true): Game {
 export function savedGameValue(game: Game, includeHistory = true): Game {
   if (!game.script || !Object.hasOwn(SCRIPTS, game.script))
     throw Error(
-      'This saved table uses a retired script. Create a new table with Horrors of Fearville or Holy Moon and Stars.',
+      'This saved table uses a retired script. Create a new table with Horrors of Fearville or Divine Celestials.',
     );
   return currentGame(game, includeHistory);
 }

@@ -94,7 +94,8 @@ export function hostSeatControls(
             : []),
           check('alive', 'Alive', p.alive),
           check('ghost', 'Dead vote available', p.ghost),
-          ...(isMoon(g) ? [check('poisoned', 'Poisoned', p.poisoned)] : []),
+          // Divine Celestials keeps its fear in the poisoned flag (FEAR-87).
+          ...(isMoon(g) ? [check('poisoned', 'Feared', p.poisoned)] : []),
           check('protected', 'Protected', p.protected),
           check('used', 'Once-per-game ability used', p.used),
           input('notes', 'Private reminders', p.notes, 'textarea'),

@@ -1,5 +1,5 @@
 import { refreshedInfoRoles } from '../../rite/engine.ts';
-// Holy Moon and Stars rules. Uses the shared queued night engine.
+// Divine Celestials rules. Uses the shared queued night engine.
 //
 // Order of operations for any death (see resolveDeath):
 //   1. Targeting: Dazed and Nightmare redirects are applied when the
@@ -25,7 +25,6 @@ import {
   ONCE,
   GRANTABLE,
   stActor,
-  atheistInPlay,
   actsAs,
   seats,
 } from './shared.ts';
@@ -47,7 +46,7 @@ export function canAct(g: Game, p: Player, r: string) {
   if (ONCE.includes(r) && p.used) return false;
   if ((ONCE.includes(r) || r === 'medium') && !s.nightStartDead.length)
     return false;
-  if (r === 'werewolf' || r === 'spirit') return p.alive || r === 'spirit';
+  if (r === 'werewolf') return p.alive;
   if (p.alive) return true;
   return (
     s.medium?.night === g.night &&
@@ -82,7 +81,7 @@ export function hmsTasks(g: Game): Task[] {
     );
   for (const r of order) {
     if (r === 'minioninfo' || r === 'demoninfo') {
-      if (g.players.length >= 7 && !atheistInPlay(g))
+      if (g.players.length >= 7)
         special(
           r,
           r === 'minioninfo' ? 'Haunt introductions' : 'Horror introductions',

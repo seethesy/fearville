@@ -49,9 +49,14 @@ export function statusCommand(
       const active = c.active;
       switch (status) {
         case 'feared':
-          requireThat(isHof(g), 'Fear belongs to Horrors of Fearville.');
-          p.feared = active;
-          p.poisoned = false;
+          // Divine Celestials keeps its fear in the poisoned flag (FEAR-87).
+          if (isMoon(g)) {
+            p.poisoned = active;
+            if (!active) delete p.poisonUntil;
+          } else {
+            p.feared = active;
+            p.poisoned = false;
+          }
           break;
         case 'drunk':
           requireThat(
@@ -64,7 +69,7 @@ export function statusCommand(
           p.protected = active;
           break;
         case 'marked':
-          requireThat(isMoon(g), 'Death marks belong to Holy Moon and Stars.');
+          requireThat(isMoon(g), 'Death marks belong to Divine Celestials.');
           p.marked = active;
           break;
         case 'haunted': {

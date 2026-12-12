@@ -11,7 +11,7 @@ import {
 const SCRIPTS = [
   { id: 'horrors', label: 'Horrors of Fearville (5–10)' },
   { id: 'horrorsPlus', label: 'Horrors of Fearville Plus (8–20)' },
-  { id: 'holyMoonStars', label: 'Holy Moon and Stars (5–18)' },
+  { id: 'holyMoonStars', label: 'Divine Celestials (5–18)' },
 ] as const;
 
 export function BrowsePanel() {

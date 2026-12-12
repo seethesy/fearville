@@ -46,7 +46,7 @@ cleanup. It cannot mutate staging or production.
 
 The runner also exposed and fixes a legacy seat-claim cap of fifteen: the
 public API now accepts seats up to the table's script cap (`maxPlayers()`:
-Horrors of Fearville 10, Plus 20, Holy Moon and Stars 18; FEAR-35). The runner
+Horrors of Fearville 10, Plus 20, Divine Celestials 18; FEAR-35). The runner
 switches tables above 10 players to Horrors of Fearville Plus before seating
 them. `--players` accepts up to 20, Plus's cap: the Succubus, Plus's fourth
 Haunt (FEAR-42), lets 19- and 20-player Plus tables be dealt.

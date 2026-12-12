@@ -397,7 +397,7 @@ void test('random assignment deals valid setups for 5–18 players', () => {
     }
 });
 
-void test('each script deals its largest table: Standard 10, Plus 18, Holy Moon and Stars 18', () => {
+void test('each script deals its largest table: Standard 10, Plus 18, Divine Celestials 18', () => {
   for (const [script, n] of [
     ['holyMoonStars', 18],
     ['horrorsPlus', 18],

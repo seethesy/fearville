@@ -7,7 +7,6 @@ export {
   actsAs,
   team,
   isGood,
-  atheistInPlay,
   TARGETING,
   targetCount,
   stActor,
@@ -38,7 +37,6 @@ export {
   requireNoPendingDeath,
 } from './hms/night.ts';
 export {
-  connections,
   suggestions,
   astrologistSuggestion,
 } from './hms/suggestions.ts';

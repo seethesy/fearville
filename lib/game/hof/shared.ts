@@ -1,5 +1,5 @@
-// Horrors of Fearville rules. Holy
-// Moon and Stars and Horrors of Fearville share the queued engine in hms.ts,
+// Horrors of Fearville rules. Divine
+// Celestials and Horrors of Fearville share the queued engine in hms.ts,
 // which calls in here for everything specific to this script.
 //
 // Key terms (see lib/game/glossary.ts):
