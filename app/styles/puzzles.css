@@ -281,27 +281,12 @@
   padding: 12px;
   min-width: 0;
 }
-.puzzle-place > svg {
-  width: 100%;
-  height: 90px;
-}
 .puzzle-place h3 {
   font-size: 15px;
   margin: 10px 0;
 }
 .puzzle-place h3 span {
   color: #c8b470;
-}
-.puzzle-place label {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-  margin-top: 10px;
-}
-.puzzle-place select {
-  min-width: 0;
-  padding: 7px !important;
-  font-size: 14px !important;
 }
 .puzzle-clue {
   display: flex;
@@ -477,26 +462,6 @@
   .puzzle-selection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .puzzle-street {
-    grid-template-columns: 1fr;
-  }
-  .puzzle-place {
-    display: grid;
-    grid-template-columns: 70px 1fr 1fr;
-    column-gap: 12px;
-    align-items: center;
-  }
-  .puzzle-place > svg {
-    grid-row: 1 / 3;
-    height: 70px;
-  }
-  .puzzle-place h3 {
-    grid-column: 2 / -1;
-    margin: 0;
-  }
-  .puzzle-place label {
-    margin-top: 6px;
-  }
   .puzzle-altar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -537,20 +502,6 @@
   }
   .puzzle-play-heading {
     flex-direction: column;
-  }
-  .puzzle-place {
-    grid-template-columns: 45px 1fr;
-    gap: 7px;
-  }
-  .puzzle-place > svg {
-    grid-row: 1 / 4;
-    height: 58px;
-  }
-  .puzzle-place h3 {
-    grid-column: 2;
-  }
-  .puzzle-place label {
-    grid-column: 2;
   }
   .puzzle-book-entries,
   .puzzle-altar {
@@ -604,7 +555,7 @@
   --puzzle-scene: url('/rite/scenes/square-landscape.webp');
 }
 .puzzle-player .puzzle-street {
-  min-width: 820px;
+  min-width: 640px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding-bottom: 120px;
   background: url('/rite/surfaces/sphinx/street@2x.webp') center bottom / 100%
@@ -621,17 +572,134 @@
   width: 100%;
   height: 95px;
 }
-.puzzle-token-preview {
+/* FEAR-52: tap-to-place tokens. Names always show in full. */
+.sphinx-tokens {
   display: flex;
-  justify-content: center;
-  gap: 6px;
-  min-height: 56px;
-  border: 6px solid transparent;
-  border-image: url('/rite/frames/activity-tray.webp') 51 fill / 6px / 0 stretch;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
 }
-.puzzle-token-preview .rite-art {
-  width: 40px;
-  height: 40px;
+.sphinx-token,
+.sphinx-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid #66766b;
+  border-radius: 999px;
+  background: #142829;
+  color: var(--rite-cream);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.sphinx-token .rite-art,
+.sphinx-slot .rite-art {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+}
+.sphinx-token[aria-pressed='true'] {
+  border-color: #f3d174;
+  background: #3a3520;
+  box-shadow: 0 0 0 2px #f3d17455;
+}
+.sphinx-token-placed:not([aria-pressed='true']) {
+  opacity: 0.6;
+  border-style: dashed;
+}
+.sphinx-place-target {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  text-align: center;
+}
+.sphinx-place-target:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+.sphinx-puzzle:has(.sphinx-token[aria-pressed='true'])
+  .sphinx-place-target:not(:disabled) {
+  outline: 2px dashed #f3d174;
+  outline-offset: 2px;
+  cursor: copy;
+}
+.puzzle-player .puzzle-place {
+  border-width: 10px;
+  padding: 6px;
+}
+.puzzle-player .puzzle-place h3 {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.puzzle-slots {
+  display: grid;
+  gap: 6px;
+}
+.puzzle-slots .sphinx-slot {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 4px 2px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.puzzle-slots .sphinx-slot .rite-art {
+  width: 30px;
+  height: 30px;
+}
+.sphinx-slot-empty {
+  justify-content: center !important;
+  border-style: dashed;
+  color: #a9b8ac;
+  font-size: 12px;
+}
+.puzzle-player .rite-clues {
+  max-height: none;
+  overflow: visible;
+}
+@media (max-width: 600px) {
+  .sphinx-tokens {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .sphinx-tokens .sphinx-token {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 60px;
+    padding: 4px 0;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+  .sphinx-tokens .sphinx-token .rite-art {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (min-width: 1000px) {
+  .sphinx-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    gap: 20px;
+    align-items: start;
+  }
+  .sphinx-layout .rite-clues {
+    margin-top: 0;
+  }
 }
 .puzzle-divination > .puzzle-grimoire {
   padding: 0;

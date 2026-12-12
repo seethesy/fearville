@@ -253,6 +253,19 @@ export function LaboratoryPuzzle({
   );
 }
 
+type TokenKind = 'character' | 'activity';
+const TOKEN_NAMES: Record<TokenKind, string[]> = {
+  character: CHARACTERS,
+  activity: ACTIVITIES,
+};
+function TokenArt({ kind, value }: { kind: TokenKind; value: number }) {
+  return kind === 'character' ? (
+    <CharacterArt character={value} />
+  ) : (
+    <ActivityArt activity={value} />
+  );
+}
+
 export function SphinxPuzzle({
   puzzle,
   placements,
@@ -267,11 +280,11 @@ export function SphinxPuzzle({
   onCheck: () => void;
 }) {
   const [marked, setMarked] = useState<string[]>([]);
-  const place = (
-    location: number,
-    kind: 'character' | 'activity',
-    value: number,
-  ) => {
+  // FEAR-52: tap a token, then a place. A picked token is only local state.
+  const [pick, setPick] = useState<{ kind: TokenKind; value: number } | null>(
+    null,
+  );
+  const place = (location: number, kind: TokenKind, value: number) => {
     onChange(
       placements.map((row) =>
         row.location === location
@@ -282,112 +295,150 @@ export function SphinxPuzzle({
       ),
     );
   };
+  const placedAt = (kind: TokenKind, value: number) =>
+    placements.find((row) => row[kind] === value)?.location ?? -1;
+  const pickName = pick ? TOKEN_NAMES[pick.kind][pick.value] : '';
   return (
     <div className="sphinx-puzzle">
       <HowToPlay pattern="grid">
         <p className="hint">
-          Use every character and activity exactly once. Places run west to east
-          below. Every clue is truthful; together they identify one solution.
-          Mark a clue when you have used it.
+          Use every character and activity exactly once. Tap a character or
+          activity, then tap a place to put it there; tap a placed token to
+          clear it. Places run west to east. Every clue is truthful; together
+          they identify one solution. Mark a clue when you have used it.
         </p>
       </HowToPlay>
-      <StreetViewport label="Street, scroll from west to east">
-        <div
-          className="puzzle-street"
-          aria-label="Places ordered from west to east"
-        >
-          {LOCATIONS.map((name, location) => {
-            const row = placements.find(
-              (placement) => placement.location === location,
-            )!;
-            return (
-              <div className="puzzle-place" key={name}>
-                <PlaceArt place={location} />
-                <h3>
-                  <span>{location + 1}</span> {name}
-                </h3>
-                <div className="puzzle-token-preview">
-                  {row.character >= 0 && (
-                    <CharacterArt character={row.character} />
-                  )}
-                  {row.activity >= 0 && <ActivityArt activity={row.activity} />}
-                </div>
-                <label>
-                  Character
-                  <select
+      <div className="sphinx-layout">
+        <div className="sphinx-main">
+          {(['character', 'activity'] as const).map((kind) => (
+            <fieldset className="sphinx-tokens" key={kind}>
+              <legend className="sr-only">
+                {kind === 'character' ? 'Characters' : 'Activities'}
+              </legend>
+              {TOKEN_NAMES[kind].map((name, value) => {
+                const at = placedAt(kind, value);
+                const picked = pick?.kind === kind && pick.value === value;
+                return (
+                  <button
+                    type="button"
+                    key={name}
+                    className={`sphinx-token ${at >= 0 ? 'sphinx-token-placed' : ''}`}
                     disabled={disabled}
-                    value={row.character}
-                    onChange={(event) =>
-                      place(location, 'character', Number(event.target.value))
-                    }
+                    aria-pressed={picked}
+                    aria-label={`${name}${at >= 0 ? `, at the ${LOCATIONS[at]}` : ''}`}
+                    onClick={() => setPick(picked ? null : { kind, value })}
                   >
-                    <option value={-1}>Choose character</option>
-                    {CHARACTERS.map((character, index) => (
-                      <option key={character} value={index}>
-                        {character}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Activity
-                  <select
-                    disabled={disabled}
-                    value={row.activity}
-                    onChange={(event) =>
-                      place(location, 'activity', Number(event.target.value))
-                    }
-                  >
-                    <option value={-1}>Choose activity</option>
-                    {ACTIVITIES.map((activity, index) => (
-                      <option key={activity} value={index}>
-                        {activity}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            );
-          })}
-        </div>
-      </StreetViewport>
-      <p className="hint">
-        ← West / East → · Moving an assigned character or activity clears its
-        previous place.
-      </p>
-      <button
-        className="primary"
-        disabled={
-          disabled ||
-          placements.some((row) => row.character < 0 || row.activity < 0)
-        }
-        onClick={onCheck}
-      >
-        Check solution
-      </button>
-      <div className="rite-clues">
-        <h3>The Sphinx’s clues</h3>
-        {puzzle.clues.map((clue, index) => (
-          <label
-            className={`puzzle-clue ${marked.includes(clue.id) ? 'puzzle-clue-marked' : ''}`}
-            key={clue.id}
+                    <TokenArt kind={kind} value={value} />
+                    <span>{name}</span>
+                  </button>
+                );
+              })}
+            </fieldset>
+          ))}
+          <output className="puzzle-selection">
+            {pick
+              ? `${pickName} picked. Tap a place to put it there.`
+              : 'Tap a character or activity, then a place.'}
+          </output>
+          <StreetViewport label="Street, scroll from west to east">
+            <div
+              className="puzzle-street"
+              aria-label="Places ordered from west to east"
+            >
+              {LOCATIONS.map((name, location) => {
+                const row = placements.find(
+                  (placement) => placement.location === location,
+                )!;
+                return (
+                  <div className="puzzle-place" key={name}>
+                    <button
+                      type="button"
+                      className="sphinx-place-target"
+                      disabled={disabled}
+                      aria-label={
+                        pick
+                          ? `Put ${pickName} at the ${name}`
+                          : `${name}: ${row.character >= 0 ? CHARACTERS[row.character] : 'no character'}, ${row.activity >= 0 ? ACTIVITIES[row.activity] : 'no activity'}`
+                      }
+                      onClick={() => {
+                        if (!pick) return;
+                        place(location, pick.kind, pick.value);
+                        setPick(null);
+                      }}
+                    >
+                      <PlaceArt place={location} />
+                      <h3>
+                        <span>{location + 1}</span> {name}
+                      </h3>
+                    </button>
+                    <div className="puzzle-slots">
+                      {(['character', 'activity'] as const).map((kind) =>
+                        row[kind] >= 0 ? (
+                          <button
+                            type="button"
+                            key={kind}
+                            className="sphinx-slot"
+                            disabled={disabled}
+                            aria-label={`Clear ${TOKEN_NAMES[kind][row[kind]]} from the ${name}`}
+                            onClick={() => place(location, kind, -1)}
+                          >
+                            <TokenArt kind={kind} value={row[kind]} />
+                            <span>{TOKEN_NAMES[kind][row[kind]]}</span>
+                          </button>
+                        ) : (
+                          <span
+                            key={kind}
+                            className="sphinx-slot sphinx-slot-empty"
+                          >
+                            {kind === 'character' ? 'Character' : 'Activity'}
+                          </span>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </StreetViewport>
+          <p className="hint">
+            ← West / East → · Moving an assigned character or activity clears
+            its previous place.
+          </p>
+          <button
+            className="primary"
+            disabled={
+              disabled ||
+              placements.some((row) => row.character < 0 || row.activity < 0)
+            }
+            onClick={onCheck}
           >
-            <input
-              type="checkbox"
-              checked={marked.includes(clue.id)}
-              onChange={() =>
-                setMarked((current) =>
-                  current.includes(clue.id)
-                    ? current.filter((id) => id !== clue.id)
-                    : [...current, clue.id],
-                )
-              }
-            />
-            <span>
-              <b>{index + 1}.</b> {clue.text}
-            </span>
-          </label>
-        ))}
+            Check solution
+          </button>
+        </div>
+        <div className="rite-clues">
+          <h3>The Sphinx’s clues</h3>
+          {puzzle.clues.map((clue, index) => (
+            <label
+              className={`puzzle-clue ${marked.includes(clue.id) ? 'puzzle-clue-marked' : ''}`}
+              key={clue.id}
+            >
+              <input
+                type="checkbox"
+                checked={marked.includes(clue.id)}
+                onChange={() =>
+                  setMarked((current) =>
+                    current.includes(clue.id)
+                      ? current.filter((id) => id !== clue.id)
+                      : [...current, clue.id],
+                  )
+                }
+              />
+              <span>
+                <b>{index + 1}.</b> {clue.text}
+              </span>
+            </label>
+          ))}
+        </div>
       </div>
     </div>
   );
