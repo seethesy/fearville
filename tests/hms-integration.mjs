@@ -24,10 +24,13 @@ async function call(path, token, body, ip) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function table(size, label, script) {
   const ip = `dc-${size}-${randomBytes(6).toString('hex')}`;
-  const create = await call('/api/session', '', {
-    action: 'create',
-    name: `${label} Host`,
-  });
+  // Creating is limited to 5 a minute per address, so each table uses its own.
+  const create = await call(
+    '/api/session',
+    '',
+    { action: 'create', name: `${label} Host` },
+    ip,
+  );
   assert.equal(create.status, 200, JSON.stringify(create.data));
   // Choose the script first: a new table is Horrors of Fearville, which
   // seats only 10 (FEAR-96).
