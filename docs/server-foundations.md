@@ -89,11 +89,15 @@ limit on every new write endpoint. Reference consumer:
 
 Per-identity limits (FEAR-15):
 
-- Table actions: `limitTableAction(actor)` in
+- Table actions: `limitTableAction(actor, code)` in
   [lib/game/store.ts](../lib/game/store.ts), 600 a minute per player
-  credential (`'table-action'`). `POST /api/game`, `POST /api/rite` and socket
-  action frames share this one bucket; each transport counts its own actions
-  once (the socket path calls the Durable Object directly, not the HTTP route).
+  credential. `POST /api/game`, `POST /api/rite` and socket action frames
+  share this one bucket; each transport counts its own actions once (the
+  socket path calls the Durable Object directly, not the HTTP route). FEAR-80:
+  the table's Durable Object counts it in memory
+  ([table-object/rate.ts](../lib/game/table-object/rate.ts)), not in D1, since
+  a seat credential belongs to one table. Counts lost on eviction are
+  acceptable: the limit guards against floods.
 - Account writes: `POST /api/accounts`, 60 a minute per account
   (`'account-write'`).
 

@@ -21,17 +21,18 @@ export function StorytellerVote({
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  const [pendingAction, setBusy] = useState(false);
-  const busy = pendingAction || !online;
+  // FEAR-82: the tapped choice shows as pressed until its ack.
+  const [sending, setSending] = useState<string | null>(null);
+  const busy = sending !== null || !online;
   const [error, setError] = useState('');
   return (
-    <div className="storyteller-vote">
+    <div className="storyteller-vote" aria-busy={sending !== null || undefined}>
       <VoteChoices
         label={`Change vote for ${name}`}
         disabled={busy}
-        value={vote === undefined ? '' : String(vote)}
+        value={sending ?? (vote === undefined ? '' : String(vote))}
         onChange={async (yes) => {
-          setBusy(true);
+          setSending(yes);
           setError('');
           try {
             const r = await actionFetch('/api/game', {
@@ -51,7 +52,7 @@ export function StorytellerVote({
             setError(e instanceof Error ? e.message : 'Try again.');
           } finally {
             await refresh();
-            setBusy(false);
+            setSending(null);
           }
         }}
       />

@@ -7,6 +7,7 @@ import { newGame, newPlayer } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { assembleGame } from '../lib/game/parts.ts';
 import { execute, setPhase } from '../lib/game/engine.ts';
+import { applyDelta } from '../lib/game/view-delta.ts';
 const root = path.resolve('dist/server');
 const files = fs
   .readdirSync(root, { recursive: true })
@@ -112,9 +113,11 @@ try {
     assert.equal(response.status, 200, JSON.stringify(data));
     return data;
   }
-  async function connectSeat(i) {
+  async function connectSeat(i, deltas = false) {
     const response = await worker.dispatchFetch(
-      'http://localhost/api/table/socket?code=' + game.code,
+      'http://localhost/api/table/socket?code=' +
+        game.code +
+        (deltas ? '&deltas=1' : ''),
       {
         headers: {
           Upgrade: 'websocket',
@@ -151,6 +154,8 @@ try {
     return client;
   }
   for (let i = 0; i < 19; i++) await connectSeat(i);
+  // FEAR-85: a second socket for seat 2 receives changes instead of views.
+  const deltaClient = await connectSeat(2, true);
   const result = await request(tokens[0], {
     action: 'chat',
     to: 'all',
@@ -203,6 +208,13 @@ try {
     .prepare('UPDATE sessions SET state=?,version=version+1 WHERE code=?')
     .bind(JSON.stringify(voting), game.code)
     .run();
+  // FEAR-78: socket actions trust the object until D1 changes reach it, as
+  // admin writes do through notify(). An HTTP read re-checks the revision.
+  await (
+    await worker.dispatchFetch('http://localhost/api/game', {
+      headers: { Authorization: 'Bearer ' + tokens[0] },
+    })
+  ).text();
   const voteID = randomUUID(),
     voter = clients[1];
   const command = { action: 'vote', ballot: voting.active.id, yes: 'true' };
@@ -309,6 +321,144 @@ try {
       )
     ).ok,
     false,
+  );
+  // FEAR-79: a socket action replies before the D1 copy is written. While D1
+  // refuses writes the action still succeeds; the alarm catches D1 up after.
+  const d1Version = async () =>
+    (
+      await db
+        .prepare('SELECT version FROM sessions WHERE code=?')
+        .bind(game.code)
+        .first()
+    ).version;
+  await db
+    .prepare(
+      "CREATE TRIGGER fear79_outage BEFORE UPDATE OF version ON sessions BEGIN SELECT RAISE(ABORT, 'injected D1 outage'); END",
+    )
+    .run();
+  const outageID = randomUUID();
+  returning.socket.send(
+    JSON.stringify({
+      type: 'action',
+      id: outageID,
+      command: {
+        action: 'chat',
+        text: 'Sent while D1 is down',
+        messageId: randomUUID(),
+      },
+    }),
+  );
+  const outageAck = await returning.next(
+    (f) => f.type === 'ack' && f.id === outageID,
+  );
+  assert.equal(outageAck.ok, true, JSON.stringify(outageAck));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.ok((await d1Version()) < outageAck.version, 'D1 refused the write');
+  await db.prepare('DROP TRIGGER fear79_outage').run();
+  const caughtUpBy = Date.now() + 10000;
+  while ((await d1Version()) !== outageAck.version && Date.now() < caughtUpBy)
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  assert.equal(await d1Version(), outageAck.version, 'alarm retried D1');
+  // An administration revision that lands while a socket action is still
+  // waiting for D1 wins: the action is dropped, and the table moves on to a
+  // version above the one already pushed, so clients take the reload.
+  await db
+    .prepare(
+      "CREATE TRIGGER fear79_outage BEFORE UPDATE OF version ON sessions BEGIN SELECT RAISE(ABORT, 'injected D1 outage'); END",
+    )
+    .run();
+  const racedID = randomUUID();
+  returning.socket.send(
+    JSON.stringify({
+      type: 'action',
+      id: racedID,
+      command: {
+        action: 'chat',
+        text: 'Lost to an admin revision',
+        messageId: randomUUID(),
+      },
+    }),
+  );
+  const racedAck = await returning.next(
+    (f) => f.type === 'ack' && f.id === racedID,
+  );
+  assert.equal(racedAck.ok, true, JSON.stringify(racedAck));
+  await returning.next(
+    (f) => f.type === 'view' && f.version === racedAck.version,
+  );
+  await db.batch([
+    db.prepare('DROP TRIGGER fear79_outage'),
+    db
+      .prepare(
+        'UPDATE sessions SET version=version+1, write_id=NULL WHERE code=?',
+      )
+      .bind(game.code),
+  ]);
+  const reloaded = await returning.next(
+    (f) => f.type === 'view' && f.version > racedAck.version,
+  );
+  assert.ok(
+    !JSON.stringify(reloaded.data).includes('Lost to an admin revision'),
+    'the refused action is not in the reloaded view',
+  );
+  const settledBy = Date.now() + 10000;
+  while ((await d1Version()) !== reloaded.version && Date.now() < settledBy)
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  assert.equal(await d1Version(), reloaded.version, 'D1 moved on with it');
+  // FEAR-83: an opted-in client's ack has no view; the push brings it once.
+  const pushedID = randomUUID();
+  returning.socket.send(
+    JSON.stringify({
+      type: 'action',
+      id: pushedID,
+      command: {
+        action: 'chat',
+        text: 'View by push',
+        messageId: randomUUID(),
+        viewByPush: true,
+      },
+    }),
+  );
+  const pushedAck = await returning.next(
+    (f) => f.type === 'ack' && f.id === pushedID,
+  );
+  assert.equal(pushedAck.ok, true);
+  assert.equal(pushedAck.data, undefined);
+  assert.ok(pushedAck.version > 0);
+  await returning.next(
+    (f) => f.type === 'view' && f.version === pushedAck.version,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(
+    returning.frames.filter(
+      (f) => f.type === 'view' && f.version === pushedAck.version,
+    ).length,
+    1,
+    'the new view arrives exactly once',
+  );
+  // FEAR-85: applying the changes gives the same view as the full pushes to
+  // the same seat, and no change carries another seat's secrets.
+  const plainLatest = clients[2].frames.filter((f) => f.type === 'view').at(-1);
+  await deltaClient.next((f) => f.version === plainLatest.version);
+  let rebuilt = null;
+  for (const frame of deltaClient.frames) {
+    if (frame.type === 'view') rebuilt = frame.data;
+    else if (frame.type === 'delta') {
+      assert.equal(frame.base, rebuilt.version);
+      rebuilt = applyDelta(rebuilt, frame.ops);
+      assert.equal(rebuilt.version, frame.version);
+      const content = JSON.stringify(frame);
+      for (const other of game.players.filter((p) => p.id !== actors[2].id)) {
+        assert.ok(!content.includes('secret notebook ' + other.id));
+        assert.ok(!content.includes('secret information ' + other.id));
+      }
+    }
+  }
+  assert.ok(deltaClient.frames.some((f) => f.type === 'delta'));
+  assert.equal(rebuilt.version, plainLatest.version);
+  assert.deepEqual(
+    { ...rebuilt, serverNow: 0 },
+    { ...plainLatest.data, serverNow: 0 },
   );
   const privateResult = await request(tokens[1], {
     action: 'chat',

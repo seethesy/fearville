@@ -69,6 +69,21 @@ async function demoSeed(now: number, admin: Admin) {
   ).map((sql) => db().prepare(sql));
 }
 
+/**
+ * Tables the admin is observing, so closing the credential reaches them
+ * (FEAR-78: the table object caches its seats until notified).
+ */
+async function observedTables(admin: Admin) {
+  return (
+    await db()
+      .prepare(
+        "SELECT DISTINCT code FROM admin_table_grants WHERE admin=? AND mode='observe'",
+      )
+      .bind(admin.id)
+      .all<{ code: string }>()
+  ).results.map((r) => r.code);
+}
+
 /** Observe credentials are closed whenever the admin leaves or opens another table. */
 function closeObserving(admin: Admin) {
   return [
@@ -139,7 +154,7 @@ async function openSandbox(
     'browse sandbox',
     { fixture: f.id, script: request.script, seats: request.seats },
     {
-      tables: [code],
+      tables: [...new Set([code, ...(await observedTables(admin))])],
       target: code,
       statements: [
         ...write,
@@ -185,7 +200,7 @@ async function observe(admin: Admin, code: string): Promise<BrowseResult> {
     'browse observe',
     { code },
     {
-      tables: [code],
+      tables: [...new Set([code, ...(await observedTables(admin))])],
       target: code,
       statements: [
         ...closeObserving(admin),
@@ -220,6 +235,7 @@ export async function browse(
       'browse exit',
       {},
       {
+        tables: await observedTables(admin),
         statements: [
           ...closeObserving(admin),
           db()
@@ -245,6 +261,7 @@ export async function browse(
     { viewer: request.viewer },
     {
       target: request.viewer,
+      tables: await observedTables(admin),
       statements: [
         ...closeObserving(admin),
         ...(request.viewer === 'player' ? await demoSeed(now, admin) : []),

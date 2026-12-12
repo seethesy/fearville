@@ -19,8 +19,9 @@ export function TableSeating({
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  const [pendingAction, setBusy] = useState(false);
-  const busy = pendingAction || !online;
+  // FEAR-82: the tapped seat button shows its pending state until the ack.
+  const [sending, setSending] = useState<number | 'leave' | null>(null);
+  const busy = sending !== null || !online;
   const [error, setError] = useState('');
   const me = game.players.find((p) => p.id === game.me);
   const count = Math.max(
@@ -30,7 +31,7 @@ export function TableSeating({
   );
   const chartSize = lobbyChartSize(count);
   async function act(action: string, seat?: number) {
-    setBusy(true);
+    setSending(seat ?? 'leave');
     setError('');
     try {
       const response = await actionFetch('/api/game', {
@@ -50,7 +51,7 @@ export function TableSeating({
       setError(e instanceof Error ? e.message : 'Try again.');
     } finally {
       await refresh();
-      setBusy(false);
+      setSending(null);
     }
   }
   return (
@@ -77,11 +78,15 @@ export function TableSeating({
         >
           {!game.host && !!me?.seat && game.phase === 'lobby' && (
             <button
-              className="secondary leave-seat"
+              className={
+                'secondary leave-seat' +
+                (sending === 'leave' ? ' action-pending' : '')
+              }
+              aria-busy={sending === 'leave' || undefined}
               disabled={busy}
               onClick={() => void act('leaveSeat')}
             >
-              Leave Seat
+              {sending === 'leave' ? 'Sending…' : 'Leave Seat'}
             </button>
           )}
           <div className="circle-center">
@@ -116,10 +121,14 @@ export function TableSeating({
                           !!me?.seat ||
                           game.phase !== 'lobby'
                         }
+                        className={
+                          sending === i + 1 ? 'action-pending' : undefined
+                        }
+                        aria-busy={sending === i + 1 || undefined}
                         aria-label={`Claim seat ${i + 1}`}
                         onClick={() => void act('claimSeat', i + 1)}
                       >
-                        Claim
+                        {sending === i + 1 ? '…' : 'Claim'}
                       </button>
                     </div>
                     <small>Seat {i + 1}</small>

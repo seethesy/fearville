@@ -7,6 +7,8 @@ export type SocketSeat = {
   viewer: Actor;
   sandboxHost: boolean;
   hash?: string;
+  /** FEAR-85: the client applies `delta` frames. */
+  deltas?: boolean;
 };
 export type TableContext = {
   game: GameTable['game'];
@@ -18,7 +20,18 @@ export type TableContext = {
   flushProjection: GameTable['flushProjection'];
   destroy: GameTable['destroy'];
   authenticate: GameTable['authenticate'];
+  seats: GameTable['seats'];
+  seatEpoch: GameTable['seatEpoch'];
+  dropSeats: GameTable['dropSeats'];
+  tableFacts: GameTable['tableFacts'];
+  hiddenFor: GameTable['hiddenFor'];
   flushEffects: GameTable['flushEffects'];
+  settling: GameTable['settling'];
+  d1PartsUnknown: GameTable['d1PartsUnknown'];
+  background: GameTable['background'];
+  limiter: GameTable['limiter'];
+  sentViews: GameTable['sentViews'];
+  settleLater: GameTable['settleLater'];
   ctx: DurableObjectState;
   queue: GameTable['queue'];
   current: GameTable['current'];

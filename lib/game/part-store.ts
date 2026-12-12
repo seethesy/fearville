@@ -83,7 +83,9 @@ export type PreparedWrite = {
 
 /**
  * Prepare a whole-table save at `version`. `coreCondition` adds SQL to the
- * core UPDATE's WHERE clause (for example an invitation check).
+ * core UPDATE's WHERE clause (for example an invitation check). The row moves
+ * to `nextVersion`, by default `version + 1`; a table object's projection that
+ * covers several commits (FEAR-79) moves it to the object's own version.
  */
 export function prepareWrite(
   db: D1Database,
@@ -92,6 +94,7 @@ export function prepareWrite(
   coreCondition = '',
   coreBindings: unknown[] = [],
   writeId = crypto.randomUUID(),
+  nextVersion = version + 1,
 ): PreparedWrite {
   const loaded = loadedStates.get(g);
   const snapshots = g.history.filter((entry) => entry.before);
@@ -102,11 +105,12 @@ export function prepareWrite(
   const guardBindings: [string, string] = [g.code, writeId];
   const update = db
     .prepare(
-      `UPDATE sessions SET ${loaded?.core === stored.core ? '' : 'state=?, '}version=version+1, write_id=? WHERE code=? AND version=?` +
+      `UPDATE sessions SET ${loaded?.core === stored.core ? '' : 'state=?, '}version=?, write_id=? WHERE code=? AND version=?` +
         coreCondition,
     )
     .bind(
       ...(loaded?.core === stored.core ? [] : [stored.core]),
+      nextVersion,
       writeId,
       g.code,
       version,
@@ -167,7 +171,7 @@ export function prepareWrite(
       if (stored.parts.get(key) === part.state) parts.set(key, part);
     loadedStates.set(g, {
       core: stored.core,
-      version: version + 1,
+      version: nextVersion,
       created: loaded?.created ?? 0,
       parts,
       legacy: false,

@@ -70,7 +70,10 @@ export function TableScreen({
   dropSeat,
   setDropSeat,
   assignSeatRole,
-  busy,
+  actionPending,
+  controlPending,
+  flash,
+  predictions,
   setChatPlayer,
   chatPlayer,
   activeTab,
@@ -286,6 +289,8 @@ export function TableScreen({
                   button,
                   setRevealed,
                   revealed,
+                  flash,
+                  predictions,
                 }}
               />
               <TableSeats
@@ -299,7 +304,7 @@ export function TableScreen({
                   dropSeat,
                   setDropSeat,
                   assignSeatRole,
-                  busy,
+                  actionPending,
                   socket,
                   setChatPlayer,
                   setActiveTab,
@@ -376,7 +381,8 @@ export function TableScreen({
             <TableActionDialog
               {...{
                 selected,
-                busy,
+                controlPending,
+                actionPending,
                 setSelected,
                 actionControl,
                 submit,

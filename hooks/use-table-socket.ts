@@ -46,6 +46,9 @@ export function useTableSocket({
       ...JSON.parse(init.body),
       requestId: id,
       compactRecaps: true,
+      // FEAR-83: over the socket the view arrives once, by push; the ack
+      // carries only the result. HTTP fallback replies still include it.
+      viewByPush: true,
     } as Command;
     pending.current.set(id, started);
     if (pending.current.size > 100)
@@ -109,6 +112,8 @@ export function useTableSocket({
         url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         url.searchParams.set('code', code!);
         if (pov && pov !== 'host') url.searchParams.set('pov', pov);
+        // FEAR-85: receive pushes as changes to the last view.
+        url.searchParams.set('deltas', '1');
         return new WebSocket(url);
       },
     });

@@ -47,7 +47,7 @@ export async function POST(r: Request) {
   try {
     checkOrigin(r);
     const { actor, code } = await authMember(r);
-    await limitTableAction(actor);
+    await limitTableAction(actor, code);
     const raw = await r.text();
     requireThat(raw.length < 20000, 'Request is too large.');
     const c = JSON.parse(raw);

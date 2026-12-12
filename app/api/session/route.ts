@@ -126,7 +126,10 @@ export async function POST(r: Request) {
             game.players.some((p) => p.id === current.actor.id),
           'This seat is no longer available.',
         );
-        if (account) await attachMember(await hash(tokenOf(r)), account.id);
+        if (account)
+          await notifyAttached(
+            await attachMember(await hash(tokenOf(r)), account.id),
+          );
         return json(
           { code: current.code, token: tokenOf(r), resumed: true },
           200,
@@ -176,7 +179,8 @@ export async function POST(r: Request) {
             )
             .bind(tokenHash, code, 'host', memberExpiry()),
         ]);
-        if (account) await attachMember(tokenHash, account.id);
+        if (account)
+          await notifyAttached(await attachMember(tokenHash, account.id));
         await table(code).read(code);
         return json({ code, token }, 200, { 'Set-Cookie': cookie(r, token) });
       }
@@ -216,7 +220,8 @@ export async function POST(r: Request) {
       'Guest play is paused right now. Sign in to join this table.',
     );
     if (await joinSession(code, name, tokenHash, undefined, defaults)) {
-      if (account) await attachMember(tokenHash, account.id);
+      if (account)
+        await notifyAttached(await attachMember(tokenHash, account.id));
       return json({ code, token }, 200, { 'Set-Cookie': cookie(r, token) });
     }
     return json({ error: 'The table changed. Please join again.' }, 409);
@@ -233,4 +238,9 @@ export async function DELETE(r: Request) {
   } catch (e) {
     return errorResponse(e, r);
   }
+}
+
+/** FEAR-78: tell live tables that a seat gained an account. */
+async function notifyAttached(codes: string[]) {
+  await Promise.allSettled(codes.map((code) => table(code).notify(code)));
 }
