@@ -23,7 +23,9 @@ import {
   targetCount,
   TARGETING,
   overridden,
+  targetLifeVerdict,
 } from './shared.ts';
+import { checkPick } from '../eligibility.ts';
 import { requireNoPendingDeath, enqueueDeath, visit } from './night.ts';
 import { resolveAbility } from './abilities.ts';
 // Resolve the current night task. Returns the Storyteller summary.
@@ -70,6 +72,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
       'No Nightmare redirect remains.',
     );
     const target = person(g, clean(c.target) || plan.target);
+    checkPick(targetLifeVerdict(r, target), c);
     s.nightmareRedirectTarget = target.id;
     nightmare.used = true;
     g.done.push(t.key);
@@ -106,6 +109,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
       new Set(chosen).size === chosen.length,
       'Choose different players.',
     );
+    for (const id of chosen) checkPick(targetLifeVerdict(r, person(g, id)), c);
     const original = [choice?.target, choice?.target2, choice?.target3].slice(
       0,
       count,

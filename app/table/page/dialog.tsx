@@ -1,6 +1,7 @@
 'use client';
 import { GlossaryText } from '@/components/glossary-text';
 import { eligibleField } from '@/lib/game/choices';
+import { choosable } from '@/lib/game/eligibility';
 import { Check, X } from 'lucide-react';
 import { role } from '@/lib/game/types';
 import { voteChoice } from '@/lib/game/view/fields';
@@ -50,6 +51,15 @@ export function TableActionDialog({
   | 'error'
   | 'checkConfirmation'
 >) {
+  // FEAR-65: dealing needs every required setup pick, override or not.
+  const missingPicks =
+    actionControl?.action === 'start'
+      ? actionControl.fields
+          .filter(
+            (f) => f.type === 'select' && f.required && !effectiveValues[f.key],
+          )
+          .map((f) => f.label)
+      : [];
   return (
     <Dialog
       open={!!selected}
@@ -244,6 +254,7 @@ export function TableActionDialog({
               key={f.key}
               field={eligibleField(f, actionControl, effectiveValues, game)}
               value={effectiveValues[f.key]}
+              override={!!effectiveValues.override}
               onChange={(v) => {
                 const next = { ...effectiveValues, [f.key]: v };
                 if (['target', 'target2', 'target3'].includes(f.key))
@@ -257,10 +268,16 @@ export function TableActionDialog({
                     next,
                     game,
                   ).options;
+                  // Clear a pick the form no longer allows: gone, or greyed
+                  // out (FEAR-65), for example after unticking the override.
                   if (
                     options &&
                     next[field.key] &&
-                    !options.some((o) => o.value === String(next[field.key]))
+                    !options.some(
+                      (o) =>
+                        o.value === String(next[field.key]) &&
+                        choosable(o, !!next.override),
+                    )
                   )
                     next[field.key] = '';
                 }
@@ -268,6 +285,11 @@ export function TableActionDialog({
               }}
             />
           ))}
+          {missingPicks.length > 0 && (
+            <output className="hint missing-picks">
+              Still to choose: {missingPicks.join('; ')}.
+            </output>
+          )}
           {error && (
             <p role="alert" className="error">
               {error}
@@ -287,7 +309,7 @@ export function TableActionDialog({
               <button
                 className="confirmation-yes"
                 aria-label="Confirm"
-                disabled={busy || !socket.connected}
+                disabled={busy || !socket.connected || missingPicks.length > 0}
               >
                 <Check aria-hidden="true" />
               </button>
@@ -298,6 +320,7 @@ export function TableActionDialog({
               disabled={
                 busy ||
                 !socket.connected ||
+                missingPicks.length > 0 ||
                 (selected?.action === 'night' && !confirmation)
               }
             >

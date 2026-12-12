@@ -5,6 +5,7 @@ import {
   type Game,
   type Actor,
   type Option,
+  type Player,
 } from '../types.ts';
 import { isMoon } from '../hms.ts';
 import { isHof } from '../hof.ts';
@@ -17,6 +18,27 @@ import {
   check,
   num,
 } from './fields.ts';
+/** Roles for a seat's "Assign character" picker, with whose each one is. */
+export function seatRoleOptions(
+  g: Game,
+  SR: ReturnType<typeof scriptRoles>,
+  p: Player,
+): Option[] {
+  return SR.map((r) => {
+    const holder = g.players.find((q) => q.id !== p.id && q.role === r.id);
+    return {
+      value: r.id,
+      label: r.name,
+      ...(holder
+        ? {
+            reason: p.role
+              ? `In play: ${holder.name}. Choosing it swaps ${p.name}’s and ${holder.name}’s characters.`
+              : `In play: ${holder.name}. Choosing it moves it here and leaves ${holder.name} without a character.`,
+          }
+        : {}),
+    };
+  });
+}
 export function hostSeatControls(
   g: Game,
   a: Actor,
@@ -26,6 +48,25 @@ export function hostSeatControls(
   add: AddControl,
 ) {
   if (a.host) {
+    // FEAR-65: the Seats tab's "Assign character" picker. Only this script's
+    // roles are offered; a role in play stays choosable and says whose it is,
+    // because assigning it swaps the two characters (assignRole).
+    if (g.phase === 'lobby')
+      for (const p of g.players.slice().sort((a, b) => a.seat - b.seat))
+        add(
+          'assignRole',
+          `Assign character to ${p.name}`,
+          'Choose this seat’s character. A character already in play swaps with it.',
+          [
+            { key: 'player', label: '', type: 'hidden', value: p.id },
+            select(
+              'role',
+              'Assign character',
+              seatRoleOptions(g, SR, p),
+              p.role,
+            ),
+          ],
+        );
     for (const p of g.players.slice().sort((a, b) => a.seat - b.seat))
       add(
         'edit',

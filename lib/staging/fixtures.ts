@@ -20,6 +20,7 @@ import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
 
 export type FixtureId =
   | 'lobby'
+  | 'deal-roles'
   | 'night-1'
   | 'discovery'
   | 'discussion'
@@ -50,6 +51,13 @@ export const FIXTURES: Fixture[] = [
     title: 'Lobby',
     description:
       'Twelve seats, Night Rite configured with all four patterns, roles not yet assigned.',
+  },
+  {
+    id: 'deal-roles',
+    code: 'QADEAL',
+    title: 'Deal roles',
+    description:
+      'Lobby with characters on every seat, one of them an Executioner; curses, bluffs and the target are still the Storyteller’s to pick.',
   },
   {
     id: 'night-1',
@@ -276,6 +284,7 @@ class Driver {
 export function fixtureScripts(id: FixtureId): FixtureScript[] {
   if (id.startsWith('hms-')) return ['holyMoonStars'];
   if (id === 'ended-traveler' || id === 'recap') return ['horrorsPlus'];
+  if (id === 'deal-roles') return ['horrors', 'horrorsPlus'];
   return ['horrors', 'horrorsPlus', 'holyMoonStars'];
 }
 
@@ -316,6 +325,15 @@ export function buildFixture(
   const pattern = id.startsWith('rite-') ? (id.slice(5) as Pattern) : undefined;
   d.rite(pattern ? [pattern] : DEFAULT_CONFIG.patterns);
   if (id === 'lobby') return d.g;
+  if (id === 'deal-roles') {
+    // FEAR-65: the Deal roles dialog's pickers, with an Executioner whose
+    // target is still blank (the Horror is greyed out as a soft rule).
+    d.run({ action: 'randomAssign' });
+    const p = d.g.players.find((q) => teamOf(q.role) === 'traveler');
+    if (p && !d.g.players.some((q) => q.role === 'executioner'))
+      d.run({ action: 'assignRole', player: p.id, role: 'executioner' });
+    return d.g;
+  }
   d.start(
     id === 'ended-traveler' || id === 'recap'
       ? () => {

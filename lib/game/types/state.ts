@@ -276,7 +276,16 @@ export type Actor = {
 /** FEAR-158: member id of an admin observer credential. Never a seat. */
 export const OBSERVER_ID = 'admin-observer';
 export type Command = { action: string; [key: string]: unknown };
-export type Option = { value: string; label: string };
+export type Option = {
+  value: string;
+  label: string;
+  /** FEAR-65: greyed out in a Storyteller picker (see lib/game/eligibility.ts). */
+  disabled?: boolean;
+  /** Why the option is greyed out, or a note on an enabled option. */
+  reason?: string;
+  /** A soft rule: "Override standard rules" makes a disabled option choosable. */
+  soft?: boolean;
+};
 export type Field = {
   key: string;
   label: string;

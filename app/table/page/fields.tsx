@@ -1,6 +1,7 @@
 'use client';
 import { VoteChoices } from '@/components/vote-choices';
 import type { Field } from '@/lib/game/types';
+import { choosable } from '@/lib/game/eligibility';
 import {
   Select,
   SelectTrigger,
@@ -14,10 +15,13 @@ export function FieldInput({
   field,
   value,
   onChange,
+  override = false,
 }: {
   field: Field;
   value: string | number | boolean;
   onChange: (value: string | number | boolean) => void;
+  /** The form's "Override standard rules" value: unlocks soft-rule options. */
+  override?: boolean;
 }) {
   if (field.type === 'hidden') return null;
   if (field.key === 'yes' && field.label === 'Vote')
@@ -80,8 +84,19 @@ export function FieldInput({
           </SelectTrigger>
           <SelectContent>
             {field.options?.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
+              // FEAR-65: ineligible options are greyed out with the reason;
+              // the override unlocks soft-rule ones.
+              <SelectItem
+                key={o.value}
+                value={o.value}
+                disabled={!choosable(o, override)}
+              >
+                <span className="option-text">
+                  <span>{o.label}</span>
+                  {o.reason && (
+                    <small className="option-reason">{o.reason}</small>
+                  )}
+                </span>
               </SelectItem>
             ))}
           </SelectContent>
@@ -110,6 +125,12 @@ export function FieldInput({
         />
       )}{' '}
       {field.hint && <span className="hint">{field.hint}</span>}
+      {field.type === 'select' &&
+        field.options?.find((o) => o.value === String(value))?.reason && (
+          <span className="hint option-reason">
+            {field.options.find((o) => o.value === String(value))!.reason}
+          </span>
+        )}
     </label>
   );
 }

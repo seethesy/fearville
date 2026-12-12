@@ -17,7 +17,14 @@ import {
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { isHof, pardonedToday } from '../hof.ts';
+import { isHof, bluffsNeeded, pardonedToday } from '../hof.ts';
+import { withVerdict } from '../eligibility.ts';
+import {
+  curseVerdict,
+  sinfulVerdict,
+  chargeVerdict,
+  fracturedRoleVerdict,
+} from '../hof/picks.ts';
 import {
   type AddControl,
   input,
@@ -175,6 +182,9 @@ export function hostPhaseControls(
           : '';
         bluffDefaults.push(value);
       }
+      const goodIds = SR.filter(
+        (r) => ['townsfolk', 'outsider'].includes(r.team) && r.id !== 'atheist',
+      ).map((r) => r.id);
       if (!g.players.some((p) => p.role === 'atheist'))
         for (let i = 0; i < 3; i++)
           setupFields.push(
@@ -183,7 +193,8 @@ export function hostPhaseControls(
               `Horror mask ${i + 1}`,
               outOfPlayGood,
               bluffDefaults[i],
-              g.players.length >= 7,
+              // FEAR-65: required while the table still needs this many.
+              i < bluffsNeeded(g, goodIds),
             ),
           );
       for (const p of g.players) {
@@ -214,53 +225,69 @@ export function hostPhaseControls(
       }
       if (isHof(g)) {
         // Curses (FEAR-33): the Storyteller names the Villager who carries
-        // each curse. Nothing is pre-filled or placed at random.
-        const villagers = ps.filter((option) =>
-          g.players.some(
-            (p) => p.id === option.value && role(p.role)?.team === 'townsfolk',
-          ),
-        );
+        // each curse. Nothing is pre-filled or placed at random. FEAR-65:
+        // every player is listed; ineligible ones are greyed out with the
+        // reason (lib/game/hof/picks.ts), and the override unlocks soft ones.
+        const seatOf = (o: Option) => g.players.find((p) => p.id === o.value)!;
+        const pickable = (options: Option[], value?: string) =>
+          value && options.some((o) => o.value === value && !o.disabled)
+            ? value
+            : '';
         const cursed = cursedCount(g);
         if (cursed) {
+          const curseOptions = ps.map((o) =>
+            withVerdict(o, curseVerdict(seatOf(o))),
+          );
           for (const k of CURSES)
             setupFields.push(
               select(
                 'curse_' + k.id,
                 `${k.name} curse (${k.hidden ? 'hidden' : 'shown'}) · Villager`,
-                none.concat(villagers),
-                g.players.find((p) => p.curse === k.id)?.id ?? '',
+                none.concat(curseOptions),
+                pickable(
+                  curseOptions,
+                  g.players.find((p) => p.curse === k.id)?.id,
+                ),
               ),
             );
+          const secondRoles = SR.filter((r) => r.team === 'townsfolk').map(
+            (r) =>
+              withVerdict(
+                { value: r.id, label: r.name },
+                fracturedRoleVerdict(g, r.id),
+              ),
+          );
           setupFields.push(
             select(
               'fracturedRole',
               'Fractured player’s second role (an out-of-play Villager)',
-              none.concat(outOfPlayVillagers),
-              g.players.find((p) => p.curse === 'fractured')?.fractured ?? '',
+              none.concat(secondRoles),
+              pickable(
+                secondRoles,
+                g.players.find((p) => p.curse === 'fractured')?.fractured,
+              ),
             ),
           );
         }
-        if (cursed || g.players.some((p) => p.role === 'detective'))
+        if (cursed || g.players.some((p) => p.role === 'detective')) {
+          const sinfulOptions = ps.map((o) =>
+            withVerdict(o, sinfulVerdict(seatOf(o))),
+          );
           setupFields.push(
             select(
               'redHerring',
               'Detective’s Sinful Villager (an uncursed Villager, when a Detective is in play)',
-              none.concat(villagers),
-              villagers.some((o) => o.value === g.redHerring)
-                ? g.redHerring
-                : '',
+              none.concat(sinfulOptions),
+              pickable(sinfulOptions, g.redHerring),
               g.players.some((p) => p.role === 'detective'),
             ),
           );
+        }
         for (const p of g.players.filter((p) =>
           ['executioner', 'guardian'].includes(p.role),
         )) {
-          const options = ps.filter(
-            (o) =>
-              o.value !== p.id &&
-              g.players.some(
-                (q) => q.id === o.value && role(q.role)?.team !== 'demon',
-              ),
+          const options = ps.map((o) =>
+            withVerdict(o, chargeVerdict(p, seatOf(o))),
           );
           setupFields.push(
             select(
@@ -269,9 +296,7 @@ export function hostPhaseControls(
                 ? `${p.name} · Executioner’s target (never the Horror)`
                 : `${p.name} · Guardian’s ward (never the Horror)`,
               options,
-              p.charge && options.some((o) => o.value === p.charge)
-                ? p.charge
-                : '',
+              pickable(options, p.charge),
               true,
             ),
           );

@@ -9,6 +9,8 @@ export {
   isGood,
   atheistInPlay,
   TARGETING,
+  TARGET_LIFE,
+  targetLifeVerdict,
   targetCount,
   stActor,
   actorOf,

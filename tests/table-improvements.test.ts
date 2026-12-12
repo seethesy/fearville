@@ -149,8 +149,24 @@ void test('Storyteller sees the standard rules override when starting the night'
     () => execute(g, host, { action: 'start' }, 2),
     /Storyteller override/,
   );
-  execute(g, host, { action: 'start', override: true }, 3);
+  // FEAR-65: the override never skips a required pick.
+  assert.throws(
+    () => execute(g, host, { action: 'start', override: true }, 3),
+    /required pick before dealing roles: judge’s Executioner target/,
+  );
+  // It does unlock a soft rule: the Horror as the Executioner's target.
+  execute(
+    g,
+    host,
+    {
+      action: 'start',
+      override: true,
+      ['charge_' + g.players[2].id]: g.players[4].id,
+    },
+    3,
+  );
   assert.equal(g.phase, 'night');
+  assert.equal(g.players[2].charge, g.players[4].id);
 });
 void test('nomination lists exclude dead and used nominators and previously nominated targets', () => {
   const g = setup();

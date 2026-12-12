@@ -4,7 +4,7 @@ import { RolePicker } from '@/components/role-picker';
 import { RoleAssignmentPalette } from '@/components/role-assignment-palette';
 import { RoleIcon } from '@/components/role-icon';
 import { PlayerAvatar } from '@/components/player-avatar';
-import { role, curseDef, scriptRoles } from '@/lib/game/types';
+import { role, curseDef, scriptRoles, type Option } from '@/lib/game/types';
 import { TabsContent } from '@/components/ui/tabs';
 import { TableMembership } from '@/components/table-membership';
 import { type TableContext } from './display.tsx';
@@ -42,6 +42,12 @@ export function TableSeats({
 >) {
   // FEAR-122: switched-off scripts leave the picker (the server refuses them).
   const switches = useRemoteSwitches();
+  // FEAR-65: the server sends each seat's role options with their notes.
+  const seatRoleOptions = (player: string): Option[] =>
+    game.controls
+      .find((c) => c.action === 'assignRole' && c.fields[0]?.value === player)
+      ?.fields.find((f) => f.key === 'role')?.options ??
+    scriptRoles(game.script).map((r) => ({ value: r.id, label: r.name }));
   return (
     <TabsContent value="seats" keepMounted>
       {!game.host && (
@@ -220,9 +226,18 @@ export function TableSeats({
                               }
                             >
                               <option value="">Choose a character</option>
-                              {scriptRoles(game.script).map((r) => (
-                                <option key={r.id} value={r.id}>
-                                  {r.name}
+                              {seatRoleOptions(p.id).map((o) => (
+                                // FEAR-65: a role in play says whose it is
+                                // and that choosing it swaps them.
+                                <option
+                                  key={o.value}
+                                  value={o.value}
+                                  disabled={o.disabled}
+                                  title={o.reason}
+                                >
+                                  {o.reason
+                                    ? `${o.label} — ${o.reason}`
+                                    : o.label}
                                 </option>
                               ))}
                             </select>

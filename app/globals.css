@@ -859,6 +859,19 @@ footer {
 .action-dialog .hint {
   margin: 0;
 }
+/* FEAR-65: an option's eligibility reason, under its label. */
+.option-text {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+}
+.option-reason {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+.missing-picks {
+  display: block;
+}
 .preview-text {
   white-space: pre-wrap;
   font-size: 1rem;

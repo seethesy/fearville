@@ -8,6 +8,7 @@ import { view } from '../lib/game/view.ts';
 
 const expected: Record<string, { phase: string; night?: number }> = {
   lobby: { phase: 'lobby' },
+  'deal-roles': { phase: 'lobby' },
   'night-1': { phase: 'night', night: 1 },
   discovery: { phase: 'discovery' },
   discussion: { phase: 'discussion' },
@@ -58,6 +59,21 @@ void test('every UI review fixture reaches its named state as a Sandbox table', 
   const ended = buildFixture('ended-traveler', now);
   assert.match(ended.winner, /Guardian\) also win/);
   assert.equal(buildFixture('recap', now).recaps?.length, 1);
+  // FEAR-65: the Deal roles fixture has an Executioner with no target yet,
+  // and the Horror is greyed out as a soft rule.
+  const deal = buildFixture('deal-roles', now);
+  const exec = deal.players.find((p) => p.role === 'executioner')!;
+  assert.ok(exec && !exec.charge);
+  assert.ok(deal.players.every((p) => p.role));
+  const target = view(deal, { id: 'host', host: true }, 1, now, true)
+    .controls.find((c) => c.action === 'start')!
+    .fields.find((f) => f.key === 'charge_' + exec.id)!;
+  assert.equal(target.value, '');
+  assert.ok(
+    target.options!.some(
+      (o) => o.disabled && o.soft && /is the Horror/.test(o.reason ?? ''),
+    ),
+  );
   const voting = buildFixture('voting', now);
   assert.ok(Object.keys(voting.active?.votes ?? {}).length > 0);
 });

@@ -38,6 +38,7 @@ export function tableDisplay(state: TableState & { game: GameView }) {
         'claimSeat',
         'leaveSeat',
         'edit',
+        'assignRole',
         'configure',
         'undo',
         'rewind',

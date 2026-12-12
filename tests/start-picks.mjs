@@ -13,7 +13,9 @@ export function startPicks(game) {
   const used = new Set();
   for (const f of fields) {
     if (f.type !== 'select' || !f.required || f.value) continue;
-    const option = f.options?.find((o) => o.value && !used.has(o.value));
+    const option = f.options?.find(
+      (o) => o.value && !o.disabled && !used.has(o.value),
+    );
     if (!option) continue;
     values[f.key] = option.value;
     if (!f.key.startsWith('charge_')) used.add(option.value);
@@ -21,9 +23,10 @@ export function startPicks(game) {
   const curses = fields.filter((f) => f.key.startsWith('curse_'));
   const want = game?.cursedCount ?? 0;
   if (!want || !curses.length || curses.some((f) => f.value)) return values;
+  // FEAR-65: non-Villagers are listed but greyed out.
   const villagers = (curses[0].options ?? [])
+    .filter((o) => o.value && !o.disabled)
     .map((o) => o.value)
-    .filter(Boolean)
     .reverse();
   TEST_CURSES.slice(0, want).forEach((id, i) => {
     values['curse_' + id] = villagers[i];
@@ -31,7 +34,7 @@ export function startPicks(game) {
   if (want >= 5)
     values.fracturedRole = fields
       .find((f) => f.key === 'fracturedRole')
-      ?.options?.find((o) => o.value)?.value;
+      ?.options?.find((o) => o.value && !o.disabled)?.value;
   const cursed = new Set(villagers.slice(0, want));
   if (fields.some((f) => f.key === 'redHerring'))
     values.redHerring = villagers.find((id) => !cursed.has(id));
