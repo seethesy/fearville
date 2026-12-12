@@ -16,9 +16,17 @@ import {
   type Command,
   type NightChoice,
 } from '../types.ts';
-import { isHof, hofChoiceSpec } from '../hof.ts';
+import { isHof, hofChoiceSpec, cursePick } from '../hof.ts';
 import { requireThat, nameOf } from '../engine.ts';
-import { type Task, hms, targetCount, ST, isHms, clean } from './shared.ts';
+import {
+  type Task,
+  hms,
+  targetCount,
+  ST,
+  isHms,
+  clean,
+  livingNeighbors,
+} from './shared.ts';
 import { hmsTasks } from './tasks.ts';
 // What a player may submit during the night-choice window.
 export type ChoiceSpec = {
@@ -65,6 +73,32 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           ? pick(1)
           : 'Choose a player to watch for the rest of the game.',
         eligible: (q) => living(q) && notMe(q),
+      };
+    // FEAR-93
+    case 'sunspot': {
+      const near = livingNeighbors(g, me);
+      return {
+        ...base,
+        label:
+          'Choose one of your living neighbors to fear tonight and tomorrow.',
+        eligible: (q) => near.some((n) => n.id === q.id),
+      };
+    }
+    case 'blackhole':
+      return {
+        ...base,
+        label:
+          'Choose a player. Every Good player who visits them tonight is feared.',
+        eligible: living,
+      };
+    case 'illomen':
+      return {
+        ...base,
+        optional: true,
+        label:
+          'Once per game: choose a Villager and a curse they carry for the rest of the game, or pass to save it.',
+        eligible: (q) => living(q) && notMe(q),
+        pick: cursePick(),
       };
     case 'eclipse': // FEAR-92
       return {

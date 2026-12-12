@@ -41,6 +41,9 @@ export {
   type ResolveContext,
   hofResolve,
   resolveFractured,
+  curseVisit,
+  placeCurse,
+  cursePick,
 } from './hof/night.ts';
 export {
   hofPrevented,

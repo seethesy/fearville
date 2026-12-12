@@ -69,6 +69,10 @@ export const TARGETING = [
   'werewolf',
   'nightmare',
   'eclipse', // FEAR-92
+  // FEAR-93
+  'sunspot',
+  'blackhole',
+  'illomen',
   // FEAR-91
   'quasar',
   'oracle',
@@ -98,6 +102,8 @@ export const TARGETING = [
 // Abilities the Medium can grant to a dead player. Start-of-game abilities
 // count as already used, so those players only receive the channel.
 export const GRANTABLE = [
+  'sunspot',
+  'blackhole',
   'eclipse',
   'oracle',
   'halo',

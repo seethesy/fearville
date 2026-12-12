@@ -221,6 +221,15 @@
     ],
     "polestar": [
       "Save it for a confirmed Villager the town is about to execute by mistake."
+    ],
+    "sunspot": [
+      "Your neighbors’ information is the least reliable at the table. Help the town doubt it."
+    ],
+    "blackhole": [
+      "Sit on the player Good is most likely to protect or check."
+    ],
+    "illomen": [
+      "Pick the curse that does the most damage to that Villager’s role."
     ]
   }
 }

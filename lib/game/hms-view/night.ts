@@ -10,10 +10,17 @@ import {
   astrologistSuggestion,
   nightmareRedirect,
   ST,
+  team,
+  isGood,
   type Task,
 } from '../hms.ts';
 import { isHof } from '../hof.ts';
-import { hofNightFields, curseNotes, fracturedFields } from '../hof-view.ts';
+import {
+  hofNightFields,
+  curseNotes,
+  fracturedFields,
+  curseVisitFields,
+} from '../hof-view.ts';
 import { select, none, roleList, text, outOfPlay } from './fields.ts';
 export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const s = hms(g);
@@ -59,6 +66,19 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
           none.concat(ps),
           chosen[i] ?? '',
         ),
+      );
+    // FEAR-93: a Good visitor to the Black Hole's player is feared first.
+    const hole = s.blackhole;
+    if (
+      hole?.night === g.night &&
+      TARGETING.includes(r) &&
+      p &&
+      p.id !== ST &&
+      isGood(p) &&
+      chosen.includes(hole.target)
+    )
+      notes.push(
+        `${nameOf(g, hole.target)} is the Black Hole’s player: ${p.name} is feared before this resolves, so their ability fails or gives false information.`,
       );
     if (TARGETING.includes(r) && r !== 'nightmare') {
       const n = s.nightmare;
@@ -142,6 +162,17 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     case 'gravedigger':
       notes.push(
         'The Gravedigger cannot take the Horror’s role. Taking a Haunt’s role makes them Evil and teaches them the Evil team.',
+      );
+      break;
+    case 'illomen':
+      curseVisitFields(
+        g,
+        g.players.find((q) => q.id === chosen[0]),
+        choice?.pick ?? '',
+        'Ill Omen',
+        roleList((id) => team(id) === 'townsfolk'),
+        fields,
+        notes,
       );
       break;
     case 'fractured':

@@ -399,42 +399,17 @@ export function hofNightFields(
       );
       break;
     }
-    case 'hexer': {
-      // FEAR-43: confirm the Hexer's curse; pick the second role for
-      // Fractured. Only an uncursed Villager is cursed.
-      const target = chosen('target');
-      const picked = choice?.pick ?? '';
-      fields.push(
-        select(
-          'curse',
-          'Curse',
-          none.concat(CURSES.map((k) => ({ value: k.id, label: k.name }))),
-          picked,
-        ),
-        select(
-          'fracturedRole',
-          'Second role if Fractured (an out-of-play Villager)',
-          none.concat(
-            roles((x) => x === 'townsfolk').filter(
-              (o) => !g.players.some((q) => q.role === o.value),
-            ),
-          ),
-          '',
-        ),
-      );
-      if (picked)
-        notes.push(`The Hexer chose ${curseDef(picked)?.name ?? picked}.`);
-      if (target)
-        notes.push(
-          hexable(g, target)
-            ? `${target.name} is an uncursed Villager: a healthy Hexer’s curse takes hold.`
-            : `${target.name} is ${team(target.role) === 'townsfolk' ? 'already cursed' : 'not a Villager'}: nothing happens.`,
-        );
-      notes.push(
-        'Once per game; blank target to pass. The Hexer is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.',
+    case 'hexer':
+      curseVisitFields(
+        g,
+        chosen('target'),
+        choice?.pick ?? '',
+        'Hexer',
+        roles((x) => x === 'townsfolk'),
+        fields,
+        notes,
       );
       break;
-    }
     case 'teacher': {
       const near = p ? seatNeighbors(g, p) : [];
       fields.push(
@@ -455,6 +430,45 @@ export function hofNightFields(
 }
 
 // Storyteller notes for an acting player's curse (FEAR-33). Both scripts.
+// FEAR-43, FEAR-93: confirm a Hexer's or Ill Omen's curse and pick the
+// second role for Fractured. Only an uncursed Villager is cursed.
+export function curseVisitFields(
+  g: Game,
+  target: Player | null | undefined,
+  picked: string,
+  who: string,
+  villagers: Option[],
+  fields: Field[],
+  notes: string[],
+) {
+  fields.push(
+    select(
+      'curse',
+      'Curse',
+      none.concat(CURSES.map((k) => ({ value: k.id, label: k.name }))),
+      picked,
+    ),
+    select(
+      'fracturedRole',
+      'Second role if Fractured (an out-of-play Villager)',
+      none.concat(
+        villagers.filter((o) => !g.players.some((q) => q.role === o.value)),
+      ),
+      '',
+    ),
+  );
+  if (picked)
+    notes.push(`The ${who} chose ${curseDef(picked)?.name ?? picked}.`);
+  if (target)
+    notes.push(
+      hexable(g, target)
+        ? `${target.name} is an uncursed Villager: a healthy ${who}’s curse takes hold.`
+        : `${target.name} is ${team(target.role) === 'townsfolk' ? 'already cursed' : 'not a Villager'}: nothing happens.`,
+    );
+  notes.push(
+    `Once per game; blank target to pass. The ${who} is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.`,
+  );
+}
 export function curseNotes(p: Player | undefined, notes: string[]) {
   if (p?.curse === 'drunk')
     notes.push(`${p.name} carries the Drunk curse: their ability never works.`);

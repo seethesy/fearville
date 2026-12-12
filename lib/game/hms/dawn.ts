@@ -9,7 +9,7 @@
 // Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
 // death handling only for tables saved mid-game.
 import { role, type Game } from '../types.ts';
-import { isHof, hofDawn, hofWinHints } from '../hof.ts';
+import { isHof, hofDawn, hofWinHints, hexable, placeCurse } from '../hof.ts';
 import {
   requireThat,
   person,
@@ -96,6 +96,13 @@ export function hmsDawn(g: Game, now: number) {
     log(g, text, now, true);
   }
   delete s.comet;
+  // FEAR-93: an Ill Omen's curse takes hold at dawn, if the Villager is
+  // still uncursed.
+  for (const omen of s.omens ?? []) {
+    const q = g.players.find((x) => x.id === omen.player);
+    if (q && hexable(g, q)) placeCurse(g, q, omen.curse, omen.second, now);
+  }
+  delete s.omens;
   if (s.channel) {
     const id = 'channel:' + s.channel.id;
     const lines = g.messages

@@ -50,6 +50,12 @@ const paths: Record<string, string> = {
   eclipse:
     'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0 M14 4.3a8 8 0 0 1 0 15.4 6 6 0 0 0 0-15.4',
   polestar: 'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z',
+  // FEAR-93
+  sunspot:
+    'M12 12m-6 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0 M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 2v2m0 16v2M2 12h2m16 0h2',
+  blackhole:
+    'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 4a8 8 0 0 1 8 8 M20 12a8 8 0 0 1-8 8 M12 20a8 8 0 0 1-8-8 M4 12a8 8 0 0 1 8-8',
+  illomen: 'M4 20h16 M12 3l8 14H4z M12 9v4 M12 15.5v.01',
   // Horrors of Fearville
   doctor: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
   detective:

@@ -64,7 +64,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   }
   const p = actorOf(g, t.player);
   const choice = g.nightChoices?.[t.key];
-  const fine = ok(p);
+  let fine = ok(p);
   const isST = p.id === ST;
   // A Lost Soul (retired) and an Amnesiac get only the raw answer.
   const lost = p.role === 'lostsoul' || p.curse === 'amnesiac';
@@ -90,6 +90,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
           'hexer',
           'quasar',
           'comet',
+          'illomen',
         ].includes(r)));
   const hits = chosen.slice();
   let redirectNote = '';
@@ -132,6 +133,21 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
       hits.forEach((h) => visit(g, p.id, h, r, hidden));
   }
   const H = hits.map((h) => g.players.find((q) => q.id === h)!);
+  // FEAR-93: a Good player who visits the Black Hole's player tonight is
+  // feared before their ability resolves (hidden visits count).
+  const hole = s.blackhole;
+  if (
+    !isST &&
+    hole?.night === g.night &&
+    TARGETING.includes(r) &&
+    !redirecting &&
+    isGood(p) &&
+    hits.includes(hole.target)
+  ) {
+    p.poisoned = true;
+    p.poisonUntil = Math.max(p.poisonUntil ?? 0, g.night + 1);
+    fine = false;
+  }
   // Who the player believes they visited: a redirected player isn't told
   // (the Nightmare, FEAR-90).
   const picked = [choice?.target, choice?.target2, choice?.target3];

@@ -18,7 +18,7 @@ import {
   type HmsState,
   type NightChoice,
 } from '../types.ts';
-import { isHof, resolveFractured } from '../hof.ts';
+import { isHof, resolveFractured, curseVisit } from '../hof.ts';
 import { requireThat, person, nameOf, message } from '../engine.ts';
 import {
   type Task,
@@ -32,6 +32,7 @@ import {
   TARGETING,
   astrologistOptions,
   heldMarks,
+  livingNeighbors,
 } from './shared.ts';
 import { enqueueDeath } from './night.ts';
 import { suggestions } from './suggestions.ts';
@@ -126,6 +127,47 @@ export function resolveAbility(
         shown ? roleName(shown) : 'Nothing',
       );
       summary = context.info;
+      break;
+    }
+    // FEAR-93
+    case 'sunspot': {
+      const target = H[0];
+      enforce(
+        livingNeighbors(g, p).some((q) => q.id === target.id),
+        'The Sunspot visits one of their living neighbors.',
+        c,
+      );
+      if (fine) {
+        // Feared tonight and tomorrow, until the next dusk.
+        target.poisoned = true;
+        target.poisonUntil = Math.max(target.poisonUntil ?? 0, g.night + 1);
+      }
+      send(`You fear ${told[0].name}.`, told[0].name);
+      summary = `Sunspot fears ${target.name} tonight and tomorrow.${fine ? '' : ' Impaired: no fear.'}`;
+      break;
+    }
+    case 'blackhole':
+      if (fine) s.blackhole = { target: H[0].id, night: g.night };
+      send(`You sit on ${told[0].name}.`, told[0].name);
+      summary = `Black Hole sits on ${H[0].name}: Good visitors are feared tonight.${fine ? '' : ' Impaired: no effect.'}`;
+      break;
+    case 'illomen': {
+      if (pass) {
+        send('You save your curse for another night.', 'Passed');
+        summary = 'Ill Omen passed.';
+        break;
+      }
+      // Same rules as the Horrors Hexer; the curse takes hold at dawn.
+      const v = curseVisit(g, H[0], c, context.choice, fine, 'Ill Omen');
+      once();
+      if (v.takes)
+        (s.omens ??= []).push({
+          player: H[0].id,
+          curse: v.curse,
+          second: v.second,
+        });
+      send(`You curse ${told[0].name}.`, told[0].name);
+      summary = v.summary + (v.takes ? ' It takes hold at dawn.' : '');
       break;
     }
     case 'eclipse':

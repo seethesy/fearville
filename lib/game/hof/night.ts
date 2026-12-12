@@ -56,6 +56,7 @@ import {
   clean,
   enforce,
   isHofRole,
+  isScriptRole,
   isSinful,
   checkedAlignment,
   isWoken,
@@ -233,13 +234,7 @@ function roleChoiceSpec(
         label:
           'Once per game: choose a Villager and a curse they carry for the rest of the game, or pass to save it.',
         eligible: (q) => living(q) && notMe(q),
-        pick: {
-          label: 'Choose a curse',
-          options: CURSES.map((k) => ({
-            value: k.id,
-            label: `${k.name} (${k.hidden ? 'hidden' : 'shown'})`,
-          })),
-        },
+        pick: cursePick(),
       };
     case 'mortician':
       if (!hms(g).nightStartDead.length) return null;
@@ -430,9 +425,57 @@ function liftCurse(g: Game, q: Player, now: number) {
   if (curse.id === 'fractured' && tonight && tonight !== q.role)
     openRoleChoice(g, q, q.role, now);
 }
-// Places the Hexer's curse (FEAR-43). A shown curse tells its holder, with
-// the same text as a curse placed at setup.
-function placeCurse(
+// The curse list a Hexer or Ill Omen picks from (FEAR-43, FEAR-93).
+export const cursePick = () => ({
+  label: 'Choose a curse',
+  options: CURSES.map((k) => ({
+    value: k.id,
+    label: `${k.name} (${k.hidden ? 'hidden' : 'shown'})`,
+  })),
+});
+// Checks a Hexer or Ill Omen curse visit (FEAR-43, FEAR-93): the curse,
+// whether it takes hold (only on an uncursed Villager, and only when the
+// visitor is healthy) and a Fractured player's second role. The caller
+// spends the ability and places the curse.
+export function curseVisit(
+  g: Game,
+  target: Player,
+  c: Command,
+  choice: NightChoice | undefined,
+  fine: boolean,
+  who: string,
+) {
+  const curse = clean(c.curse) || choice?.pick || '';
+  requireThat(curseDef(curse), 'Choose a curse.');
+  enforce(
+    !choice?.pick || curse === choice.pick,
+    `The ${who} chose a different curse.`,
+    c,
+  );
+  const takes = fine && hexable(g, target);
+  const second = clean(c.fracturedRole);
+  if (takes && curse === 'fractured') {
+    requireThat(
+      isScriptRole(g, second) &&
+        team(second) === 'townsfolk' &&
+        second !== target.role,
+      `Choose a second Villager role for ${target.name} (Fractured).`,
+    );
+    enforce(
+      !g.players.some((q) => q.role === second),
+      'Choose an out-of-play Villager role.',
+      c,
+    );
+  }
+  const name = curseLabel(curse);
+  const summary = takes
+    ? `${who} curses ${target.name}: ${name}${curse === 'fractured' ? ` (second role: ${roleName(second)})` : ''}.`
+    : `${who} visits ${target.name} with ${name}: no effect (${!fine ? `the ${who} is impaired` : team(target.role) !== 'townsfolk' ? 'not a Villager' : 'already cursed'}).`;
+  return { takes, curse, second, summary };
+}
+// Places a Hexer's or Ill Omen's curse (FEAR-43, FEAR-93). A shown curse
+// tells its holder, with the same text as a curse placed at setup.
+export function placeCurse(
   g: Game,
   q: Player,
   curse: string,
@@ -809,36 +852,12 @@ export function hofResolve(
     }
     case 'hexer': {
       if (ctx.pass) return 'Hexer passed.';
-      const curse = clean(c.curse) || ctx.choice?.pick || '';
-      requireThat(curseDef(curse), 'Choose a curse.');
-      enforce(
-        !ctx.choice?.pick || curse === ctx.choice.pick,
-        'The Hexer chose a different curse.',
-        c,
-      );
-      const takes = fine && hexable(g, target);
-      const second = clean(c.fracturedRole);
-      if (takes && curse === 'fractured') {
-        requireThat(
-          isHofRole(second) &&
-            team(second) === 'townsfolk' &&
-            second !== target.role,
-          `Choose a second Villager role for ${target.name} (Fractured).`,
-        );
-        enforce(
-          !g.players.some((q) => q.role === second),
-          'Choose an out-of-play Villager role.',
-          c,
-        );
-      }
+      const v = curseVisit(g, target, c, ctx.choice, fine, 'Hexer');
       // Spent whether or not it works. The Hexer is never told whether the
       // curse took hold.
       ctx.once();
-      if (takes) placeCurse(g, target, curse, second, ctx.now);
-      const name = curseLabel(curse);
-      return takes
-        ? `Hexer curses ${target.name}: ${name}${curse === 'fractured' ? ` (second role: ${roleName(second)})` : ''}.`
-        : `Hexer visits ${target.name} with ${name}: no effect (${!fine ? 'the Hexer is impaired' : team(target.role) !== 'townsfolk' ? 'not a Villager' : 'already cursed'}).`;
+      if (v.takes) placeCurse(g, target, v.curse, v.second, ctx.now);
+      return v.summary;
     }
     case 'teacher': {
       const near = seatNeighbors(g, p);

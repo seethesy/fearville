@@ -108,7 +108,17 @@ function resolve(g: Game, c: Record<string, unknown> = {}) {
   });
   const keys = ['target', 'target2', 'target3'].filter((k) => k in base);
   const others = g.players.filter((p) => p.alive && p.id !== t.player);
-  if (!['gravedigger', 'priest', 'necromancer', 'werewolf'].includes(t.role))
+  if (
+    ![
+      'gravedigger',
+      'priest',
+      'necromancer',
+      'werewolf',
+      'illomen',
+      'quasar',
+      'comet',
+    ].includes(t.role)
+  )
     keys.forEach((k, i) => {
       if (!base[k])
         base[k] = t.role === 'medium' ? g.hms!.nightStartDead[0] : others[i].id;
@@ -1648,4 +1658,88 @@ void test('FEAR-92 AC6: the Polestar’s declaration is public, and its player l
       ),
     /cannot declare/,
   );
+});
+// ---------------------------------------------------------------- FEAR-93
+
+const OMENS = [
+  'halo',
+  'sunspot',
+  'insomniac',
+  'astronaut',
+  'medium',
+  'illomen',
+  'blackhole',
+  'miasma',
+];
+void test('FEAR-93 AC1: the Sunspot, Black Hole and Ill Omen use the revised role text', () => {
+  const text = (id: string) => HMS_ROLES.find((r) => r.id === id)?.description;
+  assert.equal(
+    text('sunspot'),
+    'Every night, visit one of your living neighbors. They are feared tonight and tomorrow.',
+  );
+  assert.equal(
+    text('blackhole'),
+    'Every night, visit a player. Every Good player who visits them tonight is feared.',
+  );
+  assert.equal(
+    text('illomen'),
+    'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
+  );
+  for (const id of ['sunspot', 'blackhole', 'illomen'])
+    assert.equal(role(id)?.team, 'minion');
+  assert.equal(
+    HMS_ROLES.filter((r) => r.team === 'minion').length,
+    6,
+    'six Haunts',
+  );
+});
+void test('FEAR-93 AC2: the Sunspot fears a living neighbor tonight and tomorrow', () => {
+  const g = game(OMENS);
+  assert.throws(() => choose(g, 2, { target: P(g, 5).id }), /eligible/);
+  choose(g, 2, { target: P(g, 3).id });
+  while (tasks(g).find((t) => !t.done)!.role !== 'sunspot') step(g);
+  resolve(g);
+  assert.equal(P(g, 3).poisoned, true, 'feared tonight');
+  finishNight(g);
+  assert.equal(P(g, 3).poisoned, true, 'and tomorrow');
+  toNight(g);
+  assert.equal(P(g, 3).poisoned, false, 'until the next dusk');
+});
+void test('FEAR-93 AC3: a Good visitor to the Black Hole’s player is feared before resolving; an Evil one is not', () => {
+  const g = game(OMENS);
+  choose(g, 7, { target: P(g, 5).id });
+  choose(g, 1, { target: P(g, 5).id });
+  choose(g, 8, { target: P(g, 5).id });
+  while (tasks(g).find((t) => !t.done)!.role !== 'halo') step(g);
+  assert.match(
+    view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
+      .description!,
+    /Black Hole’s player/,
+  );
+  // Feared: the Storyteller may give any number.
+  resolve(g, { info: '2' });
+  assert.equal(P(g, 1).poisoned, true);
+  assert.match(lastMessage(g, 1), /^2 of P5/);
+  while (tasks(g).find((t) => !t.done)!.role !== 'miasma') step(g);
+  resolve(g);
+  assert.ok(!P(g, 8).poisoned, 'the Evil visitor is not feared');
+  assert.equal(g.hms!.infected!.target, P(g, 5).id);
+});
+void test('FEAR-93 AC4, AC5: the Ill Omen curses an uncursed Villager from the next dawn, once per game', () => {
+  const g = game(OMENS);
+  choose(g, 6, { target: P(g, 4).id, pick: 'drunk' });
+  while (tasks(g).find((t) => !t.done)!.role !== 'illomen') step(g);
+  resolve(g);
+  assert.equal(P(g, 4).curse, undefined, 'not before dawn');
+  finishNight(g);
+  assert.equal(P(g, 4).curse, 'drunk', 'from the next dawn');
+  toNight(g);
+  assert.ok(!tasks(g).some((t) => t.role === 'illomen'), 'once per game');
+  // A cursed Villager or a non-Villager takes no curse.
+  for (const seat of [4, 7]) {
+    const h = game(OMENS, { 3: 'amnesiac' });
+    choose(h, 6, { target: P(h, seat).id, pick: 'vengeful' });
+    finishNight(h);
+    assert.equal(P(h, seat).curse, seat === 4 ? 'amnesiac' : undefined);
+  }
 });

@@ -122,6 +122,25 @@ export const HMS_ROLES: RoleDef[] = [
     'minion',
     'If you are executed, visit a player the next night. If they have a night ability that picks players, you learn their role and your Horror learns who they are. Once, on a later night, you may send their visit to a player you choose. They aren’t told.',
   ],
+  // FEAR-93
+  [
+    'sunspot',
+    'Sunspot',
+    'minion',
+    'Every night, visit one of your living neighbors. They are feared tonight and tomorrow.',
+  ],
+  [
+    'blackhole',
+    'Black Hole',
+    'minion',
+    'Every night, visit a player. Every Good player who visits them tonight is feared.',
+  ],
+  [
+    'illomen',
+    'Ill Omen',
+    'minion',
+    'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
+  ],
   [
     'astrophage',
     'Astrophage',
