@@ -1,6 +1,5 @@
 import { database } from '@/db';
 import { hash, errorResponse } from '@/lib/http';
-import { limitTableAction } from '../store';
 import { requireThat } from '../engine';
 import { tableView } from '../visible-view';
 import { view } from '../view';
@@ -260,7 +259,8 @@ export async function webSocketMessageMethod(
     );
     id = frame.id;
     const seat = socket.deserializeAttachment() as SocketSeat;
-    await limitTableAction(seat.actor);
+    requireThat(seat.actor.credentialHash, 'AUTH');
+    this.limiter.count(seat.actor.credentialHash!);
     const command = {
       ...normalizeCommand(frame.command),
       requestId: id,

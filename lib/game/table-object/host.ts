@@ -14,6 +14,8 @@ import { ObjectParts, type TableMeta } from '../object-storage';
 import type { Actor, Command, Game } from '../types';
 import { type TableContext } from './context.ts';
 import { type SeatCache } from './seats.ts';
+import { ActionLimiter } from './rate.ts';
+import { TABLE_ACTION_LIMIT } from '../store';
 import { readFlags } from '../../flags/flags';
 import { enforceKills } from '../../flags/game';
 import {
@@ -46,6 +48,7 @@ export class GameTable extends DurableObject {
   private seats?: SeatCache;
   private settling = false;
   private background = false;
+  private limiter = new ActionLimiter(TABLE_ACTION_LIMIT);
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     this.parts = new ObjectParts(ctx.storage);
@@ -120,6 +123,11 @@ export class GameTable extends DurableObject {
   }
   action(code: string, actor: Actor, c: Command, rite = false, socket = false) {
     return actionMethod.call(this.context(), code, actor, c, rite, socket);
+  }
+  /** FEAR-80: count an HTTP table action against its credential's limit. */
+  limitAction(actor: Actor) {
+    requireThat(actor.credentialHash, 'AUTH');
+    this.limiter.count(actor.credentialHash!);
   }
   private remember(seat: string, ack: ActionAck) {
     this.meta!.receipts = {

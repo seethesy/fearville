@@ -23,6 +23,7 @@ export type TableContext = {
   flushEffects: GameTable['flushEffects'];
   settling: GameTable['settling'];
   background: GameTable['background'];
+  limiter: GameTable['limiter'];
   settleLater: GameTable['settleLater'];
   ctx: DurableObjectState;
   queue: GameTable['queue'];

@@ -2,7 +2,7 @@ import { checkSeatAccount } from '@/lib/admin/access';
 import { accountAuth, requirePlayerRequest } from '@/lib/accounts/service';
 import { OBSERVER_READ_ONLY } from './pov';
 import { database } from '@/db';
-import { hash, limitedBy, tokenOf } from '@/lib/http';
+import { hash, tokenOf } from '@/lib/http';
 import type { Actor, Command, Game } from './types';
 import type { ScopedUpdate } from './scoped-update';
 import { table } from './table-client';
@@ -229,10 +229,11 @@ export async function saveIndependent(
 /**
  * FEAR-15: at most 600 table actions a minute per player credential. Socket
  * actions and `POST /api/game` / `POST /api/rite` share one bucket; each
- * transport counts its own actions once.
+ * transport counts its own actions once. FEAR-80: the table's Durable Object
+ * counts them in memory (`ActionLimiter`), with no D1 write.
  */
 export const TABLE_ACTION_LIMIT = 600;
-export function limitTableAction(actor: Actor) {
+export async function limitTableAction(actor: Actor, code: string) {
   if (!actor.credentialHash) throw Error('AUTH');
-  return limitedBy(actor.credentialHash, 'table-action', TABLE_ACTION_LIMIT);
+  await table(code).limitAction(actor);
 }
