@@ -15,6 +15,7 @@ import {
 import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
+import { fillRequiredPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -45,6 +46,8 @@ function game(setup: (g: Game) => void = () => {}) {
   }));
   g.bluffs = [];
   setup(g);
+  // FEAR-65: the override never skips a required pick.
+  fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, later());
   return g;
 }

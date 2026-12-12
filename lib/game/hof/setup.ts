@@ -357,7 +357,7 @@ export function missingSetupPicks(g: Game) {
     );
     const short = need - new Set(g.bluffs.filter(Boolean)).size;
     if (short > 0)
-      missing.push(short === 1 ? 'a Horror bluff' : `${short} Horror bluffs`);
+      missing.push(short === 1 ? 'a Horror mask' : `${short} Horror masks`);
   }
   return missing;
 }

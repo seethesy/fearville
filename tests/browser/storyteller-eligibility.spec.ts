@@ -52,9 +52,9 @@ test('the override unlocks the Horror as the Executioner’s target, never a mis
     dialog.getByText(/is the Horror\. The Executioner’s target/),
   ).toBeVisible();
 
-  // AC3: the override never skips a required pick (the Horror bluffs here).
+  // AC3: the override never skips a required pick (the Horror masks here).
   await expect(
-    dialog.getByText(/^Still to choose: .*Horror bluff 1/),
+    dialog.getByText(/^Still to choose: .*Horror mask 1/),
   ).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 });

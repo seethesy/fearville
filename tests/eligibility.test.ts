@@ -82,7 +82,7 @@ const ROLES = [
   'doctor',
   'watchman',
   'detective',
-  'psychic',
+  'tracker',
   'judge',
   'executioner',
   'guardian',
@@ -113,7 +113,7 @@ const valid = (g: Game) => ({
   action: 'start',
   bluff1: 'hoflibrarian',
   bluff2: 'mortician',
-  bluff3: 'sheriff',
+  bluff3: 'carpenter',
   ['charge_' + P(g, 6).id]: P(g, 1).id,
   ['charge_' + P(g, 7).id]: P(g, 2).id,
   curse_vengeful: P(g, 4).id,
@@ -281,7 +281,7 @@ void test('a Fractured second role in play is greyed out for good', () => {
     'In play: P1. The second role is an out-of-play Villager.',
   );
   assert.equal(
-    roles.options!.find((o) => o.value === 'bodyguard')!.disabled,
+    roles.options!.find((o) => o.value === 'pastor')!.disabled,
     undefined,
   );
   refuses(
@@ -326,7 +326,7 @@ void test('AC3: the override never skips a required pick', () => {
         },
         1,
       ),
-    /required pick before dealing roles: the Detective’s Sinful Villager, 2 Horror bluffs\./,
+    /required pick before dealing roles: the Detective’s Sinful Villager, 2 Horror masks\./,
   );
   assert.equal(g.phase, 'lobby');
   // The form marks the required picks, so the dialog can name what is left.
@@ -362,7 +362,7 @@ void test('AC4: the Seats role picker offers this script’s roles and says whos
     'In play: P2. Choosing it swaps P1’s and P2’s characters.',
   );
   assert.equal(options.find((o) => o.value === 'doctor')!.reason, undefined);
-  assert.equal(options.find((o) => o.value === 'bodyguard')!.reason, undefined);
+  assert.equal(options.find((o) => o.value === 'pastor')!.reason, undefined);
   // Players never get the picker.
   assert.ok(
     !view(g, { id: P(g, 1).id, host: false }, 1, 1).controls.some(
