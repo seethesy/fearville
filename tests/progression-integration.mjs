@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { startPicks } from './start-picks.mjs';
+import { dealRoles, startPicks } from './start-picks.mjs';
 const base = process.env.CT_TEST_URL ?? 'http://localhost:3000';
 const prefix = 'progress-' + randomBytes(4).toString('hex');
 const ids = Array.from({ length: 7 }, (_, i) => `${prefix}-${i}`);
@@ -85,7 +85,10 @@ async function setup(guest = false, script = 'horrors') {
     );
   }
   if (script !== 'horrors') await action(room, { action: 'setScript', script });
-  await action(room, { action: 'randomAssign' });
+  await dealRoles(
+    await ok(call('/api/game', '', undefined, room.host)),
+    (command) => action(room, command),
+  );
   if (script === 'horrors') {
     const state = await ok(call('/api/game', '', undefined, room.host));
     for (const [i, role] of [
@@ -145,12 +148,16 @@ try {
   assert.equal(forbidden.status, 400);
   const other = await setup(false, 'holyMoonStars');
   await action(other, { action: 'setRanked', ranked: true });
+  // FEAR-66: a random Holy Moon and Stars deal may leave hidden Villagers to
+  // pick; make the picks so the ranked conflict is what refuses the start.
+  const otherState = await ok(call('/api/game', '', undefined, other.host));
   const conflict = await call(
     '/api/game',
     '',
     {
       action: 'start',
-      version: (await ok(call('/api/game', '', undefined, other.host))).version,
+      ...startPicks(otherState),
+      version: otherState.version,
     },
     other.host,
   );
@@ -222,7 +229,10 @@ try {
     250,
     'archived MVP vote updates the existing reward',
   );
-  await action(other, { action: 'start' });
+  await action(other, {
+    action: 'start',
+    ...startPicks(await ok(call('/api/game', '', undefined, other.host))),
+  });
   assert.equal(
     (await ok(call('/api/game', '', undefined, other.seats[0]))).ratingPreview
       .rating,
@@ -237,7 +247,10 @@ try {
   const both = me.stats.progression.xp;
   // Casual rematch preserves history and never changes Elo.
   await action(first, { action: 'setRanked', ranked: false });
-  await action(first, { action: 'randomAssign' });
+  await dealRoles(
+    await ok(call('/api/game', '', undefined, first.host)),
+    (command) => action(first, command),
+  );
   const priorElo = me.stats.elo;
   await action(first, {
     action: 'start',
@@ -445,7 +458,10 @@ try {
   // A new Sandbox seats 6; four dummies fill Standard's 10 seats (FEAR-35).
   for (let i = 0; i < 4; i++)
     await action(sandboxRoom, { action: 'addDummy', name: `Sandbox ${i}` });
-  await action(sandboxRoom, { action: 'randomAssign' });
+  await dealRoles(
+    await ok(call('/api/game', '', undefined, sandboxRoom.host)),
+    (command) => action(sandboxRoom, command),
+  );
   await action(sandboxRoom, {
     action: 'start',
     ...startPicks(await ok(call('/api/game', '', undefined, sandboxRoom.host))),

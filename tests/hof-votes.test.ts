@@ -16,6 +16,7 @@ import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { fillRequiredPicks } from './setup-picks.ts';
+import { presetsFor } from '../lib/game/hof/presets.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -571,16 +572,18 @@ void test('AC7: all four are Plus only, with icons, tips and their catalog text'
   );
 });
 
-void test('random Plus deals still give one Horror, picked among the Monster, Wraith and Ghoul', () => {
+// FEAR-64: Plus 12-player presets each have one Horror, between them the
+// Monster, Wraith and Ghoul.
+void test('Plus 12-player presets give one Horror each: the Monster, Wraith and Ghoul', () => {
   const seen = new Set<string>();
-  for (let k = 0; k < 40; k++) {
+  for (const preset of presetsFor('horrorsPlus', 12)) {
     const g = newGame('RND', 'Host');
     g.script = 'horrorsPlus';
     g.players = Array.from({ length: 12 }, (_, i) =>
       newPlayer('P' + (i + 1), i + 1),
     );
-    g.assignmentSeed = `ghoul-${k}`;
-    execute(g, host, { action: 'randomAssign' }, 1);
+    execute(g, host, { action: 'choosePreset', preset: preset.id }, 1);
+    execute(g, host, { action: 'shuffleRoles' }, 2);
     const horrors = g.players.filter((p) => role(p.role)!.team === 'demon');
     assert.equal(horrors.length, 1);
     seen.add(horrors[0].role);

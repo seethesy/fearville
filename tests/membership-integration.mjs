@@ -1,7 +1,7 @@
 import { hostFixtureFetch } from './host-fixture.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import assert from 'node:assert/strict';
-import { startPicks } from './start-picks.mjs';
+import { dealRoles, startPicks } from './start-picks.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token = '', body) {
   const r = await hostFixtureFetch(base + path, {
@@ -95,12 +95,11 @@ players[4] = ok(
 );
 ok(await call('/api/game', players[4].token, { action: 'claimSeat', seat: 5 }));
 g = ok(await call('/api/game', host.token));
-g = ok(
-  await call('/api/game', host.token, {
-    action: 'randomAssign',
-    version: g.version,
-  }),
-).game;
+await dealRoles(g, async (command) => {
+  g = ok(
+    await call('/api/game', host.token, { ...command, version: g.version }),
+  ).game;
+});
 g = ok(
   await call('/api/game', host.token, {
     action: 'start',

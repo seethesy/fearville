@@ -3,12 +3,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openFixture, skipTutorials } from './support';
 
-/** Deal random roles on the 12-seat Horrors lobby fixture and open Deal roles. */
+/**
+ * On the 12-seat Horrors Plus lobby fixture, choose the Courthouse preset
+ * (FEAR-64), shuffle it onto the seats and open Deal roles.
+ */
 async function openDealDialog(page: Page) {
   await skipTutorials(page);
   await openFixture(page, 'lobby');
+  await page.getByRole('button', { name: /^Courthouse/ }).click();
+  await expect(
+    page.getByRole('region', { name: 'Role set' }).getByRole('heading'),
+  ).toHaveText('Role set: Courthouse');
   await page
-    .getByRole('button', { name: 'Randomly assign roles' })
+    .getByRole('button', { name: 'Shuffle onto seats' })
     .first()
     .click();
   // A control without fields applies at once; the setup checklist then asks
@@ -65,13 +72,14 @@ for (const [label, viewport] of [
       await expect(curses).toBeVisible();
       await expect(curses).toContainText('Curses strength 0 of 5');
 
+      // The preset's curses are the ones to place (Amnesiac, Vengeful).
       await deal
-        .getByRole('combobox', { name: /^Drunk curse \(hidden\)/ })
+        .getByRole('combobox', { name: /^Amnesiac curse \(shown\)/ })
         .click();
-      await page.getByRole('option').nth(1).click();
+      await page.getByRole('option', { disabled: false }).nth(1).click();
       await expect.poll(() => meterValue(page, deal)).toBeLessThan(before);
-      await expect(curses).toContainText('Drunk');
-      await expect(curses).toContainText('Curses strength 3 of 5');
+      await expect(curses).toContainText('Amnesiac');
+      await expect(curses).toContainText('Curses strength 2 of 5');
 
       // The dialog never scrolls sideways, even on a phone.
       const overflow = await deal.evaluate(

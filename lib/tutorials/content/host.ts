@@ -34,7 +34,7 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Assign characters',
-        body: 'Deal a random setup and adjust it, or choose each seat’s character by hand. Characters stay hidden until you begin the game.',
+        body: 'Start from a role preset or build your own role set, then place each role on a seat, or press Shuffle onto seats and adjust any seat. Characters stay hidden until you begin the game.',
         target: 'host-assign',
         tab: 'seats',
         illustration: 'character',

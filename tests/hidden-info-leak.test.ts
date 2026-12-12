@@ -568,3 +568,34 @@ void test('no player view carries role strength, categories or the verdict', () 
     }
   assert.equal(leaks.length, 0, report(leaks));
 });
+
+// FEAR-64: the Storyteller's role set (a preset's roles and curses, not yet
+// on seats) is hidden. Choosing or editing it changes no other viewer's view.
+void test('the role set reaches only the Storyteller', () => {
+  for (const script of ['horrors', 'horrorsPlus'] as const) {
+    const g = buildFixture('lobby', NOW, { script, seats: 9 });
+    const chosen = structuredClone(g);
+    execute(
+      chosen,
+      HOST,
+      {
+        action: 'choosePreset',
+        preset: `${script}-9-${script === 'horrors' ? 'fear-and-fire' : 'haunted'}`,
+      },
+      NOW,
+    );
+    assert.ok(chosen.roleSet);
+    // The log and undo history are the Storyteller's; strip them so only the
+    // role set differs.
+    const same = structuredClone(g);
+    chosen.log = same.log;
+    chosen.history = same.history;
+    chosen.decisions = same.decisions;
+    for (const v of viewers(chosen)) {
+      const before = JSON.stringify(view(same, v.actor, 1, NOW));
+      const after = JSON.stringify(view(chosen, v.actor, 1, NOW));
+      if (v.actor.host) assert.notEqual(before, after, v.label);
+      else assert.equal(after, before, `${script}: ${v.label}`);
+    }
+  }
+});

@@ -11,11 +11,33 @@ import {
   type Game,
 } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
+import { execute } from '../lib/game/engine.ts';
+import { dealCommands } from '../lib/staging/role-set.ts';
 
 // Curses in the order tests place them: the ones that change least first.
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 
 const host = { id: 'host', host: true };
+
+// FEAR-64: Horrors of Fearville has no random role set. Tests give a table
+// a fixed role set (the first preset for its size, or the roster-order set;
+// `offset` rotates the roster) and press Shuffle onto seats, as the
+// Storyteller does. Holy Moon and Stars still uses Randomly assign roles.
+// Returns the last command's summary.
+export function dealRoles(g: Game, now: number, offset = 0) {
+  let summary = '';
+  for (const c of dealCommands(
+    {
+      script: g.script,
+      players: g.players,
+      roleDistribution: g.roleDistribution ?? null,
+      customRoleDistribution: !!g.roleDistribution,
+    },
+    offset,
+  ))
+    summary = execute(g, host, c, now);
+  return summary;
+}
 
 export function startForm(g: Game) {
   return view(g, host, 1, 1).controls.find((c) => c.action === 'start')!;
@@ -31,7 +53,13 @@ export function storytellerPicks(g: Game) {
   for (const f of fields
     .slice()
     .sort((a, b) => hiddenFirst(a.key) - hiddenFirst(b.key)))
-    if (f.type === 'select' && f.required && !values[f.key])
+    if (
+      f.type === 'select' &&
+      f.required &&
+      !values[f.key] &&
+      !f.key.startsWith('curse_') &&
+      f.key !== 'redHerring'
+    )
       values[f.key] =
         f.options?.find(
           (o) =>
@@ -47,13 +75,19 @@ export function storytellerPicks(g: Game) {
       .map((o) => o.value)
       .reverse();
     const want = cursedCount(g);
-    TEST_CURSES.slice(0, want).forEach((id, i) => {
+    // FEAR-64: a role set's curses are the only (required) curse fields.
+    const planned = curses.every((f) => f.required)
+      ? curses.map((f) => f.key.slice('curse_'.length))
+      : TEST_CURSES.slice(0, want);
+    planned.forEach((id, i) => {
       values['curse_' + id] = villagers[i];
     });
-    if (want >= 5) {
+    if (values.curse_fractured && !values.fracturedRole) {
       const second = fields.find((f) => f.key === 'fracturedRole');
+      // Not one of the Horror masks just chosen.
       values.fracturedRole = second?.options?.find(
-        (o) => o.value && !o.disabled,
+        (o) =>
+          o.value && !o.disabled && !Object.values(values).includes(o.value),
       )?.value;
     }
     const sinful = fields.find((f) => f.key === 'redHerring');

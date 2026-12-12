@@ -5,7 +5,17 @@
 // choosing an option for each blank required select, and placing the public
 // cursed count's curses like tests/setup-picks.ts (least disruptive first, on
 // the last-seated Villagers, then an uncursed Sinful Villager).
+import { dealCommands } from '../lib/staging/role-set.ts';
+
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
+
+// FEAR-64: Horrors of Fearville has no random role set. Integration tests
+// give the table a fixed role set (the first preset for its size, or the
+// roster-order set) and press Shuffle onto seats, as the Storyteller does.
+// `act(command)` posts one command; Holy Moon and Stars gets randomAssign.
+export async function dealRoles(game, act) {
+  for (const command of dealCommands(game)) await act(command);
+}
 
 export function startPicks(game) {
   const fields =
@@ -17,7 +27,14 @@ export function startPicks(game) {
   for (const f of fields
     .slice()
     .sort((a, b) => hiddenFirst(a.key) - hiddenFirst(b.key))) {
-    if (f.type !== 'select' || !f.required || f.value) continue;
+    if (
+      f.type !== 'select' ||
+      !f.required ||
+      f.value ||
+      f.key.startsWith('curse_') ||
+      f.key === 'redHerring'
+    )
+      continue;
     const option = f.options?.find(
       (o) => o.value && !o.disabled && !used.has(o.value),
     );
@@ -27,21 +44,33 @@ export function startPicks(game) {
   }
   const curses = fields.filter((f) => f.key.startsWith('curse_'));
   const want = game?.cursedCount ?? 0;
-  if (!want || !curses.length || curses.some((f) => f.value)) return values;
+  const sinful = fields.find((f) => f.key === 'redHerring');
+  if (!want || !curses.length || curses.some((f) => f.value)) {
+    if (sinful?.required && !sinful.value)
+      values.redHerring = sinful.options?.find(
+        (o) => o.value && !o.disabled,
+      )?.value;
+    return values;
+  }
   // FEAR-65: non-Villagers are listed but greyed out.
   const villagers = (curses[0].options ?? [])
     .filter((o) => o.value && !o.disabled)
     .map((o) => o.value)
     .reverse();
-  TEST_CURSES.slice(0, want).forEach((id, i) => {
+  // FEAR-64: a role set's curses are the only (required) curse fields.
+  const planned = curses.every((f) => f.required)
+    ? curses.map((f) => f.key.slice('curse_'.length))
+    : TEST_CURSES.slice(0, want);
+  planned.forEach((id, i) => {
     values['curse_' + id] = villagers[i];
   });
-  if (want >= 5)
+  if (values.curse_fractured)
     values.fracturedRole = fields
       .find((f) => f.key === 'fracturedRole')
-      ?.options?.find((o) => o.value && !o.disabled)?.value;
-  const cursed = new Set(villagers.slice(0, want));
-  if (fields.some((f) => f.key === 'redHerring'))
-    values.redHerring = villagers.find((id) => !cursed.has(id));
+      ?.options?.find(
+        (o) => o.value && !o.disabled && !used.has(o.value),
+      )?.value;
+  const cursed = new Set(villagers.slice(0, planned.length));
+  if (sinful) values.redHerring = villagers.find((id) => !cursed.has(id));
   return values;
 }

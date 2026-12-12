@@ -238,7 +238,15 @@ export function hostPhaseControls(
           const curseOptions = ps.map((o) =>
             withVerdict(o, curseVerdict(seatOf(o))),
           );
-          for (const k of CURSES)
+          // FEAR-64: a role set that names exactly the curses to place lists
+          // only those, each required. Otherwise every curse is offered.
+          const planned = g.roleSet?.curses ?? [];
+          const fromSet =
+            planned.length === cursed &&
+            planned.every((id) => CURSES.some((k) => k.id === id));
+          for (const k of CURSES.filter(
+            (k) => !fromSet || planned.includes(k.id),
+          ))
             setupFields.push(
               select(
                 'curse_' + k.id,
@@ -248,6 +256,7 @@ export function hostPhaseControls(
                   curseOptions,
                   g.players.find((p) => p.curse === k.id)?.id,
                 ),
+                fromSet,
               ),
             );
           const secondRoles = SR.filter((r) => r.team === 'townsfolk').map(
@@ -303,13 +312,22 @@ export function hostPhaseControls(
         }
       }
 
-      add(
-        'randomAssign',
-        'Randomly assign roles',
-        isHof(g)
-          ? `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses, the Detective’s Sinful Villager, Horror masks, Executioner targets and Guardian wards for you to choose. You can edit individual roles in Seats afterward.`
-          : `Apply a balanced Holy Moon and Stars setup for ${playerRange(g.script)} players (never an Atheist). Replaces all assigned characters, and clears hidden Villagers and Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
-      );
+      // FEAR-64: Horrors of Fearville has no random role set. The
+      // Storyteller chooses a preset or a role set, then places each role or
+      // shuffles that set onto the seats. Holy Moon and Stars keeps its
+      // random deal until it has presets.
+      if (!isHof(g))
+        add(
+          'randomAssign',
+          'Randomly assign roles',
+          `Apply a balanced Holy Moon and Stars setup for ${playerRange(g.script)} players (never an Atheist). Replaces all assigned characters, and clears hidden Villagers and Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
+        );
+      else if (g.roleSet?.roles.length)
+        add(
+          'shuffleRoles',
+          'Shuffle onto seats',
+          'Place each role of the role set on one seat at random. Nothing else changes: you still choose curses, masks and targets, and you can change any seat afterward.',
+        );
       add(
         'start',
         'Deal roles & begin night',

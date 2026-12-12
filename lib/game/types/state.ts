@@ -207,9 +207,21 @@ export type SessionRecap = {
   messages?: Message[];
   votes?: Record<string, string[]>;
 };
+export type RoleSet = {
+  /** The preset it came from (lib/game/hof/presets.ts); unset once edited. */
+  preset?: string;
+  /** Role ids, at most one per seat. */
+  roles: string[];
+  /** Curse ids to place on Villagers in the Deal roles dialog. */
+  curses: string[];
+};
 export type Game = {
   roleDistribution?: Record<Team, number>;
   cursed?: number; // Horrors of Fearville: custom number of cursed Villagers
+  // Horrors of Fearville (FEAR-64): the Storyteller's role set, chosen from a
+  // preset or edited by hand, before the roles are placed on seats. Lobby
+  // only and Storyteller only: never in a player's view.
+  roleSet?: RoleSet;
   rite?: import('../../rite/types.ts').RiteState;
   ranked?: boolean;
   progression?: import('../../social/progression.ts').ProgressionSnapshot;

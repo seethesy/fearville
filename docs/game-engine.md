@@ -60,8 +60,10 @@ Observed in code:
   ward (never the role holder; the Horror only with the override), the Horror masks
   (`g.bluffs`, `bluff1`–`bluff3` start fields; required from 7 players), Horrors of Fearville curses (`curse_<id>` start
   fields, the Fractured second role) and the Detective's Sinful Villager
-  (`g.redHerring`). `randomAssign` deals roles to seats at random but
-  leaves these empty and lists them as still to choose; the start form shows
+  (`g.redHerring`). Holy Moon and Stars' `randomAssign` deals roles to
+  seats at random but leaves these empty and lists them as still to choose;
+  Horrors of Fearville has no random role set (see Role presets below), and
+  its Shuffle onto seats fills none of them either. The start form shows
   them blank and `start` refuses until each is made (`hofSetupIssues`,
   `bluffIssue`, `curseIssues`). New roles follow the same rule. The same goes
   for Holy Moon and Stars hidden Villagers (FEAR-66): the start form's
@@ -71,6 +73,28 @@ Observed in code:
   (`riteSetupIssues`); `planVigils` only runs when the Storyteller presses
   Shuffle (`configureRite` with `redeal`). Roles shown to hidden characters (Dazed, Lost Soul) are
   role picks, not player picks.
+- **Role presets and the role set (FEAR-64).** Horrors of Fearville has 24
+  balanced presets (`lib/game/hof/presets.ts`: three per player count,
+  Standard 8–10 and Plus 8–12; `presetsFor(script, players)`). A preset is
+  a role list plus the curses to place; it never names a player.
+  `choosePreset` (standard counts only) and `setRoleSet` (the Storyteller's
+  edited list, up to one role per seat, plus distinct curses) store
+  `g.roleSet = { preset?, roles, curses }` and clear any seat whose role is
+  not in the set. `shuffleRoles` ("Shuffle onto seats",
+  `shuffleRoleSet` in `lib/game/assignment.ts`) needs a full set that fits
+  the counts and places each role on one seat with the seeded shuffle;
+  nothing else changes (curses, masks, targets and the Sinful Villager stay
+  Storyteller picks). `assignRole` keeps the set in step: a seat changed to
+  a role outside the set swaps it in for the seat's old role and drops the
+  preset name. When the set's curses match the Cursed count, the start form
+  lists only those `curse_<id>` fields, each required. `randomAssign`
+  without a `roles` list is refused in Horrors (a legacy client's explicit
+  list is still shuffled onto the seats); Holy Moon and Stars keeps its
+  random deal until it has presets. `g.roleSet` is Storyteller-only:
+  `view()` sends it as `roleSet` to the host in the lobby and `null` to
+  everyone else (`tests/hidden-info-leak.test.ts`). Saved tables without it
+  load unchanged. Fixtures and tests deal a fixed set with `dealCommands`
+  (`lib/staging/role-set.ts`).
 - **Pick eligibility and the override (FEAR-65).** Every Storyteller picker
   at the table lists its ineligible choices greyed out with a reason, built
   on the server: `Option.disabled`, `Option.reason` and `Option.soft`

@@ -17,6 +17,7 @@ import { pendingDeath } from '../lib/game/hms.ts';
 import { deriveResult } from '../lib/social/derive.ts';
 import { ROLE_TIPS, roleTips } from '../lib/game/role-tips.ts';
 import {
+  dealRoles,
   startForm,
   storytellerPicks,
   fillRequiredPicks,
@@ -327,7 +328,7 @@ void test('the Storyteller must choose the Executioner’s target and the Guardi
   assert.equal(guard.charge, P(g, 2).id);
 });
 
-void test('random assignment deals valid setups for 5–18 players', () => {
+void test('a shuffled role set deals valid setups for 5–18 players', () => {
   for (let n = 5; n <= 18; n++)
     for (let k = 0; k < 10; k++) {
       const g = newGame('HOF', 'Host');
@@ -336,7 +337,9 @@ void test('random assignment deals valid setups for 5–18 players', () => {
       g.players = Array.from({ length: n }, (_, i) =>
         newPlayer('P' + i, i + 1),
       );
-      const summary = execute(g, host, { action: 'randomAssign' }, 1);
+      // FEAR-64: a fixed role set (a preset or the roster rotated by k),
+      // shuffled onto the seats.
+      dealRoles(g, 1, k);
       // FEAR-34: the deal leaves bluffs, targets and wards to the Storyteller.
       const charged = g.players.filter((p) =>
         ['executioner', 'guardian'].includes(p.role),
@@ -348,12 +351,6 @@ void test('random assignment deals valid setups for 5–18 players', () => {
       const cursed = HOF_COUNTS[n][1];
       const detective = g.players.some((p) => p.role === 'detective');
       assert.ok(g.players.every((p) => !p.curse) && !g.redHerring);
-      if (cursed)
-        assert.match(
-          summary!,
-          new RegExp(`${cursed} curses? on different Villagers`),
-        );
-      if (detective) assert.match(summary!, /the Detective’s Sinful Villager/);
       assert.equal(
         issues.length,
         (n >= 7 ? 1 : 0) +
@@ -362,18 +359,11 @@ void test('random assignment deals valid setups for 5–18 players', () => {
           (detective ? 1 : 0),
         `${n} players, seed ${k}: ${issues.join(' ')}`,
       );
-      if (n >= 7) assert.match(summary!, /Still to choose: Horror masks/);
-      for (const p of charged) {
+      for (const p of charged)
         assert.ok(
           issues.some((i) => i.includes(p.name)),
           `${n} players, seed ${k}`,
         );
-        assert.ok(
-          summary!.includes(
-            `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : 'Guardian ward'}`,
-          ),
-        );
-      }
       const counts = TEAM_ORDER.map(
         (t) => g.players.filter((p) => role(p.role)?.team === t).length,
       );
@@ -417,7 +407,7 @@ void test('each script deals its largest table: Standard 10, Plus 18, Holy Moon 
     const g = newGame('BIG', 'Host');
     g.script = script;
     g.players = Array.from({ length: n }, (_, i) => newPlayer('P' + i, i + 1));
-    execute(g, host, { action: 'randomAssign' }, 1);
+    dealRoles(g, 1);
     execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
     assert.equal(g.phase, 'night', script);
   }
@@ -1447,7 +1437,7 @@ void test('the four new roles are Standard roles dealt in both versions; the ret
       g.players = Array.from({ length: n }, (_, i) =>
         newPlayer('P' + i, i + 1),
       );
-      execute(g, host, { action: 'randomAssign' }, 1);
+      dealRoles(g, 1, k);
       for (const p of g.players) dealt.add(p.role);
       // AC6: with 11 Standard Villagers, a 10-player table has three Horror masks again.
       if (script === 'horrors')

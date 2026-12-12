@@ -5,6 +5,7 @@ import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
 import { setupIssues } from '../lib/game/engine.ts';
+import { dealRoles } from './setup-picks.ts';
 const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('TEST', 'Host');
@@ -101,7 +102,7 @@ void test('Storyteller can publish and reset a custom role distribution', () => 
   assert.equal(publicView.customRoleDistribution, true);
   assert.ok(publicView.players.every((seat) => !('role' in seat)));
   assert.deepEqual(savedGame(JSON.stringify(g)).roleDistribution, counts);
-  execute(g, host, { action: 'randomAssign' }, 3);
+  dealRoles(g, 3);
   // FEAR-34: only the Traveler's target or ward is left to choose.
   assert.ok(
     setupIssues(g).every((issue) =>

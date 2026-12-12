@@ -2,6 +2,7 @@ import { hostFixtureFetch } from './host-fixture.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import assert from 'node:assert/strict';
 import { startPicks } from './start-picks.mjs';
+import { dealCommands } from '../lib/staging/role-set.ts';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token = '', body) {
   const r = await hostFixtureFetch(base + path, {
@@ -86,10 +87,18 @@ assert.notEqual(
 );
 ok(await call('/api/session', duplicate.token, { action: 'leaveLobby' }));
 initial.version = ok(await call('/api/game', host.token)).version;
+// FEAR-64: the Storyteller saves a role set, then shuffles it onto seats.
+const [saveSet] = dealCommands(initial);
+initial.version = ok(
+  await call('/api/game', host.token, {
+    ...saveSet,
+    version: initial.version,
+  }),
+).game.version;
 assert.equal(
   (
     await call('/api/game', players[0].token, {
-      action: 'randomAssign',
+      action: 'shuffleRoles',
       version: initial.version,
     })
   ).status,
@@ -97,7 +106,7 @@ assert.equal(
 );
 const preview = ok(
   await call('/api/game', host.token, {
-    action: 'randomAssign',
+    action: 'shuffleRoles',
     preview: true,
     version: initial.version,
   }),
@@ -108,14 +117,14 @@ assert.deepEqual(
 );
 const assigned = ok(
   await call('/api/game', host.token, {
-    action: 'randomAssign',
+    action: 'shuffleRoles',
     version: preview.version,
   }),
 );
 assert.equal(assigned.summary, preview.summary);
 // FEAR-33: only the Detective's Sinful Villager can be left to choose.
 assert.ok(assigned.game.issues.every((i) => /Sinful Villager/.test(i)));
-// Manual controls remain available after the random deal.
+// Manual controls remain available after the shuffle.
 const edit = assigned.game.controls.find((c) => c.action === 'edit');
 const values = Object.fromEntries(
   edit.fields.map((f) => [f.key, f.value ?? '']),

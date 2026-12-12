@@ -14,7 +14,7 @@ import {
 import { execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
-import { storytellerPicks } from './setup-picks.ts';
+import { dealRoles, storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 const retired = HOF_RETIRED_ROLES.map((r) => r.id);
@@ -60,9 +60,9 @@ for (const [script, n] of [
   ['horrorsPlus', 20],
 ] as const)
   void test(`AC2: ${script} at ${n} players deals and plays to the end`, () => {
-    for (const seed of ['a', 'b', 'c', 'd', 'e']) {
+    for (const [k, seed] of ['a', 'b', 'c', 'd', 'e'].entries()) {
       const g = table(script, n, `${script}-${seed}`);
-      execute(g, host, { action: 'randomAssign' }, later());
+      dealRoles(g, later(), k);
       execute(g, host, { ...storytellerPicks(g), action: 'start' }, later());
       assert.equal(g.phase, 'night', `${script} ${seed} starts`);
       // No retired role is dealt, offered as a Horror mask, or listed.

@@ -16,6 +16,7 @@ import {
   type Game,
 } from '../game/types.ts';
 import { configureRite } from '../rite/engine.ts';
+import { dealCommands } from './role-set.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
 
 export type FixtureId =
@@ -199,11 +200,23 @@ class Driver {
       redeal: true,
     });
   }
+  // FEAR-64: Horrors of Fearville has no random role set. The fixture
+  // chooses the first preset for its size (or a roster-order role set) and
+  // presses Shuffle onto seats; Holy Moon and Stars keeps its random deal.
+  deal() {
+    for (const c of dealCommands({
+      script: this.g.script,
+      players: this.g.players,
+      roleDistribution: this.g.roleDistribution ?? null,
+      customRoleDistribution: !!this.g.roleDistribution,
+    }))
+      this.run(c);
+  }
   start(prepare?: () => void) {
-    this.run({ action: 'randomAssign' });
+    this.deal();
     prepare?.();
     const g = this.g;
-    // FEAR-34: a random deal leaves Horror masks, Executioner targets and
+    // FEAR-34: a deal leaves Horror masks, Executioner targets and
     // Guardian wards to the Storyteller, so the fixture picks them here.
     // FEAR-66: Holy Moon and Stars hidden Villagers (the role shown to a
     // Dazed or Moonshiner Fool, the Lost Soul's Villager) are picks too.
@@ -350,7 +363,7 @@ export function buildFixture(
   if (id === 'deal-roles') {
     // FEAR-65: the Deal roles dialog's pickers, with an Executioner whose
     // target is still blank (the Horror is greyed out as a soft rule).
-    d.run({ action: 'randomAssign' });
+    d.deal();
     const p = d.g.players.find((q) => teamOf(q.role) === 'traveler');
     if (p && !d.g.players.some((q) => q.role === 'executioner'))
       d.run({ action: 'assignRole', player: p.id, role: 'executioner' });

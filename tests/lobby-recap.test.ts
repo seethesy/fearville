@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
-import { storytellerPicks } from './setup-picks.ts';
+import { dealRoles, storytellerPicks } from './setup-picks.ts';
 const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('RECAPS', 'Storyteller');
@@ -227,7 +227,7 @@ void test('multiple rounds retain independent numbered recaps, votes and notes',
   const g = finished(),
     ids = g.players.map((p) => p.id);
   execute(g, host, { action: 'returnLobby' }, 70000);
-  execute(g, host, { action: 'randomAssign' }, 80000);
+  dealRoles(g, 80000);
   execute(g, host, { action: 'start', ...storytellerPicks(g) }, 90000);
   const before = view(g, host, 1, 95000).recaps;
   assert.equal(before.length, 1);

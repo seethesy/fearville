@@ -4074,6 +4074,78 @@ button.glossary-trigger:focus-visible {
 }
 
 /* ------------------------------------------------------------------ */
+/* Role presets and the role set, Storyteller only (FEAR-64)           */
+/* ------------------------------------------------------------------ */
+.role-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.role-presets h3,
+.role-presets p {
+  margin: 0;
+}
+.role-preset-options {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.role-preset {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #585858;
+  background: #2b2b2b;
+  color: #f5f4f1;
+  text-align: left;
+}
+.role-preset small {
+  font-size: 0.72rem;
+  color: #c4c0ba;
+}
+.role-preset small[data-verdict='Balanced'] {
+  color: #cbe5c3;
+}
+.role-preset.chosen {
+  border-color: #86c17f;
+  background: #2f3d2e;
+}
+.role-set {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.role-set-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.role-set-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.role-set-list small {
+  color: #c4c0ba;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+/* ------------------------------------------------------------------ */
 /* Role and team strength, Storyteller only (FEAR-63)                  */
 /* Team colours follow .alignment-tag: Villagers green, Travelers amber, */
 /* Haunts and Horrors red, curses purple.                               */

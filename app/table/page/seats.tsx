@@ -112,7 +112,7 @@ export function TableSeats({
           )}
           {game.host && game.phase === 'lobby' && (
             <RolePicker
-              key={`${game.script}:${game.players.map((p) => p.role).join(',')}`}
+              key={`${game.script}:${game.players.map((p) => p.role).join(',')}:${game.roleSet ? game.roleSet.roles.join(',') + '|' + game.roleSet.curses.join(',') : ''}`}
               game={game}
               refresh={refresh}
             />
@@ -122,13 +122,15 @@ export function TableSeats({
             <section className="panel" data-tutorial="host-assign">
               <h2>Assign the town’s characters.</h2>
               <p className="muted">
-                Edit each seat to choose its character manually, or start with a
-                random setup and adjust it. Roles are revealed only when you
-                begin the game.
+                {game.script === 'holyMoonStars'
+                  ? 'Edit each seat to choose its character manually, or start with a random setup and adjust it. Roles are revealed only when you begin the game.'
+                  : 'Place each role of the role set on a seat, or press Shuffle onto seats and adjust any seat. Roles are revealed only when you begin the game.'}
               </p>
               <div className="actions">
                 {game.controls
-                  .filter((c) => c.action === 'randomAssign')
+                  .filter((c) =>
+                    ['randomAssign', 'shuffleRoles'].includes(c.action),
+                  )
                   .map((c) => button(c, true))}
                 {game.controls
                   .filter((c) => c.action === 'configure')
