@@ -126,7 +126,6 @@ export function PuzzleArcade() {
         setCompleted(false);
         setPlayKey((current) => current + 1);
         window.history.replaceState(null, '', puzzleUrl(next));
-        requestAnimationFrame(() => revealPuzzle(resultHeading.current));
       } catch (failure) {
         if (!controller.signal.aborted)
           setError(
@@ -197,6 +196,11 @@ export function PuzzleArcade() {
       request.current?.abort();
     };
   }, [generate]);
+  // Reveal each new puzzle once React has committed it; a requestAnimationFrame
+  // after setPuzzle could run before the heading existed and skip the scroll.
+  useEffect(() => {
+    if (playKey) revealPuzzle(resultHeading.current);
+  }, [playKey]);
   const recordCompletion = (result: PuzzleResult) => {
     if (!puzzle) return;
     const id = identity(puzzle);
