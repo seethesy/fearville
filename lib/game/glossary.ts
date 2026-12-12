@@ -36,7 +36,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'curse',
     term: 'Curse',
     definition:
-      'An affliction the Storyteller places on a Villager at setup in Horrors of Fearville. The Villager keeps their role, team and win condition. Hidden curses (Drunk, Sinful) are never told to anyone but the Storyteller; shown curses (Vengeful, Fractured, Amnesiac) are told to the player who carries them.',
+      'An affliction the Storyteller places on a Villager at setup in Horrors of Fearville and Divine Celestials. The Villager keeps their role, team and win condition. Hidden curses (Drunk, Sinful) are never told to anyone but the Storyteller; shown curses (Vengeful, Fractured, Amnesiac) are told to the player who carries them.',
   },
   {
     id: 'declare',

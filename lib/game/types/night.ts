@@ -64,12 +64,11 @@ export const HOF_OTHER = [
 // Divine Celestials night orders. Steps that are not characters:
 // minioninfo/demoninfo — evil introductions (7+ players)
 // plague — resolve last night's Miasma infection before anyone acts
-// nightmare — an executed Nightmare binds to a player (once)
-// fractured — the Storyteller tells each Fractured player which of their two
-//             roles they have tonight, before they choose (FEAR-88)
+// nightmare — an executed Nightmare picks a player, or later redirects
 // deaths — resolve queued Horror and other night deaths after the Insomniac
+// FEAR-94 sets both orders. A Fractured player is told tonight's role before
+// every other step (FEAR-88; hmsTasks adds that step).
 export const HMS_FIRST = [
-  'fractured',
   'minioninfo',
   'demoninfo',
   'illomen',
@@ -79,18 +78,17 @@ export const HMS_FIRST = [
   'astrologist',
   'astronaut',
   'prophet',
+  'guardianangel',
   'quasar',
   'comet',
   'halo',
   'miasma',
   'grimreaper',
-  'werewolf',
   'dreameater',
   'insomniac',
   'deaths',
 ];
 export const HMS_OTHER = [
-  'fractured',
   'plague',
   'nightmare',
   'illomen',
@@ -105,12 +103,12 @@ export const HMS_OTHER = [
   'comet',
   'oracle',
   'halo',
-  'astrologist', // nights 2-5 (FEAR-89)
+  'astrologist', // to night 5
   'miasma',
   'grimreaper',
   'werewolf',
   'dreameater',
-  'stargazer', // learns tonight's visitors to the watched player (FEAR-89)
+  'stargazer', // learns tonight's visitors to the watched player
   'insomniac',
   'deaths',
 ];

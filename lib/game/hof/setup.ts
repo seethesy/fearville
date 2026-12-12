@@ -276,14 +276,6 @@ export function hofAnnounceCharges(g: Game, now: number) {
         `Your ward is ${nameOf(g, p.charge)}. If they are meant to die, you die in their place. You win if they live to the end of the game.`,
         now,
       );
-    // FEAR-92: the Guardian Angel learns their ward's role.
-    const ward = g.players.find((q) => q.id === p.charge);
-    if (p.role === 'guardianangel' && ward)
-      message(
-        g,
-        p.id,
-        `Your ward is ${ward.name}, the ${role(ward.role)?.name}. The first time they die while you are alive, they return the next day.`,
-        now,
-      );
+    // The Guardian Angel learns their ward's role in their night 1 slot.
   }
 }

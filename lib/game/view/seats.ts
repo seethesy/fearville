@@ -50,9 +50,7 @@ export function hostSeatControls(
           ),
           select(
             'shown',
-            isMoon(g)
-              ? 'Shown Villager (Dazed, Moonshiner Fools, drunk players)'
-              : 'Shown Villager (Drunk only)',
+            'Shown Villager (Drunk only)',
             optional.concat(
               SR.filter((r) => r.team === 'townsfolk').map((r) => ({
                 value: r.id,

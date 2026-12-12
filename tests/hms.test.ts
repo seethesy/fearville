@@ -16,7 +16,7 @@ import { storytellerPicks } from './setup-picks.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
-import { HMS_ROLES, role } from '../lib/game/types.ts';
+import { HMS_ROLES, HMS_FIRST, HMS_OTHER, role } from '../lib/game/types.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -1569,6 +1569,8 @@ void test('FEAR-92 AC2: the Storyteller picks the Guardian Angel’s ward at set
   );
   assert.ok(view(g, host, 1, 1).issues.some((i) => /ward for P1/.test(i)));
   const g2 = warded(2);
+  while (tasks(g2).find((t) => !t.done)!.role !== 'guardianangel') step(g2);
+  resolve(g2);
   assert.ok(
     g2.messages.some(
       (m) =>
@@ -1742,4 +1744,101 @@ void test('FEAR-93 AC4, AC5: the Ill Omen curses an uncursed Villager from the n
     finishNight(h);
     assert.equal(P(h, seat).curse, seat === 4 ? 'amnesiac' : undefined);
   }
+});
+// ---------------------------------------------------------------- FEAR-94
+
+void test('FEAR-94 AC1: the night orders match the script, and every night role has a slot', () => {
+  assert.deepEqual(HMS_FIRST, [
+    'minioninfo',
+    'demoninfo',
+    'illomen',
+    'sunspot',
+    'blackhole',
+    'stargazer',
+    'astrologist',
+    'astronaut',
+    'prophet',
+    'guardianangel',
+    'quasar',
+    'comet',
+    'halo',
+    'miasma',
+    'grimreaper',
+    'dreameater',
+    'insomniac',
+    'deaths',
+  ]);
+  assert.deepEqual(HMS_OTHER, [
+    'plague',
+    'nightmare',
+    'illomen',
+    'sunspot',
+    'blackhole',
+    'eclipse',
+    'medium',
+    'gravedigger',
+    'priest',
+    'necromancer',
+    'quasar',
+    'comet',
+    'oracle',
+    'halo',
+    'astrologist',
+    'miasma',
+    'grimreaper',
+    'werewolf',
+    'dreameater',
+    'stargazer',
+    'insomniac',
+    'deaths',
+  ]);
+  // Only the day and passive roles have no night slot.
+  const slotted = new Set([...HMS_FIRST, ...HMS_OTHER]);
+  assert.deepEqual(
+    HMS_ROLES.filter((r) => !slotted.has(r.id)).map((r) => r.id),
+    ['celestial', 'polestar', 'astrophage'],
+  );
+  // A Fractured player is still told tonight's role first.
+  const g = game(EIGHT, { 0: 'fractured' }, 'medium');
+  assert.equal(order(g)[0], 'fractured:1');
+});
+// FEAR-94 AC5: edge cases the full-game runs found.
+void test('FEAR-94: the Grim Reaper gets no task when every other living player is marked', () => {
+  const g = game([
+    'astronaut',
+    'insomniac',
+    'stargazer',
+    'sunspot',
+    'grimreaper',
+  ]);
+  for (const p of g.players) p.marked = p.role !== 'grimreaper';
+  assert.ok(!tasks(g).some((t) => t.role === 'grimreaper'));
+});
+void test('FEAR-94: a Nightmare redirect onto a living player makes the Medium or Oracle visit harmless', () => {
+  const g = game([
+    'medium',
+    'oracle',
+    'stargazer',
+    'insomniac',
+    'astronaut',
+    'nightmare',
+    'miasma',
+  ]);
+  finishNight(g);
+  toNight(g, 3);
+  const s = g.hms!;
+  s.nightmare = { player: P(g, 6).id, bound: P(g, 1).id, used: true };
+  s.nightmareRedirectTarget = P(g, 4).id;
+  s.nightmareRedirectNight = g.night;
+  choose(g, 1, { target: P(g, 3).id });
+  choose(g, 2, { target: P(g, 3).id });
+  while (tasks(g).find((t) => !t.done)!.role !== 'medium') step(g);
+  resolve(g);
+  assert.ok(!s.channel || s.channel.night !== g.night, 'no channel opens');
+  assert.match(lastMessage(g, 1), /P3/, 'the Medium is told their own pick');
+  // The Oracle reads where the visit lands but is told their own pick.
+  s.nightmare.bound = P(g, 2).id;
+  while (tasks(g).find((t) => !t.done)!.role !== 'oracle') step(g);
+  resolve(g);
+  assert.match(lastMessage(g, 2), /^P3 is (Good|Evil)\./);
 });

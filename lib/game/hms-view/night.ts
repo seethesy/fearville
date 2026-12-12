@@ -45,9 +45,17 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     0,
     count,
   );
-  // FEAR-90: tonight's Nightmare redirect replaces the first pick.
+  // FEAR-90: tonight's Nightmare redirect replaces the first pick (a pass
+  // stays a pass).
   const redirect = nightmareRedirect(g);
-  if (count && r !== 'nightmare' && s.nightmare?.bound === p?.id && redirect)
+  if (
+    count &&
+    r !== 'nightmare' &&
+    s.nightmare?.bound === p?.id &&
+    redirect &&
+    chosen[0] &&
+    !choice?.pass
+  )
     chosen[0] = redirect;
   if (count) {
     const once =

@@ -163,7 +163,11 @@ void test('a 7-player Divine Celestials game needs the Storyteller’s curse and
   const g = lobby(7);
   g.script = 'holyMoonStars';
   execute(g, host, { action: 'randomAssign' }, 100);
-  assert.deepEqual(view(g, host, 1, 1).issues, [
+  // A random deal may include the Guardian Angel, whose ward is also a pick.
+  const issues = view(g, host, 1, 1).issues.filter(
+    (i) => !i.startsWith('Choose a ward for '),
+  );
+  assert.deepEqual(issues, [
     'Place exactly 1 curse on different Villagers (0 placed).',
     'Choose three distinct, out-of-play good characters as Horror masks.',
   ]);

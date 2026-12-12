@@ -15,6 +15,7 @@ import {
   isHorrorsScript,
   catalogScript,
   CURSES,
+  DC_COUNTS,
   scriptRoles,
   role,
   type RoleScript,
@@ -61,8 +62,7 @@ const STEP_NAMES: Record<string, string> = {
   minioninfo: 'Haunts learn the Horror (7+ players)',
   demoninfo: 'Horror learns Haunts and Horror masks (7+ players)',
   plague: 'Last night’s plague victim dies; their neighbors are feared',
-  nightmare: 'An executed Nightmare chooses a player to haunt',
-  guess: 'Constellation’s once-per-game guess',
+  nightmare: 'An executed Nightmare picks a player, or redirects their visit',
   deaths: 'Queued deaths resolve',
   fear: 'Banshee and Monster fear takes effect',
   sphinx: 'Gargoyle (automatic glimpse during the choice timer)',
@@ -113,43 +113,54 @@ export function RoleTeams({ script }: { script: RoleScript }) {
     </>
   );
 }
-function MoonAndStars() {
+// Divine Celestials (FEAR-94): replaces Holy Moon and Stars under the same
+// script id.
+function DivineCelestials() {
   const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
+  const count = (t: string) => HMS_ROLES.filter((r) => r.team === t).length;
   return (
     <section className="reference-section" aria-labelledby="hms-roles">
-      <p className="eyebrow">DIVINE CELESTIALS</p>
+      <p className="eyebrow">
+        DIVINE CELESTIALS · {playerRange('holyMoonStars')} PLAYERS
+      </p>
       <h2 id="hms-roles">All {HMS_ROLES.length} roles</h2>
+      <p className="muted">
+        {count('townsfolk')} Villagers, {count('minion')} Haunts and{' '}
+        {count('demon')} Horrors. There are no Fools and no Travelers: curses
+        take the Fools’ place.
+      </p>
       <div className="rules-grid">
+        <article>
+          <h3>Fear, visits and curses</h3>
+          <p>
+            <GlossaryText text="Choosing a player at night visits them. A feared or Drunk player’s ability fails or gives false information without them knowing. The Storyteller places curses on some Villagers at setup, and the Ill Omen can place one during play." />
+          </p>
+        </article>
         <article>
           <h3>Four Horrors</h3>
           <p>
-            The Grim Reaper marks and reaps, the Werewolf strikes three at a
-            time on Nights 3, 6, 9…, the Dreameater guesses characters, and the
-            Miasma spreads a plague. There is no Horror succession.
+            The Grim Reaper marks and reaps by day, the Werewolf strikes up to
+            three players on Nights 3, 6, 9…, the Dreameater guesses roles, and
+            the Miasma spreads a plague. There is no Horror succession.
           </p>
         </article>
         <article>
           <h3>How a death resolves</h3>
           <p>
-            Redirects first (Dazed, then the Nightmare), then prevention (Extra
-            Life; the Celestial by day), and only then do death triggers happen
-            (Constellation, Zealot, Priest, Moonshiner).
-          </p>
-        </article>
-        <article>
-          <h3>Visits</h3>
-          <p>
-            Choosing a player with a night ability visits them. The Insomniac
-            acts after nearly every visit, and before the night’s Horror deaths
-            resolve.
+            Redirects first (the Nightmare), then prevention (the Eclipse and
+            protection at night, an Extra Life, the Celestial’s once-per-game
+            day shield), and only then do death triggers happen (the Priest, the
+            Guardian Angel, an executed Celestial or Nightmare, the Vengeful
+            curse).
           </p>
         </article>
         <article>
           <h3>Dawn</h3>
           <p>
-            Revivals from the Priest and Necromancer, the Gravedigger’s new
-            character and the Priest’s self-revival happen at dawn. The Medium’s
-            channel closes.
+            Revivals from the Priest, the Necromancer and the Guardian Angel,
+            the Gravedigger’s new role, Grim Reaper marks and Ill Omen curses
+            take effect at dawn. The Comet’s reading is announced to everyone,
+            and the Medium’s chat closes.
           </p>
         </article>
       </div>
@@ -170,11 +181,67 @@ function MoonAndStars() {
             ))}
           </ol>
           <p className="muted">
-            A dead player reached by the Medium acts in their own slot.
+            A Fractured player learns tonight’s role before every step. A dead
+            player reached by the Medium acts in their own slot.
           </p>
         </article>
       </div>
       <RoleTeams script="holyMoonStars" />
+      <section
+        id="dc-curses"
+        className="reference-section"
+        aria-labelledby="dc-curses-title"
+      >
+        <h3 id="dc-curses-title">Curses</h3>
+        <p className="muted">
+          <GlossaryText text="The Storyteller places curses on some Villagers at setup: the number is in the table below. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse." />
+        </p>
+        <div className="reference-role-grid">
+          {CURSES.map((c) => (
+            <article key={c.id} id={`dc-curse-${c.id}`}>
+              <h4>
+                {c.name} · {c.hidden ? 'hidden' : 'shown'}
+              </h4>
+              <p>{c.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section
+        id="dc-counts"
+        className="reference-section"
+        aria-labelledby="dc-counts-title"
+      >
+        <h3 id="dc-counts-title">Role counts</h3>
+        <p className="muted">
+          Cursed Villagers are counted among the Villagers. The Comet is only
+          dealt at tables of 8 or more.
+        </p>
+        <table className="statistics-table">
+          <thead>
+            <tr>
+              <th scope="col">Players</th>
+              <th scope="col">Villagers</th>
+              <th scope="col">Cursed</th>
+              <th scope="col">Haunts</th>
+              <th scope="col">Horror</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(DC_COUNTS).map(
+              ([players, [villagers, cursed, haunts, horrors]]) => (
+                <tr key={players}>
+                  <th scope="row">{players}</th>
+                  <td>{villagers}</td>
+                  <td>{cursed}</td>
+                  <td>{haunts}</td>
+                  <td>{horrors}</td>
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      </section>
     </section>
   );
 }
@@ -439,8 +506,8 @@ export function RulesReference({
           <li>
             <strong>Join and prepare.</strong> One Storyteller creates a room
             for {script ? playerRange(script) : '5–20'} players (Horrors of
-            Fearville 5–10, Plus 8–20, Divine Celestials 5–18). They deal
-            roles at random or assign them by hand, then choose every setup pick
+            Fearville 5–10, Plus 8–20, Divine Celestials 5–18). They deal roles
+            at random or assign them by hand, then choose every setup pick
             themselves (such as curses, targets, wards and masks): a random deal
             leaves those empty. They review setup and start the game. Your
             character stays hidden until you reveal it on your own screen.
@@ -481,7 +548,7 @@ export function RulesReference({
           <RiteGuides patterns={riteGuides} />
         </section>
       )}
-      {(!script || script === 'holyMoonStars') && <MoonAndStars />}
+      {(!script || script === 'holyMoonStars') && <DivineCelestials />}
       {(!script || isHorrorsScript(script)) && <HorrorsOfFearville />}
     </div>
   );

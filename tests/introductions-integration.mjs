@@ -53,7 +53,7 @@ for (const script of ['horrors', 'holyMoonStars']) {
       : [
           'astronaut',
           'stargazer',
-          'diviner',
+          'halo',
           'medium',
           'celestial',
           'nightmare',
@@ -72,7 +72,7 @@ for (const script of ['horrors', 'holyMoonStars']) {
   const bluffs =
     script === 'horrors'
       ? ['detective', 'judge', 'hunter']
-      : ['astrologist', 'mystic', 'priest'];
+      : ['astrologist', 'oracle', 'priest'];
   await act({
     action: 'configure',
     discovery: 300,
@@ -85,11 +85,9 @@ for (const script of ['horrors', 'holyMoonStars']) {
     bluff2: bluffs[1],
     bluff3: bluffs[2],
   });
-  // FEAR-33: a 7-player Horrors table has one curse for the Storyteller.
-  await act({
-    action: 'start',
-    ...(script === 'horrors' ? { curse_vengeful: g.players[3].id } : {}),
-  });
+  // FEAR-33, FEAR-88: a 7-player table of either script has one curse for
+  // the Storyteller.
+  await act({ action: 'start', curse_vengeful: g.players[3].id });
   assert.equal(
     (await call('/api/game', seats[6].token)).nightIntroduction,
     null,

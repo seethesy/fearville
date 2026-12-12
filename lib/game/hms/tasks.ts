@@ -48,8 +48,17 @@ export function canAct(g: Game, p: Player, r: string) {
     return false;
   // FEAR-90: the Werewolf acts only on full moons (nights 3, 6, 9...).
   if (r === 'werewolf') return p.alive && g.night % 3 === 0;
-  // FEAR-90: a Grim Reaper holding 3 marks can't mark again.
-  if (r === 'grimreaper' && heldMarks(g) >= 3) return false;
+  // FEAR-90: a Grim Reaper holding 3 marks can't mark again, nor when
+  // every other living player is already marked.
+  if (
+    r === 'grimreaper' &&
+    !g.done.includes(r + ':' + p.id) &&
+    (heldMarks(g) >= 3 ||
+      !g.players.some(
+        (q) => q.alive && !q.departed && q.id !== p.id && !q.marked,
+      ))
+  )
+    return false;
   // FEAR-91: two Quasar checks, one Comet, the Oracle from night 2 when
   // someone is dead.
   if (r === 'quasar' && (p.uses ?? 0) >= 2) return false;
@@ -81,6 +90,10 @@ export function hmsTasks(g: Game): Task[] {
       name,
       done: g.done.includes(key),
     });
+  // FEAR-88: each Fractured player learns tonight's role before any step.
+  for (const p of seats(g))
+    if (p.curse === 'fractured' && p.fractured && p.alive)
+      special('fractured:' + p.id, 'Fractured · ' + p.name, p.id);
   for (const r of order) {
     if (r === 'minioninfo' || r === 'demoninfo') {
       if (g.players.length >= 7)
@@ -112,12 +125,6 @@ export function hmsTasks(g: Game): Task[] {
           'Nightmare · ' + nameOf(g, n.player),
           n.player,
         );
-      continue;
-    }
-    if (r === 'fractured') {
-      for (const p of seats(g))
-        if (p.curse === 'fractured' && p.fractured && p.alive)
-          special('fractured:' + p.id, 'Fractured · ' + p.name, p.id);
       continue;
     }
     if (r === 'deaths') {

@@ -132,12 +132,15 @@ export function resolveAbility(
     // FEAR-93
     case 'sunspot': {
       const target = H[0];
+      // The pick is checked, not a Nightmare redirect; a neighbor who died
+      // earlier tonight (the plague) still counts as picked.
       enforce(
-        livingNeighbors(g, p).some((q) => q.id === target.id),
+        livingNeighbors(g, p).some((q) => q.id === told[0].id) ||
+          (!told[0].alive && !s.nightStartDead.includes(told[0].id)),
         'The Sunspot visits one of their living neighbors.',
         c,
       );
-      if (fine) {
+      if (fine && target.alive) {
         // Feared tonight and tomorrow, until the next dusk.
         target.poisoned = true;
         target.poisonUntil = Math.max(target.poisonUntil ?? 0, g.night + 1);
@@ -170,6 +173,16 @@ export function resolveAbility(
       summary = v.summary + (v.takes ? ' It takes hold at dawn.' : '');
       break;
     }
+    case 'guardianangel': {
+      // FEAR-92, FEAR-94: night 1, the Angel learns their ward's role.
+      const ward = g.players.find((q) => q.id === p.charge);
+      const text = ward
+        ? `Your ward is ${ward.name}, the ${roleName(ward.role)}. The first time they die while you are alive, they return the next day.`
+        : 'You have no ward.';
+      send(text, ward ? `${ward.name}: ${roleName(ward.role)}` : 'None');
+      summary = text;
+      break;
+    }
     case 'eclipse':
       // FEAR-92: every night death of that player tonight is stopped.
       requireThat(H[0].id !== p.id, 'The Eclipse visits another player.');
@@ -189,8 +202,10 @@ export function resolveAbility(
         break;
       }
       const target = H[0];
+      // The pick must be dead; a Nightmare redirect may still land the
+      // visit on a living player, whose alignment the Oracle then reads.
       if (r === 'oracle')
-        requireThat(!target.alive, 'The Oracle must visit a dead player.');
+        requireThat(!told[0].alive, 'The Oracle must visit a dead player.');
       if (r === 'quasar' && !isST) {
         requireThat((p.uses ?? 0) < 2, 'The Quasar has no checks left.');
         p.uses = (p.uses ?? 0) + 1;
@@ -260,11 +275,13 @@ export function resolveAbility(
     case 'medium': {
       const target = H[0];
       enforce(
-        s.nightStartDead.includes(target.id),
+        s.nightStartDead.includes(told[0].id),
         'The Medium must choose a player who was dead at the start of the night.',
         c,
       );
-      if (fine) {
+      // FEAR-90: a Nightmare redirect onto a living player reaches nobody.
+      const landed = s.nightStartDead.includes(target.id);
+      if (fine && landed) {
         s.medium = { medium: p.id, target: target.id, night: g.night };
         if (!isST)
           s.channel = { id: uuid(), a: p.id, b: target.id, night: g.night };
@@ -281,8 +298,8 @@ export function resolveAbility(
           `You have reached ${target.name}. You can talk privately until dawn.`,
           target.name,
         );
-      } else send(`You reach out to ${target.name}…`, target.name);
-      summary = `Medium chose ${target.name}.${fine ? '' : ' Impaired: no channel or ability.'}`;
+      } else send(`You reach out to ${told[0].name}…`, told[0].name);
+      summary = `Medium chose ${target.name}.${!fine ? ' Impaired: no channel or ability.' : landed ? '' : ' The Nightmare sent the visit to a living player: no channel or ability.'}`;
       break;
     }
     case 'gravedigger':
@@ -295,21 +312,25 @@ export function resolveAbility(
       }
       const target = H[0];
       enforce(
-        s.nightStartDead.includes(target.id),
+        s.nightStartDead.includes(told[0].id),
         'Choose a player who was dead at the start of the night.',
         c,
       );
+      // FEAR-90: a Nightmare redirect may land the visit on a living
+      // player or the Horror; the ability is then spent and does nothing.
+      const landed =
+        s.nightStartDead.includes(target.id) && team(target.role) !== 'demon';
       // FEAR-89: nobody brings back or takes the Horror's role.
       requireThat(
-        team(target.role) !== 'demon',
+        team(told[0].role) !== 'demon',
         r === 'gravedigger'
           ? 'The Gravedigger cannot take the Horror’s role.'
           : 'The Horror cannot be revived.',
       );
       let newRole = target.role;
-      if (r === 'priest' && team(target.role) === 'minion')
+      if (landed && r === 'priest' && team(target.role) === 'minion')
         newRole = clean(c.newRole);
-      if (r === 'necromancer' && team(target.role) !== 'minion')
+      if (landed && r === 'necromancer' && team(target.role) !== 'minion')
         newRole = clean(c.newRole);
       if (newRole !== target.role) {
         const want = r === 'priest' ? 'townsfolk' : 'minion';
@@ -324,7 +345,7 @@ export function resolveAbility(
         );
       }
       once();
-      if (fine) {
+      if (fine && landed) {
         s.dawnChanges.push({
           id: uuid(),
           kind: r === 'gravedigger' ? 'become' : 'revive',
@@ -338,8 +359,8 @@ export function resolveAbility(
             ? `At dawn ${p.name} becomes the ${roleName(newRole)}.`
             : `At dawn ${target.name} returns as the ${roleName(newRole)}.`;
       } else
-        summary = `${role(r)?.name} chose ${target.name}. Impaired: nothing happens.`;
-      send(`You chose ${target.name}.`, target.name);
+        summary = `${role(r)?.name} chose ${target.name}. ${fine ? 'The Nightmare sent the visit where it can’t work' : 'Impaired'}: nothing happens.`;
+      send(`You chose ${told[0].name}.`, told[0].name);
       break;
     }
     case 'miasma':
