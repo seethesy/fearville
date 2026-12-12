@@ -200,6 +200,18 @@
     ],
     "miasma": [
       "Your victim dies a night late. Infect someone the town won’t think to protect."
+    ],
+    "quasar": [
+      "Save your two checks for players whose claims don’t add up."
+    ],
+    "oracle": [
+      "The dead can’t lie to you. Check the players whose deaths the town argued about."
+    ],
+    "halo": [
+      "Visit players with talkative neighbors. A zero clears both sides at once."
+    ],
+    "comet": [
+      "Your result goes to everyone. Use it on the player the town is split over."
     ]
   }
 }

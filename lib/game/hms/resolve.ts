@@ -82,9 +82,15 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     (count > 0 &&
       chosen.every((x) => !x) &&
       (redirecting ||
-        ['gravedigger', 'priest', 'necromancer', 'exorcist', 'hexer'].includes(
-          r,
-        )));
+        [
+          'gravedigger',
+          'priest',
+          'necromancer',
+          'exorcist',
+          'hexer',
+          'quasar',
+          'comet',
+        ].includes(r)));
   const hits = chosen.slice();
   let redirectNote = '';
   let doubleNote = '';

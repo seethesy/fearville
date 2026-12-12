@@ -89,6 +89,13 @@ export function hmsDawn(g: Game, now: number) {
     if (q?.alive) q.marked = true;
   }
   delete s.pendingMarks;
+  // FEAR-91: the Comet's reading is public, even if the Comet died tonight.
+  for (const read of s.comet ?? []) {
+    const text = `The Comet’s light falls on ${nameOf(g, read.player)}: ${read.evil ? 'Evil' : 'not Evil'}.`;
+    message(g, 'all', text, now);
+    log(g, text, now, true);
+  }
+  delete s.comet;
   if (s.channel) {
     const id = 'channel:' + s.channel.id;
     const lines = g.messages

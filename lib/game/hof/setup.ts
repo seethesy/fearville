@@ -67,10 +67,11 @@ export const countText = (
   teams = HOF_TEAMS,
 ) =>
   'Expected ' +
-  teams.map(
-    (t) =>
-      `${expected[t]} ${expected[t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' && cursed ? ` (${cursed} Cursed)` : ''}`,
-  )
+  teams
+    .map(
+      (t) =>
+        `${expected[t]} ${expected[t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' && cursed ? ` (${cursed} Cursed)` : ''}`,
+    )
     .join(', ')
     .replace(/, ([^,]*)$/, ' and $1') +
   '.';
@@ -112,6 +113,14 @@ export function hofSetupIssues(g: Game) {
     );
   if (new Set(ids).size !== ids.length)
     issues.push('Characters must be unique at setup.');
+  // The Comet needs 8 or more players (FEAR-91).
+  for (const p of g.players) {
+    const min = role(p.role)?.minPlayers;
+    if (min && g.players.length < min)
+      issues.push(
+        `The ${role(p.role)!.name} needs ${min} or more players. Choose another character for ${p.name}.`,
+      );
+  }
   for (const p of g.players) {
     if (p.shown && p.shown !== p.role)
       issues.push(`${p.name} should be shown their own character.`);

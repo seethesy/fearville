@@ -21,11 +21,32 @@ import {
   livingNeighbors,
   astrologistOptions,
   stargazerVisitors,
+  readsVillager,
+  registersEvil,
 } from './shared.ts';
-export function suggestions(g: Game, t: Task, _choice?: NightChoice | null) {
+export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
   const s = hms(g);
   const p = actorOf(g, t.player);
+  const target = g.players.find((q) => q.id === choice?.target);
   switch (t.role) {
+    // FEAR-91: the answer for the visited player.
+    case 'quasar':
+      return target
+        ? readsVillager(g, target)
+          ? 'Villager'
+          : 'not a Villager'
+        : '';
+    case 'oracle':
+      return target ? (registersEvil(g, target) ? 'Evil' : 'Good') : '';
+    case 'halo':
+      return target
+        ? String(
+            livingNeighbors(g, target).filter((q) => registersEvil(g, q))
+              .length,
+          )
+        : '';
+    case 'comet':
+      return target ? (registersEvil(g, target) ? 'Evil' : 'not Evil') : '';
     case 'astronaut': {
       const d = evilDistance(g, p);
       return d === Infinity ? 'none' : String(d);

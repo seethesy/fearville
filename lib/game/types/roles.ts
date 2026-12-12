@@ -6,6 +6,8 @@ export type RoleDef = {
   description: string;
   // Horrors of Fearville: only in Horrors of Fearville Plus (FEAR-35).
   plus?: boolean;
+  // Never dealt at smaller tables (the Comet: 8, FEAR-91).
+  minPlayers?: number;
 };
 // Divine Celestials characters (the script id stays 'holyMoonStars' so saved
 // tables load). Wording follows the Fearville script sheet.
@@ -64,6 +66,31 @@ export const HMS_ROLES: RoleDef[] = [
     'townsfolk',
     'While you are alive, the first time another Good player would die during the day, they survive instead. If you are executed, the Storyteller makes one Villager Drunk, and every other player is feared that night. Evil knows whether a Celestial is in the game.',
   ],
+  // FEAR-91
+  [
+    'quasar',
+    'Quasar',
+    'townsfolk',
+    'Twice per game, at night, visit a player. Learn whether they are a Villager.',
+  ],
+  [
+    'oracle',
+    'Oracle',
+    'townsfolk',
+    'Every night after the first, visit a dead player. Learn their alignment.',
+  ],
+  [
+    'halo',
+    'Halo',
+    'townsfolk',
+    'Every night, visit a player. Learn how many of their living neighbors are Evil.',
+  ],
+  [
+    'comet',
+    'Comet',
+    'townsfolk',
+    'Once per game, at night, visit a player. At dawn, everyone learns whether that player is Evil.',
+  ],
   [
     'necromancer',
     'Necromancer',
@@ -111,6 +138,7 @@ export const HMS_ROLES: RoleDef[] = [
   name,
   team: team as Team,
   description,
+  ...(id === 'comet' ? { minPlayers: 8 } : {}),
 }));
 // Retired Divine Celestials roles: the Atheist, Spirit, Mystic, Diviner and
 // Fateweaver (FEAR-87), and the Fools and the Moonshiner, replaced by curses

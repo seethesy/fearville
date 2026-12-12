@@ -68,6 +68,11 @@ export const TARGETING = [
   'grimreaper',
   'werewolf',
   'nightmare',
+  // FEAR-91
+  'quasar',
+  'oracle',
+  'halo',
+  'comet',
   // Horrors of Fearville
   'basilisk',
   'lostwanderer',
@@ -92,6 +97,8 @@ export const TARGETING = [
 // Abilities the Medium can grant to a dead player. Start-of-game abilities
 // count as already used, so those players only receive the channel.
 export const GRANTABLE = [
+  'oracle',
+  'halo',
   'insomniac',
   'gravedigger',
   'priest',
@@ -237,6 +244,9 @@ export function nightmareRedirect(g: Game) {
     ? s.nightmareRedirectTarget
     : '';
 }
+// FEAR-91: a Quasar reads a Villager unless they register as Evil (Sinful).
+export const readsVillager = (g: Game, p: Player) =>
+  team(p.role) === 'townsfolk' && !registersEvil(g, p);
 export function clean(x: unknown, max = 500) {
   return (typeof x === 'string' || typeof x === 'number' ? String(x) : '')
     .trim()

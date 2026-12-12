@@ -128,6 +128,53 @@ export function resolveAbility(
       summary = context.info;
       break;
     }
+    // FEAR-91: the Quasar, Oracle, Halo and Comet. The Storyteller may give
+    // false information only when the player is impaired.
+    case 'quasar':
+    case 'oracle':
+    case 'halo':
+    case 'comet': {
+      if (pass) {
+        send('You save your ability for another night.', 'Passed');
+        summary = `${role(r)?.name} passed.`;
+        break;
+      }
+      const target = H[0];
+      if (r === 'oracle')
+        requireThat(!target.alive, 'The Oracle must visit a dead player.');
+      if (r === 'quasar' && !isST) {
+        requireThat((p.uses ?? 0) < 2, 'The Quasar has no checks left.');
+        p.uses = (p.uses ?? 0) + 1;
+      }
+      if (r === 'comet') once();
+      const suggested = suggestions(g, t, {
+        id: '',
+        target: target.id,
+        target2: '',
+      });
+      const given = clean(c.info, 200) || suggested;
+      enforce(
+        !fine || given === suggested,
+        'This differs from the calculated information.',
+        c,
+      );
+      const name = told[0].name;
+      if (r === 'comet') {
+        (s.comet ??= []).push({ player: target.id, evil: given === 'Evil' });
+        send(`At dawn everyone learns whether ${name} is Evil.`, name);
+        summary = `Comet reads ${target.name}: ${given}, announced at dawn.`;
+        break;
+      }
+      const text =
+        r === 'quasar'
+          ? `${name} is ${given === 'Villager' ? 'a Villager' : 'not a Villager'}.`
+          : r === 'oracle'
+            ? `${name} is ${given}.`
+            : `${given} of ${name}’s living neighbors ${given === '1' ? 'is' : 'are'} Evil.`;
+      send(text, given);
+      summary = text;
+      break;
+    }
     case 'astronaut':
     case 'prophet':
     case 'insomniac': {

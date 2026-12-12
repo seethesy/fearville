@@ -48,6 +48,7 @@ export type Player = {
   executed?: boolean;
   revived?: boolean; // Priest self-revival spent
   misses?: number; // Dreameater wrong guesses
+  uses?: number; // Quasar checks used (FEAR-91)
   marked?: boolean; // Grim Reaper mark
   pref?: string; // Fateweaver's preferred redirect
   // Horrors of Fearville status.
@@ -147,6 +148,7 @@ export type HmsState = {
   nightmareRedirectTarget?: string;
   nightmareRedirectNight?: number;
   pendingMarks?: string[]; // Grim Reaper marks that take effect at dawn (FEAR-90)
+  comet?: { player: string; evil: boolean }[]; // read publicly at dawn (FEAR-91)
   prophetReveal?: string[]; // players queued by a Prophet reveal tonight
   questions: Record<string, string>; // Diviner questions this night
   // Horrors of Fearville. All optional so older saves load.

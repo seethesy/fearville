@@ -18,14 +18,7 @@ import {
 } from '../types.ts';
 import { isHof, hofChoiceSpec } from '../hof.ts';
 import { requireThat, nameOf } from '../engine.ts';
-import {
-  type Task,
-  hms,
-  targetCount,
-  ST,
-  isHms,
-  clean,
-} from './shared.ts';
+import { type Task, hms, targetCount, ST, isHms, clean } from './shared.ts';
 import { hmsTasks } from './tasks.ts';
 // What a player may submit during the night-choice window.
 export type ChoiceSpec = {
@@ -71,6 +64,41 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         label: lost
           ? pick(1)
           : 'Choose a player to watch for the rest of the game.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    // FEAR-91
+    case 'quasar':
+      return {
+        ...base,
+        optional: true,
+        label: lost
+          ? pick(1) + ', or pass.'
+          : 'Twice per game: choose a player to learn whether they are a Villager, or pass to save it.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    case 'oracle':
+      return {
+        ...base,
+        label: lost
+          ? pick(1)
+          : 'Choose a dead player to learn their alignment.',
+        eligible: dead,
+      };
+    case 'halo':
+      return {
+        ...base,
+        label: lost
+          ? pick(1)
+          : 'Choose a player to learn how many of their living neighbors are Evil.',
+        eligible: living,
+      };
+    case 'comet':
+      return {
+        ...base,
+        optional: true,
+        label: lost
+          ? pick(1) + ', or pass.'
+          : 'Once per game: choose a player. At dawn everyone learns whether they are Evil. Or pass to save it.',
         eligible: (q) => living(q) && notMe(q),
       };
     case 'medium':

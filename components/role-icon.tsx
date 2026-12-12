@@ -36,6 +36,14 @@ const paths: Record<string, string> = {
   dreameater: 'M3 12q9-9 18 0 M3 12q9 9 18 0 M8 12l2 2 2-2 2 2 2-2',
   miasma:
     'M12 21a5 5 0 0 1-5-5c0-4 5-9 5-13 0 4 5 9 5 13a5 5 0 0 1-5 5 M10 15h.01 M14 17h.01',
+  // FEAR-91
+  quasar:
+    'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 2v6m0 8v6 M5 12h3m8 0h3 M7 7l2 2m6 6 2 2',
+  oracle:
+    'M2 12q10-10 20 0-10 10-20 0 M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M12 12h.01',
+  halo: 'M12 5m-7 0a7 2 0 1 0 14 0 7 2 0 1 0-14 0 M12 21a5 5 0 0 1-5-5 5 5 0 0 1 10 0 5 5 0 0 1-5 5',
+  comet:
+    'M14 10m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M11 13L3 21 M10 9L4 15 M15 14l-6 6',
   // Horrors of Fearville
   doctor: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
   detective:

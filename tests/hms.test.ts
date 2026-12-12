@@ -1383,3 +1383,127 @@ void test('FEAR-90 AC7: the plague fears only the victim’s Good neighbors, Sin
   deaths(g);
   assert.equal(P(g, 2).alive, false, 'the victim always dies');
 });
+// ---------------------------------------------------------------- FEAR-91
+
+const SEEKERS = [
+  'quasar',
+  'oracle',
+  'halo',
+  'comet',
+  'astronaut',
+  'insomniac',
+  'astrophage',
+  'dreameater',
+];
+void test('FEAR-91 AC1: the Quasar, Oracle, Halo and Comet use the revised role text', () => {
+  const text = (id: string) => HMS_ROLES.find((r) => r.id === id)?.description;
+  assert.equal(
+    text('quasar'),
+    'Twice per game, at night, visit a player. Learn whether they are a Villager.',
+  );
+  assert.equal(
+    text('oracle'),
+    'Every night after the first, visit a dead player. Learn their alignment.',
+  );
+  assert.equal(
+    text('halo'),
+    'Every night, visit a player. Learn how many of their living neighbors are Evil.',
+  );
+  assert.equal(
+    text('comet'),
+    'Once per game, at night, visit a player. At dawn, everyone learns whether that player is Evil.',
+  );
+  for (const id of ['quasar', 'oracle', 'halo', 'comet'])
+    assert.ok(roleTips('holyMoonStars', id).length, id);
+});
+void test('FEAR-91 AC2, AC3: the Quasar checks on two nights only; Sinful reads as not a Villager', () => {
+  const g = game(SEEKERS);
+  P(g, 5).curse = 'sinful';
+  choose(g, 1, { target: P(g, 5).id });
+  finishNight(g);
+  assert.ok(
+    g.messages.some(
+      (m) => m.to === P(g, 1).id && m.text === 'P5 is not a Villager.',
+    ),
+  );
+  toNight(g);
+  choose(g, 1, { target: P(g, 6).id });
+  finishNight(g);
+  assert.match(lastMessage(g, 1), /P6 is a Villager\./);
+  assert.equal(P(g, 1).uses, 2);
+  toNight(g);
+  assert.ok(!tasks(g).some((t) => t.role === 'quasar'), 'no third check');
+});
+void test('FEAR-91 AC4: the Oracle visits only the dead and reads a dead Sinful Villager as Evil', () => {
+  const g = game(SEEKERS);
+  P(g, 6).curse = 'sinful';
+  assert.ok(!tasks(g).some((t) => t.role === 'oracle'), 'not on night 1');
+  finishNight(g);
+  toNight(g, 6);
+  assert.throws(
+    () => choose(g, 2, { target: P(g, 5).id }),
+    /eligible player/,
+    'a living player',
+  );
+  choose(g, 2, { target: P(g, 6).id });
+  finishNight(g);
+  assert.ok(
+    g.messages.some((m) => m.to === P(g, 2).id && m.text === 'P6 is Evil.'),
+  );
+  // A revived player is no longer dead.
+  P(g, 6).alive = P(g, 6).publicAlive = true;
+  toNight(g, 5);
+  assert.throws(() => choose(g, 2, { target: P(g, 6).id }), /eligible/);
+});
+void test('FEAR-91 AC5: the Halo counts the visited player’s Evil living neighbors', () => {
+  const g = game(SEEKERS);
+  // P7 (Astrophage) and P5 (Astronaut) sit beside P6.
+  choose(g, 3, { target: P(g, 6).id });
+  finishNight(g);
+  assert.ok(
+    g.messages.some(
+      (m) =>
+        m.to === P(g, 3).id && m.text === '1 of P6’s living neighbors is Evil.',
+    ),
+  );
+});
+void test('FEAR-91 AC6: the Comet’s reading is public at dawn, even when the Comet dies that night', () => {
+  const g = game(SEEKERS);
+  choose(g, 4, { target: P(g, 7).id });
+  choose(g, 8, { guesses: [{ player: P(g, 4).id, role: 'comet' }] });
+  finishNight(g);
+  assert.equal(P(g, 4).alive, false);
+  assert.ok(
+    g.messages.some((m) => m.to === 'all' && /P7: Evil\./.test(m.text)),
+  );
+  for (const p of g.players)
+    assert.ok(
+      view(g, { id: p.id, host: false }, 1, clock).messages.some((m) =>
+        /Comet’s light falls on P7: Evil/.test(m.text),
+      ),
+      p.name,
+    );
+  toNight(g);
+  assert.ok(!tasks(g).some((t) => t.role === 'comet'), 'once per game');
+});
+void test('FEAR-91 AC7: the Comet is never dealt at tables of 5 to 7', () => {
+  for (let n = 5; n <= 7; n++)
+    for (let k = 0; k < 40; k++) {
+      const g = newGame('HMS', 'Host');
+      g.script = 'holyMoonStars';
+      g.assignmentSeed = `comet-${n}-${k}`;
+      g.players = Array.from({ length: n }, (_, i) =>
+        newPlayer('P' + i, i + 1),
+      );
+      execute(g, host, { action: 'randomAssign' }, 1);
+      assert.ok(!g.players.some((p) => p.role === 'comet'), `${n}/${k}`);
+    }
+  const g = newGame('HMS', 'Host');
+  g.script = 'holyMoonStars';
+  g.players = Array.from({ length: 7 }, (_, i) => newPlayer('P' + i, i + 1));
+  execute(g, host, { action: 'randomAssign' }, 1);
+  g.players[0].role = g.players[0].shown = 'comet';
+  assert.ok(
+    view(g, host, 1, 1).issues.some((i) => /Comet needs 8 or more/.test(i)),
+  );
+});

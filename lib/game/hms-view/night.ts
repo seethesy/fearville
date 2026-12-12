@@ -102,6 +102,10 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     case 'stargazer':
       if (count) break;
     // falls through: later nights learn who visited the watched player
+    case 'quasar':
+    case 'oracle':
+    case 'halo':
+    case 'comet':
     case 'astronaut':
     case 'prophet':
     case 'insomniac': {

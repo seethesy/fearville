@@ -50,6 +50,11 @@ export function canAct(g: Game, p: Player, r: string) {
   if (r === 'werewolf') return p.alive && g.night % 3 === 0;
   // FEAR-90: a Grim Reaper holding 3 marks can't mark again.
   if (r === 'grimreaper' && heldMarks(g) >= 3) return false;
+  // FEAR-91: two Quasar checks, one Comet, the Oracle from night 2 when
+  // someone is dead.
+  if (r === 'quasar' && (p.uses ?? 0) >= 2) return false;
+  if (r === 'comet' && p.used) return false;
+  if (r === 'oracle' && (g.night < 2 || !s.nightStartDead.length)) return false;
   // The Astrologist learns on the first 5 nights only (FEAR-89).
   if (r === 'astrologist' && g.night > 5) return false;
   if (p.alive) return true;
