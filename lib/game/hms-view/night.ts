@@ -16,6 +16,8 @@ import {
   isMoon,
   werewolfCap,
   actsAs,
+  seatNeighbors,
+  registersEvil,
   type Task,
 } from '../hms.ts';
 import { isHof } from '../hof.ts';
@@ -44,7 +46,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     notes.push(
       `${p.name} is a Lost Soul acting as the ${role(r)?.name} without knowing it.`,
     );
-  const count = targetCount(r, g);
+  const count = targetCount(r, g, p);
   const chosen = [choice?.target, choice?.target2, choice?.target3].slice(
     0,
     count,
@@ -158,6 +160,51 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       if (sug) notes.push('Calculated: ' + sug);
       break;
     }
+    case 'asterism': {
+      // FEAR-100: the Storyteller picks the three players.
+      const others = ps.filter((o) => o.value !== p?.id);
+      for (const [i, key] of ['star1', 'star2', 'star3'].entries())
+        fields.push(
+          select(key, `Constellation player ${i + 1}`, none.concat(others), ''),
+        );
+      const evil = g.players
+        .filter((q) => q.id !== p?.id && registersEvil(g, q))
+        .map((q) => q.name);
+      notes.push(
+        `Pick three other players, exactly one registering Evil (${evil.join(', ') || 'none'} do). An impaired Constellation may be shown any three.`,
+      );
+      break;
+    }
+    case 'nova': {
+      // FEAR-100: the player's choice decides, as for the Prophet.
+      const invoked = !!choice && !choice.pass;
+      fields.push(
+        select(
+          'invoke',
+          'Nova used',
+          [
+            { value: 'yes', label: 'Used' },
+            { value: 'no', label: 'Not used' },
+          ],
+          invoked ? 'yes' : 'no',
+        ),
+      );
+      const near =
+        p && p.id !== ST
+          ? seatNeighbors(g, p).filter((q) => q.alive && q.id !== p.id)
+          : [];
+      notes.push(
+        `Saves ${near.map((q) => q.name).join(' and ') || 'nobody'} from tonight’s deaths (adjacent living seats only). The use is spent even if impaired.`,
+      );
+      break;
+    }
+    case 'supernova':
+      notes.push(
+        p?.used
+          ? 'One kill tonight; the second kill is spent.'
+          : 'One kill, or two once per game (the second is spent when chosen, even if impaired).',
+      );
+      break;
     case 'prophet': {
       // FEAR-97: the player's choice decides; with no phone answer the
       // Storyteller records it. The Storyteller picks the neighbor.

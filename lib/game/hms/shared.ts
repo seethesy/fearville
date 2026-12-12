@@ -90,6 +90,7 @@ export const TARGETING = [
   'oracle',
   'halo',
   'comet',
+  'supernova', // FEAR-100
   // Horrors of Fearville
   'basilisk',
   'lostwanderer',
@@ -140,26 +141,31 @@ export function usageHolder(g: Game, p: Player, r: string): Player {
 // execution until dawn.
 // The Stargazer visits only on night 1; after that they learn who visits the
 // watched player (FEAR-89). The Astrologist is shown a role, no choice.
-export const targetCount = (r: string, g: Game) =>
-  r === 'stargazer'
-    ? g.night === 1
+// FEAR-100: a Supernova whose second kill is spent (`p.used`) picks one.
+export const targetCount = (r: string, g: Game, p?: Player | null) =>
+  r === 'supernova'
+    ? p?.used
       ? 1
-      : 0
-    : r === 'detective' || r === 'judge'
-      ? 2
-      : r === 'werewolf'
-        ? g.night % 3 === 0
-          ? isMoon(g)
-            ? werewolfCap(g)
-            : 3
-          : 0
-        : ['insomniac', 'astronaut', 'prophet', 'dreameater'].includes(r)
-          ? 0
-          : TARGETING.includes(r) || r === 'nightmareRedirect'
-            ? r === 'ghoul' && !g.execution
-              ? 2
-              : 1
-            : 0;
+      : 2
+    : r === 'stargazer'
+      ? g.night === 1
+        ? 1
+        : 0
+      : r === 'detective' || r === 'judge'
+        ? 2
+        : r === 'werewolf'
+          ? g.night % 3 === 0
+            ? isMoon(g)
+              ? werewolfCap(g)
+              : 3
+            : 0
+          : ['insomniac', 'astronaut', 'prophet', 'dreameater'].includes(r)
+            ? 0
+            : TARGETING.includes(r) || r === 'nightmareRedirect'
+              ? r === 'ghoul' && !g.execution
+                ? 2
+                : 1
+              : 0;
 // The Storyteller's own seat once a Zealot grants them an ability. It cannot
 // be targeted and never appears in the player list.
 export function stActor(g: Game): Player | null {

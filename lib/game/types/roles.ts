@@ -20,6 +20,11 @@ const DC_PLUS = [
   'nightmare',
   'werewolf',
   'dreameater',
+  // FEAR-100
+  'asterism',
+  'nova',
+  'redgiant',
+  'supernova',
 ];
 // Never dealt, offered as a mask or Fractured role at smaller tables
 // (the Comet, FEAR-91; the rest, FEAR-96).
@@ -147,6 +152,20 @@ export const HMS_ROLES: RoleDef[] = [
     'If you are executed, visit a player the next night. If they have an active night ability that selects players, learn their role and your Horror learns their identity and role. Once, on a later night, you may redirect one of their submitted visits to a player you choose. They are not told.',
   ],
   // FEAR-93
+  // FEAR-100: the Plus Constellation. Its id is 'asterism' because the
+  // retired Holy Moon and Stars Constellation keeps 'constellation'.
+  [
+    'asterism',
+    'Constellation',
+    'townsfolk',
+    'At the start of the game, learn three other players. Exactly one of them registers as Evil.',
+  ],
+  [
+    'nova',
+    'Nova',
+    'townsfolk',
+    'Once per game, at night after the first, you may save both of your living neighbors tonight.',
+  ],
   [
     'sunspot',
     'Sunspot',
@@ -164,6 +183,12 @@ export const HMS_ROLES: RoleDef[] = [
     'Ill Omen',
     'minion',
     'Once per game, at night, visit a player and choose a Curse. If they are an eligible uncursed Villager, they carry it for the rest of the game.',
+  ],
+  [
+    'redgiant',
+    'Red Giant',
+    'minion',
+    'If you are executed, privately choose another living player. They are feared until the following dawn.',
   ],
   [
     'astrophage',
@@ -194,6 +219,12 @@ export const HMS_ROLES: RoleDef[] = [
     'Miasma',
     'demon',
     'Each night, visit a player to infect them with plague. The next night, they face death and their actual Good neighbors are feared that night.',
+  ],
+  [
+    'supernova',
+    'Supernova',
+    'demon',
+    'Every night after the first, visit a player to kill them. Once per game, you may visit a second player to kill them that same night.',
   ],
 ].map(([id, name, team, description]) => ({
   id,

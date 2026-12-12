@@ -32,6 +32,8 @@ import {
   astrologistOptions,
   heldMarks,
   livingNeighbors,
+  seatNeighbors,
+  registersEvil,
 } from './shared.ts';
 import { enqueueDeath } from './night.ts';
 import { suggestions } from './suggestions.ts';
@@ -308,6 +310,53 @@ export function resolveAbility(
       summary = `The Prophet invokes the prophecy: ${given}.${cost}`;
       break;
     }
+    case 'asterism': {
+      // FEAR-100: the Plus Constellation. The Storyteller picks three other
+      // players; exactly one registers as Evil unless the player is impaired.
+      const picks = [c.star1, c.star2, c.star3].map((x) => clean(x));
+      requireThat(
+        picks.every(
+          (id) => id && id !== p.id && g.players.some((q) => q.id === id),
+        ) && new Set(picks).size === 3,
+        'Choose three different players other than the Constellation.',
+      );
+      const evil = picks.filter((id) => registersEvil(g, person(g, id))).length;
+      enforce(
+        !fine || evil === 1,
+        'Exactly one of the three must register as Evil.',
+        c,
+      );
+      const names = picks.map((id) => nameOf(g, id));
+      send(
+        `Exactly one of ${names[0]}, ${names[1]} and ${names[2]} is Evil.`,
+        names.join(', '),
+      );
+      summary = `Constellation learns ${names.join(', ')} (${evil} registering Evil).`;
+      break;
+    }
+    case 'nova': {
+      // FEAR-100: like the Prophet, the player's answer decides. The use is
+      // spent even when impaired; the save covers the adjacent seats only.
+      const answer = clean(c.invoke);
+      const chose = context.choice ? !context.choice.pass : undefined;
+      const invoked = answer ? answer === 'yes' : !!chose;
+      enforce(
+        chose === undefined || invoked === chose,
+        chose ? 'The Nova used their light.' : 'The Nova passed.',
+        c,
+      );
+      if (!invoked) {
+        send('You save your light for another night.', 'Passed');
+        summary = 'Nova passed.';
+        break;
+      }
+      once();
+      const near = seatNeighbors(g, p).filter((q) => q.alive && q.id !== p.id);
+      if (fine) s.nova = { players: near.map((q) => q.id), night: g.night };
+      send('You shine on your neighbors tonight.', 'Used');
+      summary = `Nova saves ${near.map((q) => q.name).join(' and ') || 'nobody'} tonight.${fine ? '' : ' Impaired: no save.'}`;
+      break;
+    }
     case 'astronaut':
     case 'insomniac': {
       const suggested = suggestions(g, t, {
@@ -448,6 +497,19 @@ export function resolveAbility(
       send(`You mark ${told[0].name}.`);
       summary = `Grim Reaper marks ${H[0].name} from dawn.${fine ? '' : ' Impaired: no mark.'}`;
       break;
+    case 'supernova': {
+      // FEAR-100: one kill a night from Night 2; a second kill once per
+      // game, spent on submission even when feared.
+      requireThat(
+        H.length < 2 || !p.used,
+        'The Supernova’s second kill is already spent.',
+      );
+      if (H.length > 1) p.used = true;
+      H.forEach((q) => enqueueDeath(g, q.id, 'Supernova', { impaired: !fine }));
+      send(`You choose ${told.map((q) => q.name).join(', ')}.`);
+      summary = `Supernova chooses ${H.map((q) => q.name).join(', ')}${H.length > 1 ? ' (the once-per-game second kill)' : ''}. Deaths resolve after the Insomniac.`;
+      break;
+    }
     case 'werewolf': {
       if (!count) {
         const step = g.night % 3;

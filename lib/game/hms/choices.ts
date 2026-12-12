@@ -53,7 +53,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   const dead = (q: Player) => !q.publicAlive && !q.departed;
   const notMe = (q: Player) => q.id !== me.id;
   const base = {
-    count: targetCount(t.role, g),
+    count: targetCount(t.role, g, me),
     text: false,
     guesses: null as ChoiceSpec['guesses'],
     members: [] as string[],
@@ -203,6 +203,26 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         min: 1,
         label: `The full moon rises: choose up to ${base.count} players to kill.`,
         eligible: (q) => living(q) && notMe(q),
+      };
+    // FEAR-100: the Supernova's second kill is once per game.
+    case 'supernova':
+      return {
+        ...base,
+        min: 1,
+        label: me.used
+          ? 'Choose a player to kill.'
+          : 'Choose a player to kill. Once per game you may also choose a second player.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    // FEAR-100: no target; Confirm saves both living neighbors tonight.
+    case 'nova':
+      return {
+        ...base,
+        optional: true,
+        label: lost
+          ? 'Confirm to use your ability, or pass.'
+          : 'Once per game: confirm to save both of your living neighbors tonight, or pass to save it.',
+        eligible: () => false,
       };
     case 'dreameater':
       // FEAR-99: one optional guess a night, from the second night.

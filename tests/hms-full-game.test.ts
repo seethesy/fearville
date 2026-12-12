@@ -16,7 +16,7 @@ import {
 } from '../lib/game/types.ts';
 import { execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
-import { pendingDeath } from '../lib/game/hms.ts';
+import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
 import { storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
@@ -142,7 +142,20 @@ function night(g: Game, pick: () => number) {
     const state = view(g, host, 1, after(g));
     const control = state.controls.find((x) => x.action === 'night');
     assert.ok(control, `night ${g.night}: a task is open`);
+    // The Constellation's three players are the Storyteller's pick
+    // (FEAR-100): one registering Evil and two who don't, when possible.
+    const stars: Record<string, string> = {};
+    if (control.fields.some((f) => f.key === 'star1')) {
+      const actor = tasks(g).find((t) => !t.done)!.player;
+      const others = g.players.filter((q) => q.id !== actor);
+      const evil = others.filter((q) => registersEvil(g, q));
+      const good = others.filter((q) => !registersEvil(g, q));
+      const trio = [...evil.slice(0, 1), ...good.slice(0, 2), ...others];
+      const unique = [...new Set(trio.map((q) => q.id))];
+      [stars.star1, stars.star2, stars.star3] = unique;
+    }
     confirm(g, control.fields, {
+      ...stars,
       action: 'night',
       choiceId: state.nightConfirmation?.choice?.id ?? '',
       poisonAcknowledged: true,

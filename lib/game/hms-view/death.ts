@@ -14,6 +14,7 @@ import {
   fateweaverFor,
   team,
   celestialDrunkOptions,
+  redGiantOptions,
 } from '../hms.ts';
 import { isHof } from '../hof.ts';
 import { hofDeathFields } from '../hof-view.ts';
@@ -87,6 +88,19 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
         ),
         '',
         celestialDrunkOptions(g, v).length > 0,
+      ),
+    );
+  // FEAR-100: the executed Red Giant tells the Storyteller their pick.
+  if (v.role === 'redgiant' && d.cause === 'execution')
+    fields.push(
+      select(
+        'redGiantFear',
+        'Red Giant: living player they fear until the next dawn (their private pick)',
+        none.concat(
+          ps.filter((o) => redGiantOptions(g, v).some((p) => p.id === o.value)),
+        ),
+        '',
+        healthy(v) && redGiantOptions(g, v).length > 0,
       ),
     );
   const notes = [`${v.name} (${role(v.role)?.name}) · ${d.cause}.`];

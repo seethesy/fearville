@@ -21,6 +21,7 @@ export {
   polestarShielded,
   usageHolder,
   werewolfCap,
+  registersEvil,
 } from './hms/shared.ts';
 export { taskFor, hmsTasks } from './hms/tasks.ts';
 export {
@@ -48,6 +49,7 @@ export {
   preventedBy,
   resolveDeath,
   celestialDrunkOptions,
+  redGiantOptions,
 } from './hms/death.ts';
 export { hmsDawn, hmsWinHints } from './hms/dawn.ts';
 export { hmsAction, scriptRoleOptions } from './hms/actions.ts';

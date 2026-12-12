@@ -70,6 +70,7 @@ export function canAct(g: Game, p: Player, r: string) {
   if (r === 'oracle' && (g.night < 2 || !s.nightStartDead.length)) return false;
   if (r === 'eclipse' && g.night < 2) return false; // FEAR-92
   if (r === 'dreameater' && g.night < 2) return false; // FEAR-99
+  if (r === 'nova' && (g.night < 2 || u.used)) return false; // FEAR-100
   // FEAR-97: a Sunspot with both adjacent seats dead has no valid target.
   if (
     r === 'sunspot' &&

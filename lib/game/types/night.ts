@@ -79,6 +79,7 @@ export const HMS_FIRST = [
   'astronaut',
   'prophet',
   'guardianangel',
+  'asterism', // the Plus Constellation (FEAR-100)
   'quasar',
   'comet',
   'halo',
@@ -95,6 +96,7 @@ export const HMS_OTHER = [
   'sunspot',
   'blackhole',
   'eclipse',
+  'nova', // FEAR-100
   'medium',
   'gravedigger',
   'priest',
@@ -108,6 +110,7 @@ export const HMS_OTHER = [
   'grimreaper',
   'werewolf',
   'dreameater',
+  'supernova', // FEAR-100
   'stargazer', // learns tonight's visitors to the watched player
   'insomniac',
   'deaths',

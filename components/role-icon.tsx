@@ -56,6 +56,15 @@ const paths: Record<string, string> = {
   blackhole:
     'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 4a8 8 0 0 1 8 8 M20 12a8 8 0 0 1-8 8 M12 20a8 8 0 0 1-8-8 M4 12a8 8 0 0 1 8-8',
   illomen: 'M4 20h16 M12 3l8 14H4z M12 9v4 M12 15.5v.01',
+  // FEAR-100: the Plus Constellation (id 'asterism'), Nova, Red Giant and
+  // Supernova.
+  asterism:
+    'M5 18l7-11 7 8 M5 18h.01 M19 15h.01 M12 7m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  nova: 'M12 2v5m0 10v5M2 12h5m10 0h5 M5 5l3.5 3.5m7 7L19 19M19 5l-3.5 3.5m-7 7L5 19 M12 12m-1.5 0a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
+  redgiant:
+    'M10 13m-7 0a7 7 0 1 0 14 0 7 7 0 1 0-14 0 M19 5m-1.5 0a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
+  supernova:
+    'M12 2l2 6 6-2-3 5 5 3-6 1 1 6-5-4-5 4 1-6-6-1 5-3-3-5 6 2z M12 12h.01',
   // Horrors of Fearville
   doctor: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
   detective:

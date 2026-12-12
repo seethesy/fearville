@@ -74,12 +74,12 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   // A Lost Soul (retired) and an Amnesiac get only the raw answer.
   const lost = p.role === 'lostsoul' || p.curse === 'amnesiac';
   // Targets as chosen, then where they actually land.
-  const count = targetCount(r, g);
+  const count = targetCount(r, g, p);
   // The Werewolf may pick fewer than 3 (FEAR-90).
   const chosen = ['target', 'target2', 'target3']
     .slice(0, count)
     .map((k) => clean(c[k]))
-    .filter((x, i) => x || r !== 'werewolf' || i === 0);
+    .filter((x, i) => x || !['werewolf', 'supernova'].includes(r) || i === 0);
   // The Nightmare's redirect (FEAR-90) is optional, like once-per-game picks.
   const redirecting = r === 'nightmare' && !!s.nightmare?.bound;
   const pass =

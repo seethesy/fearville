@@ -226,6 +226,19 @@
     "blackhole": ["Sit on the player Good is most likely to protect or check."],
     "illomen": [
       "Curse a player you are sure is a Villager: you are never told if the curse fails."
+    ],
+    "asterism": [
+      "One of your three is Evil. Compare notes with players who can clear the other two."
+    ],
+    "nova": [
+      "Wait for a night when Evil is likely to strike next to you, then shine.",
+      "Your save covers only the seats beside you; a dead seat is not skipped."
+    ],
+    "redgiant": [
+      "If you are executed, fear the player whose information or vote would hurt Evil most tomorrow."
+    ],
+    "supernova": [
+      "Save your second kill for the night that breaks Good’s best plan."
     ]
   }
 }

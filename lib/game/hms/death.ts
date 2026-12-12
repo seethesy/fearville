@@ -37,6 +37,7 @@ import {
   livingNeighbors,
   isGood,
   hms,
+  fearUntilDawn,
   clean,
   enforce,
   team,
@@ -60,6 +61,10 @@ export function preventedBy(g: Game, d: DeathItem) {
   const eclipse = hms(g).eclipse;
   if (d.night && eclipse?.target === v.id && eclipse.night === g.night)
     return 'the Eclipse';
+  // FEAR-100: the Nova saves both living neighbors tonight.
+  const nova = hms(g).nova;
+  if (d.night && nova?.night === g.night && nova.players.includes(v.id))
+    return 'the Nova';
   if ((v.extraLife ?? 0) > 0) return 'an extra life';
   if (!d.night && isGood(v) && celestialShield(g, v)) return 'the Celestial';
   return '';
@@ -79,6 +84,10 @@ export function celestialShield(g: Game, v: Player) {
 // FEAR-98: the Priest no longer returns themselves. Only a saved table whose
 // Priest kept the old self-return (`revived` unset, before FEAR-98) used it;
 // it is gone.
+// FEAR-100: players an executed Red Giant may fear.
+export function redGiantOptions(g: Game, v: Player) {
+  return g.players.filter((q) => q.id !== v.id && q.alive && !q.departed);
+}
 // FEAR-89: Villagers an executed Celestial may make Drunk: uncursed, alive.
 export function celestialDrunkOptions(g: Game, v: Player) {
   return g.players.filter(
@@ -220,6 +229,16 @@ export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
       HMS_ROLES.some((r) => r.id === clean(c.zealotRole)),
       'Choose the ability the Zealot grants the Storyteller.',
     );
+  // FEAR-100: an executed Red Giant's private pick, another living player.
+  if (v.role === 'redgiant' && d.cause === 'execution' && healthy(v)) {
+    const pick = clean(c.redGiantFear);
+    requireThat(
+      pick
+        ? redGiantOptions(g, v).some((q) => q.id === pick)
+        : !redGiantOptions(g, v).length,
+      'Choose the living player the Red Giant fears.',
+    );
+  }
   const drunk = clean(c.celestialDrunk);
   if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
     const options = celestialDrunkOptions(g, v);
@@ -301,6 +320,17 @@ export function kill(
   }
   if (v.role === 'nightmare' && d.cause === 'execution')
     s.nightmare = { player: v.id, bound: '', used: false };
+  // FEAR-100: an executed Red Giant fears their pick for the rest of the
+  // day and the following night, until the next dawn.
+  const giant = clean(c.redGiantFear);
+  if (v.role === 'redgiant' && d.cause === 'execution' && giant) {
+    if (healthy(v)) fearUntilDawn(g, person(g, giant), g.night + 1);
+    log(
+      g,
+      `Red Giant executed: ${nameOf(g, giant)} ${healthy(v) ? 'is feared until the next dawn' : 'is not feared (impaired)'}.`,
+      now,
+    );
+  }
   if (v.role === 'moonshiner')
     log(g, 'The Moonshiner died: you may sober up the Fools at any time.', now);
   if (isHof(g)) hofAfterKill(g, v, d, c, now);

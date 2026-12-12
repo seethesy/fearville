@@ -153,6 +153,7 @@ export type HmsState = {
   pendingMarks?: string[]; // Grim Reaper marks that take effect at dawn (FEAR-90)
   comet?: { player: string; evil: boolean }[]; // read publicly at dawn (FEAR-91)
   eclipse?: { target: string; night: number }; // tonight's Eclipse shield (FEAR-92)
+  nova?: { players: string[]; night: number }; // tonight's Nova saves (FEAR-100)
   blackhole?: { target: string; night: number }; // FEAR-93
   // Ill Omen curses placed at the next dawn (FEAR-93)
   omens?: { player: string; curse: string; second: string }[];

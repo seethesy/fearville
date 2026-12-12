@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   newGame,
   newPlayer,
@@ -1595,8 +1596,8 @@ void test('FEAR-93 AC1: the Sunspot, Black Hole and Ill Omen are Haunts (text: F
     assert.equal(role(id)?.team, 'minion');
   assert.equal(
     HMS_ROLES.filter((r) => r.team === 'minion').length,
-    6,
-    'six Haunts',
+    7,
+    'seven Haunts (the Red Giant: FEAR-100)',
   );
 });
 void test('FEAR-93 AC2: the Sunspot fears a living neighbor tonight and tomorrow', () => {
@@ -1814,6 +1815,150 @@ void test('FEAR-99: the Black Hole’s fear ends at dawn', () => {
   finishNight(g);
   assert.equal(P(g, 1).poisoned, false, 'not tomorrow');
 });
+// ---------------------------------------------------------------- FEAR-100
+
+const PLUS_NEW: Record<string, [string, string, string]> = {
+  asterism: [
+    'Constellation',
+    'townsfolk',
+    'At the start of the game, learn three other players. Exactly one of them registers as Evil.',
+  ],
+  nova: [
+    'Nova',
+    'townsfolk',
+    'Once per game, at night after the first, you may save both of your living neighbors tonight.',
+  ],
+  redgiant: [
+    'Red Giant',
+    'minion',
+    'If you are executed, privately choose another living player. They are feared until the following dawn.',
+  ],
+  supernova: [
+    'Supernova',
+    'demon',
+    'Every night after the first, visit a player to kill them. Once per game, you may visit a second player to kill them that same night.',
+  ],
+};
+void test('FEAR-100 AC1: the four Plus roles have their text, an icon and a tip, in Plus only', () => {
+  const icons = readFileSync(
+    new URL('../components/role-icon.tsx', import.meta.url),
+    'utf8',
+  );
+  for (const [id, [name, team, text]] of Object.entries(PLUS_NEW)) {
+    const r = role(id)!;
+    assert.deepEqual(
+      [r.name, r.team, r.description, r.plus],
+      [name, team, text, true],
+    );
+    assert.match(icons, new RegExp(`\\n  ${id}:`), `${id} icon`);
+    assert.ok(roleTips('celestialsPlus', id).length, `${id} tip`);
+  }
+  // The retired Holy Moon and Stars Constellation still loads.
+  assert.equal(role('constellation')?.team, 'outsider');
+});
+void test('FEAR-100 AC2: the Constellation learns three other players, exactly one registering Evil (Sinful counts)', () => {
+  const g = game(
+    [
+      'asterism',
+      'insomniac',
+      'stargazer',
+      'astronaut',
+      'medium',
+      'halo',
+      'blackhole',
+      'miasma',
+    ],
+    { 2: 'sinful' },
+  );
+  while (tasks(g).find((t) => !t.done)!.role !== 'asterism') step(g);
+  const pick = (a: number, b: number, c: number) => ({
+    star1: P(g, a).id,
+    star2: P(g, b).id,
+    star3: P(g, c).id,
+  });
+  assert.throws(
+    () => resolve(g, pick(1, 2, 4)),
+    /other than the Constellation/,
+  );
+  assert.throws(() => resolve(g, pick(2, 4, 5)), /Exactly one/);
+  assert.throws(() => resolve(g, pick(3, 4, 7)), /Exactly one/);
+  resolve(g, pick(3, 4, 5));
+  assert.match(lastMessage(g, 1), /Exactly one of P3, P4 and P5 is Evil\./);
+});
+void test('FEAR-100 AC3, AC5: the Nova saves both adjacent living seats; the Supernova kills from Night 2, twice once', () => {
+  const g = game([
+    'insomniac',
+    'astronaut',
+    'nova',
+    'stargazer',
+    'medium',
+    'halo',
+    'blackhole',
+    'supernova',
+  ]);
+  assert.ok(!tasks(g).some((t) => t.role === 'supernova'), 'no Night 1 kill');
+  assert.ok(!tasks(g).some((t) => t.role === 'nova'), 'not on Night 1');
+  finishNight(g);
+  // P4, the Nova's right-hand seat, is executed: the dead seat isn't skipped.
+  toNight(g, 4);
+  const supernova = { id: P(g, 8).id, host: false };
+  assert.equal(view(g, supernova, 1, clock).nightChoice!.count, 2);
+  choose(g, 3, {});
+  choose(g, 8, { target: P(g, 2).id, target2: P(g, 5).id });
+  finishNight(g);
+  assert.equal(P(g, 2).alive, true, 'saved by the Nova');
+  assert.equal(P(g, 5).alive, false, 'beyond the dead seat: not saved');
+  assert.equal(P(g, 8).used, true, 'the second kill is spent');
+  toNight(g);
+  assert.ok(!tasks(g).some((t) => t.role === 'nova'), 'once per game');
+  assert.equal(view(g, supernova, 1, clock).nightChoice!.count, 1);
+  choose(g, 8, { target: P(g, 6).id });
+  finishNight(g);
+  assert.equal(P(g, 6).alive, false);
+});
+void test('FEAR-100 AC4: an executed Red Giant’s pick is feared that day and the next night', () => {
+  const g = game([
+    'insomniac',
+    'astronaut',
+    'stargazer',
+    'halo',
+    'medium',
+    'eclipse',
+    'redgiant',
+    'miasma',
+  ]);
+  finishNight(g);
+  execute(
+    g,
+    host,
+    { action: 'overridePhase', phase: 'dayReview', reason: 'testing' },
+    later(),
+  );
+  execute(
+    g,
+    host,
+    {
+      action: 'execute',
+      target: P(g, 7).id,
+      override: true,
+      reason: 'testing',
+    },
+    later(),
+  );
+  assert.throws(() => deaths(g), /Red Giant fears/);
+  deaths(g, { redGiantFear: P(g, 2).id });
+  assert.equal(P(g, 2).poisoned, true, 'feared that day');
+  execute(
+    g,
+    host,
+    { action: 'finishDay', override: true, reason: 'testing' },
+    later(),
+  );
+  assert.equal(g.phase, 'night');
+  assert.equal(P(g, 2).poisoned, true, 'and the next night');
+  finishNight(g);
+  assert.equal(P(g, 2).poisoned, false, 'until that dawn');
+});
 // ---------------------------------------------------------------- FEAR-94
 
 void test('FEAR-94 AC1: the night orders match the script, and every night role has a slot', () => {
@@ -1828,6 +1973,7 @@ void test('FEAR-94 AC1: the night orders match the script, and every night role 
     'astronaut',
     'prophet',
     'guardianangel',
+    'asterism',
     'quasar',
     'comet',
     'halo',
@@ -1844,6 +1990,7 @@ void test('FEAR-94 AC1: the night orders match the script, and every night role 
     'sunspot',
     'blackhole',
     'eclipse',
+    'nova',
     'medium',
     'gravedigger',
     'priest',
@@ -1857,6 +2004,7 @@ void test('FEAR-94 AC1: the night orders match the script, and every night role 
     'grimreaper',
     'werewolf',
     'dreameater',
+    'supernova',
     'stargazer',
     'insomniac',
     'deaths',
@@ -1865,7 +2013,7 @@ void test('FEAR-94 AC1: the night orders match the script, and every night role 
   const slotted = new Set([...HMS_FIRST, ...HMS_OTHER]);
   assert.deepEqual(
     HMS_ROLES.filter((r) => !slotted.has(r.id)).map((r) => r.id),
-    ['celestial', 'polestar', 'astrophage'],
+    ['celestial', 'polestar', 'redgiant', 'astrophage'],
   );
   // A Fractured player is still told tonight's role first.
   const g = game(EIGHT, { 0: 'fractured' }, 'medium');

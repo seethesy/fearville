@@ -285,6 +285,11 @@ const DC_PLUS_ONLY = [
   'nightmare',
   'werewolf',
   'dreameater',
+  // FEAR-100
+  'asterism',
+  'nova',
+  'redgiant',
+  'supernova',
 ];
 const DC_MIN: Record<string, number> = {
   comet: 8,
@@ -319,6 +324,7 @@ void test('FEAR-96 AC2: a Standard deal never includes a Plus-only role; a Plus 
     scriptRoles('celestialsPlus').length,
     standard.length + DC_PLUS_ONLY.length,
   );
+  assert.equal(scriptRoles('celestialsPlus').length, 30);
   const plusDealt = new Set<string>();
   for (let n = 5; n <= 10; n++)
     for (let k = 0; k < 20; k++) {
