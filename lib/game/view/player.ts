@@ -32,7 +32,7 @@ import {
 } from '../hms.ts';
 import { recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
-import { BASE_XP, mvpShares } from '../../social/progression.ts';
+import { BASE_XP, isRated, mvpShares } from '../../social/progression.ts';
 import { sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
@@ -232,7 +232,7 @@ export function view(
       !a.host && g.progression?.ranked
         ? (() => {
             const seat = g.progression.seats.find((p) => p.player === a.id);
-            return seat
+            return seat && isRated(seat)
               ? { rating: seat.rating, win: seat.win, loss: seat.loss }
               : null;
           })()
@@ -242,58 +242,73 @@ export function view(
     recaps: (g.phase === 'ended'
       ? [...(g.recaps ?? []), recapOf(g, now)]
       : (g.recaps ?? [])
-    ).map(({ votes, progression: _privateProgression, ...recap }) => ({
-      ...recap,
-      ...(compactRecaps
-        ? {
-            messages: [],
-            decisions: [],
-            detailsDeferred: true,
-            detailsRevision: `${recap.messages?.length ?? 0}:${recap.decisions.length}:${recap.players.map((p) => p.name).join('|')}`,
-          }
-        : {}),
-      myReward:
-        !g.sandbox &&
-        _privateProgression &&
-        (a.host || recap.players.some((p) => p.id === a.id))
-          ? (() => {
-              const won =
-                alignmentOf(recap.players.find((p) => p.id === a.id)?.team) ===
-                winnerOf(recap.winner);
-              const seat = _privateProgression.seats.find(
-                (p) => p.player === a.id,
-              );
-              const base = BASE_XP * (a.host ? 3 : won ? 1.5 : 1);
-              const bonus = a.host
-                ? 0
-                : (mvpShares(
-                    recap.players.map((p) => p.id),
-                    votes,
-                  )[a.id]?.xp ?? 0);
-              return {
-                baseXp: base,
-                mvpXp: bonus,
-                xp: base + bonus,
-                eloDelta:
-                  !a.host && _privateProgression.ranked && seat
-                    ? won
-                      ? seat.win
-                      : seat.loss
-                    : null,
-                saved: a.host
-                  ? !!_privateProgression.hostAccount
-                  : !!seat?.account,
-              };
-            })()
-          : null,
-      myVotes: votes?.[a.host ? 'host' : a.id] ?? [],
-      mvpCounts: Object.values(votes ?? {})
-        .flat()
-        .reduce<Record<string, number>>((counts, id) => {
-          counts[id] = (counts[id] ?? 0) + 1;
-          return counts;
-        }, {}),
-    })),
+    ).map(
+      ({
+        votes,
+        progression: _privateProgression,
+        travelerWins,
+        ...recap
+      }) => ({
+        ...recap,
+        ...(compactRecaps
+          ? {
+              messages: [],
+              decisions: [],
+              detailsDeferred: true,
+              detailsRevision: `${recap.messages?.length ?? 0}:${recap.decisions.length}:${recap.players.map((p) => p.name).join('|')}`,
+            }
+          : {}),
+        myReward:
+          !g.sandbox &&
+          _privateProgression &&
+          (a.host || recap.players.some((p) => p.id === a.id))
+            ? (() => {
+                const team = alignmentOf(
+                  recap.players.find((p) => p.id === a.id)?.team,
+                );
+                // Travelers win or lose by their own goal (FEAR-72).
+                const won =
+                  team === 'neutral'
+                    ? !!travelerWins?.includes(a.id)
+                    : team === winnerOf(recap.winner);
+                const seat = _privateProgression.seats.find(
+                  (p) => p.player === a.id,
+                );
+                const base = BASE_XP * (a.host ? 3 : won ? 1.5 : 1);
+                const bonus = a.host
+                  ? 0
+                  : (mvpShares(
+                      recap.players.map((p) => p.id),
+                      votes,
+                    )[a.id]?.xp ?? 0);
+                return {
+                  baseXp: base,
+                  mvpXp: bonus,
+                  xp: base + bonus,
+                  eloDelta:
+                    !a.host &&
+                    _privateProgression.ranked &&
+                    seat &&
+                    isRated(seat)
+                      ? won
+                        ? seat.win
+                        : seat.loss
+                      : null,
+                  saved: a.host
+                    ? !!_privateProgression.hostAccount
+                    : !!seat?.account,
+                };
+              })()
+            : null,
+        myVotes: votes?.[a.host ? 'host' : a.id] ?? [],
+        mvpCounts: Object.values(votes ?? {})
+          .flat()
+          .reduce<Record<string, number>>((counts, id) => {
+            counts[id] = (counts[id] ?? 0) + 1;
+            return counts;
+          }, {}),
+      }),
+    ),
     players: g.players
       .slice()
       .sort((a, b) => a.seat - b.seat)

@@ -5,7 +5,9 @@ import {
   type Game,
   type Actor,
   type Option,
+  type Field,
 } from '../types.ts';
+import { formatTimer } from '../timer-format.ts';
 import { isMoon } from '../hms.ts';
 import { isHof } from '../hof.ts';
 import { LIVE_FEED_LIMIT } from '../feed.ts';
@@ -106,21 +108,21 @@ export function hostSeatControls(
       g.sandbox ? 'Script setup' : 'Timers & script setup',
       g.sandbox
         ? 'Set Horror masks and other script reminders. Timers are disabled in Sandbox.'
-        : 'Timer values are in seconds. New values apply when the next phase begins.',
+        : 'Timers are min:sec (for example 2:30), or plain seconds. New values apply when the next phase begins.',
       [
         ...(g.sandbox
           ? []
           : Object.entries({ nightChoice: 60, ...g.timers }).map(
-              ([key, value]) =>
-                num(
+              ([key, value]): Field => ({
+                ...input(
                   key,
                   key === 'nightChoice'
                     ? 'Night choices'
                     : key[0].toUpperCase() + key.slice(1),
-                  value,
-                  5,
-                  3600,
+                  formatTimer(value),
                 ),
+                required: true,
+              }),
             )),
         ...['bluff1', 'bluff2', 'bluff3'].map((key, i) =>
           select(

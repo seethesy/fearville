@@ -213,7 +213,7 @@ void test('Divination views expose only the actor’s rule instructions and thei
     id,
   }));
   game.rite = {
-    config: { ...DEFAULT_CONFIG },
+    config: { ...DEFAULT_CONFIG, enabled: true },
     seed: 'private-seed',
     epoch: 'epoch',
     status: 'open',

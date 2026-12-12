@@ -3,6 +3,7 @@ import { normalizeHandle } from './derive';
 import { privacyFor } from './privacy';
 import { HANDLE_COOLDOWN } from '@/lib/accounts/preferences';
 import { isObjectionableHandle, OBJECTIONABLE_HANDLE } from './moderation';
+import { table } from '../game/table-client';
 
 export type PublicAccount = {
   id: string;
@@ -222,6 +223,7 @@ export async function blockAccount(me: string, other: string, now: number) {
       )
       .bind(me, other, other, me),
   ]);
+  await notifySharedTables(me, other);
 }
 
 export async function unblockAccount(me: string, other: string) {
@@ -231,6 +233,20 @@ export async function unblockAccount(me: string, other: string) {
     )
     .bind(me, other)
     .run();
+  await notifySharedTables(me, other);
+}
+
+// FEAR-81: live tables cache who blocks whom; tell the tables where both sit.
+async function notifySharedTables(me: string, other: string) {
+  const codes = (
+    await database()
+      .prepare(
+        'SELECT DISTINCT a.code FROM account_seats a JOIN account_seats b ON b.code=a.code WHERE a.account=? AND b.account=?',
+      )
+      .bind(me, other)
+      .all<{ code: string }>()
+  ).results;
+  await Promise.allSettled(codes.map(({ code }) => table(code).notify(code)));
 }
 
 export async function friendLists(me: string) {

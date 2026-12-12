@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/native-select';
 import type { GameView } from '@/lib/game/view';
 import { Checkbox } from '@/components/ui/checkbox';
+import { formatTimer } from '@/lib/game/timer-format';
 import {
   Dialog,
   DialogContent,
@@ -184,7 +185,7 @@ export function TableNightChoice({
               role="timer"
               aria-label="Night choice time remaining"
             >
-              {seconds}s remaining
+              {formatTimer(seconds)} remaining
             </p>
           )}
           {prompt.conditional && (

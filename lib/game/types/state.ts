@@ -218,6 +218,7 @@ export type SessionRecap = {
   decisions: Decision[];
   messages?: Message[];
   votes?: Record<string, string[]>;
+  travelerWins?: string[]; // Travelers who met their own goal (FEAR-72)
 };
 export type Game = {
   roleDistribution?: Record<Team, number>;

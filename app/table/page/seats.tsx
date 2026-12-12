@@ -7,7 +7,7 @@ import { PlayerAvatar } from '@/components/player-avatar';
 import { role, curseDef, scriptRoles } from '@/lib/game/types';
 import { TabsContent } from '@/components/ui/tabs';
 import { TableMembership } from '@/components/table-membership';
-import { type TableContext } from './display.tsx';
+import { PendingLabel, type TableContext } from './display.tsx';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { publicEnabled } from '@/lib/flags/catalog';
 export function TableSeats({
@@ -20,7 +20,7 @@ export function TableSeats({
   dropSeat,
   setDropSeat,
   assignSeatRole,
-  busy,
+  actionPending,
   socket,
   setChatPlayer,
   setActiveTab,
@@ -35,7 +35,7 @@ export function TableSeats({
   | 'dropSeat'
   | 'setDropSeat'
   | 'assignSeatRole'
-  | 'busy'
+  | 'actionPending'
   | 'socket'
   | 'setChatPlayer'
   | 'setActiveTab'
@@ -146,126 +146,149 @@ export function TableSeats({
               />
             )}
             <div className="seat-grid">
-              {game.players.map((p) => (
-                <section
-                  className={`panel seat-card${dropSeat === p.id ? ' role-drop-target' : ''}`}
-                  key={p.id}
-                  onDragOver={(event) => {
-                    if (game.phase !== 'lobby') return;
-                    event.preventDefault();
-                    event.dataTransfer.dropEffect = 'move';
-                    setDropSeat(p.id);
-                  }}
-                  onDragLeave={() => setDropSeat('')}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    setDropSeat('');
-                    void assignSeatRole(
-                      p.id,
-                      event.dataTransfer.getData('text/plain'),
-                    );
-                  }}
-                >
-                  <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
-                  <p className="eyebrow">
-                    SEAT {p.seat.toString().padStart(2, '0')} ·{' '}
-                    {p.alive ? 'ALIVE' : 'DEAD'}
-                  </p>
-                  <h2>
-                    {p.name}
-                    {p.departed ? ' · Left table' : ''}
-                  </h2>
-                  {game.host && (
-                    <p className="role-name">
-                      <RoleIcon role={p.role ?? ''} /> (
-                      {role(p.role ?? '')?.name || 'Assign a character'})
-                      {p.role === 'drunk' && (
-                        <small>Shown {role(p.shown ?? '')?.name || '—'}</small>
-                      )}
-                      {p.curse && (
-                        <small>
-                          {' '}
-                          · {curseDef(p.curse)?.name} curse
-                          {p.curse === 'fractured' && p.fractured
-                            ? ` (also ${role(p.fractured)?.name})`
-                            : ''}
-                        </small>
-                      )}
+              {game.players.map((p) => {
+                // FEAR-82: each seat's character assignment is pending on its own.
+                const assigning = actionPending('assignRole', { player: p.id });
+                return (
+                  <section
+                    className={`panel seat-card${dropSeat === p.id ? ' role-drop-target' : ''}`}
+                    key={p.id}
+                    onDragOver={(event) => {
+                      if (game.phase !== 'lobby') return;
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = 'move';
+                      setDropSeat(p.id);
+                    }}
+                    onDragLeave={() => setDropSeat('')}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setDropSeat('');
+                      void assignSeatRole(
+                        p.id,
+                        event.dataTransfer.getData('text/plain'),
+                      );
+                    }}
+                  >
+                    <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
+                    <p className="eyebrow">
+                      SEAT {p.seat.toString().padStart(2, '0')} ·{' '}
+                      {p.alive ? 'ALIVE' : 'DEAD'}
                     </p>
-                  )}
-                  {(!p.alive || p.nominated || p.hasNominated) && (
-                    <p className="muted">
-                      {[
-                        !p.alive &&
-                          (p.ghost ? 'Dead vote available' : 'Dead vote spent'),
-                        p.nominated && 'Nominated today',
-                        p.hasNominated && 'Nomination used',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                  )}
-                  {game.host && (
-                    <>
-                      {game.phase === 'lobby' && (
-                        <div className="seat-role-assignment">
-                          <label className="field">
-                            Assign character
-                            <select
-                              aria-label={`Assign character to ${p.name}`}
-                              disabled={busy || !socket.connected}
-                              value={p.role ?? ''}
-                              onChange={(event) =>
-                                void assignSeatRole(p.id, event.target.value)
-                              }
-                            >
-                              <option value="">Choose a character</option>
-                              {scriptRoles(game.script).map((r) => (
-                                <option key={r.id} value={r.id}>
-                                  {r.name}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          {selectedRole && (
-                            <button
-                              type="button"
-                              className="secondary"
-                              disabled={busy || !socket.connected}
-                              onClick={() =>
-                                void assignSeatRole(p.id, selectedRole)
-                              }
-                            >
-                              Assign {role(selectedRole)?.name}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                      <p className="tags">
-                        {p.feared || p.poisoned ? 'FEARED ' : ''}
-                        {p.protected ? 'PROTECTED ' : ''}
-                        {p.used ? 'ABILITY USED' : ''}
+                    <h2>
+                      {p.name}
+                      {p.departed ? ' · Left table' : ''}
+                    </h2>
+                    {game.host && (
+                      <p className="role-name">
+                        <RoleIcon role={p.role ?? ''} /> (
+                        {role(p.role ?? '')?.name || 'Assign a character'})
+                        {p.role === 'drunk' && (
+                          <small>
+                            Shown {role(p.shown ?? '')?.name || '—'}
+                          </small>
+                        )}
+                        {p.curse && (
+                          <small>
+                            {' '}
+                            · {curseDef(p.curse)?.name} curse
+                            {p.curse === 'fractured' && p.fractured
+                              ? ` (also ${role(p.fractured)?.name})`
+                              : ''}
+                          </small>
+                        )}
                       </p>
-                      {p.notes && <p>{p.notes}</p>}
-                      <button
-                        className="secondary"
-                        onClick={() => {
-                          setChatPlayer(p.id);
-                          setActiveTab('messages');
-                        }}
-                      >
-                        Open conversation
-                      </button>
-                      {button(
-                        game.controls.find(
-                          (c) =>
-                            c.action === 'edit' && c.fields[0].value === p.id,
-                        )!,
-                      )}
-                    </>
-                  )}
-                </section>
-              ))}
+                    )}
+                    {(!p.alive || p.nominated || p.hasNominated) && (
+                      <p className="muted">
+                        {[
+                          !p.alive &&
+                            (p.ghost
+                              ? 'Dead vote available'
+                              : 'Dead vote spent'),
+                          p.nominated && 'Nominated today',
+                          p.hasNominated && 'Nomination used',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    )}
+                    {game.host && (
+                      <>
+                        {game.phase === 'lobby' && (
+                          <div className="seat-role-assignment">
+                            <label className="field">
+                              Assign character
+                              <select
+                                aria-label={`Assign character to ${p.name}`}
+                                disabled={
+                                  assigning !== 'idle' || !socket.connected
+                                }
+                                aria-busy={assigning === 'sending' || undefined}
+                                value={p.role ?? ''}
+                                onChange={(event) =>
+                                  void assignSeatRole(p.id, event.target.value)
+                                }
+                              >
+                                <option value="">Choose a character</option>
+                                {scriptRoles(game.script).map((r) => (
+                                  <option key={r.id} value={r.id}>
+                                    {r.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            {selectedRole && (
+                              <button
+                                type="button"
+                                className={
+                                  'secondary' +
+                                  (assigning === 'sending'
+                                    ? ' action-pending'
+                                    : '')
+                                }
+                                aria-busy={assigning === 'sending' || undefined}
+                                disabled={
+                                  assigning !== 'idle' || !socket.connected
+                                }
+                                onClick={() =>
+                                  void assignSeatRole(p.id, selectedRole)
+                                }
+                              >
+                                {assigning === 'sending' ? (
+                                  <PendingLabel />
+                                ) : (
+                                  <>Assign {role(selectedRole)?.name}</>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        <p className="tags">
+                          {p.feared || p.poisoned ? 'FEARED ' : ''}
+                          {p.protected ? 'PROTECTED ' : ''}
+                          {p.used ? 'ABILITY USED' : ''}
+                        </p>
+                        {p.notes && <p>{p.notes}</p>}
+                        <button
+                          className="secondary"
+                          onClick={() => {
+                            setChatPlayer(p.id);
+                            setActiveTab('messages');
+                          }}
+                        >
+                          Open conversation
+                        </button>
+                        {button(
+                          game.controls.find(
+                            (c) =>
+                              c.action === 'edit' && c.fields[0].value === p.id,
+                          )!,
+                        )}
+                      </>
+                    )}
+                  </section>
+                );
+              })}
             </div>
           </div>
         </>

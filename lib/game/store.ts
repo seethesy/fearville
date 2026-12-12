@@ -2,10 +2,11 @@ import { checkSeatAccount } from '@/lib/admin/access';
 import { accountAuth, requirePlayerRequest } from '@/lib/accounts/service';
 import { OBSERVER_READ_ONLY } from './pov';
 import { database } from '@/db';
-import { hash, limitedBy, tokenOf } from '@/lib/http';
+import { hash, tokenOf } from '@/lib/http';
 import type { Actor, Command, Game } from './types';
 import type { ScopedUpdate } from './scoped-update';
 import { table } from './table-client';
+import { isRated } from '@/lib/social/progression';
 import {
   SESSION_COLUMNS,
   loadStored,
@@ -97,33 +98,36 @@ async function converted(row: SessionRow) {
     return { game, version: version + 1, created };
   return { game, version, created };
 }
+/** A seat credential whose revocation must reject a D1 write (FEAR-79). */
+export type WriteCredential = { hash: string; communication: boolean };
 export async function saveD1(
   g: Game,
   version: number,
   syncRanked = true,
-  credentialHash?: string,
-  communication = false,
+  credentials: WriteCredential[] = [],
   extra?: (guard: string, bindings: [string, string]) => D1PreparedStatement[],
   writeId?: string,
+  nextVersion?: number,
 ) {
   const db = database();
+  const now = Date.now();
   const write = prepareWrite(
     db,
     g,
     version,
-    credentialHash
-      ? ' AND ' +
+    credentials
+      .map(
+        (c) =>
+          ' AND ' +
           credentialGuard +
-          (communication ? ' AND ' + communicationGuard : '')
-      : '',
-    credentialHash
-      ? [
-          credentialHash,
-          Date.now(),
-          ...(communication ? [credentialHash, Date.now()] : []),
-        ]
-      : [],
+          (c.communication ? ' AND ' + communicationGuard : ''),
+      )
+      .join(''),
+    credentials.flatMap((c) =>
+      c.communication ? [c.hash, now, c.hash, now] : [c.hash, now],
+    ),
     writeId,
+    nextVersion,
   );
   // Puzzle moves cannot change ranked membership. Keep their CAS write small
   // instead of rebuilding locks for every seat on every move.
@@ -137,7 +141,8 @@ export async function saveD1(
     );
   } else if (syncRanked && g.progression?.ranked) {
     for (const seat of g.progression.seats) {
-      if (!seat.account) continue;
+      // Only seats whose Elo can change hold a rated-game lock (FEAR-72).
+      if (!seat.account || !isRated(seat)) continue;
       lockStatements.push(
         db
           .prepare(
@@ -226,10 +231,11 @@ export async function saveIndependent(
 /**
  * FEAR-15: at most 600 table actions a minute per player credential. Socket
  * actions and `POST /api/game` / `POST /api/rite` share one bucket; each
- * transport counts its own actions once.
+ * transport counts its own actions once. FEAR-80: the table's Durable Object
+ * counts them in memory (`ActionLimiter`), with no D1 write.
  */
 export const TABLE_ACTION_LIMIT = 600;
-export function limitTableAction(actor: Actor) {
+export async function limitTableAction(actor: Actor, code: string) {
   if (!actor.credentialHash) throw Error('AUTH');
-  return limitedBy(actor.credentialHash, 'table-action', TABLE_ACTION_LIMIT);
+  await table(code).limitAction(actor);
 }

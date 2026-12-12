@@ -51,7 +51,7 @@ void test('public votes close immediately after all eligible non-nominees answer
   );
   assert.equal(g.active, null);
   assert.equal(g.phase, 'nomination');
-  assert.equal(g.deadline, 90200);
+  assert.equal(g.deadline, 60200);
   assert.equal(g.players[3].ghost, true);
   assert.equal(
     view(g, { id: g.players[0].id, host: false }, 2, 200).ballots[0].votes[
@@ -115,12 +115,12 @@ void test('abstentions are public responses and timeouts record missing eligible
   tick(g, 100000);
   assert.equal(g.ballots[0].votes[g.players[2].id], null);
   assert.ok(!Object.hasOwn(g.ballots[0].votes, g.players[0].id));
-  assert.equal(g.deadline, 190000);
+  assert.equal(g.deadline, 160000);
   const all = setup();
   for (const p of all.players.slice(1))
     execute(all, { id: p.id, host: false }, { action: 'vote', yes: null }, 100);
   assert.equal(all.phase, 'nomination');
-  assert.equal(all.deadline, 90100);
+  assert.equal(all.deadline, 60100);
 });
 void test('dead players cannot be nominated even by Storyteller override', () => {
   const g = setup();

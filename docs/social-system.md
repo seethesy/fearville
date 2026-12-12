@@ -4,7 +4,7 @@ The account, Friends, player profile, Statistics, and table pages share a server
 
 ## XP and levels
 
-The default reward is 100 XP for a loss, 150 XP for a win, and 300 XP for the Storyteller of a completed game. Both casual and ranked games earn XP. Abandoned lobbies and sandbox games do not. Guest rewards remain associated with their seat and become part of their account when they save that seat.
+The default reward is 100 XP for a loss, 150 XP for a win, and 300 XP for the Storyteller of a completed game. Every completed non-sandbox game earns XP. Abandoned lobbies and sandbox games do not. Guest rewards remain associated with their seat and become part of their account when they save that seat.
 
 Each completed game's MVP pool is 100 XP. A player's bonus is their share of all valid votes actually cast, including each of the Storyteller's three votes. Votes for guests remain in the denominator. Fractional shares are retained, so a three-way split does not discard XP. The pool remains unallocated until someone votes. As more votes arrive, existing shares can increase or decrease. Voting on an archived recap updates that same game's bonus rather than awarding it twice.
 
@@ -12,13 +12,21 @@ Accounts begin at level 1. Level 2 requires 500 total XP. Exponential cumulative
 
 ## Ranked Elo
 
-Accounts begin at 1000 Elo. The Storyteller selects casual or ranked in the lobby; the mode cannot change during play. Everyone, including the Storyteller, must save their seat to a different account for ranked play. Ranked games require both alignments. The Storyteller earns XP without a player Elo change.
+Every game that is not a sandbox is rated (FEAR-72); sandbox games are not. There is no casual/ranked choice: the lobby toggle is not mounted, and starting a game sets `games.ranked` for every non-sandbox game so history and statistics keep working. Accounts begin at 1000 Elo. The Storyteller earns XP without a player Elo change.
 
-At game start, each player's own rating is compared with the average starting rating of the opposing team. Teammates and the Storyteller are excluded from the opponent average. Teammate statistics exclude the player themselves. Guests in casual games contribute a starting rating of 1000 to lobby averages.
+Nothing about rating stops a game from starting. A seat that cannot be rated plays normally and gets no Elo change:
 
-The confirmed expectation is `1 / (1 + 10^((opponent average − player rating) / 2500))`. K is 750 below 2000, 650 from 2000, 550 from 4000, 450 from 6000, and 350 from 8000 onward. The first 10 completed ranked games use the hidden 1.7 multiplier; games 11–25 use 1.3; subsequent games use 1. The resulting win/loss changes are rounded to the nearest integer and saved at game start. The UI shows only the player's starting Elo and potential gain/loss. It does not receive calibration fields or other participants' account/rating snapshots.
+- a guest seat (not saved to an account at game start; saving it later transfers XP and history but never Elo),
+- an account already holding a seat in another rated game in progress (it is rated only in the game that started first),
+- an account on more than one seat, or on a seat and the Storyteller (none of those seats change).
 
-A unique account reservation, committed atomically with starting the game, prevents overlapping ranked games from using the same rating or calibration position. Reservations remain until the result is durably recorded. Starting ratings and potential changes remain fixed when the Storyteller makes role changes. Final character/alignment determines the recorded outcome. There is no added Elo floor.
+A table with only one alignment (no Good or no Evil player) starts normally and nobody's Elo changes.
+
+At game start, each Good or Evil player's own rating is compared with the average starting rating of the opposing alignment. Teammates, Travelers and the Storyteller are excluded from that opponent average. A Traveler is rated against the average starting rating of every other seated player and wins or loses by their own goal. Guests count at 1000 wherever they are someone's opponent or teammate. Teammate statistics exclude the player themselves.
+
+The confirmed expectation is `1 / (1 + 10^((opponent average − player rating) / 2500))`. K is a third of the original steps: 250 below 2000, 217 from 2000, 183 from 4000, 150 from 6000, and 117 from 8000 onward. The first 10 completed rated games use the hidden 1.7 multiplier; games 11–25 use 1.3; subsequent games use 1. A new account's first even game therefore moves about ±213. The resulting win/loss changes are rounded to the nearest integer and saved at game start. The UI shows only the player's starting Elo and potential gain/loss, and shows no Elo change for a seat that is not rated. It does not receive calibration fields or other participants' account/rating snapshots.
+
+A unique account reservation, committed atomically with starting the game, prevents overlapping rated games from using the same rating or calibration position; only seats whose Elo can change take one. If two tables start in the same instant with the same account, the second start is refused once and succeeds on retry with that seat unrated. Reservations remain until the result is durably recorded. Starting ratings and potential changes remain fixed when the Storyteller makes role changes. Final character/alignment determines the recorded outcome. There is no added Elo floor.
 
 ## Records and statistics
 

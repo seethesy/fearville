@@ -1,5 +1,6 @@
 import type { GameView } from './view.ts';
 import type { Command } from './types.ts';
+import type { DeltaOp } from './view-delta.ts';
 export type ActionEnvelope = { type: 'action'; id: string; command: Command };
 export type ActionAck = {
   type: 'ack';
@@ -11,6 +12,7 @@ export type ActionAck = {
   version?: number;
   serverNow?: number;
   committedAt?: number;
+  /** The action's reply. Absent when the command set `viewByPush` (FEAR-83). */
   data?: Record<string, unknown>;
 };
 export function actionID(value: unknown): value is string {
@@ -59,6 +61,36 @@ export function parseViewEnvelope(
       value.data?.me !== me ||
       value.data.version !== value.version ||
       value.data.serverNow !== value.serverNow
+    )
+      return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+/**
+ * FEAR-85: the change from the view this socket last received (`base`) to
+ * `version`, sent to clients that connect with `deltas=1`. Full views still
+ * arrive on connect, `hello`, and whenever the change would not be smaller.
+ */
+export type DeltaEnvelope = {
+  type: 'delta';
+  version: number;
+  base: number;
+  serverNow: number;
+  ops: DeltaOp[];
+  cause?: string;
+  committedAt?: number;
+};
+export function parseDeltaEnvelope(raw: string): DeltaEnvelope | null {
+  try {
+    const value = JSON.parse(raw) as DeltaEnvelope;
+    if (
+      value.type !== 'delta' ||
+      !Number.isInteger(value.version) ||
+      !Number.isInteger(value.base) ||
+      !Number.isFinite(value.serverNow) ||
+      !Array.isArray(value.ops)
     )
       return null;
     return value;

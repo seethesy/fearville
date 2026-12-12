@@ -16,7 +16,7 @@ reached through `riteAction`), accounts and social records
 
 | Path | Responsibility |
 |---|---|
-| `app/table/page.tsx`, `app/table/page/` | Live table route: state, display values, fields, header/navigation, flow, seats, dialogs, entry screen |
+| `app/table/page.tsx`, `app/table/page/` | Live table route: state, per-control pending actions and predictions (`pending.ts`), display values, fields, header/navigation, flow, seats, dialogs, entry screen |
 | `components/table-*.tsx`, `components/session-recap/` | Table UI pieces and recaps |
 | `hooks/use-table-socket.ts`, `hooks/use-table-actions.ts` | Client transport and action posting |
 | `app/api/session/route.ts` | Create, join, leave (rate-limited) |
