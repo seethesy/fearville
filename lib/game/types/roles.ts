@@ -40,25 +40,25 @@ export const HMS_ROLES: RoleDef[] = [
     'astrologist',
     'Astrologist',
     'townsfolk',
-    'Each of the first 5 nights, the Storyteller shows you a different Villager role that is in play, other than your own.',
+    'Each of the first five nights, learn a different Villager role in play, other than your own.',
   ],
   [
     'astronaut',
     'Astronaut',
     'townsfolk',
-    'At the start of the game, learn how many seats away the nearest Evil player sits.',
+    'At the start of the game, learn how many seats away the nearest player who registers as Evil sits.',
   ],
   [
     'stargazer',
     'Stargazer',
     'townsfolk',
-    'At the start of the game, visit a player. Each night after, learn the names of the players who visit them.',
+    'At the start of the game, visit a player. Each night after, learn the names of players who visit them.',
   ],
   [
     'prophet',
     'Prophet',
     'townsfolk',
-    'At the start of the game, learn which Haunts and Horror are in play. If the Storyteller judges that you revealed them, you and a neighbor of their choice die that night.',
+    'At the start of the game, you may invoke a prophecy. Learn which Haunts and Horror are in play. If you invoke it successfully, you and one of your neighbors will face death on Night 2.',
   ],
   [
     'insomniac',
@@ -88,7 +88,7 @@ export const HMS_ROLES: RoleDef[] = [
     'celestial',
     'Celestial',
     'townsfolk',
-    'While you are alive, the first time another Good player would die during the day, they survive instead. If you are executed, the Storyteller makes one Villager Drunk, and every other player is feared that night. Evil knows whether a Celestial is in the game.',
+    'While you are alive, the first time another Good player would die during the day, they survive instead. If you are executed, the Storyteller makes one eligible uncursed Villager Drunk. Evil knows whether a Celestial is in play.',
   ],
   // FEAR-91
   [
@@ -101,38 +101,38 @@ export const HMS_ROLES: RoleDef[] = [
     'oracle',
     'Oracle',
     'townsfolk',
-    'Every night after the first, visit a dead player. Learn their alignment.',
+    'Every night after the first, visit a dead player. Learn their registered alignment.',
   ],
   [
     'halo',
     'Halo',
     'townsfolk',
-    'Every night, visit a player. Learn how many of their living neighbors are Evil.',
+    'Every night, visit a player. Learn how many of their living neighbors register as Evil.',
   ],
   [
     'comet',
     'Comet',
     'townsfolk',
-    'Once per game, at night, visit a player. At dawn, everyone learns whether that player is Evil.',
+    'Once per game, at night, visit a player. At dawn, everyone learns whether that player registers as Evil.',
   ],
   // FEAR-92
   [
     'guardianangel',
     'Guardian Angel',
     'townsfolk',
-    'At the start of the game, the Storyteller picks a Villager and tells you their role. The first time they die while you are alive, they return the next day.',
+    'At the start of the game, the Storyteller chooses another Villager and tells you their role. The first time they die while you are alive, they return at the next dawn.',
   ],
   [
     'eclipse',
     'Eclipse',
     'townsfolk',
-    'Every night after the first, visit another player. If they would die tonight, they survive.',
+    'Every night after the first, visit another player. Save them tonight.',
   ],
   [
     'polestar',
     'Polestar',
     'townsfolk',
-    'Once per game, during the day, declare a player. They can’t be executed today.',
+    'Once per game, during the day, declare another player. They cannot be executed today.',
   ],
   [
     'necromancer',

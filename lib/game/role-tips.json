@@ -142,16 +142,16 @@
       "Every role you see is in play, so anyone claiming a different role is worth a closer look."
     ],
     "astronaut": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "A small number narrows the search. Compare it with who sits that close to you."
     ],
     "stargazer": [
       "Watch someone likely to be targeted. Their visitors tell you who acts at night."
     ],
     "prophet": [
-      "You know exactly which Evil roles are out there. Steer the town without ever naming them."
+      "Invoking tells you every Evil role, but you and a neighbor face death on Night 2. Pass if the town needs you alive longer."
     ],
     "insomniac": [
-      "Review your character’s ability and confirm its timing with the Storyteller."
+      "Your visitors and your neighbors’ activity show who acts at night. Hidden visits never appear."
     ],
     "medium": [
       "Review your character’s ability and confirm its timing with the Storyteller."
@@ -201,7 +201,9 @@
     "miasma": [
       "Your victim dies a night late. Infect someone the town won’t think to protect."
     ],
-    "quasar": ["Save your two checks for players whose claims don’t add up."],
+    "quasar": [
+      "Save your two checks for players whose claims don’t add up. A cursed Villager still reads as a Villager."
+    ],
     "oracle": [
       "The dead can’t lie to you. Check the players whose deaths the town argued about."
     ],
@@ -212,7 +214,7 @@
       "Your result goes to everyone. Use it on the player the town is split over."
     ],
     "guardianangel": [
-      "Your ward is Good. Back them up, but don’t make them a target by saying so."
+      "You know your ward’s role, not their name. Whoever claims it truthfully is the player you protect."
     ],
     "eclipse": ["Shield the player whose information Evil wants gone."],
     "polestar": [

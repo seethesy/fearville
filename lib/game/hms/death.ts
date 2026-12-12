@@ -298,16 +298,13 @@ export function kill(
     }
   }
   if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
-    // FEAR-89: one uncursed Villager the Storyteller picks gets the Drunk
-    // curse; every other player is feared the coming night.
+    // FEAR-89, FEAR-97: one uncursed Villager the Storyteller picks gets
+    // the Drunk curse. Nobody else is feared.
     const drunk = clean(c.celestialDrunk);
     if (drunk) person(g, drunk).curse = 'drunk';
-    for (const q of g.players)
-      if (q.id !== drunk && q.id !== v.id)
-        q.poisonUntil = Math.max(q.poisonUntil ?? 0, g.night + 2);
     log(
       g,
-      `Celestial executed: ${drunk ? nameOf(g, drunk) + ' is now Drunk, and ' : ''}everyone else is feared tonight.`,
+      `Celestial executed: ${drunk ? nameOf(g, drunk) + ' is now Drunk.' : 'no uncursed Villager is left to make Drunk.'}`,
       now,
     );
   }

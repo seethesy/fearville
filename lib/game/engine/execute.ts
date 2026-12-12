@@ -66,7 +66,6 @@ export function executeCommand(
     'overridePhase',
     'revoke',
     'resolveDeath',
-    'prophetReveal',
     'soberFools',
     'execute',
   ];

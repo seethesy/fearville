@@ -172,6 +172,9 @@ export function seats(g: Game) {
 }
 // Nearest living neighbors in seat order (one each way).
 export function livingNeighbors(g: Game, p: Player) {
+  // Divine Celestials (FEAR-97): a living neighbor is an immediately
+  // adjacent seat held by a living player; dead seats are not skipped.
+  if (isMoon(g)) return seatNeighbors(g, p).filter((q) => q.alive);
   const s = seats(g);
   const at = s.findIndex((q) => q.id === p.id);
   if (at < 0) return [];
@@ -254,8 +257,10 @@ export function nightmareRedirect(g: Game) {
     : '';
 }
 // FEAR-91: a Quasar reads a Villager unless they register as Evil (Sinful).
-export const readsVillager = (g: Game, p: Player) =>
-  team(p.role) === 'townsfolk' && !registersEvil(g, p);
+// FEAR-97: the Quasar checks the actual role type, so a Sinful Villager is
+// still a Villager.
+export const readsVillager = (_g: Game, p: Player) =>
+  team(p.role) === 'townsfolk';
 // FEAR-92: the player the Polestar shielded from execution today.
 export const polestarShielded = (g: Game) =>
   g.hms?.polestar?.day === g.day ? g.hms.polestar.target : '';

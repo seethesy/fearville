@@ -21,7 +21,6 @@ import {
 import {
   hms,
   clean,
-  livingNeighbors,
   team,
   roleName,
   stActor,
@@ -58,42 +57,6 @@ export function hmsAction(
     case 'resolveDeath':
       requireThat(actor.host, 'Only the Storyteller can do that.');
       return resolveDeath(g, c, now);
-    case 'prophetReveal': {
-      requireThat(actor.host, 'Only the Storyteller can do that.');
-      requireThat(
-        g.phase !== 'lobby' && g.phase !== 'ended',
-        'The game is not running.',
-      );
-      const p = person(g, c.player);
-      requireThat(
-        p.role === 'prophet' && p.alive,
-        'Choose the living Prophet.',
-      );
-      // FEAR-89: the Storyteller picks the neighbor who dies with them.
-      const near = clean(c.neighbor);
-      const neighbors = livingNeighbors(g, p);
-      requireThat(
-        near ? neighbors.some((q) => q.id === near) : !neighbors.length,
-        'Choose one of the Prophet’s living neighbors.',
-      );
-      const night = g.phase === 'night';
-      const ready = night && g.done.includes('deaths');
-      for (const id of [p.id, near].filter(Boolean))
-        enqueueDeath(g, id, 'Prophet reveal', { ready, night: true });
-      log(
-        g,
-        `Prophet reveal: ${[p.id, near]
-          .filter(Boolean)
-          .map((id) => nameOf(g, id))
-          .join(' and ')} may die tonight.`,
-        now,
-      );
-      return (
-        'The Prophet' +
-        (near ? ' and ' + nameOf(g, near) : '') +
-        ' are queued to die at night.'
-      );
-    }
     case 'soberFools': {
       requireThat(actor.host, 'Only the Storyteller can do that.');
       const fools = g.players.filter(
@@ -184,7 +147,10 @@ export function hmsAction(
       );
       requireThat(c.confirm === true, 'Confirm your declaration.');
       const target = person(g, clean(c.target));
-      requireThat(target.alive, 'Choose a living player.');
+      requireThat(
+        target.alive && target.id !== me.id,
+        'Choose another living player.',
+      );
       me.used = true;
       if (!ok(me)) {
         log(

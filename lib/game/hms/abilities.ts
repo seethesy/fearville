@@ -174,13 +174,16 @@ export function resolveAbility(
       break;
     }
     case 'guardianangel': {
-      // FEAR-92, FEAR-94: night 1, the Angel learns their ward's role.
+      // FEAR-92, FEAR-94, FEAR-97: night 1, the Angel learns their ward's
+      // role, not their name.
       const ward = g.players.find((q) => q.id === p.charge);
       const text = ward
-        ? `Your ward is ${ward.name}, the ${roleName(ward.role)}. The first time they die while you are alive, they return the next day.`
+        ? `Your ward is the ${roleName(ward.role)}. The first time they die while you are alive, they return at the next dawn.`
         : 'You have no ward.';
-      send(text, ward ? `${ward.name}: ${roleName(ward.role)}` : 'None');
-      summary = text;
+      send(text, ward ? roleName(ward.role) : 'None');
+      summary = ward
+        ? `Guardian Angel learns their ward is the ${roleName(ward.role)} (${ward.name}).`
+        : text;
       break;
     }
     case 'eclipse':
@@ -239,8 +242,54 @@ export function resolveAbility(
       summary = text;
       break;
     }
+    case 'prophet': {
+      // FEAR-97: an optional Night 1 invocation. The player's own answer
+      // decides; the Storyteller records it only when there is none.
+      const answer = clean(c.invoke);
+      const chose = context.choice ? !context.choice.pass : undefined;
+      const invoked = answer ? answer === 'yes' : !!chose;
+      enforce(
+        chose === undefined || invoked === chose,
+        chose
+          ? 'The Prophet invoked the prophecy.'
+          : 'The Prophet chose not to invoke the prophecy.',
+        c,
+      );
+      if (!invoked) {
+        send('You keep your prophecy to yourself.', 'Not invoked');
+        summary = 'The Prophet did not invoke the prophecy.';
+        break;
+      }
+      once();
+      const suggested = suggestions(g, t);
+      const given = clean(c.info, 2000) || suggested;
+      enforce(
+        !fine || given === suggested,
+        'This differs from the calculated information.',
+        c,
+      );
+      let cost = ' Impaired: no cost is scheduled.';
+      if (fine && !isST) {
+        const near = clean(c.neighbor);
+        const neighbors = livingNeighbors(g, p);
+        requireThat(
+          near ? neighbors.some((q) => q.id === near) : !neighbors.length,
+          'Choose one of the Prophet’s living neighbors.',
+        );
+        s.prophecy = {
+          night: g.night + 1,
+          players: [p.id, near].filter(Boolean),
+        };
+        cost = ` On Night ${g.night + 1}, ${[p.id, near]
+          .filter(Boolean)
+          .map((id) => nameOf(g, id))
+          .join(' and ')} face death.`;
+      }
+      send(`Haunt and Horror characters in play: ${given}.`, given);
+      summary = `The Prophet invokes the prophecy: ${given}.${cost}`;
+      break;
+    }
     case 'astronaut':
-    case 'prophet':
     case 'insomniac': {
       const suggested = suggestions(g, t, {
         id: '',
@@ -258,9 +307,7 @@ export function resolveAbility(
           ? given === 'none'
             ? 'There is no Evil player near you.'
             : `The nearest Evil player is ${given} seat${given === '1' ? '' : 's'} away.`
-          : r === 'prophet'
-            ? `Haunt and Horror characters in play: ${given}.`
-            : given;
+          : given;
       const minimal =
         r === 'insomniac'
           ? given

@@ -12,6 +12,7 @@ import {
   ST,
   team,
   isGood,
+  livingNeighbors,
   type Task,
 } from '../hms.ts';
 import { isHof } from '../hof.ts';
@@ -135,7 +136,6 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     case 'halo':
     case 'comet':
     case 'astronaut':
-    case 'prophet':
     case 'insomniac': {
       const sug = suggestions(g, t, choice);
       fields.push(
@@ -147,6 +147,52 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
         ),
       );
       if (sug) notes.push('Calculated: ' + sug);
+      break;
+    }
+    case 'prophet': {
+      // FEAR-97: the player's choice decides; with no phone answer the
+      // Storyteller records it. The Storyteller picks the neighbor.
+      const invoked = !!choice && !choice.pass;
+      fields.push(
+        select(
+          'invoke',
+          'Prophecy invoked',
+          [
+            { value: 'yes', label: 'Invoked' },
+            { value: 'no', label: 'Not invoked' },
+          ],
+          invoked ? 'yes' : 'no',
+        ),
+      );
+      const near = p && p.id !== ST ? livingNeighbors(g, p) : [];
+      fields.push(
+        select(
+          'neighbor',
+          'Neighbor who also faces death on Night 2 (your choice)',
+          none.concat(ps.filter((o) => near.some((q) => q.id === o.value))),
+          '',
+        ),
+      );
+      const sug = suggestions(g, t, choice);
+      fields.push(
+        text(
+          'info',
+          'Information (blank uses the calculation)',
+          '',
+          'Calculated: ' + sug,
+        ),
+      );
+      notes.push(
+        choice
+          ? choice.pass
+            ? 'The Prophet chose not to invoke: they learn nothing and face no cost.'
+            : 'The Prophet invoked the prophecy.'
+          : 'The Prophet has not answered: record whether they invoke.',
+        `Calculated: ${sug}.`,
+        p && healthy(p)
+          ? 'If invoked, the Prophet and the neighbor you choose each face a night death on Night 2 (the Eclipse can save them).'
+          : 'The Prophet is impaired: you may give false information, and no cost is scheduled.',
+      );
       break;
     }
     case 'priest':

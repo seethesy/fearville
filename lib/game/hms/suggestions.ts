@@ -19,6 +19,7 @@ import {
   roleName,
   ST,
   livingNeighbors,
+  seatNeighbors,
   astrologistOptions,
   stargazerVisitors,
   readsVillager,
@@ -73,9 +74,11 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
           ),
         ),
       ];
-      const near = livingNeighbors(g, p);
+      // FEAR-97: the adjacent seats, each counted once; hidden visits
+      // don't count.
+      const near = seatNeighbors(g, p);
       const out = near.filter((n) =>
-        s.visits.some((v) => v.from === n.id && v.to !== n.id),
+        s.visits.some((v) => v.from === n.id && v.to !== n.id && !v.hidden),
       ).length;
       return `Visited by: ${names.join(', ') || 'nobody'}. Neighbors who visited someone: ${out}.`;
     }

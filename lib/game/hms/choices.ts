@@ -74,6 +74,16 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Choose a player to watch for the rest of the game.',
         eligible: (q) => living(q) && notMe(q),
       };
+    // FEAR-97: invoking is optional; Confirm invokes, Pass stays silent.
+    case 'prophet':
+      return {
+        ...base,
+        optional: true,
+        label: lost
+          ? 'Confirm to use your ability, or pass.'
+          : 'Invoke your prophecy? Confirm to learn which Haunts and Horror are in play: you and one of your neighbors will then face death on Night 2. Pass to stay silent.',
+        eligible: () => false,
+      };
     // FEAR-93
     case 'sunspot': {
       const near = livingNeighbors(g, me);

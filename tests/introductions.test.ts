@@ -76,7 +76,7 @@ for (const script of ['horrors', 'holyMoonStars'] as const) {
     assert.match(info.text, /Your Horror masks:/);
     if (script === 'holyMoonStars') {
       assert.match(info.text, /Seat 6 \(Sunspot\)/);
-      assert.match(info.text, /No Celestial is in play/);
+      assert.doesNotMatch(info.text, /Celestial/);
     }
     assert.ok(
       playerView(horror.id).messages.some(

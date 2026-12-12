@@ -1,6 +1,6 @@
 // Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { actsAs, livingNeighbors, stActor, team } from '../hms.ts';
+import { actsAs, stActor, team } from '../hms.ts';
 import { isHof } from '../hof.ts';
 import { hofControls, declarationControls } from '../hof-view.ts';
 import { check, select, none } from './fields.ts';
@@ -35,34 +35,6 @@ export function hmsControls(
   ];
   if (a.host) {
     if (running) {
-      const prophets = g.players.filter((p) => p.role === 'prophet' && p.alive);
-      if (prophets.length)
-        add(
-          'prophetReveal',
-          'Prophet revealed their information',
-          'Queue the Prophet and a living neighbor of your choice to die tonight. Protection can still save them.',
-          [
-            select(
-              'player',
-              'Prophet',
-              ps.filter((o) => prophets.some((p) => p.id === o.value)),
-              prophets[0].id,
-              true,
-            ),
-            select(
-              'neighbor',
-              'Neighbor who also dies (your choice)',
-              none.concat(
-                ps.filter((o) =>
-                  livingNeighbors(g, prophets[0]).some((p) => p.id === o.value),
-                ),
-              ),
-              '',
-              livingNeighbors(g, prophets[0]).length > 0,
-            ),
-          ],
-          true,
-        );
       if (
         g.players.some(
           (p) =>
@@ -147,7 +119,11 @@ export function hmsControls(
         select(
           'target',
           'Player',
-          ps.filter((o) => g.players.some((p) => p.id === o.value && p.alive)),
+          ps.filter((o) =>
+            g.players.some(
+              (p) => p.id === o.value && p.alive && p.id !== me.id,
+            ),
+          ),
           '',
           true,
         ),

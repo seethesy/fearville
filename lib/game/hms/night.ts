@@ -25,6 +25,14 @@ export function hmsBeginNight(g: Game) {
     p.poisoned = !!p.poisonUntil && p.poisonUntil > g.night;
     if (!p.poisoned) delete p.poisonUntil;
   }
+  // FEAR-97: an invoked Prophet and their neighbor face death tonight. Each
+  // is a night death attempt, resolved with the night's other deaths.
+  if (s.prophecy && s.prophecy.night <= g.night) {
+    for (const id of s.prophecy.players)
+      if (g.players.some((p) => p.id === id && p.alive))
+        enqueueDeath(g, id, 'the prophecy', { night: true, ready: false });
+    delete s.prophecy;
+  }
   if (isHof(g)) hofBeginNight(g);
 }
 export function visit(

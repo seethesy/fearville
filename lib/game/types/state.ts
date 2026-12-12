@@ -154,7 +154,9 @@ export type HmsState = {
   // Ill Omen curses placed at the next dawn (FEAR-93)
   omens?: { player: string; curse: string; second: string }[];
   polestar?: { player: string; target: string; day: number }; // FEAR-92
-  prophetReveal?: string[]; // players queued by a Prophet reveal tonight
+  prophetReveal?: string[]; // retired (FEAR-97); old saved tables only
+  // FEAR-97: an invoked Prophet's cost, two death attempts on Night 2.
+  prophecy?: { night: number; players: string[] };
   questions: Record<string, string>; // Diviner questions this night
   // Horrors of Fearville. All optional so older saves load.
   history?: Visit[]; // every visit this game (Mortician)
