@@ -163,9 +163,14 @@ void test('a 7-player Holy Moon and Stars game needs the Storyteller’s Horror 
   const g = lobby(7);
   g.script = 'holyMoonStars';
   execute(g, host, { action: 'randomAssign' }, 100);
-  assert.deepEqual(view(g, host, 1, 1).issues, [
-    'Choose three distinct, out-of-play good characters as Horror masks.',
-  ]);
+  // FEAR-66: hidden Villagers (a dealt Lost Soul, Dazed or Moonshiner
+  // Fool) are also left for the Storyteller.
+  assert.deepEqual(
+    view(g, host, 1, 1).issues.filter(
+      (i) => !/^Choose the (hidden|role shown)/.test(i),
+    ),
+    ['Choose three distinct, out-of-play good characters as Horror masks.'],
+  );
   assert.throws(
     () => execute(g, host, { action: 'start' }, 101),
     /Horror masks/,
