@@ -90,6 +90,18 @@ action reply and its push read no D1 rows; blocking or unblocking someone at
 the same table calls `notify`, and a credential missing from a cache older
 than the push is re-checked against D1 once before its socket closes.
 
+Clients that connect with `deltas=1` (FEAR-85; the web client does) receive
+`{type: 'delta', version, base, serverNow, ops, cause?, committedAt?}` instead
+of a whole view when that is smaller: `ops` turn the view the socket last
+received (`base`) into its new filtered view (`lib/game/view-delta.ts`). The
+change is computed per viewer after filtering, so hidden-information rules are
+unchanged. Full views still arrive on connect, `hello`, after hibernation and
+for clients without the flag. A client whose version is not `base`, or that
+cannot apply the change, sends `hello` for a full view. Applying a change keeps
+the identity of unchanged parts of the view, so memoized components skip
+re-rendering. One vote at an 18-player table pushes about 1% of the bytes of
+full views.
+
 Web table state uses `useTableSocket`. Action responses and push frames follow
 the same version ordering; fallback polls run at 30 seconds when the socket is
 down, with bounded reconnect backoff and a foreground refresh. HTTP actions

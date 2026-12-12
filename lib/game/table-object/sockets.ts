@@ -13,6 +13,7 @@ import { adminAllowlist } from '../../admin/access';
 import type { Actor, Command, Game } from '../types';
 import { type TableContext, type SocketSeat } from './context.ts';
 import { hiddenSenders, pushAllowed } from './seats.ts';
+import { diffView } from '../view-delta';
 export function publishMethod(
   this: TableContext,
   cause?: string,
@@ -90,15 +91,39 @@ export async function broadcastMethod(
       };
       const fingerprint = await hash(viewContent(data));
       if (fingerprint === seat.hash) continue;
+      const extra = {
+        ...(cause ? { cause } : {}),
+        ...(committedAt !== undefined ? { committedAt } : {}),
+      };
+      const json = JSON.stringify(data);
+      let frame = '';
+      // FEAR-85: a delta socket gets the change from the view it last
+      // received, when that is smaller than the whole view.
+      if (seat.deltas) {
+        const next = JSON.parse(json) as unknown;
+        const sent = this.sentViews.get(socket);
+        if (sent) {
+          const delta = JSON.stringify({
+            type: 'delta',
+            version,
+            base: sent.version,
+            serverNow: now,
+            ops: diffView(sent.data, next),
+            ...extra,
+          });
+          if (delta.length < json.length) frame = delta;
+        }
+        this.sentViews.set(socket, { version, data: next });
+      }
       socket.send(
-        JSON.stringify({
-          type: 'view',
-          version,
-          serverNow: now,
-          data,
-          ...(cause ? { cause } : {}),
-          ...(committedAt !== undefined ? { committedAt } : {}),
-        }),
+        frame ||
+          JSON.stringify({
+            type: 'view',
+            version,
+            serverNow: now,
+            data,
+            ...extra,
+          }),
       );
       socket.serializeAttachment({ ...seat, hash: fingerprint });
     } catch {
@@ -129,12 +154,14 @@ export function fetchMethod(this: TableContext, r: Request) {
         client = pair[0],
         server = pair[1];
       const sandboxHost = !!game.sandbox && actor.host;
+      const deltas = new URL(r.url).searchParams.get('deltas') === '1';
       this.ctx.acceptWebSocket(server, [actor.id]);
       server.serializeAttachment({
         code,
         actor,
         viewer,
         sandboxHost,
+        deltas,
       } satisfies SocketSeat);
       server.send(
         JSON.stringify({
@@ -155,14 +182,18 @@ export function fetchMethod(this: TableContext, r: Request) {
         true,
         await this.hiddenFor(code, actor.id),
       );
+      const json = JSON.stringify(data);
       server.send(
-        JSON.stringify({ type: 'view', version, serverNow: now, data }),
+        `{"type":"view","version":${version},"serverNow":${now},"data":${json}}`,
       );
+      if (deltas)
+        this.sentViews.set(server, { version, data: JSON.parse(json) });
       server.serializeAttachment({
         code,
         actor,
         viewer,
         sandboxHost,
+        deltas,
         hash: await hash(viewContent(data)),
       } satisfies SocketSeat);
       return new Response(null, { status: 101, webSocket: client });
@@ -216,9 +247,12 @@ export async function webSocketMessageMethod(
           true,
           await this.hiddenFor(code!, seat.actor.id),
         );
+        const json = JSON.stringify(data);
         socket.send(
-          JSON.stringify({ type: 'view', version, serverNow: now, data }),
+          `{"type":"view","version":${version},"serverNow":${now},"data":${json}}`,
         );
+        if (seat.deltas)
+          this.sentViews.set(socket, { version, data: JSON.parse(json) });
         socket.serializeAttachment({
           ...seat,
           code,

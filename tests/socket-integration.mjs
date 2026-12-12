@@ -7,6 +7,7 @@ import { newGame, newPlayer } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { assembleGame } from '../lib/game/parts.ts';
 import { execute, setPhase } from '../lib/game/engine.ts';
+import { applyDelta } from '../lib/game/view-delta.ts';
 const root = path.resolve('dist/server');
 const files = fs
   .readdirSync(root, { recursive: true })
@@ -112,9 +113,11 @@ try {
     assert.equal(response.status, 200, JSON.stringify(data));
     return data;
   }
-  async function connectSeat(i) {
+  async function connectSeat(i, deltas = false) {
     const response = await worker.dispatchFetch(
-      'http://localhost/api/table/socket?code=' + game.code,
+      'http://localhost/api/table/socket?code=' +
+        game.code +
+        (deltas ? '&deltas=1' : ''),
       {
         headers: {
           Upgrade: 'websocket',
@@ -151,6 +154,8 @@ try {
     return client;
   }
   for (let i = 0; i < 19; i++) await connectSeat(i);
+  // FEAR-85: a second socket for seat 2 receives changes instead of views.
+  const deltaClient = await connectSeat(2, true);
   const result = await request(tokens[0], {
     action: 'chat',
     to: 'all',
@@ -384,6 +389,30 @@ try {
     ).length,
     1,
     'the new view arrives exactly once',
+  );
+  // FEAR-85: applying the changes gives the same view as the full pushes to
+  // the same seat, and no change carries another seat's secrets.
+  const plainLatest = clients[2].frames.filter((f) => f.type === 'view').at(-1);
+  await deltaClient.next((f) => f.version === plainLatest.version);
+  let rebuilt = null;
+  for (const frame of deltaClient.frames) {
+    if (frame.type === 'view') rebuilt = frame.data;
+    else if (frame.type === 'delta') {
+      assert.equal(frame.base, rebuilt.version);
+      rebuilt = applyDelta(rebuilt, frame.ops);
+      assert.equal(rebuilt.version, frame.version);
+      const content = JSON.stringify(frame);
+      for (const other of game.players.filter((p) => p.id !== actors[2].id)) {
+        assert.ok(!content.includes('secret notebook ' + other.id));
+        assert.ok(!content.includes('secret information ' + other.id));
+      }
+    }
+  }
+  assert.ok(deltaClient.frames.some((f) => f.type === 'delta'));
+  assert.equal(rebuilt.version, plainLatest.version);
+  assert.deepEqual(
+    { ...rebuilt, serverNow: 0 },
+    { ...plainLatest.data, serverNow: 0 },
   );
   const privateResult = await request(tokens[1], {
     action: 'chat',

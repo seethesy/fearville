@@ -50,6 +50,12 @@ export class GameTable extends DurableObject {
   private d1PartsUnknown = false;
   private background = false;
   private limiter = new ActionLimiter(TABLE_ACTION_LIMIT);
+  // FEAR-85: the last view sent on each delta socket, as the client holds it.
+  // Lost on hibernation, after which the next push is a full view.
+  private sentViews = new WeakMap<
+    WebSocket,
+    { version: number; data: unknown }
+  >();
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     this.parts = new ObjectParts(ctx.storage);

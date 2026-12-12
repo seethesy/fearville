@@ -19,7 +19,9 @@ export async function GET(r: Request) {
     return table(code).fetch(
       new Request(
         'https://table.internal/socket?pov=' +
-          encodeURIComponent(params.get('pov') || ''),
+          encodeURIComponent(params.get('pov') || '') +
+          // FEAR-85: the client applies change frames.
+          (params.get('deltas') === '1' ? '&deltas=1' : ''),
         { headers },
       ),
     );

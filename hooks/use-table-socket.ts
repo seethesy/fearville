@@ -112,6 +112,8 @@ export function useTableSocket({
         url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         url.searchParams.set('code', code!);
         if (pov && pov !== 'host') url.searchParams.set('pov', pov);
+        // FEAR-85: receive pushes as changes to the last view.
+        url.searchParams.set('deltas', '1');
         return new WebSocket(url);
       },
     });
