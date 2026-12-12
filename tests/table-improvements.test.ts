@@ -136,7 +136,11 @@ void test('custom Divine Celestials distribution controls random deals', () => {
     1,
   );
   execute(g, host, { action: 'randomAssign' }, 2);
-  assert.deepEqual(setupIssues(g), []);
+  // A random deal may include the Guardian Angel, whose ward is a pick.
+  assert.deepEqual(
+    setupIssues(g).filter((i) => !i.startsWith('Choose a ward for ')),
+    [],
+  );
   assert.deepEqual(
     g.players.filter((p) => role(p.role)?.team === 'outsider'),
     [],
