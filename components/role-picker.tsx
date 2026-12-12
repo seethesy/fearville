@@ -11,6 +11,8 @@ import {
 } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { RoleIcon } from './role-icon';
+import { RoleStrength } from './strength-pips';
+import { TeamStrength } from './team-strength';
 export function RolePicker({
   game,
   refresh,
@@ -103,6 +105,8 @@ export function RolePicker({
                     <RoleName id={r.id} fallback={r.name} />
                   </strong>
                 </button>
+                {/* FEAR-63: the picker is Storyteller-only (Seats tab). */}
+                {game.host && <RoleStrength id={r.id} script={game.script} />}
                 <small>
                   <RoleAbility id={r.id} fallback={r.description} />
                 </small>
@@ -111,6 +115,14 @@ export function RolePicker({
           </div>
         </section>
       ))}
+      {game.host && (
+        <TeamStrength
+          script={game.script}
+          players={game.players.length}
+          roles={selected}
+          curses={game.players.flatMap((p) => (p.curse ? [p.curse] : []))}
+        />
+      )}
       {error && (
         <p className="error" role="alert">
           {error}

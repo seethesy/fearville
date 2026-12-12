@@ -329,6 +329,7 @@ export function TableScreen({
                   <RulesReference
                     script={game.script}
                     riteGuides={riteGuides}
+                    strength={game.host}
                   />
                 </div>
               </TabsContent>

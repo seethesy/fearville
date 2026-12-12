@@ -1,0 +1,70 @@
+// FEAR-63: a role's or curse's strength as five pips in its team colour.
+// Storyteller-only: render it only where `game.host` is true.
+import {
+  curseRating,
+  hasStrength,
+  roleRating,
+  type StrengthTeam,
+} from '@/lib/game/hof/strength';
+import { curseDef, role } from '@/lib/game/types';
+
+export function StrengthPips({
+  strength,
+  team,
+  label = 'Strength',
+}: {
+  /** 1–5 (a subcategory bar may pass 0). */
+  strength: number;
+  team: StrengthTeam;
+  /** Screen-reader prefix, e.g. "Drunk curse strength". */
+  label?: string;
+}) {
+  const filled = Math.max(0, Math.min(5, Math.round(strength)));
+  return (
+    <span className="strength-pips" data-team={team}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className={i <= filled ? 'pip on' : 'pip'}
+        />
+      ))}
+      <span className="sr-only">
+        {label} {filled} of 5
+      </span>
+    </span>
+  );
+}
+
+/**
+ * A role's (or curse's) pips and category, or nothing when it has no rating
+ * or the script is Holy Moon and Stars. Storyteller-only.
+ */
+export function RoleStrength({
+  id,
+  script,
+  curse = false,
+}: {
+  id: string;
+  script?: string;
+  /** Look `id` up as a curse. */
+  curse?: boolean;
+}) {
+  const rating = !hasStrength(script)
+    ? undefined
+    : curse
+      ? curseRating(id)
+      : roleRating(id);
+  if (!rating) return null;
+  const name = (curse ? curseDef(id)?.name : role(id)?.name) ?? id;
+  return (
+    <span className="role-strength">
+      <StrengthPips
+        strength={rating.strength}
+        team={rating.team}
+        label={`${name}${curse ? ' curse' : ''} strength`}
+      />
+      <span>{curse ? 'Lowers Good' : rating.category}</span>
+    </span>
+  );
+}

@@ -538,3 +538,33 @@ void test('the sentinel check sees planted secrets where they are allowed', () =
   const member = JSON.stringify(render(h, { id: ch.a, host: false }));
   assert.ok(member.includes(token('message', `${ch.a}+${ch.b}`)));
 });
+
+// FEAR-63: role strength, categories and the balance verdict are
+// Storyteller-only. The Storyteller's client computes them from static
+// ratings (lib/game/hof/strength.ts), so no view carries them, and a player's
+// view must never start to.
+const STRENGTH_KEYS = new Set([
+  'strength',
+  'category',
+  'strengthCategory',
+  'teamStrength',
+  'typical',
+  'verdict',
+  'lean',
+  'ratings',
+]);
+const VERDICTS = new Set(['Balanced', 'Favours Good', 'Favours Evil']);
+
+void test('no player view carries role strength, categories or the verdict', () => {
+  const leaks: string[] = [];
+  for (const s of ALL)
+    for (const v of viewers(s.g)) {
+      if (v.actor.host) continue;
+      for (const [path, text] of strings(render(s.g, v.actor))) {
+        const key = path[path.length - 1];
+        if (text === key ? STRENGTH_KEYS.has(key) : VERDICTS.has(text))
+          leaks.push(`${s.name}: ${v.label} sees ${path.join('.')}`);
+      }
+    }
+  assert.equal(leaks.length, 0, report(leaks));
+});

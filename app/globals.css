@@ -4059,3 +4059,159 @@ button.glossary-trigger:focus-visible {
     flex: 1 1 100%;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Role and team strength, Storyteller only (FEAR-63)                  */
+/* Team colours follow .alignment-tag: Villagers green, Travelers amber, */
+/* Haunts and Horrors red, curses purple.                               */
+/* ------------------------------------------------------------------ */
+.strength-pips,
+.team-strength-meter {
+  --team: #86c17f;
+}
+.strength-pips[data-team='traveler'],
+.team-strength-meter[data-team='traveler'] {
+  --team: #dcae4f;
+}
+.strength-pips[data-team='evil'],
+.team-strength-meter[data-team='evil'] {
+  --team: #e0675a;
+}
+.strength-pips[data-team='curse'],
+.team-strength-meter[data-team='curse'] {
+  --team: #ad93dc;
+}
+.strength-pips {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  vertical-align: middle;
+}
+.strength-pips .pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--team);
+}
+.strength-pips .pip.on {
+  background: var(--team);
+}
+.role-strength {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #c4c0ba;
+}
+.team-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 16px;
+  min-width: 0;
+}
+.team-strength p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.team-strength-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #585858;
+  background: #2b2b2b;
+  font-size: 0.85rem;
+}
+.team-strength-verdict[data-verdict='Balanced'] {
+  background: #2f3d2e;
+  border-color: #5d7a56;
+}
+.team-strength-verdict[data-verdict='Favours Good'],
+.team-strength-verdict[data-verdict='Favours Evil'] {
+  background: #4d3431;
+  border-color: #8a4c45;
+}
+.team-strength-verdict span {
+  color: #e3e0da;
+}
+.team-strength-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px;
+}
+.team-strength-team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #585858;
+  border-radius: 10px;
+  background: #2b2b2b;
+}
+.team-strength-team h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.team-strength-team h4 small {
+  font-weight: 500;
+  color: #c4c0ba;
+}
+.team-strength-team ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.team-strength-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #c4c0ba;
+}
+.team-strength-meter {
+  position: relative;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: #474747;
+}
+.team-strength-meter .fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--team);
+  transition: width 0.2s ease;
+}
+.team-strength-meter .typical {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #f5f4f1;
+}
+.team-strength-sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 2.2em;
+  gap: 2px 8px;
+  align-items: center;
+  font-size: 0.8rem;
+}
+.team-strength-sub .value {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.team-strength-sub .who {
+  grid-column: 1 / -1;
+  color: #c4c0ba;
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}

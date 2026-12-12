@@ -12,6 +12,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { FieldInput } from './fields.tsx';
+import { DealStrength } from './deal-strength.tsx';
 import { type TableContext } from './display.tsx';
 export function TableActionDialog({
   selected,
@@ -234,6 +235,9 @@ export function TableActionDialog({
                 </button>
               )}
             </div>
+          )}
+          {actionControl?.action === 'start' && (
+            <DealStrength game={game} values={effectiveValues} />
           )}
           {actionControl?.fields.map((f) => (
             <FieldInput
