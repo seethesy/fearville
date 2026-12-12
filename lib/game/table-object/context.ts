@@ -18,6 +18,8 @@ export type TableContext = {
   flushProjection: GameTable['flushProjection'];
   destroy: GameTable['destroy'];
   authenticate: GameTable['authenticate'];
+  seats: GameTable['seats'];
+  seatRows: GameTable['seatRows'];
   flushEffects: GameTable['flushEffects'];
   ctx: DurableObjectState;
   queue: GameTable['queue'];

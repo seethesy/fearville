@@ -1,6 +1,7 @@
 import { readFlags } from '../flags/flags';
 import { enabled } from '../flags/catalog';
 import { removalPlan } from '@/lib/admin/lobbies';
+import { table } from '@/lib/game/table-client';
 import { allowlisted } from '@/lib/admin/policy';
 import { adminAllowlist } from '@/lib/admin/access';
 import { database } from '@/db';
@@ -218,6 +219,10 @@ export async function callback(r: Request, provider: Provider) {
           .prepare('UPDATE games SET host_account=NULL WHERE host_account=?')
           .bind(existing.account),
       ]);
+      // FEAR-78: live tables cache their seats until notified.
+      await Promise.allSettled(
+        removal.changed.map((code) => table(code).notify(code)),
+      );
     } else if (flow.member) await attachMember(flow.member, existing.account);
     if (flow.native_challenge) {
       const code = random();

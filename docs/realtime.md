@@ -11,7 +11,17 @@ operations across awaits. Actions persist only changed SQLite parts before
 replying. Each part is limited to 1 MB; rewind snapshots use Unicode-safe
 chunks of at most 300 KB. HTTP routes authenticate D1 member credentials and
 forward commands to the object. The object revalidates membership and account
-restrictions before committing. Stale versions only reject dependent edits;
+restrictions once per operation against its seat cache (FEAR-78): one D1 query
+loads every credential, admin grant and seated account's role, ban and mute,
+on connect, `hello`, an unknown credential, or after 30 seconds. Any D1 change
+outside the object (ban, mute, seat removal, sign-out, account deletion, admin
+revision, staging fixture) calls `notify(code)`, which drops the cache,
+re-reads the D1 revision and pushes, so revoked sockets close. Socket actions
+make no D1 reads of members, accounts or the revision; HTTP reads and
+actions, connects and `hello` reload the seats and check the revision as
+before. The projection's version and credential
+guards catch a change that arrives without `notify`. Stale versions only
+reject dependent edits;
 ordinary simultaneous player commands need no conflict retries.
 
 D1 retains a compatibility projection for admin/account transactions, lobby

@@ -112,11 +112,17 @@ export async function POST(r: Request) {
         .prepare('DELETE FROM account_sessions WHERE hash=?')
         .bind(await hash(accountToken(r)))
         .run();
-      if (tokenOf(r))
-        await db
-          .prepare('DELETE FROM members WHERE token_hash=?')
+      if (tokenOf(r)) {
+        const seat = await db
+          .prepare('DELETE FROM members WHERE token_hash=? RETURNING code')
           .bind(await hash(tokenOf(r)))
-          .run();
+          .first<{ code: string }>();
+        // FEAR-78: the live table caches its seats until notified.
+        if (seat)
+          await table(seat.code)
+            .notify(seat.code)
+            .catch(() => {});
+      }
     } else if (body.action === 'delete') {
       if (body.confirm !== 'DELETE')
         throw Error('Type DELETE to confirm account deletion.');

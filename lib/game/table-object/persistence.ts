@@ -54,6 +54,8 @@ export async function flushProjectionMethod(this: TableContext): Promise<void> {
       await this.importD1(this.meta!.code, true);
     throw error;
   }
+  // A removed seat's credentials are gone from D1 now; reload them.
+  if (projection.removed) this.seats = undefined;
   delete this.meta!.projection;
   this.parts.save(this.game!, this.meta!);
   for (const entry of this.game!.history) entry.before = '';
@@ -98,7 +100,6 @@ export async function commitMethod(
 ): Promise<void> {
   const before = this.game!,
     oldMeta = this.meta!;
-  if (actor) await this.authenticate(actor, next.code, action === 'chat');
   inheritStored(before, next);
   const meta: TableMeta = {
     ...oldMeta,

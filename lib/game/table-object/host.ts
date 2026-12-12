@@ -13,10 +13,12 @@ import { OBSERVER_READ_ONLY, povViewer } from '../pov';
 import { ObjectParts, type TableMeta } from '../object-storage';
 import type { Actor, Command, Game } from '../types';
 import { type TableContext } from './context.ts';
+import { type SeatCache } from './seats.ts';
 import { readFlags } from '../../flags/flags';
 import { enforceKills } from '../../flags/game';
 import {
   authenticateMethod,
+  seatRowsMethod,
   importD1Method,
   currentMethod,
   scheduleMethod,
@@ -40,6 +42,7 @@ export class GameTable extends DurableObject {
   private parts: ObjectParts;
   private game?: Game;
   private meta?: TableMeta;
+  private seats?: SeatCache;
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     this.parts = new ObjectParts(ctx.storage);
@@ -51,11 +54,18 @@ export class GameTable extends DurableObject {
   ): Promise<void> {
     return authenticateMethod.call(this.context(), actor, code, communication);
   }
+  private async seatRows(code: string, credentialHash?: string) {
+    return seatRowsMethod.call(this.context(), code, credentialHash);
+  }
   private async importD1(code: string, reset = false): Promise<void> {
     return importD1Method.call(this.context(), code, reset);
   }
-  private async current(code: string, actor?: Actor): Promise<Game> {
-    return currentMethod.call(this.context(), code, actor);
+  private async current(
+    code: string,
+    actor?: Actor,
+    options?: { communication?: boolean; verify?: boolean },
+  ): Promise<Game> {
+    return currentMethod.call(this.context(), code, actor, options);
   }
   private async schedule(): Promise<void> {
     return scheduleMethod.call(this.context());
@@ -91,7 +101,7 @@ export class GameTable extends DurableObject {
   }
   read(code: string, actor?: Actor) {
     return this.queue.run(async () => {
-      const current = await this.current(code, actor);
+      const current = await this.current(code, actor, { verify: true });
       return {
         game: structuredClone(current),
         version: this.meta!.version,
@@ -102,8 +112,8 @@ export class GameTable extends DurableObject {
   private viewer(g: Game, actor: Actor, pov: unknown) {
     return povViewer(g, actor, pov);
   }
-  action(code: string, actor: Actor, c: Command, rite = false) {
-    return actionMethod.call(this.context(), code, actor, c, rite);
+  action(code: string, actor: Actor, c: Command, rite = false, socket = false) {
+    return actionMethod.call(this.context(), code, actor, c, rite, socket);
   }
   private remember(seat: string, ack: ActionAck) {
     this.meta!.receipts = {
@@ -153,7 +163,7 @@ export class GameTable extends DurableObject {
     defaults?: ProfileDefaults,
   ) {
     return this.queue.run(async () => {
-      await this.current(code);
+      await this.current(code, undefined, { verify: true });
       const joined = await joinSessionD1(
         code,
         name,
@@ -168,7 +178,7 @@ export class GameTable extends DurableObject {
   session(code: string, actor: Actor, c: Command) {
     return this.queue.run(async () => {
       requireThat(!actor.observer, OBSERVER_READ_ONLY);
-      const current = await this.current(code, actor);
+      const current = await this.current(code, actor, { verify: true });
       const g = structuredClone(current),
         now = Date.now();
       if (c.action === 'deleteLobby') {
@@ -279,7 +289,10 @@ export class GameTable extends DurableObject {
   notify(code: string) {
     return this.queue.run(async () => {
       try {
-        await this.current(code);
+        // FEAR-78: D1 changed outside the object. Drop the cached seats and
+        // re-check the revision before the next action or push uses them.
+        this.seats = undefined;
+        await this.current(code, undefined, { verify: true });
         // FEAR-122: a switch change may kill a running feature.
         const now = Date.now(),
           next = structuredClone(this.game!);

@@ -1,11 +1,33 @@
 import { database } from '@/db';
-import { checkSeatAccount } from '@/lib/admin/access';
+import { adminAllowlist } from '@/lib/admin/access';
 import { readD1 } from '../store';
 import { inheritStored } from '../part-store';
 import { requireThat, nextDeadline } from '../engine';
 import { ObjectParts } from '../object-storage';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
+import { cacheFresh, checkSeat, SEATS_SQL, type SeatRow } from './seats.ts';
+/**
+ * FEAR-78: the table's seats, from the in-memory cache when it is fresh and
+ * holds the credential. One D1 query (members, admin grants, account seats and
+ * accounts) refreshes it; `notify` drops it when D1 changes outside the object.
+ */
+export async function seatRowsMethod(
+  this: TableContext,
+  code: string,
+  credentialHash?: string,
+): Promise<SeatRow[]> {
+  const now = Date.now();
+  if (
+    cacheFresh(this.seats, code, now) &&
+    (!credentialHash ||
+      this.seats.rows.some((r) => r.token_hash === credentialHash))
+  )
+    return this.seats.rows;
+  const rows = await database().prepare(SEATS_SQL).bind(code).all<SeatRow>();
+  this.seats = { code, at: now, rows: rows.results };
+  return this.seats.rows;
+}
 export async function authenticateMethod(
   this: TableContext,
   actor: Actor,
@@ -14,21 +36,14 @@ export async function authenticateMethod(
 ): Promise<void> {
   requireThat(actor.credentialHash, 'AUTH');
   // FEAR-158: an admin credential must arrive with the matching observer flag.
-  const member = await database()
-    .prepare(
-      'SELECT m.player,m.host,g.mode FROM members m LEFT JOIN admin_table_grants g ON g.token=m.token_hash AND g.code=m.code WHERE m.code=? AND m.token_hash=? AND m.expires>?',
-    )
-    .bind(code, actor.credentialHash, Date.now())
-    .first<{ player: string; host: number; mode: string | null }>();
-  requireThat(
-    member &&
-      member.player === actor.id &&
-      !!member.host === actor.host &&
-      !!actor.observer === (member.mode === 'observe'),
-    'AUTH',
+  checkSeat(
+    await this.seatRows(code, actor.credentialHash),
+    actor,
+    Date.now(),
+    adminAllowlist(),
+    communication,
   );
   if (actor.observer) return;
-  await checkSeatAccount(code, actor.id, communication);
   requireThat(
     actor.host ||
       this.game?.players.some((p) => p.id === actor.id && !p.departed),
@@ -41,6 +56,7 @@ export async function importD1Method(
   reset = false,
 ): Promise<void> {
   const loaded = await readD1(code);
+  this.seats = undefined;
   if (reset) this.parts.reset();
   this.game = loaded.game;
   this.meta = {
@@ -74,10 +90,18 @@ export async function importD1Method(
   await this.schedule();
   this.publish();
 }
+/**
+ * The table's game, loaded from Durable Object storage. FEAR-78: an ordinary
+ * action trusts the object's copy and cached seats. `verify` re-reads the D1
+ * revision (HTTP reads, connects, `hello`, `notify`), importing an admin
+ * revision; a revision that arrives without `notify` is still caught by the
+ * version guard on the next D1 projection, which re-imports it.
+ */
 export async function currentMethod(
   this: TableContext,
   code: string,
   actor?: Actor,
+  options: { communication?: boolean; verify?: boolean } = {},
 ): Promise<Game> {
   if (!this.game) {
     const restored = this.parts.load();
@@ -90,18 +114,22 @@ export async function currentMethod(
   }
   requireThat(this.meta?.code === code, 'Session not found.');
   if (this.meta!.projection) await this.flushProjection();
-  // D1 remains the account/admin compatibility projection during migration.
-  // Ordinary requests load only this small revision, never all the parts.
-  const indexed = await database()
-    .prepare('SELECT version FROM sessions WHERE code=?')
-    .bind(code)
-    .first<{ version: number }>();
-  if (!indexed) {
-    await this.destroy();
-    throw Error('Session not found.');
+  if (options.verify) {
+    // HTTP requests, connects and `hello` see D1 as it is now, as before FEAR-78.
+    this.seats = undefined;
+    // D1 remains the account/admin compatibility projection during migration.
+    // This loads only the small revision, never all the parts.
+    const indexed = await database()
+      .prepare('SELECT version FROM sessions WHERE code=?')
+      .bind(code)
+      .first<{ version: number }>();
+    if (!indexed) {
+      await this.destroy();
+      throw Error('Session not found.');
+    }
+    if (indexed.version !== this.meta!.version) await this.importD1(code, true);
   }
-  if (indexed.version !== this.meta!.version) await this.importD1(code, true);
-  if (actor) await this.authenticate(actor, code);
+  if (actor) await this.authenticate(actor, code, options.communication);
   await this.flushEffects();
   return this.game!;
 }
@@ -126,4 +154,5 @@ export async function destroyMethod(this: TableContext): Promise<void> {
   this.parts = new ObjectParts(this.ctx.storage);
   this.game = undefined;
   this.meta = undefined;
+  this.seats = undefined;
 }

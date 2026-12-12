@@ -146,7 +146,7 @@ export function fetchMethod(this: TableContext, r: Request) {
       );
       const code = r.headers.get('X-Table-Code') || '';
       const actor = JSON.parse(r.headers.get('X-Table-Actor') || '{}') as Actor;
-      const game = await this.current(code, actor);
+      const game = await this.current(code, actor, { verify: true });
       const viewer = this.viewer(
         game,
         actor,
@@ -229,7 +229,7 @@ export async function webSocketMessageMethod(
         const code =
           seat.code ?? this.meta?.code ?? this.parts.load()?.meta.code;
         requireThat(code, 'AUTH');
-        const game = await this.current(code!, seat.actor),
+        const game = await this.current(code!, seat.actor, { verify: true }),
           now = Date.now(),
           version = this.meta!.version;
         const data = await tableView(
@@ -270,6 +270,7 @@ export async function webSocketMessageMethod(
       seat.actor,
       command,
       command.action === 'configureRite' || command.action.startsWith('rite'),
+      true,
     );
     const failed = 'error' in result && !!result.error;
     this.acknowledge(socket, {

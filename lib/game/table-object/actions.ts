@@ -26,10 +26,16 @@ export function actionMethod(
   actor: Actor,
   c: Command,
   rite = false,
+  socket = false,
 ) {
   return this.queue.run(async () => {
     requireThat(!actor.observer, OBSERVER_READ_ONLY);
-    await this.current(code, actor);
+    // FEAR-78: a socket action trusts the object's game and cached seats
+    // (kept current by `notify`); HTTP actions keep re-checking D1.
+    await this.current(code, actor, {
+      communication: c?.action === 'chat',
+      verify: !socket,
+    });
     c = normalizeCommand(c);
     const id = actionID(c.requestId) ? c.requestId : undefined;
     const cached =

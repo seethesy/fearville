@@ -203,6 +203,13 @@ try {
     .prepare('UPDATE sessions SET state=?,version=version+1 WHERE code=?')
     .bind(JSON.stringify(voting), game.code)
     .run();
+  // FEAR-78: socket actions trust the object until D1 changes reach it, as
+  // admin writes do through notify(). An HTTP read re-checks the revision.
+  await (
+    await worker.dispatchFetch('http://localhost/api/game', {
+      headers: { Authorization: 'Bearer ' + tokens[0] },
+    })
+  ).text();
   const voteID = randomUUID(),
     voter = clients[1];
   const command = { action: 'vote', ballot: voting.active.id, yes: 'true' };
