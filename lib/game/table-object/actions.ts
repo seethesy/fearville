@@ -46,10 +46,14 @@ export function actionMethod(
       verify: !socket,
     });
     c = normalizeCommand(c);
+    // FEAR-83: an opted-in socket client gets its view by push only, so the
+    // ack carries no view. HTTP replies and Rite acks keep theirs.
+    const viewByPush = socket && !rite && c.viewByPush === true;
     const id = actionID(c.requestId) ? c.requestId : undefined;
     const cached =
       id && this.meta!.receipts?.[actor.id]?.find((ack) => ack.id === id);
-    if (cached) return this.actionReply(code, actor, c, rite, cached);
+    if (cached)
+      return this.actionReply(code, actor, c, rite, cached, viewByPush);
     try {
       const now = Date.now();
       const flags = await readFlags();
@@ -169,6 +173,7 @@ export function actionMethod(
             }
           : undefined,
       );
+      if (viewByPush) return { summary, version: this.meta!.version };
       return rite
         ? {
             code,

@@ -95,6 +95,13 @@ the same version ordering; fallback polls run at 30 seconds when the socket is
 down, with bounded reconnect backoff and a foreground refresh. HTTP actions
 remain available as a fallback and for older clients. Live clients send
 `{type: 'action', id, command}` and receive `{type: 'ack', id, ok, error?}`.
+A command with `viewByPush: true` (FEAR-83; the web client sends it on every
+socket action) gets an ack with only `ok`, `error`, `status`, `summary`,
+`version`, `serverNow` and `committedAt`, and takes the new view from the
+push, so the actor receives it once. The table screen keeps the action
+pending until a view at the ack's version arrives, and fetches it over HTTP if
+the push is 1.5 seconds late. Commands without the flag (older pages and
+shells, HTTP, Rite actions) keep the full reply in `data`.
 The latest 100 receipts per seat persist atomically with the game commit;
 HTTP `requestId` shares the same receipts, so losing an ack never applies a
 retried command twice. Rejections retain their original result too.

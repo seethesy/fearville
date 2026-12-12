@@ -10,7 +10,7 @@ import {
 } from '../socket-protocol';
 import { BUILD_ID } from '../../runtime/build';
 import { adminAllowlist } from '../../admin/access';
-import type { Actor, Game } from '../types';
+import type { Actor, Command, Game } from '../types';
 import { type TableContext, type SocketSeat } from './context.ts';
 import { hiddenSenders, pushAllowed } from './seats.ts';
 export function publishMethod(
@@ -249,6 +249,12 @@ export async function webSocketMessageMethod(
       true,
     );
     const failed = 'error' in result && !!result.error;
+    // FEAR-83: opted-in clients take the view from the push, once.
+    const viewByPush =
+      (command as Command).viewByPush === true &&
+      !(
+        command.action === 'configureRite' || command.action.startsWith('rite')
+      );
     this.acknowledge(socket, {
       type: 'ack',
       id,
@@ -256,7 +262,7 @@ export async function webSocketMessageMethod(
       error: 'error' in result ? result.error : undefined,
       status: 'status' in result ? result.status : undefined,
       summary: 'summary' in result ? result.summary : undefined,
-      data: result,
+      ...(viewByPush ? {} : { data: result }),
       serverNow: Date.now(),
       committedAt: this.meta!.receipts?.[seat.actor.id]?.find(
         (ack) => ack.id === id,

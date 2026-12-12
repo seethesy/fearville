@@ -46,6 +46,9 @@ export function useTableSocket({
       ...JSON.parse(init.body),
       requestId: id,
       compactRecaps: true,
+      // FEAR-83: over the socket the view arrives once, by push; the ack
+      // carries only the result. HTTP fallback replies still include it.
+      viewByPush: true,
     } as Command;
     pending.current.set(id, started);
     if (pending.current.size > 100)

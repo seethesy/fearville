@@ -147,9 +147,11 @@ export class GameTable extends DurableObject {
     c: Command,
     rite: boolean,
     ack: ActionAck,
+    viewByPush = false,
   ) {
     if (!ack.ok) return { error: ack.error, status: ack.status ?? 400 };
-    if (c.preview) return { summary: ack.summary, version: ack.version };
+    if (c.preview || viewByPush)
+      return { summary: ack.summary, version: ack.version };
     const now = Date.now(),
       viewer = this.viewer(this.game!, actor, c.pov);
     return rite

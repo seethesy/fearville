@@ -354,6 +354,37 @@ try {
   while ((await d1Version()) !== outageAck.version && Date.now() < caughtUpBy)
     await new Promise((resolve) => setTimeout(resolve, 250));
   assert.equal(await d1Version(), outageAck.version, 'alarm retried D1');
+  // FEAR-83: an opted-in client's ack has no view; the push brings it once.
+  const pushedID = randomUUID();
+  returning.socket.send(
+    JSON.stringify({
+      type: 'action',
+      id: pushedID,
+      command: {
+        action: 'chat',
+        text: 'View by push',
+        messageId: randomUUID(),
+        viewByPush: true,
+      },
+    }),
+  );
+  const pushedAck = await returning.next(
+    (f) => f.type === 'ack' && f.id === pushedID,
+  );
+  assert.equal(pushedAck.ok, true);
+  assert.equal(pushedAck.data, undefined);
+  assert.ok(pushedAck.version > 0);
+  await returning.next(
+    (f) => f.type === 'view' && f.version === pushedAck.version,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(
+    returning.frames.filter(
+      (f) => f.type === 'view' && f.version === pushedAck.version,
+    ).length,
+    1,
+    'the new view arrives exactly once',
+  );
   const privateResult = await request(tokens[1], {
     action: 'chat',
     text: 'Private to host',

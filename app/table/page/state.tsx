@@ -97,12 +97,21 @@ export function useTableState() {
     inFlight.current = null;
   }, []);
   const latestGame = useRef<GameView | null>(null);
+  // FEAR-83: socket acks carry no view; actions wait here for the push.
+  const versionWaiters = useRef(
+    new Set<{ version: number; resolve: () => void }>(),
+  );
   const applyGame = useCallback((incoming: GameView) => {
     const accepted = newestView(latestGame.current, incoming);
     if (accepted === latestGame.current) return;
     latestGame.current = accepted;
     setGame(accepted);
     setOffset(accepted.serverNow - Date.now());
+    for (const waiter of versionWaiters.current)
+      if (accepted.version >= waiter.version) {
+        versionWaiters.current.delete(waiter);
+        waiter.resolve();
+      }
   }, []);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 800px)');
@@ -170,6 +179,30 @@ export function useTableState() {
     return cancelRefresh;
   }, [sandboxPov, cancelRefresh]);
   const socketPoll = useCallback(() => refresh(false), [refresh]);
+  /**
+   * FEAR-83: resolve once the screen shows `version` or later. The push for an
+   * action normally lands with its ack; if it is late (or the change left this
+   * seat's view unchanged, so nothing is pushed), fetch the view instead of
+   * keeping the action pending or showing the view from before it.
+   */
+  const untilVersion = useCallback(
+    (version: number | undefined): Promise<void> => {
+      if (
+        version === undefined ||
+        (latestGame.current?.version ?? 0) >= version
+      )
+        return Promise.resolve();
+      return new Promise((resolve) => {
+        const waiter = { version, resolve };
+        versionWaiters.current.add(waiter);
+        setTimeout(() => {
+          if (!versionWaiters.current.delete(waiter)) return;
+          void refresh(false).finally(resolve);
+        }, 1500);
+      });
+    },
+    [refresh],
+  );
   const receiveView = useCallback(
     (incoming: GameView) => {
       applyGame(incoming);
@@ -275,8 +308,8 @@ export function useTableState() {
       const data = (await r.json()) as {
         error: string;
         summary: string;
-        version: number;
-        game: GameView;
+        version?: number;
+        game?: GameView;
       };
       if (!r.ok) {
         if (r.status === 409) {
@@ -284,7 +317,8 @@ export function useTableState() {
         }
         throw Error(data.error);
       }
-      applyGame(data.game);
+      if (data.game) applyGame(data.game);
+      else await untilVersion(data.version);
       if (control.action === 'vote' && !prediction) haptic('tap');
       // Close the dialog this action came from, not one opened since.
       setSelected((current) => (current === opened ? null : current));
@@ -323,11 +357,13 @@ export function useTableState() {
       const data = (await response.json()) as {
         error?: string;
         summary?: string;
+        version?: number;
         game?: GameView;
       };
       if (!response.ok)
         throw Error(data.error || 'Could not assign the character.');
       if (data.game) applyGame(data.game);
+      else await untilVersion(data.version);
       setNotice(data.summary ?? 'Character assigned.');
       setSelectedRole('');
     } catch (e) {

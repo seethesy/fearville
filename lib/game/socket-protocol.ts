@@ -11,6 +11,7 @@ export type ActionAck = {
   version?: number;
   serverNow?: number;
   committedAt?: number;
+  /** The action's reply. Absent when the command set `viewByPush` (FEAR-83). */
   data?: Record<string, unknown>;
 };
 export function actionID(value: unknown): value is string {
