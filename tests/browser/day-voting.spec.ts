@@ -1,6 +1,6 @@
-// FEAR-75: a player's vote on phones and desktop. The vote dialog opens on
-// Abstain (FEAR-19), the vote button stays beside the player's vote status
-// (FEAR-18), and a dead player's counted yes spends their dead vote.
+// A player's vote on phones and desktop. The vote dialog opens on
+// Abstain, the vote button stays beside the player's vote status
+//, and a dead player's counted yes spends their dead vote.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
@@ -100,7 +100,7 @@ for (const [label, viewport] of [
         'Your vote has not been submitted.',
       );
 
-      // FEAR-19: the dialog opens on Abstain, not on a recorded choice.
+      // The dialog opens on Abstain, not on a recorded choice.
       await vote(page, 'Yes', 'Abstain');
       await expect(page.getByText('Your vote: YES')).toBeVisible();
       await expectVoteButtonBesideStatus(page, 'Your vote: YES');

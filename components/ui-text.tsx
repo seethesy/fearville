@@ -51,7 +51,7 @@ export async function adminRequest(body: Record<string, unknown>) {
   return data;
 }
 
-// FEAR-173: wiki edits go through /api/ui-text (admin or trusted editors).
+// Wiki edits go through /api/ui-text (admin or trusted editors).
 async function textRequest(body: Record<string, unknown>) {
   const r = await fetch('/api/ui-text', {
     method: 'POST',

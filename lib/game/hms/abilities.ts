@@ -52,7 +52,7 @@ export type ResolveAbilityContext = {
   isST: boolean;
   pass: boolean;
   once: () => void;
-  holder: Player; // whose limited uses this ability spends (FEAR-98)
+  holder: Player; // whose limited uses this ability spends
   count: number;
 };
 export function resolveAbility(
@@ -74,7 +74,7 @@ export function resolveAbility(
       summary = resolveFractured(g, p, c, now, (text) => send(text));
       break;
     case 'stargazer': {
-      // FEAR-89: night 1 picks the watched player; later nights learn the
+      // Night 1 picks the watched player; later nights learn the
       // names of tonight's (non-hidden) visitors to them.
       if (count) {
         s.stargazer[p.id] = hits[0];
@@ -108,7 +108,7 @@ export function resolveAbility(
       break;
     }
     case 'astrologist': {
-      // FEAR-89: one in-play Villager role a night, never their own and
+      // One in-play Villager role a night, never their own and
       // never repeated. Nothing left to show shows nothing.
       const shown = clean(c.reveal1);
       const options = astrologistOptions(g, p);
@@ -131,7 +131,6 @@ export function resolveAbility(
       summary = context.info;
       break;
     }
-    // FEAR-93
     case 'sunspot': {
       const target = H[0];
       // The pick is checked, not a Nightmare redirect; a neighbor who died
@@ -142,7 +141,7 @@ export function resolveAbility(
         'The Sunspot visits one of their living neighbors.',
         c,
       );
-      // FEAR-99: a redirect onto anyone but a living neighbor lands, and
+      // A redirect onto anyone but a living neighbor lands, and
       // the fear fails.
       const valid = livingNeighbors(g, p).some((q) => q.id === target.id);
       if (fine && target.alive && valid) {
@@ -166,7 +165,7 @@ export function resolveAbility(
         break;
       }
       // Same rules as the Horrors Hexer; the curse takes hold at dawn.
-      // FEAR-99: any player may be picked; a pending curse also blocks it,
+      // Any player may be picked; a pending curse also blocks it,
       // and the Amnesiac is setup-only. The Ill Omen is never told.
       requireThat(
         clean(c.curse || context.choice?.pick) !== 'amnesiac',
@@ -189,7 +188,7 @@ export function resolveAbility(
       break;
     }
     case 'guardianangel': {
-      // FEAR-92, FEAR-94, FEAR-97: night 1, the Angel learns their ward's
+      // Night 1, the Angel learns their ward's
       // role, not their name.
       const ward = g.players.find((q) => q.id === p.charge);
       const text = ward
@@ -202,15 +201,15 @@ export function resolveAbility(
       break;
     }
     case 'eclipse':
-      // FEAR-92: every night death of that player tonight is stopped.
+      // Every night death of that player tonight is stopped.
       requireThat(told[0].id !== p.id, 'The Eclipse visits another player.');
-      // FEAR-99: redirected onto the Eclipse, the save fails.
+      // Redirected onto the Eclipse, the save fails.
       if (fine && H[0].id !== p.id)
         s.eclipse = { target: H[0].id, night: g.night };
       send(`You shield ${told[0].name} tonight.`, told[0].name);
       summary = `Eclipse shields ${H[0].name} tonight.${fine ? '' : ' Impaired: no shield.'}`;
       break;
-    // FEAR-91: the Quasar, Oracle, Halo and Comet. The Storyteller may give
+    // The Quasar, Oracle, Halo and Comet. The Storyteller may give
     // false information only when the player is impaired.
     case 'quasar':
     case 'oracle':
@@ -226,7 +225,7 @@ export function resolveAbility(
       // visit on a living player, whose alignment the Oracle then reads.
       if (r === 'oracle')
         requireThat(!told[0].alive, 'The Oracle must visit a dead player.');
-      // FEAR-99: a visit redirected where the ability can't work lands, and
+      // A visit redirected where the ability can't work lands, and
       // the effect fails: the Storyteller may give anything.
       const works = fine && !(r === 'oracle' && target.alive);
       if (r === 'quasar' && !isST) {
@@ -264,7 +263,7 @@ export function resolveAbility(
       break;
     }
     case 'prophet': {
-      // FEAR-97: an optional Night 1 invocation. The player's own answer
+      // An optional Night 1 invocation. The player's own answer
       // decides; the Storyteller records it only when there is none.
       const answer = clean(c.invoke);
       const chose = context.choice ? !context.choice.pass : undefined;
@@ -311,7 +310,7 @@ export function resolveAbility(
       break;
     }
     case 'asterism': {
-      // FEAR-100: the Plus Constellation. The Storyteller picks three other
+      // The Plus Constellation. The Storyteller picks three other
       // players; exactly one registers as Evil unless the player is impaired.
       const picks = [c.star1, c.star2, c.star3].map((x) => clean(x));
       requireThat(
@@ -335,7 +334,7 @@ export function resolveAbility(
       break;
     }
     case 'nova': {
-      // FEAR-100: like the Prophet, the player's answer decides. The use is
+      // Like the Prophet, the player's answer decides. The use is
       // spent even when impaired; the save covers the adjacent seats only.
       const answer = clean(c.invoke);
       const chose = context.choice ? !context.choice.pass : undefined;
@@ -388,7 +387,7 @@ export function resolveAbility(
       break;
     }
     case 'medium': {
-      // FEAR-98: once per game, a dead Villager. The use is spent on
+      // Once per game, a dead Villager. The use is spent on
       // submission; anything else (a Haunt, the Horror, a Nightmare redirect
       // onto the living) reaches nobody.
       if (pass) {
@@ -447,7 +446,7 @@ export function resolveAbility(
         'Choose a player who was dead at the start of the night.',
         c,
       );
-      // FEAR-98: the use is spent on submission. The Priest restores a dead
+      // The use is spent on submission. The Priest restores a dead
       // Villager and the Necromancer a dead Haunt, each as themselves; the
       // Gravedigger adopts a dead Villager's eligible ability. Any other
       // landing (a Nightmare redirect included) does nothing.
@@ -491,14 +490,14 @@ export function resolveAbility(
       summary = `Miasma infects ${H[0].name}.${fine ? '' : ' Impaired: no plague.'}`;
       break;
     case 'grimreaper':
-      // FEAR-90: at most 3 marks; tonight's mark takes effect at dawn.
+      // At most 3 marks; tonight's mark takes effect at dawn.
       requireThat(heldMarks(g) < 3, 'The Grim Reaper already holds 3 marks.');
       if (fine) (s.pendingMarks ??= []).push(H[0].id);
       send(`You mark ${told[0].name}.`);
       summary = `Grim Reaper marks ${H[0].name} from dawn.${fine ? '' : ' Impaired: no mark.'}`;
       break;
     case 'supernova': {
-      // FEAR-100: one kill a night from Night 2; a second kill once per
+      // One kill a night from Night 2; a second kill once per
       // game, spent on submission even when feared.
       requireThat(
         H.length < 2 || !p.used,
@@ -523,7 +522,7 @@ export function resolveAbility(
       break;
     }
     case 'dreameater': {
-      // FEAR-99: one guess per night, actual role only; misses count only
+      // One guess per night, actual role only; misses count only
       // when the ability works and the third one kills the Dreameater.
       const pl = clean(c.g1player);
       const ro = clean(c.g1role);
@@ -561,7 +560,7 @@ export function resolveAbility(
       break;
     }
     case 'nightmare': {
-      // FEAR-90: the executed Nightmare's own slot.
+      // The executed Nightmare's own slot.
       const n = s.nightmare!;
       if (n.bound) {
         if (pass) {
@@ -572,7 +571,7 @@ export function resolveAbility(
         n.used = true;
         s.nightmareRedirectTarget = H[0].id;
         s.nightmareRedirectNight = g.night;
-        // FEAR-99: which of a Werewolf's visits moves (1-based).
+        // Which of a Werewolf's visits moves (1-based).
         const slot = Number(clean(c.pick)) || 1;
         if (slot > 1) s.nightmareRedirectSlot = slot;
         else delete s.nightmareRedirectSlot;

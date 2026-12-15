@@ -49,7 +49,7 @@ const puzzleUrl = (puzzle: StandalonePuzzle) => {
   return url;
 };
 
-// FEAR-32: bring the new puzzle's heading to the top of the viewport, so the
+// Bring the new puzzle's heading to the top of the viewport, so the
 // board starts on screen, then move focus there without a second scroll.
 // No smooth scroll when the device or the app's setting reduces motion.
 function revealPuzzle(heading: HTMLHeadingElement | null) {
@@ -371,7 +371,7 @@ export function PuzzleArcade() {
                   Seed <code>{puzzle.seed}</code> · Edition {puzzle.revision}
                 </p>
               </div>
-              {/* FEAR-50: on phones this shrinks to an icon button and the
+              {/* On phones this shrinks to an icon button and the
                   seed line hides; the seed stays in the Replay seed field. */}
               <button
                 className="secondary puzzle-copy-link"

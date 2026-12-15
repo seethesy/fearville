@@ -22,14 +22,14 @@ export function useTableState() {
     [error, setError] = useState(''),
     [connectionError, setConnectionError] = useState(''),
     [authError, setAuthError] = useState(false),
-    // FEAR-28: the server said this credential's lobby was closed.
+    // The server said this credential's lobby was closed.
     [lobbyClosed, setLobbyClosed] = useState(false),
     [online, setOnline] = useState(true),
     [now, setNow] = useState(() => Date.now()),
     [offset, setOffset] = useState(0),
     [selected, setSelected] = useState<Control | null>(null),
     [values, setValues] = useState<Values>({}),
-    // FEAR-82: actions awaiting their ack, by pending key (./pending.ts).
+    // Actions awaiting their ack, by pending key (./pending.ts).
     [pending, setPending] = useState<PendingActions>(new Map()),
     [predictions, setPredictions] = useState<Prediction[]>([]),
     [flash, setFlash] = useState(false),
@@ -97,7 +97,7 @@ export function useTableState() {
     inFlight.current = null;
   }, []);
   const latestGame = useRef<GameView | null>(null);
-  // FEAR-83: socket acks carry no view; actions wait here for the push.
+  // Socket acks carry no view; actions wait here for the push.
   const versionWaiters = useRef(
     new Set<{ version: number; resolve: () => void }>(),
   );
@@ -180,7 +180,7 @@ export function useTableState() {
   }, [sandboxPov, cancelRefresh]);
   const socketPoll = useCallback(() => refresh(false), [refresh]);
   /**
-   * FEAR-83: resolve once the screen shows `version` or later. The push for an
+   * Resolve once the screen shows `version` or later. The push for an
    * action normally lands with its ack; if it is late (or the change left this
    * seat's view unchanged, so nothing is pushed), fetch the view instead of
    * keeping the action pending or showing the view from before it.

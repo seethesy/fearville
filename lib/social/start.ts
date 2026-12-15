@@ -4,7 +4,7 @@ import { alignmentOf } from './derive';
 import { STARTING_ELO, snapshotRatings } from './progression';
 
 // Called only after the engine accepts starting a game, before its CAS save.
-// FEAR-72: every non-sandbox game is rated and nothing here blocks a start.
+// Every non-sandbox game is rated and nothing here blocks a start.
 // Seats that cannot be rated play normally and get no Elo change.
 export async function prepareProgression(g: Game) {
   if (g.sandbox) {

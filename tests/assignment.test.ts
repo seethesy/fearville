@@ -30,7 +30,7 @@ function lobby(count = 7) {
   );
   return g;
 }
-// FEAR-64: Horrors of Fearville tables get a role set (a preset or the
+// Horrors of Fearville tables get a role set (a preset or the
 // Storyteller's own), then Shuffle onto seats places it.
 const standardCountsOf = (g: ReturnType<typeof lobby>) =>
   view(g, host, 1, 1).standardCounts!;
@@ -98,7 +98,7 @@ void test('only the Storyteller may shuffle, only in a supported lobby', () => {
       () => execute(g, { id: g.players[0].id, host: false }, { action }, 100),
       /Storyteller/,
     );
-  // AC1: no action makes up a Horrors of Fearville role set.
+  // No action makes up a Horrors of Fearville role set.
   assert.throws(
     () => execute(lobby(), host, { action: 'randomAssign' }, 100),
     /role preset or a role set/,
@@ -108,7 +108,7 @@ void test('only the Storyteller may shuffle, only in a supported lobby', () => {
       ['randomAssign', 'shuffleRoles'].includes(c.action),
     ),
   );
-  // Standard Horrors of Fearville deals 5–10 (FEAR-35).
+  // Standard Horrors of Fearville deals 5–10.
   for (const count of [0, 4, 11]) {
     const small = lobby(count);
     small.roleSet = { roles: ['doctor'], curses: [] };
@@ -148,7 +148,7 @@ void test('a deal leaves every Storyteller pick empty in both scripts', () => {
           demon: 1,
         };
       // Holy Moon and Stars deals at random; Horrors shuffles a fixed role
-      // set (FEAR-64). Neither fills in a pick.
+      // set. Neither fills in a pick.
       const summary = dealRoles(g, 100, k);
       assert.deepEqual(g.bluffs, [], script);
       if (script === 'holyMoonStars') {
@@ -170,7 +170,7 @@ void test('a deal leaves every Storyteller pick empty in both scripts', () => {
           .every((f) => f.value === ''),
         `${script}: no bluff, target or ward is preselected`,
       );
-      // AC4: a 7+ player game can't start until the bluffs are chosen.
+      // A 7+ player game can't start until the bluffs are chosen.
       assert.ok(view(g, host, 1, 1).issues.some((i) => /Horror masks/.test(i)));
       assert.throws(
         () => execute(g, host, { action: 'start' }, 101),

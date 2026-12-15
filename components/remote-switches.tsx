@@ -1,5 +1,5 @@
 'use client';
-// FEAR-122: client view of remote switches. One shared poll (about 30 s, plus
+// Client view of remote switches. One shared poll (about 30 s, plus
 // on focus/resume) feeds the maintenance banner and setup screens. The server
 // enforces every switch; this only keeps the UI honest.
 import { useEffect, useSyncExternalStore } from 'react';

@@ -17,7 +17,7 @@ async function count(query, sql) {
 
 const accounts = await count(
   stagingQuery,
-  // The FEAR-161 demo account (/staging) is excluded from the seed counts.
+  // The UI review demo account (/staging) is excluded from the seed counts.
   "SELECT COUNT(*) AS count FROM accounts WHERE id LIKE 'staging-fixture-%' AND id<>'staging-fixture-demo'",
 );
 const friends = await count(

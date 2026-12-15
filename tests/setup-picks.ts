@@ -1,7 +1,8 @@
-// FEAR-34: a random deal leaves Horror masks, Executioner targets and
-// Guardian wards blank (FEAR-66: and Holy Moon and Stars hidden Villagers). Tests make those picks the way the Storyteller does:
+// A random deal leaves Horror masks, Executioner targets and
+// Guardian wards blank (and Holy Moon and Stars hidden Villagers). Tests make
+// those picks the way the Storyteller does:
 // read the start form and choose an option for each blank required field.
-// FEAR-33: in Horrors of Fearville it also places the Cursed column's number
+// In Horrors of Fearville it also places the Cursed column's number
 // of curses (least disruptive first, on the last-seated Villagers) and picks
 // an uncursed Detective's Sinful Villager.
 import {
@@ -19,7 +20,7 @@ const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 
 const host = { id: 'host', host: true };
 
-// FEAR-64: Horrors of Fearville has no random role set. Tests give a table
+// Horrors of Fearville has no random role set. Tests give a table
 // a fixed role set (the first preset for its size, or the roster-order set;
 // `offset` rotates the roster) and press Shuffle onto seats, as the
 // Storyteller does. Holy Moon and Stars still uses Randomly assign roles.
@@ -48,7 +49,7 @@ export function storytellerPicks(g: Game) {
   const values: Record<string, unknown> = Object.fromEntries(
     fields.map((f) => [f.key, f.value]),
   );
-  // FEAR-66: hidden Villagers first, so the bluffs can't use them all up.
+  // Hidden Villagers first, so the bluffs can't use them all up.
   const hiddenFirst = (key: string) => (/^(shown|acts)_/.test(key) ? 0 : 1);
   for (const f of fields
     .slice()
@@ -69,13 +70,13 @@ export function storytellerPicks(g: Game) {
         )?.value ?? '';
   const curses = fields.filter((f) => f.key.startsWith('curse_'));
   if (curses.length && !curses.some((f) => values[f.key])) {
-    // FEAR-65: non-Villagers are listed but greyed out.
+    // Non-Villagers are listed but greyed out.
     const villagers = (curses[0].options ?? [])
       .filter((o) => o.value && !o.disabled)
       .map((o) => o.value)
       .reverse();
     const want = cursedCount(g);
-    // FEAR-64: a role set's curses are the only (required) curse fields.
+    // A role set's curses are the only (required) curse fields.
     const planned = curses.every((f) => f.required)
       ? curses.map((f) => f.key.slice('curse_'.length))
       : TEST_CURSES.slice(0, want);
@@ -108,7 +109,7 @@ export function storytellerPicks(g: Game) {
   return values;
 }
 
-// FEAR-65: the Storyteller override never skips a required pick. Unit tests
+// The Storyteller override never skips a required pick. Unit tests
 // that deal a fixed setup with the override fill the still-empty required
 // picks in the saved state first: three out-of-play bluffs, Executioner
 // targets and Guardian wards (the first other non-Horror), the Detective's

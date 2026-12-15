@@ -15,7 +15,7 @@ type Rating = {
   mine: { stars: number; comment: string; created: number } | null;
 };
 
-// FEAR-160: rate the Storyteller (1–5 stars, optional comment) as the first
+// Rate the Storyteller (1–5 stars, optional comment) as the first
 // block of every recap: the end-of-game popup, the Session Recap tab and the
 // account history. Every screen reads and writes the same rating row, so a
 // revision anywhere shows everywhere and nothing is counted twice.

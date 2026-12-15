@@ -47,7 +47,7 @@ Never rebase, squash or cherry-pick the PRs; merge them, so GitHub can mark each
 **Conflicts**: read both sides and keep what each PR meant to do. Never take one side wholesale (`-X ours`, `-X theirs`, `--ours`, `--theirs`) on source, tests or docs. Note every conflicted file and how you resolved it for the PR body. Then `git add <files>` and `git commit --no-edit`.
 - `package.json`: keep both sides' dependency and script changes. When both sides changed dependencies, take `main`'s `package-lock.json` (or the side with the newer upgrade), then `npm install --package-lock-only --no-audit --no-fund` and check that `npm ci` succeeds.
 - `worker.ts`, `wrangler.jsonc` and other shared entry points: keep both sides' wiring (headers, bindings, vars, handlers) and check that the order still does what each PR described.
-- `REPO_MAP.md` and `docs/`: keep both sides' rows and rules, rewritten in place, never as "previously" notes. `npm run check:map` must pass.
+- `REPO_MAP.md` and `docs/`: keep both sides' rows and rules, rewritten in place, never as "previously" notes, and with no issue keys or PR numbers. `npm run check:map` and `npm run check:refs` must pass.
 - Tests changed on both sides: keep both sides' cases; a test helper whose signature changed on one side must still serve the other side's new tests.
 - Generated files (`GENERATED` header, for example `lib/rite/bank-data.ts`): take either side, then regenerate once all PRs are merged; never hand-edit.
 - Migrations and `drizzle/meta/`: see §3.
@@ -70,8 +70,8 @@ Fearville's D1 migrations are SQL files in `drizzle/` (`NNNN_<name>.sql`). `wran
 1. `npm run check` must pass on the combined tree. Fix failures in a `Combine:` commit (§2).
 2. Push once (`git push -u origin <branch>`; in a shallow cloud clone add `-c push.negotiate=true`) and open the PR ready for review, targeting `main`. Title: `Combine PRs #a, #b, …: <short theme>`, with no issue keys in the title. Body (cloud sessions put their attribution lines first):
    ```markdown
-   Fixes FEAR-1
-   Part of FEAR-38
+   Fixes FEAR-123
+   Part of FEAR-n
    …
 
    ## Summary
@@ -79,7 +79,7 @@ Fearville's D1 migrations are SQL files in `drizzle/` (`NNNN_<name>.sql`). `wran
 
    | Order | PR | Head merged | Issues |
    |---|---|---|---|
-   | 1 | #91 <short title> | `752b0bf` | FEAR-1, FEAR-3 |
+   | 1 | #91 <short title> | `752b0bf` | FEAR-123, FEAR-n |
 
    **Not included:** #nn (<why it waits>).
 

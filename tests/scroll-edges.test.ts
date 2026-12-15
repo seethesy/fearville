@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scrollEdges } from '../hooks/use-scroll-edges.ts';
 
-// FEAR-22: the Sphinx street cue shows on each edge that hides content.
+// The Sphinx street cue shows on each edge that hides content.
 void test('no cue when the street fits', () => {
   assert.deepEqual(
     scrollEdges({ scrollLeft: 0, clientWidth: 900, scrollWidth: 900 }),

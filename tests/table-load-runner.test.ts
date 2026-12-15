@@ -29,7 +29,7 @@ void test('load runner rejects production, deceptive hosts, credentials and redi
       '21',
     ]),
   );
-  // Plus deals 19 and 20 since the Succubus, its fourth Haunt (FEAR-42).
+  // Plus deals 19 and 20 since the Succubus, its fourth Haunt.
   assert.equal(
     (
       optionsFromArgs([

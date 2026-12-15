@@ -53,7 +53,7 @@ export function TableActionDialog({
   | 'error'
   | 'checkConfirmation'
 >) {
-  // FEAR-65: dealing needs every required setup pick, override or not.
+  // Dealing needs every required setup pick, override or not.
   const missingPicks =
     actionControl?.action === 'start'
       ? actionControl.fields
@@ -62,7 +62,7 @@ export function TableActionDialog({
           )
           .map((f) => f.label)
       : [];
-  // FEAR-82: Apply shows the pending state of this dialog's own action. A
+  // Apply shows the pending state of this dialog's own action. A
   // conflicting action already in flight disables it until that one's ack.
   const pending = actionControl
     ? controlPending(actionControl, effectiveValues)
@@ -286,7 +286,7 @@ export function TableActionDialog({
                     game,
                   ).options;
                   // Clear a pick the form no longer allows: gone, or greyed
-                  // out (FEAR-65), for example after unticking the override.
+                  // out, for example after unticking the override.
                   if (
                     options &&
                     next[field.key] &&

@@ -4,8 +4,8 @@ import type { Answer, FormDefinition, Question } from '@/lib/feedback/forms';
 import { LIMITS } from '@/lib/feedback/forms';
 import { StarRating } from './stars';
 
-// FEAR-174: draws any feedback form definition. Never asks for a typed number.
-// FEAR-175 uses `preview` to show the admin what players will see.
+// Draws any feedback form definition. Never asks for a typed number.
+// The admin form editor uses `preview` to show the admin what players will see.
 export function FeedbackForm({
   form,
   onSubmit,

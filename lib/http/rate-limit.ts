@@ -16,7 +16,7 @@ export function limited(r: Request, kind: string, limit: number) {
 
 /**
  * Like {@link limited}, keyed by a caller-chosen id instead of the client IP:
- * a table credential hash or an account id (FEAR-15).
+ * a table credential hash or an account id.
  */
 export function limitedBy(id: string, kind: string, limit: number) {
   return countAttempt(database(), id, kind, limit);

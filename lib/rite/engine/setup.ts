@@ -127,7 +127,7 @@ export function configOf(value: unknown): RiteConfig {
     notifyCompletion: c.notifyCompletion,
   };
 }
-// FEAR-66: vigil teams are the Storyteller's picks. A save may hold an
+// Vigil teams are the Storyteller's picks. A save may hold an
 // unfinished placement; it only has to name seated players once each.
 function plansOf(value: unknown, ids: string[], config: RiteConfig): Plan[] {
   check(Array.isArray(value) && value.length <= 9, 'Choose valid vigils.');
@@ -201,7 +201,7 @@ function seatedPlans(plans: Plan[], ids: string[]): Plan[] {
     .filter((p) => p.members.length);
 }
 /**
- * Why the Rite can't start or open yet (FEAR-66): every seat must be placed
+ * Why the Rite can't start or open yet: every seat must be placed
  * in a vigil by the Storyteller, in teams that pass `validatePlans`.
  */
 export function riteSetupIssues(g: Game): string[] {

@@ -2,7 +2,7 @@ import type { Actor, Game } from './types.ts';
 
 /**
  * Who a credential sees the table as. A Sandbox host may look through any
- * dummy seat. An admin observer (FEAR-158) sees the Storyteller view or any
+ * dummy seat. An admin observer sees the Storyteller view or any
  * seat's view, and keeps the observer flag so it can never act.
  */
 export function povViewer(g: Game, actor: Actor, pov: unknown): Actor {

@@ -1,4 +1,4 @@
-// FEAR-122 remote switches: catalog parsing and how switches act on games.
+// Remote switches: catalog parsing and how switches act on games.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, newPlayer, type Game } from '../lib/game/types.ts';
@@ -36,7 +36,7 @@ function lobby(patterns: Pattern[] = ['grid', 'ritual'], n = 6): Game {
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, enabled: true, patterns },
-    redeal: true, // Shuffle (FEAR-66)
+    redeal: true, // Shuffle
   });
   return g;
 }
@@ -91,7 +91,7 @@ void test('starting a game captures switches: off patterns leave the Rite, off s
   applyStartFlags(g, flags({ 'rite.board': 'off' }), 1);
   assert.deepEqual(g.rite!.config.patterns, ['grid', 'ritual']);
   assert.ok(g.rite!.plans.every((p) => p.kind !== 'board'));
-  // FEAR-66: the Storyteller's teams stay as placed; only patterns move.
+  // The Storyteller's teams stay as placed; only patterns move.
   assert.deepEqual(
     g.rite!.plans.map((p) => p.members),
     teams,

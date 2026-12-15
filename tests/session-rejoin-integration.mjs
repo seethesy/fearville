@@ -87,7 +87,7 @@ assert.notEqual(
 );
 ok(await call('/api/session', duplicate.token, { action: 'leaveLobby' }));
 initial.version = ok(await call('/api/game', host.token)).version;
-// FEAR-64: the Storyteller saves a role set, then shuffles it onto seats.
+// The Storyteller saves a role set, then shuffles it onto seats.
 const [saveSet] = dealCommands(initial);
 initial.version = ok(
   await call('/api/game', host.token, {
@@ -122,7 +122,7 @@ const assigned = ok(
   }),
 );
 assert.equal(assigned.summary, preview.summary);
-// FEAR-33: only the Detective's Sinful Villager can be left to choose.
+// Only the Detective's Sinful Villager can be left to choose.
 assert.ok(assigned.game.issues.every((i) => /Sinful Villager/.test(i)));
 // Manual controls remain available after the shuffle.
 const edit = assigned.game.controls.find((c) => c.action === 'edit');

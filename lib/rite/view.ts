@@ -58,7 +58,7 @@ export function riteView(g: Game, a: Actor, now: number) {
       enabled: r?.config.enabled ?? false,
       config: r?.config ?? { ...DEFAULT_CONFIG, enabled: false },
       plans: r?.plans ?? [],
-      // FEAR-66: what still blocks the start (unplaced seats, team sizes).
+      // What still blocks the start (unplaced seats, team sizes).
       issues:
         g.phase === 'lobby' || r?.status === 'dormant'
           ? riteSetupIssues(g)

@@ -1,5 +1,5 @@
 /**
- * Synchronous Tab wrapping for modal dialogs (FEAR-24).
+ * Synchronous Tab wrapping for modal dialogs.
  *
  * Base UI traps focus with focus-guard elements that redirect on the next
  * animation frame, through a pending-focus slot shared by every Base UI popup.

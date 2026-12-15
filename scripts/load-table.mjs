@@ -261,7 +261,7 @@ class Bot {
     if (fanout) {
       if (!Number.isFinite(ack.committedAt) || !Number.isInteger(ack.version))
         throw Error(
-          'Staging lacks commit timing metadata; deploy FEAR-90 before measuring fan-out.',
+          'Staging lacks commit timing metadata; deploy the commit timing build before measuring fan-out.',
         );
       await waitFor(() =>
         fanout.every((bot) =>
@@ -358,10 +358,10 @@ async function riteBurst(table) {
 }
 async function play(table, options) {
   const { host, bots } = table;
-  // FEAR-64: a fixed role set (a preset or the roster), shuffled onto seats.
+  // A fixed role set (a preset or the roster), shuffled onto seats.
   for (const command of dealCommands(host.view))
     await host.control(command.action, command, { measured: false });
-  // FEAR-65: the override never skips a required pick, so the host makes
+  // The override never skips a required pick, so the host makes
   // the Storyteller's picks (bluffs, curses, targets) from the start form.
   await host.control(
     'start',
@@ -489,7 +489,7 @@ export async function runLoad(
       );
     return response.json();
   }
-  // Standard Horrors of Fearville seats 10; larger tables play Plus (FEAR-35).
+  // Standard Horrors of Fearville seats 10; larger tables play Plus.
   async function setScript(token, script) {
     const headers = {
       'Content-Type': 'application/json',

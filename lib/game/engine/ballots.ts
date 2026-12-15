@@ -98,8 +98,8 @@ export function voteCommand(
         !pardonPending(g),
         'Resolve the Magistrate’s pardon before confirming the day outcome.',
       );
-      // A Magistrate's pardon (FEAR-42) stops every execution today; so does
-      // the Polestar's shield when its player leads the vote (FEAR-92).
+      // A Magistrate's pardon stops every execution today; so does
+      // the Polestar's shield when its player leads the vote.
       const top = candidate(g).target;
       const shielded = !!top && top === polestarShielded(g);
       const leader = pardonedToday(g) || shielded ? '' : top;

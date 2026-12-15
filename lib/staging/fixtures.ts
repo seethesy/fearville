@@ -1,4 +1,4 @@
-// FEAR-161: named table states for UI review on staging. Each fixture is a
+// Named table states for UI review on staging. Each fixture is a
 // Sandbox table (dummy seats, no timers) driven through the real engine, so
 // what Art sees is a state the game can actually reach. The Sandbox host can
 // switch to any seat's point of view from the table screen.
@@ -165,7 +165,7 @@ export const FIXTURES: Fixture[] = [
     title: 'Divine Celestials · Discovery',
     description: 'Divine Celestials script, Day 1 Discovery.',
   },
-  // FEAR-76: the same states with the Night Rite turned off, for the night
+  // The same states with the Night Rite turned off, for the night
   // and game-end browser tests.
   {
     id: 'night-2-no-rite',
@@ -203,7 +203,7 @@ export type FixtureScript =
   | 'holyMoonStars'
   | 'celestialsPlus';
 
-/** FEAR-158: admin sandbox tables reuse the fixtures with their own code, script and seats. */
+/** Admin sandbox tables reuse the fixtures with their own code, script and seats. */
 export type FixtureOptions = {
   code?: string;
   script?: FixtureScript;
@@ -232,7 +232,7 @@ class Driver {
       this.run({ action: 'addDummy', name: `Player ${i}` });
   }
   rite(patterns: Pattern[], enabled = true) {
-    // FEAR-66: vigils are the Storyteller's picks; the fixture presses
+    // Vigils are the Storyteller's picks; the fixture presses
     // Shuffle so its teams are preset test data.
     configureRite(this.g, {
       action: 'configureRite',
@@ -240,7 +240,7 @@ class Driver {
       redeal: true,
     });
   }
-  // FEAR-64: Horrors of Fearville has no random role set. The fixture
+  // Horrors of Fearville has no random role set. The fixture
   // chooses the first preset for its size (or a roster-order role set) and
   // presses Shuffle onto seats; Holy Moon and Stars keeps its random deal.
   deal() {
@@ -256,9 +256,9 @@ class Driver {
     this.deal();
     prepare?.();
     const g = this.g;
-    // FEAR-34: a deal leaves Horror masks, Executioner targets and
+    // A deal leaves Horror masks, Executioner targets and
     // Guardian wards to the Storyteller, so the fixture picks them here.
-    // FEAR-66: Holy Moon and Stars hidden Villagers (the role shown to a
+    // Holy Moon and Stars hidden Villagers (the role shown to a
     // Dazed or Moonshiner Fool, the Lost Soul's Villager) are picks too.
     const hidden: Record<string, string> = {};
     const used = (id: string) =>
@@ -301,7 +301,7 @@ class Driver {
           )!.id,
         ]),
     );
-    // FEAR-33, FEAR-88: curses (both scripts) and the Detective's Sinful
+    // Curses (both scripts) and the Detective's Sinful
     // Villager are the Storyteller's picks too, placed on the last-seated
     // Villagers here.
     const curses: Record<string, string> = {};
@@ -366,7 +366,7 @@ class Driver {
 /** Fixtures that only exist for some scripts (the Guardian is a Horrors of Fearville Plus Traveler). */
 export function fixtureScripts(id: FixtureId): FixtureScript[] {
   if (id.startsWith('hms-')) return ['holyMoonStars', 'celestialsPlus'];
-  // FEAR-74: a fixed legacy state with no script to choose; buildFixture
+  // A fixed legacy state with no script to choose; buildFixture
   // gives it Horrors of Fearville (Standard). The admin console leaves it out.
   if (id === 'lobby-oversized') return [];
   if (id === 'ended-traveler' || id === 'recap' || id === 'ended-no-rite')
@@ -386,8 +386,8 @@ export function buildFixture(
   const seats = options.seats ?? SEATS;
   if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS)
     throw Error(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
-  // FEAR-74: a Standard lobby saved before FEAR-35 capped Standard at 10.
-  // The engine no longer seats one, so the fixture seats it as Plus and then
+  // An old saved Standard lobby with more than 10 seats.
+  // The engine doesn't seat one, so the fixture seats it as Plus and then
   // writes the old script back, as such a save would load.
   if (id === 'lobby-oversized') {
     if (options.script && options.script !== 'horrors')
@@ -434,12 +434,12 @@ export function buildFixture(
   if (script !== 'horrors') d.run({ action: 'setScript', script });
   d.seat();
   const pattern = id.startsWith('rite-') ? (id.slice(5) as Pattern) : undefined;
-  // FEAR-76: the `-no-rite` fixtures turn the Night Rite off.
+  // The `-no-rite` fixtures turn the Night Rite off.
   const noRite = id.endsWith('-no-rite');
   d.rite(pattern ? [pattern] : DEFAULT_CONFIG.patterns, !noRite);
   if (id === 'lobby') return d.g;
   if (id === 'deal-roles') {
-    // FEAR-65: the Deal roles dialog's pickers, with an Executioner whose
+    // The Deal roles dialog's pickers, with an Executioner whose
     // target is still blank (the Horror is greyed out as a soft rule).
     d.deal();
     const p = d.g.players.find((q) => teamOf(q.role) === 'traveler');

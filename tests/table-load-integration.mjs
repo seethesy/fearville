@@ -87,7 +87,7 @@ const other = await call('/api/session', '', {
   action: 'create',
   name: 'Independent table',
 });
-// Eighteen seats need Horrors of Fearville Plus (FEAR-35).
+// Eighteen seats need Horrors of Fearville Plus.
 await call('/api/game', host.token, {
   action: 'setScript',
   script: 'horrorsPlus',
@@ -138,7 +138,7 @@ assert.equal(
   sql(
     `SELECT COUNT(*) AS n FROM session_snapshots WHERE code='${host.code}'`,
   )[0].n,
-  41, // the 40 legacy decisions plus the earlier switch to Plus (FEAR-35)
+  41, // the 40 legacy decisions plus the earlier switch to Plus
 );
 assert.ok(JSON.stringify(compact).length < legacyBytes / 5);
 const initial = await call('/api/game', host.token);

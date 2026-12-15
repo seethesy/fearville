@@ -10,7 +10,7 @@ import {
 import { entryId, sortedEntries } from '@/lib/tutorials/whats-new';
 import { useTutorials } from './provider';
 
-// FEAR-46: release notes from lib/tutorials/whats-new-entries.ts, newest
+// Release notes from lib/tutorials/whats-new-entries.ts, newest
 // first. A dialog, so players at the table read it without leaving it.
 // Opening it marks the newest entry read.
 

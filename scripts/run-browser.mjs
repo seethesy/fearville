@@ -1,4 +1,4 @@
-// Browser smoke suite (FEAR-7): Playwright + Chromium against the compiled
+// Browser smoke suite: Playwright + Chromium against the compiled
 // Worker with a fresh local D1, started exactly as the integration runner does.
 //
 //   npm run test:browser                        build, migrate, run tests/browser/

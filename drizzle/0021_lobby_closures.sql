@@ -1,4 +1,4 @@
--- FEAR-28: credentials of seated players whose lobby the Storyteller closed.
+-- Credentials of seated players whose lobby the Storyteller closed.
 -- Closing deletes the session and, by cascade, its members, so this is what
 -- lets the table screen say "closed" instead of "expired". Rows lapse with
 -- the credential they replace.

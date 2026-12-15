@@ -111,7 +111,7 @@ export function hofControls(
         true,
       );
     }
-    // The Magistrate's pardon (FEAR-42).
+    // The Magistrate's pardon.
     const pending = s?.magistrate;
     const doomed = aboutToBeExecuted(g);
     const magistrates = g.players.filter(
@@ -145,7 +145,7 @@ export function hofControls(
         true,
       );
     }
-    // Retired Researcher (FEAR-38): only on tables saved mid-game.
+    // Retired Researcher: only on tables saved mid-game.
     const researchers = g.players.filter(
       (q) => q.role === 'researcher' && !q.used,
     );
@@ -210,7 +210,7 @@ export function hofControls(
 }
 
 // Owed declarations: the retired Hag and the Vengeful curse share s.hag.
-// Both scripts (Divine Celestials since FEAR-88).
+// Both scripts.
 export function declarationControls(
   g: Game,
   a: Actor,

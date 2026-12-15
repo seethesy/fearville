@@ -1,4 +1,4 @@
-// FEAR-53: in the Ritual of Divination the altar stays one tap away on
+// In the Ritual of Divination the altar stays one tap away on
 // phones, grimoire tabs never cut off, and wide screens show the grimoire and
 // the altar side by side.
 import { expect, test } from '@playwright/test';
@@ -66,7 +66,7 @@ test.describe('phone', () => {
     const first = await box(control);
     expect(first.top).toBeLessThan(PHONE.height);
 
-    // AC4: controls keep their names and keyboard support.
+    // Controls keep their names and keyboard support.
     const button = control.getByRole('button').first();
     await expect(button).toHaveAccessibleName(/\S/);
     await button.focus();

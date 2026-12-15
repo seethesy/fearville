@@ -39,7 +39,7 @@ async function table(size, label, script) {
   }
   assert.equal(create.status, 200, JSON.stringify(create.data));
   // Choose the script first: a new table is Horrors of Fearville, which
-  // seats only 10 (FEAR-96).
+  // seats only 10.
   const fresh = (await call('/api/game', create.data.token)).data;
   const scripted = await call('/api/game', create.data.token, {
     action: 'setScript',
@@ -113,7 +113,7 @@ async function confirmNext(t, extra = {}) {
       command.choiceId = t.state.nightConfirmation?.choice?.id ?? '';
       command.poisonAcknowledged = true;
     }
-    // FEAR-100: the Constellation's three players are the Storyteller's
+    // The Constellation's three players are the Storyteller's
     // pick. The form's note names who registers Evil: take one of them and
     // two others.
     const stars = c.fields.find((f) => f.key === 'star1');
@@ -155,7 +155,7 @@ async function confirmNext(t, extra = {}) {
 
 // Part 1: an 8-player table with a fixed deal.
 {
-  // The Nightmare is Plus-only (FEAR-96).
+  // The Nightmare is Plus-only.
   const t = await table(8, 'Star', 'celestialsPlus');
   t.state = (await call('/api/game', t.host)).data;
   assert.equal(t.state.scriptName, 'Divine Celestials Plus');
@@ -255,7 +255,7 @@ async function confirmNext(t, extra = {}) {
   await choose(7, { target: ids[2] });
   await wait(5500);
   await confirmNext(t);
-  // FEAR-99: the plague death waits for the night's death queue.
+  // The plague death waits for the night's death queue.
   assert.equal(
     (await call('/api/game', t.host)).data.players.find((p) => p.id === ids[3])
       .alive,
@@ -284,7 +284,7 @@ async function confirmNext(t, extra = {}) {
   );
 }
 
-// Part 2 (FEAR-94 AC5, FEAR-96): random deals play to a game end in Standard
+// Part 2: random deals play to a game end in Standard
 // at 5 and 10 players and in Plus at 8, 14 and 20. Players answer their night prompts, the Storyteller confirms every
 // task, and each day executes someone (the Horror from day 3).
 function random(seed) {

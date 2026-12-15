@@ -7,11 +7,11 @@ case "$CONFIGURATION:$FEARVILLE_HOST" in
   *) echo 'error: Invalid Fearville build configuration/host.' >&2; exit 1 ;;
 esac
 if [ -z "${PRODUCT_BUNDLE_IDENTIFIER:-}" ]; then
-  echo 'error: Set the registered bundle IDs from FEAR-115 in Config/Identity.xcconfig.' >&2
+  echo 'error: Set the registered bundle IDs in Config/Identity.xcconfig.' >&2
   exit 1
 fi
 if [ "${CODE_SIGNING_ALLOWED:-YES}" != NO ] && [ -z "${DEVELOPMENT_TEAM:-}" ]; then
-  echo 'error: Set the Apple Team ID from FEAR-115 in Config/Identity.xcconfig.' >&2
+  echo 'error: Set the Apple Team ID in Config/Identity.xcconfig.' >&2
   exit 1
 fi
 source_dir="$SRCROOT/App"

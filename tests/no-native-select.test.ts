@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-// FEAR-68 AC1: every choice outside the admin pages is a bubble picker
+// Every choice outside the admin pages is a bubble picker
 // (components/bubble-picker.tsx). The Puzzle Room's puzzle controls keep
-// theirs until FEAR-52 replaces them.
+// theirs.
 const ROOTS = ['app', 'components'];
 const EXEMPT = ['components/admin/', 'components/puzzles/controls.tsx'];
 
@@ -17,7 +17,7 @@ function sources(dir: string): string[] {
   });
 }
 
-void test('FEAR-68: no <select> or NativeSelect outside the admin pages', () => {
+void test('no <select> or NativeSelect outside the admin pages', () => {
   const offenders = ROOTS.flatMap(sources)
     .map((path) => path.split('\\').join('/'))
     .filter((path) => !EXEMPT.some((e) => path.startsWith(e)))
@@ -31,7 +31,7 @@ void test('FEAR-68: no <select> or NativeSelect outside the admin pages', () => 
   assert.deepEqual(offenders, [], 'use BubblePicker instead');
 });
 
-void test('FEAR-68: the native select wrappers are gone', () => {
+void test('the native select wrappers are gone', () => {
   assert.equal(existsSync('components/ui/native-select.tsx'), false);
   assert.equal(existsSync('components/ui/select.tsx'), false);
 });

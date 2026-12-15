@@ -47,7 +47,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* The one heading typeface outside the Night Rite (FEAR-31). Also drives the
+/* The one heading typeface outside the Night Rite. Also drives the
    `font-heading` utility. Night Rite surfaces keep their serif headings. */
 @theme {
   --font-heading: 'Metal Mania', Georgia, serif;
@@ -188,7 +188,7 @@ button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-/* FEAR-82: a tapped control waiting for its ack stays pressed, not faded. */
+/* A tapped control waiting for its ack stays pressed, not faded. */
 button.action-pending,
 button.action-pending:disabled {
   opacity: 1;
@@ -232,7 +232,7 @@ textarea:focus-visible {
 a {
   text-underline-offset: 4px;
 }
-/* FEAR-23: a plain link inside a sentence is underlined, so it differs from
+/* A plain link inside a sentence is underlined, so it differs from
    the text around it by more than colour (axe link-in-text-block). */
 p a:not([class]) {
   text-decoration: underline;
@@ -893,7 +893,7 @@ footer {
 .action-dialog .hint {
   margin: 0;
 }
-/* FEAR-65: an option's eligibility reason, under its label. */
+/* An option's eligibility reason, under its label. */
 .option-text {
   display: flex;
   flex-direction: column;
@@ -1791,7 +1791,7 @@ h3,
 .statistics-table-wrap {
   overflow-x: auto;
 }
-/* FEAR-25: the scroll region takes keyboard focus on phones. */
+/* The scroll region takes keyboard focus on phones. */
 .statistics-table-wrap:focus-visible {
   outline: 3px solid #ffb374;
   outline-offset: 2px;
@@ -2488,7 +2488,7 @@ h3,
   margin: 16px 0;
   color: #f6a265;
 }
-/* FEAR-20: on phones, Storyteller vote rows put the name and status on one
+/* On phones, Storyteller vote rows put the name and status on one
    line and the Yes/No/Abstain choices on their own wrapping line. */
 @media (max-width: 600px) {
   .public-votes .membership-row,
@@ -2778,7 +2778,7 @@ h3,
   top: 2px;
   right: 4px;
 }
-/* FEAR-21: the Storyteller's six tabs don't fit one row on phones, so their
+/* The Storyteller's six tabs don't fit one row on phones, so their
    labels collided. Up to 480px they sit in a 3 × 2 grid, icon beside label,
    and a long label wraps between words. Players' four-tab bar is unchanged. */
 @media (max-width: 480px) {
@@ -2915,7 +2915,7 @@ h3,
   display: block;
   color: var(--muted-foreground);
 }
-/* FEAR-68: the role guess picker takes its own row, so its popover of roles
+/* The role guess picker takes its own row, so its popover of roles
    has the full width. */
 .notebook-player > .bubble-field {
   grid-column: 1 / -1;
@@ -3012,7 +3012,7 @@ h3,
   height: 100%;
   object-fit: cover;
 }
-/* FEAR-44: hand-drawn art on its background color (set inline). */
+/* Hand-drawn art on its background color (set inline). */
 .player-avatar.is-preset {
   background-image: radial-gradient(
     circle at 35% 25%,
@@ -3354,7 +3354,7 @@ h3,
   padding: 7px 10px;
   min-height: 36px;
 }
-/* FEAR-26: the tap target covers the whole open-seat circle and grows to
+/* The tap target covers the whole open-seat circle and grows to
    44 on-screen px when the chart is scaled down, but never past
    --claim-room, the spacing that keeps neighbouring seats' targets apart.
    Mirrors claimTargetSize in components/table-seating-layout.ts. */
@@ -3638,7 +3638,7 @@ button.glossary-trigger:focus-visible {
 }
 
 /* ------------------------------------------------------------------ */
-/* Tutorials (FEAR-16/17/18/20)                                        */
+/* Tutorials                                                           */
 /* ------------------------------------------------------------------ */
 .tutorial-layer {
   position: fixed;
@@ -3842,7 +3842,7 @@ button.glossary-trigger:focus-visible {
 .table-header .help-button {
   order: 4;
 }
-/* FEAR-46: unread What's new entry. */
+/* Unread What's new entry. */
 .help-button {
   position: relative;
 }
@@ -3965,12 +3965,12 @@ button.glossary-trigger:focus-visible {
   margin-block: 1.5rem;
 }
 
-/* FEAR-160: Storyteller rating as the first block of each recap. */
+/* Storyteller rating as the first block of each recap. */
 .recap-rating {
   margin: 0.5rem 0 0.75rem;
 }
 
-/* FEAR-174: feedback forms, tap-to-rate stars and inline rating prompts. */
+/* Feedback forms, tap-to-rate stars and inline rating prompts. */
 .star-rating {
   display: flex;
   gap: 0.25rem;
@@ -4067,7 +4067,7 @@ button.glossary-trigger:focus-visible {
 }
 
 /* ------------------------------------------------------------------ */
-/* Role presets and the role set, Storyteller only (FEAR-64)           */
+/* Role presets and the role set, Storyteller only                     */
 /* ------------------------------------------------------------------ */
 .role-presets {
   display: flex;
@@ -4139,7 +4139,7 @@ button.glossary-trigger:focus-visible {
 }
 
 /* ------------------------------------------------------------------ */
-/* Role and team strength, Storyteller only (FEAR-63)                  */
+/* Role and team strength, Storyteller only                            */
 /* Team colours follow .alignment-tag: Villagers green, Travelers amber, */
 /* Haunts and Horrors red, curses purple.                               */
 /* ------------------------------------------------------------------ */

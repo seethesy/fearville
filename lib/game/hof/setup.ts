@@ -82,7 +82,7 @@ export function bluffIssue(g: Game, good: string[]) {
     ? 'Choose three distinct, out-of-play good characters as Horror masks.'
     : `Choose ${need} distinct, out-of-play good character${need === 1 ? '' : 's'} as Horror masks (only ${need} remain).`;
 }
-// Horrors of Fearville has no Fools team (FEAR-33).
+// Horrors of Fearville has no Fools team.
 export const HOF_TEAMS = TEAM_ORDER.filter((t) => t !== 'outsider');
 export const countText = (
   expected: Record<Team, number>,
@@ -112,7 +112,7 @@ export function hofSetupIssues(g: Game) {
     issues.push(
       `Assign a ${SCRIPTS[g.script ?? 'horrors']} character to every seat.`,
     );
-  // Standard tables use only Standard roles (FEAR-35).
+  // Standard tables use only Standard roles.
   if (!isPlusScript(g.script))
     for (const p of g.players)
       if (role(p.role)?.plus)
@@ -128,7 +128,7 @@ export function hofSetupIssues(g: Game) {
       countText(
         expected,
         cursedCount(g),
-        // Divine Celestials has no Travelers (FEAR-88).
+        // Divine Celestials has no Travelers.
         HOF_TEAMS.filter((t) =>
           scriptRoles(g.script).some((r) => r.team === t),
         ),
@@ -136,7 +136,7 @@ export function hofSetupIssues(g: Game) {
     );
   if (new Set(ids).size !== ids.length)
     issues.push('Characters must be unique at setup.');
-  // Restricted roles need a minimum player count (FEAR-91, FEAR-96).
+  // Restricted roles need a minimum player count.
   for (const p of g.players) {
     const min = role(p.role)?.minPlayers;
     if (min && g.players.length < min)
@@ -176,7 +176,7 @@ export function hofSetupIssues(g: Game) {
   if (issue) issues.push(issue);
   return issues;
 }
-// Curses (FEAR-33): exactly the Cursed column's number, each on a different
+// Curses: exactly the Cursed column's number, each on a different
 // Villager, plus the Detective's Sinful Villager when a Detective is in play.
 // The Storyteller places every one; nothing is placed at random.
 export function curseIssues(g: Game) {
@@ -250,7 +250,7 @@ export const fracturedRoles = (p: Player) =>
     .sort((a, b) => a.name.localeCompare(b.name));
 // The private character message for a player with a shown curse, or null
 // for everyone else. An Amnesiac never sees their role's name. Both scripts
-// use curses (Divine Celestials since FEAR-88).
+// use curses.
 export function hofCharacterText(_g: Game, p: Player): string | null {
   const side = `Your alignment is ${alignment(p)}.`;
   if (p.curse === 'amnesiac')
@@ -308,7 +308,7 @@ export function hofAnnounceCharges(g: Game, now: number) {
     // The Guardian Angel learns their ward's role in their night 1 slot.
   }
 }
-// ---------------------------------------------------------------- picks (FEAR-65)
+// ---------------------------------------------------------------- picks
 
 /**
  * The curse and Sinful picks a start command makes, over the saved ones: any
@@ -371,7 +371,7 @@ export function hofCheckPicks(g: Game, c: Command) {
  */
 export function missingSetupPicks(g: Game) {
   const missing: string[] = [];
-  // Curses and charged roles are in both scripts (FEAR-88, FEAR-92).
+  // Curses and charged roles are in both scripts.
   if (isHof(g) || isCelestialsScript(g.script)) {
     for (const p of g.players) {
       if (CHARGED.includes(p.role) && !g.players.some((q) => q.id === p.charge))

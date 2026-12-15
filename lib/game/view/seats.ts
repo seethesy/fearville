@@ -50,7 +50,7 @@ export function hostSeatControls(
   add: AddControl,
 ) {
   if (a.host) {
-    // FEAR-65: the Seats tab's "Assign character" picker. Only this script's
+    // The Seats tab's "Assign character" picker. Only this script's
     // roles are offered; a role in play stays choosable and says whose it is,
     // because assigning it swaps the two characters (assignRole).
     if (g.phase === 'lobby')
@@ -135,7 +135,7 @@ export function hostSeatControls(
             : []),
           check('alive', 'Alive', p.alive),
           check('ghost', 'Dead vote available', p.ghost),
-          // Divine Celestials keeps its fear in the poisoned flag (FEAR-87).
+          // Divine Celestials keeps its fear in the poisoned flag.
           ...(isMoon(g) ? [check('poisoned', 'Feared', p.poisoned)] : []),
           check('protected', 'Protected', p.protected),
           check('used', 'Once-per-game ability used', p.used),

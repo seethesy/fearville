@@ -1,4 +1,4 @@
-// FEAR-174: browser-side helpers for feedback prompts. Pure logic takes its
+// Browser-side helpers for feedback prompts. Pure logic takes its
 // storage, clock and randomness as arguments so it can be unit tested.
 import type { Answer, FormContext } from './forms.ts';
 

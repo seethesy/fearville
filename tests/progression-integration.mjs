@@ -118,7 +118,7 @@ async function setup(guest = false, script = 'horrors', traveler = false) {
   return room;
 }
 try {
-  // FEAR-72: every non-sandbox game is rated and nothing blocks the start.
+  // Every non-sandbox game is rated and nothing blocks the start.
   // Seat 5 stays a guest and seat 3 is an Executioner Traveler (a soft-rule
   // team count, so the Storyteller overrides it).
   const first = await setup(true, 'horrors', true);
@@ -148,7 +148,7 @@ try {
   // The same accounts start a second table: it starts, but they are rated
   // only in the first one.
   const other = await setup(false, 'holyMoonStars');
-  // FEAR-66: a random Holy Moon and Stars deal may leave hidden Villagers to
+  // A random Holy Moon and Stars deal may leave hidden Villagers to
   // pick; make the picks before starting.
   const otherState = await ok(call('/api/game', '', undefined, other.host));
   await action(other, { action: 'start', ...startPicks(otherState) });
@@ -242,7 +242,7 @@ try {
   assert.equal(me.stats.scripts.length, 2);
   assert.equal(me.stats.ranked.played, 2);
   const both = me.stats.progression.xp;
-  // A rematch is rated too (FEAR-72) and preserves history. FEAR-64: the
+  // A rematch is rated too and preserves history. The
   // Horrors deal is a role set shuffled onto seats.
   await dealRoles(
     await ok(call('/api/game', '', undefined, first.host)),
@@ -452,7 +452,7 @@ try {
   );
   const sandboxRoom = { code: sandbox.code, host: sandbox.token };
   rooms.push(sandboxRoom);
-  // A new Sandbox seats 6; four dummies fill Standard's 10 seats (FEAR-35).
+  // A new Sandbox seats 6; four dummies fill Standard's 10 seats.
   for (let i = 0; i < 4; i++)
     await action(sandboxRoom, { action: 'addDummy', name: `Sandbox ${i}` });
   await dealRoles(

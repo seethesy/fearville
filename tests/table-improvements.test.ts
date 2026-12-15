@@ -103,7 +103,7 @@ void test('Storyteller can publish and reset a custom role distribution', () => 
   assert.ok(publicView.players.every((seat) => !('role' in seat)));
   assert.deepEqual(savedGame(JSON.stringify(g)).roleDistribution, counts);
   dealRoles(g, 3);
-  // FEAR-34: only the Traveler's target or ward is left to choose.
+  // Only the Traveler's target or ward is left to choose.
   assert.ok(
     setupIssues(g).every((issue) =>
       /^Choose a (target|ward) for |Detective’s Sinful Villager/.test(issue),
@@ -122,7 +122,7 @@ void test('custom Divine Celestials distribution controls random deals', () => {
   g.players = Array.from({ length: 6 }, (_, index) =>
     newPlayer(`Player ${index + 1}`, index + 1),
   );
-  // FEAR-88: Divine Celestials has no Fools; curses replace them.
+  // Divine Celestials has no Fools; curses replace them.
   const counts = {
     townsfolk: 3,
     outsider: 0,
@@ -164,7 +164,7 @@ void test('Storyteller sees the standard rules override when starting the night'
     () => execute(g, host, { action: 'start' }, 2),
     /Storyteller override/,
   );
-  // FEAR-65: the override never skips a required pick.
+  // The override never skips a required pick.
   assert.throws(
     () => execute(g, host, { action: 'start', override: true }, 3),
     /required pick before dealing roles: judge’s Executioner target/,

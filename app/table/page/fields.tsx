@@ -19,7 +19,7 @@ export function FieldInput({
   onChange: (value: string | number | boolean) => void;
   /** The form's "Override standard rules" value: unlocks soft-rule options. */
   override?: boolean;
-  /** FEAR-67: seats, to name player bubbles (roles only in the host view). */
+  /** Seats, to name player bubbles (roles only in the host view). */
   players?: readonly BubblePlayer[];
   script?: string;
   /** Team colours and role cards: the Storyteller's view only. */
@@ -70,7 +70,7 @@ export function FieldInput({
         {field.label}
       </label>
     );
-  // FEAR-67: every other select is a bubble picker (players inline, roles in
+  // Every other select is a bubble picker (players inline, roles in
   // a popover grouped by team), greyed out with the reason when ineligible.
   if (field.type === 'select') {
     const chosen = field.options?.find((o) => o.value === String(value ?? ''));

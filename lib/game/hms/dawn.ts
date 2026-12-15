@@ -26,7 +26,7 @@ export function hmsDawn(g: Game, now: number) {
   requireThat(!s.deathQueue.length, 'Resolve every queued death before dawn.');
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
-    // FEAR-98: the Gravedigger adopts the ability, keeping their own role,
+    // The Gravedigger adopts the ability, keeping their own role,
     // alignment and curse. Its uses stay the source player's.
     if (ch.kind === 'copy') {
       p.copy = { role: ch.role, from: ch.from ?? '' };
@@ -44,7 +44,7 @@ export function hmsDawn(g: Game, now: number) {
       continue;
     }
     const old = p.role;
-    // FEAR-89: a spent once-per-game ability stays spent. The Gravedigger
+    // A spent once-per-game ability stays spent. The Gravedigger
     // inherits the dead player's; a Villager returning as themselves keeps
     // theirs (and their curse).
     const used =
@@ -66,7 +66,7 @@ export function hmsDawn(g: Game, now: number) {
       p.marked = false;
       p.executed = false;
     }
-    // FEAR-89, FEAR-90: a Gravedigger who takes an Evil role, and a Good
+    // A Gravedigger who takes an Evil role, and a Good
     // player the Necromancer brings back, lose any curse and learn the Evil
     // team.
     const converted =
@@ -100,7 +100,7 @@ export function hmsDawn(g: Game, now: number) {
     );
   }
   s.dawnChanges = [];
-  // FEAR-99: fear that lasts until this dawn ends now.
+  // Fear that lasts until this dawn ends now.
   const ending = (s.fearUntilDawn ?? []).filter((e) => e.night <= g.night);
   s.fearUntilDawn = (s.fearUntilDawn ?? []).filter((e) => e.night > g.night);
   if (!s.fearUntilDawn.length) delete s.fearUntilDawn;
@@ -111,20 +111,20 @@ export function hmsDawn(g: Game, now: number) {
         (!!q.poisonUntil && q.poisonUntil > g.night) ||
         fearedToDawn(g, q, g.night + 1);
   }
-  // FEAR-90: Grim Reaper marks take effect at dawn; marks on the dead fall away.
+  // Grim Reaper marks take effect at dawn; marks on the dead fall away.
   for (const id of s.pendingMarks ?? []) {
     const q = g.players.find((x) => x.id === id);
     if (q?.alive) q.marked = true;
   }
   delete s.pendingMarks;
-  // FEAR-91: the Comet's reading is public, even if the Comet died tonight.
+  // The Comet's reading is public, even if the Comet died tonight.
   for (const read of s.comet ?? []) {
     const text = `The Comet’s light falls on ${nameOf(g, read.player)}: ${read.evil ? 'Evil' : 'not Evil'}.`;
     message(g, 'all', text, now);
     log(g, text, now, true);
   }
   delete s.comet;
-  // FEAR-93: an Ill Omen's curse takes hold at dawn, if the Villager is
+  // An Ill Omen's curse takes hold at dawn, if the Villager is
   // still uncursed.
   for (const omen of s.omens ?? []) {
     const q = g.players.find((x) => x.id === omen.player);

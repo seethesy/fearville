@@ -102,7 +102,7 @@ export function TableHeader({
           <small>
             {TEAM_ORDER.filter(
               (t) =>
-                // No script has Fools (FEAR-33, FEAR-88); Divine Celestials
+                // No script has Fools; Divine Celestials
                 // has no Travelers.
                 t !== 'outsider' &&
                 (!isCelestialsScript(game.script) || t !== 'traveler'),

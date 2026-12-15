@@ -1,5 +1,5 @@
-// FEAR-30: end-to-end QA for the FEAR-15 epic (tutorials, Night Rite guides
-// and role tips). Unlike tests/tutorials.test.ts, which feeds the tutorial
+// End-to-end QA for the tutorials, Night Rite guides and role tips. Unlike
+// tests/tutorials.test.ts, which feeds the tutorial
 // engine hand-written views, these tests drive real games through the game
 // engine and `view()` (the /api/game payload), then run the same trigger,
 // suppression, Help and queue logic the table uses (TableTutorials and the
@@ -74,14 +74,14 @@ const HOF_TABLE = [
   'monster',
 ];
 const BELIEVED: Record<string, string> = {};
-// The Teacher (Horrors) and the Medium (Divine Celestials, FEAR-88) carry
+// The Teacher (Horrors) and the Medium (Divine Celestials) carry
 // the hidden Drunk curse.
 const CURSED: Record<string, 'drunk'> = { teacher: 'drunk', medium: 'drunk' };
 
 function started(
   roles: string[],
   patterns: Pattern[] = ['board', 'grid', 'ritual', 'lab'],
-  script: RoleScript = 'horrorsPlus', // 16 seats need Plus (FEAR-35)
+  script: RoleScript = 'horrorsPlus', // 16 seats need Plus
 ) {
   const g = newGame('QA', 'Host');
   g.script = script;
@@ -96,7 +96,7 @@ function started(
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, enabled: true, patterns },
-    redeal: true, // Shuffle (FEAR-66)
+    redeal: true, // Shuffle
   });
   fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, 1000);
@@ -213,7 +213,7 @@ void test('real views: the Storyteller tour reaches only the Storyteller, the wa
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, enabled: true, patterns: ['grid', 'ritual'] },
-    redeal: true, // Shuffle (FEAR-66)
+    redeal: true, // Shuffle
   });
   g.bluffs = [];
   fillRequiredPicks(g);
@@ -456,8 +456,8 @@ void test('real views: an open night choice holds popups; the Laboratory turn do
 });
 
 void test('no night lock ever reaches a player, and the lock contract still holds popups', () => {
-  // The 30-second view-only lock was removed when the Rite moved to open,
-  // untimed turns: players never receive a lock phase or lock deadline, so
+  // The Rite opens into untimed turns with no view-only lock: players never
+  // receive a lock phase or lock deadline, so
   // nothing is ever held for one. If a lock returns, suppression is ready.
   const g = started(HOF_TABLE);
   prepare(g);

@@ -1,6 +1,6 @@
-// FEAR-74: the Storyteller switches a Horrors lobby between Standard and
+// The Storyteller switches a Horrors lobby between Standard and
 // Plus, at phone (390×844) and desktop width. A Standard lobby with more than
-// 10 seats (saved before FEAR-35 capped Standard at 10) can't be dealt: the
+// 10 seats (an old saved lobby) can't be dealt: the
 // Deal roles dialog says to switch to Plus, and switching lets it go on.
 import { expect, test, type Page } from '@playwright/test';
 import {

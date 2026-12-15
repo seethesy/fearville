@@ -21,7 +21,7 @@ function setup(script: RoleScript) {
           'monster',
         ]
       : [
-          // Standard roles only (FEAR-96).
+          // Standard roles only.
           'astronaut',
           'stargazer',
           'halo',

@@ -163,7 +163,7 @@ export function hofAction(
       message(g, 'all', `Nothing happens to ${target.name}.`, now);
       return 'No effect.';
     }
-    // The Magistrate (FEAR-42): a public pardon of the player about to be
+    // The Magistrate: a public pardon of the player about to be
     // executed, after a vote passes and before the execution. The
     // Storyteller rules on it like the Vigilante's declaration.
     case 'magistrateDeclare': {
@@ -254,7 +254,7 @@ export function hofAction(
         : 'Declaration made. You learn the result at the end of the game.';
     }
     // The Hag (retired, kept for saved tables) and the Vengeful curse
-    // (FEAR-33) share the owed declaration in s.hag.
+    // share the owed declaration in s.hag.
     case 'hagDeclare': {
       requireThat(running(g), 'The game is not running.');
       const owner = actor.host ? person(g, c.player) : person(g, actor.id);
@@ -341,7 +341,7 @@ export function hofAction(
 // glimpse.
 export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
   if (!isHof(g) || g.phase !== 'night' || !me || me.departed) return null;
-  // A Gargoyle the Medium woke (FEAR-41) gets its own timer from then.
+  // A Gargoyle the Medium woke gets its own timer from then.
   const woken = isWoken(g, me);
   if (me.role !== 'sphinx' || !(me.alive || woken)) return null;
   const deadline =

@@ -27,7 +27,7 @@ export function RolePicker({
   const online = useTableOnline();
   // Divine Celestials (both versions) still deals at random.
   const hms = isCelestialsScript(game.script);
-  // FEAR-64: in Horrors of Fearville this edits the role set (a preset's or
+  // In Horrors of Fearville this edits the role set (a preset's or
   // the Storyteller's own) and the curses to place; it never deals roles.
   const [selected, setSelected] = useState<string[]>(
     () =>
@@ -97,7 +97,7 @@ export function RolePicker({
                     <RoleName id={r.id} fallback={r.name} />
                   </strong>
                 </button>
-                {/* FEAR-63: the picker is Storyteller-only (Seats tab). */}
+                {/* The picker is Storyteller-only (Seats tab). */}
                 {game.host && <RoleStrength id={r.id} script={game.script} />}
                 <small>
                   <RoleAbility id={r.id} fallback={r.description} />

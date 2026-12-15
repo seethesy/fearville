@@ -30,9 +30,9 @@ const PATHED_DOCS = {
 
 void test('anchors follow GitHub slugs, skip code fences and number duplicates', () => {
   const a = anchors(
-    '# Night Rite: v2 (FEAR-1)\n```\n# not a heading\n```\n## Same\n## Same\n',
+    '# Night Rite: v2 (draft 1)\n```\n# not a heading\n```\n## Same\n## Same\n',
   );
-  assert.deepEqual([...a], ['night-rite-v2-fear-1', 'same', 'same-1']);
+  assert.deepEqual([...a], ['night-rite-v2-draft-1', 'same', 'same-1']);
 });
 
 void test('links ignore inline code and fenced blocks', () => {

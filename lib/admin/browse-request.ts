@@ -1,4 +1,4 @@
-// FEAR-158: validates admin browse requests. Pure, so it is unit tested.
+// Validates admin browse requests. Pure, so it is unit tested.
 import {
   MAX_SEATS,
   MIN_SEATS,

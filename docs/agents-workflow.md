@@ -11,7 +11,7 @@ When implementing several issues in succession, choose the PR strategy that mini
 An epic is a Linear project, implemented with the [implement-epic skill](../.agents/skills/implement-epic/SKILL.md). It is always delivered as a single branch and a single PR. The batch, stacked and independent strategies below are for issues outside an epic run.
 
 - Create one epic branch from the synchronized agent base: `claude-epic-<slug>` or `codex-epic-<slug>`, where `<slug>` is the project's `epic-*` label without the prefix. It replaces the per-issue branches of [Branches and worktrees](#2-branches-and-worktrees) for the epic's issues.
-- Work every issue on that branch, with at least one commit per issue whose subject starts with its key (`FEAR-18: ...`).
+- Work every issue on that branch, with at least one commit per issue whose subject starts with its key (`FEAR-123: ...`).
 - Parallel subagents may work in separate worktrees, but they do not push or open PRs. Merge their work into the epic branch before the PR is opened.
 - Open one PR at the end of the run. Title it with the project name and epic label, and keep issue keys out of the title and branch name. In the body, reference every issue in the project on its own line: `Fixes FEAR-n` for issues fully implemented and verified, `Part of FEAR-n` for partial ones, and `Related to FEAR-n` for issues with no change in the PR.
 - Never open per-issue or stacked PRs for an epic. If the epic PR needs revisions, or a later run resumes the epic, push to the same branch and PR.
@@ -156,6 +156,7 @@ Resume an existing issue branch instead of creating another. Never implement con
 - Run the applicable checks ([AGENTS.md](../AGENTS.md#commands)) before submitting, and document failures or verification limits.
 - Name manual verification where automated testing is impractical.
 - Do not claim unverified functionality is complete.
+- Keep tracker keys, PR numbers, epic or batch labels and history out of code, comments, tests and docs ([AGENTS.md rule](../AGENTS.md#rules)). The issue key belongs in the branch name, commit subjects and PR; the code says what it does and why, as it stands now.
 
 ### 4. Partial implementation
 

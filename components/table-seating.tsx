@@ -19,7 +19,7 @@ export function TableSeating({
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  // FEAR-82: the tapped seat button shows its pending state until the ack.
+  // The tapped seat button shows its pending state until the ack.
   const [sending, setSending] = useState<number | 'leave' | null>(null);
   const busy = sending !== null || !online;
   const [error, setError] = useState('');

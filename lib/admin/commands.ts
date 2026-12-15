@@ -106,7 +106,7 @@ export const COMMANDS: CommandSpec[] = [
       'Transfer Storyteller access to an account; an active seated player is removed from play.',
     args: [lobby, account],
   },
-  // FEAR-173: trusted accounts that may edit official text wiki-style.
+  // Trusted accounts that may edit official text wiki-style.
   { name: 'editors', description: 'List trusted text editors.', args: [] },
   ...['grant', 'revoke'].map((verb) => ({
     name: 'editor ' + verb,

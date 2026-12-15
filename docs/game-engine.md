@@ -66,14 +66,14 @@ Observed in code:
   its Shuffle onto seats fills none of them either. The start form shows
   them blank and `start` refuses until each is made (`hofSetupIssues`,
   `bluffIssue`, `curseIssues`). New roles follow the same rule. The same goes
-  for Holy Moon and Stars hidden Villagers (FEAR-66): the start form's
+  for Holy Moon and Stars hidden Villagers: the start form's
   `shown_<id>` (Dazed, Moonshiner Fools) and `acts_<id>` (Lost Soul) selects
   keep a saved valid pick but never fill one in, and `hmsSetupIssues` names
   each missing one. Night Rite vigil teams are placed seat by seat too
   (`riteSetupIssues`); `planVigils` only runs when the Storyteller presses
   Shuffle (`configureRite` with `redeal`). Roles shown to hidden characters (Dazed, Lost Soul) are
   role picks, not player picks.
-- **Role presets and the role set (FEAR-64).** Horrors of Fearville has 24
+- **Role presets and the role set.** Horrors of Fearville has 24
   balanced presets (`lib/game/hof/presets.ts`: three per player count,
   Standard 8–10 and Plus 8–12; `presetsFor(script, players)`). A preset is
   a role list plus the curses to place; it never names a player.
@@ -95,7 +95,7 @@ Observed in code:
   everyone else (`tests/hidden-info-leak.test.ts`). Saved tables without it
   load unchanged. Fixtures and tests deal a fixed set with `dealCommands`
   (`lib/staging/role-set.ts`).
-- **Pick eligibility and the override (FEAR-65).** Every Storyteller picker
+- **Pick eligibility and the override.** Every Storyteller picker
   at the table lists its ineligible choices greyed out with a reason, built
   on the server: `Option.disabled`, `Option.reason` and `Option.soft`
   (`lib/game/types/state.ts`), applied with `withVerdict` /

@@ -10,7 +10,7 @@ import { type Game, type Command } from '../types.ts';
 import { hofSetupIssues, hofStartState } from '../hof.ts';
 // ---------------------------------------------------------------- setup
 
-// Divine Celestials sets up like Horrors of Fearville since FEAR-88: no
+// Divine Celestials sets up like Horrors of Fearville: no
 // Fools, curses the Storyteller places on Villagers, and Horror masks from
 // 7 players. hofSetupIssues and hofStartState handle both scripts.
 export function hmsSetupIssues(g: Game) {

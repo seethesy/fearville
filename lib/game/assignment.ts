@@ -36,7 +36,7 @@ function seededShuffle(g: Game) {
 }
 
 // "Randomly assign roles". Divine Celestials (both versions) keeps its random
-// deal (it has no presets yet). In Horrors of Fearville (FEAR-64) no action makes up a
+// deal (it has no presets yet). In Horrors of Fearville no action makes up a
 // role set: the Storyteller chooses a preset or a role set, then places each
 // role or presses "Shuffle onto seats" (shuffleRoleSet). An explicit `roles`
 // list (sent by older clients) is still shuffled onto the seats.
@@ -59,7 +59,7 @@ export function assignRandomRoles(g: Game, requested?: unknown): string {
   return assignHof(g, requested, shuffle);
 }
 
-// Horrors of Fearville "Shuffle onto seats" (FEAR-64): places each role of
+// Horrors of Fearville "Shuffle onto seats": places each role of
 // the saved role set on one seat at random, and nothing else. Seats whose
 // role changes lose that role's setup state (curse, target, Fractured second
 // role), as when the Storyteller assigns a role by hand. Horror masks, the
@@ -121,7 +121,7 @@ function stillToChoose(g: Game, bluffs: boolean) {
     .filter((p) => CHARGED.includes(p.role))
     .map((p) => `${p.name}’s ${chargeName(p.role)}`);
   if (bluffs && g.players.length >= 7) picks.unshift('Horror masks');
-  // Curses (FEAR-33, FEAR-88) and the Detective's Sinful Villager.
+  // Curses and the Detective's Sinful Villager.
   const cursed = cursedCount(g);
   if (cursed)
     picks.push(
@@ -134,10 +134,10 @@ function stillToChoose(g: Game, bluffs: boolean) {
 
 // Divine Celestials deals at random (no `roles`) or shuffles an explicit
 // list. Horrors of Fearville's legacy `randomAssign` must send `roles` and
-// shuffles exactly those onto the seats (never a made-up role set, FEAR-64).
+// shuffles exactly those onto the seats (never a made-up role set).
 // Curses, the Detective's Sinful Villager, Horror masks, Executioner targets
 // and Guardian wards are left empty for the Storyteller to choose in the
-// start form (FEAR-33, FEAR-34).
+// start form.
 function assignHof(
   g: Game,
   requested: unknown,

@@ -2,7 +2,7 @@
 import { useId } from 'react';
 import { Star } from 'lucide-react';
 
-// FEAR-174: 1–5 star tap rating. One tap sets the score. Native radio inputs
+// 1–5 star tap rating. One tap sets the score. Native radio inputs
 // give keyboard support (arrow keys) and screen reader announcements.
 export function StarRating({
   value,

@@ -1,4 +1,4 @@
-// FEAR-54: Alchemist's Laboratory vials are large enough to tap on phones,
+// Alchemist's Laboratory vials are large enough to tap on phones,
 // a selected vial lifts off the shelf, and a pour marks the receiving vial.
 import { expect, test, type Page } from '@playwright/test';
 import { box, DESKTOP, metric, openPuzzle, PHONE } from './puzzles';
@@ -76,7 +76,7 @@ for (const [name, viewport, motion] of [
       const resting = await box(source);
       await source.click();
       await expect(source).toHaveAttribute('aria-pressed', 'true');
-      // AC2: visible on the shelf itself, not only in the text line.
+      // Visible on the shelf itself, not only in the text line.
       await expect
         .poll(async () => (await box(source)).top)
         .toBeLessThan(resting.top - 4);
@@ -97,7 +97,7 @@ for (const [name, viewport, motion] of [
       expect(
         await mark.evaluate((el) => getComputedStyle(el).animationName),
       ).toBe(motion === 'reduce' ? 'none' : 'vial-pour');
-      // AC3: marked for at least 300ms, then cleared.
+      // Marked for at least 300ms, then cleared.
       await expect(mark).toHaveCount(0, { timeout: 3000 });
       const times = await page.evaluate(
         () => (window as unknown as { pourTimes: number[] }).pourTimes,

@@ -1,4 +1,4 @@
-// FEAR-42: the Succubus, Magistrate, Juror and Ghoul (Plus only), four roles
+// The Succubus, Magistrate, Juror and Ghoul (Plus only), four roles
 // that turn on votes and executions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ function game(roles: string[]) {
     shown: r,
   }));
   g.bluffs = [];
-  // FEAR-65: the override never skips a required pick.
+  // The override never skips a required pick.
   fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, later());
   return g;
@@ -189,7 +189,7 @@ void test('the Succubus visits every night, night 1 included', () => {
   );
 });
 
-void test('AC1: the visited player’s vote counts as the Succubus’s, and they are not told', () => {
+void test('the visited player’s vote counts as the Succubus’s, and they are not told', () => {
   const g = succubusDay(3);
   const told = g.messages.filter((m) => m.to === P(g, 3).id).length;
   // The Succubus votes yes; the Doctor votes no but counts as yes.
@@ -218,7 +218,7 @@ void test('AC1: the visited player’s vote counts as the Succubus’s, and they
   assert.equal(b3.votes[P(g, 3).id], false);
 });
 
-void test('AC2: if the Succubus doesn’t vote, or is the nominee, the target’s vote doesn’t count', () => {
+void test('if the Succubus doesn’t vote, or is the nominee, the target’s vote doesn’t count', () => {
   const g = succubusDay(3);
   const b = ballot(g, 4, 5, [3, 4]);
   assert.equal(b.votes[P(g, 3).id], null);
@@ -230,7 +230,7 @@ void test('AC2: if the Succubus doesn’t vote, or is the nominee, the target’
   assert.equal(b2.count, 2);
 });
 
-void test('AC3: a dead target’s replaced yes spends their ghost vote; with none left it adds nothing', () => {
+void test('a dead target’s replaced yes spends their ghost vote; with none left it adds nothing', () => {
   const g = succubusDay(3);
   P(g, 3).alive = false;
   assert.equal(P(g, 3).ghost, true);
@@ -281,7 +281,7 @@ const MAGISTRATE = [
 const controls = (g: Game, n: number) =>
   view(g, as(g, n), 1, clock).controls.map((c) => c.action);
 
-void test('AC4: a pardon after a passed vote stops that execution and any other that day, in public view', () => {
+void test('a pardon after a passed vote stops that execution and any other that day, in public view', () => {
   const g = game(MAGISTRATE);
   dawn(g);
   assert.ok(!controls(g, 1).includes('magistrateDeclare'), 'nobody to pardon');
@@ -336,7 +336,7 @@ void test('AC4: a pardon after a passed vote stops that execution and any other 
   assert.equal(P(g, 8).alive, false, 'the next day’s execution goes ahead');
 });
 
-void test('AC4: a Drunk or feared Magistrate’s pardon changes nothing and is spent', () => {
+void test('a Drunk or feared Magistrate’s pardon changes nothing and is spent', () => {
   for (const impair of ['drunk', 'feared'] as const) {
     const g = game(MAGISTRATE);
     dawn(g);
@@ -398,7 +398,7 @@ const JUROR = [
 ];
 const ALL_YES = [1, 3, 4, 5, 6, 7];
 
-void test('AC5: a Juror who voted yes on two executions of other players wins as a Traveler', () => {
+void test('a Juror who voted yes on two executions of other players wins as a Traveler', () => {
   const g = game(JUROR);
   dawn(g);
   ballot(g, 4, 8, ALL_YES);
@@ -424,7 +424,7 @@ void test('AC5: a Juror who voted yes on two executions of other players wins as
   assert.equal(g.winner, 'Good · Travelers: P1 (Juror) also win');
 });
 
-void test('AC5: a tied, pardoned or no-vote nomination doesn’t count for the Juror; a ghost yes does', () => {
+void test('a tied, pardoned or no-vote nomination doesn’t count for the Juror; a ghost yes does', () => {
   const g = game(JUROR);
   dawn(g);
   // A tie executes nobody.
@@ -475,7 +475,7 @@ const GHOUL = [
 ];
 const prompt = (g: Game) => view(g, as(g, 1), 1, clock).nightChoice!;
 
-void test('AC6: the Ghoul kills once after an execution, twice after no execution, a tie or a pardon', () => {
+void test('the Ghoul kills once after an execution, twice after no execution, a tie or a pardon', () => {
   const g = game(GHOUL);
   assert.ok(!nightChoiceTask(g, P(g, 1).id), 'not on night 1');
   dawn(g);
@@ -532,7 +532,7 @@ void test('each Ghoul kill can be saved like any other', () => {
 
 // ---------------------------------------------------------------- catalog
 
-void test('AC7: all four are Plus only, with icons, tips and their catalog text', () => {
+void test('all four are Plus only, with icons, tips and their catalog text', () => {
   const text: Record<string, [string, string]> = {
     succubus: [
       'minion',
@@ -572,7 +572,7 @@ void test('AC7: all four are Plus only, with icons, tips and their catalog text'
   );
 });
 
-// FEAR-64: Plus 12-player presets each have one Horror, between them the
+// Plus 12-player presets each have one Horror, between them the
 // Monster, Wraith and Ghoul.
 void test('Plus 12-player presets give one Horror each: the Monster, Wraith and Ghoul', () => {
   const seen = new Set<string>();

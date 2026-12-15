@@ -1,4 +1,4 @@
-// FEAR-85: socket pushes carry per-viewer changes instead of whole views.
+// Socket pushes carry per-viewer changes instead of whole views.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';

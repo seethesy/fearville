@@ -491,7 +491,7 @@ try {
     markup,
   );
   assert.equal((await ok('text history home.welcome')).output.length, 3);
-  // FEAR-173: trusted editors, drafts, per-field publish, history and revert.
+  // Trusted editors, drafts, per-field publish, history and revert.
   await fixture('writer');
   assert.equal((await req('/api/ui-text?view=me', 'writer')).editor, false);
   const wiki = (body, who = 'writer') => req('/api/ui-text', who, body);

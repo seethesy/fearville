@@ -18,7 +18,7 @@ The Worker also exports two Durable Object classes: `GameTable`
 `EnvironmentProbe` ([lib/runtime/probe.ts](../lib/runtime/probe.ts)).
 `worker.ts` adds `environmentHeaders()` from
 [lib/runtime/config.ts](../lib/runtime/config.ts) to every response except
-WebSocket upgrades (101), without overriding a route's own value: the FEAR-13
+WebSocket upgrades (101), without overriding a route's own value: the
 security set (`X-Content-Type-Options: nosniff`, `Referrer-Policy`,
 `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`)
 everywhere, `Strict-Transport-Security` on staging and production, and
@@ -41,7 +41,7 @@ Environments are `local`, `staging` and `production`, selected by the
 `ENVIRONMENT` variable (`lib/runtime/config.ts`). Local development sets
 `ENVIRONMENT=local` explicitly (top-level `vars` in `wrangler.jsonc`, and the
 integration test server's bindings); the staging tools refuse a missing or
-unknown value (FEAR-12). Deploys run only in CI:
+unknown value. Deploys run only in CI:
 [deploy-pipeline.md](deploy-pipeline.md), [cloudflare-deploy.md](cloudflare-deploy.md).
 
 ## Clients
@@ -50,7 +50,7 @@ unknown value (FEAR-12). Deploys run only in CI:
   and the live table (`app/table/page.tsx`).
 - **iOS**: a Capacitor shell in [mobile/](../mobile/README.md) loads the hosted
   web UI; native features go through `lib/native/` bridges. Decision record:
-  [mobile-shell-decision.md](mobile-shell-decision.md). Android is FEAR-95.
+  [mobile-shell-decision.md](mobile-shell-decision.md). There is no Android shell yet.
 
 The table page keeps a WebSocket to the table (`hooks/use-table-socket.ts`,
 `lib/game/socket-client.ts`) and falls back to polling `GET /api/game`
@@ -87,7 +87,7 @@ Details, retention, alarms and the D1 compatibility projection:
 | ------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Live game state (`Game`)                    | `GameTable` Durable Object storage                               | Split into parts (`lib/game/parts.ts`); D1 keeps a projection for admin, lobby indexes, recaps and social queries                                                       |
 | Membership credentials                      | D1 `members`                                                     | Stored as SHA-256 hashes; see [features.md](features.md)                                                                                                                |
-| Closed-lobby tombstones                     | D1 `lobby_closures` (`lib/game/closures.ts`)                     | Hashes of seated credentials whose lobby the Storyteller closed, kept until they would expire, so `GET /api/game` can answer 401 with `reason: 'lobbyClosed'` (FEAR-28) |
+| Closed-lobby tombstones                     | D1 `lobby_closures` (`lib/game/closures.ts`)                     | Hashes of seated credentials whose lobby the Storyteller closed, kept until they would expire, so `GET /api/game` can answer 401 with `reason: 'lobbyClosed'` |
 | Accounts, identities, sessions              | D1 (`lib/accounts/`)                                             | Google/Apple OIDC: [account-setup.md](account-setup.md)                                                                                                                 |
 | Game records, ratings, friends, invites     | D1 (`lib/social/`)                                               | Survive table deletion: [social-system.md](social-system.md)                                                                                                            |
 | Trust wallet, cosmetics                     | D1 (`lib/trust/`)                                                | [trust-economy.md](trust-economy.md)                                                                                                                                    |
@@ -101,12 +101,12 @@ Details, retention, alarms and the D1 compatibility projection:
 - Server authority: clients send commands; the engine validates every rule and
   permission (`requireThat` in `lib/game/engine/shared.ts`).
 - Write endpoints check origin (`checkOrigin`) and rate limits from
-  `lib/http.ts` (FEAR-15). Per client IP (`limited`): session entry/create,
+  `lib/http.ts`. Per client IP (`limited`): session entry/create,
   social, feedback, reports, tutorials, presence, OAuth start/exchange,
   standalone puzzles and the staging seed. Per player credential: table
   actions over `POST /api/game`, `POST /api/rite` and the socket, 600 a minute
   in one shared bucket counted in memory by the table's Durable Object
-  (`limitTableAction`, `table-object/rate.ts`; FEAR-80, no D1 write). Per account: `POST /api/accounts`
+  (`limitTableAction`, `table-object/rate.ts`; no D1 write). Per account: `POST /api/accounts`
   (60 a minute). Per client IP and account: admin and text-editing writes
   (through `requireAdmin` and `requireTextEditor`). Not limited: `DELETE /api/session` (clears a cookie)
   and the Apple OAuth callback. Over the limit returns 429.

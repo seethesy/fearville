@@ -3,7 +3,7 @@ import { isTutorialId } from './content.ts';
 import type { SeenItem } from './types.ts';
 import { WHATS_NEW_PREFIX, isWhatsNewSeenId } from './whats-new.ts';
 
-// Server-side tutorial progress for signed-in accounts (FEAR-16). Guests are
+// Server-side tutorial progress for signed-in accounts. Guests are
 // never stored here. Input is validated by parseItems (validate.ts).
 
 export async function seenFor(account: string): Promise<SeenItem[]> {
@@ -37,7 +37,7 @@ export async function markSeen(
   );
 }
 
-// Show tutorials again. What's new read state (FEAR-46) is kept.
+// Show tutorials again. What's new read state is kept.
 export async function resetSeen(account: string) {
   await database()
     .prepare(

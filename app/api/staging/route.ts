@@ -1,5 +1,5 @@
-// FEAR-161: staging-only UI review tools. Returns 404 unless ENVIRONMENT is
-// explicitly staging or local (FEAR-12).
+// Staging-only UI review tools. Returns 404 unless ENVIRONMENT is
+// explicitly staging or local.
 import { database } from '@/db';
 import { stagingToolsEnabled } from '@/lib/runtime/environment';
 import {
@@ -31,7 +31,7 @@ export function GET() {
 
 /**
  * Replace (or create) a fixture table and return a fresh host credential.
- * FEAR-64: `seats` and `script` optionally size the table and pick the
+ * `seats` and `script` optionally size the table and pick the
  * version (buildFixture validates both), for example a 9-seat Standard lobby.
  */
 async function loadFixture(id: string, options: FixtureOptions = {}) {

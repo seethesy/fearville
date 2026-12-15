@@ -1,4 +1,4 @@
-// FEAR-52: The Sphinx's Riddles is solved by tapping tokens onto places,
+// The Sphinx's Riddles is solved by tapping tokens onto places,
 // with full names, keyboard support and the clues beside the street.
 import { expect, test, type Page } from '@playwright/test';
 import {

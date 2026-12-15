@@ -43,7 +43,7 @@ export function hofPrevented(g: Game, d: DeathItem) {
   if (pastor) return `the Pastor (${pastor.name})`;
   return '';
 }
-// The Pastor's living neighbors (FEAR-40): the nearest player on each side
+// The Pastor's living neighbors: the nearest player on each side
 // who was alive when the night began, so a death earlier tonight never
 // moves the protection to someone else.
 export function pastorNeighbors(g: Game, pastor: Player) {
@@ -63,7 +63,7 @@ export function pastorNeighbors(g: Game, pastor: Player) {
     }
   return found;
 }
-// The Pastor who stops this night kill (FEAR-40): only kills made by an Evil
+// The Pastor who stops this night kill: only kills made by an Evil
 // role (a Haunt or Horror). The Hunter's kill, a Guardian dying in their
 // ward's place and a Vengeful declaration carry no Evil killer and are never
 // blocked. A Pastor alive when the night began protects all night, even if
@@ -91,7 +91,7 @@ export function guardianFor(g: Game, victim: Player) {
       healthy(q),
   );
 }
-// Retired Bodyguard (FEAR-38): only on tables saved mid-game.
+// Retired Bodyguard: only on tables saved mid-game.
 export function bodyguardFor(g: Game, victim: Player) {
   return g.players.find(
     (q) =>
@@ -188,8 +188,8 @@ export function hofAfterKill(
   ))
     log(g, `${q.name}’s ward ${v.name} died.`, now);
 }
-// Vengeful curse (FEAR-33): reuses the Hag's owed declaration (s.hag). Both
-// scripts (Divine Celestials since FEAR-88).
+// Vengeful curse: reuses the Hag's owed declaration (s.hag). Both
+// scripts.
 export function vengefulDied(g: Game, v: Player, d: DeathItem, now: number) {
   if (v.curse !== 'vengeful') return;
   (hms(g).hag ??= {})[v.id] = true;
@@ -237,10 +237,10 @@ export function hofFinish(g: Game, now: number) {
       const ward = g.players.find((q) => q.id === p.charge);
       if (ward?.alive) winTraveler(g, p, now, `${ward.name} lived to the end`);
     }
-    // The Drifter (FEAR-38) wins by being alive at the end of the game.
+    // The Drifter wins by being alive at the end of the game.
     if (p.role === 'drifter' && p.alive)
       winTraveler(g, p, now, 'alive at the end of the game');
-    // Retired Researcher (FEAR-38): kept for tables saved mid-game.
+    // Retired Researcher: kept for tables saved mid-game.
     if (p.role === 'researcher') {
       const r = s.research?.[p.id];
       if (r?.correct) winTraveler(g, p, now, 'all three roles were correct');

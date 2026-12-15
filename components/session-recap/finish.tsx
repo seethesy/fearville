@@ -179,7 +179,7 @@ export function GameEndPopup({
             </button>
           ))}
         </div>
-        {/* FEAR-174: players rate the script; the Storyteller gets their
+        {/* Players rate the script; the Storyteller gets their
             own form. The dialog itself holds tutorials, so ignore blockers. */}
         <InlineFeedback
           context={game.host ? 'storyteller' : 'script'}

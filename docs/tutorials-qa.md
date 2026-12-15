@@ -1,7 +1,7 @@
-# Tutorials, guides and tips: QA (FEAR-30)
+# Tutorials, guides and tips: QA
 
-Automated coverage for the FEAR-15 epic, plus the manual checklist that its
-acceptance criteria require at 400px and on desktop.
+Automated coverage for tutorials, guides and tips, plus the manual checklist
+to run at 400px and on desktop.
 
 ## Automated
 
@@ -18,8 +18,7 @@ acceptance criteria require at 400px and on desktop.
 | Overlay accessibility contract (modal, labels, focus trap, Escape, reduced motion) and 400px card sizing | `tests/tutorials-qa.test.ts` |
 | Regression: vigils fixed at game start; Rite opens on night 2 with those vigils and carries puzzles into night 3 | `tests/tutorials-qa.test.ts` |
 
-The 30-second night lock no longer exists (the Rite opens straight into
-untimed turns). The tests assert that no lock ever reaches a player, and that
+There is no night lock (the Rite opens straight into untimed turns). The tests assert that no lock ever reaches a player, and that
 suppression would still hold popups if one returned.
 
 ## Manual checklist

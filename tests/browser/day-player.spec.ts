@@ -1,5 +1,5 @@
-// FEAR-75: a player's day screen on phones and desktop: revealing their
-// character, and the table title with no stray "0" beside it (FEAR-55).
+// A player's day screen on phones and desktop: revealing their
+// character, and the table title with no stray "0" beside it.
 import { expect, test } from '@playwright/test';
 import {
   DESKTOP,
@@ -56,7 +56,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    // FEAR-55: enable when it merges. With no timer running (Sandbox tables
+    // Enable when it merges. With no timer running (Sandbox tables
     // have none) the clock box is skipped, but `game.remaining` of 0 renders
     // a bare "0" beside the table title (app/table/page/screen.tsx).
     test.fixme('the day header shows no stray "0"', async ({ page }) => {

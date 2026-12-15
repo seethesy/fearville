@@ -12,7 +12,7 @@ import {
 } from '../components/bubble-picker-model.ts';
 import type { Option } from '../lib/game/types/state.ts';
 
-// FEAR-67: the bubble picker's logic (components/bubble-picker-model.ts).
+// The bubble picker's logic (components/bubble-picker-model.ts).
 const players: BubblePlayer[] = [
   { id: 'p1', name: 'Ava', role: 'doctor' },
   { id: 'p2', name: 'Ben', role: 'executioner' },
@@ -215,7 +215,7 @@ void test('the Deal roles dialog and Seats use bubbles, not selects', () => {
     assert.ok(picker.includes(attr), attr);
 });
 
-// FEAR-68: plain lists, multi-picks and the viewer's own notes.
+// Plain lists, multi-picks and the viewer's own notes.
 void test('a plain list is named by its labels, all neutral', () => {
   const r = buildBubbles({
     options: [

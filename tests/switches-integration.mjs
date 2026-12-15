@@ -1,4 +1,4 @@
-// FEAR-122 remote switches through the compiled Worker: admin-only edits,
+// Remote switches through the compiled Worker: admin-only edits,
 // kill confirmation, audit entries, the public subset, and server-side
 // enforcement (paused new games, guest play, switched-off Rite puzzles).
 // Isolated, ephemeral D1; fixtures are inserted directly.

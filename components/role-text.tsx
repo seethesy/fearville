@@ -5,7 +5,7 @@ import { GlossaryText } from './glossary-text';
 import { TextContext, useLiveText } from './text-context';
 import { UiText } from './ui-text';
 
-// FEAR-173: editable character names and ability text. Display only: the
+// Editable character names and ability text. Display only: the
 // engine keeps working from role ids, so a reworded ability never changes
 // how it resolves.
 export function RoleName({ id, fallback }: { id: string; fallback?: string }) {

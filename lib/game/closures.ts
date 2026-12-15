@@ -1,4 +1,4 @@
-// FEAR-28: closing a lobby deletes its session and, by cascade, every member
+// Closing a lobby deletes its session and, by cascade, every member
 // credential, which would leave seated players unable to tell "the Storyteller
 // closed the lobby" from "your credential expired". Closing therefore keeps a
 // tombstone for each non-host credential until it would have expired. A

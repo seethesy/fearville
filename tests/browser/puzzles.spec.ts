@@ -1,8 +1,8 @@
-// FEAR-77: the Puzzle Room at phone and desktop width. Each test starts one
-// of the four puzzles, checks the board comes into view (FEAR-32), makes one
+// The Puzzle Room at phone and desktop width. Each test starts one
+// of the four puzzles, checks the board comes into view, makes one
 // legal move and checks the board changed. At 390 px the board and its tools
 // fit without sideways scrolling; the Sphinx street scrolls inside its own
-// region and shows its east edge cue instead (FEAR-22).
+// region and shows its east edge cue instead.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   DESKTOP,
@@ -35,7 +35,7 @@ async function startPuzzle(page: Page, name: string) {
   return page.getByRole('region', { name: 'Current puzzle' });
 }
 
-// FEAR-32: the new puzzle's heading scrolls to the top and takes focus, so
+// The new puzzle's heading scrolls to the top and takes focus, so
 // its board starts on screen.
 async function expectBoardInView(play: Locator, puzzle: Puzzle) {
   const heading = play.getByRole('heading', { level: 2, name: puzzle.name });
@@ -173,7 +173,7 @@ const PUZZLES: Puzzle[] = [
       await play
         .getByRole('button', { name: piece.label, exact: true })
         .click();
-      // FEAR-51: arrows on the board, named after the selected piece's kind.
+      // Arrows on the board, named after the selected piece's kind.
       await play
         .getByRole('button', {
           name: `Move ${piece.label.split(',')[0]} ${direction}`,
@@ -218,7 +218,7 @@ const PUZZLES: Puzzle[] = [
     board: (play) =>
       play.getByRole('region', { name: 'Street, scroll from west to east' }),
     move: async (play) => {
-      // Place a character at the first place on the street (FEAR-52: pick
+      // Place a character at the first place on the street (pick
       // a token, then the place).
       await play
         .getByRole('group', { name: 'Characters' })
@@ -239,8 +239,8 @@ const PUZZLES: Puzzle[] = [
     board: (play) => play.getByRole('region', { name: 'Omens' }),
     move: async (play) => {
       // Change the first altar control that has a setting to choose: a
-      // button or offering bubble (FEAR-68) that is not already the current
-      // setting. On a phone the altar is behind its section tab (FEAR-53).
+      // button or offering bubble that is not already the current
+      // setting. On a phone the altar is behind its section tab.
       const sections = play.getByRole('group', { name: 'Ritual sections' });
       const altarTab = sections.getByRole('button', { name: 'Your altar' });
       if (await altarTab.isVisible()) await altarTab.click();
@@ -291,7 +291,7 @@ for (const puzzle of PUZZLES)
       await expectWithinWidth(play.getByRole('button', { name: tool }));
     if (puzzle.name === 'The Sphinx’s Riddles') {
       // The street is wider than the phone and scrolls in its own region,
-      // with the east edge cue showing there is more (FEAR-22).
+      // with the east edge cue showing there is more.
       const street = puzzle.board(play);
       await expectWithinWidth(street);
       expect(
@@ -304,7 +304,7 @@ for (const puzzle of PUZZLES)
       await expectWithinWidth(cue);
     } else await expectWithinWidth(puzzle.board(play));
 
-    // Desktop: a new puzzle of the same kind starts in view (FEAR-32).
+    // Desktop: a new puzzle of the same kind starts in view.
     await page.setViewportSize(DESKTOP);
     await page.getByRole('button', { name: 'New puzzle' }).click();
     await expect(metric(play, puzzle.count)).toHaveText('0');
@@ -313,8 +313,8 @@ for (const puzzle of PUZZLES)
     await expectWithinWidth(puzzle.board(play));
   });
 
-// FEAR-32 on the first start: the arcade reveals the puzzle only after its
-// section has rendered (FEAR-50), so the first puzzle started on a phone
+// On the first start the arcade reveals the puzzle only after its
+// section has rendered, so the first puzzle started on a phone
 // comes into view too, not just "New puzzle".
 test('Puzzle Room: the first puzzle started on a phone comes into view', async ({
   page,

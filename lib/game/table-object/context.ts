@@ -7,7 +7,7 @@ export type SocketSeat = {
   viewer: Actor;
   sandboxHost: boolean;
   hash?: string;
-  /** FEAR-85: the client applies `delta` frames. */
+  /** The client applies `delta` frames. */
   deltas?: boolean;
 };
 export type TableContext = {

@@ -1,5 +1,5 @@
 'use client';
-// FEAR-158: shown on every screen while the admin browses the normal UI.
+// Shown on every screen while the admin browses the normal UI.
 import { useState } from 'react';
 import { VIEWER_LABELS, browseAction } from './browse-client';
 

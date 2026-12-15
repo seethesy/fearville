@@ -1,4 +1,4 @@
-// FEAR-82: what the table screen shows while an action waits for its ack.
+// What the table screen shows while an action waits for its ack.
 // Pending state is per control key, not one flag for the whole screen, and a
 // player's own vote or nomination is shown as cast until the ack arrives.
 // The socket client still sends one action at a time (lib/game/socket-client.ts).

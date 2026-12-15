@@ -1,4 +1,4 @@
-// Lobby seating chart geometry (FEAR-26). Seats sit on an ellipse inside a
+// Lobby seating chart geometry. Seats sit on an ellipse inside a
 // square chart; `SeatChartZoom` scales the whole chart, so sizes here are in
 // unscaled chart pixels.
 export const lobbyChartSize = (count: number) => Math.max(480, count * 48);

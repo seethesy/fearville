@@ -4,7 +4,7 @@
    and close the popover), and a disabled one can't take focus to read why.
    The group's role ("radiogroup", or "group" for a multi-pick) is chosen at
    run time, which the static-interaction rule can't see. */
-// FEAR-67: one bubble picker for every select pick. Player picks are inline
+// One bubble picker for every select pick. Player picks are inline
 // pill bubbles; role picks open a popover with the roles grouped by team.
 // Hover, focus or tap a bubble for its card. Logic: ./bubble-picker-model.ts.
 //
@@ -17,7 +17,7 @@
 // mode) on player-facing screens: player bubbles never show another player's
 // team, and neutral mode never reads a player's role.
 //
-// FEAR-68: the same picker replaces every dropdown outside the admin pages.
+// The same picker replaces every dropdown outside the admin pages.
 // `kind="plain"` lists any value/label options (settings, filters); `values`
 // makes a multi-pick, where the group is role="group" and each bubble a
 // role="checkbox" (onChange gets the toggled value).
@@ -45,7 +45,7 @@ export type BubblePickerProps = {
   value: string;
   /** Called with the picked value (in a multi-pick, the toggled value). */
   onChange: (value: string) => void;
-  /** Multi-pick (FEAR-68): every checked value. Bubbles become checkboxes. */
+  /** Multi-pick: every checked value. Bubbles become checkboxes. */
   values?: readonly string[];
   /** "Override standard rules": unlocks soft-rule options. */
   override?: boolean;
@@ -237,7 +237,7 @@ function BubbleGroup({
   return (
     <div
       ref={container}
-      // A multi-pick (FEAR-68) is a group of checkboxes instead.
+      // A multi-pick is a group of checkboxes instead.
       role={multiple ? 'group' : 'radiogroup'}
       tabIndex={-1}
       aria-labelledby={labelId}

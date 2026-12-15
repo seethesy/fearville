@@ -1,4 +1,4 @@
-# FEAR-31 admin console
+# Admin console
 
 ## Enable access
 
@@ -49,7 +49,7 @@ The web admin shell lists reports oldest first, with reporter, reported handle/c
 
 Admin game changes use the split-part store and preserve concurrent-write guards. Saved credentials are rechecked in the same core/chat write, so a revoked request cannot commit after a ban or Storyteller transfer. Audit records omit roles, private notes, night choices and credentials.
 
-## Remote switches (FEAR-122)
+## Remote switches
 
 **Remote switches** tab. Switches are stored per environment in `feature_flags` (`lib/flags/`). Workers cache them for about 30 seconds; the public subset is served at `/api/flags`, which the maintenance banner and setup screens poll.
 
@@ -58,7 +58,7 @@ Admin game changes use the split-part store and preserve concurrent-write guards
 - **Accounts**: `signups` off refuses new accounts (existing sign-ins work); `guests` off refuses joining a table without an account.
 - **Reserved** (push, shop, purchases): stored and audited now; the features that ship later enforce them.
 - **Maintenance banner**: text, severity, optional *pause new games* (refuses creating tables and starting games; running games continue).
-- **App builds**: minimum/recommended build and optional update link per platform (used by FEAR-120).
+- **App builds**: minimum/recommended build and optional update link per platform.
 
 The production console also edits **staging** switches through the `STAGING_DB` binding (switches only); the staging console edits staging only. Edits made from production to staging are audited in production's log and reach staging tables on their next action (no immediate push).
 
@@ -66,4 +66,4 @@ The production console also edits **staging** switches through the `STAGING_DB` 
 
 Run `npm run check` before committing. CI builds the Worker, runs every HTTP integration suite against isolated D1 and validates the Capacitor shell in `.github/workflows/mobile-ios.yml`. Admin integration uses an ephemeral Miniflare/D1 database with no deployed credentials or test-authentication endpoint; it covers provenance, privilege escalation, expired/revoked sessions, gameplay denial, confirmations, audit rollback, moderation, split-storage controls and text history.
 
-Real Google sign-in and device interaction are exercised on configured staging. Staging OAuth callbacks and provider secrets are handled in FEAR-106. Do not apply local fixture scripts to production.
+Real Google sign-in and device interaction are exercised on configured staging. Staging OAuth callbacks and provider secrets are set up as in [staging-sign-in-setup.md](staging-sign-in-setup.md). Do not apply local fixture scripts to production.

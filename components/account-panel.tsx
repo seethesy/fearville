@@ -27,7 +27,7 @@ export type AccountView = {
     hostName: string;
   }[];
   pending: { requests: number; invites: number };
-  /** FEAR-158: present while the admin browses the normal UI. */
+  /** Present while the admin browses the normal UI. */
   adminView?: { viewer: string };
 };
 export function AccountPanel({ compact = false }: { compact?: boolean }) {

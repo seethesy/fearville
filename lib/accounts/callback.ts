@@ -137,7 +137,7 @@ export async function callback(r: Request, provider: Provider) {
           )
         : null;
     if (!existing) {
-      // FEAR-122: new accounts can be paused; existing sign-ins still work.
+      // New accounts can be paused; existing sign-ins still work.
       if (!enabled(await readFlags(), 'signups'))
         throw Error('New sign-ups are paused right now. Try again later.');
       await db.batch([
@@ -219,12 +219,12 @@ export async function callback(r: Request, provider: Provider) {
           .prepare('UPDATE games SET host_account=NULL WHERE host_account=?')
           .bind(existing.account),
       ]);
-      // FEAR-78: live tables cache their seats until notified.
+      // Live tables cache their seats until notified.
       await Promise.allSettled(
         removal.changed.map((code) => table(code).notify(code)),
       );
     } else if (flow.member)
-      // FEAR-78: live tables cache their seats until notified.
+      // Live tables cache their seats until notified.
       await Promise.allSettled(
         (await attachMember(flow.member, existing.account)).map((code) =>
           table(code).notify(code),

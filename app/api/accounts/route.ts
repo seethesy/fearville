@@ -44,7 +44,7 @@ export async function POST(r: Request) {
     checkOrigin(r);
     const a = await accountAuth(r);
     if (!a) return json({ error: 'Sign in to access your account.' }, 401);
-    // FEAR-15: 60 account writes a minute per account.
+    // 60 account writes a minute per account.
     await limitedBy(a.id, 'account-write', 60);
     const raw = await r.text();
     if (raw.length > 24000) throw Error('Request is too large.');
@@ -75,7 +75,7 @@ export async function POST(r: Request) {
       return json(await accountView(r));
     }
     if (body.action === 'attach') {
-      // FEAR-78: live tables cache their seats until notified.
+      // Live tables cache their seats until notified.
       await Promise.allSettled(
         (await attachSeat(r, a.id)).map((code) => table(code).notify(code)),
       );
@@ -120,7 +120,7 @@ export async function POST(r: Request) {
           .prepare('DELETE FROM members WHERE token_hash=? RETURNING code')
           .bind(await hash(tokenOf(r)))
           .first<{ code: string }>();
-        // FEAR-78: the live table caches its seats until notified.
+        // The live table caches its seats until notified.
         if (seat)
           await table(seat.code)
             .notify(seat.code)

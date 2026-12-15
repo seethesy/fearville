@@ -11,7 +11,7 @@ Canonical implementation: [lib/game/store.ts](../lib/game/store.ts).
 
 | Export                 | Contract                                                                                                                                                                                                                                |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `authMember(r)`        | Reads the `ct_session` cookie or `Authorization: Bearer` token, looks up its SHA-256 hash in D1 `members`, returns `{ actor, code }`. Admin table grants (FEAR-158) need the admin's own account session; observer grants are read-only |
+| `authMember(r)`        | Reads the `ct_session` cookie or `Authorization: Bearer` token, looks up its SHA-256 hash in D1 `members`, returns `{ actor, code }`. Admin table grants need the admin's own account session; observer grants are read-only |
 | `auth(r)`              | `authMember` plus: not an observer, and the player has not departed                                                                                                                                                                     |
 | `authenticatedRead(r)` | `authMember` plus the table's current `game` and `version` from `GameTable`                                                                                                                                                             |
 
@@ -20,7 +20,7 @@ Reference consumer: [app/api/game/route.ts](../app/api/game/route.ts).
 ## HTTP helpers
 
 **Use for** every API route and the `GameTable` Durable Object. Import from
-[lib/http.ts](../lib/http.ts), which re-exports `lib/http/` (FEAR-6). The
+[lib/http.ts](../lib/http.ts), which re-exports `lib/http/`. The
 folder imports nothing from a `lib/<domain>/` folder, only `db/`
 (`tests/http-imports.test.ts`), so accounts, admin and social code use it
 without importing the game store.
@@ -28,7 +28,7 @@ without importing the game store.
 | Export                                                  | File             | Contract                                                                                                                        |
 | ------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `json(data, status?, headers?)`                         | `response.ts`    | JSON with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`                                              |
-| `errorResponse(e, where?)`                              | `response.ts`    | Classifies a thrown value (FEAR-4, below). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'` |
+| `errorResponse(e, where?)`                              | `response.ts`    | Classifies a thrown value (below). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'` |
 | `checkOrigin(r)`                                        | `response.ts`    | Rejects a cross-origin `Origin` header. Call first in write handlers                                                            |
 | `hash(token)`                                           | `credentials.ts` | Lowercase hex SHA-256; credentials are stored as hashes                                                                         |
 | `tokenOf(r)`                                            | `credentials.ts` | Table credential: `Authorization: Bearer` header, else the `ct_session` (`cookieName`) cookie                                   |
@@ -65,7 +65,7 @@ arrive as plain `Error` (for example Durable Object resets) are too.
 Canonical implementation: [lib/accounts/service.ts](../lib/accounts/service.ts).
 
 - `accountAuth(r, real?)` returns the signed-in account or `null`. Throws
-  `BANNED`. While an admin browses as another user (FEAR-158) it returns the
+  `BANNED`. While an admin browses as another user it returns the
   viewed account and allows only `GET`/`HEAD`; pass `real = true` in admin
   endpoints that act as the admin.
 - `requirePlayerRequest(r)` stops admin accounts from playing.
@@ -87,14 +87,14 @@ tested in `tests/rate-limit.test.ts`); the key is
 limit on every new write endpoint. Reference consumer:
 [app/api/session/route.ts](../app/api/session/route.ts) (`'entry'`, 30/min).
 
-Per-identity limits (FEAR-15):
+Per-identity limits:
 
 - Table actions: `limitTableAction(actor, code)` in
   [lib/game/store.ts](../lib/game/store.ts), 600 a minute per player
   credential. `POST /api/game`, `POST /api/rite` and socket action frames
   share this one bucket; each transport counts its own actions once (the
-  socket path calls the Durable Object directly, not the HTTP route). FEAR-80:
-  the table's Durable Object counts it in memory
+  socket path calls the Durable Object directly, not the HTTP route).
+  The table's Durable Object counts it in memory
   ([table-object/rate.ts](../lib/game/table-object/rate.ts)), not in D1, since
   a seat credential belongs to one table. Counts lost on eviction are
   acceptable: the limit guards against floods.
@@ -116,23 +116,23 @@ Live game state is not read from D1 directly; use `table(code)` from
 - `runtimeEnvironment()` / `currentEnvironment()` in
   [lib/runtime/](../lib/runtime/config.ts) return `local`, `staging` or
   `production`.
-- `stagingToolsAllowed()` / `stagingToolsEnabled()` (FEAR-12) gate `/staging`
+- `stagingToolsAllowed()` / `stagingToolsEnabled()` gate `/staging`
   and `/api/staging`. They require `ENVIRONMENT` to be exactly `staging` or
   `local`; a missing or unknown value fails closed even though
   `runtimeEnvironment()` reports it as `local`. The explicit local signal
   comes from the top-level `vars` in `wrangler.jsonc` (`npm run dev`, local
   builds) and the `bindings` in `scripts/local-api-test-server.mjs`
   (integration suites).
-- `environmentHeaders()` (FEAR-13) is the per-environment response header
+- `environmentHeaders()` is the per-environment response header
   set that `worker.ts` applies; add response-wide headers there, not in
   routes. A route's own value for a header wins.
-- Remote switches (FEAR-122): `SWITCHES` and helpers such as `enabled`,
+- Remote switches: `SWITCHES` and helpers such as `enabled`,
   `riteEnabled`, `scriptEnabled` in [lib/flags/catalog.ts](../lib/flags/catalog.ts);
   `readFlags()` in [lib/flags/flags.ts](../lib/flags/flags.ts) caches rows for
   30 seconds per environment; game effects in
   [lib/flags/game.ts](../lib/flags/game.ts). Clients read
   `publicFlags` from `app/api/flags/route.ts`. Operating them:
-  [admin-runbook.md](admin-runbook.md#remote-switches-fear-122).
+  [admin-runbook.md](admin-runbook.md#remote-switches).
 
 ## Verification
 

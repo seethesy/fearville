@@ -1,4 +1,4 @@
-// FEAR-159: D1 access for feedback forms and submissions.
+// D1 access for feedback forms and submissions.
 import { database } from '@/db';
 import { uuid } from '@/lib/game/types';
 import { isObjectionable } from '@/lib/social/moderation';
@@ -38,7 +38,7 @@ async function formById(id: string) {
   return row ? parse(row) : null;
 }
 
-// Publishing new versions lives in ./admin.ts (FEAR-175), audited.
+// Publishing new versions lives in ./admin.ts, audited.
 
 export type Submission = {
   form: unknown;

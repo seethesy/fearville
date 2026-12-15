@@ -30,7 +30,7 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
   const p = actorOf(g, t.player);
   const target = g.players.find((q) => q.id === choice?.target);
   switch (t.role) {
-    // FEAR-91: the answer for the visited player.
+    // The answer for the visited player.
     case 'quasar':
       return target
         ? readsVillager(g, target)
@@ -74,7 +74,7 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
           ),
         ),
       ];
-      // FEAR-97: the adjacent seats, each counted once; hidden visits
+      // The adjacent seats, each counted once; hidden visits
       // don't count.
       const near = seatNeighbors(g, p);
       const out = near.filter((n) =>
@@ -85,7 +85,7 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
   }
   return '';
 }
-// FEAR-89: the first in-play Villager role the Astrologist hasn't seen.
+// The first in-play Villager role the Astrologist hasn't seen.
 export function astrologistSuggestion(g: Game, t: Task) {
   return astrologistOptions(g, actorOf(g, t.player))[0] ?? '';
 }

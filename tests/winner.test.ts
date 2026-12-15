@@ -7,7 +7,7 @@ import {
 } from '../lib/game/winner.ts';
 import { buildFixture } from '../lib/staging/fixtures.ts';
 
-// FEAR-17: one sentence for the popup title, phase header and Session Recap.
+// One sentence for the popup title, phase header and Session Recap.
 const label = (team: string, won: { name: string; role: string }[] | null) =>
   team + (won ? travelerSuffix(won) : '');
 

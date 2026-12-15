@@ -56,7 +56,7 @@ try {
   game.gameStartedAt = 1;
   game.phase = 'night';
   game.night = 1;
-  game.script = 'horrorsPlus'; // 18 seats (FEAR-35)
+  game.script = 'horrorsPlus'; // 18 seats
   game.players = Array.from({ length: 18 }, (_, i) => ({
     ...newPlayer(`P${i}`, i + 1),
     role: i === 17 ? 'monster' : 'watchman',
@@ -154,7 +154,7 @@ try {
     return client;
   }
   for (let i = 0; i < 19; i++) await connectSeat(i);
-  // FEAR-85: a second socket for seat 2 receives changes instead of views.
+  // A second socket for seat 2 receives changes instead of views.
   const deltaClient = await connectSeat(2, true);
   const result = await request(tokens[0], {
     action: 'chat',
@@ -208,7 +208,7 @@ try {
     .prepare('UPDATE sessions SET state=?,version=version+1 WHERE code=?')
     .bind(JSON.stringify(voting), game.code)
     .run();
-  // FEAR-78: socket actions trust the object until D1 changes reach it, as
+  // Socket actions trust the object until D1 changes reach it, as
   // admin writes do through notify(). An HTTP read re-checks the revision.
   await (
     await worker.dispatchFetch('http://localhost/api/game', {
@@ -322,7 +322,7 @@ try {
     ).ok,
     false,
   );
-  // FEAR-79: a socket action replies before the D1 copy is written. While D1
+  // A socket action replies before the D1 copy is written. While D1
   // refuses writes the action still succeeds; the alarm catches D1 up after.
   const d1Version = async () =>
     (
@@ -405,7 +405,7 @@ try {
   while ((await d1Version()) !== reloaded.version && Date.now() < settledBy)
     await new Promise((resolve) => setTimeout(resolve, 250));
   assert.equal(await d1Version(), reloaded.version, 'D1 moved on with it');
-  // FEAR-83: an opted-in client's ack has no view; the push brings it once.
+  // An opted-in client's ack has no view; the push brings it once.
   const pushedID = randomUUID();
   returning.socket.send(
     JSON.stringify({
@@ -436,7 +436,7 @@ try {
     1,
     'the new view arrives exactly once',
   );
-  // FEAR-85: applying the changes gives the same view as the full pushes to
+  // Applying the changes gives the same view as the full pushes to
   // the same seat, and no change carries another seat's secrets.
   const plainLatest = clients[2].frames.filter((f) => f.type === 'view').at(-1);
   await deltaClient.next((f) => f.version === plainLatest.version);

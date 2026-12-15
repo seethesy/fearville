@@ -48,8 +48,8 @@ export type Player = {
   executed?: boolean;
   revived?: boolean; // Priest self-revival spent
   misses?: number; // Dreameater wrong guesses
-  uses?: number; // Quasar checks used (FEAR-91)
-  // FEAR-98: a Gravedigger's adopted ability and the player it came from.
+  uses?: number; // Quasar checks used
+  // A Gravedigger's adopted ability and the player it came from.
   copy?: { role: string; from: string };
   marked?: boolean; // Grim Reaper mark
   pref?: string; // Fateweaver's preferred redirect
@@ -57,7 +57,7 @@ export type Player = {
   feared?: boolean; // ability malfunctions tonight (like poison)
   fearNight?: number; // carried fear: feared when this night begins
   charge?: string; // Executioner's target or Guardian's ward
-  curse?: Curse; // FEAR-33: placed by the Storyteller on a Villager at setup
+  curse?: Curse; // Placed by the Storyteller on a Villager at setup
   fractured?: string; // Fractured curse: the second role (not dealt)
   fracturedTonight?: string; // Fractured curse: the role picked for tonight
 };
@@ -95,7 +95,7 @@ export type NightChoice = {
   pass?: boolean;
   flag?: boolean; // optional yes/no (Wraith: stay hidden)
   fearTarget?: string; // Monster's choice of a neighbor to fear if their victim dies
-  pick?: string; // value from the spec's pick list (Hexer: the curse, FEAR-43)
+  pick?: string; // value from the spec's pick list (Hexer: the curse)
 };
 export type DeathItem = {
   id: string;
@@ -110,15 +110,15 @@ export type DeathItem = {
   monsterFear?: string; // Monster's chosen neighbor, applied only if target dies
   bodyguard?: { player: string; decision?: boolean }; // offer after a confirmed fatal outcome
   spare?: string; // suggested reason the death does not happen
-  certain?: boolean; // nothing prevents it (the Dreameater's third miss, FEAR-99)
+  certain?: boolean; // nothing prevents it (the Dreameater's third miss)
 };
 export type DawnChange = {
   id: string;
-  kind: 'revive' | 'become' | 'copy'; // 'become': retired (FEAR-98)
+  kind: 'revive' | 'become' | 'copy'; // 'become': retired
   player: string;
   role: string;
   by: string;
-  from?: string; // the dead player a Gravedigger copies (FEAR-89, FEAR-98)
+  from?: string; // the dead player a Gravedigger copies
 };
 export type Visit = {
   from: string;
@@ -145,33 +145,33 @@ export type HmsState = {
   stRole?: string; // ability granted to the Storyteller by a Zealot
   stNight?: number; // the granted ability acts from the night after this one
   stUsed?: boolean;
-  // FEAR-90: `night` is when the Nightmare found their player; the redirect
+  // `night` is when the Nightmare found their player; the redirect
   // works on a later night only, and only on `nightmareRedirectNight`.
   nightmare?: { player: string; bound: string; used: boolean; night?: number };
   nightmareRedirectTarget?: string;
   nightmareRedirectNight?: number;
-  pendingMarks?: string[]; // Grim Reaper marks that take effect at dawn (FEAR-90)
-  comet?: { player: string; evil: boolean }[]; // read publicly at dawn (FEAR-91)
-  eclipse?: { target: string; night: number }; // tonight's Eclipse shield (FEAR-92)
-  nova?: { players: string[]; night: number }; // tonight's Nova saves (FEAR-100)
-  blackhole?: { target: string; night: number }; // FEAR-93
-  // Ill Omen curses placed at the next dawn (FEAR-93)
+  pendingMarks?: string[]; // Grim Reaper marks that take effect at dawn
+  comet?: { player: string; evil: boolean }[]; // read publicly at dawn
+  eclipse?: { target: string; night: number }; // tonight's Eclipse shield
+  nova?: { players: string[]; night: number }; // tonight's Nova saves
+  blackhole?: { target: string; night: number };
+  // Ill Omen curses placed at the next dawn
   omens?: { player: string; curse: string; second: string }[];
-  polestar?: { player: string; target: string; day: number }; // FEAR-92
-  prophetReveal?: string[]; // retired (FEAR-97); old saved tables only
-  // FEAR-97: an invoked Prophet's cost, two death attempts on Night 2.
+  polestar?: { player: string; target: string; day: number };
+  prophetReveal?: string[]; // retired; old saved tables only
+  // An invoked Prophet's cost, two death attempts on Night 2.
   prophecy?: { night: number; players: string[] };
-  // FEAR-99: fear that ends at the dawn after `night` (Black Hole, plague,
+  // Fear that ends at the dawn after `night` (Black Hole, plague,
   // Red Giant), kept apart from `poisonUntil`, which ends at a dusk.
   fearUntilDawn?: { player: string; night: number }[];
-  // FEAR-99: which of a multi-target player's visits the Nightmare moves.
+  // Which of a multi-target player's visits the Nightmare moves.
   nightmareRedirectSlot?: number;
   questions: Record<string, string>; // Diviner questions this night
   // Horrors of Fearville. All optional so older saves load.
   history?: Visit[]; // every visit this game (Mortician)
   saves?: string[]; // players saved tonight
   wanderer?: { player: string; target: string }; // tonight's Lost Wanderer
-  bodyDouble?: { player: string; target: string }; // tonight's working Body Double (FEAR-40)
+  bodyDouble?: { player: string; target: string }; // tonight's working Body Double
   psychic?: Record<string, string>; // retired Psychic → role type visited last night (saved tables)
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
   vigilante?: { player: string; target: string }; // declaration awaiting ruling
@@ -181,10 +181,10 @@ export type HmsState = {
     { guesses: { player: string; role: string }[]; correct: boolean }
   >;
   executed?: string[]; // everyone executed this game (Executioner)
-  // the dead player the Medium woke on this night (FEAR-41)
+  // the dead player the Medium woke on this night
   woken?: { medium: string; target: string; night: number };
   travelerWins?: string[]; // Travelers who met their win condition
-  // FEAR-42. The Succubus's working visit: on that day the target's vote on
+  // The Succubus's working visit: on that day the target's vote on
   // each nomination is replaced by the Succubus's at the tally.
   succubus?: { player: string; target: string; day: number };
   magistrate?: { player: string; target: string }; // pardon awaiting ruling
@@ -229,7 +229,7 @@ export type SessionRecap = {
   decisions: Decision[];
   messages?: Message[];
   votes?: Record<string, string[]>;
-  travelerWins?: string[]; // Travelers who met their own goal (FEAR-72)
+  travelerWins?: string[]; // Travelers who met their own goal
 };
 export type RoleSet = {
   /** The preset it came from (lib/game/hof/presets.ts); unset once edited. */
@@ -242,7 +242,7 @@ export type RoleSet = {
 export type Game = {
   roleDistribution?: Record<Team, number>;
   cursed?: number; // Horrors of Fearville: custom number of cursed Villagers
-  // Horrors of Fearville (FEAR-64): the Storyteller's role set, chosen from a
+  // Horrors of Fearville: the Storyteller's role set, chosen from a
   // preset or edited by hand, before the roles are placed on seats. Lobby
   // only and Storyteller only: never in a player's view.
   roleSet?: RoleSet;
@@ -306,16 +306,16 @@ export type Actor = {
   id: string;
   host: boolean;
   credentialHash?: string;
-  /** FEAR-158: the admin account watching a live table. Never acts. */
+  /** The admin account watching a live table. Never acts. */
   observer?: boolean;
 };
-/** FEAR-158: member id of an admin observer credential. Never a seat. */
+/** Member id of an admin observer credential. Never a seat. */
 export const OBSERVER_ID = 'admin-observer';
 export type Command = { action: string; [key: string]: unknown };
 export type Option = {
   value: string;
   label: string;
-  /** FEAR-65: greyed out in a Storyteller picker (see lib/game/eligibility.ts). */
+  /** Greyed out in a Storyteller picker (see lib/game/eligibility.ts). */
   disabled?: boolean;
   /** Why the option is greyed out, or a note on an enabled option. */
   reason?: string;

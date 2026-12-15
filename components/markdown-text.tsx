@@ -4,7 +4,7 @@ import { type Inline, parseMarkdown } from '@/lib/ui-text/markdown';
 import { glossaryId } from '@/lib/ui-text/registry';
 import { DefinitionTerm } from './glossary-text';
 
-// FEAR-173: renders the safe markdown subset as React elements (no HTML).
+// Renders the safe markdown subset as React elements (no HTML).
 function inline(nodes: Inline[]): ReactNode[] {
   return nodes.map((n, i) => {
     switch (n.t) {

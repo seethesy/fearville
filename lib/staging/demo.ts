@@ -1,4 +1,4 @@
-// FEAR-161: a staging demo account with friends, requests, a block, a pending
+// A staging demo account with friends, requests, a block, a pending
 // table invitation, game history, given and received Storyteller ratings.
 // Builds on the synthetic accounts from seed.ts. Idempotent; never production.
 import { SEED_ACCOUNT_PREFIX, seedStatements } from './seed.ts';
@@ -10,7 +10,7 @@ const DEMO_GAME = id('demo-game'); // outside the seed's 'game-%' count
 
 /**
  * `lobby` is an existing session code the invitation points at; without one
- * no invitation is seeded. `hidden` (FEAR-158, production) seeds every
+ * no invitation is seeded. `hidden` (production) seeds every
  * synthetic account without a handle so it can never be discovered.
  */
 export function demoStatements(now: number, lobby?: string, hidden = false) {

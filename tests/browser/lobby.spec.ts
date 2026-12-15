@@ -1,4 +1,4 @@
-// AC2: a player joining from a second browser appears on the Storyteller's
+// A player joining from a second browser appears on the Storyteller's
 // lobby without a reload (socket push or polling, not navigation).
 import { expect, test } from '@playwright/test';
 import { createLobby, skipTutorials } from './support';

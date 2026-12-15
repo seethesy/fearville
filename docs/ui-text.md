@@ -1,4 +1,4 @@
-# Editable official text (FEAR-40, FEAR-173)
+# Editable official text
 
 Official player-visible text lives in `lib/ui-text/registry.ts` as stable keys
 with bundled defaults. Published edits are immutable rows in

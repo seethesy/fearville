@@ -1,4 +1,4 @@
-// FEAR-80: the table object counts table actions per credential in memory.
+// The table object counts table actions per credential in memory.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ActionLimiter } from '../lib/game/table-object/rate.ts';

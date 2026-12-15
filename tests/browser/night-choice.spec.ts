@@ -1,6 +1,6 @@
-// FEAR-68: a player's night choice, and the other replaced dropdowns, are
-// bubble pickers. Player bubbles are one neutral colour (no team colours,
-// AC2), every picker works by keyboard and fits a 390×844 phone (AC4).
+// A player's night choice, and the other replaced dropdowns, are
+// bubble pickers. Player bubbles are one neutral colour (no team colours),
+// every picker works by keyboard and fits a 390×844 phone.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   PHONE,
@@ -87,11 +87,11 @@ async function openPlayerChoice(page: Page, multi = false) {
   throw Error(`no seat has a night choice of ${multi ? 'two' : 'one'} player`);
 }
 
-test('AC2, AC4: a night choice shows the players as neutral bubbles, picked by keyboard', async ({
+test('a night choice shows the players as neutral bubbles, picked by keyboard', async ({
   page,
 }) => {
   const { dialog, choose, seat } = await openPlayerChoice(page);
-  // No dropdowns left in the dialog (AC1).
+  // No dropdowns left in the dialog.
   await expect(dialog.locator('select')).toHaveCount(0);
   await expect(dialog.getByRole('combobox')).toHaveCount(0);
 
@@ -108,7 +108,7 @@ test('AC2, AC4: a night choice shows the players as neutral bubbles, picked by k
     radios.and(page.locator(':not([aria-disabled])')),
   ).not.toHaveCount(0);
 
-  // AC2: one neutral colour, never a team colour.
+  // One neutral colour, never a team colour.
   for (const radio of await radios.all()) {
     await expect(radio).toHaveAttribute('data-tone', 'neutral');
     if ((await radio.getAttribute('aria-disabled')) !== 'true')
@@ -120,7 +120,7 @@ test('AC2, AC4: a night choice shows the players as neutral bubbles, picked by k
     ),
   ).toHaveCount(0);
 
-  // AC4: fits the phone with 44 px targets.
+  // Fits the phone with 44 px targets.
   await expectTouchable(radios);
   await expectNoSidewaysScroll(page);
 
@@ -148,7 +148,7 @@ test('AC2, AC4: a night choice shows the players as neutral bubbles, picked by k
   ).toHaveAttribute('aria-checked', 'true');
 });
 
-test('AC4: the point of view switcher is a keyboard bubble picker that fits a phone', async ({
+test('the point of view switcher is a keyboard bubble picker that fits a phone', async ({
   page,
 }) => {
   await skipTutorials(page);
@@ -171,7 +171,7 @@ test('AC4: the point of view switcher is a keyboard bubble picker that fits a ph
   );
 });
 
-test('AC4: the Puzzle Room difficulty is a keyboard bubble picker that fits a phone', async ({
+test('the Puzzle Room difficulty is a keyboard bubble picker that fits a phone', async ({
   page,
 }) => {
   await page.goto('/puzzles');
@@ -191,7 +191,7 @@ test('AC4: the Puzzle Room difficulty is a keyboard bubble picker that fits a ph
   ).not.toHaveAttribute('aria-label', before);
 });
 
-test('AC4: profile privacy and the wallet filter are keyboard bubble pickers that fit a phone', async ({
+test('profile privacy and the wallet filter are keyboard bubble pickers that fit a phone', async ({
   page,
 }) => {
   await skipTutorials(page);

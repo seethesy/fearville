@@ -12,7 +12,7 @@ import {
   sendFeedback,
 } from './api';
 
-// FEAR-174: a small, dismissible rating card shown inline on a result screen.
+// A small, dismissible rating card shown inline on a result screen.
 // Shown to a random sample (lib/feedback/client.ts PROMPT_RULES), never
 // blocks play, and waits while a tutorial blocker (timed step) is active.
 export function InlineFeedback({

@@ -35,7 +35,7 @@ await claimSeats(base, tokens);
 let state = (await call('/api/game', host)).data;
 assert.equal(state.players.length, 7);
 assert.equal(new Set(state.players.map((p) => p.seat)).size, 7);
-// FEAR-4: a malformed body gets a fixed 400, not the JSON parser's text.
+// A malformed body gets a fixed 400, not the JSON parser's text.
 // Plain fetch: hostFixtureFetch parses the body itself.
 const malformed = await fetch(base + '/api/game', {
   method: 'POST',
@@ -93,7 +93,7 @@ await action({
   bluff3: 'hunter',
   redHerring: state.players[0].id,
 });
-// FEAR-33: the Storyteller places the 7-player table's one curse.
+// The Storyteller places the 7-player table's one curse.
 await action({ action: 'start', curse_sinful: state.players[3].id });
 const playerStates = await Promise.all(tokens.map((t) => call('/api/game', t)));
 assert.ok(playerStates.every((r) => r.data.character));

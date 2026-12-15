@@ -1,4 +1,4 @@
-// FEAR-76: the night with the Night Rite off, at phone and desktop width.
+// The night with the Night Rite off, at phone and desktop width.
 // The `night-2-no-rite` fixture is Night 2 after a quiet Day 1: the
 // Monster's kill is the first task, then the Succubus, Judge and Tracker.
 // Seats are shuffled on every reset, so each test reads who holds a role
@@ -24,8 +24,8 @@ const task = (page: Page, name: string) =>
   nightOrder(page).getByRole('listitem').filter({ hasText: name });
 
 /**
- * A player in the private night prompt. Today these are toggle buttons named
- * "<seat>. <name>"; FEAR-68 may turn them into radios named by the player.
+ * A player in the private night prompt: a toggle button named
+ * "<seat>. <name>", or a radio named by the player.
  */
 const promptPlayer = (prompt: Locator, name: string) =>
   prompt

@@ -1,4 +1,4 @@
-// FEAR-85: the change between two table views of one viewer, sent over the
+// The change between two table views of one viewer, sent over the
 // socket instead of the whole view. Both views are already filtered for that
 // viewer (lib/game/view.ts), so a change can only contain what the newer view
 // shows them. Imports nothing, so unit tests and the browser load it directly.

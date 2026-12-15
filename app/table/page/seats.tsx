@@ -41,9 +41,9 @@ export function TableSeats({
   | 'setChatPlayer'
   | 'setActiveTab'
 >) {
-  // FEAR-122: switched-off scripts leave the picker (the server refuses them).
+  // Switched-off scripts leave the picker (the server refuses them).
   const switches = useRemoteSwitches();
-  // FEAR-65: the server sends each seat's role options with their notes.
+  // The server sends each seat's role options with their notes.
   const seatRoleOptions = (player: string): Option[] =>
     game.controls
       .find((c) => c.action === 'assignRole' && c.fields[0]?.value === player)
@@ -156,7 +156,7 @@ export function TableSeats({
             )}
             <div className="seat-grid">
               {game.players.map((p) => {
-                // FEAR-82: each seat's character assignment is pending on its own.
+                // Each seat's character assignment is pending on its own.
                 const assigning = actionPending('assignRole', { player: p.id });
                 return (
                   <section
@@ -225,9 +225,9 @@ export function TableSeats({
                       <>
                         {game.phase === 'lobby' && (
                           <div className="seat-role-assignment">
-                            {/* FEAR-67: the role popover, grouped by team.
+                            {/* The role popover, grouped by team.
                                 A role in play stays choosable and says whose
-                                it is (choosing it swaps them, FEAR-65). */}
+                                it is (choosing it swaps them). */}
                             <BubblePicker
                               label="Assign character"
                               triggerLabel={`Assign character to ${p.name}`}

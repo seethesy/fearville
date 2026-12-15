@@ -1,6 +1,6 @@
 // Official UI text.
 //   GET  /api/ui-text                    → { overrides } (published only, public)
-//   GET  /api/ui-text?view=me            → { editor, admin } (FEAR-173)
+//   GET  /api/ui-text?view=me            → { editor, admin }
 //   GET  /api/ui-text?view=drafts        → { drafts }   (editors)
 //   GET  /api/ui-text?view=history&key=  → { history }  (editors)
 //   GET  /api/ui-text?view=catalog       → { keys }     (editors)

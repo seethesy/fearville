@@ -1,4 +1,4 @@
-# FEAR-106 — staging sign-in setup
+# Staging sign-in setup
 
 Use these values once the staging Worker is deployed. The staging code uses a separate canonical origin and database; keep the existing production configuration in place.
 
@@ -54,4 +54,4 @@ Save/deploy the Worker settings in Cloudflare. The GitHub deployment workflow pr
 4. In GitHub → Actions → **Seed staging** → Run workflow, select `main`. The workflow creates six synthetic profiles (`stage_qa_storyteller`, `stage_qa_player_1` through `stage_qa_player_5`), friendships and three finished games. Re-running it is safe. Synthetic profiles have no sign-in credentials; use a real Google/Apple account to sign in, then inspect the fixtures through profiles or the admin console.
 5. Verify the real staging account and the `staging-fixture-host` seed marker are absent from the production D1 database.
 
-FEAR-106 remains open until both provider sign-ins and seeded staging data are verified.
+Setup is complete once both provider sign-ins and seeded staging data are verified.

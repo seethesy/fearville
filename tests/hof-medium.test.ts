@@ -1,4 +1,4 @@
-// FEAR-41: the Medium (Plus only) visits a dead player every night. Until the
+// The Medium (Plus only) visits a dead player every night. Until the
 // end of the next day, that player can use their ability as if they were
 // alive; they stay dead in every other way.
 import test from 'node:test';
@@ -46,7 +46,7 @@ function game(roles = ROSTER) {
     shown: r,
   }));
   g.bluffs = [];
-  // FEAR-65: the override never skips a required pick.
+  // The override never skips a required pick.
   fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, later());
   return g;
@@ -171,7 +171,7 @@ void test('the Medium acts before every role it could wake, from night 2', () =>
   );
 });
 
-void test('AC1: a dead Doctor visited by the Medium is prompted in the Doctor’s slot that night, and their save works', () => {
+void test('a dead Doctor visited by the Medium is prompted in the Doctor’s slot that night, and their save works', () => {
   const g = game();
   night2(g, [2]);
   assert.equal(nightChoiceTask(g, P(g, 2).id), null, 'dead: no prompt yet');
@@ -209,7 +209,7 @@ void test('AC1: a dead Doctor visited by the Medium is prompted in the Doctor’
   assert.equal(P(g, 2).alive, false, 'the Doctor stays dead');
 });
 
-void test('AC2: a dead Vigilante who never used the ability can declare a kill the next day; one who already used it can’t', () => {
+void test('a dead Vigilante who never used the ability can declare a kill the next day; one who already used it can’t', () => {
   const declare = (g: Game) =>
     view(g, as(g, 3), 1, clock).controls.some(
       (c) => c.action === 'vigilanteDeclare',
@@ -264,7 +264,7 @@ void test('AC2: a dead Vigilante who never used the ability can declare a kill t
   );
 });
 
-void test('AC3: a dead Basilisk visited by the Medium fears a player that night', () => {
+void test('a dead Basilisk visited by the Medium fears a player that night', () => {
   const g = game();
   night2(g, [4]);
   assert.ok(!tasks(g).some((t) => t.role === 'basilisk'));
@@ -277,7 +277,7 @@ void test('AC3: a dead Basilisk visited by the Medium fears a player that night'
   );
 });
 
-void test('AC4: visiting a dead Librarian or Hunter does nothing', () => {
+void test('visiting a dead Librarian or Hunter does nothing', () => {
   for (const seat of [8, 9]) {
     const g = game();
     night2(g, [seat]);
@@ -292,7 +292,7 @@ void test('AC4: visiting a dead Librarian or Hunter does nothing', () => {
   }
 });
 
-void test('AC5: the woken player can’t vote as a living player or be nominated, and has no ability after the next day ends', () => {
+void test('the woken player can’t vote as a living player or be nominated, and has no ability after the next day ends', () => {
   const g = game();
   night2(g, [2, 3]);
   wake(g, 3); // the Vigilante
@@ -342,7 +342,7 @@ void test('AC5: the woken player can’t vote as a living player or be nominated
   assert.equal(nightChoiceTask(h, P(h, 2).id), null);
 });
 
-void test('AC6: a feared or Drunk Medium changes nothing', () => {
+void test('a feared or Drunk Medium changes nothing', () => {
   for (const impair of ['feared', 'drunk'] as const) {
     const g = game();
     dawn(g);
@@ -377,7 +377,7 @@ void test('AC6: a feared or Drunk Medium changes nothing', () => {
   assert.equal(P(g, 7).alive, false, 'the Drunk Doctor’s save fails');
 });
 
-void test('AC7: the Medium is Plus only, and its tips show in the rules reference and Game Flow', () => {
+void test('the Medium is Plus only, and its tips show in the rules reference and Game Flow', () => {
   assert.equal(role('hofmedium')?.name, 'Medium');
   assert.equal(role('hofmedium')?.team, 'townsfolk');
   assert.equal(role('hofmedium')?.plus, true);

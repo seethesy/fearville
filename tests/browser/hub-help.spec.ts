@@ -1,4 +1,4 @@
-// FEAR-77: Help opens from the table header and lists the tours for the
+// Help opens from the table header and lists the tours for the
 // viewer: the Storyteller tour for the Storyteller (desktop width) and the
 // player walkthrough for a seated player (phone width). The player replays
 // it, and What's new clears its unread dot once opened.

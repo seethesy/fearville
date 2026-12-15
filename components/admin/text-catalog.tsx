@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { UiText, useTextEditor } from '@/components/ui-text';
 import { UI_TEXT, textGroup } from '@/lib/ui-text/registry';
 
-// FEAR-173: every editable key, grouped and searchable, for the admin console.
+// Every editable key, grouped and searchable, for the admin console.
 export function TextCatalog() {
   const { drafts, overrides } = useTextEditor();
   const [query, setQuery] = useState('');

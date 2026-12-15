@@ -26,7 +26,7 @@ void test('every existing cosmetic stays free for existing and future accounts',
       ),
     );
   for (const item of items) validateCosmetic(item);
-  // FEAR-44: the shop lists only the four new avatars; retired presets stay
+  // The shop lists only the four new avatars; retired presets stay
   // owned and an equipped retired preset still loads.
   const shop = await listCatalog(db, 'a');
   assert.deepEqual(

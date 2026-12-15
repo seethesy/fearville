@@ -20,7 +20,7 @@ async function call(path, token, body) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Standard Horrors of Fearville seats 10; the eleventh is refused until the
-// Storyteller switches to Plus (FEAR-35).
+// Storyteller switches to Plus.
 {
   const big = await call('/api/session', '', {
     action: 'create',
@@ -97,7 +97,7 @@ async function action(payload, token = host) {
   if (token === host) state = r.data.game;
   return r.data;
 }
-// The Vigilante and Guardian are Plus roles (FEAR-35).
+// The Vigilante and Guardian are Plus roles.
 await action({ action: 'setScript', script: 'horrorsPlus' });
 assert.equal(state.scriptName, 'Horrors of Fearville Plus');
 assert.deepEqual(state.standardCounts, {
@@ -108,7 +108,7 @@ assert.deepEqual(state.standardCounts, {
   demon: 1,
 });
 assert.equal(state.cursedCount, 1);
-// 9 players: 6 Villagers (1 Cursed), 1 Traveler, 1 Haunt, 1 Horror (FEAR-33).
+// 9 players: 6 Villagers (1 Cursed), 1 Traveler, 1 Haunt, 1 Horror.
 const roles = [
   'watchman',
   'doctor',
@@ -151,7 +151,7 @@ await action({
 });
 const start = state.controls.find((c) => c.action === 'start');
 const values = Object.fromEntries(start.fields.map((f) => [f.key, f.value]));
-// FEAR-65: ineligible picks come greyed out with the reason. The Horror as
+// Ineligible picks come greyed out with the reason. The Horror as
 // the Guardian's ward is a soft rule; a curse on the Horror is a hard one.
 const pick = (key, id) =>
   start.fields.find((f) => f.key === key).options.find((o) => o.value === id);
@@ -191,8 +191,8 @@ await refused(
   'Choose every required pick before dealing roles: Townie 7’s Guardian ward.',
 );
 assert.equal((await call('/api/game', host)).data.phase, 'lobby');
-// The Storyteller places the curse and picks the Sinful Villager (FEAR-33);
-// with the override, the Horror can be the Guardian's ward (FEAR-65).
+// The Storyteller places the curse and picks the Sinful Villager;
+// with the override, the Horror can be the Guardian's ward.
 await action({
   ...values,
   action: 'start',

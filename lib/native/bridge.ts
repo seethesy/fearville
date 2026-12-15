@@ -1,6 +1,6 @@
 // One small, versioned bridge between the web app and the iOS/Android shells.
 //
-// Contract with the shells (FEAR-93 picks how each shell implements it):
+// Contract with the shells (each shell chooses how to implement it):
 //   window.FearvilleNative = {
 //     version: number,                 // the shell's bridge version
 //     capabilities: string[],          // see Capability
@@ -227,7 +227,7 @@ export async function share(content: {
 // ── Keep awake ──────────────────────────────────────────────────────────────
 
 /**
- * Ask the shell to keep the screen on (FEAR-98 builds on this). Returns false
+ * Ask the shell to keep the screen on. Returns false
  * when there is no native support, so the caller can use the Wake Lock API.
  */
 export async function nativeKeepAwake(on: boolean) {

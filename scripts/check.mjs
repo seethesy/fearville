@@ -1,9 +1,10 @@
-// Fast local check for agents and CI: typecheck, lint, unit tests, repo map.
+// Fast local check for agents and CI: typecheck, lint, unit tests, repo map,
+// tracker references.
 // Prints one line per step; output is shown only for a failing step.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-// Lint the same paths as `npm run lint` (FEAR-14): read them from package.json
+// Lint the same paths as `npm run lint`: read them from package.json
 // so the two lists cannot drift.
 const lintScript = JSON.parse(readFileSync('package.json', 'utf8')).scripts
   .lint;
@@ -24,6 +25,7 @@ const steps = [
   },
   { name: 'unit', args: ['scripts/run-unit.mjs'] },
   { name: 'map', args: ['scripts/check-repo-map.mjs'] },
+  { name: 'refs', args: ['scripts/check-tracker-refs.mjs'] },
 ];
 let failed = false;
 for (const { name, args } of steps) {
@@ -37,11 +39,11 @@ for (const { name, args } of steps) {
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (result.status === 0) {
     const summary =
-      name === 'unit' || name === 'map'
+      name === 'unit' || name === 'map' || name === 'refs'
         ? output
             .split('\n')
             .at(-1)
-            ?.replace(/^(unit|repo map): /, '')
+            ?.replace(/^(unit|repo map|tracker refs): /, '')
         : 'ok';
     console.log(`${name}: ${summary} (${seconds}s)`);
   } else {

@@ -46,14 +46,14 @@ export class GameTable extends DurableObject {
   private game?: Game;
   private meta?: TableMeta;
   private seats?: SeatCache;
-  // FEAR-81: bumped whenever the seat cache is dropped, so a load that was
+  // Bumped whenever the seat cache is dropped, so a load that was
   // already running when D1 changed does not store pre-change rows.
   private seatEpoch = 0;
   private settling = false;
   private d1PartsUnknown = false;
   private background = false;
   private limiter = new ActionLimiter(TABLE_ACTION_LIMIT);
-  // FEAR-85: the last view sent on each delta socket, as the client holds it.
+  // The last view sent on each delta socket, as the client holds it.
   // Lost on hibernation, after which the next push is a full view.
   private sentViews = new WeakMap<
     WebSocket,
@@ -73,7 +73,7 @@ export class GameTable extends DurableObject {
   private async tableFacts(code: string, credentialHash?: string) {
     return tableFactsMethod.call(this.context(), code, credentialHash);
   }
-  /** FEAR-81: chat senders `viewer` blocked, from the table's cache. */
+  /** Chat senders `viewer` blocked, from the table's cache. */
   private async hiddenFor(code: string, viewer: string) {
     return hiddenSenders((await this.tableFacts(code)).blocks, viewer);
   }
@@ -142,7 +142,7 @@ export class GameTable extends DurableObject {
   action(code: string, actor: Actor, c: Command, rite = false, socket = false) {
     return actionMethod.call(this.context(), code, actor, c, rite, socket);
   }
-  /** FEAR-80: count an HTTP table action against its credential's limit. */
+  /** Count an HTTP table action against its credential's limit. */
   limitAction(actor: Actor) {
     requireThat(actor.credentialHash, 'AUTH');
     this.limiter.count(actor.credentialHash!);
@@ -330,11 +330,11 @@ export class GameTable extends DurableObject {
   notify(code: string) {
     return this.queue.run(async () => {
       try {
-        // FEAR-78: D1 changed outside the object. Drop the cached seats and
+        // D1 changed outside the object. Drop the cached seats and
         // re-check the revision before the next action or push uses them.
         this.dropSeats();
         await this.current(code, undefined, { verify: true });
-        // FEAR-122: a switch change may kill a running feature.
+        // A switch change may kill a running feature.
         const now = Date.now(),
           next = structuredClone(this.game!);
         if (enforceKills(next, await readFlags(undefined, true), now))

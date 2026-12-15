@@ -39,7 +39,7 @@ hosting provider (Cloudflare Workers + D1) on Fearville's behalf.
 Guests: a random seat credential (hashed) plus whatever they type at the table
 (name, notes, chat). Nothing is linked to an identity, and it expires with the seat.
 
-### Feedback forms (FEAR-159)
+### Feedback forms
 
 Answers to feedback and bug report forms (star ratings, choices, free text, optional contact email in bug reports), with the account id or an anonymous random guest id, app version and platform. Bug reports also keep public table details (code, phase, day/night, script, player count) and client diagnostics (build, OS, connection, request ids). Never roles, alignments, notes or chat. Kept with no time limit; deleted with the account. Store forms: User content (Customer support, Other user content), Contact info (Email, optional).
 
@@ -47,10 +47,10 @@ Answers to feedback and bug report forms (star ratings, choices, free text, opti
 
 | Data | Ticket | Notes for the store forms |
 |---|---|---|
-| Crash and error data (Sentry): stack traces, app version, platform, table code, phase. Never tokens, chat, notes or role info | FEAR-110 | Diagnostics: Crash data, Performance data. Linked: no (no user ID sent) |
-| Problem reports with optional screenshot and contact email | FEAR-111 | User content: Customer support; Contact info: Email (optional) |
-| Push device tokens (APNs/FCM) | FEAR-100 | Identifiers: Device ID. Deleted with the account |
-| Purchase records (trust ledger, Stripe/Apple/Google receipts) | FEAR-44/75/76 | Purchases: Purchase history. Keep only what refunds and tax require, unlinked from personal data on deletion (FEAR-77) |
+| Crash and error data (Sentry): stack traces, app version, platform, table code, phase. Never tokens, chat, notes or role info | Sentry | Diagnostics: Crash data, Performance data. Linked: no (no user ID sent) |
+| Problem reports with optional screenshot and contact email | Report a problem | User content: Customer support; Contact info: Email (optional) |
+| Push device tokens (APNs/FCM) | Push notifications | Identifiers: Device ID. Deleted with the account |
+| Purchase records (trust ledger, Stripe/Apple/Google receipts) | Shop and purchases | Purchases: Purchase history. Keep only what refunds and tax require, unlinked from personal data on deletion |
 
 ## Deletion
 

@@ -1,4 +1,4 @@
-// FEAR-65: ineligible players and roles in Storyteller pickers are greyed out
+// Ineligible players and roles in Storyteller pickers are greyed out
 // with the reason, the override unlocks only soft rules, and the server
 // rejects a pick with the same reason text.
 import test from 'node:test';
@@ -123,7 +123,7 @@ const option = (g: Game, key: string, value: string) =>
   startForm(g)
     .fields.find((f) => f.key === key)!
     .options!.find((o) => o.value === value)!;
-// AC6: the start command refuses the pick with the option's own reason.
+// The start command refuses the pick with the option's own reason.
 function refuses(
   g: Game,
   picks: Record<string, unknown>,
@@ -241,7 +241,7 @@ void test('two curses on one player are greyed out for good', () => {
   );
 });
 
-void test('AC1: the Horror as the Executioner’s target is soft; themself is hard', () => {
+void test('the Horror as the Executioner’s target is soft; themself is hard', () => {
   const g = lobby();
   const exec = P(g, 6);
   const horror = option(g, 'charge_' + exec.id, P(g, 9).id);
@@ -296,7 +296,7 @@ void test('a Fractured second role in play is greyed out for good', () => {
   );
 });
 
-void test('AC3: the override never skips a required pick', () => {
+void test('the override never skips a required pick', () => {
   // A refused start may leave its applied picks behind in a bare unit test
   // (the table object discards them), so each case starts from a new lobby.
   let g = lobby();
@@ -344,7 +344,7 @@ void test('AC3: the override never skips a required pick', () => {
     assert.ok(required.includes(key), key);
 });
 
-void test('AC4: the Seats role picker offers this script’s roles and says whose a role in play is', () => {
+void test('the Seats role picker offers this script’s roles and says whose a role in play is', () => {
   const g = lobby();
   const assign = view(g, host, 1, 1).controls.find(
     (c) => c.action === 'assignRole' && c.fields[0].value === P(g, 1).id,
@@ -379,7 +379,7 @@ void test('AC4: the Seats role picker offers this script’s roles and says whos
   assert.equal(P(g, 2).role, 'doctor');
 });
 
-void test('AC5: a night task that needs a living target greys out dead players for good', () => {
+void test('a night task that needs a living target greys out dead players for good', () => {
   const g = lobby();
   execute(g, host, valid(g), 1);
   const dead = P(g, 4);

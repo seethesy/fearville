@@ -29,7 +29,7 @@ export function actionMethod(
   socket = false,
 ) {
   return this.queue.run(async () => {
-    // FEAR-79: only socket actions reply before D1 is written.
+    // Only socket actions reply before D1 is written.
     this.background = socket;
     try {
       return await run.call(this);
@@ -39,14 +39,14 @@ export function actionMethod(
   });
   async function run(this: TableContext) {
     requireThat(!actor.observer, OBSERVER_READ_ONLY);
-    // FEAR-78: a socket action trusts the object's game and cached seats
+    // A socket action trusts the object's game and cached seats
     // (kept current by `notify`); HTTP actions keep re-checking D1.
     await this.current(code, actor, {
       communication: c?.action === 'chat',
       verify: !socket,
     });
     c = normalizeCommand(c);
-    // FEAR-83: an opted-in socket client gets its view by push only, so the
+    // An opted-in socket client gets its view by push only, so the
     // ack carries no view. HTTP replies and Rite acks keep theirs.
     const viewByPush = socket && !rite && c.viewByPush === true;
     const id = actionID(c.requestId) ? c.requestId : undefined;
@@ -114,7 +114,7 @@ export function actionMethod(
         if (entry) entry.before = this.parts.snapshot(entry.id);
         await loadDecision(g, c);
       }
-      // FEAR-122: switches are authoritative here, so old clients can't
+      // Switches are authoritative here, so old clients can't
       // bypass them; a game captures them when it starts.
       if (c.action === 'start') applyStartFlags(g, flags, now);
       if (c.action === 'setScript')

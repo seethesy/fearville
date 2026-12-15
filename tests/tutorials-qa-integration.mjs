@@ -1,4 +1,4 @@
-// FEAR-30: leak tests over HTTP. Every seated player's /api/game, /api/rite
+// Leak tests over HTTP. Every seated player's /api/game, /api/rite
 // and /api/tutorials payloads carry no other player's character, no other
 // vigil's pattern and no other role's tips; a Drunk receives the tips of the
 // role they believe; only the Sphinx (this script's grimoire peek, the Spy's
@@ -72,14 +72,14 @@ const ROLES = [
   'monster',
 ];
 const BELIEVED = {};
-// FEAR-33: the Hunter carries the hidden Drunk curse.
+// The Hunter carries the hidden Drunk curse.
 const CURSED = { hunter: 'drunk' };
 const host = await call('/api/session', '', {
     action: 'create',
     name: 'Tutorials QA',
   }),
   seats = [];
-// Twelve seats and Plus roles need Horrors of Fearville Plus (FEAR-35).
+// Twelve seats and Plus roles need Horrors of Fearville Plus.
 await call('/api/game', host.token, {
   action: 'setScript',
   script: 'horrorsPlus',

@@ -1,4 +1,4 @@
-// Timers are stored in whole seconds and shown as min:sec (FEAR-71).
+// Timers are stored in whole seconds and shown as min:sec.
 
 /** Seconds as min:sec, for example 180 → "3:00" and 45 → "0:45". */
 export function formatTimer(seconds: number): string {

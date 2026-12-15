@@ -30,7 +30,7 @@ export function RiteSetup({
     [storedTeams, setTeams] = useState(plans);
   const update = (key: keyof RiteConfig, value: unknown) =>
     setDraft((d) => ({ ...d, [key]: value }));
-  // FEAR-122: switched-off puzzles leave new-game setup (the server refuses them).
+  // Switched-off puzzles leave new-game setup (the server refuses them).
   const switches = useRemoteSwitches();
   const available = (kind: string) => publicEnabled(switches, 'rite.' + kind);
   const riteAvailable = publicEnabled(switches, 'rite');
@@ -40,7 +40,7 @@ export function RiteSetup({
     patterns: kept.length ? kept : stored.patterns,
     enabled: stored.enabled && riteAvailable && kept.length > 0,
   };
-  // FEAR-66: the Storyteller places every seat; unplaced seats start blank.
+  // The Storyteller places every seat; unplaced seats start blank.
   const seated = game.players
     .filter((p) => !p.departed)
     .sort((a, b) => a.seat - b.seat);
@@ -187,7 +187,7 @@ export function RiteSetup({
             four players). Dead players keep their team. Divination needs
             exactly three.
           </p>
-          {/* FEAR-68: bubble pickers, named exactly as the old selects. */}
+          {/* Bubble pickers, named exactly as the old selects. */}
           {teams.map((t, i) => (
             <div className="bubble-field-wrap" key={t.id}>
               <BubblePicker

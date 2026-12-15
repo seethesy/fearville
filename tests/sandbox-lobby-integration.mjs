@@ -41,7 +41,7 @@ async function act(action, pov) {
   return result.data;
 }
 
-// A new Sandbox seats 6; four dummies fill Standard's 10 seats (FEAR-35).
+// A new Sandbox seats 6; four dummies fill Standard's 10 seats.
 for (let i = 1; i <= 4; i++)
   await act({ action: 'addDummy', name: `Dummy ${i}` });
 const ids = game.players.map((player) => player.id);

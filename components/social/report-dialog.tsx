@@ -1,5 +1,5 @@
 'use client';
-// Report a player, chat message or rating comment (FEAR-119), with an
+// Report a player, chat message or rating comment, with an
 // optional Block action. Reports go to the moderation queue.
 import { useState } from 'react';
 import {
@@ -101,7 +101,7 @@ export function ReportDialog({
           <output>{done}</output>
         ) : (
           <>
-            {/* FEAR-68: a bubble picker instead of a dropdown. */}
+            {/* A bubble picker instead of a dropdown. */}
             <BubblePicker
               label="Reason"
               kind="plain"

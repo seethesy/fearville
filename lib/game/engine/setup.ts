@@ -153,7 +153,7 @@ export function setupCommand(
       return summary;
     }
 
-    // FEAR-64: Horrors of Fearville role presets and the role set. A preset
+    // Horrors of Fearville role presets and the role set. A preset
     // or an edited role set names roles and curses only; the Storyteller
     // places each role on a seat (assignRole) or presses Shuffle onto seats.
     case 'choosePreset': {
@@ -274,7 +274,7 @@ export function setupCommand(
       };
       if (previousOwner) assign(previousOwner, previousRole);
       assign(p, nextRole);
-      // FEAR-64: a seat changed to a role outside the role set swaps that
+      // A seat changed to a role outside the role set swaps that
       // role into the set in place of the seat's old one.
       const set = g.roleSet;
       if (
@@ -321,7 +321,7 @@ export function setupCommand(
   }
 }
 
-// FEAR-64: seats whose role is not in a newly chosen role set are cleared
+// Seats whose role is not in a newly chosen role set are cleared
 // (with their curse and target), so every assigned seat is from the set.
 function clearSeatsOutside(g: Game, roles: string[]) {
   let cleared = 0;

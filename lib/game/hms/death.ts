@@ -57,11 +57,11 @@ export function preventedBy(g: Game, d: DeathItem) {
   if (d.impaired) return 'the killing ability is impaired';
   if (d.night && v.protected) return 'Storyteller protection';
   if (isHof(g)) return hofPrevented(g, d);
-  // FEAR-92: the Eclipse stops every night death of their player tonight.
+  // The Eclipse stops every night death of their player tonight.
   const eclipse = hms(g).eclipse;
   if (d.night && eclipse?.target === v.id && eclipse.night === g.night)
     return 'the Eclipse';
-  // FEAR-100: the Nova saves both living neighbors tonight.
+  // The Nova saves both living neighbors tonight.
   const nova = hms(g).nova;
   if (d.night && nova?.night === g.night && nova.players.includes(v.id))
     return 'the Nova';
@@ -69,7 +69,7 @@ export function preventedBy(g: Game, d: DeathItem) {
   if (!d.night && isGood(v) && celestialShield(g, v)) return 'the Celestial';
   return '';
 }
-// FEAR-89: a living, healthy Celestial saves the first other Good player who
+// A living, healthy Celestial saves the first other Good player who
 // would die by day, once per game (the Celestial's `used`).
 export function celestialShield(g: Game, v: Player) {
   return g.players.find(
@@ -81,14 +81,12 @@ export function celestialShield(g: Game, v: Player) {
       !q.used,
   );
 }
-// FEAR-98: the Priest no longer returns themselves. Only a saved table whose
-// Priest kept the old self-return (`revived` unset, before FEAR-98) used it;
-// it is gone.
-// FEAR-100: players an executed Red Giant may fear.
+// The Priest never returns themselves.
+// Players an executed Red Giant may fear.
 export function redGiantOptions(g: Game, v: Player) {
   return g.players.filter((q) => q.id !== v.id && q.alive && !q.departed);
 }
-// FEAR-89: Villagers an executed Celestial may make Drunk: uncursed, alive.
+// Villagers an executed Celestial may make Drunk: uncursed, alive.
 export function celestialDrunkOptions(g: Game, v: Player) {
   return g.players.filter(
     (q) =>
@@ -229,7 +227,7 @@ export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
       HMS_ROLES.some((r) => r.id === clean(c.zealotRole)),
       'Choose the ability the Zealot grants the Storyteller.',
     );
-  // FEAR-100: an executed Red Giant's private pick, another living player.
+  // An executed Red Giant's private pick, another living player.
   if (v.role === 'redgiant' && d.cause === 'execution' && healthy(v)) {
     const pick = clean(c.redGiantFear);
     requireThat(
@@ -285,7 +283,7 @@ export function kill(
     );
   }
   if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
-    // FEAR-89, FEAR-97: one uncursed Villager the Storyteller picks gets
+    // One uncursed Villager the Storyteller picks gets
     // the Drunk curse. Nobody else is feared.
     const drunk = clean(c.celestialDrunk);
     if (drunk) person(g, drunk).curse = 'drunk';
@@ -295,7 +293,7 @@ export function kill(
       now,
     );
   }
-  // FEAR-92: the Guardian Angel's ward returns once, at the next dawn (after
+  // The Guardian Angel's ward returns once, at the next dawn (after
   // a night death, or the start of the next day after an execution), with
   // their role, alignment and curse.
   const angel = g.players.find(
@@ -320,7 +318,7 @@ export function kill(
   }
   if (v.role === 'nightmare' && d.cause === 'execution')
     s.nightmare = { player: v.id, bound: '', used: false };
-  // FEAR-100: an executed Red Giant fears their pick for the rest of the
+  // An executed Red Giant fears their pick for the rest of the
   // day and the following night, until the next dawn.
   const giant = clean(c.redGiantFear);
   if (v.role === 'redgiant' && d.cause === 'execution' && giant) {

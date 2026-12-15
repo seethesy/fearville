@@ -1,4 +1,4 @@
-// FEAR-93: Google (and other web) sign-in on iOS through
+// Google (and other web) sign-in on iOS through
 // ASWebAuthenticationSession. Google blocks OAuth inside WebViews; this sheet
 // is Apple's supported sign-in browser and hands the fearville:// callback
 // straight back to us, with no "Open in Fearville?" prompt.

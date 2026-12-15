@@ -2,7 +2,7 @@ import { allowlisted } from '../../admin/policy.ts';
 import type { Actor } from '../types.ts';
 
 /**
- * FEAR-78/FEAR-81: the table object keeps its seats' credentials, account
+ * The table object keeps its seats' credentials, account
  * facts and chat blocks in memory, so an ordinary action or push needs no D1
  * read. The cache
  * is dropped by `notify(code)` whenever D1 changes outside the object (bans,
@@ -59,7 +59,7 @@ export function cacheFresh(
 }
 
 /**
- * The same checks as `authenticateMethod` made against D1 before FEAR-78
+ * The same checks `authenticateMethod` makes against D1
  * (members, admin grant, `checkSeatAccount`), applied to cached rows.
  * Throws the same errors.
  */

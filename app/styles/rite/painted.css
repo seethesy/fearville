@@ -118,7 +118,7 @@
 .sphinx-street-content {
   min-width: 560px;
 }
-/* FEAR-22: fade and arrow at each edge that hides part of the street. */
+/* Fade and arrow at each edge that hides part of the street. */
 .street-scroll {
   position: relative;
   min-width: 0;

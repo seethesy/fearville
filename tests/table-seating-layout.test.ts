@@ -11,12 +11,12 @@ import {
 // 390 px phone the lobby viewport is about 312 px wide.
 const fitAt390 = (count: number) => Math.min(1, 312 / lobbyChartSize(count));
 
-void test('FEAR-26: Claim target is at least 44 on-screen px in a 5-seat lobby', () => {
+void test('Claim target is at least 44 on-screen px in a 5-seat lobby', () => {
   const scale = fitAt390(5);
   assert.ok(claimTargetSize(5, scale) * scale >= 44);
 });
 
-void test('FEAR-26: Claim targets in 12 and 18-seat lobbies are 24 px or more and do not overlap', () => {
+void test('Claim targets in 12 and 18-seat lobbies are 24 px or more and do not overlap', () => {
   for (const count of [12, 18]) {
     const scale = fitAt390(count);
     const size = claimTargetSize(count, scale);
@@ -38,7 +38,7 @@ void test('FEAR-26: Claim targets in 12 and 18-seat lobbies are 24 px or more an
   }
 });
 
-void test('FEAR-26: the chart size and seat positions are unchanged', () => {
+void test('the chart size and seat positions are unchanged', () => {
   assert.equal(lobbyChartSize(5), 480);
   assert.equal(lobbyChartSize(18), 864);
   assert.deepEqual(lobbySeatPosition(0, 4), { left: 50, top: 14 });

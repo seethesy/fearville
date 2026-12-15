@@ -1,4 +1,4 @@
-// AC1: a finished game shows the game-end popup with the Storyteller rating
+// A finished game shows the game-end popup with the Storyteller rating
 // (RecapRating) and the after-game feedback prompt (InlineFeedback).
 import { expect, test } from '@playwright/test';
 import { openFixture } from './support';

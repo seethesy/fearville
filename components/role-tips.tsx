@@ -94,7 +94,7 @@ export function RoleTipsPanel({
 }: {
   tips: string[];
   session: string;
-  /** FEAR-173: with script and role, each tip is editable official text. */
+  /** With script and role, each tip is editable official text. */
   script?: string;
   roleId?: string;
 }) {

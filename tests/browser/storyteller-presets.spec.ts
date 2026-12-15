@@ -1,4 +1,4 @@
-// FEAR-64: with 9 seated players in Standard, the Storyteller sees three role
+// With 9 seated players in Standard, the Storyteller sees three role
 // presets with their verdicts. Choosing "Fear and fire" shows its role set
 // with no seat assigned; Shuffle onto seats then places every role.
 import { expect, test, type Page } from '@playwright/test';

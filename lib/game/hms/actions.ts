@@ -40,7 +40,7 @@ export function hmsAction(
   now: number,
 ): string | null {
   const s = hms(g);
-  // Divine Celestials shares the Vengeful curse's declaration (FEAR-88).
+  // Divine Celestials shares the Vengeful curse's declaration.
   if (isHof(g) || c.action === 'hagDeclare') {
     const result = hofAction(g, actor, c, now);
     if (result !== null) return result;
@@ -108,7 +108,7 @@ export function hmsAction(
         log(g, `${p.name} tried to end the day early, but is impaired.`, now);
         return 'Nothing happens.';
       }
-      // FEAR-90: nominations stop at once; an execution already decided
+      // Nominations stop at once; an execution already decided
       // still happens. The announcement never names the Astrophage.
       g.active = null;
       message(g, 'all', 'The day ends early.', now);
@@ -123,7 +123,7 @@ export function hmsAction(
         c.confirm === true,
         'Confirm that you want to kill every marked player.',
       );
-      // FEAR-90: a secret day action; every mark clears and the deaths are
+      // A secret day action; every mark clears and the deaths are
       // announced without naming the Reaper.
       requireThat(day, 'You can only reap during the day.');
       const marked = g.players.filter((q) => q.marked && q.alive);
@@ -137,8 +137,8 @@ export function hmsAction(
         : 'You reap your marks.';
     }
     case 'polestar': {
-      // FEAR-92: once per game, public, before the vote closes.
-      // FEAR-98: a Gravedigger who adopted it spends the source's use.
+      // Once per game, public, before the vote closes.
+      // A Gravedigger who adopted it spends the source's use.
       const u = me ? usageHolder(g, me, 'polestar') : null;
       requireThat(
         me &&
@@ -210,7 +210,7 @@ export function hmsAction(
       const target = clean(c.target);
       const p = person(g, target);
       requireThat(p.alive, 'Choose a living player.');
-      // FEAR-92: the Polestar's player can't be executed today, and if they
+      // The Polestar's player can't be executed today, and if they
       // lead the vote nobody is.
       const shielded = polestarShielded(g);
       enforce(

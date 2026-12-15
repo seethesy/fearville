@@ -44,10 +44,10 @@ export async function broadcastMethod(
   committedAt?: number,
   actorHash?: string,
 ): Promise<void> {
-  // A newer queued push contains these changes. FEAR-79: D1 may lag behind
+  // A newer queued push contains these changes. D1 may lag behind
   // the object, so compare with the object's own version.
   if (this.meta?.version !== version) return;
-  // FEAR-81: seats, account restrictions and blocks come from the table's
+  // Seats, account restrictions and blocks come from the table's
   // cache, so a push makes no D1 read unless it is stale or was dropped by
   // `notify`. A credential missing from a cache loaded before this push is
   // checked once against D1 before its socket is closed.
@@ -92,7 +92,7 @@ export async function broadcastMethod(
         blockedChatSenders: hidden,
       };
       const fingerprint = await hash(viewContent(data));
-      // FEAR-83: the acting socket waits for a view at its ack's version, so
+      // The acting socket waits for a view at its ack's version, so
       // it gets one even when nothing it can see changed.
       if (
         fingerprint === seat.hash &&
@@ -105,7 +105,7 @@ export async function broadcastMethod(
       };
       const json = JSON.stringify(data);
       let frame = '';
-      // FEAR-85: a delta socket gets the change from the view it last
+      // A delta socket gets the change from the view it last
       // received, when that is smaller than the whole view.
       if (seat.deltas) {
         const next = JSON.parse(json) as unknown;
@@ -291,7 +291,7 @@ export async function webSocketMessageMethod(
       true,
     );
     const failed = 'error' in result && !!result.error;
-    // FEAR-83: opted-in clients take the view from the push, once.
+    // Opted-in clients take the view from the push, once.
     const viewByPush =
       (command as Command).viewByPush === true &&
       !(

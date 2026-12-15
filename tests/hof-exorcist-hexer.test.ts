@@ -1,4 +1,4 @@
-// FEAR-43: the Exorcist (Plus Villager) lifts a curse once per game, and the
+// The Exorcist (Plus Villager) lifts a curse once per game, and the
 // Hexer (Plus Haunt) places one once per game. Both act before every
 // information role, so the change affects that night's information.
 import test from 'node:test';
@@ -46,7 +46,7 @@ function game(setup: (g: Game) => void = () => {}) {
   }));
   g.bluffs = [];
   setup(g);
-  // FEAR-65: the override never skips a required pick.
+  // The override never skips a required pick.
   fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, later());
   return g;
@@ -158,7 +158,7 @@ void test('both act before every information role, on night 1 and later nights',
   }
 });
 
-void test('AC1: an Exorcist visiting a Drunk Villager learns “Drunk” and the Villager’s ability works from then on', () => {
+void test('an Exorcist visiting a Drunk Villager learns “Drunk” and the Villager’s ability works from then on', () => {
   const g = game((g) => (P(g, 2).curse = 'drunk'));
   choose(g, 1, { target: P(g, 2).id });
   // Judge compares the Doctor (Good) and the Monster (Evil).
@@ -197,7 +197,7 @@ void test('AC1: an Exorcist visiting a Drunk Villager learns “Drunk” and the
   assert.equal(P(k, 3).curse, undefined);
 });
 
-void test('AC2: the Exorcist acts on night 1, and only once until a completed Night Rite refreshes it', () => {
+void test('the Exorcist acts on night 1, and only once until a completed Night Rite refreshes it', () => {
   const g = game();
   assert.ok(tasks(g).some((t) => t.role === 'exorcist'));
   // Passing keeps the ability.
@@ -220,7 +220,7 @@ void test('AC2: the Exorcist acts on night 1, and only once until a completed Ni
   assert.ok(tasks(g).some((t) => t.role === 'exorcist'));
 });
 
-void test('AC3: a lifted shown curse is told; a former Amnesiac sees their role name; Fractured keeps the dealt role', () => {
+void test('a lifted shown curse is told; a former Amnesiac sees their role name; Fractured keeps the dealt role', () => {
   const g = game((g) => (P(g, 2).curse = 'amnesiac'));
   assert.equal(character(g, 2).name, 'Unknown role');
   choose(g, 1, { target: P(g, 2).id });
@@ -266,7 +266,7 @@ void test('AC3: a lifted shown curse is told; a former Amnesiac sees their role 
   assert.deepEqual(inbox(s, 3), []);
 });
 
-void test('AC4: a Hexer’s Sinful makes the Judge read that Villager as Evil the same night; a Vengeful target is told', () => {
+void test('a Hexer’s Sinful makes the Judge read that Villager as Evil the same night; a Vengeful target is told', () => {
   const g = game();
   // The Hexer must choose a curse.
   assert.throws(() => choose(g, 5, { target: P(g, 3).id }), /Choose a curse/);
@@ -301,7 +301,7 @@ void test('AC4: a Hexer’s Sinful makes the Judge read that Villager as Evil th
   assert.throws(() => resolve(o, { curse: 'sinful' }), /different curse/);
 });
 
-void test('AC4: a Hexer’s Fractured needs the Storyteller’s second role, then the target is told their roles', () => {
+void test('a Hexer’s Fractured needs the Storyteller’s second role, then the target is told their roles', () => {
   const g = game();
   choose(g, 5, { target: P(g, 4).id, pick: 'fractured' });
   until(g, 'hexer');
@@ -320,7 +320,7 @@ void test('AC4: a Hexer’s Fractured needs the Storyteller’s second role, the
   assert.equal(current(g)!.key, 'fractured:' + P(g, 4).id);
 });
 
-void test('AC5: a Hexer who targets a cursed Villager or a non-Villager changes nothing, is told nothing and is spent', () => {
+void test('a Hexer who targets a cursed Villager or a non-Villager changes nothing, is told nothing and is spent', () => {
   for (const [seat, setup] of [
     [2, (g: Game) => (P(g, 2).curse = 'drunk')],
     [6, () => {}],
@@ -340,7 +340,7 @@ void test('AC5: a Hexer who targets a cursed Villager or a non-Villager changes 
   }
 });
 
-void test('AC6: a feared or Drunk Exorcist or Hexer changes nothing that night, and the ability is spent', () => {
+void test('a feared or Drunk Exorcist or Hexer changes nothing that night, and the ability is spent', () => {
   // A Drunk Exorcist lifts nothing and may be given a false answer.
   const g = game((g) => {
     P(g, 1).curse = 'drunk';
@@ -371,7 +371,7 @@ void test('AC6: a feared or Drunk Exorcist or Hexer changes nothing that night, 
   assert.equal(P(f, 1).used, true);
 });
 
-void test('AC7: both are Plus only, with the tips from the issue', () => {
+void test('both are Plus only, with the tips from the issue', () => {
   assert.equal(role('exorcist')?.team, 'townsfolk');
   assert.equal(role('hexer')?.team, 'minion');
   for (const id of ['exorcist', 'hexer']) {

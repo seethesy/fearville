@@ -1,4 +1,4 @@
-// FEAR-65: which players and roles the Storyteller may pick in the Deal roles
+// Which players and roles the Storyteller may pick in the Deal roles
 // dialog, and why not. The view greys out ineligible options with these
 // reasons (lib/game/view/host.ts), the dialog re-checks picks that depend on
 // other picks in the same form (pickConflict, via lib/game/choices.ts), and
@@ -46,7 +46,7 @@ export const sinfulVerdict = (p: Player): Verdict =>
 
 /**
  * The player an Executioner (target), Guardian (ward) or Guardian Angel
- * (ward, FEAR-92: another Villager) is given.
+ * (ward: another Villager) is given.
  */
 export function chargeVerdict(holder: Player, p: Player): Verdict {
   if (holder.role === 'guardianangel') {

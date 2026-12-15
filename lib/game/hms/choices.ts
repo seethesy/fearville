@@ -37,11 +37,11 @@ export type ChoiceSpec = {
   guesses: 'free' | 'members' | null;
   members: string[];
   optional: boolean;
-  min?: number; // fewer picks than `count` are allowed (Werewolf, FEAR-90)
-  guessLimit?: number; // most guesses allowed (the Dreameater's one, FEAR-99)
+  min?: number; // fewer picks than `count` are allowed (Werewolf)
+  guessLimit?: number; // most guesses allowed (the Dreameater's one)
   label: string;
   flag?: string; // label of an optional yes/no the player may tick
-  // A list the player picks one value from (Hexer: the curse, FEAR-43).
+  // A list the player picks one value from (Hexer: the curse).
   pick?: { label: string; options: { value: string; label: string }[] };
   eligible: (q: Player) => boolean;
 };
@@ -61,14 +61,14 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   };
   const r = t.role;
   if (isHof(g)) return hofChoiceSpec(g, t, me, base);
-  // A Lost Soul (retired) and an Amnesiac (FEAR-88) never learn which
+  // A Lost Soul (retired) and an Amnesiac never learn which
   // ability they are using.
   const lost = me.role === 'lostsoul' || me.curse === 'amnesiac';
   const pick = (n: number) =>
     `Choose ${n === 1 ? 'a player' : n + ' different players'}`;
   switch (r) {
     case 'stargazer':
-      // Night 1 only: later nights the Stargazer just learns (FEAR-89).
+      // Night 1 only: later nights the Stargazer just learns.
       if (!base.count) return null;
       return {
         ...base,
@@ -77,7 +77,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Choose a player to watch for the rest of the game.',
         eligible: (q) => living(q) && notMe(q),
       };
-    // FEAR-97: invoking is optional; Confirm invokes, Pass stays silent.
+    // Invoking is optional; Confirm invokes, Pass stays silent.
     case 'prophet':
       return {
         ...base,
@@ -87,7 +87,6 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Invoke your prophecy? Confirm to learn which Haunts and Horror are in play: you and one of your neighbors will then face death on Night 2. Pass to stay silent.',
         eligible: () => false,
       };
-    // FEAR-93
     case 'sunspot': {
       const near = livingNeighbors(g, me);
       return {
@@ -105,7 +104,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         eligible: living,
       };
     case 'illomen': {
-      // FEAR-99: any living player; the Amnesiac is a setup-only curse.
+      // Any living player; the Amnesiac is a setup-only curse.
       const curses = cursePick();
       return {
         ...base,
@@ -119,7 +118,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         },
       };
     }
-    case 'eclipse': // FEAR-92
+    case 'eclipse':
       return {
         ...base,
         label: lost
@@ -127,7 +126,6 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Choose another player. If they would die tonight, they survive.',
         eligible: (q) => living(q) && notMe(q),
       };
-    // FEAR-91
     case 'quasar':
       return {
         ...base,
@@ -162,7 +160,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Once per game: choose a player. At dawn everyone learns whether they are Evil. Or pass to save it.',
         eligible: (q) => living(q) && notMe(q),
       };
-    // FEAR-98: any dead player can be picked; the ability works only on
+    // Any dead player can be picked; the ability works only on
     // the right kind (a Villager, or a Haunt for the Necromancer).
     case 'medium':
     case 'gravedigger':
@@ -197,14 +195,14 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
       };
     case 'werewolf':
       if (!base.count) return null;
-      // FEAR-90, FEAR-99: up to 2 players, or 3 at 11 or more.
+      // Up to 2 players, or 3 at 11 or more.
       return {
         ...base,
         min: 1,
         label: `The full moon rises: choose up to ${base.count} players to kill.`,
         eligible: (q) => living(q) && notMe(q),
       };
-    // FEAR-100: the Supernova's second kill is once per game.
+    // The Supernova's second kill is once per game.
     case 'supernova':
       return {
         ...base,
@@ -214,7 +212,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Choose a player to kill. Once per game you may also choose a second player.',
         eligible: (q) => living(q) && notMe(q),
       };
-    // FEAR-100: no target; Confirm saves both living neighbors tonight.
+    // No target; Confirm saves both living neighbors tonight.
     case 'nova':
       return {
         ...base,
@@ -225,7 +223,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         eligible: () => false,
       };
     case 'dreameater':
-      // FEAR-99: one optional guess a night, from the second night.
+      // One optional guess a night, from the second night.
       return {
         ...base,
         guesses: 'free',
@@ -244,7 +242,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
             'Choose a player to visit. If they pick players at night, you haunt them.',
           eligible: (q) => living(q) && notMe(q),
         };
-      // FEAR-90, FEAR-99: once, on a later night, send one of the haunted
+      // Once, on a later night, send one of the haunted
       // player's visits elsewhere. They aren't told. A player who visits
       // several players (the Werewolf) has a slot to pick.
       const slots =

@@ -20,7 +20,7 @@ export async function GET(r: Request) {
       new Request(
         'https://table.internal/socket?pov=' +
           encodeURIComponent(params.get('pov') || '') +
-          // FEAR-85: the client applies change frames.
+          // The client applies change frames.
           (params.get('deltas') === '1' ? '&deltas=1' : ''),
         { headers },
       ),

@@ -1,4 +1,4 @@
-// AC3: one legal move in a Night Rite puzzle changes the board.
+// One legal move in a Night Rite puzzle changes the board.
 import { expect, test, type Locator } from '@playwright/test';
 import { closeNightPopups, openFixture, skipTutorials } from './support';
 
@@ -76,7 +76,7 @@ test('a legal Escape Fearville slide changes the board', async ({ page }) => {
   // Night 2 with only Escape Fearville vigils; the Sandbox Storyteller can
   // act as any seat through the point of view switcher.
   await openFixture(page, 'rite-board');
-  // FEAR-68: the point of view is a bubble picker (one radio per seat).
+  // The point of view is a bubble picker (one radio per seat).
   const pov = page.getByRole('radiogroup', { name: 'Point of view' });
   const identity = page.locator('header.table-header .table-identity');
   const rite = page.getByRole('region', { name: 'Night Rite' });

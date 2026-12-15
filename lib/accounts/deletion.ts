@@ -230,11 +230,11 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
       )
       .bind(account),
     db.prepare('DELETE FROM oauth_flows WHERE account = ?').bind(account),
-    // FEAR-159: feedback text can hold personal details; it goes with the account.
+    // Feedback text can hold personal details; it goes with the account.
     db
       .prepare('DELETE FROM feedback_submissions WHERE account = ?')
       .bind(account),
-    // FEAR-173: editor rights and unpublished drafts go with the account.
+    // Editor rights and unpublished drafts go with the account.
     // Published text versions stay (official content), shown as a deleted account.
     db.prepare('DELETE FROM text_editors WHERE account = ?').bind(account),
     db.prepare('DELETE FROM ui_text_drafts WHERE editor = ?').bind(account),

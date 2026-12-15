@@ -1,4 +1,4 @@
-// FEAR-173: wiki-style editing of official text by the admin account and
+// Wiki-style editing of official text by the admin account and
 // trusted editors. Edits are drafts (never served to players) until the
 // editor publishes that one field. Every change is in the admin audit log.
 import { database } from '@/db';

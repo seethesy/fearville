@@ -73,7 +73,7 @@ const STEP_NAMES: Record<string, string> = {
   sphinx: 'Gargoyle (automatic glimpse during the choice timer)',
 };
 // Horrors of Fearville lists every role of both versions, with Plus-only roles
-// marked (FEAR-35).
+// marked.
 const referenceRoles = (script: RoleScript) => scriptRoles(plusScript(script));
 const teamsFor = (script: RoleScript) =>
   teams.filter((team) =>
@@ -84,7 +84,7 @@ export function RoleTeams({
   strength = false,
 }: {
   script: RoleScript;
-  // FEAR-63: strength pips, only for a Storyteller inside a Horrors game.
+  // Strength pips, only for a Storyteller inside a Horrors game.
   strength?: boolean;
 }) {
   const list = referenceRoles(script);
@@ -125,12 +125,12 @@ export function RoleTeams({
     </>
   );
 }
-// Divine Celestials (FEAR-94): replaces Holy Moon and Stars under the same
+// Divine Celestials: replaces Holy Moon and Stars under the same
 // script id.
 function DivineCelestials() {
   const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
   const count = (t: string) => HMS_ROLES.filter((r) => r.team === t).length;
-  // FEAR-101: roles held back at smaller tables, from the role list.
+  // Roles held back at smaller tables, from the role list.
   const minimums = HMS_ROLES.filter((r) => r.minPlayers)
     .map((r) => `${r.name} ${r.minPlayers}+`)
     .join(', ');
@@ -415,7 +415,7 @@ export function RulesReference({
   strength = false,
 }: {
   script?: RoleScript;
-  // FEAR-63: show role and curse strength. Pass only for the Storyteller of
+  // Show role and curse strength. Pass only for the Storyteller of
   // a game; the public reference and players never get it.
   strength?: boolean;
   // Night Rite patterns whose guides to include (see RiteGuides).

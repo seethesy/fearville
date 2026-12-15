@@ -1,4 +1,4 @@
-// FEAR-36 AC2: the final rosters deal and play to the end at the largest
+// The final rosters deal and play to the end at the largest
 // table of each version, and no retired role appears anywhere.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,7 +59,7 @@ for (const [script, n] of [
   ['horrors', 10],
   ['horrorsPlus', 20],
 ] as const)
-  void test(`AC2: ${script} at ${n} players deals and plays to the end`, () => {
+  void test(`${script} at ${n} players deals and plays to the end`, () => {
     for (const [k, seed] of ['a', 'b', 'c', 'd', 'e'].entries()) {
       const g = table(script, n, `${script}-${seed}`);
       dealRoles(g, later(), k);

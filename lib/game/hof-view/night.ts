@@ -48,7 +48,7 @@ export function hofNightFields(
   const value = (key: string) =>
     fields.find((f) => f.key === key)?.value as string | undefined;
   // Where a chosen visit lands: an Evil visit to the Body Double's player goes
-  // to the Body Double (FEAR-40), so calculations use the Body Double.
+  // to the Body Double, so calculations use the Body Double.
   const chosen = (key: string) =>
     (p && bodyDoubleFor(g, p, t.role, value(key))) ||
     (g.players.find((q) => q.id === value(key)) ?? null);
@@ -160,7 +160,6 @@ export function hofNightFields(
         );
       break;
     }
-    // FEAR-42
     case 'succubus':
       notes.push(
         'Tomorrow, at each tally, the chosen player’s vote counts as the Succubus’s; if the Succubus doesn’t vote or is the nominee, it doesn’t count. The player is not told.',
@@ -291,7 +290,7 @@ export function hofNightFields(
         notes.push('Fewer than two players register as Evil: choose a number.');
       break;
     }
-    // Retired Psychic and Sheriff (FEAR-38): kept for tables saved mid-game.
+    // Retired Psychic and Sheriff: kept for tables saved mid-game.
     case 'psychic': {
       const last = s.psychic?.[p?.id ?? ''];
       notes.push(
@@ -340,7 +339,7 @@ export function hofNightFields(
     }
     case 'mayor': {
       // The Storyteller picks two roles held by Good players and one Horror
-      // mask (FEAR-39); the player sees them in alphabetical order.
+      // mask; the player sees them in alphabetical order.
       const held = p ? mayorGoodRoles(g, p) : [];
       const villagers = none.concat(roles((x) => x === 'townsfolk'));
       fields.push(
@@ -368,7 +367,7 @@ export function hofNightFields(
       break;
     }
     case 'exorcist': {
-      // FEAR-43: the calculated answer is the target's curse, or none.
+      // The calculated answer is the target's curse, or none.
       const target = chosen('target');
       const actual = target ? exorcistAnswer(g, target) : '';
       const label = (id: string) =>
@@ -429,8 +428,8 @@ export function hofNightFields(
   }
 }
 
-// Storyteller notes for an acting player's curse (FEAR-33). Both scripts.
-// FEAR-43, FEAR-93: confirm a Hexer's or Ill Omen's curse and pick the
+// Storyteller notes for an acting player's curse. Both scripts.
+// Confirm a Hexer's or Ill Omen's curse and pick the
 // second role for Fractured. Only an uncursed Villager is cursed.
 export function curseVisitFields(
   g: Game,

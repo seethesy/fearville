@@ -1,4 +1,4 @@
-// FEAR-122: view and edit remote switches from the admin console. Every
+// View and edit remote switches from the admin console. Every
 // change is audited in the current environment's admin_audit; kills need a
 // confirmation like other destructive console commands.
 import { hash } from '@/lib/http';

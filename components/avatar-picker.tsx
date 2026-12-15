@@ -48,7 +48,7 @@ export async function portrait(file: File) {
   }
 }
 
-// FEAR-44: pick one of four avatars and one of eight background colors.
+// Pick one of four avatars and one of eight background colors.
 // `takenBy` names the other seat already using a combination, if any.
 export function AvatarChoices({
   value,

@@ -1,4 +1,4 @@
-// FEAR-40: the Body Double and the Pastor (Plus only). The Body Double draws
+// The Body Double and the Pastor (Plus only). The Body Double draws
 // Evil visits away from a player; the Pastor stops Evil night kills on their
 // nearest living neighbors.
 import test from 'node:test';
@@ -36,7 +36,7 @@ function game(roles: string[]) {
     shown: r,
   }));
   g.bluffs = [];
-  // FEAR-65: the override never skips a required pick.
+  // The override never skips a required pick.
   fillRequiredPicks(g);
   execute(g, host, { action: 'start', override: true }, later());
   for (const p of g.players.filter((p) => p.role === 'guardian'))
@@ -171,7 +171,7 @@ void test('the Body Double acts every night after the first, before every visit 
   assert.throws(() => choose(g, 1, { target: P(g, 1).id }));
 });
 
-void test('AC1: the Monster’s visit to the Body Double’s player kills the Body Double; the Doctor still saves the target', () => {
+void test('the Monster’s visit to the Body Double’s player kills the Body Double; the Doctor still saves the target', () => {
   const g = game(BD);
   night2(g);
   choose(g, 1, { target: P(g, 6).id }); // Body Double stands in for the Judge
@@ -201,7 +201,7 @@ void test('AC1: the Monster’s visit to the Body Double’s player kills the Bo
   );
 });
 
-void test('AC1: a Body Double who is saved survives the redirected kill', () => {
+void test('a Body Double who is saved survives the redirected kill', () => {
   const g = game(BD);
   night2(g);
   choose(g, 1, { target: P(g, 6).id });
@@ -211,7 +211,7 @@ void test('AC1: a Body Double who is saved survives the redirected kill', () => 
   assert.ok(P(g, 1).alive && P(g, 6).alive);
 });
 
-void test('AC2: a Sinful Villager’s visit is redirected; a Traveler’s is not', () => {
+void test('a Sinful Villager’s visit is redirected; a Traveler’s is not', () => {
   const g = game(BD);
   P(g, 6).curse = 'sinful'; // the Judge registers as Evil
   night2(g);
@@ -241,7 +241,7 @@ void test('AC2: a Sinful Villager’s visit is redirected; a Traveler’s is not
   );
 });
 
-void test('AC3: the Watchman, Tracker and Mortician see a redirected visit at the Body Double, not the target', () => {
+void test('the Watchman, Tracker and Mortician see a redirected visit at the Body Double, not the target', () => {
   // A Watchman on the Body Double learns the Evil visitor.
   const g = game(BD);
   night2(g);
@@ -285,7 +285,7 @@ void test('every kind of Evil visit is redirected: a Basilisk’s fear lands on 
   assert.ok(P(g, 1).alive);
 });
 
-void test('AC5: a feared or Drunk Body Double changes nothing that night', () => {
+void test('a feared or Drunk Body Double changes nothing that night', () => {
   for (const impair of ['feared', 'drunk'] as const) {
     const g = game(BD);
     if (impair === 'drunk') P(g, 1).curse = 'drunk';
@@ -316,7 +316,7 @@ const PASTOR = [
   'guardian',
 ];
 
-void test('AC4: while the Pastor lives, a Horror’s night kill on their nearest living neighbor fails', () => {
+void test('while the Pastor lives, a Horror’s night kill on their nearest living neighbor fails', () => {
   const g = game(PASTOR);
   night2(g);
   choose(g, 4, { target: P(g, 8).id }); // Monster attacks the Guardian
@@ -336,7 +336,7 @@ void test('AC4: while the Pastor lives, a Horror’s night kill on their nearest
   assert.equal(P(g, 6).alive, false);
 });
 
-void test('AC4: the nearest living neighbor is protected, even if the Pastor dies first that night', () => {
+void test('the nearest living neighbor is protected, even if the Pastor dies first that night', () => {
   const g = game([...PASTOR.slice(0, 7), 'wraith']);
   P(g, 2).alive = false; // the Basilisk died earlier: P3 is now the neighbor
   P(g, 2).publicAlive = false;
@@ -348,7 +348,7 @@ void test('AC4: the nearest living neighbor is protected, even if the Pastor die
   assert.ok(P(g, 3).alive, 'alive when the night began, the Pastor protects');
 });
 
-void test('AC4: the Hunter’s Haunt kill and a Guardian swap on the Pastor’s neighbor still happen', () => {
+void test('the Hunter’s Haunt kill and a Guardian swap on the Pastor’s neighbor still happen', () => {
   // The Hunter takes the Basilisk (P2, the Pastor's neighbor) with them.
   const g = game(PASTOR);
   P(g, 8).charge = P(g, 6).id; // the Guardian's ward isn't the Basilisk
@@ -368,7 +368,7 @@ void test('AC4: the Hunter’s Haunt kill and a Guardian swap on the Pastor’s 
   assert.equal(P(h, 8).alive, false, 'the Guardian swap is not blocked');
 });
 
-void test('AC4: a Vengeful declaration on the Pastor’s neighbor still kills', () => {
+void test('a Vengeful declaration on the Pastor’s neighbor still kills', () => {
   // Pastor 1, Watchman 2 (neighbor), Vengeful Judge 3.
   const g = game([
     'pastor',
@@ -391,7 +391,7 @@ void test('AC4: a Vengeful declaration on the Pastor’s neighbor still kills', 
   assert.equal(P(g, 2).alive, false);
 });
 
-void test('AC5: a feared or Drunk Pastor changes nothing that night', () => {
+void test('a feared or Drunk Pastor changes nothing that night', () => {
   for (const impair of ['feared', 'drunk'] as const) {
     const g = game(PASTOR);
     if (impair === 'drunk') P(g, 1).curse = 'drunk';
@@ -403,7 +403,7 @@ void test('AC5: a feared or Drunk Pastor changes nothing that night', () => {
   }
 });
 
-void test('AC6: both roles are Plus-only Villagers with the issue’s tips in the rules reference and Game flow', () => {
+void test('both roles are Plus-only Villagers with the issue’s tips in the rules reference and Game flow', () => {
   for (const id of ['bodydouble', 'pastor']) {
     assert.equal(role(id)?.team, 'townsfolk');
     assert.equal(role(id)?.plus, true);

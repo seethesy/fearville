@@ -2,7 +2,7 @@ import { TUTORIALS } from '../tutorials/content.ts';
 import { GLOSSARY } from '../game/glossary.ts';
 import { ALL_ROLES } from '../game/types/roles.ts';
 import { ROLE_TIPS } from '../game/role-tips.ts';
-// FEAR-173: content catalogs are exposed as editable keys. The catalogs stay
+// Content catalogs are exposed as editable keys. The catalogs stay
 // the bundled defaults; an edit only changes what is displayed (the engine
 // keeps using ids), so e.g. ability text can be reworded safely.
 const tutorialText: Record<string, string> = {};

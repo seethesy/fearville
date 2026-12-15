@@ -1,4 +1,4 @@
--- FEAR-44: the shop lists four hand-drawn avatars instead of the 20 retired
+-- The shop lists four hand-drawn avatars instead of the 20 retired
 -- icon presets. Retired rows are withdrawn (available=0), not deleted, so
 -- owned and equipped rows that reference them stay valid.
 UPDATE cosmetics SET available=0 WHERE category='avatar_icon' AND id IN (

@@ -1,4 +1,4 @@
-// FEAR-94 AC5, FEAR-101: Divine Celestials deals and plays to a game end:
+// Divine Celestials deals and plays to a game end:
 // Standard at 5 and 10 players, Plus at 8, 14 and 20. Players make their night choices, the Storyteller confirms
 // every task with the form's suggestions, and each day executes someone, so
 // abilities, curses, deaths and dawn all run. No step may throw.
@@ -143,7 +143,7 @@ function night(g: Game, pick: () => number) {
     const control = state.controls.find((x) => x.action === 'night');
     assert.ok(control, `night ${g.night}: a task is open`);
     // The Constellation's three players are the Storyteller's pick
-    // (FEAR-100): one registering Evil and two who don't, when possible.
+    //: one registering Evil and two who don't, when possible.
     const stars: Record<string, string> = {};
     if (control.fields.some((f) => f.key === 'star1')) {
       const actor = tasks(g).find((t) => !t.done)!.player;
@@ -183,7 +183,7 @@ for (const [script, n] of [
   ['celestialsPlus', 14],
   ['celestialsPlus', 20],
 ] as const)
-  void test(`AC5: ${SCRIPTS[script]} at ${n} players plays to a game end`, () => {
+  void test(`${SCRIPTS[script]} at ${n} players plays to a game end`, () => {
     for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
       const label = `${script} ${n} players, seed ${seed}`;
       const pick = random(`${script}-${n}-${seed}`);

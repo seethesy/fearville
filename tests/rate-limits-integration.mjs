@@ -1,4 +1,4 @@
-// FEAR-15: HTTP table actions share the socket path's limit of 600 a minute
+// HTTP table actions share the socket path's limit of 600 a minute
 // per player credential; other players at the table keep their own budget.
 import assert from 'node:assert/strict';
 import { hostFixtureFetch } from './host-fixture.mjs';

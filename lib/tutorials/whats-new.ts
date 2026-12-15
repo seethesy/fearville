@@ -2,7 +2,7 @@ import type { KeyValue } from './guest.ts';
 import type { SeenItem, WhatsNewEntry } from './types.ts';
 import { WHATS_NEW } from './whats-new-entries.ts';
 
-// FEAR-46: read state for What's new. Opening the page marks the newest entry
+// Read state for What's new. Opening the page marks the newest entry
 // seen. Accounts store it as a tutorial seen item (`whats-new:<id>`, the same
 // tutorial_progress rows and /api/tutorials calls as tutorial progress);
 // guests keep the newest seen id on this device, across tables.

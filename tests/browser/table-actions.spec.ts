@@ -1,4 +1,4 @@
-// FEAR-82 AC1 and AC3: a one-tap Storyteller control shows its pending state
+// A one-tap Storyteller control shows its pending state
 // at once and keeps it until the ack; a rejected ack clears it and shows the
 // server's error. The test sits between the page and the table socket so it
 // can hold an action's frame (a slow round trip) or answer it with a
@@ -34,7 +34,7 @@ test('a one-tap action shows Sending… until its ack, and a rejection shows the
               id: frame.id,
               ok: false,
               status: 400,
-              error: 'Simulated rejection for FEAR-82.',
+              error: 'Simulated rejection.',
             }),
           );
           return;
@@ -51,7 +51,7 @@ test('a one-tap action shows Sending… until its ack, and a rejection shows the
   await expect(advance).toBeEnabled();
   const before = (await title.textContent()) ?? '';
 
-  // AC1: pressed and Sending… immediately, still there while the ack waits.
+  // Pressed and Sending… immediately, still there while the ack waits.
   mode = 'hold';
   await advance.click();
   const sending = page.getByRole('button', { name: 'Sending…' });
@@ -67,15 +67,13 @@ test('a one-tap action shows Sending… until its ack, and a rejection shows the
   await expect(title).not.toHaveText(before);
   await expect(sending).toHaveCount(0);
 
-  // AC3: a rejected ack clears the pending state and shows the error.
+  // A rejected ack clears the pending state and shows the error.
   const after = (await title.textContent()) ?? '';
   await expect(advance).toBeEnabled();
   mode = 'reject';
   await advance.click();
   await expect(
-    page
-      .getByRole('alert')
-      .filter({ hasText: 'Simulated rejection for FEAR-82.' }),
+    page.getByRole('alert').filter({ hasText: 'Simulated rejection.' }),
   ).toBeVisible();
   await expect(sending).toHaveCount(0);
   await expect(advance).toBeEnabled();

@@ -101,7 +101,7 @@ export async function POST(r: Request) {
         { error: 'Sign in to create a lobby or open the sandbox.' },
         401,
       );
-    // FEAR-122 remote switches. Returning seats (below) are never refused.
+    // Remote switches. Returning seats (below) are never refused.
     const flags = await readFlags();
     if (body.action === 'create' || body.action === 'createSandbox')
       requireThat(newGamesAllowed(flags), NEW_GAMES_OFF);
@@ -240,7 +240,7 @@ export async function DELETE(r: Request) {
   }
 }
 
-/** FEAR-78: tell live tables that a seat gained an account. */
+/** Tell live tables that a seat gained an account. */
 async function notifyAttached(codes: string[]) {
   await Promise.allSettled(codes.map((code) => table(code).notify(code)));
 }

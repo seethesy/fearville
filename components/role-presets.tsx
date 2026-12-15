@@ -1,10 +1,10 @@
 'use client';
-// FEAR-64: the Storyteller's role presets and role set, Horrors of Fearville
+// The Storyteller's role presets and role set, Horrors of Fearville
 // only. The three presets for the version and seated count show as bubbles
 // with their balance verdict; none show for other counts. Choosing one sets
 // the role set and the curses to place, never a seat. Self-contained (it
 // takes the game view and posts table actions) so the shared bubble picker
-// (FEAR-67) and the lobby redesign (FEAR-57) can adopt it.
+// and the lobby redesign can adopt it.
 import { useState } from 'react';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { presetsFor } from '@/lib/game/hof/presets';

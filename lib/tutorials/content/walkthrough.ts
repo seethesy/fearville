@@ -4,7 +4,7 @@ import type { Tutorial } from '../types.ts';
 // tests/tutorials.test.ts rejects role names and team words in this file.
 
 // ---------------------------------------------------------------------------
-// FEAR-17: first-time player walkthrough. Three chapters that follow the first
+// First-time player walkthrough. Three chapters that follow the first
 // lobby, the first night and the first day. Skipping any chapter ends the
 // whole walkthrough.
 // ---------------------------------------------------------------------------

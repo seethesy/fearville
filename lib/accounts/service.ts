@@ -50,7 +50,7 @@ export function accountToken(r: Request) {
   );
 }
 /**
- * The signed-in account. While the admin browses the normal UI (FEAR-158)
+ * The signed-in account. While the admin browses the normal UI
  * this is the account being viewed (null for a guest) and only reads are
  * allowed; pass `real` for admin endpoints that act as the admin itself.
  */
@@ -101,7 +101,7 @@ export async function accountAuth(r: Request, real = false) {
 const readOnlyMethod = (method: string) =>
   method === 'GET' || method === 'HEAD';
 
-/** FEAR-158: the admin session's current view, or undefined when not browsing. */
+/** The admin session's current view, or undefined when not browsing. */
 export async function adminView(sessionHash: string, admin: string) {
   return (
     (await database()
@@ -133,7 +133,7 @@ async function adminViewAccount(sessionHash: string, admin: string) {
   return v ? { ...v, role: 'player' as const } : null;
 }
 
-/** FEAR-158: what the UI needs to draw the ADMIN VIEW banner. */
+/** What the UI needs to draw the ADMIN VIEW banner. */
 export async function adminViewState(r: Request) {
   const token = accountToken(r);
   if (!token || token.length > 200) return undefined;
@@ -204,7 +204,7 @@ export async function attachSeat(r: Request, account: string) {
 }
 /**
  * Links a seat to an account. Returns the tables whose seat gained the
- * account: callers notify them, since a live table caches its seats (FEAR-78).
+ * account: callers notify them, since a live table caches its seats.
  */
 export async function attachMember(
   memberHash: string,

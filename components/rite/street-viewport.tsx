@@ -7,7 +7,7 @@ import { useScrollEdges } from '@/hooks/use-scroll-edges';
 /**
  * The Sphinx street's sideways scroll region. Shows a fade and arrow at each
  * edge that hides part of the street, so phone players can tell it continues
- * (FEAR-22). Shared by the Night Rite and the Puzzle Room.
+ *. Shared by the Night Rite and the Puzzle Room.
  */
 export function StreetViewport({
   label,

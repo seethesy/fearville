@@ -1,5 +1,5 @@
-// FEAR-49: signed-in players open the Puzzle Room from a mode button in the
-// Play Fearville card; the old side-column link is gone.
+// Signed-in players open the Puzzle Room from a mode button in the
+// Play Fearville card; there is no side-column link.
 import { expect, test, type Page } from '@playwright/test';
 import { box, DESKTOP, PHONE } from './puzzles';
 import { skipTutorials } from './support';

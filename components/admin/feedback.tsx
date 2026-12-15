@@ -18,7 +18,7 @@ import type { StarStat } from '@/lib/feedback/report';
 import { PATTERNS } from '@/lib/rite/types';
 import { SCRIPTS } from '@/lib/game/types';
 
-// FEAR-175: edit feedback forms without a deploy, and read what came in.
+// Edit feedback forms without a deploy, and read what came in.
 
 const CONTEXT_NAMES: Record<FormContext, string> = {
   general: 'Send feedback (Help menu)',

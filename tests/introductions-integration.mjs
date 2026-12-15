@@ -51,7 +51,7 @@ for (const script of ['horrors', 'holyMoonStars']) {
           'monster',
         ]
       : [
-          // Standard roles only (FEAR-96).
+          // Standard roles only.
           'astronaut',
           'stargazer',
           'halo',
@@ -86,7 +86,7 @@ for (const script of ['horrors', 'holyMoonStars']) {
     bluff2: bluffs[1],
     bluff3: bluffs[2],
   });
-  // FEAR-33, FEAR-88: a 7-player table of either script has one curse for
+  // A 7-player table of either script has one curse for
   // the Storyteller.
   await act({ action: 'start', curse_vengeful: g.players[3].id });
   assert.equal(

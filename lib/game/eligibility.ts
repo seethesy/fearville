@@ -1,4 +1,4 @@
-// FEAR-65: eligibility of the choices in Storyteller pickers.
+// Eligibility of the choices in Storyteller pickers.
 //
 // Every option a Storyteller picker offers carries its eligibility, built on
 // the server from the same rule functions the engine checks, so the client

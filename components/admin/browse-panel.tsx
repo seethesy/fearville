@@ -1,5 +1,5 @@
 'use client';
-// FEAR-158: browse the normal UI as a guest, a player or a Storyteller, open a
+// Browse the normal UI as a guest, a player or a Storyteller, open a
 // private sandbox table in any state, or watch a live table read-only.
 import { useEffect, useState } from 'react';
 import {

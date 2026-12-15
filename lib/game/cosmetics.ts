@@ -1,4 +1,4 @@
-// Death animations were removed (FEAR-45). The ids stay so that accounts,
+// Death animations were removed. The ids stay so that accounts,
 // saved tables and older clients that still hold or send one load without
 // errors, and so old admin grants keep a readable name. Nothing plays them.
 export const DEATH_EFFECTS = [

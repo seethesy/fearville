@@ -1,4 +1,4 @@
-// Shared steps for the Puzzle Room specs (epic-puzzle-room, FEAR-49..54).
+// Shared steps for the Puzzle Room specs.
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export const PHONE = { width: 390, height: 844 };
@@ -20,7 +20,8 @@ export async function ownRateLimit(page: Page) {
 
 /**
  * Open a Puzzle Room puzzle from its replay URL (the same seed always gives
- * the same puzzle) and wait until FEAR-32 has brought its heading to the top.
+ * the same puzzle) and wait until the arcade has scrolled its heading to the
+ * top.
  */
 export async function openPuzzle(
   page: Page,

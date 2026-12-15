@@ -81,7 +81,7 @@ export interface SeenItem {
   status: SeenStatus;
 }
 
-// FEAR-46: one release in the What's new page (whats-new-entries.ts).
+// One release in the What's new page (whats-new-entries.ts).
 export interface WhatsNewEntry {
   // Release date, YYYY-MM-DD. Also the entry's id unless `id` is set.
   date: string;

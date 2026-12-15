@@ -56,7 +56,7 @@ export class TableConnection {
   private open = false;
   private failures = 0;
   private version = 0;
-  // FEAR-85: the last view received on this socket, which deltas apply to.
+  // The last view received on this socket, which deltas apply to.
   private current?: GameView;
   private resyncing = false;
   private polling = false;
@@ -193,7 +193,7 @@ export class TableConnection {
     };
   }
   /**
-   * FEAR-85: a view rebuilt from a `delta` frame. A change that does not fit
+   * A view rebuilt from a `delta` frame. A change that does not fit
    * the view held (another base version, a failed apply, a mismatched seat)
    * asks the server for a full view with `hello` instead of guessing.
    */

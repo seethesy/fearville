@@ -1,4 +1,4 @@
-// FEAR-76: the end of the game with the Night Rite off, at phone and desktop
+// The end of the game with the Night Rite off, at phone and desktop
 // width. `ended-no-rite`: good won and the Guardian (a Traveler) also won;
 // `voting-no-rite`: Day 1 voting with half the table still to vote.
 import { expect, test, type Page } from '@playwright/test';
@@ -11,7 +11,7 @@ import {
   viewAs,
 } from './support';
 
-// FEAR-17: one sentence, never "also win wins".
+// One sentence, never "also win wins".
 const WINNER = /^Good wins and the Traveler Player \d+ \(Guardian\) also wins$/;
 
 /** The game-end popup, named by its winner sentence. */

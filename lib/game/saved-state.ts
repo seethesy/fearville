@@ -114,7 +114,7 @@ function currentFields<T>(value: T, keys: Set<string>): T {
   ) as T;
 }
 
-// Retired presets load as their mapped avatar and color (FEAR-44). Values that
+// Retired presets load as their mapped avatar and color. Values that
 // are neither presets nor photos are left for the view to replace.
 function currentAvatar<T extends { avatar?: string }>(value: T): T {
   if (value.avatar !== undefined)

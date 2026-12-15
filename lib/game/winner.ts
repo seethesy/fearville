@@ -1,4 +1,4 @@
-// FEAR-17: the game-end winner label and the sentence shown for it.
+// The game-end winner label and the sentence shown for it.
 // `g.winner` (and each stored recap's `winner`) holds a label: the team
 // ("Good"), optionally followed by " · " and a note. Horrors of Fearville
 // appends the Traveler result ("Good · Travelers: Sam (Executioner) also win"
