@@ -2,10 +2,10 @@
 // A preset is stored as `<avatar>:<color>` in the existing `avatar` fields;
 // uploaded photos stay JPEG data URLs. No two seats share a preset combination.
 export const AVATARS = [
-  { id: 'wizard', name: 'Wizard', image: '/avatars/wizard.webp' },
-  { id: 'horned', name: 'Horned hood', image: '/avatars/horned.webp' },
-  { id: 'witch', name: 'Witch', image: '/avatars/witch.webp' },
-  { id: 'scarf', name: 'Scarf hood', image: '/avatars/scarf.webp' },
+  { id: 'wizard', name: 'Theo', image: '/avatars/wizard.webp' },
+  { id: 'horned', name: 'Edward', image: '/avatars/horned.webp' },
+  { id: 'witch', name: 'Gwendolyn', image: '/avatars/witch.webp' },
+  { id: 'scarf', name: 'Silia', image: '/avatars/scarf.webp' },
 ] as const;
 
 export const AVATAR_COLORS = [

@@ -18,6 +18,7 @@ import {
   resolvedAvatars,
   assignAvatars,
 } from '../lib/game/avatars.ts';
+import { ITEM_CATALOG, RETIRED_ITEMS } from '../lib/admin/catalog.ts';
 
 // CIELAB distance between two #rrggbb colors.
 function lab(hex: string) {
@@ -228,6 +229,22 @@ void test('a joiner with a taken pair keeps the avatar and gets a free color; no
   // A retired preset default is mapped before the check: moon is witch:gold.
   assert.equal(availableAvatar('moon', players), 'witch:rose');
   assert.equal(availableAvatar('wizard:gold', players), 'wizard:gold');
+});
+
+void test('admin grants name the avatars by their display names', () => {
+  assert.deepEqual(
+    ITEM_CATALOG.filter((item) => item.kind === 'avatar').map((i) => i.name),
+    ['Theo', 'Edward', 'Gwendolyn', 'Silia'],
+  );
+  const retiredNames = new Set(
+    RETIRED_ITEMS.filter((item) => item.kind === 'avatar').map((i) => i.name),
+  );
+  assert.deepEqual([...retiredNames].sort(), [
+    'Edward',
+    'Gwendolyn',
+    'Silia',
+    'Theo',
+  ]);
 });
 
 void test('the 20 retired presets map evenly to the 4 avatars on the nearest color', () => {
