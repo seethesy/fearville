@@ -20,22 +20,6 @@ import {
 } from '../lib/game/avatars.ts';
 import { ITEM_CATALOG, RETIRED_ITEMS } from '../lib/admin/catalog.ts';
 
-// CIELAB distance between two #rrggbb colors.
-function lab(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
-  const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
-  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
-  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-}
-function distance(a: string, b: string) {
-  const [p, q] = [lab(a), lab(b)];
-  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-}
 import { DEATH_EFFECTS } from '../lib/game/cosmetics.ts';
 
 void test('cosmetics are validated atomically, public, and preserved between rounds', () => {
@@ -175,7 +159,6 @@ void test('cosmetic changes never expose hidden deaths or roles', () => {
 void test('four avatars on eight colors allocate uniquely, preserving explicit choices and photos', () => {
   assert.equal(AVATARS.length, 4);
   assert.equal(AVATAR_COLORS.length, 8);
-  assert.equal(new Set(AVATAR_COLORS.map((c) => c.color)).size, 8);
   const players = Array.from({ length: 32 }, (_, i) => ({
     id: `seat-${String(i).padStart(2, '0')}`,
     avatar: i < 2 ? 'horned:sky' : undefined,
@@ -231,6 +214,35 @@ void test('a joiner with a taken pair keeps the avatar and gets a free color; no
   assert.equal(availableAvatar('wizard:gold', players), 'wizard:gold');
 });
 
+void test('the stored avatar and color ids stay the same under their display names', () => {
+  assert.deepEqual(
+    AVATARS.map((a) => [a.id, a.name, a.image]),
+    [
+      ['wizard', 'Theo', '/avatars/wizard.webp'],
+      ['horned', 'Edward', '/avatars/horned.webp'],
+      ['witch', 'Gwendolyn', '/avatars/witch.webp'],
+      ['scarf', 'Silia', '/avatars/scarf.webp'],
+    ],
+  );
+  assert.deepEqual(
+    AVATAR_COLORS.map((c) => [c.id, c.name, c.pattern]),
+    [
+      ['gold', 'Amber', 'stars'],
+      ['ember', 'Ember', 'embers'],
+      ['rose', 'Garnet', 'runes'],
+      ['lilac', 'Amethyst', 'moons'],
+      ['periwinkle', 'Sapphire', 'constellations'],
+      ['sky', 'Ash', 'bats'],
+      ['sea', 'Teal', 'waves'],
+      ['moss', 'Moss', 'leaves'],
+    ],
+  );
+  for (const c of AVATAR_COLORS)
+    for (const value of [c.base, c.glow, c.edge, c.rim])
+      assert.match(value, /^#[0-9a-f]{6}$/, c.id);
+  for (const a of AVATARS) assert.ok(a.base > 340 && a.base <= 384, a.id);
+});
+
 void test('admin grants name the avatars by their display names', () => {
   assert.deepEqual(
     ITEM_CATALOG.filter((item) => item.kind === 'avatar').map((i) => i.name),
@@ -247,24 +259,41 @@ void test('admin grants name the avatars by their display names', () => {
   ]);
 });
 
-void test('the 20 retired presets map evenly to the 4 avatars on the nearest color', () => {
+void test('the 20 retired presets map evenly to the 4 avatars and keep their pair', () => {
   assert.equal(LEGACY_AVATARS.length, 20);
   for (const avatar of AVATARS)
     assert.equal(
       LEGACY_AVATARS.filter((legacy) => legacy.avatar === avatar.id).length,
       5,
     );
-  for (const legacy of LEGACY_AVATARS) {
-    const nearest = [...AVATAR_COLORS].sort(
-      (a, b) =>
-        distance(legacy.color, a.color) - distance(legacy.color, b.color),
-    )[0];
-    assert.equal(legacy.background, nearest.id, legacy.id);
-    assert.equal(
-      normalizeAvatar(legacy.id),
-      `${legacy.avatar}:${legacy.background}`,
-    );
-  }
+  const expected = {
+    raven: 'scarf:periwinkle',
+    ghost: 'scarf:sea',
+    moon: 'witch:gold',
+    cat: 'witch:lilac',
+    skull: 'horned:ember',
+    flame: 'scarf:ember',
+    rose: 'witch:rose',
+    eye: 'scarf:sky',
+    bat: 'horned:periwinkle',
+    spider: 'horned:rose',
+    wolf: 'horned:sky',
+    crown: 'wizard:gold',
+    dagger: 'witch:sky',
+    lantern: 'scarf:ember',
+    key: 'wizard:ember',
+    book: 'wizard:lilac',
+    hourglass: 'wizard:sea',
+    gem: 'horned:lilac',
+    mushroom: 'wizard:rose',
+    mask: 'witch:ember',
+  };
+  assert.deepEqual(
+    Object.fromEntries(
+      LEGACY_AVATARS.map((l) => [l.id, normalizeAvatar(l.id)]),
+    ),
+    expected,
+  );
   assert.equal(normalizeAvatar('missing'), undefined);
   assert.equal(normalizeAvatar('wizard:moss'), 'wizard:moss');
 });

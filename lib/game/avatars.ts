@@ -1,54 +1,122 @@
-// Four hand-drawn avatars, each on one of eight background colors.
+// Four hand-drawn characters, each on one of eight jewel-tone colors.
 // A preset is stored as `<avatar>:<color>` in the existing `avatar` fields;
 // uploaded photos stay JPEG data URLs. No two seats share a preset combination.
+// `base` is the row just under the lowest drawn pixel of the 384 px art, so
+// each character can stand exactly on the bottom edge of its frame.
 export const AVATARS = [
-  { id: 'wizard', name: 'Theo', image: '/avatars/wizard.webp' },
-  { id: 'horned', name: 'Edward', image: '/avatars/horned.webp' },
-  { id: 'witch', name: 'Gwendolyn', image: '/avatars/witch.webp' },
-  { id: 'scarf', name: 'Silia', image: '/avatars/scarf.webp' },
+  { id: 'wizard', name: 'Theo', image: '/avatars/wizard.webp', base: 374 },
+  { id: 'horned', name: 'Edward', image: '/avatars/horned.webp', base: 365 },
+  { id: 'witch', name: 'Gwendolyn', image: '/avatars/witch.webp', base: 374 },
+  { id: 'scarf', name: 'Silia', image: '/avatars/scarf.webp', base: 372 },
 ] as const;
 
+export const AVATAR_ART_SIZE = 384;
+
+// Each background is a radial glow from `glow` behind the face through `base`
+// to `edge`, outlined in `rim` and tiled with a faint `pattern` motif.
 export const AVATAR_COLORS = [
-  { id: 'gold', name: 'Gold', color: '#e6c76d' },
-  { id: 'ember', name: 'Ember', color: '#efab81' },
-  { id: 'rose', name: 'Rose', color: '#e8a5bb' },
-  { id: 'lilac', name: 'Lilac', color: '#d6ace9' },
-  { id: 'periwinkle', name: 'Periwinkle', color: '#9cacf2' },
-  { id: 'sky', name: 'Sky', color: '#86c3ee' },
-  { id: 'sea', name: 'Sea', color: '#72cbbf' },
-  { id: 'moss', name: 'Moss', color: '#a6d27c' },
+  {
+    id: 'gold',
+    name: 'Amber',
+    base: '#c08a2e',
+    glow: '#f0c870',
+    edge: '#5a3a0c',
+    rim: '#f3cf7a',
+    pattern: 'stars',
+  },
+  {
+    id: 'ember',
+    name: 'Ember',
+    base: '#b5532f',
+    glow: '#f09a6a',
+    edge: '#4e1a08',
+    rim: '#f4a27a',
+    pattern: 'embers',
+  },
+  {
+    id: 'rose',
+    name: 'Garnet',
+    base: '#9b2c46',
+    glow: '#e0708c',
+    edge: '#3e0a18',
+    rim: '#f08aa3',
+    pattern: 'runes',
+  },
+  {
+    id: 'lilac',
+    name: 'Amethyst',
+    base: '#7240a0',
+    glow: '#b688e0',
+    edge: '#2a1040',
+    rim: '#c8a0f0',
+    pattern: 'moons',
+  },
+  {
+    id: 'periwinkle',
+    name: 'Sapphire',
+    base: '#2f4fa8',
+    glow: '#7f9cf0',
+    edge: '#0e1a45',
+    rim: '#98b0ff',
+    pattern: 'constellations',
+  },
+  {
+    id: 'sky',
+    name: 'Ash',
+    base: '#5b6170',
+    glow: '#a8aebb',
+    edge: '#1f222a',
+    rim: '#c0c6d2',
+    pattern: 'bats',
+  },
+  {
+    id: 'sea',
+    name: 'Teal',
+    base: '#1f7f86',
+    glow: '#6fd0d0',
+    edge: '#08333a',
+    rim: '#7fe0e0',
+    pattern: 'waves',
+  },
+  {
+    id: 'moss',
+    name: 'Moss',
+    base: '#4f7f2e',
+    glow: '#a0d070',
+    edge: '#1c3208',
+    rim: '#b4e080',
+    pattern: 'leaves',
+  },
 ] as const;
 
 export type AvatarId = (typeof AVATARS)[number]['id'];
 export type AvatarColorId = (typeof AVATAR_COLORS)[number]['id'];
 
-// The 20 retired presets. Each maps to one new avatar, five
-// per avatar, on the nearest of the eight colors to its old color (CIELAB).
-// `color` is the old color, kept so tests can check the nearest-color rule.
+// The 20 retired presets, five per avatar. Each keeps showing the avatar and
+// color listed here.
 export const LEGACY_AVATARS = [
-  { id: 'raven', color: '#9cacf2', avatar: 'scarf', background: 'periwinkle' },
-  { id: 'ghost', color: '#b8dfd5', avatar: 'scarf', background: 'sea' },
-  { id: 'moon', color: '#edcc87', avatar: 'witch', background: 'gold' },
-  { id: 'cat', color: '#d6ace9', avatar: 'witch', background: 'lilac' },
-  { id: 'skull', color: '#e5c6b5', avatar: 'horned', background: 'ember' },
-  { id: 'flame', color: '#efab81', avatar: 'scarf', background: 'ember' },
-  { id: 'rose', color: '#e8a5bb', avatar: 'witch', background: 'rose' },
-  { id: 'eye', color: '#a8d3e8', avatar: 'scarf', background: 'sky' },
-  { id: 'bat', color: '#a9a0e8', avatar: 'horned', background: 'periwinkle' },
-  { id: 'spider', color: '#d3a5bb', avatar: 'horned', background: 'rose' },
-  { id: 'wolf', color: '#b3becb', avatar: 'horned', background: 'sky' },
-  { id: 'crown', color: '#e6c76d', avatar: 'wizard', background: 'gold' },
-  { id: 'dagger', color: '#d7e0ec', avatar: 'witch', background: 'sky' },
-  { id: 'lantern', color: '#efc693', avatar: 'scarf', background: 'ember' },
-  { id: 'key', color: '#c6ae78', avatar: 'wizard', background: 'ember' },
-  { id: 'book', color: '#c4b0eb', avatar: 'wizard', background: 'lilac' },
-  { id: 'hourglass', color: '#a6d8d2', avatar: 'wizard', background: 'sea' },
-  { id: 'gem', color: '#cda6fa', avatar: 'horned', background: 'lilac' },
-  { id: 'mushroom', color: '#dfaaa0', avatar: 'wizard', background: 'rose' },
-  { id: 'mask', color: '#e3c9b6', avatar: 'witch', background: 'ember' },
+  { id: 'raven', avatar: 'scarf', background: 'periwinkle' },
+  { id: 'ghost', avatar: 'scarf', background: 'sea' },
+  { id: 'moon', avatar: 'witch', background: 'gold' },
+  { id: 'cat', avatar: 'witch', background: 'lilac' },
+  { id: 'skull', avatar: 'horned', background: 'ember' },
+  { id: 'flame', avatar: 'scarf', background: 'ember' },
+  { id: 'rose', avatar: 'witch', background: 'rose' },
+  { id: 'eye', avatar: 'scarf', background: 'sky' },
+  { id: 'bat', avatar: 'horned', background: 'periwinkle' },
+  { id: 'spider', avatar: 'horned', background: 'rose' },
+  { id: 'wolf', avatar: 'horned', background: 'sky' },
+  { id: 'crown', avatar: 'wizard', background: 'gold' },
+  { id: 'dagger', avatar: 'witch', background: 'sky' },
+  { id: 'lantern', avatar: 'scarf', background: 'ember' },
+  { id: 'key', avatar: 'wizard', background: 'ember' },
+  { id: 'book', avatar: 'wizard', background: 'lilac' },
+  { id: 'hourglass', avatar: 'wizard', background: 'sea' },
+  { id: 'gem', avatar: 'horned', background: 'lilac' },
+  { id: 'mushroom', avatar: 'wizard', background: 'rose' },
+  { id: 'mask', avatar: 'witch', background: 'ember' },
 ] as const satisfies readonly {
   id: string;
-  color: string;
   avatar: AvatarId;
   background: AvatarColorId;
 }[];
