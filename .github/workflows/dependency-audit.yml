@@ -1,6 +1,6 @@
 name: Dependency audit
 
-# FEAR-3: reports known advisories in production dependencies (what ships in
+# Reports known advisories in production dependencies (what ships in
 # the Worker). Weekly and on demand only: not on pull requests and not a
 # required check. Never run `npm audit fix` here; version changes go through
 # their own issues and pull requests.

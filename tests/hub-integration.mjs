@@ -147,7 +147,7 @@ try {
     ['Same name', 'Same name'],
   );
   // The retired 'ghost' preset saves as its mapped avatar and color
-  // (FEAR-44); the second player keeps the avatar on a free color.
+  //; the second player keeps the avatar on a free color.
   assert.equal(game.players[0].avatar, 'scarf:sea');
   assert.notEqual(game.players[1].avatar, 'scarf:sea');
   assert.match(game.players[1].avatar, /^scarf:/);
@@ -245,7 +245,7 @@ try {
   await ok(call('/api/session', '', { action: 'leaveLobby' }, a.token));
   assert.equal((await call('/api/game', '', undefined, a.token)).status, 401);
   await ok(call('/api/session', '', { action: 'deleteLobby' }, host.token));
-  // FEAR-28: a still-seated player learns the lobby closed; a player who
+  // A still-seated player learns the lobby closed; a player who
   // left earlier just has an invalid credential.
   const closed = await call('/api/game', '', undefined, b.token);
   assert.equal(closed.status, 401);

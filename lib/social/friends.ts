@@ -236,7 +236,7 @@ export async function unblockAccount(me: string, other: string) {
   await notifySharedTables(me, other);
 }
 
-// FEAR-81: live tables cache who blocks whom; tell the tables where both sit.
+// Live tables cache who blocks whom; tell the tables where both sit.
 async function notifySharedTables(me: string, other: string) {
   const codes = (
     await database()

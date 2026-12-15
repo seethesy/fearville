@@ -1,4 +1,4 @@
-// FEAR-82: per-control pending state and the player's own optimistic vote and
+// Per-control pending state and the player's own optimistic vote and
 // nomination on the live table (app/table/page/pending.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';

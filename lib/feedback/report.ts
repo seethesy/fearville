@@ -1,4 +1,4 @@
-// FEAR-175: pure helpers for the admin feedback viewer: response filters,
+// Pure helpers for the admin feedback viewer: response filters,
 // star-rating statistics and CSV export. No D1 access here (unit tested).
 import {
   FORM_CONTEXTS,

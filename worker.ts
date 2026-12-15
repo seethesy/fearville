@@ -5,7 +5,7 @@ import { GET as tableSocket } from './app/api/table/socket/route';
 export { EnvironmentProbe } from './lib/runtime/probe';
 export { GameTable } from './lib/game/table-object';
 
-// Adds the environment's headers (FEAR-13 security set, staging noindex)
+// Adds the environment's headers (security set, staging noindex)
 // without overriding a route's own value. WebSocket upgrades (101) carry the
 // socket on the original Response, so they are returned untouched.
 function withHeaders(response: Response, bindings: Cloudflare.Env) {

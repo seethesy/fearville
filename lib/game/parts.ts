@@ -16,7 +16,7 @@ import type { Game } from './types.ts';
 //
 // Chunking is greedy and depends only on the list's prefix, so appending to a
 // list never changes earlier chunks: an action rewrites only what it changed.
-// The Durable Object ticket (FEAR-85) reuses this exact layout.
+// The Durable Object ticket reuses this exact layout.
 
 export const STORAGE_LAYOUT = 1;
 const LAYOUT_KEY = 'storageLayout';

@@ -18,7 +18,7 @@ export function eligibleField(
       const other = values[field.key === 'target' ? 'target2' : 'target'];
       options = options.filter((o) => !o.value || o.value !== other);
     }
-    // The Mayor's three roles are different (FEAR-39).
+    // The Mayor's three roles are different.
     const mayor = ['good1', 'good2', 'mask'];
     if (mayor.includes(field.key))
       options = options.filter(
@@ -38,7 +38,7 @@ export function eligibleField(
           (key) => key !== field.key && values[key] === o.value,
         ),
     );
-  // FEAR-65: picks that depend on other picks in the Deal roles dialog (one
+  // Picks that depend on other picks in the Deal roles dialog (one
   // curse per player, an uncursed Sinful Villager) are greyed out with the
   // reason the start command would give.
   if (

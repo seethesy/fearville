@@ -11,8 +11,8 @@ import {
 import { useTutorials, useTutorialBlocker } from './provider';
 
 // Connects the table to the tutorial engine: the guest seat scope, the
-// walkthrough chapters (FEAR-17), first-open section tutorials (FEAR-18),
-// the Storyteller tour and Storyteller-only sections (FEAR-19), tab
+// walkthrough chapters, first-open section tutorials,
+// the Storyteller tour and Storyteller-only sections, tab
 // switching for replays, and the game states that hold popups.
 export function TableTutorials({
   game,
@@ -49,7 +49,7 @@ export function TableTutorials({
     for (const id of chapters.split(',').filter(Boolean)) request(id);
   }, [chapters, request]);
 
-  // Storyteller tour (FEAR-19): only the Storyteller's own view requests it.
+  // Storyteller tour: only the Storyteller's own view requests it.
   const tour = hostTourTriggers({
     phase: game.phase,
     host: game.host,

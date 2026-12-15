@@ -166,7 +166,7 @@ assert.equal(
   401,
 );
 assert.equal((await call('/api/accounts', tokenB)).data.account.id, b);
-// FEAR-15: account writes are limited to 60 a minute per account. A burst can
+// Account writes are limited to 60 a minute per account. A burst can
 // straddle two minute windows, so 121 writes always reach 429.
 let accountLimitedAt = 0;
 for (let sent = 0; !accountLimitedAt && sent < 121; sent++) {

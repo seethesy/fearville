@@ -1,4 +1,4 @@
-// FEAR-63: Horrors of Fearville role and team strength (lib/game/hof/strength.ts).
+// Horrors of Fearville role and team strength (lib/game/hof/strength.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -26,7 +26,7 @@ const GROUP_TEAM = {
   horror: 'demon',
 } as const;
 
-void test('AC1: every Horrors role and curse has a strength and a category', () => {
+void test('every Horrors role and curse has a strength and a category', () => {
   const missing = HOF_ROLES.filter((r) => !roleRating(r.id)).map((r) => r.id);
   assert.deepEqual(missing, [], 'Horrors roles without a rating');
   for (const c of CURSES) {
@@ -78,7 +78,7 @@ void test('strengthOf reads a role or a curse for pips', () => {
   assert.equal(strengthOf('toString'), undefined);
 });
 
-void test('AC4: the 9-player Standard Detective set with Fractured is Balanced at +0.21', () => {
+void test('the 9-player Standard Detective set with Fractured is Balanced at +0.21', () => {
   const r = teamStrength({
     roles: [
       'detective',
@@ -115,7 +115,7 @@ void test('AC4: the 9-player Standard Detective set with Fractured is Balanced a
   });
 });
 
-void test('AC3: a curse lowers Good by its strength over the Villagers in play', () => {
+void test('a curse lowers Good by its strength over the Villagers in play', () => {
   const base = {
     roles: ['detective', 'doctor', 'judge', 'teacher', 'basilisk', 'monster'],
     script: 'horrors',
@@ -309,7 +309,7 @@ void test('verdict, subcategories, Travelers and unrated roles', () => {
   );
 });
 
-void test('AC6: Holy Moon and Stars has no strength', () => {
+void test('Holy Moon and Stars has no strength', () => {
   assert.equal(hasStrength('holyMoonStars'), false);
   assert.equal(hasStrength('horrors'), true);
   assert.equal(hasStrength(undefined), true);

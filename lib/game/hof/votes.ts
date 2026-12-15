@@ -1,4 +1,4 @@
-// Horrors of Fearville roles that turn on votes and executions (FEAR-42):
+// Horrors of Fearville roles that turn on votes and executions:
 // the Succubus takes a player's votes, the Magistrate pardons the player
 // about to be executed, and the Juror wins by voting players out. The Ghoul's
 // second kill reads g.execution (see targetCount in hms/shared.ts).
@@ -45,7 +45,7 @@ export function succubusVote(
 
 // Whether a player can still pardon: the Magistrate's alive and once-per-game
 // checks live here only.
-// A dead Magistrate the Medium woke may pardon too (FEAR-41).
+// A dead Magistrate the Medium woke may pardon too.
 export const canPardon = (g: Game, p: Player) =>
   actsAs(p) === 'magistrate' &&
   (p.alive || isWoken(g, p)) &&

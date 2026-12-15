@@ -1,4 +1,4 @@
-// FEAR-78/FEAR-81: cached seat checks match the D1 checks they replace.
+// Cached seat checks match the D1 checks they replace.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

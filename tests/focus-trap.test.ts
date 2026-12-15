@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { wrapIndex } from '../components/ui/focus-trap.ts';
 
-// FEAR-24: Tab and Shift+Tab wrap inside open modal dialogs.
+// Tab and Shift+Tab wrap inside open modal dialogs.
 void test('Tab on the last stop wraps to the first; Shift+Tab on the first wraps to the last', () => {
   assert.equal(wrapIndex(4, 3, false), 0);
   assert.equal(wrapIndex(4, 0, true), 3);

@@ -1,4 +1,4 @@
-// FEAR-118: deleting an account with friends, ratings, finished games, a live
+// Deleting an account with friends, ratings, finished games, a live
 // seat and a hosted game leaves no personal data, keeps "Former player" seats
 // and keeps the star value of ratings it gave. Local D1 only.
 import assert from 'node:assert/strict';

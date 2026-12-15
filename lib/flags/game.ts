@@ -1,4 +1,4 @@
-// FEAR-122: how remote switches act on a game. Pure functions (tested in
+// How remote switches act on a game. Pure functions (tested in
 // tests/flags.test.ts); the GameTable object calls them with current flags.
 import { uuid, type Game } from '../game/types.ts';
 import { PATTERNS, type Pattern, type Plan } from '../rite/types.ts';
@@ -48,7 +48,7 @@ export function closeRite(g: Game, now: number, text = RITE_CLOSED) {
 
 /**
  * Move dormant vigils off withdrawn patterns, or close the Rite. The
- * Storyteller's teams stay as placed (FEAR-66): only a vigil whose pattern is
+ * Storyteller's teams stay as placed: only a vigil whose pattern is
  * gone gets the next remaining pattern that fits its size.
  */
 function replan(g: Game, patterns: Pattern[], now: number, text: string) {

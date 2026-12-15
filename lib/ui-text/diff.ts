@@ -1,4 +1,4 @@
-// FEAR-173: word-level diff between two text versions for the history view.
+// Word-level diff between two text versions for the history view.
 export type DiffPart = { t: 'same' | 'add' | 'del'; v: string };
 
 const words = (s: string) => s.match(/\s+|[^\s]+/g) ?? [];

@@ -1,4 +1,4 @@
-// FEAR-5: hidden information must never reach a viewer who should not have it.
+// Hidden information must never reach a viewer who should not have it.
 // `view()` gates every field inline, so a new field leaks by default if its
 // gate is forgotten. This test builds both scripts in every phase, plants
 // unique sentinel values in each player's secrets, and checks every seat, the
@@ -78,7 +78,7 @@ const ALLOWED_REVEALS: Reveal[] = [
     when: (c) => c.viewer.host,
   },
   {
-    rule: "Admin observer sees exactly the seat or Storyteller view it watches, never more (FEAR-158, lib/game/pov.ts povViewer). The watched seat's own secrets are therefore visible.",
+    rule: "Admin observer sees exactly the seat or Storyteller view it watches, never more (lib/game/pov.ts povViewer). The watched seat's own secrets are therefore visible.",
     secrets: [
       'role',
       'nightChoice',
@@ -168,7 +168,7 @@ function scenarios(): Scenario[] {
           list.push({
             name: `${f.id}/${script}/seed${seed}`,
             script,
-            // Standard scripts seat at most 10 (FEAR-35, FEAR-96); 9 also
+            // Standard scripts seat at most 10; 9 also
             // keeps the Night Rite fixtures' seat count divisible by three.
             // The Plus scripts keep the fixtures' default seat count.
             g: buildFixture(f.id, NOW, {
@@ -482,7 +482,7 @@ void test('leak scenarios cover both scripts in every phase, with the Night Rite
     'ended',
   ];
   // Standard and Plus count together as Horrors of Fearville: the ended
-  // fixtures seat a Guardian, a Plus-only Traveler (FEAR-35).
+  // fixtures seat a Guardian, a Plus-only Traveler.
   const family = (script: FixtureScript) =>
     script === 'holyMoonStars' ? script : 'horrors';
   for (const script of ['horrors', 'holyMoonStars'] as const) {
@@ -544,7 +544,7 @@ void test('the sentinel check sees planted secrets where they are allowed', () =
   assert.ok(member.includes(token('message', `${ch.a}+${ch.b}`)));
 });
 
-// FEAR-63: role strength, categories and the balance verdict are
+// Role strength, categories and the balance verdict are
 // Storyteller-only. The Storyteller's client computes them from static
 // ratings (lib/game/hof/strength.ts), so no view carries them, and a player's
 // view must never start to.
@@ -574,7 +574,7 @@ void test('no player view carries role strength, categories or the verdict', () 
   assert.equal(leaks.length, 0, report(leaks));
 });
 
-// FEAR-64: the Storyteller's role set (a preset's roles and curses, not yet
+// The Storyteller's role set (a preset's roles and curses, not yet
 // on seats) is hidden. Choosing or editing it changes no other viewer's view.
 void test('the role set reaches only the Storyteller', () => {
   for (const script of ['horrors', 'horrorsPlus'] as const) {

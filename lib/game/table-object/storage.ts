@@ -15,7 +15,7 @@ import {
   type SeatRow,
 } from './seats.ts';
 /**
- * FEAR-78/FEAR-81: the table's seats and chat blocks, from the in-memory cache
+ * The table's seats and chat blocks, from the in-memory cache
  * when it is fresh and holds the credential. Two D1 queries in parallel
  * (members with admin grants, account seats and accounts; blocks) refresh it;
  * `notify` drops it when D1 changes outside the object.
@@ -51,7 +51,7 @@ export async function authenticateMethod(
   communication = false,
 ): Promise<void> {
   requireThat(actor.credentialHash, 'AUTH');
-  // FEAR-158: an admin credential must arrive with the matching observer flag.
+  // An admin credential must arrive with the matching observer flag.
   checkSeat(
     (await this.tableFacts(code, actor.credentialHash)).rows,
     actor,
@@ -77,7 +77,7 @@ export async function importD1Method(
   this.d1PartsUnknown = false;
   if (reset) this.parts.reset();
   this.game = loaded.game;
-  // FEAR-79: a refused background projection was already pushed, so sockets
+  // A refused background projection was already pushed, so sockets
   // can hold versions above D1's. Move on past them instead of back, so every
   // client takes the reloaded view, and write that version to D1 too.
   const ahead = reset && !!previous && previous.version >= loaded.version;
@@ -127,12 +127,12 @@ export async function importD1Method(
   this.publish();
 }
 /**
- * The table's game, loaded from Durable Object storage. FEAR-78: an ordinary
+ * The table's game, loaded from Durable Object storage. An ordinary
  * socket action trusts the object's copy and cached seats. `verify` re-reads
  * the D1 revision (HTTP requests, connects, `hello`, `notify`), importing an
  * admin revision; a revision that arrives without `notify` is still caught by
  * the version guard on the next D1 projection, which re-imports it.
- * FEAR-79: only `verify` and `flush` (the alarm) write a pending projection
+ * Only `verify` and `flush` (the alarm) write a pending projection
  * and result sync first; socket actions leave them to `settleLater`.
  */
 export async function currentMethod(
@@ -145,7 +145,7 @@ export async function currentMethod(
   if (!this.game) {
     const restored = this.parts.load();
     if (restored) {
-      // FEAR-84: waking reads only Durable Object storage. The D1 part
+      // Waking reads only Durable Object storage. The D1 part
       // revisions the projection diffs against load when it next writes.
       this.game = restored.game;
       this.meta = restored.meta;
@@ -155,7 +155,7 @@ export async function currentMethod(
   requireThat(this.meta?.code === code, 'Session not found.');
   if (flush && this.meta!.projection) await this.flushProjection();
   if (options.verify) {
-    // HTTP requests, connects and `hello` see D1 as it is now, as before FEAR-78.
+    // HTTP requests, connects and `hello` see D1 as it is now.
     this.dropSeats();
     // D1 remains the account/admin compatibility projection during migration.
     // This loads only the small revision, never all the parts.

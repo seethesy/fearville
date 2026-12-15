@@ -2,7 +2,7 @@ name: CI
 
 # Full checks run here, not in agent sessions (see AGENTS.md).
 # Required status checks for branch protection: `check`, `integration` and
-# `browser` (the merged result of the six browser shards, FEAR-73).
+# `browser` (the merged result of the six browser shards).
 on:
   pull_request:
   push:
@@ -49,7 +49,7 @@ jobs:
           fi
           base=$(git merge-base origin/main HEAD)
           git diff --name-only --diff-filter=ACMR "$base" HEAD > changed.txt
-          # Browser smoke suite (FEAR-7): only PRs that touch screens.
+          # Browser smoke suite: only PRs that touch screens.
           if grep -qE '^(app|components|hooks)/' changed.txt; then
             echo "ui=true" >> "$GITHUB_OUTPUT"
           else
@@ -91,8 +91,9 @@ jobs:
           echo "pushed=true" >> "$GITHUB_OUTPUT"
           echo "Formatted and pushed; CI re-runs on the new commit." >> "$GITHUB_STEP_SUMMARY"
 
-  # Map links, paths and folder coverage (REPO_MAP.md). Runs on every PR,
-  # including docs-only ones that skip `check`. No install; a few seconds.
+  # Map links, paths and folder coverage (REPO_MAP.md), and no Linear keys in
+  # the tree. Runs on every PR, including docs-only ones that skip `check`.
+  # No install; a few seconds.
   repo-map:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -103,6 +104,7 @@ jobs:
         with:
           node-version: 22.x
       - run: node scripts/check-repo-map.mjs
+      - run: node scripts/check-tracker-refs.mjs
 
   check:
     needs: prepare
@@ -162,7 +164,7 @@ jobs:
             work/integration-logs/
           retention-days: 7
 
-  # Browser suite (FEAR-7, sharded in FEAR-73): Playwright + Chromium against
+  # Browser suite (sharded): Playwright + Chromium against
   # the compiled Worker. Runs only on PRs that touch app/, components/ or
   # hooks/; skipped otherwise (a skipped job counts as passing).
   # One build, six shards in parallel (each with its own Worker and fresh

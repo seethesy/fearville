@@ -138,8 +138,8 @@ export function hostPhaseControls(
       const setupFields: Field[] = [
         { key: 'confirmSetup', label: '', type: 'hidden', value: true },
       ];
-      // Fools (with hidden Villagers) are retired in every script (FEAR-33,
-      // FEAR-88), so every out-of-play good role can be a Horror mask.
+      // Fools (with hidden Villagers) are retired in every script, so every
+      // out-of-play good role can be a Horror mask.
       const bluffPool = outOfPlayGood;
       const bluffDefaults: string[] = [];
       for (let i = 0; i < 3; i++) {
@@ -163,14 +163,14 @@ export function hostPhaseControls(
             `Horror mask ${i + 1}`,
             outOfPlayGood,
             bluffDefaults[i],
-            // FEAR-65: required while the table still needs this many.
+            // Required while the table still needs this many.
             i < bluffsNeeded(g, goodIds),
           ),
         );
       {
-        // Curses (FEAR-33, FEAR-88): the Storyteller names the Villager who
+        // Curses: the Storyteller names the Villager who
         // carries each curse. Nothing is pre-filled or placed at random.
-        // FEAR-65: every player is listed; ineligible ones are greyed out
+        // Every player is listed; ineligible ones are greyed out
         // with the reason (lib/game/hof/picks.ts), and the override unlocks
         // soft ones.
         const seatOf = (o: Option) => g.players.find((p) => p.id === o.value)!;
@@ -183,7 +183,7 @@ export function hostPhaseControls(
           const curseOptions = ps.map((o) =>
             withVerdict(o, curseVerdict(seatOf(o))),
           );
-          // FEAR-64: a role set that names exactly the curses to place lists
+          // A role set that names exactly the curses to place lists
           // only those, each required. Otherwise every curse is offered.
           const planned = g.roleSet?.curses ?? [];
           const fromSet =
@@ -241,7 +241,7 @@ export function hostPhaseControls(
             ),
           );
         }
-        // FEAR-92: the Guardian Angel's ward is another Villager.
+        // The Guardian Angel's ward is another Villager.
         for (const p of g.players.filter((p) => CHARGED.includes(p.role))) {
           const options = ps.map((o) =>
             withVerdict(o, chargeVerdict(p, seatOf(o))),
@@ -262,7 +262,7 @@ export function hostPhaseControls(
         }
       }
 
-      // FEAR-64: Horrors of Fearville has no random role set. The
+      // Horrors of Fearville has no random role set. The
       // Storyteller chooses a preset or a role set, then places each role or
       // shuffles that set onto the seats. Divine Celestials keeps its random
       // deal until it has presets.

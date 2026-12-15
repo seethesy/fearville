@@ -1,6 +1,6 @@
-// Reporting and blocking for user-generated content (FEAR-119): player
+// Reporting and blocking for user-generated content: player
 // profiles, chat messages and Storyteller rating comments. Reports land in
-// `player_reports` for the admin moderation queue (FEAR-31). Reporters never
+// `player_reports` for the admin moderation queue. Reporters never
 // learn the reported player's account; Storytellers never learn who rated them.
 import { database } from '@/db';
 import { requireThat } from '@/lib/game/engine';

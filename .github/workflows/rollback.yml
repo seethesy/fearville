@@ -41,7 +41,7 @@ jobs:
       - name: Validate version and roll back code
         run: |
           if [ "$DEPLOY_ENVIRONMENT" = "production" ] && [ "$PRODUCTION_CUTOVER_READY" != "true" ]; then
-            echo "Production cutover is not ready (FEAR-92)"; exit 1
+            echo "Production cutover is not ready"; exit 1
           fi
           if [ -n "$ROLLBACK_VERSION" ] && ! [[ "$ROLLBACK_VERSION" =~ ^[a-f0-9-]{36}$ ]]; then
             echo "Invalid Cloudflare version UUID"; exit 1

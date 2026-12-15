@@ -1,4 +1,4 @@
-// FEAR-44: four hand-drawn avatars, each on one of eight background colors.
+// Four hand-drawn avatars, each on one of eight background colors.
 // A preset is stored as `<avatar>:<color>` in the existing `avatar` fields;
 // uploaded photos stay JPEG data URLs. No two seats share a preset combination.
 export const AVATARS = [
@@ -22,7 +22,7 @@ export const AVATAR_COLORS = [
 export type AvatarId = (typeof AVATARS)[number]['id'];
 export type AvatarColorId = (typeof AVATAR_COLORS)[number]['id'];
 
-// The 20 retired presets (before FEAR-44). Each maps to one new avatar, five
+// The 20 retired presets. Each maps to one new avatar, five
 // per avatar, on the nearest of the eight colors to its old color (CIELAB).
 // `color` is the old color, kept so tests can check the nearest-color rule.
 export const LEGACY_AVATARS = [

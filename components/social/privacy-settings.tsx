@@ -62,7 +62,7 @@ export function PrivacySettings() {
         Private means only you. Blocking hides your record and history in both
         directions.
       </p>
-      {/* FEAR-68: bubble pickers instead of dropdowns. */}
+      {/* Bubble pickers instead of dropdowns. */}
       {(['stats', 'history'] as const).map((key) => (
         <BubblePicker
           key={key}

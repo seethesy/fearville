@@ -12,7 +12,7 @@ Accounts begin at level 1. Level 2 requires 500 total XP. Exponential cumulative
 
 ## Ranked Elo
 
-Every game that is not a sandbox is rated (FEAR-72); sandbox games are not. There is no casual/ranked choice: the lobby toggle is not mounted, and starting a game sets `games.ranked` for every non-sandbox game so history and statistics keep working. Accounts begin at 1000 Elo. The Storyteller earns XP without a player Elo change.
+Every game that is not a sandbox is rated; sandbox games are not. There is no casual/ranked choice: the lobby toggle is not mounted, and starting a game sets `games.ranked` for every non-sandbox game so history and statistics keep working. Accounts begin at 1000 Elo. The Storyteller earns XP without a player Elo change.
 
 Nothing about rating stops a game from starting. A seat that cannot be rated plays normally and gets no Elo change:
 

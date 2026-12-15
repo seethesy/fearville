@@ -12,13 +12,13 @@ Docs-only merges deploy too. CI on `main` always runs the full checks (the docs-
 
 The selected job uses its GitHub environment credentials, resolves the D1 binding, sets `BUILD_ID`/`SENTRY_RELEASE`, builds that environment, uploads private browser/Worker source maps to Sentry, removes browser maps from public assets, applies additive migrations, deploys, then checks health, sandbox creation/host resume and multiplayer create/join. Sandboxes intentionally reject live-player joins. Temporary smoke accounts and tables are removed even if a check fails. No test-authentication endpoint is exposed.
 
-Sentry defaults to the FEAR-112 projects `fearville-web` and `fearville-server`. Override `SENTRY_WEB_PROJECT`/`SENTRY_SERVER_PROJECT` as GitHub environment variables if needed. Store `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` per environment. Actual event capture remains FEAR-110; this pipeline prepares release/source-map metadata.
+Sentry defaults to the projects `fearville-web` and `fearville-server`. Override `SENTRY_WEB_PROJECT`/`SENTRY_SERVER_PROJECT` as GitHub environment variables if needed. Store `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` per environment. Event capture is not wired up yet; this pipeline prepares release/source-map metadata.
 
-OAuth secrets are maintained directly in the selected Worker under FEAR-106; deployments preserve them. Staging needs a distinct encryption key. Non-secret origin, environment and admin allowlist come from `wrangler.jsonc`.
+OAuth secrets are maintained directly in the selected Worker; deployments preserve them. Staging needs a distinct encryption key. Non-secret origin, environment and admin allowlist come from `wrangler.jsonc`.
 
 ## Production
 
-Complete FEAR-92's durable-data transfer/callback/cutover prerequisites, then set the GitHub **repository variable** `PRODUCTION_CUTOVER_READY=true`. While it is set, automatic runs promote to production. Before production deploys, `scripts/verify-staging-candidate.mjs` requires staging to report this exact SHA as healthy. Production runs the same steps as staging, in the same order: build, Sentry, additive migrations, `wrangler deploy`, health and sandbox smoke, then a final `/api/health` check. A failed migration stops the run before `wrangler deploy`, so the old Worker keeps serving; earlier migrations in that run stay applied, which is safe because migrations are additive. A failure after `wrangler deploy` leaves the new version live and marks the run failed with a rollback hint.
+Complete the durable-data transfer/callback/cutover prerequisites, then set the GitHub **repository variable** `PRODUCTION_CUTOVER_READY=true`. While it is set, automatic runs promote to production. Before production deploys, `scripts/verify-staging-candidate.mjs` requires staging to report this exact SHA as healthy. Production runs the same steps as staging, in the same order: build, Sentry, additive migrations, `wrangler deploy`, health and sandbox smoke, then a final `/api/health` check. A failed migration stops the run before `wrangler deploy`, so the old Worker keeps serving; earlier migrations in that run stay applied, which is safe because migrations are additive. A failure after `wrangler deploy` leaves the new version live and marks the run failed with a rollback hint.
 
 The GitHub `production` environment must have **no required reviewers**, or each automatic run waits for approval and holds the pipeline. No tag push deploys production.
 
@@ -40,4 +40,4 @@ Because the next merge deploys again, a production rollback for a bad change goe
 
 Wrangler's rollback command restores an existing version. A storage/binding deletion can make old versions incompatible, which is why migrations remain additive and old resource bindings are preserved. [Cloudflare rollback documentation](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/).
 
-After initial staging deploy: run **Seed staging**, inspect synthetic data, deploy a second tested version, exercise **Rollback** on staging, and restore the intended current version. Keep FEAR-106 open until both real provider sign-ins work.
+After initial staging deploy: run **Seed staging**, inspect synthetic data, deploy a second tested version, exercise **Rollback** on staging, and restore the intended current version. Staging sign-in setup is done only once both real provider sign-ins work.

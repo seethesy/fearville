@@ -1,5 +1,5 @@
-// FEAR-75: the Storyteller's day on the smallest phone. Vote rows (FEAR-20)
-// and tab labels (FEAR-21) do not overlap at 320 px, and the Storyteller
+// The Storyteller's day on the smallest phone. Vote rows
+// and tab labels do not overlap at 320 px, and the Storyteller
 // confirms the day's outcome.
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -60,7 +60,7 @@ test.describe('small phone', () => {
     await expect(votes).toBeVisible();
     await expect(() => expectTabsApart(page)).toPass({ timeout: 10_000 });
 
-    // FEAR-20: each row's name, status and Yes/No/Abstain buttons stay
+    // Each row's name, status and Yes/No/Abstain buttons stay
     // apart and on screen, and rows never overlap one another.
     const rows = votes.locator('.membership-row');
     await expect(rows).toHaveCount(12);

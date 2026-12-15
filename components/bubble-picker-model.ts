@@ -1,4 +1,4 @@
-// FEAR-67: the bubble picker's pure logic (no React), so it can be unit
+// The bubble picker's pure logic (no React), so it can be unit
 // tested. components/bubble-picker.tsx renders it.
 //
 // A `select` Field from the server renders as bubbles with no per-form code.
@@ -8,9 +8,9 @@
 //   - role: every non-empty value is a role (or curse) id. A button opens a
 //     popover with the roles grouped by team (Villagers, Fools, Travelers,
 //     Haunts, Horrors, curses).
-//   - plain: anything else (scripts, seats, "Everyone"…, and FEAR-68's
+//   - plain: anything else (scripts, seats, "Everyone"…, and the
 //     settings lists). Inline bubbles with the option's label.
-// An empty value is the "None" bubble. FEAR-68: `values` checks several
+// An empty value is the "None" bubble. `values` checks several
 // bubbles at once (a multi-pick, such as a night choice of two players).
 //
 // Team colours are for the Storyteller only. A player's bubble takes the team
@@ -30,7 +30,7 @@ export type BubblePlayer = {
   id: string;
   name: string;
   role?: string;
-  /** FEAR-68: the viewer's own note on the seat (their guess, or a Haunt the
+  /** The viewer's own note on the seat (their guess, or a Haunt the
    * Horror knows), shown as the small second line. Never colours the bubble. */
   note?: string;
 };
@@ -42,7 +42,7 @@ export type Bubble = {
   /** Small second line: the role a player holds (Storyteller only), or the
    * viewer's own note on the player. */
   sub?: string;
-  /** The viewer's own note on the player (FEAR-68), for screen readers. */
+  /** The viewer's own note on the player, for screen readers. */
   note?: string;
   tone: Tone;
   /** The role the card describes (the role itself, or the player's role). */
@@ -54,7 +54,7 @@ export type Bubble = {
   checked: boolean;
   /** Not choosable now (ineligible, and not unlocked by the override). */
   blocked: boolean;
-  /** Ineligible or note text from the server (FEAR-65). */
+  /** Ineligible or note text from the server. */
   reason?: string;
   /** Ineligible by a soft rule that the override unlocks. */
   soft?: boolean;

@@ -12,7 +12,7 @@ export function AccountBoundary({ children }: { children: React.ReactNode }) {
         {error && <button onClick={() => void refresh()}>Retry</button>}
       </main>
     );
-  // FEAR-158: the admin browsing the normal UI as another viewer.
+  // The admin browsing the normal UI as another viewer.
   if (state.adminView)
     return (
       <>

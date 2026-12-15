@@ -67,7 +67,7 @@ import {
 import { hofPrevented } from './death.ts';
 import { hofCharacterText } from './setup.ts';
 // The role a player acts as tonight. A Fractured player acts only after the
-// Storyteller has told them which of their two roles they have (FEAR-33).
+// Storyteller has told them which of their two roles they have.
 export const hofActs = (p: Player) =>
   p.curse === 'fractured' && p.fractured
     ? (p.fracturedTonight ?? '')
@@ -118,7 +118,7 @@ export function hofTasks(g: Game): Task[] {
   return out;
 }
 // An Amnesiac's prompt names only how many players to choose and whether
-// they are alive or dead, never the ability (FEAR-33).
+// they are alive or dead, never the ability.
 const AMNESIAC_LABELS: Record<string, string> = {
   doctor: 'Choose a living player.',
   watchman: 'Choose a living player.',
@@ -218,7 +218,7 @@ function roleChoiceSpec(
           'Choose a player to stand in for tonight. Evil players who visit them visit you instead.',
         eligible: (q) => living(q) && notMe(q),
       };
-    // Once per game (FEAR-43): the player may pass to keep the ability.
+    // Once per game: the player may pass to keep the ability.
     case 'exorcist':
       return {
         ...base,
@@ -256,7 +256,6 @@ function roleChoiceSpec(
         flag: 'Stay hidden: nobody detects you visiting them',
         eligible: (q) => living(q) && notMe(q),
       };
-    // FEAR-42
     case 'succubus':
       return {
         ...base,
@@ -291,7 +290,7 @@ export function hofBeginNight(g: Game) {
     if ((p.fearNight ?? 0) <= g.night) delete p.fearNight;
   }
 }
-// The Body Double (FEAR-40): a visit by a player who registers as Evil (a
+// The Body Double: a visit by a player who registers as Evil (a
 // Sinful Villager included) to the Body Double's player tonight goes to the
 // Body Double instead. Good and Neutral visits are unaffected. The Body Double
 // must still be alive and unimpaired when the visit lands, so one feared
@@ -335,7 +334,7 @@ export function morticianFinds(g: Game, target: string, except = '') {
   const visitors = [...new Set(visits.map((v) => v.from))];
   return { roles, visitors };
 }
-// Players a target visited tonight that the Tracker can see (FEAR-38).
+// Players a target visited tonight that the Tracker can see.
 export function trackedVisits(g: Game, target: string) {
   return [
     ...new Set(
@@ -345,7 +344,7 @@ export function trackedVisits(g: Game, target: string) {
     ),
   ];
 }
-// The Carpenter's number (FEAR-38): the fewest seats between two players who
+// The Carpenter's number: the fewest seats between two players who
 // register as Evil, counted the short way round the table, so neighbors are
 // 1 apart. A Sinful Villager counts; Travelers (Neutral) do not. Null when
 // fewer than two players register as Evil.
@@ -360,13 +359,13 @@ export function carpenterGap(g: Game): number | null {
       if (a < b) best = Math.min(best, b - a, s.length - (b - a));
   return Number.isFinite(best) ? best : null;
 }
-// The Apothecary (FEAR-38) detects fear and the Drunk curse (or a legacy
+// The Apothecary detects fear and the Drunk curse (or a legacy
 // Drunk), never Sinful.
 export const apothecaryAnswer = (q: Player) =>
   q.feared || q.curse === 'drunk' || q.role === 'drunk' ? 'Yes' : 'No';
 export const typeName = (t: string) => TEAM_NAMES[t as Team] ?? t;
 // Villager roles the Mayor may learn as Good roles: held by a Good player in
-// play other than the Mayor (FEAR-39). Sinful and Drunk Villagers are still
+// play other than the Mayor. Sinful and Drunk Villagers are still
 // Good; a Fractured player holds both of their roles. Seat order.
 export function mayorGoodRoles(g: Game, mayor: Player) {
   const out: string[] = [];
@@ -382,7 +381,7 @@ export function mayorGoodRoles(g: Game, mayor: Player) {
           out.push(id);
   return out;
 }
-// A Sinful Villager counts as a Horror for the Detective (FEAR-33).
+// A Sinful Villager counts as a Horror for the Detective.
 export function detectiveAnswer(g: Game, a: Player, b: Player) {
   return [a, b].some((q) => team(q.role) === 'demon' || isSinful(g, q))
     ? 'Yes'
@@ -391,16 +390,16 @@ export function detectiveAnswer(g: Game, a: Player, b: Player) {
 // A Sinful Villager registers as Evil to the Judge.
 export const judgeAnswer = (g: Game, a: Player, b: Player) =>
   checkedAlignment(g, a) === checkedAlignment(g, b) ? 'Yes' : 'No';
-// The Exorcist's true answer (FEAR-43): the curse a player carries, or
+// The Exorcist's true answer: the curse a player carries, or
 // 'none'.
 export const exorcistAnswer = (g: Game, q: Player) => curseOf(g, q) ?? 'none';
 const curseLabel = (id: string) =>
   id === 'none' ? 'No curse' : (curseDef(id)?.name ?? id);
-// Whether the Hexer's curse takes hold (FEAR-43): only on an uncursed
+// Whether the Hexer's curse takes hold: only on an uncursed
 // Villager (the Detective's Sinful Villager counts as cursed).
 export const hexable = (g: Game, q: Player) =>
   team(q.role) === 'townsfolk' && !curseOf(g, q);
-// Lifts a player's curse (FEAR-43). A shown curse tells its holder; a
+// Lifts a player's curse. A shown curse tells its holder; a
 // hidden one never does. A former Fractured player keeps their dealt role
 // and may choose with it tonight; a former Amnesiac sees their role name.
 function liftCurse(g: Game, q: Player, now: number) {
@@ -425,7 +424,7 @@ function liftCurse(g: Game, q: Player, now: number) {
   if (curse.id === 'fractured' && tonight && tonight !== q.role)
     openRoleChoice(g, q, q.role, now);
 }
-// The curse list a Hexer or Ill Omen picks from (FEAR-43, FEAR-93).
+// The curse list a Hexer or Ill Omen picks from.
 export const cursePick = () => ({
   label: 'Choose a curse',
   options: CURSES.map((k) => ({
@@ -433,7 +432,7 @@ export const cursePick = () => ({
     label: `${k.name} (${k.hidden ? 'hidden' : 'shown'})`,
   })),
 });
-// Checks a Hexer or Ill Omen curse visit (FEAR-43, FEAR-93): the curse,
+// Checks a Hexer or Ill Omen curse visit: the curse,
 // whether it takes hold (only on an uncursed Villager, and only when the
 // visitor is healthy) and a Fractured player's second role. The caller
 // spends the ability and places the curse.
@@ -473,7 +472,7 @@ export function curseVisit(
     : `${who} visits ${target.name} with ${name}: no effect (${!fine ? `the ${who} is impaired` : team(target.role) !== 'townsfolk' ? 'not a Villager' : 'already cursed'}).`;
   return { takes, curse, second, summary };
 }
-// Places a Hexer's or Ill Omen's curse (FEAR-43, FEAR-93). A shown curse
+// Places a Hexer's or Ill Omen's curse. A shown curse
 // tells its holder, with the same text as a curse placed at setup.
 export function placeCurse(
   g: Game,
@@ -504,7 +503,7 @@ export function openRoleChoice(g: Game, p: Player, r: string, now: number) {
     now + (g.timers.nightChoice ?? 60) * 1000;
 }
 // The Storyteller tells a Fractured player which of their two roles they
-// have tonight (FEAR-33), then their night choice opens. Both scripts.
+// have tonight, then their night choice opens. Both scripts.
 // Returns the Storyteller summary.
 export function resolveFractured(
   g: Game,
@@ -529,7 +528,7 @@ export type ResolveContext = {
   p: Player;
   H: Player[];
   // The players as chosen, before a Body Double redirect. Messages name these
-  // so a redirected player never learns who the Body Double is (FEAR-40).
+  // so a redirected player never learns who the Body Double is.
   shown?: Player[];
   choice?: NightChoice;
   fine: boolean;
@@ -538,7 +537,7 @@ export type ResolveContext = {
   once: () => void;
   now: number;
 };
-// The Medium (FEAR-41) wakes a dead player until the end of tomorrow. A night
+// The Medium wakes a dead player until the end of tomorrow. A night
 // ability acts in its own slot tonight (the Medium's slot is before all of
 // them); a day ability can be used tomorrow. Starting and on-death abilities,
 // and spent once-per-game ones, do nothing, and the player isn't told.
@@ -630,13 +629,13 @@ export function hofResolve(
         `You visit ${target.name} tonight.`,
       );
       return `Body Double stands in for ${target.name} tonight.${fine ? ` Evil visits to them go to ${p.name} instead.` : impaired}`;
-    // The Succubus (FEAR-42): tomorrow the target's votes count as the
+    // The Succubus: tomorrow the target's votes count as the
     // Succubus's. The target is never told.
     case 'succubus':
       if (fine) s.succubus = { player: p.id, target: target.id, day: g.night };
       send(`You visit ${target.name}. Tomorrow their votes count as yours.`);
       return `Succubus visits ${target.name}: tomorrow their votes count as the Succubus’s.${impaired}`;
-    // The Ghoul (FEAR-42): a second kill after a day with no execution.
+    // The Ghoul: a second kill after a day with no execution.
     case 'ghoul':
       for (const q of H)
         enqueueDeath(g, q.id, roleName(t.role), {
@@ -756,7 +755,7 @@ export function hofResolve(
       send(text);
       return text;
     }
-    // Retired Psychic and Sheriff (FEAR-38): kept for tables saved mid-game.
+    // Retired Psychic and Sheriff: kept for tables saved mid-game.
     case 'psychic': {
       requireThat(target.id !== p.id, 'The Psychic visits another player.');
       const last = s.psychic?.[p.id];

@@ -46,9 +46,9 @@ async function hostAction(command) {
   game = result.game;
   return result;
 }
-// The Prophet and Nightmare are Plus-only, which seats 8 or more (FEAR-96).
+// The Prophet and Nightmare are Plus-only, which seats 8 or more.
 await hostAction({ action: 'setScript', script: 'celestialsPlus' });
-// FEAR-90: an executed Nightmare visits a player who picks players at night,
+// An executed Nightmare visits a player who picks players at night,
 // learns their role, and once on a later night sends their visit elsewhere.
 // Seats 6-8 only gather information, so they never change the plot.
 const roles = [
@@ -81,7 +81,7 @@ await hostAction({
   voting: 30,
 });
 // No curses: the fixed deal is a testing setup. The override never skips the
-// Horror masks, a required pick (FEAR-65).
+// Horror masks, a required pick.
 await hostAction({
   action: 'start',
   bluff1: 'stargazer',

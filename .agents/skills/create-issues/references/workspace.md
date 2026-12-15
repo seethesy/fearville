@@ -17,6 +17,7 @@ These rules come from [docs/agents-workflow.md](../../../../docs/agents-workflow
 
 Sections, omitting any with nothing to say: Objective, Requirements, Acceptance Criteria (`AC1:`, `AC2:`, ...), Technical Context, Developer Questions, Verification, Dependencies.
 
+- Never ask for the issue key, AC numbers or other tracker references in code, comments, test names or docs (AGENTS.md forbids them there; `npm run check:refs` fails on keys). Ask for the behaviour and its test.
 - **Developer Questions** are numbered Q1, Q2, ... in the description, with context, options and a recommendation where useful. Art records answers there before implementation starts. Do not ask about anything already settled in code, docs, Linear or earlier answers.
 - **Dependencies** names direct prerequisites. Unanswered questions are not blockers and do not change an issue's status or dependency links.
 - Write for a coding agent: references to existing code over long explanation, no pseudocode, nothing already covered by the Coding Agent Workflow in `docs/agents-workflow.md`.

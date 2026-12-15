@@ -90,7 +90,7 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
         celestialDrunkOptions(g, v).length > 0,
       ),
     );
-  // FEAR-100: the executed Red Giant tells the Storyteller their pick.
+  // The executed Red Giant tells the Storyteller their pick.
   if (v.role === 'redgiant' && d.cause === 'execution')
     fields.push(
       select(
@@ -113,7 +113,7 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
   if (v.role === 'nightmare' && d.cause === 'execution')
     notes.push('An executed Nightmare haunts a player from the next night.');
   if (team(v.role) === 'demon') notes.push('The Horror dying means good wins.');
-  // FEAR-92: the Guardian Angel's ward returns once.
+  // The Guardian Angel's ward returns once.
   const angel = g.players.find(
     (q) =>
       q.role === 'guardianangel' && q.charge === v.id && q.alive && !q.used,

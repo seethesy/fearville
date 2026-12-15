@@ -4,13 +4,12 @@ export type RoleDef = {
   name: string;
   team: Team;
   description: string;
-  // Only in the Plus version of its script (Horrors FEAR-35, Divine
-  // Celestials FEAR-96).
+  // Only in the Plus version of its script.
   plus?: boolean;
-  // Never dealt at smaller tables (Divine Celestials, FEAR-91, FEAR-96).
+  // Never dealt at smaller tables (Divine Celestials).
   minPlayers?: number;
 };
-// Divine Celestials Plus-only roles (FEAR-96); Standard deals the rest.
+// Divine Celestials Plus-only roles; Standard deals the rest.
 const DC_PLUS = [
   'prophet',
   'gravedigger',
@@ -20,14 +19,13 @@ const DC_PLUS = [
   'nightmare',
   'werewolf',
   'dreameater',
-  // FEAR-100
   'asterism',
   'nova',
   'redgiant',
   'supernova',
 ];
 // Never dealt, offered as a mask or Fractured role at smaller tables
-// (the Comet, FEAR-91; the rest, FEAR-96).
+// (the Comet and the rest).
 const DC_MIN: Record<string, number> = {
   comet: 8,
   prophet: 8,
@@ -95,7 +93,6 @@ export const HMS_ROLES: RoleDef[] = [
     'townsfolk',
     'While you are alive, the first time another Good player would die during the day, they survive instead. If you are executed, the Storyteller makes one eligible uncursed Villager Drunk. Evil knows whether a Celestial is in play.',
   ],
-  // FEAR-91
   [
     'quasar',
     'Quasar',
@@ -120,7 +117,6 @@ export const HMS_ROLES: RoleDef[] = [
     'townsfolk',
     'Once per game, at night, visit a player. At dawn, everyone learns whether that player registers as Evil.',
   ],
-  // FEAR-92
   [
     'guardianangel',
     'Guardian Angel',
@@ -151,8 +147,7 @@ export const HMS_ROLES: RoleDef[] = [
     'minion',
     'If you are executed, visit a player the next night. If they have an active night ability that selects players, learn their role and your Horror learns their identity and role. Once, on a later night, you may redirect one of their submitted visits to a player you choose. They are not told.',
   ],
-  // FEAR-93
-  // FEAR-100: the Plus Constellation. Its id is 'asterism' because the
+  // The Plus Constellation. Its id is 'asterism' because the
   // retired Holy Moon and Stars Constellation keeps 'constellation'.
   [
     'asterism',
@@ -235,8 +230,8 @@ export const HMS_ROLES: RoleDef[] = [
   ...(DC_MIN[id] ? { minPlayers: DC_MIN[id] } : {}),
 }));
 // Retired Divine Celestials roles: the Atheist, Spirit, Mystic, Diviner and
-// Fateweaver (FEAR-87), and the Fools and the Moonshiner, replaced by curses
-// (FEAR-88). Never dealt, offered or listed, but kept so tables saved with
+// Fateweaver, and the Fools and the Moonshiner, replaced by curses
+//. Never dealt, offered or listed, but kept so tables saved with
 // one still load and show the role. None has a night slot.
 export const HMS_RETIRED_ROLES: RoleDef[] = [
   [
@@ -306,8 +301,8 @@ export const HMS_RETIRED_ROLES: RoleDef[] = [
   description,
 }));
 // Horrors of Fearville characters. Wording follows the script sheet; the
-// Vigilante acts once per game by day. FEAR-33 replaced the Fools with curses.
-// Horrors of Fearville Plus-only roles (FEAR-35); every other Horrors role
+// Vigilante acts once per game by day. Curses take the place of Fools.
+// Horrors of Fearville Plus-only roles; every other Horrors role
 // is in both Standard and Plus.
 // The Medium's id is 'hofmedium' because Divine Celestials already has a
 // 'medium' (role ids are unique across ALL_ROLES), like 'hoflibrarian'.
@@ -318,12 +313,10 @@ export const HOF_PLUS = [
   'hofmedium',
   'bodydouble',
   'pastor',
-  // FEAR-42
   'succubus',
   'magistrate',
   'juror',
   'ghoul',
-  // FEAR-43
   'exorcist',
   'hexer',
 ];
@@ -517,7 +510,7 @@ export const HOF_ROLES: RoleDef[] = [
   ...(HOF_PLUS.includes(id) ? { plus: true } : {}),
 }));
 // Retired Horrors of Fearville roles: the Bodyguard, Psychic, Sheriff and
-// Researcher (FEAR-38) and the Fools (FEAR-33). Never dealt or listed, but
+// Researcher and the Fools. Never dealt or listed, but
 // kept resolvable so tables saved mid-game with one still load and resolve.
 export const HOF_RETIRED_ROLES: RoleDef[] = [
   [
@@ -574,7 +567,7 @@ export const ALL_ROLES: RoleDef[] = [
   ...HOF_ROLES,
   ...HOF_RETIRED_ROLES,
 ];
-// Horrors of Fearville curses (FEAR-33): afflictions the Storyteller places on
+// Horrors of Fearville curses: afflictions the Storyteller places on
 // Villagers at setup. A cursed Villager keeps their role, team and win
 // condition. Only the Storyteller ever sees a hidden curse; a shown curse is
 // told to the player who carries it.

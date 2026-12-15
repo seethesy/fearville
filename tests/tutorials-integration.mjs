@@ -1,4 +1,4 @@
-// Tutorial progress API integration test (FEAR-16). Requires the development
+// Tutorial progress API integration test. Requires the development
 // server (or the local API test server) and the local D1 database with all
 // migrations applied, including 0004_tutorial_progress.
 import assert from 'node:assert/strict';

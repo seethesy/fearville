@@ -1,4 +1,4 @@
-// FEAR-33/FEAR-34/FEAR-66: a random deal leaves the Storyteller's picks
+// A random deal leaves the Storyteller's picks
 // (curses, the Detective's Sinful Villager, Horror masks, targets, wards and Holy
 // Moon and Stars hidden Villagers) blank. Integration
 // tests make them the way the Storyteller does: from the host's start form,
@@ -9,7 +9,7 @@ import { dealCommands } from '../lib/staging/role-set.ts';
 
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 
-// FEAR-64: Horrors of Fearville has no random role set. Integration tests
+// Horrors of Fearville has no random role set. Integration tests
 // give the table a fixed role set (the first preset for its size, or the
 // roster-order set) and press Shuffle onto seats, as the Storyteller does.
 // `act(command)` posts one command; Divine Celestials gets randomAssign.
@@ -22,7 +22,7 @@ export function startPicks(game) {
     game?.controls?.find((c) => c.action === 'start')?.fields ?? [];
   const values = {};
   const used = new Set();
-  // FEAR-66: hidden Villagers first, so the bluffs can't use them all up.
+  // Hidden Villagers first, so the bluffs can't use them all up.
   const hiddenFirst = (key) => (/^(shown|acts)_/.test(key) ? 0 : 1);
   for (const f of fields
     .slice()
@@ -52,12 +52,12 @@ export function startPicks(game) {
       )?.value;
     return values;
   }
-  // FEAR-65: non-Villagers are listed but greyed out.
+  // Non-Villagers are listed but greyed out.
   const villagers = (curses[0].options ?? [])
     .filter((o) => o.value && !o.disabled)
     .map((o) => o.value)
     .reverse();
-  // FEAR-64: a role set's curses are the only (required) curse fields.
+  // A role set's curses are the only (required) curse fields.
   const planned = curses.every((f) => f.required)
     ? curses.map((f) => f.key.slice('curse_'.length))
     : TEST_CURSES.slice(0, want);

@@ -20,7 +20,7 @@ import {
 import { UiText, useLiveText } from '@/components/ui-text';
 import { UnreadDot, WhatsNewDialog } from './whats-new';
 
-// FEAR-20: replay any tutorial or guide on demand. Lists only what applies
+// Replay any tutorial or guide on demand. Lists only what applies
 // to this viewer: the player walkthrough for seated players, the Storyteller
 // tour for hosts, and only the player's own Night Rite guide.
 export function HelpMenu({
@@ -190,7 +190,7 @@ export function HelpMenu({
   );
 }
 
-// Account settings (FEAR-20 optional): forget every seen tutorial.
+// Account settings (optional): forget every seen tutorial.
 export function ResetTutorials() {
   const { account, reset } = useTutorials();
   const [busy, setBusy] = useState(false),

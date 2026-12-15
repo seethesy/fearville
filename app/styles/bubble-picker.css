@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ */
-/* Bubble picker (FEAR-67): components/bubble-picker.tsx              */
+/* Bubble picker: components/bubble-picker.tsx                        */
 /* Team colours follow .alignment-tag: Villagers green, Travelers     */
 /* amber, Haunts and Horrors red, curses purple. Unselected bubbles   */
 /* are tinted; the selected one fills with the team colour.           */

@@ -1,4 +1,4 @@
-// FEAR-119: report a player, a chat message and a rating comment; block from
+// Report a player, a chat message and a rating comment; block from
 // a chat message hides that player's chat; offensive handles and comments are
 // rejected. Local D1 only.
 import assert from 'node:assert/strict';

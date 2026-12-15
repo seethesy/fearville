@@ -1,6 +1,6 @@
 import type { Tutorial } from '../types.ts';
 // ---------------------------------------------------------------------------
-// FEAR-19: the Storyteller tour. Two chapters: lobby setup, then running the
+// The Storyteller tour. Two chapters: lobby setup, then running the
 // game once it starts. Shown only to the Storyteller (never requested for a
 // seated player): guests every time they host a table, accounts the first
 // time. Skipping either chapter ends the whole tour. Web only for now: the
@@ -130,7 +130,7 @@ export const HOST_TOUR: Tutorial[] = [
     ],
   },
 ];
-// FEAR-19: first-open tutorials for the Storyteller-only panels.
+// First-open tutorials for the Storyteller-only panels.
 export const HOST_SECTIONS: Tutorial[] = [
   {
     id: 'section.host-seats',

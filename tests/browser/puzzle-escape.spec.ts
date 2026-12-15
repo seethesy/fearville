@@ -1,4 +1,4 @@
-// FEAR-51: Escape Fearville pieces follow the pointer while dragging, stop at
+// Escape Fearville pieces follow the pointer while dragging, stop at
 // blockers, snap on release, and the selected piece shows direction arrows.
 import { expect, test, type Page } from '@playwright/test';
 import { box, DESKTOP, metric, openPuzzle, PHONE } from './puzzles';
@@ -125,7 +125,7 @@ for (const [name, viewport, touch] of [
       const drive = await pointer(page, touch);
       const scrollBefore = await page.evaluate(() => scrollY);
 
-      // AC1: it moves with the pointer before release...
+      // It moves with the pointer before release...
       await drive.down(cx, cy);
       await drive.move(...(along(cell * 0.3) as [number, number]));
       await expect.poll(shift).toBeGreaterThan(cell * 0.2);
@@ -133,7 +133,7 @@ for (const [name, viewport, touch] of [
       await drive.move(...(along(cell * 7) as [number, number]));
       await expect.poll(shift).toBeLessThanOrEqual(room * cell + 1);
       expect(await shift()).toBeGreaterThan(room * cell - 2);
-      // AC2: released mid-cell it snaps to the nearest reachable cell.
+      // Released mid-cell it snaps to the nearest reachable cell.
       await drive.move(...(along(cell * 0.6) as [number, number]));
       await drive.up();
       await expect(metric(page, 'Moves')).toHaveText('1');
@@ -141,7 +141,7 @@ for (const [name, viewport, touch] of [
       expect(piece.horiz ? after.x : after.y).toBe(
         (piece.horiz ? piece.x : piece.y) + 1,
       );
-      // AC5: the drag never scrolled the page.
+      // The drag never scrolled the page.
       expect(await page.evaluate(() => scrollY)).toBe(scrollBefore);
 
       // A drag that ends where it began is no move.
@@ -176,7 +176,7 @@ for (const [name, viewport, touch] of [
       const arrow = page.getByRole('button', {
         name: `Move ${kind} ${forward}`,
       });
-      // AC3: the arrow sits on the board, beside the piece.
+      // The arrow sits on the board, beside the piece.
       const board = await box(page.locator('.escape-board'));
       const arrowBox = await box(arrow);
       expect(arrowBox.top).toBeGreaterThanOrEqual(board.top - 1);

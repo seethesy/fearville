@@ -8,7 +8,7 @@ export function runtimeEnvironment(
       ? 'production'
       : 'local';
 }
-// FEAR-12: the staging tools (/staging, /api/staging) need an explicit
+// The staging tools (/staging, /api/staging) need an explicit
 // `staging` or `local` ENVIRONMENT. A missing or unknown value fails closed,
 // even though runtimeEnvironment() still reports it as 'local'.
 export function stagingToolsAllowed(values: Record<string, unknown>) {
@@ -25,7 +25,7 @@ export function runtimeOrigin(values: Record<string, unknown>) {
     throw Error('APP_ORIGIN does not match the configured environment.');
   return expected;
 }
-// FEAR-13: baseline security headers. No script or style CSP: the React
+// Baseline security headers. No script or style CSP: the React
 // Server Components runtime injects inline scripts. The iOS shell loads the
 // site top-level and signs in through ASWebAuthenticationSession, so the frame
 // restriction does not affect it.

@@ -2,7 +2,7 @@
 import { createContext, useContext } from 'react';
 import { UI_TEXT } from '@/lib/ui-text/registry';
 
-// FEAR-173: shared state for editable official text. Lives apart from
+// Shared state for editable official text. Lives apart from
 // components/ui-text.tsx so low-level components (glossary popovers,
 // markdown) can read live text without an import cycle.
 export type Override = { value: string; version: number };

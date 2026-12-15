@@ -72,7 +72,7 @@ function game(kind: Pattern = 'grid', n = 6) {
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, enabled: true, patterns: [kind] },
-    redeal: true, // Shuffle (FEAR-66)
+    redeal: true, // Shuffle
   });
   // Explicit certified fixtures isolate the turn machine from asynchronous preparation.
   if (kind === 'board' || kind === 'lab') {
@@ -275,7 +275,7 @@ void test('resumable preparation persists across saves and supplies a certified 
   configureRite(g, {
     action: 'configureRite',
     config: { ...DEFAULT_CONFIG, enabled: true, patterns: ['board'] },
-    redeal: true, // Shuffle (FEAR-66)
+    redeal: true, // Shuffle
   });
   for (
     let i = 0;
@@ -758,7 +758,7 @@ void test('reward refreshes all alignments once, respects death restrictions and
 });
 void test('both scripts queue refreshed first-night information only on the next night, with usual actor eligibility', () => {
   // Divine Celestials refreshes only the Astronaut and Prophet: the
-  // Astrologist and Stargazer learn every night anyway (FEAR-89).
+  // Astrologist and Stargazer learn every night anyway.
   for (const [script, roles, refreshed] of [
     [
       'horrors',
@@ -890,7 +890,7 @@ void test('a pending redeal never stalls another vigil, and force close cancels 
   assert.equal(riteReady(g, 31200), true);
 });
 
-void test('FEAR-66: the Storyteller places every vigil seat; Shuffle fills teams only when pressed', () => {
+void test('the Storyteller places every vigil seat; Shuffle fills teams only when pressed', () => {
   const g = newGame('VIGL', 'Host');
   g.players = Array.from({ length: 7 }, (_, i) => ({
     ...newPlayer(`Player ${i}`, i + 1),
@@ -901,7 +901,7 @@ void test('FEAR-66: the Storyteller places every vigil seat; Shuffle fills teams
     enabled: true,
     patterns: ['grid'] as Pattern[],
   };
-  // AC2: saving the Rite places nobody.
+  // Saving the Rite places nobody.
   execute(g, host, { action: 'configureRite', config }, 1);
   assert.equal(g.rite!.plans.length, 0);
   assert.throws(
@@ -917,7 +917,7 @@ void test('FEAR-66: the Storyteller places every vigil seat; Shuffle fills teams
       ['vigil-2', 'ritual', 0],
     ],
   );
-  // AC3: one unplaced seat blocks the start, named in the reason.
+  // One unplaced seat blocks the start, named in the reason.
   const placed: Plan[] = [
     { id: 'vigil-1', kind: 'grid', members: ['p0', 'p1', 'p2', 'p3'] },
     { id: 'vigil-2', kind: 'grid', members: ['p4', 'p5'] },
@@ -957,7 +957,7 @@ void test('FEAR-66: the Storyteller places every vigil seat; Shuffle fills teams
       ),
     /exactly one vigil/,
   );
-  // AC4: Shuffle fills every team...
+  // Shuffle fills every team...
   execute(g, host, { action: 'configureRite', config, redeal: true }, 7);
   const shuffled: Plan[] = g.rite!.plans;
   assert.equal(new Set(shuffled.flatMap((p) => p.members)).size, 7);

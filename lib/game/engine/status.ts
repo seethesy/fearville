@@ -53,7 +53,7 @@ export function statusCommand(
       const active = c.active;
       switch (status) {
         case 'feared':
-          // Divine Celestials keeps its fear in the poisoned flag (FEAR-87).
+          // Divine Celestials keeps its fear in the poisoned flag.
           if (isMoon(g)) {
             p.poisoned = active;
             if (!active) delete p.poisonUntil;
@@ -227,7 +227,7 @@ export function statusCommand(
         ),
         'Assign characters from this script.',
       );
-      // FEAR-65: a pick the Deal roles dialog greys out is refused with the
+      // A pick the Deal roles dialog greys out is refused with the
       // same reason, before anything is applied.
       if (isHof(g) || isMoon(g)) hofCheckPicks(g, c);
       const goodRoles = scriptRoles(g.script).filter((r) =>
@@ -267,7 +267,7 @@ export function statusCommand(
           p.charge = clean(c['charge_' + p.id]);
       hofApplyCurses(g, c);
       enforce(setupIssues(g).length === 0, setupIssues(g).join(' '), c);
-      // The override never skips a required pick (FEAR-65).
+      // The override never skips a required pick.
       const missing = missingSetupPicks(g);
       requireThat(!missing.length, missingPicksText(missing));
       applyStartState(g, c);

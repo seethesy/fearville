@@ -1,5 +1,5 @@
-// FEAR-93 spike: when the site runs inside the Capacitor shell, expose the
-// shell's plugins as window.FearvilleNative (the FEAR-96 bridge contract).
+// When the site runs inside the Capacitor shell, expose the shell's
+// plugins as window.FearvilleNative (the bridge contract in ./bridge.ts).
 // Lives in the web build so it ships with the site, not with app updates.
 // Inert in browsers: window.Capacitor only exists inside the shell.
 

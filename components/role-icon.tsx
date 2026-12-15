@@ -36,7 +36,6 @@ const paths: Record<string, string> = {
   dreameater: 'M3 12q9-9 18 0 M3 12q9 9 18 0 M8 12l2 2 2-2 2 2 2-2',
   miasma:
     'M12 21a5 5 0 0 1-5-5c0-4 5-9 5-13 0 4 5 9 5 13a5 5 0 0 1-5 5 M10 15h.01 M14 17h.01',
-  // FEAR-91
   quasar:
     'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 2v6m0 8v6 M5 12h3m8 0h3 M7 7l2 2m6 6 2 2',
   oracle:
@@ -44,19 +43,17 @@ const paths: Record<string, string> = {
   halo: 'M12 5m-7 0a7 2 0 1 0 14 0 7 2 0 1 0-14 0 M12 21a5 5 0 0 1-5-5 5 5 0 0 1 10 0 5 5 0 0 1-5 5',
   comet:
     'M14 10m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M11 13L3 21 M10 9L4 15 M15 14l-6 6',
-  // FEAR-92
   guardianangel:
     'M12 4m-5 0a5 1.5 0 1 0 10 0 5 1.5 0 1 0-10 0 M12 8v13 M12 11q-7-1-9 5 5-1 9-2 M12 11q7-1 9 5-5-1-9-2',
   eclipse:
     'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0 M14 4.3a8 8 0 0 1 0 15.4 6 6 0 0 0 0-15.4',
   polestar: 'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z',
-  // FEAR-93
   sunspot:
     'M12 12m-6 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0 M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 2v2m0 16v2M2 12h2m16 0h2',
   blackhole:
     'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M12 4a8 8 0 0 1 8 8 M20 12a8 8 0 0 1-8 8 M12 20a8 8 0 0 1-8-8 M4 12a8 8 0 0 1 8-8',
   illomen: 'M4 20h16 M12 3l8 14H4z M12 9v4 M12 15.5v.01',
-  // FEAR-100: the Plus Constellation (id 'asterism'), Nova, Red Giant and
+  // The Plus Constellation (id 'asterism'), Nova, Red Giant and
   // Supernova.
   asterism:
     'M5 18l7-11 7 8 M5 18h.01 M19 15h.01 M12 7m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
@@ -91,7 +88,7 @@ const paths: Record<string, string> = {
   bodydouble:
     'M9 7m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M3 20v-2a5 5 0 0 1 10 0v2 M15 4a3 3 0 0 1 0 6 M17 20v-2a5 5 0 0 0-3-4.6',
   pastor: 'M12 3v8 M9 6h6 M5 21v-4a7 7 0 0 1 14 0v4',
-  // FEAR-43: a cross with rays (lifts curses).
+  // A cross with rays (lifts curses).
   exorcist:
     'M12 4v16 M8 9h8 M4 4l2.5 2.5 M20 4l-2.5 2.5 M4 20l2.5-2.5 M20 20l-2.5-2.5',
   hag: 'M12 3l7 12H5z M3 15h18 M8 19a4 4 0 0 0 8 0',
@@ -105,14 +102,13 @@ const paths: Record<string, string> = {
     'M7 21V10a5 5 0 0 1 10 0v11l-2-2-3 2-3-2z M10 10h.01 M14 10h.01 M10 14q2 2 4 0',
   basilisk: 'M4 18q4-8 8-4t8-6 M18 6l2 2-2 2 M6 18h.01',
   sphinx: 'M3 20h18 M6 20V11l6-7 6 7v9 M10 13h.01 M14 13h.01 M10 17h4',
-  // FEAR-43: a five-pointed hex star in a circle (places curses).
+  // A five-pointed hex star in a circle (places curses).
   hexer:
     'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0 M12 3l5.3 16.3L3.4 9.2h17.2L6.7 19.3z',
   monster:
     'M4 21V10l4-6 4 4 4-4 4 6v11 M8 13h.01 M16 13h.01 M8 17l2 1 2-1 2 1 2-1',
   wraith:
     'M6 21c0-8 1-17 6-17s6 9 6 17l-2-2-2 2-2-2-2 2-2-2z M10 10h.01 M14 10h.01',
-  // FEAR-42
   magistrate:
     'M14 3l7 7 M10 7l7 7 M12 5l-4 4 M15 12l-4-4 M9.5 10.5L3 17 M12 21h9',
   juror: 'M4 11h16v10H4z M8 11V3h8v8 M10 7l1.5 1.5L14 5 M9 16h6',

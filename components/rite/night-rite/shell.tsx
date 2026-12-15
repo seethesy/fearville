@@ -264,7 +264,7 @@ export function NightRite({
                     <p className="rite-state">
                       Your vigil’s puzzle is complete.
                     </p>
-                    {/* FEAR-174: rate this puzzle (sampled, dismissible). */}
+                    {/* Rate this puzzle (sampled, dismissible). */}
                     <InlineFeedback
                       context="puzzle"
                       subject={own.type}

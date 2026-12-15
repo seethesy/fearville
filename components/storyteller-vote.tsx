@@ -21,7 +21,7 @@ export function StorytellerVote({
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  // FEAR-82: the tapped choice shows as pressed until its ack.
+  // The tapped choice shows as pressed until its ack.
   const [sending, setSending] = useState<string | null>(null);
   const busy = sending !== null || !online;
   const [error, setError] = useState('');

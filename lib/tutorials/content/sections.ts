@@ -1,6 +1,6 @@
 import type { Tutorial } from '../types.ts';
 // ---------------------------------------------------------------------------
-// FEAR-18: first-open section tutorials. Add a section by adding an entry
+// First-open section tutorials. Add a section by adding an entry
 // here and calling useSectionTutorial(section) where it opens.
 // ---------------------------------------------------------------------------
 export const SECTIONS: Tutorial[] = [

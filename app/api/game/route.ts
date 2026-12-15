@@ -27,7 +27,7 @@ export async function GET(r: Request) {
       ),
     );
   } catch (e) {
-    // FEAR-28: tell a seated player that the lobby closed rather than that
+    // Tell a seated player that the lobby closed rather than that
     // their credential expired. `reason` is additive; `error` stays readable.
     if (e instanceof Error && e.message === 'AUTH' && (await closedFor(r)))
       return json({ error: LOBBY_CLOSED, reason: 'lobbyClosed' }, 401);

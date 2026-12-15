@@ -1,4 +1,4 @@
-// FEAR-74 (FEAR-28): a seated guest is told that the Storyteller closed the
+// A seated guest is told that the Storyteller closed the
 // lobby, rather than that their seat expired, without reloading the page.
 // The notice fits a phone (390×844) and a desktop screen.
 import { expect, test } from '@playwright/test';

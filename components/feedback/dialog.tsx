@@ -13,7 +13,7 @@ import { type LoadedForm, flushOutbox, loadForm, sendFeedback } from './api';
 
 export type HelpContext = 'general' | 'bug';
 
-// FEAR-174: "Send feedback" and "Report a problem" from the Help menu.
+// "Send feedback" and "Report a problem" from the Help menu.
 export function FeedbackDialog({
   context,
   code,

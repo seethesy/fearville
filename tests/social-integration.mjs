@@ -427,7 +427,7 @@ assert.equal(
   ).rating.mine.stars,
   3,
 );
-// FEAR-160: recap screens read the same rating by game id (no double count).
+// Recap screens read the same rating by game id (no double count).
 const byGame = (token) =>
   call('/api/social/rating?game=' + encodeURIComponent(game), token);
 const recapB = await ok(byGame(tB), 'recap rating B');
@@ -486,7 +486,7 @@ await ok(
 );
 viewB = await ok(social(tB), 'B after A');
 assert.equal(viewB.stats.games, 1, 'record survives the host session deletion');
-// FEAR-118: a deleted Storyteller's name is anonymised in others' history.
+// A deleted Storyteller's name is anonymised in others' history.
 assert.equal(viewB.recent[0].hostName, 'Former player');
 for (const t of [tB, tC, tD, tE])
   await call('/api/accounts', t, { action: 'delete', confirm: 'DELETE' });

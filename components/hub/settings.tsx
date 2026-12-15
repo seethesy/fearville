@@ -146,7 +146,7 @@ export function SettingsPanel() {
             />
             <span>Receive friend requests</span>
           </label>
-          {/* FEAR-68: bubble pickers instead of dropdowns. */}
+          {/* Bubble pickers instead of dropdowns. */}
           <BubblePicker
             label="Record visibility"
             kind="plain"

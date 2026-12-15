@@ -1,5 +1,5 @@
 import AppLink from '@/components/app-link';
-// Terms of use and community rules (FEAR-119). Linked from sign-in.
+// Terms of use and community rules. Linked from sign-in.
 export default function Terms() {
   return (
     <main className="entry">

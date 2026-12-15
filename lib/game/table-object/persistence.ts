@@ -20,7 +20,7 @@ export async function flushProjectionMethod(this: TableContext): Promise<void> {
   const projection = this.meta?.projection;
   if (!projection) return;
   if (this.d1PartsUnknown) {
-    // FEAR-84: after a wake, learn which parts D1 holds so only changed
+    // After a wake, learn which parts D1 holds so only changed
     // parts are written. This read is off the action path.
     inheritStored((await readD1(this.meta!.code)).game, this.game!);
     this.d1PartsUnknown = false;
@@ -32,7 +32,7 @@ export async function flushProjectionMethod(this: TableContext): Promise<void> {
     .first<{ write_id: string | null; version: number }>();
   // The D1 transaction may have committed immediately before an eviction.
   // Its durable operation id makes replay (including revocation) idempotent.
-  // FEAR-79: a projection keeps its id while later commits join it, so D1 can
+  // A projection keeps its id while later commits join it, so D1 can
   // hold an earlier state of this same projection. That row is ours: write
   // the rest over it, replacing every part.
   const applied = indexed?.write_id === projection.id;
@@ -115,7 +115,7 @@ export async function flushEffectsMethod(this: TableContext): Promise<void> {
   this.parts.save(g, this.meta!);
 }
 /**
- * FEAR-79: why a commit waits for D1 before it replies, or undefined when it
+ * Why a commit waits for D1 before it replies, or undefined when it
  * replies after the Durable Object storage commit and D1 follows.
  */
 export function waitReason(change: {
@@ -182,14 +182,14 @@ export async function commitMethod(
   }
   inheritStored(before, next);
   const oldMeta = this.meta!;
-  // FEAR-79: a commit made while the previous projection is still pending
+  // A commit made while the previous projection is still pending
   // joins it, so D1 is written once, in order, with the newest state.
   const pending = oldMeta.projection;
   const credentials = pending
     ? projectionCredentials(pending).map((c) => ({ ...c }))
     : [];
   // A background commit adds no credential guard: it is already applied and
-  // pushed, and revocations reach the object through `notify` (FEAR-78), so
+  // pushed, and revocations reach the object through `notify`, so
   // one revoked seat cannot void the other commits that joined it in D1.
   if (wait && actor?.credentialHash) {
     const seen = credentials.find((c) => c.hash === actor.credentialHash);
@@ -244,7 +244,7 @@ export async function commitMethod(
   this.publish(cause, committedAt, actor?.credentialHash);
 }
 /**
- * FEAR-79: write the pending projection and effects after the reply. It runs
+ * Write the pending projection and effects after the reply. It runs
  * in the table's queue, so it never overlaps a commit; commits that arrive
  * first join the projection. A failure leaves the durable intents for the
  * 2-second alarm; an admin revision was imported and pushed by the flush.

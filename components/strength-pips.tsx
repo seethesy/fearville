@@ -1,4 +1,4 @@
-// FEAR-63: a role's or curse's strength as five pips in its team colour.
+// A role's or curse's strength as five pips in its team colour.
 // Storyteller-only: render it only where `game.host` is true.
 import {
   curseRating,

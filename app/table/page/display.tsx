@@ -52,7 +52,7 @@ export function tableDisplay(state: TableState & { game: GameView }) {
 
   const pendingDeath = game.controls.find((c) => c.action === 'resolveDeath');
 
-  // FEAR-82: the tapped control shows a pressed look and a spinner until its
+  // The tapped control shows a pressed look and a spinner until its
   // ack; only controls that would conflict with it are disabled meanwhile.
   const button = (c: Control, primary = false) => {
     const pending = controlPending(c);

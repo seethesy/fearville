@@ -122,11 +122,11 @@ The domain field has no scheme or path. The return URL includes both. Apple's cu
 
 ### E. Match the iOS shell
 
-1. Use the checked-in Capacitor shell at `mobile/ios/App/App.xcodeproj`, following [mobile/README.md](../mobile/README.md). The separate SwiftUI project has been retired.
+1. Use the checked-in Capacitor shell at `mobile/ios/App/App.xcodeproj`, following [mobile/README.md](../mobile/README.md).
 2. Match the registered App IDs and Apple Team ID in `mobile/ios/App/Config/Identity.xcconfig`. Staging uses `app.fearville.staging`; Release uses `app.fearville`. Provisioning profiles must include Associated Domains.
 3. The shell build configurations select `https://staging.fearville.app` or `https://fearville.app`; there is no `FearvilleAPIURL` setting. Configure provider callbacks and Worker secrets for each origin.
 4. Google sign-in uses `ASWebAuthenticationSession`, which captures `fearville://signin` without a custom URL Type. Keep the HTTPS provider callbacks above; the internal scheme must never replace them. The web app exchanges the single-use PKCE code at `/api/accounts/exchange`, which sets the WebView cookie.
-5. Native Sign in with Apple is tracked in FEAR-117; signed CI uploads are tracked in FEAR-108. Follow the shell device checks for cancellation, relaunch and account restoration.
+5. Native Sign in with Apple and signed CI uploads are not built yet. Follow the shell device checks for cancellation, relaunch and account restoration.
 
 ## 3. Install the credentials on Fearville's server
 

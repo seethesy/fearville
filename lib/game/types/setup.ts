@@ -1,11 +1,11 @@
 import { type Team, type RoleDef, HMS_ROLES, HOF_ROLES } from './roles.ts';
 import { type Game } from './state.ts';
-// Tables seat 5 players or more. The cap depends on the script (FEAR-35,
-// FEAR-96): each Standard version seats 10, each Plus version 20.
+// Tables seat 5 players or more. The cap depends on the script: each Standard
+// version seats 10, each Plus version 20.
 // MAX_PLAYERS is the largest cap of any script.
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 20;
-// Divine Celestials role breakdown (FEAR-88): Villagers, of which Cursed,
+// Divine Celestials role breakdown: Villagers, of which Cursed,
 // Haunts, Horrors. Cursed Villagers are counted inside the Villagers column.
 // There are no Fools and no Travelers.
 export const DC_COUNTS: Record<
@@ -26,14 +26,14 @@ export const DC_COUNTS: Record<
   16: [12, 3, 3, 1],
   17: [12, 3, 4, 1],
   18: [13, 3, 4, 1],
-  // Plus only (FEAR-96).
+  // Plus only.
   19: [14, 3, 4, 1],
   20: [14, 4, 5, 1],
 };
-// Horrors of Fearville role breakdown (FEAR-33): Villagers, of which Cursed,
+// Horrors of Fearville role breakdown: Villagers, of which Cursed,
 // Travelers, Haunts, Horrors. Cursed Villagers are counted inside the
 // Villagers column. There is no Fools team. Rows 19 and 20 are Plus only
-// (FEAR-35); their fourth Haunt is the Succubus (FEAR-42).
+//; their fourth Haunt is the Succubus.
 export const HOF_COUNTS: Record<
   number,
   [
@@ -76,7 +76,7 @@ export const TEAM_NAMES: Record<Team, string> = {
   demon: 'Horrors',
 };
 // Standard team sizes for a table, keyed by team. No script has Fools any
-// more (FEAR-33, FEAR-88); Divine Celestials has no Travelers either.
+// more; Divine Celestials has no Travelers either.
 export function standardCounts(
   script: string | undefined,
   players: number,
@@ -103,7 +103,7 @@ export function setupCounts(g: Game): Record<Team, number> | null {
   return g.roleDistribution ?? standardCounts(g.script, g.players.length);
 }
 // How many Villagers the Storyteller must curse (Horrors of Fearville,
-// FEAR-33; Divine Celestials, FEAR-88). A custom distribution may set its own
+// Divine Celestials). A custom distribution may set its own
 // number (Game.cursed).
 export function cursedCount(g: Game): number {
   const table = isCelestialsScript(g.script) ? DC_COUNTS : HOF_COUNTS;
@@ -121,7 +121,7 @@ export const SCRIPTS = {
   celestialsPlus: 'Divine Celestials Plus',
 } as const;
 export type RoleScript = keyof typeof SCRIPTS;
-// Both Divine Celestials versions (FEAR-96) run the same engine, tips and
+// Both Divine Celestials versions run the same engine, tips and
 // rules, as both Horrors versions do (an unset script is Horrors of
 // Fearville, as on older saves).
 export const isCelestialsScript = (script?: string) =>
@@ -150,7 +150,7 @@ export const playerRange = (script?: string) =>
   `${minPlayers(script)}–${maxPlayers(script)}`;
 // The first team the script lacks enough characters for, as a message (for
 // example a custom distribution with more Haunts than the script has). Since
-// the Succubus (FEAR-42), every standard Plus row can be dealt.
+// the Succubus, every standard Plus row can be dealt.
 export function dealShortage(g: Game): string | undefined {
   const counts = setupCounts(g);
   if (!counts) return;
@@ -163,7 +163,7 @@ export function dealShortage(g: Game): string | undefined {
   }
 }
 // Why a table can't be dealt at its size, pointing an oversized Standard
-// table (such as a lobby saved before FEAR-35) to Plus.
+// table (such as an old saved lobby) to Plus.
 export function sizeText(g: Pick<Game, 'script' | 'players'>) {
   const n = g.players.length;
   const name = SCRIPTS[(g.script ?? 'horrors') as RoleScript] ?? 'This script';
@@ -185,7 +185,7 @@ export const scriptRoles = (script?: string) => {
   const all = isCelestialsScript(script) ? HMS_ROLES : HOF_ROLES;
   return isPlusScript(script) ? all : all.filter((r) => !r.plus);
 };
-// A role with a minimum player count (FEAR-91, FEAR-96) is not dealt, used as
+// A role with a minimum player count is not dealt, used as
 // a Horror mask or given as a Fractured second role below that count.
 export const fitsTable = (r: RoleDef | undefined, players: number) =>
   !!r && !(r.minPlayers && players < r.minPlayers);

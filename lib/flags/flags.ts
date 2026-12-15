@@ -1,4 +1,4 @@
-// FEAR-122 remote switches: D1 storage with a short per-isolate cache.
+// Remote switches: D1 storage with a short per-isolate cache.
 // Each environment's switches live in its own database. The production
 // Worker also binds the staging database (STAGING_DB, switches only) so the
 // production admin console can edit staging switches.

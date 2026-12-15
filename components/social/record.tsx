@@ -120,7 +120,7 @@ export function Record({ stats }: { stats: Stats }) {
       </div>
       <p className="eyebrow section-gap">EXPLORE YOUR RECORD</p>
       <div className="record-filters">
-        {/* FEAR-68: bubble pickers instead of dropdowns. */}
+        {/* Bubble pickers instead of dropdowns. */}
         <BubblePicker
           label="Script"
           kind="plain"

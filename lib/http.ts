@@ -1,4 +1,4 @@
-// Shared HTTP helpers (FEAR-6): responses, error classification, origin
+// Shared HTTP helpers: responses, error classification, origin
 // check, credential readers and rate limits. This entry and `lib/http/`
 // import nothing from a `lib/<domain>/` folder; only `db/`.
 export {

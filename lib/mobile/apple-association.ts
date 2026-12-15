@@ -1,5 +1,5 @@
 // iOS 17+ Universal Links. Keep these registered identities in sync with
-// mobile/ios/App/Config/Identity.xcconfig (FEAR-115).
+// mobile/ios/App/Config/Identity.xcconfig.
 const apps: Record<string, string> = {
   'fearville.app': 'TV2PQGFFGU.app.fearville',
   'staging.fearville.app': 'TV2PQGFFGU.app.fearville.staging',

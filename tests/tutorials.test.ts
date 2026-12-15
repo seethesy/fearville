@@ -587,7 +587,7 @@ void test('every Night Rite pattern has a guide with a diagram, shown on night 1
 });
 
 // ---------------------------------------------------------------------------
-// FEAR-19: Storyteller tour
+// Storyteller tour
 // ---------------------------------------------------------------------------
 const TOUR = ['tour.lobby', 'tour.play'];
 const HOST_SECTIONS = ['section.host-seats', 'section.host-controls'];

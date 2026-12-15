@@ -16,7 +16,7 @@ function setup() {
 const actor = (id: string) => ({ id, host: false });
 void test('all twenty players can claim distinct seats; seat twenty-one remains invalid', () => {
   const g = newGame('FULL', 'Storyteller');
-  g.script = 'celestialsPlus'; // seats 20 (FEAR-96)
+  g.script = 'celestialsPlus'; // seats 20
   g.players = Array.from({ length: 20 }, (_, i) =>
     newPlayer(`Player ${i + 1}`, 0),
   );

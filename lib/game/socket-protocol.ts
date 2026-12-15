@@ -12,7 +12,7 @@ export type ActionAck = {
   version?: number;
   serverNow?: number;
   committedAt?: number;
-  /** The action's reply. Absent when the command set `viewByPush` (FEAR-83). */
+  /** The action's reply. Absent when the command set `viewByPush`. */
   data?: Record<string, unknown>;
 };
 export function actionID(value: unknown): value is string {
@@ -69,7 +69,7 @@ export function parseViewEnvelope(
   }
 }
 /**
- * FEAR-85: the change from the view this socket last received (`base`) to
+ * The change from the view this socket last received (`base`) to
  * `version`, sent to clients that connect with `deltas=1`. Full views still
  * arrive on connect, `hello`, and whenever the change would not be smaller.
  */

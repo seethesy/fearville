@@ -1,7 +1,7 @@
 import { RATE_LIMITED } from '../../http/response.ts';
 
 /**
- * FEAR-80: the per-credential table-action limit, counted by the table's own
+ * The per-credential table-action limit, counted by the table's own
  * Durable Object instead of a D1 write per action. A seat credential belongs
  * to exactly one table, so its object sees every socket and HTTP action for
  * it. Counts live in memory and are lost when the object is evicted; the

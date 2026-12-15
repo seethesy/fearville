@@ -69,12 +69,12 @@ for (const name of names) {
   const matches = data.result.filter((database) => database.name === override);
   if (matches.length !== 1)
     throw new Error(
-      `Expected one ${override} database. Provision it in Cloudflare first (FEAR-105); this script is read-only.`,
+      `Expected one ${override} database. Provision it in Cloudflare first; this script is read-only.`,
     );
   binding.database_name = matches[0].name;
   binding.database_id = matches[0].uuid;
 }
-// FEAR-122: production's STAGING_DB (remote switches only) mirrors staging's DB.
+// Production's STAGING_DB (remote switches only) mirrors staging's DB.
 const stagingBinding = config.env.staging.d1_databases[0];
 for (const binding of config.env.production.d1_databases)
   if (binding.binding === 'STAGING_DB') {

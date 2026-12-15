@@ -1,4 +1,4 @@
-// FEAR-63: Horrors of Fearville role and team strength, for the Storyteller
+// Horrors of Fearville role and team strength, for the Storyteller
 // only. Every Horrors role and curse carries a strength from 1 to 5 and a
 // category. Ratings are team-relative: 3 is a typical role for its team.
 //
@@ -7,11 +7,10 @@
 // count, and render the result. Strength, categories and the verdict are
 // Storyteller-only: never put them in a player's view (tests/hidden-info-leak.test.ts).
 //
-// Holy Moon and Stars has no ratings yet (it waits for its Divine Celestials
-// redesign): `hasStrength` is false for it and `teamStrength` returns null.
+// Holy Moon and Stars has no ratings yet: `hasStrength` is false for it and
+// `teamStrength` returns null.
 //
-// Ratings follow the decision record "Storyteller tools and game defaults"
-// (Q1–Q3, Q13). Tune them here after playtests; the presets (FEAR-64) check
+// Tune the ratings here after playtests; the presets check
 // themselves against these numbers.
 import { type Curse } from '../types/roles.ts';
 import { HOF_COUNTS, isHorrorsScript } from '../types/setup.ts';

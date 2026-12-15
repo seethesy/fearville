@@ -32,7 +32,7 @@ export async function POST(r: Request) {
       row.provider,
       row.verified_email,
     );
-    // FEAR-93: the app shells (web inside a WebView) sign in through the
+    // The app shells (web inside a WebView) sign in through the
     // system browser, then call this same-origin; the HttpOnly cookie signs
     // the WebView in without exposing the token to page scripts.
     return json({ accountToken }, 200, {

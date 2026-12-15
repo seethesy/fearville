@@ -1,4 +1,4 @@
-// FEAR-159: feedback and bug report forms whose content lives in data (D1),
+// Feedback and bug report forms whose content lives in data (D1),
 // so the developer account can change them without a deploy. Pure helpers:
 // validation of form definitions and answers, and the context whitelists.
 import { PATTERNS } from '../rite/types.ts';
@@ -10,7 +10,7 @@ export const FORM_CONTEXTS = [
   'script',
   'puzzle',
   'game-end',
-  'storyteller', // FEAR-174: the Storyteller's post-game form
+  'storyteller', // The Storyteller's post-game form
 ] as const;
 export type FormContext = (typeof FORM_CONTEXTS)[number];
 export const QUESTION_TYPES = [

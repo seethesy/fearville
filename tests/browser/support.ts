@@ -1,4 +1,4 @@
-// Shared steps for the browser smoke suite (FEAR-7).
+// Shared steps for the browser smoke suite.
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
@@ -41,7 +41,7 @@ export async function openFixture(page: Page, fixture: string) {
   await page.goto('/table');
 }
 
-/** FEAR-77: phone and desktop sizes for the hub and Puzzle Room checks. */
+/** Phone and desktop sizes for the hub and Puzzle Room checks. */
 export const PHONE = { width: 390, height: 844 };
 export const DESKTOP = { width: 1280, height: 800 };
 
@@ -69,7 +69,7 @@ export async function expectWithinWidth(locator: Locator) {
 }
 
 /**
- * FEAR-74: sign this browser in as the staging demo account and create an
+ * Sign this browser in as the staging demo account and create an
  * ordinary lobby, which live players can join (fixture tables are Sandbox
  * tables and refuse them). Lobby creation is limited to 5 a minute per client
  * address (`limited` reads `cf-connecting-ip`, which only Cloudflare sets in
@@ -92,7 +92,7 @@ export async function createLobby(page: Page, name: string) {
 }
 
 /**
- * FEAR-74: join a lobby as a guest (no account) with its code and a name.
+ * Join a lobby as a guest (no account) with its code and a name.
  * On a phone the join form shows once "Continue as guest" is chosen.
  */
 export async function joinAsGuest(page: Page, code: string, name: string) {
@@ -110,7 +110,7 @@ export async function joinAsGuest(page: Page, code: string, name: string) {
 }
 
 /**
- * FEAR-74: like {@link openFixture}, with the table's seat count and script
+ * Like {@link openFixture}, with the table's seat count and script
  * (docs/staging.md), for example a 9-seat Standard lobby.
  */
 export async function openSizedFixture(
@@ -129,10 +129,10 @@ export async function openSizedFixture(
 }
 
 /**
- * FEAR-74: the element takes taps over at least 44 px of height, a
+ * The element takes taps over at least 44 px of height, a
  * comfortable target. Taps are hit-tested 22 px above and below its centre,
- * so a target enlarged by a pseudo-element (the seat chart's Claim buttons,
- * FEAR-26) counts as well as the element's own box.
+ * so a target enlarged by a pseudo-element (the seat chart's Claim buttons)
+ * counts as well as the element's own box.
  */
 export async function expectTapHeight(locator: Locator) {
   await expect(locator).toBeVisible();
@@ -154,12 +154,12 @@ export async function expectTapHeight(locator: Locator) {
   ]);
 }
 
-/** FEAR-75: the smallest phone width the day checks cover. */
+/** The smallest phone width the day checks cover. */
 export const SMALL_PHONE = { width: 320, height: 640 };
 
 type Box = { x: number; y: number; width: number; height: number };
 
-/** FEAR-75: the visible element's bounding box (it must be rendered). */
+/** The visible element's bounding box (it must be rendered). */
 export async function boxOf(locator: Locator): Promise<Box> {
   await expect(locator).toBeVisible();
   const box = await locator.boundingBox();
@@ -177,7 +177,7 @@ export function overlaps(a: Box, b: Box, tolerance = 1) {
   );
 }
 
-/** FEAR-75: no two of the named boxes overlap. */
+/** No two of the named boxes overlap. */
 export function expectNoOverlap(boxes: [string, Box][]) {
   for (let i = 0; i < boxes.length; i++)
     for (let j = i + 1; j < boxes.length; j++)
@@ -188,7 +188,7 @@ export function expectNoOverlap(boxes: [string, Box][]) {
 }
 
 /**
- * FEAR-76: switch the Sandbox Storyteller's point of view to a seat (or back
+ * Switch the Sandbox Storyteller's point of view to a seat (or back
  * to "Storyteller") and wait until the table shows it. Works for the native
  * "Point of view" select and for a radiogroup of the same name. Close any
  * open dialog first: a modal hides the switcher.
@@ -210,7 +210,7 @@ export async function viewAs(page: Page, name: string) {
 }
 
 /**
- * FEAR-76: the seat that acts in a Storyteller night task, read from the
+ * The seat that acts in a Storyteller night task, read from the
  * night order ("Monster · Player 5" gives "Player 5").
  */
 export async function nightTaskPlayer(page: Page, task: string) {
@@ -224,7 +224,7 @@ export async function nightTaskPlayer(page: Page, task: string) {
 }
 
 /**
- * FEAR-24 / FEAR-76: Tab and Shift+Tab keep focus inside an open dialog.
+ * Tab and Shift+Tab keep focus inside an open dialog.
  * Presses each key `presses` times and checks the focused element after
  * every press.
  */

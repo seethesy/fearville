@@ -11,7 +11,7 @@ operations across awaits. Actions persist only changed SQLite parts before
 replying. Each part is limited to 1 MB; rewind snapshots use Unicode-safe
 chunks of at most 300 KB. HTTP routes authenticate D1 member credentials and
 forward commands to the object. The object revalidates membership and account
-restrictions once per operation against its seat cache (FEAR-78): one D1 query
+restrictions once per operation against its seat cache: one D1 query
 loads every credential, admin grant and seated account's role, ban and mute,
 on connect, `hello`, an unknown credential, or after 30 seconds. Any D1 change
 outside the object (ban, mute, seat removal, sign-out, account deletion, admin
@@ -32,7 +32,7 @@ invalidate the object's cache and reload redacted snapshots, so deletion,
 moderation and host transfer remain effective. Results, MVP and ranked locks
 remain idempotent D1 operations after object persistence. Replacing these remaining compatibility consumers can retire the projection in a later migration.
 
-Since FEAR-79 an ordinary socket action replies (ack and push) once the
+An ordinary socket action replies (ack and push) once the
 object's own storage commit is done; the projection and result sync follow in
 the object's queue. HTTP actions, alarms and `notify` commits still write D1
 before replying. Commits made before it runs join the pending projection (same write ID,
@@ -52,7 +52,7 @@ writes that version to D1) rather than back to D1's, drops their receipts and
 sends full views, so every client takes the reload. HTTP requests,
 connects, `hello` and `notify` flush pending intents before they read. Pushes
 compare against the object's version, since D1 can lag behind it. A woken
-object restores from its own storage only (FEAR-84); the D1 copy it diffs
+object restores from its own storage only; the D1 copy it diffs
 against, so only changed parts are written, is read when the next projection
 runs.
 
@@ -72,8 +72,8 @@ Alarm processing catches up expired phases and turns, commits and schedules
 the next deadline; a persisted clock watermark prevents repeatedly waking
 for a view-only expiry. Failed D1 synchronization also schedules a retry.
 
-Night Rite remains open through the night with manual turns by default, as
-requested for FEAR-86. Storytellers can enable timed mode in setup: the puzzle
+Night Rite remains open through the night with manual turns by default.
+Storytellers can enable timed mode in setup: the puzzle
 window defaults to 90 seconds after the character-task window, board/lab turns
 last five seconds and laboratory ballots expire after fifteen seconds.
 Sandbox tables remain untimed. Countdown displays use server deadlines and
@@ -90,17 +90,16 @@ header, checks the origin and code, and upgrades to the table object. It uses
 The hello frame contains the source build ID and API version. Every committed
 change queues a per-viewer push; hashes exclude version/clock metadata and
 suppress unchanged content. Membership, ban and admin restrictions are checked
-again before sending. Blocking filters chat before paging and hashing. Since
-FEAR-81 both use the object's seat cache (members, accounts and blocks), so an
+again before sending. Blocking filters chat before paging and hashing. Both use the object's seat cache (members, accounts and blocks), so an
 action reply and its push read no D1 rows; blocking or unblocking someone at
 the same table calls `notify`, and a credential missing from a cache older
 than the push is re-checked against D1 once before its socket closes. A
 cache load that was running when `notify` dropped the cache serves only its
 own caller and is not kept. Attaching an account to a seat notifies the table
 too. The acting socket always gets the push for its own commit, even when its
-view did not change, since it waits for that version (FEAR-83).
+view did not change, since it waits for that version.
 
-Clients that connect with `deltas=1` (FEAR-85; the web client does) receive
+Clients that connect with `deltas=1` (the web client does) receive
 `{type: 'delta', version, base, serverNow, ops, cause?, committedAt?}` instead
 of a whole view when that is smaller: `ops` turn the view the socket last
 received (`base`) into its new filtered view (`lib/game/view-delta.ts`). The
@@ -117,7 +116,7 @@ the same version ordering; fallback polls run at 30 seconds when the socket is
 down, with bounded reconnect backoff and a foreground refresh. HTTP actions
 remain available as a fallback and for older clients. Live clients send
 `{type: 'action', id, command}` and receive `{type: 'ack', id, ok, error?}`.
-A command with `viewByPush: true` (FEAR-83; the web client sends it on every
+A command with `viewByPush: true` (the web client sends it on every
 socket action) gets an ack with only `ok`, `error`, `status`, `summary`,
 `version`, `serverNow` and `committedAt`, and takes the new view from the
 push, so the actor receives it once. The table screen keeps the action
@@ -130,7 +129,7 @@ retried command twice. Rejections retain their original result too.
 Night Rite predicts only the acting player's slides, pours, grid marks and
 altar picks. A rejected ack clears the prediction, reveals the latest server
 view, flashes red and plays the error cue.
-On the table screen (FEAR-82) the tapped control shows a pressed look and
+On the table screen the tapped control shows a pressed look and
 "Sending…" with a spinner until its ack, for one-tap controls and the dialog's
 Apply button alike. Pending state is per control key
 (`app/table/page/pending.ts`): unrelated controls stay usable, while

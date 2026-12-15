@@ -126,7 +126,7 @@ export function PlayerNotes({ game }: { game: GameView }) {
     }
   }
   const roles = scriptRoles(game.script);
-  // FEAR-68: the role guess is a neutral bubble picker (popover by team).
+  // The role guess is a neutral bubble picker (popover by team).
   const roleOptions = [
     { value: '', label: 'Unknown' },
     ...roles.map((r) => ({ value: r.id, label: r.name })),

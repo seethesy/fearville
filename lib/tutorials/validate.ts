@@ -4,8 +4,8 @@ import { isWhatsNewSeenId } from './whats-new.ts';
 
 const STATUSES: SeenStatus[] = ['completed', 'skipped'];
 
-// Validates untrusted input: known tutorial ids (and What's new entries,
-// FEAR-46) and statuses only.
+// Validates untrusted input: known tutorial ids (and What's new entries) and
+// statuses only.
 export function parseItems(body: Record<string, unknown>): SeenItem[] {
   const raw: unknown[] = Array.isArray(body.items)
     ? body.items

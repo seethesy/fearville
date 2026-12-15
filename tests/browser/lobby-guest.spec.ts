@@ -1,7 +1,7 @@
-// FEAR-74: a guest (no account) joins an ordinary lobby with its code and a
+// A guest (no account) joins an ordinary lobby with its code and a
 // name, claims a seat, changes seat and leaves it, at phone and desktop
 // width. A guest's Settings dialog shows only the settings that work on this
-// device (FEAR-30). The Storyteller is the staging demo account, because
+// device. The Storyteller is the staging demo account, because
 // fixture tables are Sandbox tables and refuse live players.
 import { expect, test, type Page } from '@playwright/test';
 import {

@@ -1,4 +1,4 @@
-# UI review route map (FEAR-161)
+# UI review route map
 
 Every screen, tab, dialog and notable state, who can see it, and how to reach it.
 Built from the code on `main` (Oct 2026). Fill one [template](template.md) entry per screen.
@@ -8,7 +8,7 @@ Built from the code on `main` (Oct 2026). Fill one [template](template.md) entry
 Open **https://staging.fearville.app/staging** in a browser that is **not signed in as the admin account**
 (a private window works). Production returns "Not found" for this page and `/api/staging`.
 
-**Signed in as the admin account (FEAR-158, staging and production):** console → **Browse as**.
+**Signed in as the admin account (staging and production):** console → **Browse as**.
 
 - **View as** guest, player or Storyteller. Player and Storyteller use the demo account below (in
   production its synthetic accounts have no handles, so nobody can find them). Account pages are
@@ -38,7 +38,7 @@ Open **https://staging.fearville.app/staging** in a browser that is **not signed
 | Game end · Traveler win                      | `QAENDT`                            | Good wins; Guardian also wins (ward survived)                                                                       |
 | Session recap                                | `QARCAP`                            | Finished game returned to the lobby with its recap                                                                  |
 | Divine Celestials · Night 1 / Discovery      | `QAHMSN` / `QAHMSD`                 | Second script                                                                                                       |
-| Night Rite off: Night 2 / Voting / Game end  | `QANGTW` / `QAVOTQ` / `QAENDQ`      | FEAR-76: Night 2 with the Monster's kill up next; Day 1 voting half done; Traveler win                              |
+| Night Rite off: Night 2 / Voting / Game end  | `QANGTW` / `QAVOTQ` / `QAENDQ`      | Night 2 with the Monster's kill up next; Day 1 voting half done; Traveler win                              |
 
 Viewer key: **G** guest (no account) · **A** signed-in account · **S** Storyteller · **P** seated player ·
 **E** evil player · **X** admin.

@@ -8,7 +8,7 @@ const safeHostActions = new Set([
   'resume',
   'extend',
   'assignRole',
-  // FEAR-64: names one preset, checked against the current table size.
+  // Names one preset, checked against the current table size.
   'choosePreset',
   'setPlayerStatus',
   'setRanked',

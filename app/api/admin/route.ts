@@ -32,7 +32,7 @@ export async function GET(r: Request) {
         ),
       });
     if (params.get('view') === 'browse') return json(browseCatalog());
-    // FEAR-175: feedback form editor and response viewer.
+    // Feedback form editor and response viewer.
     if (params.get('view') === 'feedback-forms')
       return json({ forms: await formsOverview() });
     if (params.get('view') === 'feedback') return json(await responses(params));

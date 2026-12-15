@@ -1,6 +1,6 @@
-// FEAR-63: Good, Evil and Traveler strength bars with subcategory bars and a
+// Good, Evil and Traveler strength bars with subcategory bars and a
 // balance verdict, for the Storyteller only. Self-contained (it takes ids,
-// not a game) so the lobby redesign (FEAR-57) can move it. Computed on the
+// not a game) so the lobby redesign can move it. Computed on the
 // client from static ratings, so it follows picks before they are submitted.
 import { curseDef, role } from '@/lib/game/types';
 import {
@@ -103,7 +103,7 @@ export function TeamStrength({
   curses: string[];
 }) {
   const r = teamStrength({ roles, curses, script, players });
-  // Holy Moon and Stars has no ratings yet (AC6).
+  // Holy Moon and Stars has no ratings yet.
   if (!r) return null;
   const goodGap =
     r.good.value !== null && r.good.typical !== null

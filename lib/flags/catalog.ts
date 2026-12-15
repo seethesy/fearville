@@ -1,4 +1,4 @@
-// FEAR-122 remote switches: the catalog and pure helpers. Storage lives in
+// Remote switches: the catalog and pure helpers. Storage lives in
 // flags.ts; game enforcement in game.ts. Everything here is safe to import
 // from client components.
 import { PATTERNS, type Pattern } from '../rite/types.ts';

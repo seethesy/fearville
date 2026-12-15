@@ -45,7 +45,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   if (r === 'plague') {
     const inf = s.infected!;
     const victim = person(g, inf.target);
-    // FEAR-90, FEAR-99: only actual Good living neighbors are feared (a
+    // Only actual Good living neighbors are feared (a
     // Sinful Villager is Good), for tonight, even if the death is prevented.
     // An infection on a dead player has expired.
     const near = victim.alive
@@ -54,7 +54,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     for (const n of near) fearUntilDawn(g, n);
     delete s.infected;
     g.done.push(t.key);
-    // FEAR-99: the plague is a protectable death attempt, resolved with the
+    // The plague is a protectable death attempt, resolved with the
     // night's other deaths so the Eclipse can still save the victim.
     if (victim.alive) enqueueDeath(g, victim.id, 'plague');
     const summary = `The plague will claim ${victim.name} with tonight’s deaths unless they are saved. Feared tonight: ${near.map((n) => n.name).join(', ') || 'nobody'}.`;
@@ -78,12 +78,12 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   const lost = p.role === 'lostsoul' || p.curse === 'amnesiac';
   // Targets as chosen, then where they actually land.
   const count = targetCount(r, g, p);
-  // The Werewolf may pick fewer than 3 (FEAR-90).
+  // The Werewolf may pick fewer than 3.
   const chosen = ['target', 'target2', 'target3']
     .slice(0, count)
     .map((k) => clean(c[k]))
     .filter((x, i) => x || !['werewolf', 'supernova'].includes(r) || i === 0);
-  // The Nightmare's redirect (FEAR-90) is optional, like once-per-game picks.
+  // The Nightmare's redirect is optional, like once-per-game picks.
   const redirecting = r === 'nightmare' && !!s.nightmare?.bound;
   const pass =
     c.pass === true ||
@@ -114,7 +114,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
       'Choose different players.',
     );
     // Where tonight's Nightmare redirect lands isn't the haunted player's
-    // pick, so it skips the life rule (FEAR-94: it lands, then fails).
+    // pick, so it skips the life rule (it lands, then fails).
     const landing =
       r !== 'nightmare' && s.nightmare?.bound === p.id
         ? nightmareRedirect(g)
@@ -135,7 +135,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
         .filter(Boolean)
         .join(', ')}.`;
     // Horrors of Fearville: an Evil visit to the Body Double's player goes to
-    // the Body Double instead (FEAR-40). The player is not told.
+    // the Body Double instead. The player is not told.
     if (isHof(g))
       hits.forEach((h, i) => {
         const bd = bodyDoubleFor(g, p, r, h);
@@ -150,7 +150,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
       hits.forEach((h) => visit(g, p.id, h, r, hidden));
   }
   const H = hits.map((h) => g.players.find((q) => q.id === h)!);
-  // FEAR-93: a Good player who visits the Black Hole's player tonight is
+  // A Good player who visits the Black Hole's player tonight is
   // feared before their ability resolves (hidden visits count).
   const hole = s.blackhole;
   if (
@@ -161,12 +161,12 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     isGood(p) &&
     hits.includes(hole.target)
   ) {
-    // FEAR-99: the fear ends at dawn.
+    // The fear ends at dawn.
     fearUntilDawn(g, p);
     fine = false;
   }
   // Who the player believes they visited: a redirected player isn't told
-  // (the Nightmare, FEAR-90).
+  // (the Nightmare).
   const picked = [choice?.target, choice?.target2, choice?.target3];
   const told = H.map((q, i) => g.players.find((x) => x.id === picked[i]) ?? q);
   let info = '';
@@ -176,7 +176,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     if (!isST) message(g, p.id, delivered, now);
     info = delivered;
   };
-  // FEAR-98: an adopted ability spends the source player's uses.
+  // An adopted ability spends the source player's uses.
   const holder = isST ? p : usageHolder(g, p, r);
   const once = () => {
     if (isST) s.stUsed = true;

@@ -118,7 +118,7 @@ export default function Wallet() {
               ? text('wallet.balance', { amount: view.balance })
               : text('wallet.loading')}
           </h2>
-          {/* FEAR-68: a bubble picker instead of a dropdown. */}
+          {/* A bubble picker instead of a dropdown. */}
           <BubblePicker
             label={text('wallet.filter')}
             kind="plain"

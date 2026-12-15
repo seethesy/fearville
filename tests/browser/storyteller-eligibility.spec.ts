@@ -1,4 +1,4 @@
-// FEAR-65 AC1 and AC3: in the Deal roles dialog the Horror is greyed out as
+// In the Deal roles dialog the Horror is greyed out as
 // the Executioner's target, with the reason; "Override standard rules" makes
 // it choosable, and Deal stays disabled while a required pick is empty.
 import { expect, test } from '@playwright/test';
@@ -16,7 +16,7 @@ test('the override unlocks the Horror as the Executioner’s target, never a mis
   });
   await expect(dialog).toBeVisible();
 
-  // FEAR-67: the target is an inline bubble picker; a bubble's description
+  // The target is an inline bubble picker; a bubble's description
   // carries its reason.
   const target = dialog.getByRole('radiogroup', {
     name: /Executioner’s target/,
@@ -50,7 +50,7 @@ test('the override unlocks the Horror as the Executioner’s target, never a mis
     }),
   ).toBeVisible();
 
-  // AC3: the override never skips a required pick (the Horror masks here).
+  // The override never skips a required pick (the Horror masks here).
   await expect(
     dialog.getByText(/^Still to choose: .*Horror mask 1/),
   ).toBeVisible();

@@ -37,9 +37,9 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const notes: string[] = [];
   const r = t.role;
   const p = t.player ? actorOf(g, t.player) : null;
-  // FEAR-65: players this ability can't choose are greyed out with the reason.
+  // Players this ability can't choose are greyed out with the reason.
   // Where tonight's Nightmare redirect lands is never greyed out: the haunted
-  // player didn't choose it (FEAR-94).
+  // player didn't choose it.
   const landing =
     r !== 'nightmare' && p && s.nightmare?.bound === p.id
       ? nightmareRedirect(g)
@@ -71,8 +71,8 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     0,
     count,
   );
-  // FEAR-90: tonight's Nightmare redirect replaces the first pick (a pass
-  // stays a pass). FEAR-99: for a Werewolf, the slot the Nightmare chose.
+  // Tonight's Nightmare redirect replaces the first pick (a pass
+  // stays a pass). For a Werewolf, the slot the Nightmare chose.
   const redirect = nightmareRedirect(g);
   const slot = Math.min((s.nightmareRedirectSlot ?? 1) - 1, count - 1);
   if (
@@ -107,7 +107,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
           chosen[i] ?? '',
         ),
       );
-    // FEAR-93: a Good visitor to the Black Hole's player is feared first.
+    // A Good visitor to the Black Hole's player is feared first.
     const hole = s.blackhole;
     if (
       hole?.night === g.night &&
@@ -181,7 +181,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       break;
     }
     case 'asterism': {
-      // FEAR-100: the Storyteller picks the three players.
+      // The Storyteller picks the three players.
       const others = ps.filter((o) => o.value !== p?.id);
       for (const [i, key] of ['star1', 'star2', 'star3'].entries())
         fields.push(
@@ -196,7 +196,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       break;
     }
     case 'nova': {
-      // FEAR-100: the player's choice decides, as for the Prophet.
+      // The player's choice decides, as for the Prophet.
       const invoked = !!choice && !choice.pass;
       fields.push(
         select(
@@ -226,7 +226,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       );
       break;
     case 'prophet': {
-      // FEAR-97: the player's choice decides; with no phone answer the
+      // The player's choice decides; with no phone answer the
       // Storyteller records it. The Storyteller picks the neighbor.
       const invoked = !!choice && !choice.pass;
       fields.push(
@@ -271,7 +271,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       );
       break;
     }
-    // FEAR-98: the use is spent on submission; the wrong kind of dead
+    // The use is spent on submission; the wrong kind of dead
     // player means nothing happens.
     case 'priest':
       notes.push(
@@ -308,7 +308,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       fracturedFields(p ?? undefined, fields, notes);
       break;
     case 'dreameater': {
-      // FEAR-99: one guess per night.
+      // One guess per night.
       const rows = 1;
       for (let i = 0; i < rows; i++) {
         const x = choice?.guesses?.[i];
@@ -349,7 +349,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       );
       break;
     case 'nightmare': {
-      // FEAR-99: a haunted Werewolf's visits are numbered; pick which moves.
+      // A haunted Werewolf's visits are numbered; pick which moves.
       const bound = g.players.find((q) => q.id === s.nightmare?.bound);
       if (bound && actsAs(bound) === 'werewolf' && isMoon(g))
         fields.push(

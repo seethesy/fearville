@@ -12,7 +12,7 @@ Copy one block per screen from the [route map](route-map.md). Keep entries in ro
 | Verdict | Keep ☐ · Change ☐ |
 | Change | what should change and why |
 | Priority | P1 blocks testing · P2 before release · P3 polish |
-| Ticket | FEAR-… (filled when filed) |
+| Ticket | Linear issue (filled when filed) |
 
 ---
 

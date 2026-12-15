@@ -38,7 +38,7 @@ void test('Elo formula, volatility and calibration boundaries', () => {
     [100, 1],
   ])
     assert.equal(calibration(games), multiplier);
-  // FEAR-72: a first even game moves about 250 × 1.7 × 0.5.
+  // A first even game moves about 250 × 1.7 × 0.5.
   assert.deepEqual(ratingChanges(1000, 1000, 0), { win: 213, loss: -212 });
   assert.deepEqual(ratingChanges(1000, 1000, 10), { win: 163, loss: -162 });
   assert.deepEqual(ratingChanges(1000, 1000, 25), { win: 125, loss: -125 });

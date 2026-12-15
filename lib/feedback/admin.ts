@@ -1,4 +1,4 @@
-// FEAR-175: the developer account's feedback form editor and response
+// The developer account's feedback form editor and response
 // viewer. Every change goes through the admin audit log in one D1 batch.
 import { database } from '@/db';
 import { assertSQL } from '@/lib/admin/lobbies';

@@ -228,7 +228,7 @@ export function walkthroughTriggers(view: TriggerView): string[] {
   return ids;
 }
 
-// FEAR-19: Storyteller tour chapters that apply right now. Only ever for the
+// Storyteller tour chapters that apply right now. Only ever for the
 // Storyteller's own view (a sandbox host viewing as a player is not the
 // Storyteller for this purpose). The lobby chapter in the lobby; the play
 // chapter once the game has started.
@@ -324,7 +324,7 @@ export function suppressionReasons(view: SuppressionView): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// Help menu (FEAR-20)
+// Help menu
 // ---------------------------------------------------------------------------
 export interface HelpItem {
   id: string;
@@ -366,7 +366,7 @@ export function helpSections(options: {
     },
     {
       title: 'Storyteller tour',
-      // One entry; replaying it plays every chapter (FEAR-19).
+      // One entry; replaying it plays every chapter.
       items: of('tour').filter(firstOfGroup).map(item),
     },
     {

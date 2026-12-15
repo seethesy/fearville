@@ -1,4 +1,4 @@
-// FEAR-64: balanced role presets for Horrors of Fearville. Three per player
+// Balanced role presets for Horrors of Fearville. Three per player
 // count: Standard 8–10 and Plus 8–12. A preset is a role set plus the curses
 // to place; it never names a player. Choosing one stores it as the table's
 // role set (Game.roleSet); the Storyteller then places each role on a seat,
@@ -6,9 +6,8 @@
 //
 // Static data and pure lookups only. Every preset fits the HOF_COUNTS row for
 // its player count, uses roles from its version's roster, leaves at least 3
-// out-of-play Villagers for Horror masks and is Balanced under the FEAR-63
-// verdict (tests/presets.test.ts). Source: the decision record "Storyteller
-// tools and game defaults" (Presets table). Holy Moon and Stars has none.
+// out-of-play Villagers for Horror masks and is Balanced under the team
+// strength verdict (tests/presets.test.ts). Holy Moon and Stars has none.
 import { type Curse } from '../types/roles.ts';
 import { isHorrorsScript, isPlusScript } from '../types/setup.ts';
 

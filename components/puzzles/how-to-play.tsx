@@ -21,7 +21,7 @@ function seenPatterns(): string[] {
 }
 
 /**
- * FEAR-50: a puzzle's rules. On phones they collapse behind a "How to play"
+ * A puzzle's rules. On phones they collapse behind a "How to play"
  * toggle after the first view of each puzzle type (remembered per browser);
  * on wider screens the toggle is hidden and the rules always show.
  */

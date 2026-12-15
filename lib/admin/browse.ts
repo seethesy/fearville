@@ -1,4 +1,4 @@
-// FEAR-158: the developer account browsing the normal UI. Every change here
+// The developer account browsing the normal UI. Every change here
 // goes through commit(), so it is audited and fails closed when the admin
 // session ends. Sandbox tables are Sandbox games (never recorded in social
 // history, stats, ranked or trust); observing a real table is read-only.
@@ -27,7 +27,7 @@ const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 /** What the admin console offers: every fixture, the scripts it supports, and the seat range. */
 export function browseCatalog() {
   return {
-    // A fixture with no script to choose (FEAR-74's oversized Standard
+    // A fixture with no script to choose (the oversized Standard
     // lobby) is a staging test state, not one to open at any size.
     fixtures: FIXTURES.filter((f) => fixtureScripts(f.id).length).map((f) => ({
       id: f.id,
@@ -73,7 +73,7 @@ async function demoSeed(now: number, admin: Admin) {
 
 /**
  * Tables the admin is observing, so closing the credential reaches them
- * (FEAR-78: the table object caches its seats until notified).
+ * (the table object caches its seats until notified).
  */
 async function observedTables(admin: Admin) {
   return (

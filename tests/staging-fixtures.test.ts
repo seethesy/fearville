@@ -51,8 +51,8 @@ void test('every UI review fixture reaches its named state as a Sandbox table', 
     assert.equal(g.players.length, 12);
     assert.equal(
       g.script,
-      // 12 seats: both scripts default to Plus (FEAR-35, FEAR-96), except
-      // the oversized Standard lobby saved before that cap (FEAR-74).
+      // 12 seats: both scripts default to Plus, except
+      // the oversized Standard lobby saved before that cap.
       f.id.startsWith('hms-')
         ? 'celestialsPlus'
         : f.id === 'lobby-oversized'
@@ -74,7 +74,7 @@ void test('every UI review fixture reaches its named state as a Sandbox table', 
   const ended = buildFixture('ended-traveler', now);
   assert.match(ended.winner, /Guardian\) also win/);
   assert.equal(buildFixture('recap', now).recaps?.length, 1);
-  // FEAR-65: the Deal roles fixture has an Executioner with no target yet,
+  // The Deal roles fixture has an Executioner with no target yet,
   // and the Horror is greyed out as a soft rule.
   const deal = buildFixture('deal-roles', now);
   const exec = deal.players.find((p) => p.role === 'executioner')!;
@@ -93,7 +93,7 @@ void test('every UI review fixture reaches its named state as a Sandbox table', 
   assert.ok(Object.keys(voting.active?.votes ?? {}).length > 0);
 });
 
-void test('FEAR-74: the oversized Standard lobby asks to switch to Plus, and can', () => {
+void test('the oversized Standard lobby asks to switch to Plus, and can', () => {
   const now = Date.now();
   const host = { id: 'host', host: true };
   const g = buildFixture('lobby-oversized', now);
@@ -118,7 +118,7 @@ void test('FEAR-74: the oversized Standard lobby asks to switch to Plus, and can
   assert.equal(g.script, 'horrorsPlus');
 });
 
-void test('FEAR-76: the no-rite fixtures reach their state with the Night Rite off', () => {
+void test('the no-rite fixtures reach their state with the Night Rite off', () => {
   const now = Date.now();
   for (const f of FIXTURES.filter((f) => f.id.endsWith('-no-rite'))) {
     const g = buildFixture(f.id, now);
@@ -137,14 +137,14 @@ void test('FEAR-76: the no-rite fixtures reach their state with the Night Rite o
     Object.keys(voting.active?.votes ?? {}).length,
     Math.floor(eligibleVoters(voting).length / 2),
   );
-  // Game end: one winner sentence with the Guardian (FEAR-17).
+  // Game end: one winner sentence with the Guardian.
   assert.match(
     buildFixture('ended-no-rite', now).winner,
     /Guardian\) also win/,
   );
 });
 
-void test('FEAR-38: no fixture deals, offers or names a retired Horrors role', () => {
+void test('no fixture deals, offers or names a retired Horrors role', () => {
   const now = Date.now();
   const retired = /Bodyguard|Psychic|Sheriff|Researcher/;
   const ids = ['bodyguard', 'psychic', 'sheriff', 'researcher'];

@@ -1,4 +1,4 @@
-// FEAR-28: what the table entry screen says when the table no longer accepts
+// What the table entry screen says when the table no longer accepts
 // this device. Guests are never pointed at account features; signed-in
 // players always keep a way to their saved lobbies. Nothing here depends on
 // roles or other hidden information.

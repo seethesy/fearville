@@ -70,7 +70,7 @@ export function EscapePuzzle({
   onMove: (block: string, x: number, y: number, nudge?: boolean) => void;
 }) {
   const [selected, setSelected] = useState('key');
-  // FEAR-51: the dragged piece follows the pointer along its axis, clamped
+  // The dragged piece follows the pointer along its axis, clamped
   // to the cells it can reach, and snaps to the nearest cell on release.
   const [offset, setOffset] = useState<{ id: string; px: number } | null>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -249,7 +249,7 @@ export function LaboratoryPuzzle({
   onPour: (from: string, to: string) => boolean;
 }) {
   const [from, setFrom] = useState('');
-  // FEAR-54: the vial that just received a pour stays marked for 900ms.
+  // The vial that just received a pour stays marked for 900ms.
   const [received, setReceived] = useState<{ id: string; key: number }>();
   const [poured, setPoured] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -321,7 +321,7 @@ export function SphinxPuzzle({
   onCheck: () => void;
 }) {
   const [marked, setMarked] = useState<string[]>([]);
-  // FEAR-52: tap a token, then a place. A picked token is only local state.
+  // Tap a token, then a place. A picked token is only local state.
   const [pick, setPick] = useState<{ kind: TokenKind; value: number } | null>(
     null,
   );
@@ -515,7 +515,7 @@ export function DivinationPuzzle({
   onChange: (next: Altar) => void;
   onCheck: () => void;
 }) {
-  // FEAR-53: below 1000px the omens, grimoire and altar are tabs under a
+  // Below 1000px the omens, grimoire and altar are tabs under a
   // sticky bar that always shows the altar's settings; from 1000px the
   // reference material and the altar sit side by side and the bar hides.
   const [view, setView] = useState<RitualView>('omens');

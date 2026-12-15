@@ -38,7 +38,7 @@ export async function authMember(
       admin: string | null;
     }>();
   if (!member) throw Error('AUTH');
-  // FEAR-158: admin table credentials work only with that admin's own valid
+  // Admin table credentials work only with that admin's own valid
   // session. Everyone else keeps the player-only rule.
   const observer = member.mode === 'observe';
   if (member.mode) {
@@ -98,7 +98,7 @@ async function converted(row: SessionRow) {
     return { game, version: version + 1, created };
   return { game, version, created };
 }
-/** A seat credential whose revocation must reject a D1 write (FEAR-79). */
+/** A seat credential whose revocation must reject a D1 write. */
 export type WriteCredential = { hash: string; communication: boolean };
 export async function saveD1(
   g: Game,
@@ -141,7 +141,7 @@ export async function saveD1(
     );
   } else if (syncRanked && g.progression?.ranked) {
     for (const seat of g.progression.seats) {
-      // Only seats whose Elo can change hold a rated-game lock (FEAR-72).
+      // Only seats whose Elo can change hold a rated-game lock.
       if (!seat.account || !isRated(seat)) continue;
       lockStatements.push(
         db
@@ -229,9 +229,9 @@ export async function saveIndependent(
   );
 }
 /**
- * FEAR-15: at most 600 table actions a minute per player credential. Socket
+ * At most 600 table actions a minute per player credential. Socket
  * actions and `POST /api/game` / `POST /api/rite` share one bucket; each
- * transport counts its own actions once. FEAR-80: the table's Durable Object
+ * transport counts its own actions once. The table's Durable Object
  * counts them in memory (`ActionLimiter`), with no D1 write.
  */
 export const TABLE_ACTION_LIMIT = 600;

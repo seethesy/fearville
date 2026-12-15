@@ -164,13 +164,13 @@ export type Squad = {
   state: BoardState | LabState | GridState | RitualState;
 };
 export type Plan = { id: string; kind: Pattern; members: string[] };
-/** How many vigils a table needs: as many as a Shuffle makes (FEAR-66). */
+/** How many vigils a table needs: as many as a Shuffle makes. */
 export function vigilCount(players: number) {
   return Math.max(1, Math.round(players / 3));
 }
 /**
  * Saved vigils plus empty ones up to `vigilCount`, for the Storyteller to fill
- * seat by seat (FEAR-66). New vigils take the enabled patterns in order, with
+ * seat by seat. New vigils take the enabled patterns in order, with
  * Divination only where the team would be three; a vigil whose pattern was
  * turned off moves to one that is on. Nobody is placed here.
  */

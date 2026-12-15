@@ -1,10 +1,10 @@
-// FEAR-74: Horrors of Fearville has no random deal (FEAR-64). The
+// Horrors of Fearville has no random deal. The
 // Storyteller chooses a role preset and presses Shuffle onto seats; that
 // places roles only. Every setup pick (the curse, the Executioner's target,
 // the Detective's Sinful Villager, the Horror masks) stays empty, and Deal
 // stays refused with "Still to choose: …" naming what is missing until the
-// Storyteller has chosen each one with the bubble pickers (FEAR-34, FEAR-65,
-// FEAR-67). Then the game starts. Phone (390×844), then desktop width.
+// Storyteller has chosen each one with the bubble pickers. Then the game
+// starts. Phone (390×844), then desktop width.
 import { expect, test, type Locator } from '@playwright/test';
 import {
   DESKTOP,

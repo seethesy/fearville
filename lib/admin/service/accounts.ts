@@ -67,7 +67,7 @@ export async function accountPlan(name: string, args: Args): Promise<Plan> {
     mutedUntil: a.muted_until,
   };
   const plan: Plan = { target: a.id, before, statements: [], output: before };
-  // FEAR-78: each seated table caches its seats until notified.
+  // Each seated table caches its seats until notified.
   if (['ban', 'signout', 'reset', 'mute', 'unmute', 'unban'].includes(name))
     plan.tables = (
       await db()

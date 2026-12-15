@@ -1,8 +1,8 @@
 # Sound-effect event inventory
 
-Review for Art (FEAR-156). These are candidate IDs, not new event hooks. No behavior changes. Fill in the last three columns; blank means undecided. Includes Storyteller controls as requested. Existing synthesized cues are noted so file-based replacements do not double-play.
+Review for Art. These are candidate IDs, not new event hooks. No behavior changes. Fill in the last three columns; blank means undecided. Includes Storyteller controls as requested. Existing synthesized cues are noted so file-based replacements do not double-play.
 
-Audience means devices allowed to receive that event in their existing player view. “Everyone” never authorizes publishing a hidden night action, private message, role, or unannounced death. Hook playback into a newly observed view transition, not every socket frame/poll, render, optimistic update, or request retry. First load, reconnect snapshots and rewind need explicit deduplication before playback is implemented in FEAR-169. This inventory records source functions, not line numbers that drift.
+Audience means devices allowed to receive that event in their existing player view. “Everyone” never authorizes publishing a hidden night action, private message, role, or unannounced death. Hook playback into a newly observed view transition, not every socket frame/poll, render, optimistic update, or request retry. First load, reconnect snapshots and rewind need explicit deduplication before playback is implemented. This inventory records source functions, not line numbers that drift.
 
 Frequency is per device. High frequency candidates need throttling or aggregation. The Storyteller hears public cues plus explicitly host-only cues; players hear only their own authorized view.
 
@@ -56,4 +56,4 @@ Frequency is per device. High frequency candidates need throttling or aggregatio
 
 ## Follow-up boundaries
 
-FEAR-168 owns Art's choices and sourcing; FEAR-169 owns hooks and shared-manager playback. Puzzle Rush (FEAR-157) should reuse move/success/error candidates with self-only delivery; its agreed solo mode has **no countdown, pour timer, votes or turn handoff**, so the timed-turn and vote events above do not apply there. Elapsed-time display is silent. Browser/native background muting, volume and user-gesture policy belong to FEAR-155/FEAR-96.
+Art chooses and sources the sounds; playback goes through hooks and a shared manager. Puzzle Rush should reuse move/success/error candidates with self-only delivery; its agreed solo mode has **no countdown, pour timer, votes or turn handoff**, so the timed-turn and vote events above do not apply there. Elapsed-time display is silent. Browser/native background muting, volume and user-gesture policy belong to the native bridge and the shells.

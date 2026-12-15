@@ -60,7 +60,7 @@ export const members = sqliteTable(
   },
   (t) => [index('idx_members_code').on(t.code)],
 );
-// FEAR-28: member credentials of lobbies the Storyteller closed, kept until
+// Member credentials of lobbies the Storyteller closed, kept until
 // they would have expired so the table can say the lobby closed.
 export const lobbyClosures = sqliteTable('lobby_closures', {
   tokenHash: text('token_hash').primaryKey(),
@@ -403,7 +403,7 @@ export const rankedSeats = sqliteTable(
   (t) => [index('idx_ranked_seats_code').on(t.code)],
 );
 
-// Tutorials a signed-in account has finished or skipped (FEAR-16). Guests are
+// Tutorials a signed-in account has finished or skipped. Guests are
 // never stored. status: completed | skipped
 export const tutorialProgress = sqliteTable(
   'tutorial_progress',
@@ -418,7 +418,7 @@ export const tutorialProgress = sqliteTable(
   (t) => [primaryKey({ columns: [t.account, t.tutorial] })],
 );
 
-// Player reports (FEAR-119) for the admin moderation queue. `content` is a
+// Player reports for the admin moderation queue. `content` is a
 // snapshot of the reported text (chat message, handle or rating comment) at
 // report time. kind: player | chat | rating. status: open | dismissed | actioned
 export const playerReports = sqliteTable(
@@ -452,7 +452,7 @@ export const playerReports = sqliteTable(
     index('idx_player_reports_target').on(t.targetAccount),
   ],
 );
-// FEAR-31: immutable audit/text history. Triggers are in the SQL migration.
+// Immutable audit/text history. Triggers are in the SQL migration.
 export const adminProgression = sqliteTable('admin_progression', {
   account: text('account')
     .primaryKey()
@@ -492,12 +492,12 @@ export const uiTextVersions = sqliteTable(
     value: text('value').notNull(),
     at: integer('at').notNull(),
     admin: text('admin').notNull(),
-    // FEAR-173: the editor's note for this version ("fixed typo").
+    // The editor's note for this version ("fixed typo").
     summary: text('summary'),
   },
   (t) => [index('idx_ui_text_versions_key').on(t.key, t.id)],
 );
-// FEAR-173: unpublished edits, one per key. Never served to players.
+// Unpublished edits, one per key. Never served to players.
 export const uiTextDrafts = sqliteTable('ui_text_drafts', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
@@ -507,7 +507,7 @@ export const uiTextDrafts = sqliteTable('ui_text_drafts', {
   editor: text('editor').notNull(),
   updated: integer('updated').notNull(),
 });
-// FEAR-173: trusted accounts that may edit and publish official text.
+// Trusted accounts that may edit and publish official text.
 export const textEditors = sqliteTable('text_editors', {
   account: text('account')
     .primaryKey()
@@ -530,7 +530,7 @@ export const adminConfirmations = sqliteTable('admin_confirmations', {
   expires: integer('expires').notNull(),
 });
 
-// FEAR-158: an admin session browsing the normal UI. While a row exists for the
+// An admin session browsing the normal UI. While a row exists for the
 // admin's account session, account reads resolve to `account` (null = guest)
 // and every non-admin account write is refused.
 export const adminViews = sqliteTable('admin_views', {
@@ -545,7 +545,7 @@ export const adminViews = sqliteTable('admin_views', {
   created: integer('created').notNull(),
 });
 
-// FEAR-158: a table credential that only the admin account can use. `sandbox`
+// A table credential that only the admin account can use. `sandbox`
 // is a private Sandbox table the admin hosts; `observe` is a read-only seat on
 // a real table. Without a valid admin session the credential is refused.
 export const adminTableGrants = sqliteTable(
@@ -562,7 +562,7 @@ export const adminTableGrants = sqliteTable(
   (t) => [index('idx_admin_table_grants_admin').on(t.admin)],
 );
 
-// FEAR-159: feedback and bug report forms. A form is immutable once stored;
+// Feedback and bug report forms. A form is immutable once stored;
 // editing publishes a new version and moves `active` to it.
 export const feedbackForms = sqliteTable(
   'feedback_forms',
@@ -610,7 +610,7 @@ export const feedbackSubmissions = sqliteTable(
   ],
 );
 
-// FEAR-122: remote switches (feature flags, kill switches, maintenance banner,
+// Remote switches (feature flags, kill switches, maintenance banner,
 // app build policy). value is JSON; see lib/flags/catalog.ts. Rows are per
 // environment; a missing row means the default (on / no banner).
 export const featureFlags = sqliteTable(

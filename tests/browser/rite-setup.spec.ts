@@ -1,6 +1,6 @@
-// FEAR-66: Night Rite vigils are the Storyteller's picks. An unplaced seat is
-// named as blocking the start (AC3); Shuffle fills every vigil only when
-// pressed, and every seat can still be moved afterward (AC4).
+// Night Rite vigils are the Storyteller's picks. An unplaced seat is
+// named as blocking the start; Shuffle fills every vigil only when
+// pressed, and every seat can still be moved afterward.
 import { expect, test, type Locator } from '@playwright/test';
 import { openFixture, skipTutorials } from './support';
 
@@ -12,7 +12,7 @@ test('Shuffle fills every vigil and the Storyteller can still move a seat', asyn
   await openFixture(page, 'lobby');
   await page.getByRole('tab', { name: 'Controls' }).click();
   const rite = page.getByRole('region', { name: 'Night Rite' });
-  // FEAR-68: each seat's vigil is a bubble picker (radiogroup).
+  // Each seat's vigil is a bubble picker (radiogroup).
   const seats = rite.getByRole('radiogroup', { name: /’s vigil$/ });
   const seat = (n: number) =>
     rite.getByRole('radiogroup', { name: `Player ${n}’s vigil`, exact: true });

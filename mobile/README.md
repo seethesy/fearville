@@ -1,8 +1,8 @@
 # Fearville mobile shells
 
-Capacitor 8.5.3 loads the hosted site (`server.url`) with a bundled error page (`server.errorPath`), following `docs/mobile-shell-decision.md`. The iOS shell is checked in under `ios/App/` (FEAR-94); Android remains the FEAR-93 prototype until FEAR-95.
+Capacitor 8.5.3 loads the hosted site (`server.url`) with a bundled error page (`server.errorPath`), following `docs/mobile-shell-decision.md`. The iOS shell is checked in under `ios/App/`; Android is still a prototype.
 
-The staging site must include the adapter from this branch (`lib/native/capacitor.ts`, mounted by `components/native-shell.tsx`) and the exchange cookie change.
+The staging site must include the adapter (`lib/native/capacitor.ts`, mounted by `components/native-shell.tsx`) and the exchange cookie change.
 
 ## Android (Windows is fine)
 
@@ -27,7 +27,7 @@ Before running, add the sign-in return intent to the `<activity>` in `android/ap
 </intent-filter>
 ```
 
-## iOS (FEAR-94)
+## iOS
 
 Requires Node 22+, Xcode 26+, and an iPhone running iOS 17+. The project is
 already checked in: do **not** run `cap add ios` again.
@@ -49,7 +49,7 @@ light status bar. Debug is a development build of staging.
 | Release | `https://fearville.app` | `app.fearville` | Fearville / original icon |
 
 Apple Team ID: `TV2PQGFFGU`. Registered identifiers are in
-`ios/App/Config/Identity.xcconfig`, confirmed by Art for FEAR-115. Automatic
+`ios/App/Config/Identity.xcconfig`, confirmed by Art. Automatic
 signing uses this team. Provisioning profiles must include Associated Domains.
 No signing keys, profiles, or credentials belong in Git.
 
@@ -84,23 +84,22 @@ Existing icon, Fearville logo, and Metal Mania font assets are reused from the
 retained SwiftUI app. The offline page includes the same logo/font. The privacy
 manifest preserves the existing data inventory and adds the app-owned
 UserDefaults access used by Capacitor for its binary version and resource path
-(`CA92.1`). No analytics or tracking SDK was added.
+(`CA92.1`). The shell has no analytics or tracking SDK.
 
 ### Validation and remaining release work
 
 `.github/workflows/mobile-ios.yml` validates the URL policy, compiles unsigned
 Staging and Release simulator apps, and checks their actual bundled settings and
-resources. It does not upload an IPA. The existing SwiftUI workflow is retained.
+resources. It does not upload an IPA.
 
-Signed upload and TestFlight automation belong to **FEAR-108**, signing secrets
-to **FEAR-109**, and native Sign in with Apple to **FEAR-117**. This shell alone
-does not satisfy FEAR-94's full TestFlight/Apple-sign-in acceptance criterion.
-No device results have been claimed by the coding agent.
+Signed upload, TestFlight automation, signing secrets and native Sign in with
+Apple are not built yet, so this shell alone does not cover the full
+TestFlight/Apple-sign-in acceptance.
 
-On a physical device, record the following on **FEAR-94**, including the commit,
+On a physical device, record the following in the iOS shell's Linear issue, including the commit,
 app version/build, iPhone/iOS version, environment, and pass/fail evidence:
 
-- Run the three FEAR-93 checks below: bridge/haptics, Google sign-in with a
+- Run the three checks below: bridge/haptics, Google sign-in with a
   persisted signed-in WebView, and airplane-mode launch followed by Retry.
 - Install Staging from TestFlight; verify the β name/BETA icon and staging URL.
 - Tap a table invitation and a `/friends` link from Notes/Messages with the app
@@ -109,8 +108,8 @@ app version/build, iPhone/iOS version, environment, and pass/fail evidence:
 - Confirm privacy, store, and a Stripe destination open in the system browser.
 - Check launch, safe areas, status bar, keyboard, and portrait layout on a notched
   iPhone; play a full game, including background/resume.
-- Repeat the Google check after relaunch; complete Apple sign-in once FEAR-117
-  lands. Exercise the offline screen during an interrupted navigation as well
+- Repeat the Google check after relaunch; complete Apple sign-in once native
+  Sign in with Apple lands. Exercise the offline screen during an interrupted navigation as well
   as a cold launch.
 
 ## Checks
@@ -134,4 +133,4 @@ Open the WebView console: `chrome://inspect` on the PC for Android, Safari → D
    Complete Google sign-in. The console should print `exchange 200` and your account. That shows the cookie signed the WebView in.
 3. **Offline.** Turn on airplane mode and launch the app. "Can't reach Fearville" and Retry appear. Turn the network back on and tap Retry: staging loads.
 
-Record results on FEAR-93 (Android) or FEAR-94 (iOS).
+Record results in the Android or iOS shell's Linear issue.

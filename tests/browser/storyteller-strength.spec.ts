@@ -1,11 +1,11 @@
-// FEAR-63: the Storyteller sees Good, Evil and Traveler strength bars and a
+// The Storyteller sees Good, Evil and Traveler strength bars and a
 // balance verdict in the Deal roles dialog, and placing a curse lowers Good.
 import { expect, test, type Page } from '@playwright/test';
 import { openFixture, skipTutorials } from './support';
 
 /**
  * On the 12-seat Horrors Plus lobby fixture, choose the Courthouse preset
- * (FEAR-64), shuffle it onto the seats and open Deal roles.
+ *, shuffle it onto the seats and open Deal roles.
  */
 async function openDealDialog(page: Page) {
   await skipTutorials(page);
@@ -73,7 +73,7 @@ for (const [label, viewport] of [
       await expect(curses).toContainText('Curses strength 0 of 5');
 
       // The preset's curses are the ones to place (Amnesiac, Vengeful).
-      // FEAR-67: curse holders are inline bubbles; pick the first choosable
+      // Curse holders are inline bubbles; pick the first choosable
       // Villager.
       await deal
         .getByRole('radiogroup', { name: /^Amnesiac curse \(shown\)/ })

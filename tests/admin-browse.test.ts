@@ -1,4 +1,4 @@
-// FEAR-158: admin browsing the normal UI (view-as, sandbox tables, observing).
+// Admin browsing the normal UI (view-as, sandbox tables, observing).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -77,7 +77,7 @@ void test('every state builds for each script at the edge seat counts', () => {
   const now = Date.now();
   for (const f of FIXTURES)
     for (const script of fixtureScripts(f.id))
-      // Plus deals up to 20 since the Succubus (FEAR-42).
+      // Plus deals up to 20 since the Succubus.
       for (const seats of [minPlayers(script), 9, maxPlayers(script)]) {
         if (f.id === 'rite-ritual' && seats % 3) continue; // see next test
         const g = buildFixture(f.id, now, {
@@ -132,7 +132,7 @@ void test('a Ritual-only state needs a player count divisible by three', () => {
 void test('fixture defaults are unchanged for the staging review page', () => {
   const g = buildFixture('hms-discovery', Date.now());
   assert.equal(g.code, 'QAHMSD');
-  // 12 seats: Divine Celestials fixtures default to Plus (FEAR-96).
+  // 12 seats: Divine Celestials fixtures default to Plus.
   assert.equal(g.script, 'celestialsPlus');
   assert.equal(g.players.length, 12);
   assert.equal(newSandboxGame('X', 'Y').players.length, 6);

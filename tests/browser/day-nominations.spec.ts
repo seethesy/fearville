@@ -1,4 +1,4 @@
-// FEAR-75: a living player nominates from their phone; a nomination with no
+// A living player nominates from their phone; a nomination with no
 // nominee and a second nomination by the same player are refused.
 import { expect, test } from '@playwright/test';
 import {

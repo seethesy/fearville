@@ -29,7 +29,7 @@ void test('staging responses opt out of search indexing', () => {
   assert.equal(environmentHeaders('local')['X-Robots-Tag'], undefined);
 });
 void test('every environment sends the baseline security headers', () => {
-  // FEAR-13: frame, content-type and referrer protection everywhere; HSTS on
+  // Frame, content-type and referrer protection everywhere; HSTS on
   // deployed environments only. No script or style CSP.
   const baseline = {
     'X-Content-Type-Options': 'nosniff',
@@ -49,7 +49,7 @@ void test('every environment sends the baseline security headers', () => {
   assert.deepEqual(environmentHeaders(runtimeEnvironment({})), baseline);
 });
 void test('staging tools fail closed without an explicit environment', () => {
-  // FEAR-12: unset and unknown values still read as 'local' elsewhere, but
+  // Unset and unknown values still read as 'local' elsewhere, but
   // never enable /staging or /api/staging.
   assert.equal(stagingToolsAllowed({}), false);
   assert.equal(stagingToolsAllowed({ ENVIRONMENT: undefined }), false);

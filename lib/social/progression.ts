@@ -7,9 +7,9 @@ export type RatingSeat = {
   team: 'good' | 'evil' | 'neutral';
   rating: number;
   rankedGames: number;
-  // FEAR-72: false for a seat that plays but gets no Elo change (a guest, an
+  // False for a seat that plays but gets no Elo change (a guest, an
   // account already in another rated game, or an account seated twice).
-  // Snapshots saved before FEAR-72 have no flag; read them as rated.
+  // Older snapshots have no flag; read them as rated.
   rated?: boolean;
 };
 export type RatingSnapshot = RatingSeat & {
@@ -24,7 +24,7 @@ export type ProgressionSnapshot = {
   seats: RatingSnapshot[];
 };
 
-// FEAR-72: a third of the original 750/650/550/450/350 steps.
+// A third of the original 750/650/550/450/350 steps.
 const K_STEPS = [250, 217, 183, 150, 117];
 export function volatility(rating: number) {
   return K_STEPS[
@@ -56,7 +56,7 @@ export function snapshotRatings(
     rows.length
       ? rows.reduce((sum, p) => sum + p.rating, 0) / rows.length
       : null;
-  // A table with only one alignment changes nobody's Elo (FEAR-72).
+  // A table with only one alignment changes nobody's Elo.
   const twoSided =
     seats.some((p) => p.team === 'good') &&
     seats.some((p) => p.team === 'evil');

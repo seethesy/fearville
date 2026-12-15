@@ -315,7 +315,7 @@ h2,
 .hub .mode-custom:hover {
   background: #4c3021;
 }
-/* FEAR-49: a mode that navigates is a link styled as a mode button. */
+/* A mode that navigates is a link styled as a mode button. */
 .hub a.mode-link {
   text-decoration: none;
 }

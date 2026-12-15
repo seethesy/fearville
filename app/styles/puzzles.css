@@ -141,7 +141,7 @@
 .puzzle-options button {
   min-height: 46px;
 }
-/* FEAR-68: Difficulty is a bubble picker on its own row. */
+/* Difficulty is a bubble picker on its own row. */
 .puzzle-options > .bubble-field {
   flex: 1 1 100%;
   margin-bottom: 0;
@@ -222,7 +222,7 @@
 .puzzle-player .escape-piece {
   touch-action: none;
 }
-/* FEAR-51: a dragged piece rides above the others and follows the pointer. */
+/* A dragged piece rides above the others and follows the pointer. */
 .puzzle-player .escape-piece.dragging {
   z-index: 4;
   cursor: grabbing;
@@ -581,7 +581,7 @@
   width: 100%;
   height: 95px;
 }
-/* FEAR-52: tap-to-place tokens. Names always show in full. */
+/* Tap-to-place tokens. Names always show in full. */
 .sphinx-tokens {
   display: flex;
   flex-wrap: wrap;
@@ -678,7 +678,7 @@
   max-height: none;
   overflow: visible;
 }
-/* FEAR-53: below 1000px the omens, grimoire and altar are tabs under a
+/* Below 1000px the omens, grimoire and altar are tabs under a
    sticky bar that always shows the altar; from 1000px they sit side by side. */
 .puzzle-ritual-bar {
   position: sticky;
@@ -823,7 +823,7 @@
   }
 }
 
-/* FEAR-50: puzzle first on phones. The heading, metrics and rules shrink to
+/* Puzzle first on phones. The heading, metrics and rules shrink to
    about 160px above the puzzle, and the tools stay above the fixed bottom
    navigation (app/styles/hub/shell-3.css, 700px and below). */
 .puzzle-copy-link svg,
@@ -954,7 +954,7 @@
   }
 }
 
-/* FEAR-54: Puzzle Room laboratory. A selected vial lifts off the shelf, and
+/* Puzzle Room laboratory. A selected vial lifts off the shelf, and
    the vial that receives a pour glows briefly (statically under reduced
    motion). Phones lay the vials out four to a shelf so each is larger. */
 .puzzle-player .lab-scene.lab-shelves .vial {

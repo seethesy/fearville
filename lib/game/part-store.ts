@@ -85,7 +85,7 @@ export type PreparedWrite = {
  * Prepare a whole-table save at `version`. `coreCondition` adds SQL to the
  * core UPDATE's WHERE clause (for example an invitation check). The row moves
  * to `nextVersion`, by default `version + 1`; a table object's projection that
- * covers several commits (FEAR-79) moves it to the object's own version.
+ * covers several commits moves it to the object's own version.
  */
 export function prepareWrite(
   db: D1Database,

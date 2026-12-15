@@ -1,4 +1,4 @@
-// FEAR-158: client calls for the admin browsing the normal UI.
+// Client calls for the admin browsing the normal UI.
 export type BrowseCatalog = {
   fixtures: {
     id: string;

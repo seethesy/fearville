@@ -83,7 +83,7 @@ if (
       !productionCandidate(health, sha, process.env.PRODUCTION_CUTOVER_READY)
     )
       throw Error(
-        'Production requires FEAR-92 cutover readiness and this exact healthy staging SHA.',
+        'Production requires cutover readiness and this exact healthy staging SHA.',
       );
   }
   // Manual dispatches deploy only the chosen environment.

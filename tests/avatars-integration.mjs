@@ -36,7 +36,7 @@ assert.equal(
   game.players.length,
 );
 const ids = game.players.slice(0, 2).map((p) => p.id);
-// FEAR-44: a preset is an avatar and color pair; find one nobody uses.
+// A preset is an avatar and color pair; find one nobody uses.
 const free = AVATARS.flatMap((a) =>
   AVATAR_COLORS.map((c) => presetAvatar(a.id, c.id)),
 ).find((preset) => game.players.every((p) => p.avatar !== preset));

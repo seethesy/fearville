@@ -31,8 +31,8 @@ void test('pre-deal popup contains editable script decisions and a rules overrid
   const defaultStart = controls(defaults, host).find(
     (control) => control.action === 'start',
   )!;
-  // FEAR-34: Horror masks are the Storyteller's pick, never preselected.
-  // FEAR-33: so are curses.
+  // Horror masks are the Storyteller's pick, never preselected.
+  // So are curses.
   assert.ok(
     defaultStart.fields
       .filter(

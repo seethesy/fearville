@@ -1,4 +1,4 @@
-// FEAR-39: the Mayor (Plus only) learns three Villager roles on night 1: two
+// The Mayor (Plus only) learns three Villager roles on night 1: two
 // held by Good players in play and one Horror mask, in an order that never
 // shows which one is the mask.
 import test from 'node:test';
@@ -74,7 +74,7 @@ function tell(g: Game, picks: Record<string, unknown>) {
   return execute(g, host, { action: 'night', task: t.key, ...picks }, later(g));
 }
 
-void test('AC3: on night 1 the Mayor learns two Good roles and one Horror mask, sorted so the mask is hidden', () => {
+void test('on night 1 the Mayor learns two Good roles and one Horror mask, sorted so the mask is hidden', () => {
   const g = mayorGame();
   const order = tasks(g).map((t) => t.role);
   assert.ok(order.indexOf('mayor') > order.indexOf('teacher'));
@@ -119,7 +119,7 @@ void test('AC3: on night 1 the Mayor learns two Good roles and one Horror mask, 
   assert.ok(!h.log.some((l) => l.public && /Horror mask/.test(l.text)));
 });
 
-void test('AC3: the Storyteller’s picks are validated', () => {
+void test('the Storyteller’s picks are validated', () => {
   const cases: [Record<string, unknown>, RegExp][] = [
     [
       { good1: 'doctor', good2: 'doctor', mask: 'mortician' },
@@ -165,7 +165,7 @@ void test('AC3: the Storyteller’s picks are validated', () => {
   }
 });
 
-void test('AC3: Sinful and Drunk Villagers still count as Good; an impaired Mayor may be told anything', () => {
+void test('Sinful and Drunk Villagers still count as Good; an impaired Mayor may be told anything', () => {
   const g = mayorGame((g) => {
     P(g, 2).curse = 'sinful';
     P(g, 3).curse = 'drunk';
@@ -179,7 +179,7 @@ void test('AC3: Sinful and Drunk Villagers still count as Good; an impaired Mayo
   assert.match(mayorSays(drunk), /Detective, Judge and Mortician\./);
 });
 
-void test('AC4: the Mayor is Plus only, refreshed by the Night Rite, with tips and an icon', () => {
+void test('the Mayor is Plus only, refreshed by the Night Rite, with tips and an icon', () => {
   assert.equal(role('mayor')?.plus, true);
   assert.equal(role('mayor')?.team, 'townsfolk');
   assert.equal(
@@ -189,7 +189,7 @@ void test('AC4: the Mayor is Plus only, refreshed by the Night Rite, with tips a
   assert.ok(!scriptRoles('horrors').some((r) => r.id === 'mayor'));
   assert.ok(scriptRoles('horrorsPlus').some((r) => r.id === 'mayor'));
   assert.ok(REFRESH_INFO.horrors.includes('mayor'));
-  // AC5: the tips show in the rules reference and the Game Flow tips list.
+  // The tips show in the rules reference and the Game Flow tips list.
   const tips = roleTips('horrorsPlus', 'mayor');
   assert.equal(tips.length, 3);
   assert.match(tips[0], /one is a Horror mask/);

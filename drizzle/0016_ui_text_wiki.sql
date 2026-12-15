@@ -1,4 +1,4 @@
--- FEAR-173: wiki-style text editing (trusted editors, drafts, edit summaries).
+-- Wiki-style text editing (trusted editors, drafts, edit summaries).
 CREATE TABLE `text_editors` (
 	`account` text PRIMARY KEY NOT NULL,
 	`granted` integer NOT NULL,

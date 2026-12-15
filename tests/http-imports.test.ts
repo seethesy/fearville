@@ -1,5 +1,5 @@
-// FEAR-6: the shared HTTP helpers stay free of domain imports, and the
-// account service no longer reaches the game store.
+// The shared HTTP helpers stay free of domain imports, and the
+// account service does not reach the game store.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

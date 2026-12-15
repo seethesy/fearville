@@ -27,7 +27,7 @@ import {
 } from '../types.ts';
 import { requireThat, alignment } from '../engine.ts';
 import { hms, actsAs } from '../hms.ts';
-// Standard and Plus are both Horrors of Fearville (FEAR-35).
+// Standard and Plus are both Horrors of Fearville.
 export const isHof = (g: Game) =>
   g.script === 'horrors' || g.script === 'horrorsPlus';
 export const roleName = (id: string) => role(id)?.name ?? id;
@@ -39,7 +39,7 @@ export const isScriptRole = (g: Game, id: string | undefined) =>
   isCelestialsScript(g.script)
     ? !!id && HMS_ROLES.some((r) => r.id === id)
     : isHofRole(id);
-// Sinful (FEAR-33): a Villager with the Sinful curse, or the Detective's
+// Sinful: a Villager with the Sinful curse, or the Detective's
 // Sinful Villager (g.redHerring), registers as Evil to every alignment check
 // and as a Horror to the Detective. Team and win condition do not change.
 export const isSinful = (g: Game, p: Player) =>
@@ -55,7 +55,7 @@ export const detectiveInPlay = (g: Game) =>
   );
 export const isAmnesiac = (p: Player | undefined) => p?.curse === 'amnesiac';
 // The curse a player carries, counting the Detective's Sinful Villager as
-// Sinful (FEAR-43: the Exorcist can lift it and the Hexer can't curse them).
+// Sinful (the Exorcist can lift it and the Hexer can't curse them).
 export const curseOf = (g: Game, p: Player) =>
   p.curse ??
   (g.redHerring && p.id === g.redHerring ? ('sinful' as const) : undefined);
@@ -68,9 +68,9 @@ export const DAY = [
   'dayReview',
 ];
 export const isDay = (g: Game) => DAY.includes(g.phase);
-// Roles whose player the Storyteller picks at setup (FEAR-34): the
+// Roles whose player the Storyteller picks at setup: the
 // Executioner's target, the Guardian's ward and the Guardian Angel's ward
-// (Divine Celestials, FEAR-92). The Guardian Angel's ward is a Villager.
+// (Divine Celestials). The Guardian Angel's ward is a Villager.
 export const CHARGED = ['executioner', 'guardian', 'guardianangel'];
 export const chargeName = (r: string) =>
   r === 'executioner'
@@ -102,9 +102,9 @@ export function pick<T>(items: T[], salt: string): T | undefined {
 }
 // ---------------------------------------------------------------- Medium
 
-// Day abilities (FEAR-41). A woken player may use them the day after the
+// Day abilities. A woken player may use them the day after the
 // Medium visits: the Vigilante's declaration and the Magistrate's pardon
-// (FEAR-42).
+//.
 export const HOF_DAY_ABILITIES = ['vigilante', 'magistrate'];
 // Once-per-game abilities that p.used marks as spent. A woken player may use
 // an unused one (which spends it), never a spent one.
@@ -115,7 +115,7 @@ export const HOF_ONCE = ['vigilante', 'magistrate', 'exorcist', 'hexer'];
 export const wakeable = (r: string) =>
   HOF_OTHER.includes(r) || HOF_DAY_ABILITIES.includes(r);
 // A dead player the Medium woke can use their ability as if alive from the
-// Medium's slot until the end of the next day (FEAR-41). They stay dead in
+// Medium's slot until the end of the next day. They stay dead in
 // every other way: no living vote, can't be nominated, never counted alive
 // for wins. Use this beside p.alive wherever an ability checks it.
 export function isWoken(g: Game, p: Player) {
@@ -146,7 +146,7 @@ export function canAct(g: Game, p: Player, r: string) {
   if (r === 'mortician' || r === 'hofmedium')
     return hms(g).nightStartDead.length > 0;
   if (r === 'psychic') return g.players.some((q) => q.id !== p.id && q.alive);
-  // Once-per-game night abilities (FEAR-43); the Night Rite reward resets
+  // Once-per-game night abilities; the Night Rite reward resets
   // p.used.
   if (r === 'exorcist' || r === 'hexer') return !p.used;
   return true;

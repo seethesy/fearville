@@ -1,4 +1,4 @@
-// FEAR-15: per-credential and per-account limits counted in D1 rate_limits.
+// Per-credential and per-account limits counted in D1 rate_limits.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

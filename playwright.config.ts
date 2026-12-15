@@ -1,4 +1,4 @@
-// FEAR-7 browser smoke suite. Run it with `npm run test:browser`
+// Browser smoke suite. Run it with `npm run test:browser`
 // (scripts/run-browser.mjs), which serves the compiled Worker with a fresh
 // local D1 and passes its address in BROWSER_TEST_URL.
 import { defineConfig, devices } from '@playwright/test';
@@ -23,7 +23,7 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  // CI runs the suite as 6 shards (FEAR-73): each writes a blob report that
+  // CI runs the suite as 6 shards: each writes a blob report that
   // the `browser` job merges into one HTML report. Locally, re-run one shard
   // with `npm run test:browser -- --shard=2/6`.
   reporter: process.env.CI

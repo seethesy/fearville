@@ -6,7 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": { "bindings": [{ "name": "GAME_TABLE", "class_name": "GameTable" }] },
   "migrations": [{ "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
-  // FEAR-12: explicit local signal for `npm run dev` and local builds. Named
+  // Explicit local signal for `npm run dev` and local builds. Named
   // environments do not inherit top-level vars; staging tools refuse a
   // missing or unknown ENVIRONMENT.
   "vars": { "ENVIRONMENT": "local" },
@@ -25,7 +25,7 @@
       "durable_objects": { "bindings": [{ "name": "ENVIRONMENT_PROBE", "class_name": "EnvironmentProbe" }, { "name": "GAME_TABLE", "class_name": "GameTable" }] },
       "migrations": [{ "tag": "environment-probe-v1", "new_sqlite_classes": ["EnvironmentProbe"] }, { "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
       "workers_dev": false,
-      // FEAR-4: Workers Logs keep errorResponse entries. Invocation logs stay off:
+      // Workers Logs keep errorResponse entries. Invocation logs stay off:
       // they record full request URLs, and some query strings carry codes or tokens.
       "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
       "routes": [{ "pattern": "staging.fearville.app", "custom_domain": true }],
@@ -44,7 +44,7 @@
       "durable_objects": { "bindings": [{ "name": "ENVIRONMENT_PROBE", "class_name": "EnvironmentProbe" }, { "name": "GAME_TABLE", "class_name": "GameTable" }] },
       "migrations": [{ "tag": "environment-probe-v1", "new_sqlite_classes": ["EnvironmentProbe"] }, { "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
       "workers_dev": false,
-      // FEAR-4: Workers Logs keep errorResponse entries. Invocation logs stay off:
+      // Workers Logs keep errorResponse entries. Invocation logs stay off:
       // they record full request URLs, and some query strings carry codes or tokens.
       "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
       "routes": [{ "pattern": "fearville.app", "custom_domain": true }],
@@ -55,7 +55,7 @@
           "database_id": "ee5bb171-1470-433f-8610-4ed13f1a5a56",
           "migrations_dir": "drizzle",
         },
-        // FEAR-122: lets the production admin console edit staging's remote
+        // Lets the production admin console edit staging's remote
         // switches (lib/flags/flags.ts). Used for feature_flags only.
         {
           "binding": "STAGING_DB",

@@ -1,4 +1,4 @@
-// FEAR-67: the Storyteller's setup picks are team-coloured bubble pickers.
+// The Storyteller's setup picks are team-coloured bubble pickers.
 // Player picks are inline bubbles; role picks open a popover grouped by team.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
@@ -22,11 +22,11 @@ async function openDealDialog(page: Page) {
 const background = (locator: Locator) =>
   locator.evaluate((el) => getComputedStyle(el).backgroundColor);
 
-test('AC1, AC4: no selects; the Horror is grey as the Executioner’s target until the override', async ({
+test('no selects; the Horror is grey as the Executioner’s target until the override', async ({
   page,
 }) => {
   const dialog = await openDealDialog(page);
-  // AC1: every pick is a bubble picker.
+  // Every pick is a bubble picker.
   await expect(dialog.locator('select')).toHaveCount(0);
   await expect(dialog.getByRole('combobox')).toHaveCount(0);
   await expect(dialog.getByRole('radiogroup').first()).toBeVisible();
@@ -68,7 +68,7 @@ test('AC1, AC4: no selects; the Horror is grey as the Executioner’s target unt
   ).toBeVisible();
 });
 
-test('AC3: a role bubble’s card shows its team, description and strength', async ({
+test('a role bubble’s card shows its team, description and strength', async ({
   page,
 }) => {
   const dialog = await openDealDialog(page);
@@ -107,7 +107,7 @@ test('AC3: a role bubble’s card shows its team, description and strength', asy
   await expect(trigger).toBeFocused();
 });
 
-test('AC2: Seats “Assign character” opens the role popover grouped by team', async ({
+test('Seats “Assign character” opens the role popover grouped by team', async ({
   page,
 }) => {
   await skipTutorials(page);
@@ -161,7 +161,7 @@ const focusInfo = (page: Page) =>
     };
   });
 
-test('AC5: the Storyteller fills the whole Deal roles dialog by keyboard and deals', async ({
+test('the Storyteller fills the whole Deal roles dialog by keyboard and deals', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -233,7 +233,7 @@ test('AC5: the Storyteller fills the whole Deal roles dialog by keyboard and dea
 test.describe('phone', () => {
   test.use({ viewport: PHONE });
 
-  test('AC6: at 390×844 the dialog never scrolls sideways and bubbles are at least 44 px tall', async ({
+  test('at 390×844 the dialog never scrolls sideways and bubbles are at least 44 px tall', async ({
     page,
   }) => {
     const dialog = await openDealDialog(page);

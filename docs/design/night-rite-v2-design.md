@@ -1,6 +1,6 @@
 # Night Rite v2 — vigils: Escape Fearville, The Sphinx's Riddles, Ritual of Divination, Alchemist's Laboratory
 
-Design draft, revised 2026-10-09 (rev 5: fourth pattern added, **Alchemist's Laboratory** (water sort with timed pours and votes); rev 4: Bomb Defuse replaced by **Ritual of Divination**, where every player has all three tasks for different teammates; rev 3: clue waves removed from the Grid, one clue revealed per night, evil players get extra marked forged clues; Grid is now "The Sphinx's Riddles" with a procedural generator; rev 2: gates removed, 30-second night lock, no connection wait). Extends `night-rite-design.md` (v1: Pairing/Cipher). From v1 this keeps the night-2 opening, the refresh reward and the optional hard cap; its glyph/piece model is replaced by squads. Web app first. "Squad" and "Rite" are placeholder names. **Names now in use:** Town Board = **Escape Fearville** (FEAR-11), Clue Card Logic Grid = **The Sphinx's Riddles** (FEAR-12), Bomb Defuse = **Ritual of Divination** (FEAR-13), water sort = **Alchemist's Laboratory** (FEAR-14), a squad is a **vigil** (2–4 players; Ritual of Divination needs exactly 3). Epic: **FEAR-10**.
+Design draft. Extends `night-rite-design.md` (v1: Pairing/Cipher). From v1 this keeps the night-2 opening, the refresh reward and the optional hard cap; its glyph/piece model is replaced by squads. Web app first. "Squad" and "Rite" are placeholder names. **Names now in use:** Town Board = **Escape Fearville**, Clue Card Logic Grid = **The Sphinx's Riddles**, Bomb Defuse = **Ritual of Divination**, water sort = **Alchemist's Laboratory**, a squad is a **vigil** (2–4 players; Ritual of Divination needs exactly 3).
 
 ## Decisions this is built on
 
@@ -30,7 +30,7 @@ Design draft, revised 2026-10-09 (rev 5: fourth pattern added, **Alchemist's Lab
 
 ## Squads
 
-**Planner (`squadPlan(n)`)**: sizes 3–4, ritual squads exactly 3 (the team planner for FEAR-10 still needs the 2-player Grid revision).
+**Planner (`squadPlan(n)`)**: sizes 3–4, ritual squads exactly 3 (the team planner still needs the 2-player Grid revision).
 
 | Players | Squads |
 |---|---|
@@ -282,7 +282,7 @@ export type GridState = {
 - **omens holder:** `m(k−1)` sees that ritual's omens;
 - **grimoire keeper:** `m(k+1)` decodes them with the grimoire.
 
-Example: A holds the omens for B and keeps the grimoire for C, and also performs their own ritual. UI template: `docs/design/ritual-divination.png` (FEAR-13).
+Example: A holds the omens for B and keeps the grimoire for C, and also performs their own ritual. UI template: `docs/design/ritual-divination.png`.
 
 | Card | What the player has | What they do |
 |---|---|---|
@@ -362,7 +362,7 @@ export type RitualState = {
 
 ## Pattern D — Alchemist's Laboratory (water sort)
 
-**Puzzle:** a rack of vials, each holding up to 4 layers of liquid. A turn is **one pour** (or a vote). The vigil wins when **every vial holds a single liquid or is empty**. UI template: `docs/design/alchemist-laboratory.png` (FEAR-14). Vigils of 2–4 players.
+**Puzzle:** a rack of vials, each holding up to 4 layers of liquid. A turn is **one pour** (or a vote). The vigil wins when **every vial holds a single liquid or is empty**. UI template: `docs/design/alchemist-laboratory.png`. Vigils of 2–4 players.
 
 **Pour rule (standard water sort):** the top run of identical liquid in a vial moves onto a vial that is empty, or whose top liquid is the same and which has room. It moves as much of the run as fits.
 

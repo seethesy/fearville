@@ -51,7 +51,7 @@ interface TutorialApi {
   setBlocker: (key: string, active: boolean) => void;
   setNavigator: (navigate: ((tab: string) => void) | null) => void;
   reset: () => Promise<void>;
-  // FEAR-46: an unread What's new entry exists (false until progress loads).
+  // An unread What's new entry exists (false until progress loads).
   whatsNewUnread: boolean;
   // Marks the newest What's new entry read, on the account or device.
   markWhatsNewRead: () => void;
@@ -88,7 +88,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
   const navigator = useRef<((tab: string) => void) | null>(null);
   const persisted = useRef<TutorialState['seen'] | null>(null);
   const outbox = useRef<SeenItem[]>([]);
-  // What's new ids read (FEAR-46), and those already saved (null until load).
+  // What's new ids read, and those already saved (null until load).
   const [whatsNewSeen, setWhatsNewSeen] = useState<string[]>([]);
   const whatsNewSaved = useRef<string[] | null>(null);
   const blocked = Object.values(blockers).some(Boolean);
@@ -190,7 +190,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
   }, [blocked, state.active, state.queue, state.loaded]);
 
   // Open the tutorial's tab when it starts, and a step's own tab when a tour
-  // moves between tabs (FEAR-19).
+  // moves between tabs.
   const activeId = state.active?.id;
   const activeStep = state.active?.step ?? 0;
   useEffect(() => {

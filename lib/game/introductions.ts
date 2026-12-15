@@ -24,7 +24,7 @@ export function deliverIntroduction(
     task === 'minioninfo'
       ? `Your Horror is ${list(horrors, detailed)}. Haunts: ${list(haunts)}.`
       : `Your Haunts: ${list(haunts, detailed)}.${g.players.length >= 7 ? ` Your Horror masks: ${g.bluffs.map((id) => role(id)?.name).join(', ')}.` : ''}`;
-  // The Celestial is Plus-only (FEAR-96), so Standard tables don't mention it.
+  // The Celestial is Plus-only, so Standard tables don't mention it.
   const celestial =
     detailed && isPlusScript(g.script)
       ? ` ${g.players.some((p) => p.role === 'celestial') ? 'A Celestial is in play.' : 'No Celestial is in play.'}`

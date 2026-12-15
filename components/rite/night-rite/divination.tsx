@@ -86,7 +86,7 @@ export function RitualControl({
         <AltarArt control={control} value={value} />
         <div className="rite-offering-slots">
           {OFFERINGS[value].map((offering, slot) => (
-            // FEAR-68: a bubble picker per slot; picking swaps two offerings.
+            // A bubble picker per slot; picking swaps two offerings.
             <BubblePicker
               key={slot}
               label={`Offering slot ${slot + 1}`}

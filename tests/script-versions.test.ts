@@ -1,4 +1,4 @@
-// FEAR-35: Horrors of Fearville Standard (5–10) and Plus (8–20) versions.
+// Horrors of Fearville Standard (5–10) and Plus (8–20) versions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -31,7 +31,7 @@ function table(script: RoleScript, n: number, seeded = true): Game {
   return g;
 }
 
-void test('AC1: the lobby offers the four scripts and saves the choice', () => {
+void test('the lobby offers the four scripts and saves the choice', () => {
   assert.deepEqual(Object.keys(SCRIPTS), [
     'horrors',
     'horrorsPlus',
@@ -60,7 +60,7 @@ void test('AC1: the lobby offers the four scripts and saves the choice', () => {
   );
 });
 
-void test('AC2: an 11th player can’t sit at Standard, nor a 21st at Plus', () => {
+void test('an 11th player can’t sit at Standard, nor a 21st at Plus', () => {
   assert.equal(maxPlayers('horrors'), 10);
   assert.equal(maxPlayers('horrorsPlus'), 20);
   for (const [script, cap] of [
@@ -97,10 +97,9 @@ void test('AC2: an 11th player can’t sit at Standard, nor a 21st at Plus', () 
   }
 });
 
-void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal any Horrors role', () => {
+void test('a Standard deal never includes a Plus-only role; Plus can deal any Horrors role', () => {
   const plusOnly = HOF_ROLES.filter((r) => r.plus).map((r) => r.id);
-  // FEAR-38 retired the Bodyguard, Psychic, Sheriff and Researcher.
-  // FEAR-40 to 43 added the Plus roster.
+  // The Bodyguard, Psychic, Sheriff and Researcher are retired.
   assert.deepEqual(plusOnly.sort(), [
     'bodydouble',
     'exorcist',
@@ -164,7 +163,7 @@ void test('AC3: a Standard deal never includes a Plus-only role; Plus can deal a
   );
 });
 
-void test('AC4: with 12 seated, switching to Standard is refused with a message', () => {
+void test('with 12 seated, switching to Standard is refused with a message', () => {
   const g = table('horrorsPlus', 12);
   assert.throws(
     () => execute(g, host, { action: 'setScript', script: 'horrors' }, 1),
@@ -177,7 +176,7 @@ void test('AC4: with 12 seated, switching to Standard is refused with a message'
     () => execute(old, host, { action: 'start', override: true }, 1),
     /Horrors of Fearville seats up to 10 players\. Switch to Horrors of Fearville Plus to play with 12\./,
   );
-  // Divine Celestials Standard refuses 12 as well; its Plus seats them (FEAR-96).
+  // Divine Celestials Standard refuses 12 as well; its Plus seats them.
   assert.throws(
     () => execute(g, host, { action: 'setScript', script: 'holyMoonStars' }, 2),
     /Divine Celestials seats at most 10 players, and 12 are at the table/,
@@ -186,7 +185,7 @@ void test('AC4: with 12 seated, switching to Standard is refused with a message'
   assert.equal(g.script, 'celestialsPlus');
 });
 
-void test('AC5: Plus deals and starts every table size from 8 to 18; Plus refuses below 8', () => {
+void test('Plus deals and starts every table size from 8 to 18; Plus refuses below 8', () => {
   for (let n = 8; n <= 18; n++) {
     const g = table('horrorsPlus', n);
     g.assignmentSeed = `ac5-${n}`;
@@ -211,7 +210,7 @@ void test('AC5: Plus deals and starts every table size from 8 to 18; Plus refuse
   );
 });
 
-// FEAR-42/43: the Succubus and Hexer give Plus five Haunts, so 19 and 20 deal.
+// The Succubus and Hexer give Plus five Haunts, so 19 and 20 deal.
 void test('Plus at 19 or 20 players deals four Haunts and starts', () => {
   for (const n of [19, 20]) {
     const g = table('horrorsPlus', n);
@@ -243,7 +242,7 @@ void test('a custom distribution with more Haunts than the script has still says
   );
 });
 
-void test('FEAR-96: Divine Celestials Standard seats 5-10 and Plus 8-20', () => {
+void test('Divine Celestials Standard seats 5-10 and Plus 8-20', () => {
   assert.equal(minPlayers('holyMoonStars'), 5);
   assert.equal(maxPlayers('holyMoonStars'), 10);
   assert.equal(minPlayers('celestialsPlus'), 8);
@@ -262,7 +261,7 @@ void test('FEAR-96: Divine Celestials Standard seats 5-10 and Plus 8-20', () => 
   );
 });
 
-void test('AC7: the admin switch can turn Plus off without affecting Standard', () => {
+void test('the admin switch can turn Plus off without affecting Standard', () => {
   const flags = {
     ...DEFAULT_FLAGS,
     switches: { 'script.horrorsPlus': 'off' as const },
@@ -276,7 +275,7 @@ void test('AC7: the admin switch can turn Plus off without affecting Standard', 
   );
 });
 
-// FEAR-96: Divine Celestials Standard (5–10) and Plus (8–20).
+// Divine Celestials Standard (5–10) and Plus (8–20).
 const DC_PLUS_ONLY = [
   'prophet',
   'gravedigger',
@@ -286,7 +285,6 @@ const DC_PLUS_ONLY = [
   'nightmare',
   'werewolf',
   'dreameater',
-  // FEAR-100
   'asterism',
   'nova',
   'redgiant',
@@ -302,7 +300,7 @@ const DC_MIN: Record<string, number> = {
   necromancer: 11,
 };
 
-void test('FEAR-96 AC1: the lobby offers both Divine Celestials versions; a saved table is Standard', () => {
+void test('the lobby offers both Divine Celestials versions; a saved table is Standard', () => {
   const g = table('holyMoonStars', 8);
   const saved = savedGame(JSON.stringify(g));
   assert.equal(saved.script, 'holyMoonStars');
@@ -317,7 +315,7 @@ void test('FEAR-96 AC1: the lobby offers both Divine Celestials versions; a save
   );
 });
 
-void test('FEAR-96 AC2: a Standard deal never includes a Plus-only role; a Plus deal can', () => {
+void test('a Standard deal never includes a Plus-only role; a Plus deal can', () => {
   const standard = scriptRoles('holyMoonStars').map((r) => r.id);
   assert.equal(standard.length, 18);
   for (const id of DC_PLUS_ONLY) assert.ok(!standard.includes(id), id);
@@ -353,7 +351,7 @@ void test('FEAR-96 AC2: a Standard deal never includes a Plus-only role; a Plus 
   );
 });
 
-void test('FEAR-96 AC3: restricted roles are not dealt, masked or flagged below their minimum', () => {
+void test('restricted roles are not dealt, masked or flagged below their minimum', () => {
   for (const [id, min] of Object.entries(DC_MIN))
     assert.equal(role(id)?.minPlayers, min, id);
   for (let n = 8; n <= 11; n++)
@@ -388,7 +386,7 @@ void test('FEAR-96 AC3: restricted roles are not dealt, masked or flagged below 
   );
 });
 
-void test('FEAR-96 AC4: Divine Celestials Plus deals and starts every size from 8 to 20', () => {
+void test('Divine Celestials Plus deals and starts every size from 8 to 20', () => {
   for (let n = 8; n <= 20; n++) {
     const g = table('celestialsPlus', n);
     g.assignmentSeed = `full-${n}`;

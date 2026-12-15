@@ -142,7 +142,7 @@ button.editable-text {
   min-height: 0;
 }
 
-/* FEAR-158: banner shown while the admin browses the normal UI. */
+/* Banner shown while the admin browses the normal UI. */
 .admin-view-bar {
   position: sticky;
   top: 0;
@@ -201,7 +201,7 @@ button.editable-text {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   align-items: end;
 }
-/* FEAR-122 remote switches */
+/* Remote switches */
 .admin-switches fieldset {
   margin: 12px 0;
 }
@@ -223,7 +223,7 @@ button.editable-text {
   padding: 0;
 }
 
-/* FEAR-175: feedback form editor, response viewer and console summary. */
+/* Feedback form editor, response viewer and console summary. */
 .feedback-editor-grid {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -324,7 +324,7 @@ button.editable-text {
   }
 }
 
-/* FEAR-173: wiki-style editing. */
+/* Wiki-style editing. */
 .editable-text {
   position: relative;
 }

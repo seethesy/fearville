@@ -10,7 +10,7 @@ export const colors: Record<Team, string> = {
   outsider: '#1E90FF',
   traveler: '#9673c4',
 };
-// FEAR-23: darker variants for role names on the cream MVP rows
+// Darker variants for role names on the cream MVP rows
 // (#fff7ec). Each reaches at least 4.5:1 there; `colors` stays for dark
 // surfaces such as the seating chart and Session Recap.
 export const lightColors: Record<Team, string> = {

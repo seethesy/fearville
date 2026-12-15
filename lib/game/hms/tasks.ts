@@ -45,14 +45,14 @@ export function taskFor(r: string, p: Player, done: string[]): Task {
 }
 export function canAct(g: Game, p: Player, r: string) {
   const s = hms(g);
-  // FEAR-98: an adopted ability's limited uses are the source player's.
+  // An adopted ability's limited uses are the source player's.
   const u = usageHolder(g, p, r);
   if (ONCE.includes(r) && p.used) return false;
   if ((ONCE.includes(r) || r === 'medium') && !s.nightStartDead.length)
     return false;
-  // FEAR-90: the Werewolf acts only on full moons (nights 3, 6, 9...).
+  // The Werewolf acts only on full moons (nights 3, 6, 9...).
   if (r === 'werewolf') return p.alive && g.night % 3 === 0;
-  // FEAR-90: a Grim Reaper holding 3 marks can't mark again, nor when
+  // A Grim Reaper holding 3 marks can't mark again, nor when
   // every other living player is already marked.
   if (
     r === 'grimreaper' &&
@@ -63,23 +63,23 @@ export function canAct(g: Game, p: Player, r: string) {
       ))
   )
     return false;
-  // FEAR-91: two Quasar checks, one Comet, the Oracle from night 2 when
+  // Two Quasar checks, one Comet, the Oracle from night 2 when
   // someone is dead.
   if (r === 'quasar' && (u.uses ?? 0) >= 2) return false;
   if (r === 'comet' && u.used) return false;
   if (r === 'oracle' && (g.night < 2 || !s.nightStartDead.length)) return false;
-  if (r === 'eclipse' && g.night < 2) return false; // FEAR-92
-  if (r === 'dreameater' && g.night < 2) return false; // FEAR-99
-  if (r === 'nova' && (g.night < 2 || u.used)) return false; // FEAR-100
-  // FEAR-97: a Sunspot with both adjacent seats dead has no valid target.
+  if (r === 'eclipse' && g.night < 2) return false;
+  if (r === 'dreameater' && g.night < 2) return false;
+  if (r === 'nova' && (g.night < 2 || u.used)) return false;
+  // A Sunspot with both adjacent seats dead has no valid target.
   if (
     r === 'sunspot' &&
     !g.done.includes(r + ':' + p.id) &&
     !livingNeighbors(g, p).length
   )
     return false;
-  if (r === 'illomen' && p.used) return false; // FEAR-93
-  // The Astrologist learns on the first 5 nights only (FEAR-89).
+  if (r === 'illomen' && p.used) return false;
+  // The Astrologist learns on the first 5 nights only.
   if (r === 'astrologist' && g.night > 5) return false;
   if (p.alive) return true;
   return (
@@ -103,7 +103,7 @@ export function hmsTasks(g: Game): Task[] {
       name,
       done: g.done.includes(key),
     });
-  // FEAR-88: each Fractured player learns tonight's role before any step.
+  // Each Fractured player learns tonight's role before any step.
   for (const p of seats(g))
     if (p.curse === 'fractured' && p.fractured && p.alive)
       special('fractured:' + p.id, 'Fractured · ' + p.name, p.id);
@@ -126,9 +126,9 @@ export function hmsTasks(g: Game): Task[] {
       continue;
     }
     if (r === 'nightmare' || r === 'nightmarediscovery') {
-      // FEAR-90: an executed Nightmare picks a player until they find one
+      // An executed Nightmare picks a player until they find one
       // who picks players at night, then may redirect that player's visit
-      // once on a later night. FEAR-101: the redirect comes before anyone
+      // once on a later night. The redirect comes before anyone
       // visits; the discovery after the Ill Omen.
       const n = s.nightmare;
       const nightmare = n && g.players.find((p) => p.id === n.player);
@@ -153,7 +153,7 @@ export function hmsTasks(g: Game): Task[] {
       continue;
     }
     // A Fractured player acts only once told tonight's role (hofActs). A
-    // Gravedigger's adopted ability acts in its own slot (FEAR-98).
+    // Gravedigger's adopted ability acts in its own slot.
     for (const p of seats(g))
       if (
         (hofActs(p) === r || (p.copy?.role === r && p.alive)) &&

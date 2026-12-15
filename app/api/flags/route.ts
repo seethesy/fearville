@@ -1,4 +1,4 @@
-// FEAR-122: the client-safe subset of remote switches (maintenance banner,
+// The client-safe subset of remote switches (maintenance banner,
 // switched-off features, app build policy). Public and read-only.
 import { readFlags } from '@/lib/flags/flags';
 import { publicFlags } from '@/lib/flags/catalog';

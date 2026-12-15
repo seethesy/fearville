@@ -45,7 +45,7 @@ function game(roles: string[], extra: Record<string, unknown> = {}) {
 function deal(roles: string[], extra: Record<string, unknown> = {}) {
   clock = 0;
   const g = newGame('HOF', 'Host');
-  // FEAR-35: Standard seats 10 and has no Plus-only roles.
+  // Standard seats 10 and has no Plus-only roles.
   g.script =
     roles.length > 10 || roles.some((r) => role(r)?.plus)
       ? 'horrorsPlus'
@@ -197,13 +197,13 @@ void test('every Horrors of Fearville role is unique and counts match the script
     role('vigilante')!.description,
     /^Once per game, during the day/,
   );
-  // FEAR-33: no Fools; cursed Villagers are a sub-count of the Villagers.
+  // No Fools; cursed Villagers are a sub-count of the Villagers.
   assert.ok(!HOF_ROLES.some((r) => r.team === 'outsider'));
   for (let n = 5; n <= 20; n++) {
     const [villagers, cursed, travelers, haunts, horrors] = HOF_COUNTS[n];
     assert.equal(villagers + travelers + haunts + horrors, n, `${n} players`);
     assert.ok(cursed <= villagers && cursed <= 5, `${n} players, cursed`);
-    if (n > 18) continue; // Plus rows need the Plus roster (FEAR-35).
+    if (n > 18) continue; // Plus rows need the Plus roster.
     for (const [t, c] of [
       ['townsfolk', villagers],
       ['traveler', travelers],
@@ -276,13 +276,13 @@ void test('the Storyteller must choose the Executioner’s target and the Guardi
   g.bluffs = Object.values(bluffs);
   const start = (picks: Record<string, string>) =>
     execute(g, host, { action: 'start', ...bluffs, ...picks }, later());
-  // AC1: no target or ward is preselected, and the form names what is missing.
+  // No target or ward is preselected, and the form names what is missing.
   const form = startForm(g);
   for (const p of [exec, guard]) {
     const field = form.fields.find((f) => f.key === 'charge_' + p.id)!;
     assert.equal(field.value, '');
     assert.ok(field.required);
-    // FEAR-65: they are listed but greyed out, with the reason: the Horror
+    // They are listed but greyed out, with the reason: the Horror
     // as a soft rule (the override unlocks it), themself as a hard one.
     const option = (id: string) => field.options!.find((o) => o.value === id)!;
     assert.equal(option(horror.id).disabled, true);
@@ -303,7 +303,7 @@ void test('the Storyteller must choose the Executioner’s target and the Guardi
     () => start({ ['charge_' + exec.id]: P(g, 1).id }),
     /Choose a ward for P7/,
   );
-  // AC2: never the Horror (without the override), never the role holder.
+  // Never the Horror (without the override), never the role holder.
   for (const [p, bad, reason] of [
     [exec, horror, /P9 is the Horror\. The Executioner’s target is never/],
     [exec, exec, /P6 is the Executioner and can’t be their own target/],
@@ -337,17 +337,17 @@ void test('a shuffled role set deals valid setups for 5–18 players', () => {
       g.players = Array.from({ length: n }, (_, i) =>
         newPlayer('P' + i, i + 1),
       );
-      // FEAR-64: a fixed role set (a preset or the roster rotated by k),
+      // A fixed role set (a preset or the roster rotated by k),
       // shuffled onto the seats.
       dealRoles(g, 1, k);
-      // FEAR-34: the deal leaves bluffs, targets and wards to the Storyteller.
+      // The deal leaves bluffs, targets and wards to the Storyteller.
       const charged = g.players.filter((p) =>
         ['executioner', 'guardian'].includes(p.role),
       );
       const issues = view(g, host, 1, 1).issues;
       assert.deepEqual(g.bluffs, []);
       assert.ok(charged.every((p) => !p.charge));
-      // FEAR-33: curses and the Detective's Sinful Villager are picks too.
+      // Curses and the Detective's Sinful Villager are picks too.
       const cursed = HOF_COUNTS[n][1];
       const detective = g.players.some((p) => p.role === 'detective');
       assert.ok(g.players.every((p) => !p.curse) && !g.redHerring);
@@ -432,7 +432,7 @@ void test('night order follows the Horrors of Fearville sheet', () => {
     'mortician',
   ]);
   // The Carpenter joins the starting roles; the Apothecary resolves after
-  // fear is applied and the Tracker after every other visit (FEAR-38).
+  // fear is applied and the Tracker after every other visit.
   assert.deepEqual(order(g), [
     'minioninfo',
     'demoninfo',
@@ -562,7 +562,7 @@ void test('the Monster picks only a victim; the Storyteller must pick a living n
 
 void test('a table saved with a retired Bodyguard, Psychic, Sheriff or Researcher still loads and resolves', () => {
   const g = game(NINE);
-  // FEAR-38 retired all four; a table saved mid-game keeps them.
+  // All four are retired; a table saved mid-game keeps them.
   P(g, 2).role = P(g, 2).shown = 'psychic';
   P(g, 7).role = P(g, 7).shown = 'sheriff';
   P(g, 8).role = P(g, 8).shown = 'researcher';
@@ -834,7 +834,7 @@ void test('Drifter and Executioner wins are added to the team result', () => {
   P(g, 6).alive = false;
   execute(g, host, { action: 'finishDay' }, later());
   assert.equal(g.phase, 'ended');
-  // AC4: a living Drifter is listed as a winning Traveler.
+  // A living Drifter is listed as a winning Traveler.
   assert.match(
     g.winner,
     /^Good · Travelers: P1 \(Drifter\), P2 \(Executioner\) also win$/,
@@ -878,7 +878,7 @@ void test('a legacy Hag (saved table) declares by day; the target dies that nigh
     'hunter',
     'executioner',
   ]);
-  // FEAR-33 retired the Hag; a table saved mid-game with one still plays.
+  // The Hag is retired; a table saved mid-game with one still plays.
   P(g, 1).role = P(g, 1).shown = 'hag';
   dawn(g);
   toNight(g);
@@ -976,7 +976,7 @@ void test('the Gargoyle sees every role until the night-choice timer ends', () =
   assert.equal(view(g, as(g, 1), 1, g.nightChoiceDeadline! + 1).glimpse, null);
 });
 
-// ------------------------------------------------------------ curses (FEAR-33)
+// ------------------------------------------------------------ curses
 
 void test('curses: the Storyteller places every curse and the Sinful Villager before roles are dealt', () => {
   const g = newGame('CURSE', 'Host');
@@ -1011,7 +1011,7 @@ void test('curses: the Storyteller places every curse and the Sinful Villager be
   for (const k of ['drunk', 'vengeful', 'sinful', 'fractured', 'amnesiac']) {
     const field = form.fields.find((f) => f.key === 'curse_' + k)!;
     assert.equal(field.value, '', `${k} is not preselected`);
-    // FEAR-65: non-Villagers are listed, greyed out for good.
+    // Non-Villagers are listed, greyed out for good.
     assert.ok(
       field
         .options!.filter((o) =>
@@ -1265,7 +1265,7 @@ void test('curses: no player view reveals a hidden curse', () => {
 
 void test('curses: a table saved with a Drunk or Lost Wanderer still plays', () => {
   const g = game(NINE);
-  // FEAR-33 retired both; a mid-game save keeps them.
+  // Both are retired; a mid-game save keeps them.
   P(g, 7).role = 'drunk';
   P(g, 7).shown = 'doctor';
   P(g, 1).role = P(g, 1).shown = 'lostwanderer';
@@ -1282,7 +1282,8 @@ void test('curses: a table saved with a Drunk or Lost Wanderer still plays', () 
   assert.equal(g.phase, 'discovery');
 });
 
-// ---------------------------------------------------------------- FEAR-38
+// ---------------------------------------------------------- Standard roster
+// roles
 
 const skipTo = (g: Game, r: string) => {
   for (
@@ -1296,7 +1297,7 @@ const lastTo = (g: Game, n: number) =>
   g.messages.filter((m) => m.to === P(g, n).id).at(-1)!.text;
 
 void test('the Carpenter learns how many seats apart the two closest Evil players sit', () => {
-  // AC1: 10 seats with Evil only in seats 2 and 9: 3 apart the short way.
+  // 10 seats with Evil only in seats 2 and 9: 3 apart the short way.
   const seats = [
     'carpenter',
     'basilisk', // 2
@@ -1363,7 +1364,7 @@ void test('the Apothecary learns if a player is feared or Drunk, but not Sinful'
     runNight(g);
     return lastTo(g, 1);
   };
-  // AC2: the Basilisk's fear is applied before the Apothecary resolves.
+  // The Basilisk's fear is applied before the Apothecary resolves.
   choose(g, 2, { target: P(g, 4).id });
   assert.equal(check(4), 'Is P4 feared or Drunk tonight? Yes.');
   execute(g, host, { action: 'dawn' }, later());
@@ -1405,7 +1406,7 @@ void test('the Tracker learns whom their target visited, except a hidden Wraith'
   );
   dawn(g);
   toNight(g);
-  // AC3: every visit the target made tonight, by name.
+  // Every visit the target made tonight, by name.
   choose(g, 5, { target: P(g, 2).id, target2: P(g, 3).id });
   choose(g, 1, { target: P(g, 5).id });
   runNight(g);
@@ -1440,7 +1441,8 @@ void test('the four new roles are Standard roles dealt in both versions; the ret
       );
       dealRoles(g, 1, k);
       for (const p of g.players) dealt.add(p.role);
-      // AC6: with 11 Standard Villagers, a 10-player table has three Horror masks again.
+      // With 11 Standard Villagers, a 10-player table has three Horror masks
+      // again.
       if (script === 'horrors')
         assert.ok(
           view(g, host, 1, 1).issues.includes(
@@ -1456,7 +1458,7 @@ void test('the four new roles are Standard roles dealt in both versions; the ret
     assert.ok(!HOF_ROLES.some((r) => r.id === id), id);
     assert.ok(role(id), `${id} still resolves for saved tables`);
   }
-  // AC7: the issue's tips reach the player's Game flow tips.
+  // The issue's tips reach the player's Game flow tips.
   const g = game([
     'carpenter',
     'apothecary',

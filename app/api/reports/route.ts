@@ -1,5 +1,5 @@
 // POST /api/reports — report a player profile, a chat message or a
-// Storyteller rating comment (FEAR-119).
+// Storyteller rating comment.
 //   { kind: 'player', handle, reason, note? }   signed-in account
 //   { kind: 'chat', messageId, reason, note? }  seated player or Storyteller
 //   { kind: 'rating', ref, reason, note? }      the rated Storyteller

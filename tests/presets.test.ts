@@ -1,5 +1,5 @@
-// FEAR-64 AC4: every role preset fits its version and player count, and is
-// Balanced under the FEAR-63 verdict.
+// Every role preset fits its version and player count, and is
+// Balanced under the team strength verdict.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -24,7 +24,7 @@ import { startForm, storytellerPicks } from './setup-picks.ts';
 
 const COLUMNS: Team[] = ['townsfolk', 'traveler', 'minion', 'demon'];
 
-void test('AC4: 24 presets, three per Standard 8–10 and Plus 8–12 count', () => {
+void test('24 presets, three per Standard 8–10 and Plus 8–12 count', () => {
   assert.equal(ROLE_PRESETS.length, 24);
   assert.equal(new Set(ROLE_PRESETS.map((p) => p.id)).size, 24);
   for (const [script, from, to] of [
@@ -51,7 +51,7 @@ void test('AC4: 24 presets, three per Standard 8–10 and Plus 8–12 count', ()
 });
 
 for (const p of ROLE_PRESETS)
-  void test(`AC4: ${p.version} ${p.players} “${p.name}” is a valid, Balanced setup`, () => {
+  void test(`${p.version} ${p.players} “${p.name}” is a valid, Balanced setup`, () => {
     const [villagers, cursed, travelers, haunts, horrors] =
       HOF_COUNTS[p.players];
     const team = (id: string) => role(id)?.team;
@@ -103,7 +103,7 @@ function lobby(script: 'horrors' | 'horrorsPlus' | 'holyMoonStars', n: number) {
 }
 const FEAR_AND_FIRE = 'horrors-9-fear-and-fire';
 
-void test('AC2: choosing Fear and fire sets the role set and curse, and no seat', () => {
+void test('choosing Fear and fire sets the role set and curse, and no seat', () => {
   const g = lobby('horrors', 9);
   execute(g, host, { action: 'choosePreset', preset: FEAR_AND_FIRE }, 1);
   assert.deepEqual(g.roleSet, {
@@ -182,7 +182,7 @@ void test('choosePreset accepts only a preset for this version and table size', 
   assert.ok(hms.players.every((p) => p.role));
 });
 
-void test('AC3: Shuffle onto seats places each chosen role on one seat and nothing else', () => {
+void test('Shuffle onto seats places each chosen role on one seat and nothing else', () => {
   const g = lobby('horrors', 9);
   execute(g, host, { action: 'choosePreset', preset: FEAR_AND_FIRE }, 1);
   g.bluffs = ['watchman', 'hoflibrarian', 'carpenter'];
@@ -318,7 +318,7 @@ void test('the Deal roles dialog lists only the role set’s curses, each requir
   );
 });
 
-void test('AC5: choose a preset, shuffle, change one seat, then deal with the setup checks', () => {
+void test('choose a preset, shuffle, change one seat, then deal with the setup checks', () => {
   const g = lobby('horrorsPlus', 12);
   execute(
     g,
@@ -334,7 +334,7 @@ void test('AC5: choose a preset, shuffle, change one seat, then deal with the se
     { action: 'assignRole', player: mayor.id, role: 'doctor' },
     3,
   );
-  // The FEAR-34 picks, curses and masks are still required.
+  // The required setup picks, curses and masks are still required.
   assert.throws(() => execute(g, host, { action: 'start' }, 4), /curse|mask/i);
   assert.throws(
     () => execute(g, host, { action: 'start', override: true }, 4),

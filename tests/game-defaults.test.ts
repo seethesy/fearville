@@ -1,4 +1,4 @@
-// FEAR-71: nomination restart, min:sec timers and the Night Rite default.
+// Nomination restart, min:sec timers and the Night Rite default.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, newPlayer } from '../lib/game/types.ts';

@@ -1,4 +1,4 @@
-// FEAR-159: feedback forms. Fetch active forms, submit as a guest and as an
+// Feedback forms. Fetch active forms, submit as a guest and as an
 // account, reject bad answers, attach public table details to a bug report
 // from a seated player. Local D1 only.
 import assert from 'node:assert/strict';

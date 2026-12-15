@@ -16,9 +16,8 @@ backend: a Cloudflare Worker (vinext, React server components) with D1
 (`DB`, schema in `db/schema.ts`, migrations in `drizzle/`). Each live table is a
 `GameTable` Durable Object (`lib/game/table-object/`) with a D1 compatibility
 projection; clients hold a WebSocket (`/api/table/socket`), fall back to
-polling `/api/game`, and post actions. The iOS Capacitor shell (`mobile/ios/`,
-FEAR-94) loads the hosted web UI. The separate SwiftUI client was retired in
-FEAR-97. Android shell work is FEAR-95. Details: [docs/architecture.md](docs/architecture.md).
+polling `/api/game`, and post actions. The iOS Capacitor shell (`mobile/ios/`)
+loads the hosted web UI; there is no Android shell yet. Details: [docs/architecture.md](docs/architecture.md).
 
 ## Finding context
 
@@ -50,8 +49,9 @@ Update docs in the same change as the behaviour they describe.
 
 ## Commands
 
-- `npm run check`: typecheck + lint + unit tests + repo map check. **Run this before committing.**
+- `npm run check`: typecheck + lint + unit tests + repo map check + tracker reference check. **Run this before committing.**
 - `npm run check:map`: repo map paths, links and folder coverage only (fast; run after doc-only changes).
+- `npm run check:refs`: no Linear keys in tracked files (fast; run after doc-only changes).
 - `npm run test:unit -- tests/rite.test.ts`: one targeted unit file.
 - **Don't run** `npm test`, `npm run test:integration`, `npm run test:browser`, `npm run build` or the dev server unless the user asks. CI does it.
 - Don't run `npm run format` on the whole repo. CI formats the files you changed.
@@ -67,6 +67,7 @@ Update docs in the same change as the behaviour they describe.
 - Rate-limit new write endpoints with `limited()` from `lib/http.ts`.
 - Generated files carry a `GENERATED` header. Regenerate them; never hand-edit.
 - Keep changes scoped to the ticket. Tickets list likely files; start there.
+- **No tracker keys or history in the tree.** Code, comments, tests, docs, skills and config never name Linear issues or projects (`FEAR-123`, `P-FEAR-123`), epic or batch labels, PR numbers, or decision records, and never narrate history ("added in", "formerly", "since the X change", dated change notes). Say what the code does and why, as it stands now. Tracker links go only in Linear, commit messages and PR bodies. `npm run check:refs` (part of `npm run check` and CI) fails on any key except the `FEAR-123` placeholder. User-facing What's new entries are content, not history, and stay.
 
 ## After pushing
 

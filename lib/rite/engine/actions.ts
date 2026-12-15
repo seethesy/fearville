@@ -13,7 +13,7 @@ import { check, configureRite } from './setup.ts';
 import { finishVote, nextTurn, deal, turnPlayer, recordMove } from './night.ts';
 export const REFRESH_INFO = {
   horrors: ['hoflibrarian', 'teacher', 'carpenter', 'mayor'],
-  // The Astrologist and Stargazer learn every night anyway (FEAR-89).
+  // The Astrologist and Stargazer learn every night anyway.
   holyMoonStars: ['astronaut', 'prophet'],
 };
 export function refreshedInfoRoles(g: Game) {

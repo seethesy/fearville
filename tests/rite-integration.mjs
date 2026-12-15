@@ -55,7 +55,7 @@ const host = await call('/api/session', '', {
     name: 'Rite HTTP QA',
   }),
   seats = [];
-// Twelve seats need Horrors of Fearville Plus (FEAR-35).
+// Twelve seats need Horrors of Fearville Plus.
 await call('/api/game', host.token, {
   action: 'setScript',
   script: 'horrorsPlus',

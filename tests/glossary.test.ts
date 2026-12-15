@@ -18,7 +18,7 @@ void test('glossary defines the eight key terms', () => {
   );
 });
 
-void test('FEAR-39 AC2: “Horror mask” and its forms link to its definition', () => {
+void test('“Horror mask” and its forms link to its definition', () => {
   assert.equal(
     GLOSSARY.find((t) => t.id === 'mask')?.definition,
     'An out-of-play Villager role the Storyteller gives the Horror to pretend to be.',

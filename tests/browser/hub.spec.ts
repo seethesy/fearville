@@ -1,4 +1,4 @@
-// FEAR-77: the hub pages outside a game, at phone and desktop width. Each
+// The hub pages outside a game, at phone and desktop width. Each
 // test checks one page at both sizes in turn.
 import { expect, test } from '@playwright/test';
 import {

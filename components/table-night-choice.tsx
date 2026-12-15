@@ -64,7 +64,7 @@ export function TableNightChoice({
       ?.neighbors ?? [];
   const [question, setQuestion] = useState(prompt.choice?.text ?? '');
   const [flag, setFlag] = useState(!!prompt.choice?.flag);
-  // A list to pick one value from (Hexer: the curse, FEAR-43).
+  // A list to pick one value from (Hexer: the curse).
   const pickList = prompt.pick ?? null;
   const [pick, setPick] = useState(prompt.choice?.pick ?? '');
   const [guessRows, setGuessRows] = useState<
@@ -82,7 +82,7 @@ export function TableNightChoice({
     value: r.id,
     label: r.name,
   }));
-  // FEAR-68: player bubbles carry a name and this player's own note only
+  // Player bubbles carry a name and this player's own note only
   // (never another player's role or team).
   const note = (p: (typeof prompt.options)[number]) => {
     const guess = guesses[p.id];
@@ -118,7 +118,7 @@ export function TableNightChoice({
     .filter((p) => p.eligible)
     .map((p) => ({ value: p.id, label: p.name }));
   const filledGuesses = guessRows.filter((g) => g.player && g.role);
-  // The Werewolf may pick fewer than `count` (FEAR-90).
+  // The Werewolf may pick fewer than `count`.
   const fewest = prompt.min ?? prompt.count;
   const ready =
     picked.length >= fewest &&
@@ -310,7 +310,7 @@ export function TableNightChoice({
             </div>
           )}
           {prompt.count > 0 && (
-            // FEAR-68: neutral bubbles. A seat's second line is only what
+            // Neutral bubbles. A seat's second line is only what
             // this player already knows (a Haunt the Horror sees, or their
             // own note); no bubble ever takes a team colour.
             <BubblePicker

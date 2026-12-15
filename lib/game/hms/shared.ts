@@ -27,7 +27,7 @@ export const isHms = (g: Game) =>
   g.script === 'horrors' ||
   g.script === 'horrorsPlus';
 export const isMoon = (g: Game) => isCelestialsScript(g.script);
-// FEAR-99: feared now and until the dawn after night `until` (tonight by
+// Feared now and until the dawn after night `until` (tonight by
 // default).
 export function fearUntilDawn(g: Game, p: Player, until = g.night) {
   p.poisoned = true;
@@ -35,7 +35,7 @@ export function fearUntilDawn(g: Game, p: Player, until = g.night) {
 }
 export const fearedToDawn = (g: Game, p: Player, night: number) =>
   !!g.hms?.fearUntilDawn?.some((e) => e.player === p.id && e.night >= night);
-// FEAR-99: the Werewolf kills up to 2 at 8-10 players and up to 3 at 11 or
+// The Werewolf kills up to 2 at 8-10 players and up to 3 at 11 or
 // more, by the starting player count.
 export const werewolfCap = (g: Game) => (g.players.length >= 11 ? 3 : 2);
 export const ST = 'storyteller';
@@ -64,17 +64,17 @@ export type Task = {
 export const actsAs = (p: Player) => p.acts || p.shown || p.role;
 export const team = (id: string) => role(id)?.team ?? '';
 export const isGood = (p: Player) => !evil(p);
-// Every alignment check: a Sinful Villager registers as Evil (FEAR-33,
-// FEAR-88). Their team and win condition don't change.
+// Every alignment check: a Sinful Villager registers as Evil. Their team and
+// win condition don't change.
 export const registersEvil = (g: Game, p: Player) =>
   checkedAlignment(g, p) === 'evil';
 export const roleName = (id: string) => role(id)?.name ?? id;
-// FEAR-65: abilities whose chosen players must be living, or dead. Matches
+// Abilities whose chosen players must be living, or dead. Matches
 // the player's own choice rules (choiceSpec) on life; the Storyteller's night
 // task greys out the others and hmsResolve refuses them with the same reason.
 // A hard rule: the Storyteller override never unlocks it.
 export const TARGET_LIFE: Record<string, 'living' | 'dead'> = {
-  // Divine Celestials (FEAR-89 to FEAR-100)
+  // Divine Celestials
   stargazer: 'living',
   eclipse: 'living',
   nova: 'living',
@@ -136,17 +136,15 @@ export const TARGETING = [
   'grimreaper',
   'werewolf',
   'nightmare',
-  'eclipse', // FEAR-92
-  // FEAR-93
+  'eclipse',
   'sunspot',
   'blackhole',
   'illomen',
-  // FEAR-91
   'quasar',
   'oracle',
   'halo',
   'comet',
-  'supernova', // FEAR-100
+  'supernova',
   // Horrors of Fearville
   'basilisk',
   'lostwanderer',
@@ -162,13 +160,12 @@ export const TARGETING = [
   'psychic',
   'hofmedium',
   'bodydouble',
-  // FEAR-42
   'succubus',
   'ghoul',
   'exorcist',
   'hexer',
 ];
-// FEAR-98: the active night information and protection abilities of
+// The active night information and protection abilities of
 // Villagers. The Medium can restore one of these to a dead Villager for a
 // night; not starting, passive, death-triggered, day, revival,
 // transformation or Medium abilities.
@@ -182,22 +179,22 @@ export const GRANTABLE = [
   'eclipse',
   'nova',
 ];
-// FEAR-98: abilities a Gravedigger can adopt: the Medium's list plus active
+// Abilities a Gravedigger can adopt: the Medium's list plus active
 // day abilities.
 export const COPYABLE = [...GRANTABLE, 'polestar'];
 export const ONCE = ['gravedigger', 'priest', 'necromancer', 'medium'];
-// FEAR-98: a Gravedigger's adopted ability shares the source player's
+// A Gravedigger's adopted ability shares the source player's
 // limited uses, so that player holds the ledger for it.
 export function usageHolder(g: Game, p: Player, r: string): Player {
   if (p.copy?.role !== r || actsAs(p) === r) return p;
   return g.players.find((q) => q.id === p.copy!.from) ?? p;
 }
-// The Ghoul (FEAR-42) kills a second player after a day with no execution
+// The Ghoul kills a second player after a day with no execution
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.
 // The Stargazer visits only on night 1; after that they learn who visits the
-// watched player (FEAR-89). The Astrologist is shown a role, no choice.
-// FEAR-100: a Supernova whose second kill is spent (`p.used`) picks one.
+// watched player. The Astrologist is shown a role, no choice.
+// A Supernova whose second kill is spent (`p.used`) picks one.
 export const targetCount = (r: string, g: Game, p?: Player | null) =>
   r === 'supernova'
     ? p?.used
@@ -252,7 +249,7 @@ export function seats(g: Game) {
 }
 // Nearest living neighbors in seat order (one each way).
 export function livingNeighbors(g: Game, p: Player) {
-  // Divine Celestials (FEAR-97): a living neighbor is an immediately
+  // Divine Celestials: a living neighbor is an immediately
   // adjacent seat held by a living player; dead seats are not skipped.
   if (isMoon(g)) return seatNeighbors(g, p).filter((q) => q.alive);
   const s = seats(g);
@@ -280,7 +277,7 @@ export function seatNeighbors(g: Game, p: Player) {
   ];
 }
 // Seats to the nearest player who registers as Evil, counted the short way
-// round. A Sinful Villager registers as Evil (FEAR-88).
+// round. A Sinful Villager registers as Evil.
 export function evilDistance(g: Game, p: Player) {
   const s = seats(g);
   const at = s.findIndex((q) => q.id === p.id);
@@ -292,7 +289,7 @@ export function evilDistance(g: Game, p: Player) {
   });
   return best;
 }
-// FEAR-89: Villager roles in play the Astrologist may still be shown: not
+// Villager roles in play the Astrologist may still be shown: not
 // their own, and not shown on an earlier night.
 export function astrologistOptions(g: Game, p: Player) {
   const shown = hms(g).astrologist[p.id] ?? [];
@@ -304,7 +301,7 @@ export function astrologistOptions(g: Game, p: Player) {
     ),
   ].filter((r) => r !== p.role && !shown.includes(r));
 }
-// FEAR-89: the names of tonight's visitors to the player a Stargazer
+// The names of tonight's visitors to the player a Stargazer
 // watches. Hidden visits stay hidden.
 export function stargazerVisitors(g: Game, p: Player) {
   const s = hms(g);
@@ -320,7 +317,7 @@ export function stargazerVisitors(g: Game, p: Player) {
     ),
   ];
 }
-// FEAR-90: Grim Reaper marks held: living marked players plus tonight's
+// Grim Reaper marks held: living marked players plus tonight's
 // marks, which take effect at dawn.
 export function heldMarks(g: Game) {
   const pending = hms(g).pendingMarks ?? [];
@@ -328,7 +325,7 @@ export function heldMarks(g: Game) {
     (p) => p.alive && !p.departed && (p.marked || pending.includes(p.id)),
   ).length;
 }
-// FEAR-90: where the Nightmare sends the haunted player's visit tonight.
+// Where the Nightmare sends the haunted player's visit tonight.
 export function nightmareRedirect(g: Game) {
   const s = hms(g);
   return s.nightmareRedirectTarget &&
@@ -336,12 +333,12 @@ export function nightmareRedirect(g: Game) {
     ? s.nightmareRedirectTarget
     : '';
 }
-// FEAR-91: a Quasar reads a Villager unless they register as Evil (Sinful).
-// FEAR-97: the Quasar checks the actual role type, so a Sinful Villager is
+// A Quasar reads a Villager unless they register as Evil (Sinful).
+// The Quasar checks the actual role type, so a Sinful Villager is
 // still a Villager.
 export const readsVillager = (_g: Game, p: Player) =>
   team(p.role) === 'townsfolk';
-// FEAR-92: the player the Polestar shielded from execution today.
+// The player the Polestar shielded from execution today.
 export const polestarShielded = (g: Game) =>
   g.hms?.polestar?.day === g.day ? g.hms.polestar.target : '';
 export function clean(x: unknown, max = 500) {

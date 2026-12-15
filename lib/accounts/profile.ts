@@ -29,7 +29,7 @@ export async function profileDefaults(
   return row
     ? {
         ...row,
-        // Retired presets read as their mapped avatar and color (FEAR-44).
+        // Retired presets read as their mapped avatar and color.
         avatar: normalizeAvatar(row.avatar) ?? DEFAULT_AVATAR,
         deathEffect: validDeathEffect(row.deathEffect)
           ? row.deathEffect
@@ -53,7 +53,7 @@ export async function saveProfile(
   if (!name || name.length > 32)
     throw Error('Use a lobby name between 1 and 32 characters.');
   if (!validAvatar(value.avatar)) throw Error('Choose a valid avatar.');
-  // Death animations were removed (FEAR-45). A `deathEffect` from an older
+  // Death animations were removed. A `deathEffect` from an older
   // client is ignored and the stored column keeps its value.
   await database()
     .prepare(

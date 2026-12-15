@@ -57,7 +57,7 @@ export function view(
     rite: riteView(g, a, now),
     sandbox: !!g.sandbox,
     sandboxHost,
-    // FEAR-158: an admin watching a live table (read-only).
+    // An admin watching a live table (read-only).
     observer: !!a.observer,
     script: g.script ?? 'horrors',
     scriptName: SCRIPTS[g.script ?? 'horrors'],
@@ -73,13 +73,13 @@ export function view(
       choiceTask?.player === a.id &&
       now < nightChoiceDeadlineFor(g, choiceTask)
         ? {
-            // An Amnesiac's task key would name their role (FEAR-33).
+            // An Amnesiac's task key would name their role.
             task: maskedTaskKey(me, choiceTask.key),
             deadline: g.sandbox ? null : nightChoiceDeadlineFor(g, choiceTask),
             conditional: false,
             round: choiceTask.round,
             count: choiceTask.count,
-            // Fewer picks allowed (the Werewolf's "up to 3", FEAR-90).
+            // Fewer picks allowed (the Werewolf's "up to 3").
             min: 'min' in choiceTask ? (choiceTask.min ?? null) : null,
             text: 'text' in choiceTask ? !!choiceTask.text : false,
             guesses:
@@ -99,7 +99,7 @@ export function view(
                 : [],
             optional: 'optional' in choiceTask ? !!choiceTask.optional : false,
             flag: 'flag' in choiceTask ? (choiceTask.flag ?? null) : null,
-            // A list to pick one value from (Hexer: the curse, FEAR-43).
+            // A list to pick one value from (Hexer: the curse).
             pick: 'pick' in choiceTask ? (choiceTask.pick ?? null) : null,
             label: 'label' in choiceTask ? (choiceTask.label ?? '') : '',
             options: choiceTask.options.map((p) => ({
@@ -192,7 +192,7 @@ export function view(
     customRoleDistribution: !!g.roleDistribution,
     // How many Villagers are cursed (public count; every script).
     cursedCount: cursedCount(g),
-    // FEAR-64: the Storyteller's role set (from a preset or edited) and the
+    // The Storyteller's role set (from a preset or edited) and the
     // curses to place. Storyteller only: it names roles not yet on seats.
     roleSet:
       a.host && isHof(g) && g.phase === 'lobby' && g.roleSet
@@ -282,7 +282,7 @@ export function view(
                 const team = alignmentOf(
                   recap.players.find((p) => p.id === a.id)?.team,
                 );
-                // Travelers win or lose by their own goal (FEAR-72).
+                // Travelers win or lose by their own goal.
                 const won =
                   team === 'neutral'
                     ? !!travelerWins?.includes(a.id)
@@ -452,7 +452,7 @@ function characterView(g: Game, me: Player) {
       })),
     };
   return {
-    // FEAR-173: the viewer's own (perceived) role id, so the client
+    // The viewer's own (perceived) role id, so the client
     // can show edited name/ability text. Same info as `name`.
     id: perceived,
     name: role(perceived)?.name,

@@ -17,7 +17,7 @@ export function hmsControls(
   ) => void,
 ) {
   if (isHof(g)) return hofControls(g, a, ps, add);
-  // The Vengeful curse's declaration (FEAR-88).
+  // The Vengeful curse's declaration.
   declarationControls(g, a, ps, add);
   const s = g.hms;
   const running = g.phase !== 'lobby' && g.phase !== 'ended';
@@ -103,7 +103,7 @@ export function hmsControls(
       confirm('Kill every marked player'),
       true,
     );
-  // FEAR-92: the Polestar's public declaration, before the vote closes.
+  // The Polestar's public declaration, before the vote closes.
   if (
     (me.role === 'polestar' || me.copy?.role === 'polestar') &&
     me.alive &&

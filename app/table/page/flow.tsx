@@ -38,14 +38,14 @@ export function TableFlow({
   | 'flash'
   | 'predictions'
 >) {
-  // A player's vote control sits beside their vote status (FEAR-18) instead of
+  // A player's vote control sits beside their vote status instead of
   // below the live vote list, so it stays on screen on phones.
   const voteControl =
     !game.host && game.phase === 'voting' && game.active
       ? core.find((c) => c.action === 'vote')
       : undefined;
   const actions = voteControl ? core.filter((c) => c !== voteControl) : core;
-  // FEAR-82: this player's own nomination, shown as made until its ack.
+  // This player's own nomination, shown as made until its ack.
   const nominating = predictions.find(
     (p) => p.action === 'nominate' && p.me === game.me,
   );

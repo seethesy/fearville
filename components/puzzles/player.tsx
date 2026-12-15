@@ -64,7 +64,7 @@ function PuzzleSession({
   const [notice, setNotice] = useState('');
   const [hint, setHint] = useState('');
   const [reset, setReset] = useState(0);
-  // FEAR-51: consecutive one-space arrow taps on the same Escape piece count
+  // Consecutive one-space arrow taps on the same Escape piece count
   // as one slide, like a drag; this holds that piece's id between taps.
   const [nudging, setNudging] = useState('');
   const par = puzzle.board?.par ?? puzzle.lab?.par;

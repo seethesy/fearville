@@ -1,4 +1,4 @@
--- Append-only admin and text history (FEAR-31).
+-- Append-only admin and text history.
 CREATE TRIGGER admin_audit_no_update BEFORE UPDATE ON admin_audit BEGIN SELECT RAISE(ABORT,'Audit entries are immutable'); END;
 --> statement-breakpoint
 CREATE TRIGGER admin_audit_no_delete BEFORE DELETE ON admin_audit BEGIN SELECT RAISE(ABORT,'Audit entries are immutable'); END;

@@ -1,4 +1,4 @@
-// FEAR-50: the Puzzle Room player puts the puzzle first on phones and keeps
+// The Puzzle Room player puts the puzzle first on phones and keeps
 // Undo, Reset and Hint above the fixed bottom navigation.
 import { expect, test } from '@playwright/test';
 import { box, DESKTOP, openPuzzle, PHONE, type PuzzlePattern } from './puzzles';
