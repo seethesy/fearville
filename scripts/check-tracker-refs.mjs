@@ -8,8 +8,11 @@ import { pathToFileURL } from 'node:url';
 
 const PATTERN = /\b(?:P-)?FEAR-(\d+)\b/g;
 const PLACEHOLDER = '123';
-// Generated or vendored files that never hold hand-written text.
+// Generated or vendored files that never hold hand-written text, and this
+// check and its test, which name sample keys.
 const EXCLUDED = [
+  ':!scripts/check-tracker-refs.mjs',
+  ':!tests/tracker-refs.test.ts',
   ':!package-lock.json',
   ':!mobile/package-lock.json',
   ':!lib/rite/bank-data.ts',
