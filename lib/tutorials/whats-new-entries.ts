@@ -7,6 +7,14 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-15',
+    points: [
+      'The four avatars have names: Theo, Edward, Gwendolyn and Silia.',
+      'Portraits now stand in a Gothic arch on one of eight jewel colors, each with its own glow and pattern, and hats and horns rise above the frame.',
+      'The appearance picker is shorter: pick a character, then one of eight color dots. A lock shows which colors other players already hold.',
+    ],
+  },
+  {
     date: '2026-12-12',
     id: '2026-12-12-b',
     points: [

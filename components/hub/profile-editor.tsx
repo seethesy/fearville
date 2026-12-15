@@ -9,9 +9,8 @@ import { PlayerAvatar } from '@/components/player-avatar';
 import { AvatarChoices, portrait } from '@/components/avatar-picker';
 export function ProfileEditor() {
   const { state, refresh } = useAccount();
-  const [avatar, setAvatar] = useState(
-    normalizeAvatar(state?.profile?.avatar) ?? DEFAULT_AVATAR,
-  );
+  const savedAvatar = normalizeAvatar(state?.profile?.avatar) ?? DEFAULT_AVATAR;
+  const [avatar, setAvatar] = useState(savedAvatar);
   const [lobbyName, setLobbyName] = useState(
     state?.profile?.lobbyName || state?.account?.name || '',
   );
@@ -135,6 +134,7 @@ export function ProfileEditor() {
             <legend>Default avatar</legend>
             <AvatarChoices
               value={avatar}
+              saved={savedAvatar}
               previewId="profile-preview"
               disabled={busy}
               onChange={setAvatar}
@@ -167,8 +167,8 @@ export function ProfileEditor() {
             </label>
             <p className="hint">
               JPG, PNG, or WebP, up to 8 MB. If someone at a table already has
-              your avatar and color, you keep the avatar and get a free color
-              for that table. Your saved default stays the same.
+              your character and color, you keep the character and get a free
+              color for that table. Your saved default stays the same.
             </p>
           </fieldset>
           <button className="primary" disabled={busy || !lobbyName.trim()}>

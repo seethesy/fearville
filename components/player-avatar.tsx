@@ -1,12 +1,26 @@
 'use client';
 /* Photos are bounded local JPEG data URLs; presets are small static WebP art. */
 /* oxlint-disable next/no-img-element */
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
+  AVATAR_ART_SIZE,
+  AVATAR_COLORS,
   defaultAvatar,
   normalizeAvatar,
   parsePreset,
 } from '@/lib/game/avatars';
+
+type AvatarColor = (typeof AVATAR_COLORS)[number];
+
+/** The jewel background of one color: glow, rim tint and pattern motif. */
+export function jewelStyle(color: AvatarColor) {
+  return {
+    '--avatar-base': color.base,
+    '--avatar-glow': color.glow,
+    '--avatar-edge': color.edge,
+    '--avatar-rim': color.rim,
+  } as CSSProperties;
+}
 
 export function PlayerAvatar({
   avatar,
@@ -26,26 +40,44 @@ export function PlayerAvatar({
       : undefined;
   const preset =
     parsePreset(photo ? undefined : value) ?? parsePreset(defaultAvatar(id))!;
-  return (
-    <span className="portrait-stage" aria-hidden="true">
-      <span
-        className={`player-avatar ${photo ? '' : 'is-preset'} ${dead ? 'is-dead' : ''}`}
-        style={{
-          color: preset.color.color,
-          ...(photo ? {} : { backgroundColor: preset.color.color }),
-        }}
-        aria-hidden="true"
-      >
-        {photo ? (
+  if (photo)
+    return (
+      <span className="portrait-stage" aria-hidden="true">
+        <span
+          className={`player-avatar ${dead ? 'is-dead' : ''}`}
+          style={{ color: preset.color.rim }}
+          aria-hidden="true"
+        >
           <img
             src={photo}
             alt=""
             draggable={false}
             onError={() => setFailed(photo)}
           />
-        ) : (
-          <img src={preset.avatar.image} alt="" draggable={false} />
-        )}
+        </span>
+      </span>
+    );
+  return (
+    <span className="portrait-stage" aria-hidden="true">
+      <span
+        className={`player-avatar is-preset avatar-pattern-${preset.color.pattern} ${dead ? 'is-dead' : ''}`}
+        style={jewelStyle(preset.color)}
+        aria-hidden="true"
+      >
+        <span className="avatar-rim">
+          <span className="avatar-arch avatar-jewel" />
+        </span>
+        <img
+          className="avatar-art"
+          src={preset.avatar.image}
+          alt=""
+          draggable={false}
+          style={
+            {
+              '--art-base': preset.avatar.base / AVATAR_ART_SIZE,
+            } as CSSProperties
+          }
+        />
       </span>
     </span>
   );

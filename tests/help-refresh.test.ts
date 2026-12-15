@@ -31,7 +31,7 @@ void test('the Storyteller tour describes Standard/Plus and setup picks', () => 
 
 void test('section guides mention the avatars and the rating every game uses', () => {
   const look = step('section.cosmetic', 'Your appearance');
-  assert.match(look, /four hand-drawn avatars and a background color/);
+  assert.match(look, /four hand-drawn characters and a color/);
   const record = step('section.stats', 'Your record');
   assert.doesNotMatch(record, /ranked rating/);
   assert.match(record, /Elo rating/);
@@ -78,9 +78,9 @@ void test('What’s new has the rosters entry above the 11 December release', ()
 });
 
 // What's new announces Divine Celestials.
-void test('What’s new announces Divine Celestials at the top', () => {
-  const [top] = WHATS_NEW;
-  const text = top.points.join(' ');
+void test('What’s new announces Divine Celestials', () => {
+  const entry = WHATS_NEW.find((e) => e.id === '2026-12-12-b')!;
+  const text = entry.points.join(' ');
   for (const words of [
     /Divine Celestials replaces Holy Moon and Stars/,
     /5–10 players and Divine Celestials Plus 8–20/,
