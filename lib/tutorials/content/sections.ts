@@ -165,7 +165,7 @@ export const SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Your appearance',
-        body: 'Pick one of four hand-drawn avatars and a background color, or upload a photo, and change the name other players see. Changes apply straight away.',
+        body: 'Pick one of four hand-drawn characters and a color, or upload a photo, and change the name other players see. Changes apply straight away.',
         target: 'cosmetic-panel',
         illustration: 'appearance',
       },

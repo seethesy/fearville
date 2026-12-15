@@ -234,3 +234,36 @@ export function defaultAvatar(id: string) {
     AVATAR_COLORS[Math.floor(index / AVATARS.length) % AVATAR_COLORS.length];
   return presetAvatar(avatar.id, color.id);
 }
+
+type TakenBy = (preset: string) => string | undefined;
+
+/**
+ * What the avatar picker offers for the current choice. Each character keeps
+ * the chosen color unless another seat holds that pair, then moves to the
+ * first free color; `pair` is undefined when all eight colors are taken.
+ * Swatches and `taken` cover the chosen character only.
+ */
+export function avatarChoices(value: string, takenBy: TakenBy) {
+  const current = parsePreset(value);
+  const characters = AVATARS.map((avatar) => ({
+    avatar,
+    pair: [...(current ? [current.color] : []), ...AVATAR_COLORS]
+      .map((c) => presetAvatar(avatar.id, c.id))
+      .find((preset) => !takenBy(preset)),
+  }));
+  const swatches = AVATAR_COLORS.map((color) => {
+    const pair = current && presetAvatar(current.avatar.id, color.id);
+    return { color, pair, holder: pair ? takenBy(pair) : undefined };
+  });
+  const taken = swatches.filter((s) => s.holder);
+  return {
+    current,
+    characters,
+    swatches,
+    takenLine: !current
+      ? ''
+      : taken.length
+        ? `Taken with ${current.avatar.name}: ${taken.map((s) => `${s.color.name} (${s.holder})`).join(', ')}.`
+        : `Every color is free for ${current.avatar.name}.`,
+  };
+}

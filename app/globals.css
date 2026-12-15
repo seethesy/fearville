@@ -3104,47 +3104,9 @@ h3,
   --avatar-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='%23fff' opacity='.2'%3E%3Cpath d='M3 13q1-8 9-9-1 8-9 9zM15.5 25.5q1-8 9-9-1 8-9 9z'/%3E%3C/svg%3E");
 }
 
-.avatar-choice-label {
-  margin: 1rem 0 0;
-  font-weight: 600;
-}
-.avatar-options.avatar-colors {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
 .player-avatar.is-dead {
   filter: grayscale(1);
   opacity: 0.65;
-}
-.avatar-preview {
-  display: grid;
-  justify-items: center;
-  gap: 0.5rem;
-  margin: 1rem 0;
-}
-.avatar-preview .player-avatar {
-  width: 96px;
-  height: 96px;
-}
-.avatar-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
-  margin: 1rem 0;
-}
-.avatar-options button {
-  display: grid;
-  justify-items: center;
-  gap: 0.4rem;
-  padding: 0.6rem 0.2rem;
-}
-.avatar-options button[aria-pressed='true'] {
-  border-color: #edcc87;
-  background: #423c30;
-  box-shadow: 0 0 0 2px #edcc87;
-}
-.avatar-options .player-avatar {
-  width: 48px;
-  height: 48px;
 }
 .circle-seat .player-avatar {
   display: inline-grid;
@@ -3178,11 +3140,6 @@ h3,
 @media (prefers-reduced-motion: reduce) {
   .death-announcement {
     animation: none;
-  }
-}
-@media (max-width: 420px) {
-  .avatar-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -3267,14 +3224,6 @@ h3,
   width: 100%;
   height: 100%;
 }
-.avatar-options .portrait-stage {
-  width: 48px;
-  height: 48px;
-}
-.avatar-preview .portrait-stage {
-  width: 96px;
-  height: 96px;
-}
 .circle-seat .portrait-stage {
   width: 46px;
   height: 46px;
@@ -3300,6 +3249,138 @@ h3,
   place-items: center;
   position: relative;
   padding: 1rem;
+}
+/* Avatar picker: a large preview, four character cards and eight color
+   swatches, each row fitting a 390 px phone. */
+.avatar-choices {
+  max-width: 30rem;
+}
+.avatar-preview {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin: 1rem 0;
+  padding-top: 24px;
+  text-align: center;
+}
+.avatar-preview .portrait-stage {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 0.4rem;
+}
+.avatar-preview strong {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.avatar-preview small {
+  min-height: 1.2em;
+  color: #c8c1bd;
+}
+.avatar-choice-label {
+  margin: 1rem 0 0;
+  font-weight: 600;
+}
+/* Scoped to the picker so hub fieldset and button styles don't apply. */
+.avatar-choices .avatar-options,
+.avatar-choices .avatar-colors {
+  min-width: 0;
+  margin: 0.6rem 0;
+  padding: 0;
+  border: 0;
+}
+.avatar-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.avatar-choices .avatar-options button {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 18px 0 0.5rem;
+  font-size: clamp(0.64rem, 3.2vw, 0.85rem);
+}
+.avatar-options button[aria-pressed='true'] {
+  border-color: #edcc87;
+  background: #423c30;
+  box-shadow: 0 0 0 2px #edcc87;
+}
+.avatar-options .portrait-stage {
+  width: 52px;
+  height: 52px;
+}
+.avatar-options span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.avatar-options small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.avatar-options small {
+  font-size: 0.68rem;
+}
+.avatar-options button:disabled {
+  opacity: 0.55;
+}
+.avatar-colors {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 48px));
+  justify-content: space-between;
+  gap: 0.2rem;
+}
+.avatar-choices .avatar-colors button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+.avatar-swatch {
+  display: block;
+  width: min(34px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.5px var(--avatar-rim),
+    0 0 6px color-mix(in srgb, var(--avatar-rim) 45%, transparent);
+}
+.avatar-colors button[aria-pressed='true'] .avatar-swatch {
+  outline: 2px solid #edcc87;
+  outline-offset: 3px;
+}
+.avatar-choices .avatar-colors button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+.avatar-colors button:disabled .avatar-swatch {
+  opacity: 0.4;
+}
+.avatar-swatch-lock {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  width: 14px;
+  height: 14px;
+  padding: 1px;
+  border-radius: 4px;
+  background: #1c1a1f;
+  color: #edcc87;
+}
+.avatar-taken {
+  margin: 0.25rem 0 1rem;
+  color: #edcc87;
+  font-size: 0.9rem;
 }
 .avatar-picker > button {
   margin-right: 0.6rem;
@@ -3338,17 +3419,6 @@ h3,
   }
 }
 
-.avatar-options {
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-}
-.avatar-options small {
-  font-size: 0.68rem;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.avatar-options button:disabled {
-  opacity: 0.55;
-}
 @keyframes fog-drift {
   from {
     transform: translate3d(-8%, 0, 0) scale(1);
@@ -3380,15 +3450,6 @@ h3,
   .portrait-stage > .player-avatar {
     animation: none !important;
     transition: none;
-  }
-}
-@media (max-width: 480px) {
-  .avatar-options {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.4rem;
-  }
-  .avatar-options button {
-    font-size: 0.72rem;
   }
 }
 /* Lobby seating and completed-session recaps. */

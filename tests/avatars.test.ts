@@ -17,6 +17,7 @@ import {
   normalizeAvatar,
   resolvedAvatars,
   assignAvatars,
+  avatarChoices,
 } from '../lib/game/avatars.ts';
 import { ITEM_CATALOG, RETIRED_ITEMS } from '../lib/admin/catalog.ts';
 
@@ -296,6 +297,52 @@ void test('the 20 retired presets map evenly to the 4 avatars and keep their pai
   );
   assert.equal(normalizeAvatar('missing'), undefined);
   assert.equal(normalizeAvatar('wizard:moss'), 'wizard:moss');
+});
+
+void test('the picker keeps the chosen color, locks taken swatches and names their holders', () => {
+  const holders: Record<string, string> = {
+    'witch:ember': 'Otto',
+    'witch:sea': 'Ivy',
+    'wizard:rose': 'Max',
+  };
+  const choices = avatarChoices('witch:rose', (pair) => holders[pair]);
+  assert.equal(choices.current?.avatar.name, 'Gwendolyn');
+  assert.deepEqual(
+    choices.swatches.filter((s) => s.holder).map((s) => [s.color.id, s.holder]),
+    [
+      ['ember', 'Otto'],
+      ['sea', 'Ivy'],
+    ],
+  );
+  assert.equal(
+    choices.takenLine,
+    'Taken with Gwendolyn: Ember (Otto), Teal (Ivy).',
+  );
+  // Switching character keeps Garnet unless that pair is held.
+  assert.deepEqual(
+    choices.characters.map((c) => c.pair),
+    ['wizard:gold', 'horned:rose', 'witch:rose', 'scarf:rose'],
+  );
+});
+
+void test('a character with all eight colors held cannot be picked', () => {
+  const held = new Set(AVATAR_COLORS.map((c) => `horned:${c.id}`));
+  const choices = avatarChoices('wizard:gold', (pair) =>
+    held.has(pair) ? 'Someone' : undefined,
+  );
+  assert.equal(choices.characters[1].pair, undefined);
+  assert.ok(choices.characters.filter((_, i) => i !== 1).every((c) => c.pair));
+  assert.equal(choices.takenLine, 'Every color is free for Theo.');
+});
+
+void test('without a table every swatch is free', () => {
+  const choices = avatarChoices('scarf:sea', () => undefined);
+  assert.ok(choices.swatches.every((s) => s.pair && !s.holder));
+  assert.equal(choices.takenLine, 'Every color is free for Silia.');
+  assert.equal(
+    avatarChoices('data:image/jpeg;base64,/9j/AA==', () => undefined).takenLine,
+    '',
+  );
 });
 
 void test('saved tables and recaps with retired presets load as their mapped pair', () => {

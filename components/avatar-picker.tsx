@@ -1,17 +1,17 @@
 'use client';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { useState } from 'react';
+import { Lock } from 'lucide-react';
 import {
-  AVATARS,
   AVATAR_COLORS,
+  avatarChoices,
   defaultAvatar,
   normalizeAvatar,
   parsePreset,
   presetAvatar,
-  type AvatarId,
 } from '@/lib/game/avatars';
 import type { GameView } from '@/lib/game/view';
-import { PlayerAvatar } from './player-avatar';
+import { jewelStyle, PlayerAvatar } from './player-avatar';
 
 export async function portrait(file: File) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -48,92 +48,89 @@ export async function portrait(file: File) {
   }
 }
 
-// Pick one of four avatars and one of eight background colors.
-// `takenBy` names the other seat already using a combination, if any.
+// Pick one of four characters and one of eight colors, with a large preview.
+// `takenBy` names the other seat already using a pair, if any; `saved` is the
+// stored choice, so the preview can say when the current one is unsaved.
 export function AvatarChoices({
   value,
+  saved,
   previewId,
   takenBy = () => undefined,
   disabled = false,
   onChange,
 }: {
   value: string;
+  saved: string;
   previewId: string;
   takenBy?: (preset: string) => string | undefined;
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
-  const current = parsePreset(value);
-  // Keep the chosen color when switching avatar, unless that pair is taken.
-  const pairFor = (avatar: AvatarId) =>
-    [...(current ? [current.color] : []), ...AVATAR_COLORS]
-      .map((c) => presetAvatar(avatar, c.id))
-      .find((preset) => !takenBy(preset));
+  const { current, characters, swatches, takenLine } = avatarChoices(
+    value,
+    takenBy,
+  );
   return (
-    <>
-      <p className="avatar-choice-label">Avatar</p>
-      <fieldset className="avatar-options" aria-label="Avatar">
-        {AVATARS.map((a) => {
-          const next = pairFor(a.id);
-          return (
-            <button
-              type="button"
-              className="secondary"
-              key={a.id}
-              aria-pressed={current?.avatar.id === a.id}
-              disabled={disabled || !next}
-              title={next ? a.name : `Every color of ${a.name} is taken`}
-              onClick={() => next && onChange(next)}
-            >
-              <PlayerAvatar
-                avatar={next ?? presetAvatar(a.id, AVATAR_COLORS[0].id)}
-                id={previewId}
-              />
-              <span>{a.name}</span>
-              {!next && <small>Every color is taken</small>}
-            </button>
-          );
-        })}
-      </fieldset>
-      <p className="avatar-choice-label">Background color</p>
-      <fieldset
-        className="avatar-options avatar-colors"
-        aria-label="Background color"
-      >
-        {AVATAR_COLORS.map((c) => {
-          const preset = current && presetAvatar(current.avatar.id, c.id);
-          const owner = preset ? takenBy(preset) : undefined;
-          return (
-            <button
-              type="button"
-              className="secondary"
-              key={c.id}
-              aria-pressed={current?.color.id === c.id}
-              aria-label={owner ? `${c.name}, taken by ${owner}` : c.name}
-              disabled={disabled || !preset || !!owner}
-              title={
-                owner
-                  ? `Taken by ${owner}`
-                  : preset
-                    ? c.name
-                    : 'Choose an avatar to pick its color'
+    <div className="avatar-choices">
+      <div className="avatar-preview">
+        <PlayerAvatar avatar={value} id={previewId} />
+        <strong>{current ? current.avatar.name : 'Your photo'}</strong>
+        <small>
+          {current && `on ${current.color.name} · ${current.color.pattern}`}
+          {current && value !== saved && ' · '}
+          {value !== saved && 'not saved yet'}
+        </small>
+      </div>
+      <p className="avatar-choice-label">Character</p>
+      <fieldset className="avatar-options" aria-label="Character">
+        {characters.map(({ avatar, pair }) => (
+          <button
+            type="button"
+            className="secondary"
+            key={avatar.id}
+            aria-pressed={current?.avatar.id === avatar.id}
+            disabled={disabled || !pair}
+            onClick={() => pair && onChange(pair)}
+          >
+            <PlayerAvatar
+              avatar={
+                pair ??
+                presetAvatar(
+                  avatar.id,
+                  current?.color.id ?? AVATAR_COLORS[0].id,
+                )
               }
-              onClick={() => preset && onChange(preset)}
-            >
-              <PlayerAvatar
-                avatar={preset ?? presetAvatar(AVATARS[0].id, c.id)}
-                id={previewId}
-              />
-              <span>{c.name}</span>
-              {owner && <small>Taken by {owner}</small>}
-            </button>
-          );
-        })}
+              id={previewId}
+            />
+            <span>{avatar.name}</span>
+            {!pair && <small>All colors taken</small>}
+          </button>
+        ))}
       </fieldset>
-      {!current && (
-        <p className="hint">Choose an avatar to pick a background color.</p>
-      )}
-    </>
+      <p className="avatar-choice-label">Color</p>
+      <fieldset className="avatar-colors" aria-label="Color">
+        {swatches.map(({ color, pair, holder }) => (
+          <button
+            type="button"
+            key={color.id}
+            aria-pressed={current?.color.id === color.id}
+            aria-label={`${color.name}, ${color.pattern}${holder ? `, taken by ${holder}` : ''}`}
+            title={holder ? `${color.name}, taken by ${holder}` : color.name}
+            disabled={disabled || !pair || !!holder}
+            onClick={() => pair && onChange(pair)}
+          >
+            <span
+              className={`avatar-swatch avatar-jewel avatar-pattern-${color.pattern}`}
+              style={jewelStyle(color)}
+            />
+            {holder && <Lock className="avatar-swatch-lock" aria-hidden />}
+          </button>
+        ))}
+      </fieldset>
+      <p className="avatar-taken">
+        {current ? takenLine : 'Choose a character to pick a color.'}
+      </p>
+    </div>
   );
 }
 
@@ -207,18 +204,13 @@ export function AvatarPicker({
     <section className="panel avatar-picker">
       <h2>Your appearance</h2>
       <p className="muted">
-        Choose a face for the town. Players can share an avatar, but each avatar
-        and color pair belongs to one seat. Appearance locks when the game
-        starts.
+        Choose who you play as. Players can share a character, but each
+        character and color pair belongs to one seat. Appearance locks when the
+        game starts.
       </p>
-      <div className="avatar-preview">
-        <div className="cosmetic-preview-stage">
-          <PlayerAvatar avatar={selected} id={me.id} />
-        </div>
-        <strong>{me.name}</strong>
-      </div>
       <AvatarChoices
         value={selected}
+        saved={saved}
         previewId={me.id}
         takenBy={ownerOf}
         disabled={busy}
@@ -255,7 +247,7 @@ export function AvatarPicker({
       </label>
       <p className="hint">
         JPG, PNG, or WebP, up to 8 MB. Photos are center-cropped; only the small
-        portrait is saved. Pick an avatar to replace your photo.
+        portrait is saved. Pick a character to replace your photo.
       </p>
       <button
         className="primary"
