@@ -89,7 +89,7 @@ Write concise, implementation-ready descriptions with these sections when they a
 
 Omit sections with nothing to say. Prefer references to existing code over long explanation. Avoid pseudocode, duplicated requirements, speculative implementation detail, and anything already in the [Coding agent workflow](#coding-agent-workflow). Say what must be achieved; prescribe how only when technically necessary.
 
-When an issue or an open decision calls for a UI or UX mockup or prototype, produce it with the [gen-ui-ux skill](../.agents/skills/gen-ui-ux/SKILL.md), which holds the repository's design standards. Link the result from the issue; mockups are not committed.
+When an issue or an open decision calls for a UI or UX mockup or prototype, produce it with the [gen-ui-ux skill](../.agents/skills/gen-ui-ux/SKILL.md), which applies [design-standards.md](design-standards.md). Link the result from the issue; mockups are not committed.
 
 ### 3. Developer questions
 
@@ -130,6 +130,7 @@ When an issue or an open decision calls for a UI or UX mockup or prototype, prod
 - Read the whole Linear issue: description, acceptance criteria, dependencies and developer answers.
 - If required developer questions are unanswered, ask before implementing the affected functionality. Never invent product decisions or repeat answered questions.
 - Inspect relevant code, tests and docs, and follow existing architecture and conventions.
+- For any issue that touches frontend code (pages and CSS under `app/`, `components/`, UI hooks in `hooks/`), read the rows of [design-standards.md](design-standards.md) that apply before writing code, and follow them.
 - Check whether implementation has already started; resume existing work rather than duplicating it.
 - Move the issue to In Progress (see [Statuses](#statuses)).
 
