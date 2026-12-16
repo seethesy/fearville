@@ -33,27 +33,29 @@ const filters = args.filter((arg) => !arg.startsWith('--'));
 const logDir = path.join('work', 'integration-logs');
 const started = Date.now();
 
-// Rough CI durations in seconds. They only set the order suites start in, so
-// the long ones don't all land at the end of one lane; a suite missing here
-// counts as 3 s and still runs.
+// Rough CI durations in seconds, measured with 3 lanes. They only set the
+// order suites start in, so the long ones don't all land at the end of one
+// lane; a suite missing here counts as 3 s and still runs.
 const expectedSeconds = {
-  'table-load-integration': 21,
-  'hms-integration': 15,
-  'hof-integration': 15,
+  'hms-integration': 42,
+  'table-load-integration': 19,
+  'socket-integration': 19,
+  integration: 17,
+  'hof-integration': 16,
   'load-runner-integration': 15,
-  integration: 9,
-  'introductions-integration': 8,
-  'socket-integration': 10,
-  'alarms-integration': 8,
+  'alarms-integration': 13,
+  'introductions-integration': 13,
+  'nightmare-integration': 10,
+  'account-deletion-integration': 7,
   'd1-transfer-integration': 6,
-  'rite-integration': 7,
-  'nightmare-integration': 6,
+  'rite-integration': 6,
   'progression-integration': 6,
   'tutorials-qa-integration': 6,
-  'account-deletion-integration': 6,
-  'hub-integration': 4,
-  'rate-limits-integration': 4,
+  'hub-integration': 5,
   'admin-integration': 4,
+  'rate-limits-integration': 4,
+  'reports-integration': 4,
+  'feedback-integration': 3,
 };
 
 const suites = readdirSync('tests')
