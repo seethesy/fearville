@@ -24,6 +24,7 @@ function fixture(files: Record<string, string>) {
 const PATHED_DOCS = {
   'AGENTS.md': '# Agents\n',
   'docs/architecture.md': '# Architecture\n',
+  'docs/design-standards.md': '# Design standards\n',
   'docs/game-engine.md': '# Engine\n',
   'docs/server-foundations.md': '# Foundations\n',
 };

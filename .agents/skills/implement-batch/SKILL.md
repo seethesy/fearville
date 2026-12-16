@@ -19,6 +19,7 @@ Use for a supplied list of implementation tasks, ticket IDs, an approved batch s
 | Issue tracker and linked specifications | Tasks reference tickets | Current descriptions, relevant decisions/comments, dependencies, blockers, status, labels, acceptance criteria |
 | Repository and applicable agent instructions (`AGENTS.md`, `CLAUDE.md`, or equivalent) | Always | Local conventions, architecture, commands, prohibited changes, branch and delivery policy |
 | Git state | Before editing | Current branch and base, existing changes, relevant concurrent work, intended integration target |
+| Design standards (in Fearville, `docs/design-standards.md`) | A task touches frontend code: pages, styles, components or UI hooks | Tokens and classes to use, components to reuse, navigation, states, accessibility, explicit exclusions |
 | Repository map, feature docs, ADRs, and nearby implementations | Relevant to affected areas; if available | Module boundaries, ownership, public contracts, established patterns and utilities |
 | Existing tests, manifests, lockfiles, CI configuration | Relevant to affected areas | Test framework, supported commands, dependency versions, required validation gates |
 | Official dependency documentation | A required API or behavior is uncertain | Version-appropriate contracts and supported usage |

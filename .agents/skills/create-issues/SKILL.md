@@ -147,6 +147,16 @@ Objective and Acceptance Criteria are required. Every other section appears only
 
 This example is Decision-pending because of its open question; without it, it would be Ready.
 
+## Mockups and prototypes
+
+When a request calls for a UI or UX mockup, wireframe, prototype or set of visual alternatives, produce it with the gen-ui-ux skill (`.agents/skills/gen-ui-ux/SKILL.md`) and never draw one ad hoc: that skill applies the repository's design standards (`docs/design-standards.md`). The request calls for one when the user asks for it, or when an issue changes how a screen looks or flows and words alone would leave the implementer guessing at the layout.
+
+- Give gen-ui-ux the screen, the viewer, the states and widths the issue covers, and every decision already made. It returns artifact links only.
+- A mockup shows intent; the Acceptance Criteria still state every behaviour that must hold. Link the mockup under Technical Context, and name the frame a criterion refers to when that is not obvious.
+- When the design itself is undecided, ask for alternatives and put the choice under Developer Questions, one option per alternative, with your recommendation. The issue is Decision-pending until the developer picks.
+- Do not hold a Ready issue for a picture nobody asked for, and do not commit mockups to the repository.
+- Do not restate the design standards in an issue: the implementer reads them for any frontend change. Name a row only where the issue departs from it, and say that the departure is approved.
+
 ## Splitting work
 
 Split when deliverables can be accepted independently, when a stable contract lets work run in parallel, or when review and integration get safer. Keep together anything bound by one invariant, an atomic migration, or a joint deploy. Do not make separate issues for tests, for frontend and backend halves of one slice, or for tiny edits; each split adds coordination cost.

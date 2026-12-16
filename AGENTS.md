@@ -34,6 +34,9 @@ capabilities, docs and tests, plus folder layouts behind each entry file.
   writing new auth, response, rate-limit or flag code.
 - Find consumers with a search for the export name; imports miss runtime
   wiring such as Durable Object calls and `isHof(g)` branches.
+- For frontend work, read the rows of
+  [docs/design-standards.md](docs/design-standards.md) that apply before the
+  feature's own files (see [Rules](#rules)).
 
 ### Keeping docs current
 
@@ -43,6 +46,7 @@ Update docs in the same change as the behaviour they describe.
 |---|---|
 | New, removed or moved folder, route or API | `REPO_MAP.md` row and affected links (`npm run check:map` fails until the folder appears) |
 | Changed game rule or player-facing behaviour | [docs/features.md](docs/features.md) or the feature's doc |
+| New or changed visual convention, shared UI component, navigation pattern or design exclusion | [docs/design-standards.md](docs/design-standards.md) |
 | Changed shared helper contract | [docs/server-foundations.md](docs/server-foundations.md); consumer docs only if their behaviour changes |
 | New architecture constraint, binding or data owner | [docs/architecture.md](docs/architecture.md) |
 | Internal refactor with no path or contract change | Usually none |
@@ -64,6 +68,7 @@ Update docs in the same change as the behaviour they describe.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
 - API and view-model changes are additive: add optional fields; never rename or remove a field in the same release.
 - **Hidden information** (roles, alignments, night actions, notes, private messages, tokens) never goes into another player's view, push payloads, logs, or error reports. `lib/game/view.ts` builds each player's view.
+- **Frontend code follows [docs/design-standards.md](docs/design-standards.md).** Before writing or changing anything a player, Storyteller or guest sees (pages and CSS under `app/`, `components/`, UI hooks in `hooks/`), read the rows that apply and follow them: tokens and classes to use, components to reuse, navigation, states, accessibility and the explicit exclusions.
 - Rate-limit new write endpoints with `limited()` from `lib/http.ts`.
 - Generated files carry a `GENERATED` header. Regenerate them; never hand-edit.
 - Keep changes scoped to the ticket. Tickets list likely files; start there.

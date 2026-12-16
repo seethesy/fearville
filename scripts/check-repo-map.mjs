@@ -21,6 +21,7 @@ const PATHED = [
   'REPO_MAP.md',
   'AGENTS.md',
   'docs/architecture.md',
+  'docs/design-standards.md',
   'docs/game-engine.md',
   'docs/server-foundations.md',
 ];

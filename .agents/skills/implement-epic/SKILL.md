@@ -25,6 +25,7 @@ Retrieve only material context. Keep a shared, compact index of stable context a
 | Linear project | Identity, description, relevant documents, milestones, teams, all in-scope issues and sub-issues across all pages |
 | Linear issues | IDs, status categories, descriptions, acceptance criteria, labels, assignees, dependencies (including outside the project), relevant comments and attachments, developer decisions, linked PRs |
 | Repository | Verified remote, target base branch and SHA, working-tree state, applicable `AGENTS.md`, `CLAUDE.md` or equivalent, contribution instructions, repo map, architecture docs/ADRs, relevant code and tests |
+| Design standards | For every issue that touches frontend code (pages, styles, components, UI hooks): the applicable rows of the repository's design standards (in Fearville, `docs/design-standards.md`). Name the document in the brief of each worker given such an issue |
 | Toolchain and CI | Package manifests and lockfiles, build/test/lint/typecheck commands, CI and branch policies, migration and security requirements |
 | Prior work | Existing branches, worktrees, PRs, commits, and execution checkpoints relevant to the project |
 
