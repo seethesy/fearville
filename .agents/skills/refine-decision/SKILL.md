@@ -87,6 +87,8 @@ Number questions continuously across rounds (Q1, Q2, ...) and letter the options
 
 If the environment offers a structured question tool, use it for questions with clear options: recommended option first, the reason in its description, and split the round to fit the tool's limit per call. Use plain numbered text when a question needs explanation or a free-form answer.
 
+**When a question is about how something looks or flows.** If the options are layouts, screens or interactions that are hard to judge from a description, or the user asks for mockups or a prototype, produce them with the gen-ui-ux skill (`.agents/skills/gen-ui-ux/SKILL.md`) before asking, and never sketch UI ad hoc: that skill holds the repository's design standards and exclusions. Ask it for one artifact per option, lettered to match the question, with the requirements held constant and only the decision varied. It returns artifact links only; put each link beside its option, and still recommend one and say why. Skip it when a sentence per option is enough, because a mockup costs the user review time too.
+
 Then wait. Accept partial answers. After each reply, record what was settled, check it against earlier answers, and work out what is now ready to ask. Reopen a settled decision only when new evidence, a changed preference or a conflict requires it, and say why.
 
 While asking, test the plan: assumptions, feasibility, failure modes, scope creep, simpler alternatives, downstream effects. For technical plans consider architecture, existing behaviour, compatibility, security, data integrity, performance, maintainability and verification, but only where the answer could change a decision.
@@ -108,7 +110,7 @@ Do not keep going to remove every uncertainty. After three rounds, check in: say
 Write one self-contained outcome, using only the sections that have content:
 
 - **Objective and scope:** the outcome, its boundaries and exclusions.
-- **Decisions and requirements:** what was chosen (with its question reference, such as "Q4 B"), material constraints, and the reason where it is not obvious.
+- **Decisions and requirements:** what was chosen (with its question reference, such as "Q4 B"), material constraints, and the reason where it is not obvious. Where a decision was made from a mockup or prototype, link the chosen artifact beside it.
 - **Rejected options:** alternatives that were considered and why they lost, so they are not argued again later.
 - **Verified context:** evidence and existing constraints, with references.
 - **Assumptions and defaults:** unverified premises, and choices you made on the user's behalf.

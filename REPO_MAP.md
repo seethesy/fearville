@@ -7,7 +7,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 ## Start here
 
 - Agent rules: [AGENTS.md](AGENTS.md). Humans: [README.md](README.md).
-- Agent skills (create-issues, implement-epic, combine-prs, audits): `.agents/skills/`
+- Agent skills (create-issues, implement-epic, combine-prs, gen-ui-ux mockups, audits): `.agents/skills/`
   (`.claude/skills` links there); when to use which:
   [docs/agents-workflow.md](docs/agents-workflow.md).
 - How the system fits together: [docs/architecture.md](docs/architecture.md).
