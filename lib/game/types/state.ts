@@ -94,7 +94,7 @@ export type NightChoice = {
   guesses?: { player: string; role: string }[];
   pass?: boolean;
   flag?: boolean; // optional yes/no (Wraith: stay hidden)
-  fearTarget?: string; // Monster's choice of a neighbor to fear if their victim dies
+  fearTarget?: string; // Saved data only. The Monster chooses only the victim.
   pick?: string; // value from the spec's pick list (Hexer: the curse)
 };
 export type DeathItem = {
@@ -107,7 +107,7 @@ export type DeathItem = {
   impaired?: boolean; // the killing ability was drunk or poisoned
   redirected?: boolean; // already moved by a Fateweaver
   by?: string; // killing character (Horrors of Fearville)
-  monsterFear?: string; // Monster's chosen neighbor, applied only if target dies
+  monsterFear?: string; // Saved data only. resolveDeath validates a fresh Storyteller pick.
   bodyguard?: { player: string; decision?: boolean }; // offer after a confirmed fatal outcome
   spare?: string; // suggested reason the death does not happen
   certain?: boolean; // nothing prevents it (the Dreameater's third miss)

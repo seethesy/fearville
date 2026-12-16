@@ -21,6 +21,7 @@ import {
   TEAM_ORDER,
   TEAM_NAMES,
   CURSES,
+  HOF_RETIRED_ROLES,
   SCRIPTS,
   playerRange,
   scriptRoles,
@@ -54,6 +55,16 @@ import {
   pickConflict,
 } from './picks.ts';
 // ---------------------------------------------------------------- setup
+
+// Saved seats may keep their retired character. A correction or setup
+// override must never introduce one into play, even as a shown role or mask.
+export function checkHofRetired(g: Game, ids: string[]) {
+  if (isHof(g))
+    requireThat(
+      !HOF_RETIRED_ROLES.some((r) => ids.includes(r.id)),
+      'Choose an active character. A retired character is for saved games only.',
+    );
+}
 
 // Horror masks (g.bluffs): three distinct out-of-play good characters, or as many as remain
 // at very large tables.
