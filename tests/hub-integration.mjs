@@ -4,9 +4,15 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { claimSeats } from './claim-seats.mjs';
 import { dealRoles, startPicks } from './start-picks.mjs';
+import { isObjectionableHandle } from '../lib/social/moderation.ts';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
-const prefix = 'hub-' + randomBytes(6).toString('hex');
+// The test's handle is built from this random suffix, so draw again until
+// the handle passes the offensive-words filter, which also reads leetspeak.
+let suffix;
+do suffix = randomBytes(6).toString('hex');
+while (isObjectionableHandle('hu_' + suffix));
+const prefix = 'hub-' + suffix;
 const ids = Array.from({ length: 4 }, (_, i) => `${prefix}-${i}`);
 const tokens = ids.map(() => randomBytes(32).toString('base64url'));
 const rooms = [];
