@@ -6,14 +6,23 @@ Fearville work is tracked as Linear issues (`FEAR-123`). This doc has two parts:
 
 When implementing several issues in succession, choose the PR strategy that minimizes redundant CI runs, merge conflicts and developer overhead without sacrificing correctness or traceability. Choose it before starting the sequence.
 
+### Batches, epics and labels
+
+Every issue belongs to exactly one **batch**: a small set of related issues delivered as one branch and one PR. An **epic** is a Linear project that groups one or more batches and is delivered as one branch and one PR for all of them. Names are lower-case slugs: `batch-<slug>` and `epic-<slug>`.
+
+- **Titles carry the names.** An issue title starts with its epic name (if it is in an epic), then its batch name, then the outcome in lower case: `epic-<epic> batch-<batch> <outcome>`, for example `epic-seat-refresh batch-seat-picker enlarge the seat buttons on phones`, or `batch-<batch> <outcome>` for a batch outside an epic (names illustrative). Find a batch or epic by searching titles for its name.
+- **Labels.** Fearville uses only these issue labels: `batch` on every issue, `epic` on every issue in an epic, and one complexity label `comp-1` to `comp-5`. Never create `batch-*`, `epic-*`, type (`Bug`, `task`) or status labels; the workspace's other labels belong to other teams.
+- **Complexity.** Every issue in a batch carries the batch's complexity label; an epic's Linear project carries the epic's (project label `comp-1` to `comp-5`). 1 is a trivial change, 3 a typical multi-file feature, 5 a large or risky cross-cutting change. Re-rate the batch, and its epic, when issues join or leave it.
+- **Blockers.** A batch is blocked by another when any of its issues is blocked by an issue of the other. Link the issues with Linear's blocks / blocked by relations; there is no batch-level relation.
+
 ### Epics: one branch, one PR (required)
 
 An epic is a Linear project, implemented with the [implement-epic skill](../.agents/skills/implement-epic/SKILL.md). It is always delivered as a single branch and a single PR. The batch, stacked and independent strategies below are for issues outside an epic run.
 
-- Create one epic branch from the synchronized agent base: `claude-epic-<slug>` or `codex-epic-<slug>`, where `<slug>` is the project's `epic-*` label without the prefix. It replaces the per-issue branches of [Branches and worktrees](#2-branches-and-worktrees) for the epic's issues.
+- Create one epic branch from the synchronized agent base: `claude-epic-<slug>` or `codex-epic-<slug>`, where `<slug>` is the epic's name without the `epic-` prefix. It replaces the per-issue branches of [Branches and worktrees](#2-branches-and-worktrees) for the epic's issues.
 - Work every issue on that branch, with at least one commit per issue whose subject starts with its key (`FEAR-123: ...`).
 - Parallel subagents may work in separate worktrees, but they do not push or open PRs. Merge their work into the epic branch before the PR is opened.
-- Open one PR at the end of the run. Title it with the project name and epic label, and keep issue keys out of the title and branch name. In the body, reference every issue in the project on its own line: `Fixes FEAR-n` for issues fully implemented and verified, `Part of FEAR-n` for partial ones, and `Related to FEAR-n` for issues with no change in the PR.
+- Open one PR at the end of the run. Title it with the project name and epic name, and keep issue keys out of the title and branch name. In the body, reference every issue in the project on its own line: `Fixes FEAR-n` for issues fully implemented and verified, `Part of FEAR-n` for partial ones, and `Related to FEAR-n` for issues with no change in the PR.
 - Never open per-issue or stacked PRs for an epic. If the epic PR needs revisions, or a later run resumes the epic, push to the same branch and PR.
 - Do not merge the epic PR without Art's explicit go-ahead.
 
@@ -22,6 +31,7 @@ An epic is a Linear project, implemented with the [implement-epic skill](../.age
 - Combine closely related issues into one branch and PR when they form a coherent, jointly verifiable deliverable.
 - Prefer batching issues that modify overlapping systems or files, provided their requirements are compatible.
 - Do not combine unrelated issues only to reduce PR count.
+- A Linear batch (see [Batches, epics and labels](#batches-epics-and-labels)) outside an epic is one branch and one PR: name the branch `claude-batch-<slug>` or `codex-batch-<slug>`. Inside an epic, its issues go on the epic branch.
 - Reference every included issue key in the PR title and description, and document each issue's completed acceptance criteria.
 - Before submitting, verify every included issue's acceptance criteria. Create follow-up issues for incomplete requirements and update affected dependencies.
 - Target `main`. Issue statuses follow [Statuses](#statuses).
@@ -73,7 +83,7 @@ Never move an issue to Done because work started or only a draft PR exists. Do n
 - Check for duplicates or overlapping work; update existing issues when appropriate.
 - Separate established requirements from assumptions. Never invent code structures, APIs, file paths or issue references.
 - Each issue is a coherent, independently verifiable deliverable. Split work with distinct dependencies, outcomes or verification; avoid excessive fragmentation.
-- Choose appropriate issue types, labels, priorities and relations.
+- File every issue into a batch, and an epic where one fits, with the title, labels and complexity of [Batches, epics and labels](#batches-epics-and-labels). Set priorities and relations.
 
 ### 2. Structure
 
@@ -96,7 +106,7 @@ When an issue or an open decision calls for a UI or UX mockup or prototype, prod
 - Ask about decisions that materially affect functionality, game mechanics, scope, security, cost or architecture. Leave routine implementation choices to coding agents.
 - Do not ask about decisions already settled in code, docs, Linear or earlier developer answers.
 - Number questions Q1, Q2, ... with concise context, options and a recommendation where useful, directly in the issue description. The developer records answers there before implementation is dispatched.
-- Apply the `needs-decision` label while required answers are missing; remove it once they are resolved.
+- An issue with an unanswered required question is not ready: coding agents skip it until the answer is recorded under Developer Questions. No label marks it.
 - Unanswered questions are not blockers and must not change the issue's status or dependency links.
 - Create a separate decision issue only when independently tracked developer work is genuinely needed or a shared decision affects several issues.
 
@@ -159,7 +169,7 @@ Resume an existing issue branch instead of creating another. Never implement con
 - Run the applicable checks ([AGENTS.md](../AGENTS.md#commands)) before submitting, and document failures or verification limits.
 - Name manual verification where automated testing is impractical.
 - Do not claim unverified functionality is complete.
-- Keep tracker keys, PR numbers, epic or batch labels and history out of code, comments, tests and docs ([AGENTS.md rule](../AGENTS.md#rules)). The issue key belongs in the branch name, commit subjects and PR; the code says what it does and why, as it stands now.
+- Keep tracker keys, PR numbers, epic or batch names and history out of code, comments, tests and docs ([AGENTS.md rule](../AGENTS.md#rules)). The issue key belongs in the branch name, commit subjects and PR; the code says what it does and why, as it stands now.
 
 ### 4. Partial implementation
 

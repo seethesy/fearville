@@ -23,7 +23,7 @@ Never push to, close or merge the original PRs; closing and merging is Art's cal
    When Art named PRs, take exactly those.
 2. For "all open PRs", **leave out** any PR that is waiting on something, and say why:
    - a draft, or a PR whose body, review or comments say it waits on something ("merge after #98", "do not merge yet", changes requested, a question to Art still open);
-   - an issue in it that still has the `needs-decision` label or an unanswered Q in Linear;
+   - an issue in it that still has an unanswered Q in Linear;
    - Dependabot PRs and other combined PRs (they stay on their own unless Art asks);
    - a PR based on a branch other than `main` whose base PR is not in the set.
 3. **Check who is still working on each branch.** A PR whose branch an agent is still pushing to (an implement-epic run in progress, a rebase promised in the body such as "I'll rebase this after #98", commits in the last few minutes) can still be combined, but record the head SHA you merged and say in the PR body that later pushes to that branch are not included. When you can't tell whether a PR is waiting on something, ask Art about that PR, by number, and go on with the clear ones.

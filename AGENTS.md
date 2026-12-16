@@ -62,7 +62,7 @@ Update docs in the same change as the behaviour they describe.
 
 ## Rules
 
-- One Git branch per Linear issue, named and based as [docs/agents-workflow.md](docs/agents-workflow.md#2-branches-and-worktrees) says. An epic (Linear project) is the exception: one branch and one PR for all its issues ([Epics](docs/agents-workflow.md#epics-one-branch-one-pr-required)). Open a PR; don't commit to `main`.
+- One Git branch per Linear issue, named and based as [docs/agents-workflow.md](docs/agents-workflow.md#2-branches-and-worktrees) says. A batch (issues whose titles share a `batch-<slug>` prefix) and an epic (Linear project) are the exceptions: one branch and one PR for all their issues ([Batches, epics and labels](docs/agents-workflow.md#batches-epics-and-labels)). Open a PR; don't commit to `main`.
 - **Never deploy, never run mobile builds (`xcodebuild`, Gradle), never edit secret values or credential files.** Non-secret `.env.example` documentation may be updated for a ticket.
 - **A merge to `main` is a production release.** CI deploys every green main commit to staging, then production, with no manual approval ([docs/deploy-pipeline.md](docs/deploy-pipeline.md)). Merge only what is ready for players.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
@@ -72,7 +72,7 @@ Update docs in the same change as the behaviour they describe.
 - Rate-limit new write endpoints with `limited()` from `lib/http.ts`.
 - Generated files carry a `GENERATED` header. Regenerate them; never hand-edit.
 - Keep changes scoped to the ticket. Tickets list likely files; start there.
-- **No tracker keys or history in the tree.** Code, comments, tests, docs, skills and config never name Linear issues or projects (`FEAR-123`, `P-FEAR-123`), epic or batch labels, PR numbers, or decision records, and never narrate history ("added in", "formerly", "since the X change", dated change notes). Say what the code does and why, as it stands now. Tracker links go only in Linear, commit messages and PR bodies. `npm run check:refs` (part of `npm run check` and CI) fails on any key except the `FEAR-123` placeholder. User-facing What's new entries are content, not history, and stay.
+- **No tracker keys or history in the tree.** Code, comments, tests, docs, skills and config never name Linear issues or projects (`FEAR-123`, `P-FEAR-123`), epic or batch names (the `epic-*` and `batch-*` title prefixes), PR numbers, or decision records, and never narrate history ("added in", "formerly", "since the X change", dated change notes). Say what the code does and why, as it stands now. Tracker links go only in Linear, commit messages and PR bodies. `npm run check:refs` (part of `npm run check` and CI) fails on any key except the `FEAR-123` placeholder. User-facing What's new entries are content, not history, and stay.
 
 ## After pushing
 
