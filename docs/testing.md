@@ -7,11 +7,12 @@ npm run check                              # typecheck + lint + unit tests (fast
 npm run test:unit -- tests/rite.test.ts    # one unit test file
 npm run test:integration                   # build, migrate local D1, run every HTTP suite
 npm run test:integration -- rite social    # only suites whose name matches
+npm run test:integration -- --lanes=1      # one server, suites one at a time
 npm run test:browser                       # build, migrate local D1, run the Playwright smoke suite
 npm test                                   # unit + integration
 ```
 
-`npm run test:integration` builds the worker, applies migrations to a fresh temporary local D1 database, starts the compiled worker on a free port and runs each suite with `CT_TEST_URL`. Every failure returns non-zero; there is no known-failure allowlist. Failing suites print their first 30 lines and full logs go to `work/integration-logs/`. The server shuts down and temporary data is removed afterward. Fixtures cover concurrent actions, privacy, authorization, timers, reconnect, accounts and social records. Fast-check logs are saved in `work/check-logs/`.
+`npm run test:integration` builds the worker once, applies migrations to one fresh temporary local D1 database and runs the suites in parallel lanes (3 by default, `--lanes=N` to change, never more than the suites selected). Each lane serves the compiled worker on its own free port from its own copy of that migrated database, so no suite touches another lane's data; each suite gets its lane's `CT_TEST_URL` and `CT_D1_PERSIST`, plus `CT_D1_MIGRATED`, an untouched migrated database to copy (the D1 transfer suite uses it instead of migrating twice). A free lane takes the longest remaining suite, by the rough durations listed in `scripts/run-integration.mjs`. Every failure returns non-zero; there is no known-failure allowlist. Failing suites print their first 30 lines and the lane they ran in; full logs, and the server log of each lane that had a failure (`server-laneN.log`), go to `work/integration-logs/`. Suites wait for server timers by polling with a deadline (`tests/wait-for.mjs`), never by sleeping for the timer's full length. The server shuts down and temporary data is removed afterward. Fixtures cover concurrent actions, privacy, authorization, timers, reconnect, accounts and social records. Fast-check logs are saved in `work/check-logs/`.
 
 ## Browser smoke suite
 

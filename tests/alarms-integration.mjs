@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { hostFixtureFetch } from './host-fixture.mjs';
+import { waitFor } from './wait-for.mjs';
 import { assembleGame } from '../lib/game/parts.ts';
 import { configureRite, tickRite, beginRiteNight } from '../lib/rite/engine.ts';
 const base = process.env.CT_TEST_URL || 'http://127.0.0.1:3001';
@@ -65,13 +66,16 @@ for (let i = 0; i < 3; i++)
   });
 const g = raw(host.code);
 g.phase = 'discovery';
-g.deadline = Date.now() + 6000;
+g.deadline = Date.now() + 3000;
 g.timers.discussion = 60;
 put(g);
 const initial = await call('/api/game', host.token); // import fixture and schedule
-await new Promise((resolve) => setTimeout(resolve, 6500));
-// Inspect D1 directly. No GET, POST or connected socket caused the transition.
-assert.equal(raw(host.code).phase, 'discussion');
+// Inspect D1 directly while waiting. No GET, POST or connected socket causes
+// the transition.
+await waitFor(() => raw(host.code).phase === 'discussion', {
+  message: 'Idle phase alarm',
+  interval: 500,
+});
 const advanced = await call('/api/game', host.token);
 const again = await call('/api/game', host.token);
 assert.ok(advanced.version > initial.version);
@@ -87,11 +91,16 @@ configureRite(g, {
 tickRite(g, Date.now());
 g.phase = 'night';
 g.night = 2;
-beginRiteNight(g, Date.now() + 6000);
+beginRiteNight(g, Date.now() + 1000);
 put(g);
 await call('/api/game', host.token);
-await new Promise((resolve) => setTimeout(resolve, 11500));
-const handed = raw(host.code).rite.squads[0].state.turn;
+const handed = await waitFor(
+  () => {
+    const turn = raw(host.code).rite.squads[0].state.turn;
+    return turn.log.some((entry) => entry.kind === 'timeout') && turn;
+  },
+  { message: 'Rite turn alarm', interval: 500 },
+);
 assert.ok(
   handed.log.some((entry) => entry.kind === 'timeout'),
   'turn advances with no clients',

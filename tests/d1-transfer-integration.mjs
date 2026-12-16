@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+  readFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import {
@@ -58,6 +64,22 @@ function run(args) {
   );
   return result.stdout;
 }
+// The same check without blocking, so independent wrangler calls overlap.
+function runAsync(args) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, args);
+    let stderr = '';
+    child.stderr.on('data', (chunk) => (stderr += chunk));
+    child.on('close', (status) => {
+      assert.equal(
+        status,
+        0,
+        `Synthetic local round-trip fixture failed: ${stderr}`,
+      );
+      resolve();
+    });
+  });
+}
 const cli = ['node_modules/wrangler/bin/wrangler.js', 'd1'];
 const flags = (name) => [
   '--local',
@@ -67,8 +89,17 @@ const flags = (name) => [
   path.join(temp, name),
 ];
 try {
+  // The integration runner passes a freshly migrated, unused database to
+  // copy; applying every migration takes Wrangler several seconds.
+  const migrated = process.env.CT_D1_MIGRATED;
   for (const name of ['source', 'target'])
-    run([...cli, 'migrations', 'apply', 'DB', ...flags(name)]);
+    if (migrated) cpSync(migrated, path.join(temp, name), { recursive: true });
+  if (!migrated)
+    await Promise.all(
+      ['source', 'target'].map((name) =>
+        runAsync([...cli, 'migrations', 'apply', 'DB', ...flags(name)]),
+      ),
+    );
   const fixture = path.join(temp, 'fixture.sql');
   writeFileSync(
     fixture,
@@ -119,29 +150,35 @@ try {
     '--persist-to',
     path.join(temp, 'target'),
   ]);
-  for (const table of [
+  // One wrangler call per database reads every table: starting the CLI is
+  // the slow part of this suite.
+  const checked = [
     ...tables,
     'sessions',
     'session_parts',
     'session_snapshots',
     'account_sessions',
-  ]) {
-    const query = (name) =>
-      JSON.parse(
-        run([
-          ...cli,
-          'execute',
-          'DB',
-          ...flags(name),
-          '--json',
-          '--command',
-          `SELECT * FROM "${table}" ORDER BY 1;`,
-        ]),
-      )[0].results;
-    if (tables.includes(table))
-      assert.deepEqual(query('target'), query('source'), table);
-    else assert.equal(query('target').length, 0, table);
-  }
+  ];
+  const everyTable = (name) =>
+    JSON.parse(
+      run([
+        ...cli,
+        'execute',
+        'DB',
+        ...flags(name),
+        '--json',
+        '--command',
+        checked
+          .map((table) => `SELECT * FROM "${table}" ORDER BY 1;`)
+          .join(' '),
+      ]),
+    ).map((statement) => statement.results);
+  const [source, target] = ['source', 'target'].map(everyTable);
+  assert.equal(target.length, checked.length, 'one result per table');
+  checked.forEach((table, i) => {
+    if (tables.includes(table)) assert.deepEqual(target[i], source[i], table);
+    else assert.equal(target[i].length, 0, table);
+  });
   const repeat = spawnSync(process.execPath, [
     'scripts/import-d1.mjs',
     '--database',

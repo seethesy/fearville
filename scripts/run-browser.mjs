@@ -30,7 +30,11 @@ const code = await new Promise((resolve) => {
     process.execPath,
     ['node_modules/@playwright/test/cli.js', 'test', ...passthrough],
     {
-      env: { ...process.env, BROWSER_TEST_URL: worker.url },
+      env: {
+        ...process.env,
+        BROWSER_TEST_URL: worker.url,
+        CT_D1_PERSIST: worker.persist,
+      },
       stdio: 'inherit',
     },
   );

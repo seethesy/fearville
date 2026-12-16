@@ -1,4 +1,5 @@
 import { hostFixtureFetch } from './host-fixture.mjs';
+import { nightChoiceWindowClosed } from './wait-for.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import assert from 'node:assert/strict';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
@@ -93,8 +94,11 @@ for (const script of ['horrors', 'holyMoonStars']) {
     (await call('/api/game', seats[6].token)).nightIntroduction,
     null,
   );
-  await new Promise((r) => setTimeout(r, 5500));
-  g = await call('/api/game', host.token);
+  // Storyteller night tasks wait for the players' night-choice window.
+  g = await nightChoiceWindowClosed(
+    () => call('/api/game', host.token),
+    g.version,
+  );
   await act({ action: 'night', task: 'minioninfo' });
   await act({ action: 'night', task: 'demoninfo' });
   const horror = await call('/api/game', seats[6].token);

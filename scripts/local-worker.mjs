@@ -2,34 +2,47 @@
 // D1 database. Shared by the integration runner (scripts/run-integration.mjs)
 // and the browser smoke suite (scripts/run-browser.mjs).
 //
-//   const worker = await startLocalWorker({ build: true, logDir });
-//   ... use worker.url ...
+//   buildWorker({ logDir });                        once
+//   const template = await migrateDatabase({ logDir });   once
+//   const worker = await startLocalWorker({ logDir, template });
+//   ... use worker.url, and worker.persist as CT_D1_PERSIST ...
 //   await worker.stop();
 //
-// A failing build, migration or start prints `FAIL <step>` plus the last ~30
-// lines, writes the full output to `<logDir>/<step>.log` and exits 1.
+// Each started worker gets its own port and its own D1 persist directory (a
+// copy of the migrated template, or migrated itself without one), so several
+// can run side by side. `startLocalWorker({ build: true })` builds first. A failing build, migration or start prints `FAIL <step>` plus the
+// last ~30 lines, writes the full output to `<logDir>/<step>.log` and exits 1.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const wrangler = 'node_modules/wrangler/bin/wrangler.js';
 
-function quiet(command, commandArgs, label, logDir) {
-  const result = spawnSync(command, commandArgs, {
-    encoding: 'utf8',
-    shell: false,
+function fail(label, output, logDir) {
+  writeFileSync(path.join(logDir, `${label}.log`), output);
+  console.log(
+    `FAIL ${label}\n${output.trim().split('\n').slice(-30).join('\n')}`,
+  );
+  process.exit(1);
+}
+
+/** Run a command to completion, output hidden unless it fails. */
+function quiet(commandArgs, label, logDir) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, commandArgs, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    child.stdout.on('data', (chunk) => (output += chunk));
+    child.stderr.on('data', (chunk) => (output += chunk));
+    child.on('error', (error) => fail(label, output + error.message, logDir));
+    child.on('close', (code) => {
+      if (code !== 0) fail(label, output, logDir);
+      resolve(output);
+    });
   });
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
-  if (result.status !== 0) {
-    writeFileSync(path.join(logDir, `${label}.log`), output);
-    console.log(
-      `FAIL ${label}\n${output.trim().split('\n').slice(-30).join('\n')}`,
-    );
-    process.exit(1);
-  }
-  return output;
 }
 
 function freePort() {
@@ -42,10 +55,21 @@ function freePort() {
   });
 }
 
-export async function startLocalWorker({ build = true, logDir }) {
+/** Build the Worker into dist/ once; every started worker serves it. */
+export function buildWorker({ logDir }) {
   mkdirSync(logDir, { recursive: true });
+  const result = spawnSync(
+    process.execPath,
+    ['node_modules/vinext/dist/cli.js', 'build'],
+    { encoding: 'utf8' },
+  );
+  if (result.status !== 0)
+    fail('build', `${result.stdout ?? ''}${result.stderr ?? ''}`, logDir);
+}
+
+/** A new temporary persist directory, removed when this process exits. */
+function temporaryPersist() {
   const persist = mkdtempSync(path.join(tmpdir(), 'fearville-tests-'));
-  process.env.CT_D1_PERSIST = persist;
   process.on('exit', () => {
     try {
       rmSync(persist, {
@@ -58,20 +82,19 @@ export async function startLocalWorker({ build = true, logDir }) {
       /* Preserve test status if Windows still holds a handle. */
     }
   });
+  return persist;
+}
 
-  // 1. Build the worker (output hidden unless it fails).
-  if (build)
-    quiet(
-      process.execPath,
-      ['node_modules/vinext/dist/cli.js', 'build'],
-      'build',
-      logDir,
-    );
-
-  // 2. Migrate a fresh isolated database. Never modify the developer database
-  // or accept a partially applied migration as success.
-  quiet(
-    process.execPath,
+/**
+ * Apply every migration to a fresh isolated D1 persist directory and return
+ * its path. Never modifies the developer database or accepts a partially
+ * applied migration as success. Applying them takes Wrangler several
+ * seconds, so side-by-side workers copy one migrated template instead.
+ */
+export async function migrateDatabase({ logDir, name = '' }) {
+  mkdirSync(logDir, { recursive: true });
+  const persist = temporaryPersist();
+  await quiet(
     [
       wrangler,
       'd1',
@@ -84,18 +107,40 @@ export async function startLocalWorker({ build = true, logDir }) {
       '--persist-to',
       persist,
     ],
-    'migrations',
+    `migrations${name ? `-${name}` : ''}`,
     logDir,
   );
+  return persist;
+}
 
-  // 3. Start the compiled worker on a free port.
+/**
+ * Serve dist/ on a free port from a fresh D1 persist directory: a copy of
+ * `template` (from `migrateDatabase`) when given, else newly migrated. `name` keeps the step logs of side-by-side workers apart
+ * (`migrations-<name>.log`, `server-<name>.log`).
+ */
+export async function startLocalWorker({
+  build = false,
+  logDir,
+  name = '',
+  template,
+}) {
+  mkdirSync(logDir, { recursive: true });
+  if (build) buildWorker({ logDir });
+  const suffix = name ? `-${name}` : '';
+  let persist;
+  if (template) {
+    persist = temporaryPersist();
+    cpSync(template, persist, { recursive: true });
+  } else persist = await migrateDatabase({ logDir, name });
+
+  // Start the compiled worker on a free port.
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const server = spawn(
     process.execPath,
     ['scripts/local-api-test-server.mjs'],
     {
-      env: { ...process.env, PORT: String(port) },
+      env: { ...process.env, PORT: String(port), CT_D1_PERSIST: persist },
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     },
   );
@@ -106,8 +151,8 @@ export async function startLocalWorker({ build = true, logDir }) {
     if (server.exitCode === null && server.connected) server.send('shutdown');
   };
   process.on('exit', shutdown);
-  process.on('SIGINT', () => process.exit(130));
-  process.on('SIGTERM', () => process.exit(143));
+  process.once('SIGINT', () => process.exit(130));
+  process.once('SIGTERM', () => process.exit(143));
   server.on('error', (error) => {
     log += error.message;
   });
@@ -118,19 +163,16 @@ export async function startLocalWorker({ build = true, logDir }) {
       await fetch(url + '/api/accounts', { signal: AbortSignal.timeout(2000) });
       break;
     } catch {
-      if (server.exitCode !== null || Date.now() > deadline) {
-        writeFileSync(path.join(logDir, 'server.log'), log);
-        console.log(
-          `FAIL server did not start\n${log.trim().split('\n').slice(-30).join('\n')}`,
-        );
-        process.exit(1);
-      }
+      if (server.exitCode !== null || Date.now() > deadline)
+        fail(`server${suffix}`, log, logDir);
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
   }
 
   return {
     url,
+    /** The D1 persist directory; suites that write D1 directly need it. */
+    persist,
     log: () => log,
     /** Stop the server and wait for it to exit. */
     async stop() {
