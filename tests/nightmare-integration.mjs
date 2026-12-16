@@ -1,4 +1,5 @@
 import { hostFixtureFetch } from './host-fixture.mjs';
+import { nightChoiceWindowClosed } from './wait-for.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import assert from 'node:assert/strict';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
@@ -90,7 +91,8 @@ await hostAction({
   override: true,
   reason: 'Nightmare integration setup',
 });
-await new Promise((resolve) => setTimeout(resolve, 5_500));
+// Dawn waits for the players' night-choice window.
+await nightChoiceWindowClosed(() => ok('/api/game', host), game.version);
 await hostAction({
   action: 'dawn',
   override: true,

@@ -1,4 +1,5 @@
 import { hostFixtureFetch } from './host-fixture.mjs';
+import { nightChoiceWindowClosed, waitFor } from './wait-for.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import assert from 'node:assert/strict';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
@@ -122,15 +123,17 @@ assert.equal(
   1,
 );
 // Storyteller night actions wait for the players' night-choice window.
-await new Promise((r) => setTimeout(r, 5500));
-const before = (await call('/api/game', host)).data;
+const before = await nightChoiceWindowClosed(
+  async () => (await call('/api/game', host)).data,
+  state.version,
+);
 const preview = await call('/api/game', host, {
   action: 'night',
   task: before.tasks.find((t) => !t.done).key,
   preview: true,
   version: before.version,
 });
-assert.equal(preview.status, 200);
+assert.equal(preview.status, 200, JSON.stringify(preview.data));
 const after = (await call('/api/game', host)).data;
 assert.equal(before.version, after.version);
 assert.equal(before.messages.length, after.messages.length);
@@ -139,8 +142,14 @@ await action({
   override: true,
   reason: 'Integration flow verification',
 });
-await new Promise((r) => setTimeout(r, 10500));
-state = (await call('/api/game', host)).data;
+// The discovery and discussion timers run out on the server.
+state = await waitFor(
+  async () => {
+    const view = (await call('/api/game', host)).data;
+    return view.phase === 'nomination' && view;
+  },
+  { message: 'Nomination phase reached' },
+);
 assert.equal(state.phase, 'nomination');
 const b = playerStates[1].data.me;
 const nomination = await call('/api/game', tokens[0], {

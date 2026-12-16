@@ -492,19 +492,36 @@ try {
     .prepare('DELETE FROM members WHERE token_hash=?')
     .bind(sha(tokens[18]))
     .run();
-  await request(tokens[0], {
+  const afterRevocation = await request(tokens[0], {
     action: 'chat',
     to: 'all',
     text: 'After revocation',
     messageId: randomUUID(),
   });
+  // The push for this chat closes the revoked socket at once. Miniflare
+  // reports that close to the test only when workerd drops the connection,
+  // about 10 s after the closing handshake, so the test waits for the close
+  // event itself; the deadline only stops a hung run.
+  let hung;
   const event = await Promise.race([
     closed,
-    new Promise((_, reject) =>
-      setTimeout(() => reject(Error('Revoked socket stayed open')), 10000),
-    ),
+    new Promise((_, reject) => {
+      hung = setTimeout(
+        () => reject(Error('Revoked socket stayed open')),
+        30000,
+      );
+    }),
   ]);
+  clearTimeout(hung);
   assert.equal(event.code, 1008);
+  assert.ok(
+    !revoked.frames.some(
+      (f) =>
+        (f.type === 'view' || f.type === 'delta') &&
+        f.version >= afterRevocation.game.version,
+    ),
+    'revoked seat receives no push after revocation',
+  );
   const denied = await worker.dispatchFetch(
     'http://localhost/api/table/socket?code=654321',
     { headers: { Upgrade: 'websocket', Authorization: 'Bearer ' + tokens[0] } },
