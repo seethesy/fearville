@@ -12,6 +12,7 @@ export {
 export {
   bluffIssue,
   bluffsNeeded,
+  checkHofRetired,
   hofCheckPicks,
   missingSetupPicks,
   missingPicksText,

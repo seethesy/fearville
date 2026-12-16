@@ -54,9 +54,10 @@ Observed in code:
   assignment and start; `MAX_PLAYERS` is only the largest cap. Horrors-only
   behaviour is gated with `isHof(g)`, which is true for both Horrors versions,
   inside the shared `hms/` modules; shared catalogs key on `catalogScript()`.
-- **Storyteller picks.** Wherever a game decision names a player, the
-  Storyteller picks it, in every script: nothing is preselected, defaulted or
-  randomized. Today that covers the Executioner's target and the Guardian's
+- **Storyteller picks.** On human tables the Storyteller makes the named
+  setup picks in every script. None are preselected, defaulted or randomized.
+  Players keep their own ability targets, nominations and votes. The named
+  setup picks include the Executioner's target and the Guardian's
   ward (never the role holder; the Horror only with the override), the Horror masks
   (`g.bluffs`, `bluff1`–`bluff3` start fields; required from 7 players), Horrors of Fearville curses (`curse_<id>` start
   fields, the Fractured second role) and the Detective's Sinful Villager
@@ -73,6 +74,14 @@ Observed in code:
   (`riteSetupIssues`); `planVigils` only runs when the Storyteller presses
   Shuffle (`configureRite` with `redeal`). Roles shown to hidden characters (Dazed, Lost Soul) are
   role picks, not player picks.
+- **AI-only exception (offline policy).** Only a deliberately selected AI
+  Storyteller mode may make the Storyteller's named picks. It must score a
+  complete legal deal without targeting profiles. The Monster still chooses
+  the victim. Only a successful kill permits a neutral living-neighbor pick
+  for fear. Human tables require the Storyteller to make that pick manually.
+  No live mode is enabled by a preset, a timeout or this policy. The
+  [Horrors decision matrix](horrors-decisions.md) lists field owners,
+  prerequisites, validators, delivery and recovery by script and phase.
 - **Role presets and the role set.** Horrors of Fearville has 24
   balanced presets (`lib/game/hof/presets.ts`: three per player count,
   Standard 8–10 and Plus 8–12; `presetsFor(script, players)`). A preset is
@@ -129,8 +138,10 @@ Observed in code:
   `healthy()`; alignment checks use `checkedAlignment()` / `isSinful()` in
   `lib/game/hof/shared.ts`, which later alignment-checking roles must reuse.
   Hidden curses never reach a player view; an Amnesiac's prompts, results,
-  character card and night-choice key never name their role. Retired Fools
-  (`HOF_RETIRED_ROLES`) stay resolvable for saved tables only.
+  character card and night-choice key never name their role. Retired Horrors
+  roles (`HOF_RETIRED_ROLES`) stay resolvable on saved seats. A correction
+  cannot introduce a retired role into play, even as the shown character.
+  Setup overrides cannot put one in the Horror masks.
 - **Hidden information.** Only `lib/game/view/` decides what a viewer sees.
   Storyteller POV switching goes through `povViewer` (`lib/game/pov.ts`);
   admin observers are read-only (`OBSERVER_READ_ONLY`).

@@ -23,6 +23,7 @@ import {
 } from '../types.ts';
 import { assignRandomRoles, shuffleRoleSet } from '../assignment.ts';
 import { presetById, presetsFor } from '../hof/presets.ts';
+import { checkHofRetired } from '../hof.ts';
 import { requireThat, clean, log, person } from './shared.ts';
 export function setupCommand(
   g: Game,
@@ -295,6 +296,10 @@ export function setupCommand(
     }
 
     case 'configure': {
+      const bluffs = [c.bluff1, c.bluff2, c.bluff3]
+        .map((v) => clean(v))
+        .filter(Boolean);
+      checkHofRetired(g, bluffs);
       if (!g.sandbox)
         for (const key of Object.keys({ nightChoice: 60, ...g.timers })) {
           const n = parseTimer(
@@ -309,9 +314,7 @@ export function setupCommand(
           );
           g.timers[key] = n;
         }
-      g.bluffs = [c.bluff1, c.bluff2, c.bluff3]
-        .map((v) => clean(v))
-        .filter(Boolean);
+      g.bluffs = bluffs;
       g.redHerring = clean(c.redHerring);
       log(g, 'Updated timers and setup reminders.', now);
       return g.sandbox

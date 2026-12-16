@@ -11,6 +11,7 @@ import {
 import { isMoon, applyStartState } from '../hms.ts';
 import {
   isHof,
+  checkHofRetired,
   hofAnnounceCharges,
   hofApplyCurses,
   hofCharacterText,
@@ -129,11 +130,16 @@ export function statusCommand(
         c.seat === undefined || Number(c.seat) === p.seat,
         'Players choose their own seats.',
       );
-      p.name = name;
-      requireThat(role(clean(c.role)), 'Choose a character.');
-      p.role = clean(c.role);
-
+      const next = clean(c.role);
+      requireThat(role(next), 'Choose a character.');
       const shown = clean(c.shown);
+      // The lobby can stage a Drunk with a shown Villager. Start checks
+      // every actual seat against the active script before dealing.
+      if (next !== p.role && !(g.phase === 'lobby' && next === 'drunk'))
+        checkHofRetired(g, [next]);
+      if (shown !== p.shown) checkHofRetired(g, [shown]);
+      p.name = name;
+      p.role = next;
       p.shown =
         p.role === 'lostsoul'
           ? shown || 'lostsoul'
@@ -236,7 +242,9 @@ export function statusCommand(
       const suppliedBluffs = [c.bluff1, c.bluff2, c.bluff3]
         .map((value) => clean(value))
         .filter(Boolean);
-      if (suppliedBluffs.length) g.bluffs = suppliedBluffs;
+      const masks = suppliedBluffs.length ? suppliedBluffs : g.bluffs;
+      checkHofRetired(g, [...masks, ...g.players.map((p) => p.shown)]);
+      g.bluffs = masks;
       if (c.redHerring) g.redHerring = clean(c.redHerring);
       for (const p of g.players) {
         const shown = clean(c['shown_' + p.id]);
