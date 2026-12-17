@@ -177,15 +177,10 @@ export default function Home() {
     );
   if (signedIn)
     return (
-      <HubShell
-        active="Play"
-        title={text('home.choose')}
-        subtitle={text('home.subtitle')}
-      >
+      <HubShell active="Play" title={text('home.choose')}>
         {saved}
         <div className="play-layout">
           <section className="panel play-card">
-            <p className="eyebrow">PLAY FEARVILLE</p>
             <div className="mode-stack">
               {[
                 { name: 'Standard', Icon: PlayIcon },
@@ -337,13 +332,9 @@ export default function Home() {
       <main>
         <section id="play" className="public-play">
           <div className="public-heading">
-            <p className="eyebrow">A TOWN FULL OF SECRETS</p>
             <h1>
               <UiText id="home.welcome" />
             </h1>
-            <p className="muted">
-              <UiText id="home.webTagline" />
-            </p>
           </div>
           <section id="signin" className="signin-section">
             <AccountPanel compact />
@@ -398,7 +389,6 @@ export default function Home() {
           </section>
         </section>
         <section id="about" className="public-section">
-          <p className="eyebrow">TRUST IS A DANGEROUS THING</p>
           <h2>What is Fearville?</h2>
           <p className="section-lead">
             A social deduction game for 5–20 players and one Storyteller. A
@@ -433,7 +423,6 @@ export default function Home() {
           </div>
         </section>
         <section id="rules" className="public-section">
-          <p className="eyebrow">YOUR FIRST NIGHT</p>
           <h2>The rules of the town.</h2>
           <div className="about-grid">
             <article>
@@ -465,7 +454,6 @@ export default function Home() {
           </AppLink>
         </section>
         <section id="scripts" className="public-section">
-          <p className="eyebrow">EVERY TOWN HAS ITS CHARACTERS</p>
           <h2>Choose a script.</h2>
           <p className="muted">
             Each script brings its own cast and combinations. Explore every role

@@ -70,9 +70,11 @@ export function AccountPanel({ compact = false }: { compact?: boolean }) {
   }
   return (
     <div className="account-panel">
-      <p className="eyebrow">
-        {state?.account ? 'YOUR ACCOUNT' : 'SIGN IN OR CREATE AN ACCOUNT'}
-      </p>
+      {!state?.account && (
+        <p>
+          <strong>Sign in or create an account</strong>
+        </p>
+      )}
       {state?.account ? (
         <>
           {state.warning && (

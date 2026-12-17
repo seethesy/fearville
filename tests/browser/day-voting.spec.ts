@@ -13,6 +13,7 @@ import {
   openFixture,
   skipTutorials,
   viewAs,
+  openTab,
 } from './support';
 
 /** The vote button sits beside the status line, inside the same callout. */
@@ -150,12 +151,12 @@ test.describe('phone', () => {
       .getByRole('tabpanel', { name: 'Seats' })
       .locator('section')
       .filter({ has: page.getByRole('heading', { name: 'Player 7' }) });
-    await expect(seat.getByText('SEAT 07 · DEAD')).toBeVisible();
+    await expect(seat.getByText('Seat 07 · Dead')).toBeVisible();
     await expect(seat.getByText('Dead vote available')).toBeVisible();
 
     // Dead, Player 7 still votes, and votes yes.
     await viewAs(page, 'Player 7');
-    await page.getByRole('tab', { name: 'Game flow' }).click();
+    await openTab(page, 'Game');
     await expect(
       page.getByText('Your vote has not been submitted.'),
     ).toBeVisible();

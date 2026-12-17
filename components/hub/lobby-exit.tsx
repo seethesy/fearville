@@ -1,8 +1,7 @@
 'use client';
-import AppLink from '@/components/app-link';
 import { useState } from 'react';
 import type { GameView } from '@/lib/game/view';
-import { Home, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -37,18 +36,14 @@ export function LobbyExit({ game }: { game: GameView }) {
       setBusy(false);
     }
   }
+  // Home is in the navigation; only leaving for good needs a button here.
+  if (!canExit) return null;
   return (
     <div className="lobby-exits">
-      <AppLink className="secondary" href="/">
-        <Home size={16} />
-        Return home
-      </AppLink>
-      {canExit && (
-        <button className="danger" onClick={() => setConfirm(true)}>
-          <LogOut size={16} />
-          {game.host ? 'Close lobby for everyone' : 'Leave lobby'}
-        </button>
-      )}
+      <button className="danger" onClick={() => setConfirm(true)}>
+        <LogOut size={16} />
+        {game.host ? 'Close lobby for everyone' : 'Leave lobby'}
+      </button>
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -59,8 +54,8 @@ export function LobbyExit({ game }: { game: GameView }) {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {game.host
-                ? 'This removes the lobby and ends everyone’s access. Completed games stay in account history. To keep the lobby, cancel and choose Return home.'
-                : 'Your seat and access will be removed. You can join again while the lobby is open. To keep your seat, cancel and choose Return home.'}
+                ? 'This removes the lobby and ends everyone’s access. Completed games stay in account history. To keep the lobby, cancel and choose Home.'
+                : 'Your seat and access will be removed. You can join again while the lobby is open. To keep your seat, cancel and choose Home.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {error && (

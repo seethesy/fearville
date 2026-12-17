@@ -47,7 +47,7 @@ export function WhatsNewDialog({
         </DialogHeader>
         {entries.map((entry) => (
           <section key={entryId(entry)} className="whats-new-entry">
-            <h3 className="eyebrow">
+            <h3 className="whats-new-date">
               <time dateTime={entry.date}>{formatDate(entry.date)}</time>
             </h3>
             <ul>

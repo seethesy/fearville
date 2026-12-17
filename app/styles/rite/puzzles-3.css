@@ -1,7 +1,6 @@
 @media (max-width: 420px) {
   .night-rite {
     padding: 12px;
-    border-radius: 15px;
   }
   .rite-settings {
     grid-template-columns: 1fr;

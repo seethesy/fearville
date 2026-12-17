@@ -110,14 +110,9 @@ export default function Friends() {
     </div>
   );
   return (
-    <HubShell
-      active="Social"
-      title="Find your people."
-      subtitle="Friends, invitations, and familiar faces."
-    >
+    <HubShell active="Social" title="Find your people.">
       {!loaded ? null : !account ? (
         <section className="panel entry-panel">
-          <h1>Find your people.</h1>
           <p className="muted">
             Sign in to choose a handle, add friends, and invite them to your
             tables.
@@ -129,8 +124,7 @@ export default function Friends() {
       ) : (
         <div className="account-layout">
           <section className="panel">
-            <p className="eyebrow">ADD A FRIEND</p>
-            <h2>Better with friends.</h2>
+            <h2>Add a friend</h2>
             <p className="muted">
               Your username:{' '}
               {account.handle ? (
@@ -196,8 +190,7 @@ export default function Friends() {
           <div className="stack">
             {view && view.invites.length > 0 && (
               <section className="panel">
-                <p className="eyebrow">INVITATIONS</p>
-                <h2>You are wanted at a table.</h2>
+                <h2>Invitations</h2>
                 {view.invites.map((i) => (
                   <article key={i.id} className="saved-game">
                     <div>
@@ -240,7 +233,7 @@ export default function Friends() {
             )}
             {view && (view.incoming.length > 0 || view.outgoing.length > 0) && (
               <section className="panel">
-                <p className="eyebrow">FRIEND REQUESTS</p>
+                <h2>Friend requests</h2>
                 {view.incoming.map((a) => (
                   <article key={a.id} className="friend-row">
                     {person(a)}
@@ -295,16 +288,14 @@ export default function Friends() {
               </section>
             )}
             <section className="panel">
-              <p className="eyebrow">FRIENDS</p>
               <h2>
-                {view?.friends.length
-                  ? `${view.friends.length} at your side.`
-                  : 'No friends yet.'}
+                Friends
+                {view?.friends.length ? ` · ${view.friends.length}` : ''}
               </h2>
               {view?.friends.length === 0 && (
                 <p className="muted">
-                  Share your handle with the people you play with, or add theirs
-                  above.
+                  No friends yet. Share your handle with the people you play
+                  with, or add theirs above.
                 </p>
               )}
               {view?.friends
@@ -364,7 +355,7 @@ export default function Friends() {
             </section>
             {view && view.blocked.length > 0 && (
               <section className="panel">
-                <p className="eyebrow">BLOCKED</p>
+                <h2>Blocked</h2>
                 {view.blocked.map((a) => (
                   <article key={a.id} className="friend-row">
                     {person(a)}

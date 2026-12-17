@@ -5,10 +5,10 @@
 /* are tinted; the selected one fills with the team colour.           */
 /* ------------------------------------------------------------------ */
 .bubble {
-  --bubble-bg: #303030;
+  --bubble-bg: var(--secondary);
   --bubble-fg: #f5f4f1;
-  --bubble-border: #696969;
-  --bubble-fill: #f6a265;
+  --bubble-border: var(--input);
+  --bubble-fill: var(--accent-text);
 }
 .bubble[data-tone='good'] {
   --bubble-bg: #3e4a3b;
@@ -106,8 +106,8 @@ button.bubble[aria-checked='true'] {
 }
 button.bubble[data-blocked] {
   border-style: dashed;
-  border-color: #4a4a4a;
-  background: #2b2b2b;
+  border-color: var(--border);
+  background: var(--card);
   color: #9a9792;
   cursor: not-allowed;
 }
@@ -139,9 +139,9 @@ button.bubble:focus-visible,
   max-width: 360px;
   min-height: 48px;
   padding: 6px 12px;
-  border: 1px solid #696969;
-  border-radius: 10px;
-  background: #363636;
+  border: 1px solid var(--input);
+  border-radius: var(--shape-field);
+  background: var(--field);
   color: #f5f4f1;
   text-align: left;
 }
@@ -179,9 +179,9 @@ button.bubble:focus-visible,
   width: 100%;
   max-width: 420px;
   padding: 10px;
-  border: 1px solid #585858;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--popover, #292929);
+  background: var(--popover);
   box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
 }
 /* The card for the hovered or focused bubble. It floats under its picker
@@ -199,9 +199,9 @@ button.bubble:focus-visible,
   gap: 6px;
   max-width: 520px;
   padding: 10px 12px;
-  border: 1px solid #585858;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #1f1f1f;
+  background: var(--popover);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
@@ -224,7 +224,7 @@ button.bubble:focus-visible,
   color: var(--bubble-fg);
 }
 .bubble-card-team {
-  --bubble-bg: #303030;
+  --bubble-bg: var(--secondary);
   --bubble-fg: #f5f4f1;
 }
 .bubble-card-team[data-tone='good'] {
@@ -251,7 +251,7 @@ button.bubble:focus-visible,
   margin: 0;
   padding: 6px 10px;
   border-radius: 8px;
-  background: #363636;
+  background: var(--background);
   font-size: 0.8125rem;
   font-weight: 600;
 }

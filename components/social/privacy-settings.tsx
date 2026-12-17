@@ -55,8 +55,7 @@ export function PrivacySettings() {
   }
   return (
     <section className="panel privacy-settings">
-      <p className="eyebrow">PROFILE PRIVACY</p>
-      <h2>Choose what you share.</h2>
+      <h2>Profile privacy</h2>
       <p className="muted">
         Public means any signed-in player. Friends means accepted friends.
         Private means only you. Blocking hides your record and history in both

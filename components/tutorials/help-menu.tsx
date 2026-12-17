@@ -29,6 +29,7 @@ export function HelpMenu({
   ownGuides = [],
   className = 'secondary help-button',
   label = 'Help',
+  iconOnly = false,
   tipSession,
   code,
 }: {
@@ -37,6 +38,8 @@ export function HelpMenu({
   ownGuides?: string[];
   className?: string;
   label?: string;
+  /** Show the icon alone; the label stays the button's name. */
+  iconOnly?: boolean;
   tipSession?: string;
   /** Table code, so bug reports attach the public game phase. */
   code?: string;
@@ -61,15 +64,12 @@ export function HelpMenu({
         data-tutorial="help-button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
+        aria-label={whatsNewUnread ? `${label} (new updates)` : label}
+        title={iconOnly ? label : undefined}
       >
-        <CircleHelp aria-hidden="true" size={16} />
-        <span>{label}</span>
-        {whatsNewUnread && (
-          <>
-            <UnreadDot />
-            <span className="sr-only">(new updates)</span>
-          </>
-        )}
+        <CircleHelp aria-hidden="true" size={iconOnly ? 20 : 16} />
+        {!iconOnly && <span className="shell-label">{label}</span>}
+        {whatsNewUnread && <UnreadDot />}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="help-dialog">
@@ -83,7 +83,7 @@ export function HelpMenu({
             </DialogDescription>
           </DialogHeader>
           <section className="help-section">
-            <p className="eyebrow">UPDATES</p>
+            <h3>Updates</h3>
             <ul>
               <li>
                 <div>
@@ -114,7 +114,7 @@ export function HelpMenu({
           </section>
           {sections.map((section) => (
             <section key={section.title} className="help-section">
-              <p className="eyebrow">{section.title.toUpperCase()}</p>
+              <h3>{section.title}</h3>
               <ul>
                 {section.items.map((item) => (
                   <li key={item.id}>
@@ -158,18 +158,18 @@ export function HelpMenu({
           )}
           {tipSession && (
             <section className="help-section">
-              <p className="eyebrow">ROLE TIPS</p>
+              <h3>Role tips</h3>
               <RoleTipsToggle session={tipSession} />
             </section>
           )}
           {tipSession && (
             <section className="help-section">
-              <p className="eyebrow">SCREEN</p>
+              <h3>Screen</h3>
               <KeepAwakeToggle />
             </section>
           )}
           <section className="help-section">
-            <p className="eyebrow">FEEDBACK</p>
+            <h3>Feedback</h3>
             <FeedbackButtons
               onChoose={(c) => {
                 setOpen(false);
@@ -199,8 +199,7 @@ export function ResetTutorials() {
   if (!account) return null;
   return (
     <section className="panel tutorial-settings">
-      <p className="eyebrow">TUTORIALS</p>
-      <h2>Show tutorials again.</h2>
+      <h2>Tutorials</h2>
       <p className="muted">
         Each tutorial shows once per account, on every device. Reset to see the
         walkthrough and every section tutorial again from the start.

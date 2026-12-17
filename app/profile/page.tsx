@@ -81,9 +81,9 @@ export default function ProfilePage() {
             <div className="profile-portrait">
               <PlayerAvatar id={a.id} avatar={a.avatar} />
             </div>
-            <p className="eyebrow">@{a.handle}</p>
-            <h1>{a.name}</h1>
+            <h2>{a.name}</h2>
             <p className="muted">
+              @{a.handle} ·{' '}
               {profile.games === null
                 ? 'Statistics are private.'
                 : `${profile.games} game${profile.games === 1 ? '' : 's'} played`}
@@ -178,7 +178,7 @@ export default function ProfilePage() {
             </AppLink>
           </section>
           <section className="panel">
-            <p className="eyebrow">RECORD</p>
+            <h2>Record</h2>
             {profile.stats ? (
               <Record stats={profile.stats} />
             ) : (
@@ -188,7 +188,7 @@ export default function ProfilePage() {
             )}
           </section>
           <section className="panel">
-            <p className="eyebrow">MATCH HISTORY</p>
+            <h2>Match history</h2>
             {profile.recent ? (
               <RecentGames
                 games={profile.recent}

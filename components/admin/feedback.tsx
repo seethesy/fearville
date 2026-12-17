@@ -504,7 +504,9 @@ function FormEditor() {
             </div>
           </div>
           <div className="feedback-preview">
-            <p className="eyebrow">PREVIEW AS A PLAYER</p>
+            <p>
+              <strong>Preview as a player</strong>
+            </p>
             <h3>{draft.title}</h3>
             {!problem && (
               <FeedbackForm key={JSON.stringify(draft)} form={draft} preview />

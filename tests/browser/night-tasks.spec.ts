@@ -11,9 +11,10 @@ import {
   PHONE,
   skipTutorials,
   viewAs,
+  openTab,
 } from './support';
 
-/** The night order list on the Storyteller's Game flow tab. */
+/** The night order list on the Storyteller's Game tab. */
 const nightOrder = (page: Page) =>
   page
     .getByRole('list')
@@ -130,9 +131,9 @@ for (const [width, viewport] of [
       await expect(task(page, 'Judge')).toContainText('Complete');
       await expect(task(page, 'Tracker')).toContainText('Up next');
 
-      await page.getByRole('tab', { name: 'Controls' }).click();
+      await openTab(page, 'Controls');
       await page.getByRole('button', { name: 'Undo last decision' }).click();
-      await page.getByRole('tab', { name: 'Game flow' }).click();
+      await openTab(page, 'Game');
       await expect(task(page, 'Judge')).toContainText('Up next');
       await expect(task(page, 'Judge')).not.toContainText('Complete');
       // Earlier rulings stand: the Monster is done, the Succubus still last.

@@ -136,14 +136,11 @@ function DivineCelestials() {
     .join(', ');
   return (
     <section className="reference-section" aria-labelledby="hms-roles">
-      <p className="eyebrow">
-        DIVINE CELESTIALS · STANDARD {playerRange('holyMoonStars')} · PLUS{' '}
-        {playerRange('celestialsPlus')} PLAYERS
-      </p>
       <h2 id="hms-roles">All {HMS_ROLES.length} roles</h2>
       <p className="muted">
-        {count('townsfolk')} Villagers, {count('minion')} Haunts and{' '}
-        {count('demon')} Horrors. Standard uses{' '}
+        Standard is for {playerRange('holyMoonStars')} players and Plus for{' '}
+        {playerRange('celestialsPlus')}. {count('townsfolk')} Villagers,{' '}
+        {count('minion')} Haunts and {count('demon')} Horrors. Standard uses{' '}
         {scriptRoles('holyMoonStars').length} roles; Plus adds the{' '}
         {HMS_ROLES.filter((r) => r.plus).length} roles marked Plus only, so
         moving up never changes a role you know. There are no Fools and no
@@ -274,13 +271,11 @@ function HorrorsOfFearville({ strength = false }: { strength?: boolean }) {
   const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
   return (
     <section className="reference-section" aria-labelledby="hof-roles">
-      <p className="eyebrow">
-        HORRORS OF FEARVILLE · STANDARD {playerRange('horrors')} · PLUS{' '}
-        {playerRange('horrorsPlus')} PLAYERS
-      </p>
       <h2 id="hof-roles">All {HOF_ROLES.length} roles</h2>
       <p className="muted">
-        Standard uses {scriptRoles('horrors').length} roles. Plus adds the{' '}
+        Standard is for {playerRange('horrors')} players and Plus for{' '}
+        {playerRange('horrorsPlus')}. Standard uses{' '}
+        {scriptRoles('horrors').length} roles. Plus adds the{' '}
         {HOF_ROLES.filter((r) => r.plus).length} roles marked Plus only, so
         moving up never changes a role you know.
       </p>
@@ -359,11 +354,10 @@ function HorrorsOfFearville({ strength = false }: { strength?: boolean }) {
         className="reference-section"
         aria-labelledby="role-tips-title"
       >
-        <p className="eyebrow">HORRORS OF FEARVILLE</p>
         <h2 id="role-tips-title">Role tips</h2>
         <p className="muted">
-          Ideas for playing each character. Your private Game flow shows only
-          the tips for the character you believe you are.
+          Ideas for playing each character. Your private Game tab shows only the
+          tips for the character you believe you are.
         </p>
         {teamsFor('horrors').map((team) => (
           <div key={team.id} className="role-tips-group">
@@ -438,7 +432,6 @@ export function RulesReference({
         ))}
       </nav>
       <section id="how-to-play" className="reference-section">
-        <p className="eyebrow">THE BASICS</p>
         <h2>How to play</h2>
         <div className="rules-grid">
           <article>
@@ -500,7 +493,6 @@ export function RulesReference({
         className="reference-section"
         aria-labelledby="glossary-title"
       >
-        <p className="eyebrow">KEY TERMS</p>
         <h2 id="glossary-title">Glossary</h2>
         <p className="muted">
           Role descriptions use these words with a precise meaning.
@@ -527,7 +519,6 @@ export function RulesReference({
         </dl>
       </section>
       <section id="using-fearville" className="reference-section">
-        <p className="eyebrow">AT THIS TABLE</p>
         <h2>Using Fearville</h2>
         <ol className="reference-steps">
           <li>
@@ -540,20 +531,20 @@ export function RulesReference({
             character stays hidden until you reveal it on your own screen.
           </li>
           <li>
-            <strong>Follow Game flow.</strong> Discovery, discussion,
+            <strong>Follow the Game tab.</strong> Discovery, discussion,
             nominations, defense, and voting use shared timers. At night, a
             private prompt opens on your screen when you have a choice to make;
             it goes only to the Storyteller, who resolves abilities. In the
             iPhone app, the Storyteller asks in Messages and you reply there.
           </li>
           <li>
-            <strong>Vote openly.</strong> Choose Yes, No or Abstain in Game flow
-            (the vote dialog starts on Abstain); everyone can see your answer.
-            At this table, the nominee does not vote. Voting closes when all
-            eligible players answer or the timer ends, whichever comes first.
-            You can change your ballot until then. A counted Yes spends a dead
-            player’s remaining vote; No does not. The Storyteller confirms the
-            day’s outcome.
+            <strong>Vote openly.</strong> Choose Yes, No or Abstain on the Game
+            tab (the vote dialog starts on Abstain); everyone can see your
+            answer. At this table, the nominee does not vote. Voting closes when
+            all eligible players answer or the timer ends, whichever comes
+            first. You can change your ballot until then. A counted Yes spends a
+            dead player’s remaining vote; No does not. The Storyteller confirms
+            the day’s outcome.
           </li>
           <li>
             <strong>Keep your seat.</strong> Closing a tab does not leave the
@@ -568,7 +559,6 @@ export function RulesReference({
           className="reference-section"
           aria-labelledby="night-rite-title"
         >
-          <p className="eyebrow">NIGHT RITE</p>
           <h2 id="night-rite-title">
             {riteGuides.length === 1 ? 'Your vigil’s puzzle' : 'Puzzle guides'}
           </h2>

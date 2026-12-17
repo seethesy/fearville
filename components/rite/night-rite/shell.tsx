@@ -153,7 +153,6 @@ export function NightRite({
       aria-label="Night Rite"
     >
       <header className="rite-heading">
-        <p className="rite-eyebrow">THE TOWN’S NIGHT RITE</p>
         <h2>
           {mode === 'setup'
             ? 'Night vigil setup'

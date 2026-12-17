@@ -4,7 +4,6 @@ export default function Terms() {
   return (
     <main className="entry">
       <section className="panel">
-        <p className="eyebrow">FEARVILLE</p>
         <h1>Terms and community rules</h1>
         <p>
           Fearville is a companion app for in-person games. By creating an

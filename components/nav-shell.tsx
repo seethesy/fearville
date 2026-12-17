@@ -1,0 +1,96 @@
+'use client';
+import type { ComponentType, ReactNode } from 'react';
+import AppLink from '@/components/app-link';
+
+// The one navigation shell: a left sidebar on a PC and, up to 800px wide, a
+// top row with the mark and the actions plus a floating bottom bar. The
+// navigation is a single element in both layouts (`.shell-nav`), so a page
+// has one navigation landmark. Styles: app/styles/shell.css.
+
+export type ShellIcon = ComponentType<{
+  size?: number;
+  'aria-hidden'?: boolean | 'true';
+}>;
+
+/** A destination that is a page: an icon above (phone) or beside (PC) its label. */
+export function ShellLink({
+  href,
+  label,
+  Icon,
+  current,
+  dot = false,
+}: {
+  href: string;
+  label: ReactNode;
+  Icon: ShellIcon;
+  current: boolean;
+  /** Something waits behind this destination. */
+  dot?: boolean;
+}) {
+  return (
+    <AppLink
+      className="shell-item"
+      href={href}
+      aria-current={current ? 'page' : undefined}
+    >
+      <Icon size={22} aria-hidden="true" />
+      <span className="shell-label">{label}</span>
+      {dot && <i className="shell-dot" />}
+    </AppLink>
+  );
+}
+
+export function NavShell({
+  className = '',
+  sideClassName = '',
+  brand,
+  context,
+  nav,
+  status,
+  actions,
+  user,
+  footer,
+  children,
+}: {
+  className?: string;
+  sideClassName?: string;
+  /** The Fearville mark, at the top. */
+  brand: ReactNode;
+  /** Where the viewer is (a table's seat, script and setup). */
+  context?: ReactNode;
+  /** The destinations: one element carrying the `shell-nav` class, holding
+      `shell-item` links or tabs. */
+  nav: ReactNode;
+  /** A short state line above the actions (a table's head count). */
+  status?: ReactNode;
+  /** Help, Settings and the like: `shell-action` or `shell-button` controls. */
+  actions?: ReactNode;
+  /** The signed-in player's avatar and name; PC only. */
+  user?: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`shell ${className}`}>
+      <AppLink className="skip-link" href="#main-content">
+        Skip to content
+      </AppLink>
+      <header className={`shell-side ${sideClassName}`}>
+        <div className="shell-brand">{brand}</div>
+        {context && <div className="shell-context">{context}</div>}
+        {nav}
+        <div className="shell-foot">
+          {status && <div className="shell-status">{status}</div>}
+          {actions && <div className="shell-actions">{actions}</div>}
+          {user && <div className="shell-user">{user}</div>}
+        </div>
+      </header>
+      <div className="shell-body">
+        <main id="main-content" className="shell-main">
+          {children}
+        </main>
+        {footer}
+      </div>
+    </div>
+  );
+}

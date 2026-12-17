@@ -72,7 +72,7 @@
 .account-tabs {
   display: flex;
   gap: 8px;
-  border-bottom: 1px solid #49464d;
+  border-bottom: 1px solid var(--border);
   margin-bottom: 26px;
 }
 .entry-switch button,
@@ -108,7 +108,7 @@
   max-width: 1140px;
   padding: 64px 40px;
   margin: auto;
-  border-top: 1px solid #3d3b43;
+  border-top: 1px solid var(--border);
 }
 .public-section > h2 {
   font-size: 2.7rem;
@@ -125,9 +125,9 @@
   margin: 30px 0;
 }
 .about-grid article {
-  border: 1px solid #424048;
-  background: #222226;
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: var(--shape-panel);
   padding: 26px;
 }
 .about-grid svg {
@@ -155,8 +155,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .hub .reference-role-grid article {
-  background: #28282d;
-  border-color: #47444e;
+  background: var(--secondary);
+  border-color: var(--border);
 }
 .hub .reference-role-grid h4 {
   font-size: 1rem;
@@ -172,7 +172,7 @@
 .hub .friend-row {
   flex-wrap: wrap;
   gap: 14px;
-  border-color: #46424b;
+  border-color: var(--border);
 }
 .hub .friend-row > div:not(.row-actions):not(.friend-avatar) {
   flex: 1;
@@ -230,7 +230,7 @@
   height: 100%;
 }
 .profile-editor fieldset {
-  border-top: 1px solid #4a4650;
+  border-top: 1px solid var(--border);
   margin: 28px 0;
   padding-top: 20px;
   min-width: 0;
@@ -251,7 +251,7 @@
   cursor: pointer;
 }
 .upload-button:focus-within {
-  outline: 3px solid #ffb374;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .hub .stat-grid {
