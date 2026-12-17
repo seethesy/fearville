@@ -207,6 +207,11 @@ export async function viewAs(page: Page, name: string) {
       { exact: true },
     ),
   ).toBeAttached();
+  // The toolbar changes at once; the table's tabs change only when the new
+  // view arrives, which the sidebar's identity line shows.
+  await expect(page.locator('.table-header .table-identity')).toHaveText(
+    name === 'Storyteller' ? 'STORYTELLER' : name,
+  );
 }
 
 /**
