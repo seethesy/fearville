@@ -321,7 +321,8 @@ const ruleItems = (articles: RuleArticle[]) =>
 /**
  * The top-level sections of a view, in page order, with the items search
  * filters. Roles are searched by name and ability, curses by name and text,
- * glossary entries by term, and rules, steps and guides by their headings.
+ * glossary entries by term and definition, and rules, steps and guides by
+ * their headings.
  */
 export function referenceSections(
   view: ReferenceView,
@@ -340,7 +341,10 @@ export function referenceSections(
         title: 'Glossary',
         items: GLOSSARY.map((t) => ({
           id: `glossary-${t.id}`,
-          text: text(`glossary.${t.id}.term`, t.term),
+          text: `${text(`glossary.${t.id}.term`, t.term)} ${text(
+            `glossary.${t.id}.definition`,
+            t.definition,
+          )}`,
         })),
       },
       {

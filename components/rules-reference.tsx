@@ -1,11 +1,20 @@
 'use client';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
 import { UiText } from '@/components/ui-text';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { GlossaryText } from '@/components/glossary-text';
 import { RoleIcon } from './role-icon';
 import { RoleStrength } from './strength-pips';
 import { RiteGuides } from './tutorials/rite-diagram';
+import {
+  CollapsibleSection as ReferenceSection,
+  ReferenceNavProvider,
+  RulesFloatingButtons,
+  RulesIndexPanel,
+  SearchSummary,
+  useReferenceNav,
+  type ReferenceTabs,
+} from './rules-navigation';
 import {
   CURSES,
   HOF_ROLES,
@@ -24,17 +33,15 @@ import {
   curseAnchor,
   nightOrder,
   referenceRoles,
-  referenceSections,
   referenceTeams,
+  riteGuideAnchor,
   riteGuides as guidesFor,
   roleCounts,
   scriptSectionIds,
-  tabOf,
   teamAnchor,
   usingFearville,
   versionSummary,
   type ReferenceScript,
-  type ReferenceTab,
   type RuleArticle,
 } from '@/lib/game/rules-reference';
 
@@ -43,31 +50,10 @@ export function PlusBadge() {
   return <span className="plus-badge">Plus</span>;
 }
 
-// One top-level part of the reference, labelled by its heading.
-function ReferenceSection({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      id={id}
-      className="reference-section"
-      aria-labelledby={`${id}-title`}
-    >
-      <h2 id={`${id}-title`}>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 function RuleCard({ rule }: { rule: RuleArticle }) {
+  const nav = useReferenceNav();
   return (
-    <article id={rule.id}>
+    <article id={rule.id} hidden={!nav.shows(rule.id)}>
       <h3>{rule.title}</h3>
       <p>{rule.glossary ? <GlossaryText text={rule.body} /> : rule.body}</p>
     </article>
@@ -83,8 +69,13 @@ function RoleCard({
   script: string;
   strength: boolean;
 }) {
+  const nav = useReferenceNav();
   return (
-    <article id={`role-${r.id}`} className={r.plus ? 'is-plus' : undefined}>
+    <article
+      id={`role-${r.id}`}
+      className={r.plus ? 'is-plus' : undefined}
+      hidden={!nav.shows(`role-${r.id}`)}
+    >
       <h4>
         <RoleIcon role={r.id} /> <RoleName id={r.id} fallback={r.name} />
         {r.plus && <PlusBadge />}
@@ -207,6 +198,8 @@ function RoleCounts({ script }: { script: ReferenceScript }) {
 
 // Role tips, by team, for Horrors of Fearville.
 function RoleTips() {
+  const nav = useReferenceNav();
+  const curses = CURSES.filter((c) => !c.hidden);
   return (
     <>
       <p className="muted">
@@ -214,7 +207,15 @@ function RoleTips() {
         tips for the character you believe you are.
       </p>
       {referenceTeams('horrors').map((team) => (
-        <div key={team.id} className="role-tips-group">
+        <div
+          key={team.id}
+          className="role-tips-group"
+          hidden={
+            !HOF_ROLES.some(
+              (r) => r.team === team.id && nav.shows(`tips-${r.id}`),
+            )
+          }
+        >
           <h3>{team.name}</h3>
           <div className="reference-role-grid">
             {HOF_ROLES.filter((r) => r.team === team.id).map((r) => (
@@ -222,6 +223,7 @@ function RoleTips() {
                 key={r.id}
                 id={`tips-${r.id}`}
                 className={r.plus ? 'is-plus' : undefined}
+                hidden={!nav.shows(`tips-${r.id}`)}
               >
                 <h4>
                   {r.name}
@@ -237,11 +239,18 @@ function RoleTips() {
           </div>
         </div>
       ))}
-      <div className="role-tips-group">
+      <div
+        className="role-tips-group"
+        hidden={!curses.some((c) => nav.shows(`tips-${c.id}`))}
+      >
         <h3>Curses</h3>
         <div className="reference-role-grid">
-          {CURSES.filter((c) => !c.hidden).map((c) => (
-            <article key={c.id} id={`tips-${c.id}`}>
+          {curses.map((c) => (
+            <article
+              key={c.id}
+              id={`tips-${c.id}`}
+              hidden={!nav.shows(`tips-${c.id}`)}
+            >
               <h4>{c.name}</h4>
               <ul>
                 {roleTips('horrors', c.id).map((tip) => (
@@ -265,6 +274,7 @@ function ScriptReference({
   script: ReferenceScript;
   strength: boolean;
 }) {
+  const nav = useReferenceNav();
   const ids = scriptSectionIds(script);
   const order = nightOrder(script);
   return (
@@ -279,7 +289,10 @@ function ScriptReference({
       </ReferenceSection>
       <ReferenceSection id={ids.nightOrder} title="Night order">
         <div className="rules-grid">
-          <article id={`${ids.nightOrder}-first`}>
+          <article
+            id={`${ids.nightOrder}-first`}
+            hidden={!nav.shows(`${ids.nightOrder}-first`)}
+          >
             <h3>First night</h3>
             <ol>
               {order.first.map((step) => (
@@ -287,7 +300,10 @@ function ScriptReference({
               ))}
             </ol>
           </article>
-          <article id={`${ids.nightOrder}-other`}>
+          <article
+            id={`${ids.nightOrder}-other`}
+            hidden={!nav.shows(`${ids.nightOrder}-other`)}
+          >
             <h3>Other nights</h3>
             <ol>
               {order.other.map((step) => (
@@ -319,7 +335,11 @@ function ScriptReference({
         </p>
         <div className="reference-role-grid">
           {CURSES.map((c) => (
-            <article key={c.id} id={curseAnchor(script, c.id)}>
+            <article
+              key={c.id}
+              id={curseAnchor(script, c.id)}
+              hidden={!nav.shows(curseAnchor(script, c.id))}
+            >
               <h4>
                 {c.name} · {c.hidden ? 'hidden' : 'shown'}
               </h4>
@@ -352,6 +372,7 @@ function CommonReference({
   script?: string;
   riteGuides: string[];
 }) {
+  const nav = useReferenceNav();
   const guides = guidesFor(riteGuides);
   return (
     <>
@@ -371,7 +392,12 @@ function CommonReference({
         </p>
         <dl className="glossary">
           {GLOSSARY.map((t) => (
-            <div key={t.id} id={`glossary-${t.id}`} className="glossary-term">
+            <div
+              key={t.id}
+              id={`glossary-${t.id}`}
+              className="glossary-term"
+              hidden={!nav.shows(`glossary-${t.id}`)}
+            >
               <dt>
                 <UiText id={`glossary.${t.id}.term`} />
               </dt>
@@ -393,7 +419,7 @@ function CommonReference({
       <ReferenceSection id={SECTION_IDS.usingFearville} title="Using Fearville">
         <ol className="reference-steps">
           {usingFearville(script).map((step) => (
-            <li key={step.id} id={step.id}>
+            <li key={step.id} id={step.id} hidden={!nav.shows(step.id)}>
               <strong>{step.title}</strong> {step.body}
             </li>
           ))}
@@ -404,47 +430,16 @@ function CommonReference({
           id={SECTION_IDS.nightRite}
           title={guides.length === 1 ? 'Your vigil’s puzzle' : 'Puzzle guides'}
         >
-          <RiteGuides patterns={riteGuides} />
+          <RiteGuides
+            patterns={riteGuides}
+            anchor={riteGuideAnchor}
+            shows={nav.shows}
+          />
         </ReferenceSection>
       )}
     </>
   );
 }
-
-// Following a link to an anchor on another tab opens that tab, then scrolls
-// to the anchor once that tab is on the page.
-function useAnchorTabs(tabs: ReferenceTabs | undefined, riteGuides: string[]) {
-  const latest = useRef({ tabs, riteGuides });
-  useEffect(() => {
-    latest.current = { tabs, riteGuides };
-  });
-  const pending = useRef<string | null>(null);
-  useEffect(() => {
-    const open = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      const { tabs, riteGuides } = latest.current;
-      if (!id || !tabs) return;
-      const tab = tabOf(id, riteGuides);
-      if (!tab || tab === tabs.active) return;
-      pending.current = id;
-      tabs.onSelect(tab);
-    };
-    open();
-    window.addEventListener('hashchange', open);
-    return () => window.removeEventListener('hashchange', open);
-  }, []);
-  const active = tabs?.active;
-  useEffect(() => {
-    const id = pending.current;
-    pending.current = null;
-    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
-  }, [active]);
-}
-
-export type ReferenceTabs = {
-  active: ReferenceTab;
-  onSelect: (tab: ReferenceTab) => void;
-};
 
 // Shared public reference: never accepts a game state or exposes assigned
 // roles. Inside a game it shows the shared rules and that game's script; the
@@ -468,40 +463,50 @@ export function RulesReference({
   // The public page's tabs: the shared rules, then one per script.
   tabs?: ReferenceTabs;
 }) {
-  useAnchorTabs(tabs, riteGuides);
   const catalog = script ? catalogScript(script) : undefined;
+  const root = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   return (
-    <div className="rules-reference">
-      {tabs && (
-        <fieldset className="script-tabs" aria-label="Rules and scripts">
-          {REFERENCE_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={tabs.active === tab.id ? 'primary' : 'secondary'}
-              aria-pressed={tabs.active === tab.id}
-              onClick={() => tabs.onSelect(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </fieldset>
-      )}
-      <nav className="reference-nav" aria-label="Rules and role sections">
-        {referenceSections({
-          common,
-          script: catalog,
-          riteGuides,
-        }).map((section) => (
-          <a key={section.id} href={`#${section.id}`}>
-            {section.title}
-          </a>
-        ))}
-      </nav>
-      {common && <CommonReference script={script} riteGuides={riteGuides} />}
-      {catalog && (
-        <ScriptReference script={catalog} strength={strength && !!script} />
-      )}
-    </div>
+    <ReferenceNavProvider
+      view={{ common, script: catalog, riteGuides }}
+      tabs={tabs}
+      root={root}
+      end={end}
+    >
+      <div className="rules-reference" ref={root}>
+        <div className="rules-layout">
+          <div className="rules-main">
+            {tabs && (
+              <fieldset className="script-tabs" aria-label="Rules and scripts">
+                {REFERENCE_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={tabs.active === tab.id ? 'primary' : 'secondary'}
+                    aria-pressed={tabs.active === tab.id}
+                    onClick={() => tabs.onSelect(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </fieldset>
+            )}
+            <SearchSummary />
+            {common && (
+              <CommonReference script={script} riteGuides={riteGuides} />
+            )}
+            {catalog && (
+              <ScriptReference
+                script={catalog}
+                strength={strength && !!script}
+              />
+            )}
+            <RulesFloatingButtons />
+            <div className="rules-end" ref={end} />
+          </div>
+          <RulesIndexPanel />
+        </div>
+      </div>
+    </ReferenceNavProvider>
   );
 }

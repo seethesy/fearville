@@ -20,6 +20,8 @@
 @media (max-width: 700px) {
   .hub {
     padding-bottom: calc(74px + env(safe-area-inset-bottom));
+    /* Floating controls sit above the bottom navigation. */
+    --floating-bottom: calc(80px + env(safe-area-inset-bottom));
   }
   .hub.public-home {
     padding-bottom: 0;

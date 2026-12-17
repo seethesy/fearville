@@ -146,10 +146,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  min-width: 0;
   margin: 26px 0;
-}
-.hub .reference-nav {
-  gap: 8px;
 }
 .hub .reference-role-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));

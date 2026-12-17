@@ -23,28 +23,48 @@ export function RiteDiagramArt({ name }: { name: RiteDiagram }) {
 
 // Night Rite guides for the Rules section: the player's own pattern, every
 // pattern for the Storyteller, or every pattern in the standalone reference.
-export function RiteGuides({ patterns }: { patterns: string[] }) {
-  const guides = patterns.map((p) => tutorial(`guide.${p}`)).filter((t) => !!t);
+// `anchor` gives each guide an id; `shows` hides guides a search filters out.
+export function RiteGuides({
+  patterns,
+  anchor,
+  shows,
+}: {
+  patterns: string[];
+  anchor?: (pattern: string) => string;
+  shows?: (id: string) => boolean;
+}) {
+  const guides = patterns.flatMap((pattern) => {
+    const guide = tutorial(`guide.${pattern}`);
+    return guide ? [{ pattern, guide }] : [];
+  });
   if (!guides.length) return null;
   return (
     <div className="rite-guides">
-      {guides.map((g) => (
-        <article key={g.id} className="rite-guide">
-          <h3>{g.title}</h3>
-          <p className="rite-guide-summary">{g.summary}</p>
-          <ol>
-            {g.steps
-              .filter((s) => !s.platforms || s.platforms.includes('web'))
-              .map((s) => (
-                <li key={s.title}>
-                  {s.diagram && <RiteDiagramArt name={s.diagram} />}
-                  <h4>{s.title}</h4>
-                  <p>{s.body}</p>
-                </li>
-              ))}
-          </ol>
-        </article>
-      ))}
+      {guides.map(({ pattern, guide: g }) => {
+        const id = anchor?.(pattern);
+        return (
+          <article
+            key={g.id}
+            id={id}
+            className="rite-guide"
+            hidden={!!id && !!shows && !shows(id)}
+          >
+            <h3>{g.title}</h3>
+            <p className="rite-guide-summary">{g.summary}</p>
+            <ol>
+              {g.steps
+                .filter((s) => !s.platforms || s.platforms.includes('web'))
+                .map((s) => (
+                  <li key={s.title}>
+                    {s.diagram && <RiteDiagramArt name={s.diagram} />}
+                    <h4>{s.title}</h4>
+                    <p>{s.body}</p>
+                  </li>
+                ))}
+            </ol>
+          </article>
+        );
+      })}
     </div>
   );
 }
