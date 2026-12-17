@@ -60,7 +60,7 @@ for (const [width, viewport] of [
       await popup.getByRole('button', { name: 'Return to lobby' }).click();
       await expect(popup).toBeHidden();
       await expect(
-        page.getByRole('heading', { level: 1, name: 'Gather your town.' }),
+        page.getByRole('heading', { level: 1, name: 'Lobby' }),
       ).toBeVisible();
       await expectRecap(page);
 
@@ -77,7 +77,7 @@ for (const [width, viewport] of [
       await popup.getByRole('button', { name: 'Return to lobby' }).click();
       await expect(popup).toBeHidden();
       await expect(
-        page.getByRole('heading', { level: 1, name: 'Gather your town.' }),
+        page.getByRole('heading', { level: 1, name: 'Lobby' }),
       ).toBeVisible();
       await expectRecap(page);
     });

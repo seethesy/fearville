@@ -26,9 +26,7 @@ test('a guest joins with a code and name, claims a seat, changes seat and leaves
   await page.setViewportSize(DESKTOP);
   const code = await createLobby(page, 'Lobby Storyteller');
   await page.goto('/table');
-  await expect(
-    page.getByRole('heading', { name: 'Gather your town.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
 
   const second = await browser.newContext({ viewport: PHONE });
   try {

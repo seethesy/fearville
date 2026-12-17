@@ -4,6 +4,7 @@ import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { type TableState } from './state.tsx';
 import { formatTimer } from '@/lib/game/timer-format';
+import { phaseClock } from './phase.ts';
 export function tableDisplay(state: TableState & { game: GameView }) {
   const { game, now, offset, open, socket, controlPending, activeTab } = state;
 
@@ -15,9 +16,6 @@ export function tableDisplay(state: TableState & { game: GameView }) {
     ? game.nightChoiceDeadline
     : game.deadline;
 
-  // A clock shows only while a timer runs or is paused with time left.
-  const timerShown = !!displayDeadline || game.remaining > 0;
-
   const seconds = Math.max(
     0,
     Math.ceil(
@@ -28,6 +26,16 @@ export function tableDisplay(state: TableState & { game: GameView }) {
   );
 
   const clock = formatTimer(seconds);
+
+  // The banner's ring, or null: a clock shows only while a timer runs or is
+  // paused with time left.
+  const timer = phaseClock({
+    running: !!displayDeadline,
+    nightChoices: nightWindowActive,
+    seconds,
+    remaining: game.remaining,
+    length: game.timerLength,
+  });
 
   const name = (id: string) =>
     game.players.find((p) => p.id === id)?.name || 'Storyteller';
@@ -111,7 +119,7 @@ export function tableDisplay(state: TableState & { game: GameView }) {
     ...state,
     nightWindowActive,
     displayDeadline,
-    timerShown,
+    timer,
     seconds,
     clock,
     name,

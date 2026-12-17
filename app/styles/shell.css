@@ -410,17 +410,10 @@
   }
 }
 @media (max-width: 800px) {
-  /* The seat's lines sit under the top row. */
-  .table-shell .shell-side {
-    flex-wrap: wrap;
-  }
+  /* The phase banner carries the script and the counts, so the top row
+     holds only the mark and the buttons. */
   .table-shell .shell-context {
-    display: flex;
-    flex-wrap: wrap;
-    flex-basis: 100%;
-    order: 3;
-    gap: 4px 12px;
-    padding: 0;
+    display: none;
   }
   .table-shell .shell-status {
     display: flex;

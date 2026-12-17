@@ -47,9 +47,7 @@ test('Home: Play Fearville lists its modes and opens a table', async ({
   ).toBeVisible();
   await page.getByRole('button', { name: 'Create a lobby' }).click();
   await page.waitForURL('**/table');
-  await expect(
-    page.getByRole('heading', { name: 'Gather your town.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 

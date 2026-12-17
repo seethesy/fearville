@@ -55,7 +55,7 @@ async function readTitles(page: Page): Promise<Titles> {
     const h1 = [...document.querySelectorAll('h1')].filter(visible);
     const subtitles = h1.flatMap((title) =>
       [
-        ...(title.closest('.hub-title, .table-title')?.querySelectorAll('p') ??
+        ...(title.closest('.hub-title, .phase-banner')?.querySelectorAll('p') ??
           []),
       ]
         .filter(visible)

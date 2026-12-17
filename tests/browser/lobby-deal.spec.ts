@@ -157,7 +157,5 @@ test('after a preset is shuffled onto seats the setup picks stay empty; Deal nam
   await expect(
     page.getByRole('button', { name: 'Deal roles & begin night' }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole('heading', { name: 'Gather your town.' }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Lobby' })).toHaveCount(0);
 });

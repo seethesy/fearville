@@ -63,12 +63,15 @@ for (const [label, viewport] of [
       await closeNightPopups(page);
       await openFixture(page, 'nomination');
       const title = page.getByRole('heading', { level: 1 });
-      await expect(title).toHaveText('Nominations · Day 1');
-      // The title row holds the heading and, only while a timer runs, the
-      // clock; nothing else.
-      const row = page.locator('.table-title');
-      await expect(row).toHaveText('Nominations · Day 1');
+      await expect(title).toHaveText('Nominations');
+      // The banner holds the clock only while a timer runs; nothing stands
+      // in its place.
+      const banner = page.locator('.phase-banner');
+      await expect(page.getByRole('timer')).toHaveCount(0);
+      expect(await banner.innerText()).not.toMatch(/(^|\s)0(\s|$)/);
       await viewAs(page, 'Player 3');
-      await expect(row).toHaveText('Nominations · Day 1');
+      await expect(title).toHaveText('Nominations');
+      await expect(page.getByRole('timer')).toHaveCount(0);
+      expect(await banner.innerText()).not.toMatch(/(^|\s)0(\s|$)/);
     });
   });

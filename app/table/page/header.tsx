@@ -17,12 +17,12 @@ import {
   SlidersHorizontal,
   Users,
 } from 'lucide-react';
-import { TEAM_ORDER, TEAM_NAMES, isCelestialsScript } from '@/lib/game/types';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HelpMenu } from '@/components/tutorials/help-menu';
 import type { ShellIcon } from '@/components/nav-shell';
 import { type TableContext } from './display.tsx';
 import { phoneBar, tableTabs, type TabIcon, type TableTab } from './tabs.ts';
+import { distributionText, setupKind } from './phase.ts';
 
 // One drawing per tab; none is the Settings gear.
 const ICONS: Record<TabIcon, ShellIcon> = {
@@ -199,35 +199,23 @@ export function TableSeatLines({
   game,
   name,
 }: Pick<TableContext, 'game' | 'name'>) {
+  const distribution = distributionText(game);
   return (
     <>
       <span className="table-identity">
         {game.host ? 'STORYTELLER' : name(game.me)}
       </span>
       <span className="table-script">{game.scriptName}</span>
-      {game.roleDistribution && (
+      {distribution && (
         <span className="table-setup">
           <strong>
-            {game.customRoleDistribution ? 'Custom' : 'Standard'} setup ·{' '}
+            {setupKind(game)} setup ·{' '}
             <UiText
               id="lobby.players"
               values={{ count: game.players.length }}
             />
           </strong>
-          <small>
-            {TEAM_ORDER.filter(
-              (t) =>
-                // No script has Fools; Divine Celestials
-                // has no Travelers.
-                t !== 'outsider' &&
-                (!isCelestialsScript(game.script) || t !== 'traveler'),
-            )
-              .map(
-                (t) =>
-                  `${game.roleDistribution![t]} ${game.roleDistribution![t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' && game.cursedCount ? ` (${game.cursedCount} Cursed)` : ''}`,
-              )
-              .join(' · ')}
-          </small>
+          <small>{distribution}</small>
         </span>
       )}
     </>

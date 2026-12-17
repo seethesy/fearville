@@ -167,8 +167,9 @@ test.describe('phone', () => {
     await viewAs(page, 'Storyteller');
     await page.getByRole('button', { name: 'Advance phase' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Nominations · Day 1',
+      'Nominations',
     );
+    await expect(page.locator('.phase-banner')).toContainText('Day 1');
     // Five living yes votes in the fixture, plus Player 7's.
     await expect(page.locator('.ballots')).toContainText(/Player 2\s*6\s*yes/);
     await page.getByRole('tab', { name: 'Seats' }).click();

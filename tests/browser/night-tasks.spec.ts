@@ -156,8 +156,10 @@ for (const [width, viewport] of [
       const prompt = page.getByRole('dialog', { name: 'Your night choice' });
       await prompt.getByRole('button', { name: 'Cancel' }).click();
       await expect(prompt).toBeHidden();
-      // The header count (hidden at phone width, so only attached).
-      await expect(page.getByText('12 players · 12 alive')).toBeAttached();
+      // The banner's head count.
+      await expect(page.locator('.phase-banner')).toContainText(
+        '12 players · 12 alive',
+      );
       await expect(page.getByRole('dialog', { name: /^Dawn/ })).toHaveCount(0);
       await viewAs(page, 'Storyteller');
 
@@ -215,9 +217,12 @@ for (const [width, viewport] of [
           .click();
         await expect(dawn).toBeHidden();
         await expect(
-          page.getByRole('heading', { level: 1, name: 'Discovery · Day 2' }),
+          page.getByRole('heading', { level: 1, name: 'Discovery' }),
         ).toBeVisible();
-        await expect(page.getByText('12 players · 11 alive')).toBeAttached();
+        await expect(page.locator('.phase-banner')).toContainText('Day 2');
+        await expect(page.locator('.phase-banner')).toContainText(
+          '12 players · 11 alive',
+        );
       }
     });
   });
