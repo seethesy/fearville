@@ -54,7 +54,7 @@ export function TableScreen({
   sandboxPov,
   setSelected,
   setSandboxPov,
-  displayDeadline,
+  timerShown,
   seconds,
   nightWindowActive,
   clock,
@@ -194,10 +194,10 @@ export function TableScreen({
                   </h1>
                 </div>
                 <div className="timer-toolbar">
-                  {(displayDeadline || game.remaining) && (
+                  {timerShown && (
                     <div
                       data-tutorial="clock"
-                      className={`clock-box ${(displayDeadline || game.remaining) && seconds <= 20 ? 'timer-urgent' : ''}`}
+                      className={`clock-box ${seconds <= 20 ? 'timer-urgent' : ''}`}
                     >
                       <span>
                         {nightWindowActive

@@ -15,6 +15,9 @@ export function tableDisplay(state: TableState & { game: GameView }) {
     ? game.nightChoiceDeadline
     : game.deadline;
 
+  // A clock shows only while a timer runs or is paused with time left.
+  const timerShown = !!displayDeadline || game.remaining > 0;
+
   const seconds = Math.max(
     0,
     Math.ceil(
@@ -108,6 +111,7 @@ export function tableDisplay(state: TableState & { game: GameView }) {
     ...state,
     nightWindowActive,
     displayDeadline,
+    timerShown,
     seconds,
     clock,
     name,

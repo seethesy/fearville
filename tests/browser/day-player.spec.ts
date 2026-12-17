@@ -56,10 +56,9 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    // Enable when it merges. With no timer running (Sandbox tables
-    // have none) the clock box is skipped, but `game.remaining` of 0 renders
-    // a bare "0" beside the table title (app/table/page/screen.tsx).
-    test.fixme('the day header shows no stray "0"', async ({ page }) => {
+    // Sandbox tables run no timers, so `game.remaining` is 0: nothing may
+    // stand in the clock's place beside the title.
+    test('the day header shows no stray "0"', async ({ page }) => {
       await skipTutorials(page);
       await closeNightPopups(page);
       await openFixture(page, 'nomination');
