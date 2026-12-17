@@ -51,6 +51,9 @@
   align-items: center;
   gap: 12px;
   width: 100%;
+  flex: none;
+  justify-content: flex-start;
+  height: auto;
   min-height: 46px;
   padding: 0 12px;
   border: 1px solid transparent;
@@ -61,6 +64,7 @@
   font-weight: 700;
   text-align: left;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -77,7 +81,8 @@
 }
 .shell-item[aria-current],
 .shell-item[aria-selected='true'],
-.shell-item[aria-expanded='true'] {
+.shell-item[aria-checked='true'],
+.shell-item[data-current] {
   color: var(--accent-text);
   background: var(--accent-soft);
   border-color: var(--primary);
@@ -98,6 +103,69 @@
 }
 .shell-action .unread-dot {
   margin-left: auto;
+}
+/* Destinations that are tabs of one page (the table): the tab list sits in
+   the navigation and lays out like it. */
+.shell-tabs {
+  display: flex;
+  flex-direction: inherit;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: inherit;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+/* The tab primitive's own selection line is not used here. */
+.shell-item::after {
+  content: none;
+}
+.shell-item .count {
+  margin-left: auto;
+  font-size: 0.75rem;
+  opacity: 1;
+}
+.shell-item .message-badge {
+  margin-left: auto;
+}
+.shell-item .count + .message-badge {
+  margin-left: 0;
+}
+/* A bordered control beside the navigation: Home, Settings and Help at the
+   table, in one style. */
+.shell-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--input);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.shell-button:hover {
+  border-color: var(--primary);
+}
+.shell-button svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+.shell-button .unread-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
 }
 .shell-foot {
   display: grid;
@@ -282,6 +350,150 @@
   }
   .shell-footer {
     padding: 8px 18px 0;
+  }
+}
+/* The table in the shell. Its page keeps the atmosphere layer behind it. */
+.table-shell {
+  background: none;
+}
+.table-shell .shell-main {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 40px 28px;
+}
+.table-shell .shell-status {
+  display: grid;
+  gap: 4px;
+  padding: 0 6px 10px;
+}
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+/* Home spans the two icon buttons under it. */
+.table-shell .shell-actions {
+  grid-template-columns: 44px 44px;
+  justify-content: start;
+  gap: 8px;
+  padding: 0 6px;
+}
+.table-shell .shell-button {
+  padding: 0;
+}
+.table-shell .table-home {
+  grid-column: 1 / -1;
+}
+/* A short window: the sidebar tightens before it would scroll. */
+@media (min-width: 801px) and (max-height: 760px) {
+  .table-shell .shell-side {
+    padding-top: 14px;
+    padding-bottom: 10px;
+  }
+  .table-shell .shell-brand,
+  .table-shell .shell-context {
+    padding-bottom: 8px;
+  }
+  .table-shell .shell-item {
+    min-height: 40px;
+  }
+  .table-shell .shell-foot {
+    padding-top: 8px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1150px) {
+  .table-shell .shell-main {
+    padding: 0 24px 28px;
+  }
+}
+@media (max-width: 800px) {
+  /* The seat's lines sit under the top row. */
+  .table-shell .shell-side {
+    flex-wrap: wrap;
+  }
+  .table-shell .shell-context {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    order: 3;
+    gap: 4px 12px;
+    padding: 0;
+  }
+  .table-shell .shell-status {
+    display: flex;
+    padding: 0;
+  }
+  .table-shell .shell-actions {
+    display: flex;
+    padding: 0;
+  }
+  .table-shell .table-home {
+    width: 44px;
+  }
+  .table-home .shell-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .table-shell .shell-main {
+    padding: 0 max(16px, env(safe-area-inset-right)) 0
+      max(16px, env(safe-area-inset-left));
+  }
+  /* Three tabs and More share the bar's row. */
+  .shell-tabs {
+    flex: 3 1 0;
+  }
+  .shell-more {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .shell-item .count {
+    display: none;
+  }
+  .shell-item .message-badge {
+    position: absolute;
+    top: 3px;
+    right: calc(50% - 24px);
+    margin: 0;
+  }
+  /* The rest of the tabs, in a list above More. */
+  .shell-more-list {
+    position: absolute;
+    right: -6px;
+    bottom: calc(100% + 16px);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 214px;
+    padding: 6px;
+    border: 1px solid var(--input);
+    border-radius: 16px;
+    background: var(--popover);
+    box-shadow: 0 12px 36px #000b;
+  }
+  .shell-more-list .shell-item {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 10px;
+    color: var(--foreground);
+    font-size: 0.94rem;
+    text-align: left;
+  }
+  .shell-more-list .shell-item[aria-checked='true'] {
+    color: var(--accent-text);
   }
 }
 @media (max-width: 360px) {

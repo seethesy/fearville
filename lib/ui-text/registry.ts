@@ -77,7 +77,7 @@ export const UI_TEXT: Record<string, string> = {
   'lobby.codeHint': 'Enter the 6-digit code from your Storyteller.',
   'lobby.tab': 'Lobby',
   'lobby.players': '{count} players',
-  'flow.tab': 'Game flow',
+  'flow.tab': 'Game',
   'flow.nativeTab': 'Game',
   'nav.play': 'Play',
   'nav.puzzles': 'Puzzles',

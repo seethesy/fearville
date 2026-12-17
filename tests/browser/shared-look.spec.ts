@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   closeNightPopups,
   openFixture,
+  openTab,
   skipTutorials,
   viewAs,
 } from './support';
@@ -44,14 +45,6 @@ async function hubLook(page: Page): Promise<Look> {
     expect.soft(reference[part], `hub ${part} has one style`).toHaveLength(1);
   expect.soft(reference.lowContrast, 'hub text contrast').toEqual([]);
   return reference;
-}
-
-async function openTab(page: Page, name: string | RegExp) {
-  await page.getByRole('tab', { name }).click();
-  await expect(page.getByRole('tab', { name })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
 }
 
 test('The table uses the hub look in the lobby, at night and by day', async ({

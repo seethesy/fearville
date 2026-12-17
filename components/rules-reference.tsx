@@ -356,8 +356,8 @@ function HorrorsOfFearville({ strength = false }: { strength?: boolean }) {
       >
         <h2 id="role-tips-title">Role tips</h2>
         <p className="muted">
-          Ideas for playing each character. Your private Game flow shows only
-          the tips for the character you believe you are.
+          Ideas for playing each character. Your private Game tab shows only the
+          tips for the character you believe you are.
         </p>
         {teamsFor('horrors').map((team) => (
           <div key={team.id} className="role-tips-group">
@@ -531,20 +531,20 @@ export function RulesReference({
             character stays hidden until you reveal it on your own screen.
           </li>
           <li>
-            <strong>Follow Game flow.</strong> Discovery, discussion,
+            <strong>Follow the Game tab.</strong> Discovery, discussion,
             nominations, defense, and voting use shared timers. At night, a
             private prompt opens on your screen when you have a choice to make;
             it goes only to the Storyteller, who resolves abilities. In the
             iPhone app, the Storyteller asks in Messages and you reply there.
           </li>
           <li>
-            <strong>Vote openly.</strong> Choose Yes, No or Abstain in Game flow
-            (the vote dialog starts on Abstain); everyone can see your answer.
-            At this table, the nominee does not vote. Voting closes when all
-            eligible players answer or the timer ends, whichever comes first.
-            You can change your ballot until then. A counted Yes spends a dead
-            player’s remaining vote; No does not. The Storyteller confirms the
-            day’s outcome.
+            <strong>Vote openly.</strong> Choose Yes, No or Abstain on the Game
+            tab (the vote dialog starts on Abstain); everyone can see your
+            answer. At this table, the nominee does not vote. Voting closes when
+            all eligible players answer or the timer ends, whichever comes
+            first. You can change your ballot until then. A counted Yes spends a
+            dead player’s remaining vote; No does not. The Storyteller confirms
+            the day’s outcome.
           </li>
           <li>
             <strong>Keep your seat.</strong> Closing a tab does not leave the

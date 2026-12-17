@@ -15,9 +15,11 @@ import {
 
 /** Each tab and its label stay apart from the other tabs. */
 async function expectTabsApart(page: Page) {
-  const tabs = page
-    .getByRole('tablist', { name: 'Game navigation' })
-    .getByRole('tab');
+  // The bar's items: the tabs, and More on a phone.
+  await expect(
+    page.getByRole('tablist', { name: 'Game navigation' }),
+  ).toBeVisible();
+  const tabs = page.locator('.shell-nav > * > .shell-item');
   const boxes: [string, Awaited<ReturnType<typeof boxOf>>][] = [];
   const labels: [string, Awaited<ReturnType<typeof boxOf>>][] = [];
   for (const tab of await tabs.all()) {
@@ -42,7 +44,7 @@ async function expectTabsApart(page: Page) {
     ).toBeLessThanOrEqual(box.x + box.width + 1);
     labels.push([`label ${name}`, text]);
   }
-  expect(boxes.length).toBeGreaterThan(3);
+  expect(boxes.length).toBe(4);
   expectNoOverlap(boxes);
   expectNoOverlap(labels);
 }

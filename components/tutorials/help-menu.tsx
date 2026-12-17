@@ -29,6 +29,7 @@ export function HelpMenu({
   ownGuides = [],
   className = 'secondary help-button',
   label = 'Help',
+  iconOnly = false,
   tipSession,
   code,
 }: {
@@ -37,6 +38,8 @@ export function HelpMenu({
   ownGuides?: string[];
   className?: string;
   label?: string;
+  /** Show the icon alone; the label stays the button's name. */
+  iconOnly?: boolean;
   tipSession?: string;
   /** Table code, so bug reports attach the public game phase. */
   code?: string;
@@ -61,15 +64,12 @@ export function HelpMenu({
         data-tutorial="help-button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
+        aria-label={whatsNewUnread ? `${label} (new updates)` : label}
+        title={iconOnly ? label : undefined}
       >
-        <CircleHelp aria-hidden="true" size={16} />
-        <span className="shell-label">{label}</span>
-        {whatsNewUnread && (
-          <>
-            <UnreadDot />
-            <span className="sr-only">(new updates)</span>
-          </>
-        )}
+        <CircleHelp aria-hidden="true" size={iconOnly ? 20 : 16} />
+        {!iconOnly && <span className="shell-label">{label}</span>}
+        {whatsNewUnread && <UnreadDot />}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="help-dialog">

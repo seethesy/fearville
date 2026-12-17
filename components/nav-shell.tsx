@@ -42,6 +42,7 @@ export function ShellLink({
 
 export function NavShell({
   className = '',
+  sideClassName = '',
   brand,
   context,
   nav,
@@ -52,15 +53,17 @@ export function NavShell({
   children,
 }: {
   className?: string;
+  sideClassName?: string;
   /** The Fearville mark, at the top. */
   brand: ReactNode;
-  /** Where the viewer is (a table's name and script); PC only. */
+  /** Where the viewer is (a table's seat, script and setup). */
   context?: ReactNode;
-  /** The destinations: one element carrying the `shell-nav` class. */
+  /** The destinations: one element carrying the `shell-nav` class, holding
+      `shell-item` links or tabs. */
   nav: ReactNode;
   /** A short state line above the actions (a table's head count). */
   status?: ReactNode;
-  /** Help, Settings and the like: `shell-action` buttons. */
+  /** Help, Settings and the like: `shell-action` or `shell-button` controls. */
   actions?: ReactNode;
   /** The signed-in player's avatar and name; PC only. */
   user?: ReactNode;
@@ -72,7 +75,7 @@ export function NavShell({
       <AppLink className="skip-link" href="#main-content">
         Skip to content
       </AppLink>
-      <div className="shell-side">
+      <header className={`shell-side ${sideClassName}`}>
         <div className="shell-brand">{brand}</div>
         {context && <div className="shell-context">{context}</div>}
         {nav}
@@ -81,7 +84,7 @@ export function NavShell({
           {actions && <div className="shell-actions">{actions}</div>}
           {user && <div className="shell-user">{user}</div>}
         </div>
-      </div>
+      </header>
       <div className="shell-body">
         <main id="main-content" className="shell-main">
           {children}

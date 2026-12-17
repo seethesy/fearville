@@ -142,13 +142,9 @@
   .lobby-exits {
     justify-content: start;
   }
-  .lobby-exits a,
   .lobby-exits button {
     flex: 1;
     font-size: 0.75rem;
-  }
-  .lobby-exits small {
-    display: none;
   }
 }
 
