@@ -1,5 +1,5 @@
 // The Puzzle Room player puts the puzzle first on phones and keeps
-// Undo, Reset and Hint above the fixed bottom navigation.
+// Undo, Reset and Hint above the floating bottom navigation.
 import { expect, test } from '@playwright/test';
 import { box, DESKTOP, openPuzzle, PHONE, type PuzzlePattern } from './puzzles';
 
@@ -13,7 +13,7 @@ test.describe('phone', () => {
       page,
     }) => {
       await openPuzzle(page, pattern);
-      const nav = await box(page.locator('.hub-nav'));
+      const nav = await box(page.locator('.shell-nav'));
       for (const name of ['Undo', 'Reset puzzle', 'Reveal a hint']) {
         const tool = await box(page.getByRole('button', { name, exact: true }));
         expect(tool.top, name).toBeGreaterThanOrEqual(0);

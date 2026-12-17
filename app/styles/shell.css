@@ -1,0 +1,306 @@
+/* The navigation shell (components/nav-shell.tsx): a left sidebar on a PC
+   and, up to 800px wide, a top row plus a floating bottom bar. The hub, the
+   Puzzle Room and the table share it. */
+:root {
+  --nav-width: 240px;
+  /* Room a phone page leaves under its last control for the floating bar. */
+  --shell-bar-space: calc(100px + env(safe-area-inset-bottom));
+  /* Where a sticky toolbar sits to rest just above the floating bar. */
+  --shell-bar-top: calc(86px + env(safe-area-inset-bottom));
+}
+.shell {
+  display: grid;
+  grid-template-columns: var(--nav-width) minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+.shell-side {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100dvh;
+  padding: 22px 14px 16px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--card);
+}
+.shell-brand {
+  padding: 0 6px 18px;
+}
+.shell-brand .hub-brand {
+  font-size: 1.6rem;
+}
+.shell-context {
+  display: grid;
+  gap: 6px;
+  padding: 0 6px 14px;
+}
+.shell-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.shell-item,
+.shell-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--shape-button);
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 0.94rem;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.shell-item svg,
+.shell-action svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+.shell-item:hover,
+.shell-action:hover {
+  color: var(--foreground);
+  background: var(--secondary);
+}
+.shell-item[aria-current],
+.shell-item[aria-selected='true'],
+.shell-item[aria-expanded='true'] {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-color: var(--primary);
+}
+.shell-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.shell-action .unread-dot {
+  margin-left: auto;
+}
+.shell-foot {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+.shell-status {
+  padding: 0 12px 8px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.shell-actions {
+  display: grid;
+  gap: 4px;
+}
+.shell-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 12px 6px 0;
+  border-top: 1px solid var(--border);
+}
+.shell-user .portrait-stage,
+.shell-user .player-avatar {
+  width: 40px;
+  height: 40px;
+}
+.shell-user-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.shell-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100dvh;
+}
+.shell-main {
+  flex: 1;
+  min-width: 0;
+}
+.shell-footer {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  border-top: 0;
+  gap: 24px;
+  padding: 22px 40px 26px;
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+}
+.shell-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+}
+@media (max-width: 800px) {
+  .shell {
+    display: block;
+  }
+  /* The top row: the mark, then the actions as icon buttons. */
+  .shell-side {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    height: auto;
+    padding: 12px 16px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    background: none;
+  }
+  .shell-brand {
+    min-width: 0;
+    margin-right: auto;
+    padding: 0;
+  }
+  .shell-brand .hub-brand {
+    font-size: 1.5rem;
+  }
+  .shell-brand .hub-brand img {
+    width: 36px;
+    height: 36px;
+  }
+  .shell-context,
+  .shell-user {
+    display: none;
+  }
+  .shell-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+  }
+  .shell-status {
+    padding: 0;
+  }
+  .shell-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .shell-action {
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-color: var(--input);
+    border-radius: 10px;
+    color: var(--foreground);
+  }
+  /* The label stays the button's name for screen readers. */
+  .shell-action .shell-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .shell-action .unread-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    margin: 0;
+  }
+  /* The floating bar: an icon above its label for each destination. */
+  .shell-nav {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 50;
+    flex-direction: row;
+    gap: 2px;
+    padding: 6px;
+    border: 1px solid var(--input);
+    border-radius: 18px;
+    background: #222227f5;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px #0009;
+  }
+  .shell-item {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    width: auto;
+    min-width: 0;
+    min-height: 50px;
+    padding: 4px 2px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  .shell-item svg {
+    width: 22px;
+    height: 22px;
+  }
+  .shell-item .shell-label {
+    max-width: 100%;
+  }
+  .shell-dot {
+    position: absolute;
+    top: 6px;
+    right: calc(50% - 18px);
+    margin: 0;
+  }
+  .shell-body {
+    min-height: 0;
+    padding-bottom: var(--shell-bar-space);
+  }
+  .shell-footer {
+    padding: 8px 18px 0;
+  }
+}
+@media (max-width: 360px) {
+  .shell-nav {
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    gap: 0;
+    padding: 4px;
+  }
+  .shell-item {
+    padding: 4px 0;
+  }
+}
+@media print {
+  .shell {
+    display: block;
+  }
+  .shell-side,
+  .shell-footer {
+    display: none;
+  }
+}

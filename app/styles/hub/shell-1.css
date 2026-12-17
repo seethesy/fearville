@@ -58,7 +58,6 @@ h2,
   letter-spacing: 0.3em;
   font-variant-numeric: tabular-nums;
 }
-.hub-header,
 .public-header {
   max-width: 1320px;
   margin: auto;
@@ -68,9 +67,6 @@ h2,
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-}
-.hub-header {
-  border-bottom: 1px solid var(--border);
 }
 .hub-brand {
   display: inline-flex;
@@ -86,51 +82,10 @@ h2,
   width: 44px;
   height: 44px;
 }
-.hub-nav {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.hub-nav a {
-  display: inline-flex;
-  align-items: center;
-  position: relative;
-  gap: 9px;
-  min-height: 46px;
-  padding: 10px 19px;
-  border-radius: 9px;
-  color: #b9b6bc;
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-.hub-nav a:hover {
-  color: #fff;
-  background: var(--secondary);
-}
-.hub-nav a[aria-current] {
-  color: var(--accent-text);
-  background: var(--accent-soft);
-}
-.nav-dot {
-  width: 7px;
-  height: 7px;
-  position: absolute;
-  top: 6px;
-  right: 10px;
-  background: var(--primary);
-  border-radius: 50%;
-}
-.hub-user {
-  color: #aaa5ae;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.8rem;
-}
-.hub-main {
+.hub .shell-main {
+  width: 100%;
   max-width: 1140px;
-  margin: auto;
+  margin: 0 auto;
   padding: 46px 40px 70px;
 }
 .hub-title {

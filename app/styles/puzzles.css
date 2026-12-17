@@ -795,8 +795,8 @@
 }
 
 /* Puzzle first on phones. The heading, metrics and rules shrink to
-   about 160px above the puzzle, and the tools stay above the fixed bottom
-   navigation (app/styles/hub/shell-3.css, 700px and below). */
+   about 160px above the puzzle, and the tools stay above the floating
+   navigation bar (app/styles/shell.css). */
 .puzzle-copy-link svg,
 .puzzle-how-toggle {
   display: none;
@@ -804,7 +804,7 @@
 @media (max-width: 700px) {
   .puzzle-player .puzzle-tools {
     position: sticky;
-    bottom: calc(72px + env(safe-area-inset-bottom));
+    bottom: var(--shell-bar-top);
     z-index: 40;
     flex-wrap: nowrap;
     margin: 16px 0 0;

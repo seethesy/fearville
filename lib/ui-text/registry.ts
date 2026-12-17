@@ -80,6 +80,7 @@ export const UI_TEXT: Record<string, string> = {
   'flow.tab': 'Game flow',
   'flow.nativeTab': 'Game',
   'nav.play': 'Play',
+  'nav.puzzles': 'Puzzles',
   'nav.social': 'Social',
   'nav.rules': 'Rules',
   'nav.account': 'Account',

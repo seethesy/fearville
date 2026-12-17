@@ -105,7 +105,6 @@ export default function Account() {
       title={
         tab === 'settings' ? 'Your preferences.' : 'Your place in the town.'
       }
-      settings
     >
       <TrustBalance />
       <fieldset className="account-tabs" aria-label="Account sections">

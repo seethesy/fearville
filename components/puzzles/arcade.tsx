@@ -226,7 +226,7 @@ export function PuzzleArcade() {
   const count = (kind: Pattern, level: Difficulty) =>
     progress.solved.filter((id) => id.startsWith(`${kind}:${level}:`)).length;
   return (
-    <HubShell active="Play" title="The Puzzle Room">
+    <HubShell active="Puzzles" title="The Puzzle Room">
       <div className="puzzle-arcade">
         <section className="puzzle-intro" aria-label="Your puzzle record">
           <div className="puzzle-total">

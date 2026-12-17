@@ -10,11 +10,24 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { SettingsPanel } from './settings';
-import { Play, Globe2, BookOpen, UserRound, Settings } from 'lucide-react';
+import {
+  Play,
+  Puzzle,
+  Users,
+  BookOpen,
+  UserRound,
+  Settings,
+} from 'lucide-react';
 import { useAccount } from './account-context';
+import { NavShell, ShellLink } from '@/components/nav-shell';
+import { HelpMenu } from '@/components/tutorials/help-menu';
+import { PlayerAvatar } from '@/components/player-avatar';
+// The hub's destinations, in order. Guests see the same five: each page
+// decides what a guest can do there.
 const navigation = [
   { href: '/', label: 'Play', Icon: Play },
-  { href: '/friends', label: 'Social', Icon: Globe2 },
+  { href: '/puzzles', label: 'Puzzles', Icon: Puzzle },
+  { href: '/friends', label: 'Social', Icon: Users },
   { href: '/rules', label: 'Rules', Icon: BookOpen },
   { href: '/account', label: 'Account', Icon: UserRound },
 ];
@@ -26,72 +39,21 @@ export function Brand() {
     </AppLink>
   );
 }
-export function HubShell({
-  active,
-  title,
-  children,
-  settings = false,
-}: {
-  active: string;
-  title: string;
-  children: React.ReactNode;
-  settings?: boolean;
-}) {
-  const { state } = useAccount();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+/** Settings as a shell action: the same dialog from every page. */
+export function SettingsAction() {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="hub">
-      <AppLink className="skip-link" href="#main-content">
-        Skip to content
-      </AppLink>
-      <header className="hub-header">
-        <Brand />
-        <nav className="hub-nav" aria-label="Main navigation">
-          {navigation.map(({ href, label, Icon }) => (
-            <AppLink
-              key={label}
-              href={href}
-              aria-label={label}
-              title={label}
-              aria-current={active === label ? 'page' : undefined}
-            >
-              <Icon size={22} aria-hidden="true" />
-              <span>
-                <UiText id={'nav.' + label.toLowerCase()} />
-              </span>
-              {label === 'Social' &&
-                !!state?.pending &&
-                state.pending.invites + state.pending.requests > 0 && (
-                  <i className="nav-dot" />
-                )}
-            </AppLink>
-          ))}
-        </nav>
-        <span className="hub-user">
-          {state?.account?.handle
-            ? '@' + state.account.handle
-            : state?.account?.name}
-        </span>
-      </header>
-      <main id="main-content" className="hub-main">
-        <div className="hub-title">
-          <div>
-            <h1>{title}</h1>
-          </div>
-          {settings && (
-            <button
-              className="icon-button"
-              aria-label="Settings"
-              title="Settings"
-              onClick={() => setSettingsOpen(true)}
-            >
-              <Settings />
-            </button>
-          )}
-        </div>
-        {children}
-      </main>
-      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+    <>
+      <button
+        type="button"
+        className="shell-action"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <Settings size={20} aria-hidden="true" />
+        <span className="shell-label">Settings</span>
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="settings-dialog">
           <DialogHeader>
             <DialogTitle>Settings</DialogTitle>
@@ -99,10 +61,67 @@ export function HubShell({
           <SettingsPanel />
         </DialogContent>
       </Dialog>
-      <footer className="hub-footer">
-        <AppLink href="/privacy">Privacy</AppLink>
-        <AppLink href="/rules">Rulebook</AppLink>
-      </footer>
-    </div>
+    </>
+  );
+}
+export function HubShell({
+  active,
+  title,
+  children,
+}: {
+  active: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  const { state } = useAccount();
+  const account = state?.account;
+  const waiting =
+    !!state?.pending && state.pending.invites + state.pending.requests > 0;
+  return (
+    <NavShell
+      className="hub"
+      brand={<Brand />}
+      nav={
+        <nav className="shell-nav" aria-label="Main navigation">
+          {navigation.map(({ href, label, Icon }) => (
+            <ShellLink
+              key={label}
+              href={href}
+              Icon={Icon}
+              label={<UiText id={'nav.' + label.toLowerCase()} />}
+              current={active === label}
+              dot={label === 'Social' && waiting}
+            />
+          ))}
+        </nav>
+      }
+      actions={
+        <>
+          <HelpMenu host={false} seated={false} className="shell-action" />
+          <SettingsAction />
+        </>
+      }
+      user={
+        account && (
+          <>
+            <PlayerAvatar avatar={state?.profile?.avatar} id={account.id} />
+            <span className="shell-user-name">
+              {account.handle ? '@' + account.handle : account.name}
+            </span>
+          </>
+        )
+      }
+      footer={
+        <footer className="shell-footer">
+          <AppLink href="/privacy">Privacy</AppLink>
+          <AppLink href="/terms">Terms</AppLink>
+        </footer>
+      }
+    >
+      <div className="hub-title">
+        <h1>{title}</h1>
+      </div>
+      {children}
+    </NavShell>
   );
 }

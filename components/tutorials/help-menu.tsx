@@ -63,7 +63,7 @@ export function HelpMenu({
         aria-haspopup="dialog"
       >
         <CircleHelp aria-hidden="true" size={16} />
-        <span>{label}</span>
+        <span className="shell-label">{label}</span>
         {whatsNewUnread && (
           <>
             <UnreadDot />
