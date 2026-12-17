@@ -3,10 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CURSE_RATINGS,
+  EVIL_SUBCATEGORIES,
+  GOOD_SUBCATEGORIES,
   ROLE_RATINGS,
+  SUBCATEGORY_LABELS,
   hasStrength,
   roleRating,
   strengthOf,
+  subcategoriesOf,
+  subcategoryRatings,
   subcategoryValue,
   teamStrength,
   typicalStrength,
@@ -65,6 +70,191 @@ void test('ratings agree with the roster on team and version where the role exis
     );
     if (r.group === 'traveler') assert.equal(r.lean, r.category, id);
   }
+});
+
+// Every rated Villager carries Good's four subcategories, every Haunt and
+// Horror Evil's four, each 0–5; Travelers carry a lean and none.
+function assertSubcategories(roster: { id: string; team: string }[]) {
+  for (const def of roster) {
+    const r = roleRating(def.id);
+    assert.ok(r, `${def.id} has no rating`);
+    if (def.team === 'traveler') {
+      assert.equal(r.ratings, undefined, `${def.id} is a Traveler`);
+      assert.ok(r.lean, `${def.id} has no lean`);
+      assert.deepEqual(subcategoryRatings(def.id), [], def.id);
+      continue;
+    }
+    const keys =
+      def.team === 'townsfolk' ? GOOD_SUBCATEGORIES : EVIL_SUBCATEGORIES;
+    assert.ok(r.ratings, `${def.id} has no subcategory ratings`);
+    assert.deepEqual(Object.keys(r.ratings).sort(), [...keys].sort(), def.id);
+    for (const [key, v] of Object.entries(r.ratings)) {
+      assert.ok(Number.isInteger(v) && v >= 0 && v <= 5, `${def.id} ${key}`);
+    }
+    assert.deepEqual(
+      subcategoryRatings(def.id).map((s) => s.key),
+      [...keys],
+      def.id,
+    );
+  }
+}
+
+void test('every Horrors Villager, Haunt and Horror is rated in its team’s four subcategories', () => {
+  assertSubcategories(HOF_ROLES);
+  assert.deepEqual(
+    GOOD_SUBCATEGORIES.map((k) => SUBCATEGORY_LABELS[k]),
+    ['Knowledge', 'Investigation', 'Defense', 'Utility'],
+  );
+  assert.deepEqual(
+    EVIL_SUBCATEGORIES.map((k) => SUBCATEGORY_LABELS[k]),
+    ['Killing', 'Disruption', 'Deception', 'Utility'],
+  );
+  assert.deepEqual(subcategoriesOf('traveler'), []);
+  assert.deepEqual(subcategoriesOf('curse'), []);
+  assert.deepEqual(subcategoryRatings('fractured'), [], 'a curse has none');
+  assert.deepEqual(subcategoryRatings('bodyguard'), [], 'retired: unrated');
+});
+
+void test('the Wraith is rated Killing 3 and Deception 4', () => {
+  assert.deepEqual(subcategoryRatings('wraith'), [
+    { key: 'killing', label: 'Killing', rating: 3 },
+    { key: 'disruption', label: 'Disruption', rating: 0 },
+    { key: 'deception', label: 'Deception', rating: 4 },
+    { key: 'utility', label: 'Utility', rating: 0 },
+  ]);
+});
+
+void test('overall strengths and categories stay as rated', () => {
+  const overall = Object.fromEntries(
+    Object.entries(ROLE_RATINGS).map(([id, r]) => [id, r.strength]),
+  );
+  assert.deepEqual(overall, {
+    doctor: 4,
+    detective: 4,
+    watchman: 4,
+    judge: 4,
+    mortician: 3,
+    tracker: 3,
+    hoflibrarian: 2,
+    teacher: 2,
+    carpenter: 2,
+    apothecary: 2,
+    hunter: 2,
+    vigilante: 4,
+    bodydouble: 4,
+    pastor: 3,
+    hofmedium: 3,
+    magistrate: 3,
+    mayor: 2,
+    exorcist: 2,
+    executioner: 3,
+    drifter: 1,
+    guardian: 3,
+    juror: 3,
+    basilisk: 4,
+    sphinx: 3,
+    banshee: 2,
+    succubus: 4,
+    hexer: 3,
+    monster: 3,
+    wraith: 4,
+    ghoul: 5,
+  });
+  assert.equal(roleRating('doctor')?.category, 'Protection');
+  assert.equal(roleRating('succubus')?.category, 'Vote control');
+});
+
+void test('team strength totals each subcategory and the curses’ minus', () => {
+  const r = teamStrength({
+    roles: [
+      'detective',
+      'doctor',
+      'judge',
+      'apothecary',
+      'mortician',
+      'teacher',
+      'executioner',
+      'basilisk',
+      'monster',
+    ],
+    curses: ['fractured'],
+    script: 'horrors',
+    players: 9,
+  })!;
+  const totals = (list: { key: string; total: number }[]) =>
+    Object.fromEntries(list.map((t) => [t.key, t.total]));
+  assert.deepEqual(totals(r.subtotals.good), {
+    knowledge: 2,
+    investigation: 4 + 4 + 2 + 3,
+    defense: 4,
+    utility: 1,
+  });
+  assert.deepEqual(totals(r.subtotals.evil), {
+    killing: 3,
+    disruption: 4 + 2,
+    deception: 0,
+    utility: 0,
+  });
+  assert.equal(r.subtotals.curses, 1);
+  assert.deepEqual(
+    r.subtotals.good.map((t) => t.label),
+    ['Knowledge', 'Investigation', 'Defense', 'Utility'],
+  );
+  assert.deepEqual(
+    r.subtotals.good.find((t) => t.key === 'investigation')!.ids,
+    ['detective', 'judge', 'apothecary', 'mortician'],
+  );
+  assert.deepEqual(
+    r.subtotals.evil.find((t) => t.key === 'deception')!.ids,
+    [],
+  );
+  // The Executioner (a Traveler) adds to no total.
+  const without = teamStrength({
+    roles: ['detective', 'doctor', 'basilisk', 'monster'],
+    curses: ['fractured'],
+    script: 'horrors',
+    players: 9,
+  })!;
+  const withTraveler = teamStrength({
+    roles: ['detective', 'doctor', 'basilisk', 'monster', 'executioner'],
+    curses: ['fractured'],
+    script: 'horrors',
+    players: 9,
+  })!;
+  assert.deepEqual(withTraveler.subtotals, without.subtotals);
+  // Curses count once each; the minus is their strength sum, uncapped.
+  const cursed = teamStrength({
+    roles: ['wraith', 'succubus', 'vigilante'],
+    curses: ['drunk', 'vengeful', 'drunk', 'sinful'],
+    script: 'horrorsPlus',
+    players: 9,
+  })!;
+  assert.equal(cursed.subtotals.curses, 3 + 2 + 3);
+  assert.deepEqual(totals(cursed.subtotals.evil), {
+    killing: 3,
+    disruption: 2,
+    deception: 4,
+    utility: 4,
+  });
+  assert.equal(
+    cursed.subtotals.good.find((t) => t.key === 'utility')!.total,
+    4,
+  );
+  // Nothing in play: every total is 0, all eight still listed.
+  const empty = teamStrength({
+    roles: [],
+    curses: [],
+    script: 'horrors',
+    players: 9,
+  })!;
+  assert.equal(empty.subtotals.good.length, 4);
+  assert.equal(empty.subtotals.evil.length, 4);
+  assert.ok(
+    [...empty.subtotals.good, ...empty.subtotals.evil].every(
+      (t) => t.total === 0 && t.ids.length === 0,
+    ),
+  );
+  assert.equal(empty.subtotals.curses, 0);
 });
 
 void test('strengthOf reads a role or a curse for pips', () => {

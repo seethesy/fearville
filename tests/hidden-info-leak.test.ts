@@ -20,6 +20,7 @@ import {
   type FixtureScript,
 } from '../lib/staging/fixtures.ts';
 import { view } from '../lib/game/view.ts';
+import { roleRating, teamStrength } from '../lib/game/hof/strength.ts';
 import { execute } from '../lib/game/engine.ts';
 import { povViewer } from '../lib/game/pov.ts';
 import {
@@ -544,10 +545,19 @@ void test('the sentinel check sees planted secrets where they are allowed', () =
   assert.ok(member.includes(token('message', `${ch.a}+${ch.b}`)));
 });
 
-// Role strength, categories and the balance verdict are
-// Storyteller-only. The Storyteller's client computes them from static
-// ratings (lib/game/hof/strength.ts), so no view carries them, and a player's
-// view must never start to.
+// Role strength, categories, subcategory ratings and totals, and the balance
+// verdict are Storyteller-only. The Storyteller's client computes them from
+// static ratings (lib/game/hof/strength.ts), so no view carries them, and a
+// player's view must never start to. `defense` and `utility` are left out:
+// `defense` is also a phase and timer key, and both only ever appear inside
+// `ratings` or `subtotals`, which are checked.
+const SUBCATEGORY_KEYS = [
+  'knowledge',
+  'investigation',
+  'killing',
+  'disruption',
+  'deception',
+];
 const STRENGTH_KEYS = new Set([
   'strength',
   'category',
@@ -557,21 +567,75 @@ const STRENGTH_KEYS = new Set([
   'verdict',
   'lean',
   'ratings',
+  'subcategory',
+  'subcategories',
+  'subcategoryRatings',
+  'subtotals',
+  ...SUBCATEGORY_KEYS,
 ]);
-const VERDICTS = new Set(['Balanced', 'Favours Good', 'Favours Evil']);
+// A verdict, or a subcategory key as a value (a total's or a rating's `key`).
+const STRENGTH_VALUES = new Set([
+  'Balanced',
+  'Favours Good',
+  'Favours Evil',
+  ...SUBCATEGORY_KEYS,
+]);
 
-void test('no player view carries role strength, categories or the verdict', () => {
+/** Paths in a view that carry a strength key, a subcategory or a verdict. */
+function strengthLeaks(value: unknown): string[] {
+  const found: string[] = [];
+  for (const [path, text] of strings(value)) {
+    const key = path[path.length - 1];
+    if (text === key ? STRENGTH_KEYS.has(key) : STRENGTH_VALUES.has(text))
+      found.push(path.join('.'));
+  }
+  return found;
+}
+
+void test('no player view carries role strength, ratings, totals or the verdict', () => {
   const leaks: string[] = [];
   for (const s of ALL)
     for (const v of viewers(s.g)) {
       if (v.actor.host) continue;
-      for (const [path, text] of strings(render(s.g, v.actor))) {
-        const key = path[path.length - 1];
-        if (text === key ? STRENGTH_KEYS.has(key) : VERDICTS.has(text))
-          leaks.push(`${s.name}: ${v.label} sees ${path.join('.')}`);
-      }
+      for (const path of strengthLeaks(render(s.g, v.actor)))
+        leaks.push(`${s.name}: ${v.label} sees ${path}`);
     }
   assert.equal(leaks.length, 0, report(leaks));
+});
+
+void test('the strength check flags a subcategory rating or total in a view', () => {
+  // Guards against a check that silently finds nothing.
+  const r = teamStrength({
+    roles: ['detective', 'wraith'],
+    curses: ['drunk'],
+    script: 'horrors',
+    players: 9,
+  })!;
+  const wraith = roleRating('wraith')!;
+  assert.deepEqual(strengthLeaks({ players: [{ ratings: wraith.ratings }] }), [
+    'players.0.ratings',
+    'players.0.ratings.killing',
+    'players.0.ratings.disruption',
+    'players.0.ratings.deception',
+  ]);
+  // Totals spread under another name still carry their subcategory keys.
+  const spread = strengthLeaks({ balance: r.subtotals });
+  assert.ok(spread.includes('balance.good.0.key'), spread.join(' '));
+  assert.ok(spread.includes('balance.evil.0.key'), spread.join(' '));
+  assert.ok(
+    strengthLeaks({ x: { subtotals: r.subtotals } }).includes('x.subtotals'),
+  );
+  assert.deepEqual(
+    strengthLeaks({ seat: { killing: 3 } }),
+    ['seat.killing'],
+    'a bare Evil rating key',
+  );
+  assert.deepEqual(strengthLeaks({ seat: { knowledge: 2 } }), [
+    'seat.knowledge',
+  ]);
+  assert.deepEqual(strengthLeaks({ subcategoryRatings: [] }), [
+    'subcategoryRatings',
+  ]);
 });
 
 // The Storyteller's role set (a preset's roles and curses, not yet
