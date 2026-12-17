@@ -55,8 +55,14 @@ void test('claiming seats never moves someone else and leaving retains membershi
   assert.equal(q.seat, 2);
   assert.throws(
     () => execute(g, actor(q.id), { action: 'claimSeat', seat: 8 }, 2),
-    /Leave your current/,
+    /just claimed/,
   );
+  // A seated player moves to an open seat in one claim.
+  execute(g, actor(q.id), { action: 'claimSeat', seat: 9 }, 2);
+  assert.equal(q.seat, 9);
+  assert.equal(p.seat, 8);
+  execute(g, actor(q.id), { action: 'claimSeat', seat: 2 }, 2);
+  assert.equal(q.seat, 2);
   execute(g, actor(q.id), { action: 'leaveSeat' }, 3);
   assert.throws(
     () => execute(g, actor(q.id), { action: 'claimSeat', seat: 8 }, 4),

@@ -29,7 +29,9 @@ test('a seated player sees the notice when the Storyteller closes the lobby', as
     await guest
       .getByRole('button', { name: 'Claim seat 1', exact: true })
       .click();
-    await expect(guest.getByText('Seated Guest · you')).toBeVisible();
+    await expect(
+      guest.getByRole('heading', { name: 'Seat 1 · you' }),
+    ).toBeVisible();
     // Survives only if the guest's page is never reloaded.
     await guest.evaluate(() => {
       (window as unknown as { lobbyMarker: string }).lobbyMarker = 'same page';
