@@ -170,28 +170,37 @@ function RoleCounts({ script }: { script: ReferenceScript }) {
         {minimums &&
           ` Some roles are only dealt at larger tables: ${minimums}.`}
       </p>
-      <table className="statistics-table">
-        <thead>
-          <tr>
-            <th scope="col">Players</th>
-            {columns.map((c) => (
-              <th key={c} scope="col">
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.players}>
-              <th scope="row">{row.players}</th>
-              {row.counts.map((n, i) => (
-                <td key={columns[i]}>{n}</td>
+      {/* Six columns don't fit a phone: the table scrolls sideways inside
+          a focusable region, never the page. */}
+      <section
+        className="statistics-table-wrap"
+        aria-label="Team counts by number of players"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+      >
+        <table className="statistics-table">
+          <thead>
+            <tr>
+              <th scope="col">Players</th>
+              {columns.map((c) => (
+                <th key={c} scope="col">
+                  {c}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.players}>
+                <th scope="row">{row.players}</th>
+                {row.counts.map((n, i) => (
+                  <td key={columns[i]}>{n}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </>
   );
 }
