@@ -2219,10 +2219,29 @@ h3,
 .reference-role-grid h4 {
   font-weight: 600;
 }
-.role-version {
-  color: var(--muted-foreground, inherit);
-  font-size: 0.85rem;
-  font-weight: 400;
+/* A role dealt only in a script's Plus version: a lavender badge after its
+   name and a matching top rule on its card. */
+.plus-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #c9a7f2;
+  color: #1d1d1d;
+  font-family: var(--font-geist-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  vertical-align: 0.15em;
+}
+.reference-role-grid article.is-plus {
+  border-top-color: #8a6bb8;
+}
+.reference-intro {
+  margin: 20px 0 0;
+  color: var(--muted-foreground);
 }
 .rules-reference p,
 .reference-steps {

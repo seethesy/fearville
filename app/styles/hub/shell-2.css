@@ -158,6 +158,9 @@
   background: #28282d;
   border-color: #47444e;
 }
+.hub .reference-role-grid article.is-plus {
+  border-color: #8a6bb8;
+}
 .hub .reference-role-grid h4 {
   font-size: 1rem;
 }

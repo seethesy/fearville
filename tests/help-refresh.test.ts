@@ -2,11 +2,11 @@
 // release.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { HOST_TOUR } from '../lib/tutorials/content/host.ts';
 import { TUTORIALS } from '../lib/tutorials/content.ts';
 import { WHATS_NEW } from '../lib/tutorials/whats-new-entries.ts';
 import { hasUnread, seenId } from '../lib/tutorials/whats-new.ts';
+import { usingFearville } from '../lib/game/rules-reference.ts';
 
 const step = (id: string, title: string) => {
   const tutorial = [...HOST_TOUR, ...TUTORIALS].find((t) => t.id === id);
@@ -38,11 +38,9 @@ void test('section guides mention the avatars and the rating every game uses', (
 });
 
 void test('Using Fearville covers setup picks, Abstain, night prompts and saved seats', () => {
-  const source = readFileSync('components/rules-reference.tsx', 'utf8');
-  const start = source.indexOf('id="using-fearville"');
-  const section = source
-    .slice(start, source.indexOf('</section>', start))
-    .replace(/\s+/g, ' ');
+  const section = usingFearville()
+    .map((step) => `${step.title} ${step.body}`)
+    .join(' ');
   assert.match(section, /choose every setup pick themselves/);
   assert.match(section, /Yes, No or Abstain/);
   assert.match(section, /the vote dialog starts on Abstain/);
