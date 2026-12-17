@@ -51,30 +51,54 @@ test('Home: Play Fearville lists its modes and opens a table', async ({
   await expectNoSidewaysScroll(page);
 });
 
-test('Rules: the Horrors page lists curses and marks Plus-only roles', async ({
+test('Rules: a Rules tab, then one tab per script with Plus roles badged', async ({
   page,
 }) => {
+  const SHARED = [
+    'How to play',
+    'Glossary',
+    'Using Fearville',
+    'Puzzle guides',
+  ];
+  const tab = (name: string) =>
+    page
+      .getByRole('group', { name: 'Rules and scripts' })
+      .getByRole('button', { name, exact: true });
   for (const size of [PHONE, DESKTOP]) {
     await page.setViewportSize(size);
     await page.goto('/rules');
-    // Horrors of Fearville is the script shown first.
+    // Rules first, then one tab per script; Rules is open first.
     await expect(
-      page.getByRole('button', { name: 'Horrors of Fearville', exact: true }),
-    ).toHaveAttribute('aria-pressed', 'true');
+      page
+        .getByRole('group', { name: 'Rules and scripts' })
+        .getByRole('button'),
+    ).toHaveText(['Rules', 'Horrors of Fearville', 'Divine Celestials']);
+    await expect(tab('Rules')).toHaveAttribute('aria-pressed', 'true');
+    for (const name of SHARED)
+      await expect(page.getByRole('region', { name })).toHaveCount(1);
+    await expect(page.getByRole('region', { name: /^Villagers/ })).toHaveCount(
+      0,
+    );
 
-    // Every role of both versions, with the Plus-only roles marked.
-    // (Role tips, later in the same section, mark them again.)
-    const roles = page.getByRole('region', { name: /^All \d+ roles$/ });
+    // A script tab shows only that script: no shared section above its roles.
+    await tab('Horrors of Fearville').click();
+    await expect(tab('Horrors of Fearville')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    for (const name of SHARED)
+      await expect(page.getByRole('region', { name })).toHaveCount(0);
+    await expect(page.getByText(/Standard is for 5–10 players/)).toBeVisible();
+
+    // Plus-only roles carry the Plus badge; Standard roles don't.
+    const villagers = page.getByRole('region', { name: 'Villagers · Good' });
+    const mayor = villagers.getByRole('heading', { level: 4, name: /^Mayor/ });
+    await expect(mayor.locator('.plus-badge')).toHaveText(/plus/i);
     await expect(
-      roles
-        .getByRole('heading', { level: 4, name: /Vigilante · Plus only/ })
-        .first(),
-    ).toBeVisible();
-    expect(
-      await roles
-        .getByRole('heading', { level: 4, name: /· Plus only$/ })
-        .count(),
-    ).toBeGreaterThan(1);
+      villagers
+        .getByRole('heading', { level: 4, name: /^Doctor/ })
+        .locator('.plus-badge'),
+    ).toHaveCount(0);
 
     // The curses, each marked hidden or shown.
     const curses = page.getByRole('region', { name: 'Curses' });
@@ -84,14 +108,28 @@ test('Rules: the Horrors page lists curses and marks Plus-only roles', async ({
         name: /^Drunk · (hidden|shown)$/,
       }),
     ).toBeVisible();
-    expect(
-      await curses
-        .getByRole('heading', { level: 4, name: / · (hidden|shown)$/ })
-        .count(),
-    ).toBeGreaterThan(1);
     await expectWithinWidth(curses);
     await expectNoSidewaysScroll(page);
+
+    // Divine Celestials shows its own roles and none of Horrors'.
+    await tab('Divine Celestials').click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Villagers · Good' })
+        .getByRole('heading', { level: 4, name: /^Prophet/ })
+        .locator('.plus-badge'),
+    ).toBeVisible();
+    await expect(page.locator('#role-mayor')).toHaveCount(0);
+    await expectNoSidewaysScroll(page);
   }
+
+  // A link to an anchor on another tab opens that tab at the anchor.
+  await page.goto('/rules#role-mayor');
+  await expect(tab('Horrors of Fearville')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('#role-mayor')).toBeInViewport();
 });
 
 test('Not found: a broken link shows the themed not-found page', async ({

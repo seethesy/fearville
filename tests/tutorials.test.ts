@@ -17,7 +17,7 @@ import {
   hostTourTriggers,
   riteGuideTrigger,
 } from '../lib/tutorials/engine.ts';
-import { RITE_DIAGRAMS } from '../lib/tutorials/diagrams.ts';
+import { DIAGRAM_ALT, RITE_DIAGRAMS } from '../lib/tutorials/diagrams.ts';
 import { PATTERNS } from '../lib/rite/types.ts';
 import { TUTORIALS, tutorial } from '../lib/tutorials/content.ts';
 import { readGuest, writeGuest, isNewScope } from '../lib/tutorials/guest.ts';
@@ -477,7 +477,8 @@ void test('Help never lists Night Rite guides the player was not given', () => {
 void test('tutorial content never names a character or a team', () => {
   // Night Rite pattern names (e.g. The Sphinx’s Riddles) are puzzle titles the
   // table already shows, not character references.
-  let text = JSON.stringify(TUTORIALS).toLowerCase();
+  // Guide picture alt text is tutorial content too.
+  let text = JSON.stringify([TUTORIALS, DIAGRAM_ALT]).toLowerCase();
   for (const title of Object.values(PATTERNS))
     text = text.split(title.toLowerCase()).join('');
   for (const r of ALL_ROLES) {
@@ -555,7 +556,7 @@ void test('every Night Rite pattern has a guide with a diagram, shown on night 1
     assert.equal(guide.audience, 'player');
     assert.ok(guide.steps.some((s) => s.diagram));
     for (const s of guide.steps)
-      if (s.diagram) assert.ok(RITE_DIAGRAMS[s.diagram].startsWith('<svg'));
+      if (s.diagram) assert.ok(RITE_DIAGRAMS.includes(s.diagram));
   }
   const view = (night: number, extra = {}) => ({
     phase: 'night',
@@ -586,6 +587,32 @@ void test('every Night Rite pattern has a guide with a diagram, shown on night 1
   }).flatMap((s) => s.items.map((i) => i.id));
   assert.ok(ids.includes('guide.board'));
   assert.ok(!ids.includes('guide.lab'));
+});
+
+void test('every guide picture is a live Night Rite art scene with alt text', () => {
+  const used = new Set(
+    TUTORIALS.flatMap((t) => t.steps.map((s) => s.diagram)).filter(Boolean),
+  );
+  const scenes = readFileSync(
+    new URL('../components/tutorials/rite-scenes.tsx', import.meta.url),
+    'utf8',
+  );
+  for (const id of RITE_DIAGRAMS) {
+    assert.ok(used.has(id), `${id} is not used by any guide`);
+    assert.ok(DIAGRAM_ALT[id].length >= 40, `${id} needs alt text`);
+    assert.ok(scenes.includes(`'${id}':`), `${id} has no scene`);
+  }
+  // Scenes reuse the puzzle's own art components, never a copied drawing.
+  assert.match(scenes, /from '@\/components\/rite\/art'/);
+  for (const part of ['VialArt', 'Wreckage', 'PlaceArt', 'AltarArt'])
+    assert.match(scenes, new RegExp(`<${part}\\b`));
+  const picture = readFileSync(
+    new URL('../components/tutorials/rite-diagram.tsx', import.meta.url),
+    'utf8',
+  );
+  assert.match(picture, /role="img"/);
+  assert.match(picture, /aria-label=\{DIAGRAM_ALT\[name\]\}/);
+  assert.doesNotMatch(picture + scenes, /data:image\/svg/);
 });
 
 // ---------------------------------------------------------------------------

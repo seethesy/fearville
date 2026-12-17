@@ -1,3 +1,5 @@
+'use client';
+import { useRef } from 'react';
 import { UiText } from '@/components/ui-text';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { GlossaryText } from '@/components/glossary-text';
@@ -5,95 +7,117 @@ import { RoleIcon } from './role-icon';
 import { RoleStrength } from './strength-pips';
 import { RiteGuides } from './tutorials/rite-diagram';
 import {
-  HMS_ROLES,
-  HMS_FIRST,
-  HMS_OTHER,
-  HOF_ROLES,
-  HOF_RETIRED_ROLES,
-  HOF_FIRST,
-  HOF_OTHER,
-  playerRange,
-  isHorrorsScript,
-  isCelestialsScript,
-  plusScript,
-  catalogScript,
+  CollapsibleSection as ReferenceSection,
+  ReferenceNavProvider,
+  RulesFloatingButtons,
+  RulesIndexPanel,
+  SearchSummary,
+  useReferenceNav,
+  type ReferenceTabs,
+} from './rules-navigation';
+import {
   CURSES,
-  DC_COUNTS,
-  scriptRoles,
-  role,
+  HOF_ROLES,
+  catalogScript,
+  maxPlayers,
+  type RoleDef,
   type RoleScript,
 } from '@/lib/game/types';
 import { GLOSSARY } from '@/lib/game/glossary';
 import { roleTips } from '@/lib/game/role-tips';
+import {
+  HOW_TO_PLAY,
+  REFERENCE_TABS,
+  SCRIPT_RULES,
+  SECTION_IDS,
+  curseAnchor,
+  nightOrder,
+  referenceRoles,
+  referenceTeams,
+  riteGuideAnchor,
+  riteGuides as guidesFor,
+  roleCounts,
+  scriptSectionIds,
+  teamAnchor,
+  usingFearville,
+  versionSummary,
+  type ReferenceScript,
+  type RuleArticle,
+} from '@/lib/game/rules-reference';
 
-const teams = [
-  {
-    id: 'townsfolk',
-    name: 'Villagers',
-    alignment: 'Good',
-    description: 'Abilities that help the town find evil.',
-  },
-  {
-    id: 'outsider',
-    name: 'Fools',
-    alignment: 'Good',
-    description: 'Good players whose abilities complicate the town’s work.',
-  },
-  {
-    id: 'traveler',
-    name: 'Travelers',
-    alignment: 'Neutral',
-    description:
-      'Neither good nor evil. Each has a personal win condition, won alongside the team result.',
-  },
-  {
-    id: 'minion',
-    name: 'Haunts',
-    alignment: 'Evil',
-    description: 'Support the Horror and mislead the town.',
-  },
-  {
-    id: 'demon',
-    name: 'Horrors',
-    alignment: 'Evil',
-    description: 'The town’s hidden enemy.',
-  },
-];
+/** Marks a role dealt only in a script's Plus version. */
+export function PlusBadge() {
+  return <span className="plus-badge">Plus</span>;
+}
 
-const STEP_NAMES: Record<string, string> = {
-  fractured: 'Fractured players learn which of their two roles they have',
-  minioninfo: 'Haunts learn the Horror (7+ players)',
-  demoninfo: 'Horror learns Haunts and Horror masks (7+ players)',
-  plague:
-    'Last night’s plague: the victim’s Good neighbors are feared and the victim faces death',
-  nightmare: 'An executed Nightmare redirects a haunted player’s visit',
-  nightmarediscovery: 'An executed Nightmare looks for a player to haunt',
-  deaths: 'Queued deaths resolve',
-  fear: 'Banshee and Monster fear takes effect',
-  sphinx: 'Gargoyle (automatic glimpse during the choice timer)',
-};
-// Horrors of Fearville lists every role of both versions, with Plus-only roles
-// marked.
-const referenceRoles = (script: RoleScript) => scriptRoles(plusScript(script));
-const teamsFor = (script: RoleScript) =>
-  teams.filter((team) =>
-    referenceRoles(script).some((r) => r.team === team.id),
+function RuleCard({ rule }: { rule: RuleArticle }) {
+  const nav = useReferenceNav();
+  return (
+    <article id={rule.id} hidden={!nav.shows(rule.id)}>
+      <h3>{rule.title}</h3>
+      <p>{rule.glossary ? <GlossaryText text={rule.body} /> : rule.body}</p>
+    </article>
   );
-export function RoleTeams({
+}
+
+function RoleCard({
+  r,
   script,
+  strength,
+}: {
+  r: RoleDef;
+  script: string;
+  strength: boolean;
+}) {
+  const nav = useReferenceNav();
+  return (
+    <article
+      id={`role-${r.id}`}
+      className={r.plus ? 'is-plus' : undefined}
+      hidden={!nav.shows(`role-${r.id}`)}
+    >
+      <h4>
+        <RoleIcon role={r.id} /> <RoleName id={r.id} fallback={r.name} />
+        {r.plus && <PlusBadge />}
+      </h4>
+      {strength && <RoleStrength id={r.id} script={script as RoleScript} />}
+      <p>
+        <RoleAbility id={r.id} fallback={r.description} />
+      </p>
+    </article>
+  );
+}
+
+function TeamCards({
+  script,
+  team,
   strength = false,
 }: {
-  script: RoleScript;
-  // Strength pips, only for a Storyteller inside a Horrors game.
+  script: string;
+  team: string;
   strength?: boolean;
 }) {
-  const list = referenceRoles(script);
-  const anchor = catalogScript(script);
+  return (
+    <div className="reference-role-grid">
+      {referenceRoles(script)
+        .filter((r) => r.team === team)
+        .map((r) => (
+          <RoleCard key={r.id} r={r} script={script} strength={strength} />
+        ))}
+    </div>
+  );
+}
+
+/**
+ * Every role of a script, both versions, by team, with Plus-only roles
+ * badged. A plain list for pages outside the rules reference.
+ */
+export function RoleTeams({ script }: { script: RoleScript }) {
   return (
     <>
-      {teamsFor(script).map((team) => (
+      {referenceTeams(script).map((team) => (
         <section
-          id={`roles-${anchor}-${team.id}`}
+          id={teamAnchor(script, team.id)}
           key={team.id}
           className="reference-section"
         >
@@ -101,294 +125,121 @@ export function RoleTeams({
             {team.name} · {team.alignment}
           </h3>
           <p className="muted">{team.description}</p>
-          <div className="reference-role-grid">
-            {list
-              .filter((r) => r.team === team.id)
-              .map((r) => (
-                <article key={r.id} id={`role-${r.id}`}>
-                  <h4>
-                    <RoleIcon role={r.id} />{' '}
-                    <RoleName id={r.id} fallback={r.name} />
-                    {r.plus && (
-                      <span className="role-version"> · Plus only</span>
-                    )}
-                  </h4>
-                  {strength && <RoleStrength id={r.id} script={script} />}
-                  <p>
-                    <RoleAbility id={r.id} fallback={r.description} />
-                  </p>
-                </article>
-              ))}
-          </div>
+          <TeamCards script={script} team={team.id} />
         </section>
       ))}
     </>
   );
 }
-// Divine Celestials: replaces Holy Moon and Stars under the same
-// script id.
-function DivineCelestials() {
-  const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
-  const count = (t: string) => HMS_ROLES.filter((r) => r.team === t).length;
+
+// The one line that says which player counts Standard and Plus cover.
+function VersionSummary({ script }: { script: ReferenceScript }) {
+  const v = versionSummary(script);
+  return (
+    <p className="reference-intro">
+      All {v.roles} roles. Standard is for {v.standardRange} players and uses{' '}
+      {v.standardRoles} of them; Plus is for {v.plusRange} players and adds the{' '}
+      {v.plusRoles} marked <PlusBadge />, so moving up never changes a role you
+      know.
+      {script === 'holyMoonStars' &&
+        ' There are no Fools and no Travelers: curses take the Fools’ place.'}
+    </p>
+  );
+}
+
+const CURSE_INTRO: Record<ReferenceScript, string> = {
+  horrors:
+    'There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse. In Plus, the Hexer can place a curse on an uncursed Villager during play and the Exorcist can lift one.',
+  holyMoonStars:
+    'The Storyteller places curses on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse.',
+};
+
+function RoleCounts({ script }: { script: ReferenceScript }) {
+  const { columns, rows } = roleCounts(script);
+  const standard = script === 'horrors' ? 'horrors' : 'holyMoonStars';
   // Roles held back at smaller tables, from the role list.
-  const minimums = HMS_ROLES.filter((r) => r.minPlayers)
+  const minimums = referenceRoles(script)
+    .filter((r) => r.minPlayers)
     .map((r) => `${r.name} ${r.minPlayers}+`)
     .join(', ');
   return (
-    <section className="reference-section" aria-labelledby="hms-roles">
-      <h2 id="hms-roles">All {HMS_ROLES.length} roles</h2>
+    <>
       <p className="muted">
-        Standard is for {playerRange('holyMoonStars')} players and Plus for{' '}
-        {playerRange('celestialsPlus')}. {count('townsfolk')} Villagers,{' '}
-        {count('minion')} Haunts and {count('demon')} Horrors. Standard uses{' '}
-        {scriptRoles('holyMoonStars').length} roles; Plus adds the{' '}
-        {HMS_ROLES.filter((r) => r.plus).length} roles marked Plus only, so
-        moving up never changes a role you know. There are no Fools and no
-        Travelers: curses take the Fools’ place.
+        Cursed Villagers are counted among the Villagers. Rows above{' '}
+        {maxPlayers(standard)} are Plus only.
+        {minimums &&
+          ` Some roles are only dealt at larger tables: ${minimums}.`}
       </p>
-      <div className="rules-grid">
-        <article>
-          <h3>Fear, visits and curses</h3>
-          <p>
-            <GlossaryText text="Choosing a player at night visits them. A feared or Drunk player’s ability fails or gives false information without them knowing. The Storyteller places curses on some Villagers at setup, and the Ill Omen can place one during play." />
-          </p>
-        </article>
-        <article>
-          <h3>Five Horrors</h3>
-          <p>
-            Standard always uses the Grim Reaper, who marks and reaps by day, or
-            the Miasma, who spreads a plague. Plus adds the Werewolf (up to two
-            kills on Nights 3, 6, 9…, three at 11 or more players), the
-            Dreameater, who guesses roles, and the Supernova. There is no Horror
-            succession.
-          </p>
-        </article>
-        <article>
-          <h3>How a death resolves</h3>
-          <p>
-            Redirects first (the Nightmare), then prevention (the Eclipse, the
-            Nova and protection at night, an Extra Life, the Celestial’s
-            once-per-game day shield), and only then do death triggers happen
-            (the Guardian Angel, an executed Celestial, Nightmare or Red Giant,
-            the Vengeful curse).
-          </p>
-        </article>
-        <article>
-          <h3>Dawn</h3>
-          <p>
-            Revivals from the Priest, the Necromancer and the Guardian Angel,
-            the Gravedigger’s adopted ability, Grim Reaper marks and Ill Omen
-            curses take effect at dawn. The Comet’s reading is announced to
-            everyone, and the Medium’s chat closes.
-          </p>
-        </article>
-      </div>
-      <div className="rules-grid">
-        <article>
-          <h3>First night</h3>
-          <ol>
-            {HMS_FIRST.map((id) => (
-              <li key={id}>{step(id)}</li>
-            ))}
-          </ol>
-        </article>
-        <article>
-          <h3>Other nights</h3>
-          <ol>
-            {HMS_OTHER.map((id) => (
-              <li key={id}>{step(id)}</li>
-            ))}
-          </ol>
-          <p className="muted">
-            A Fractured player learns tonight’s role before every step. A dead
-            player reached by the Medium acts in their own slot.
-          </p>
-        </article>
-      </div>
-      <RoleTeams script="holyMoonStars" />
+      {/* Six columns don't fit a phone: the table scrolls sideways inside
+          a focusable region, never the page. */}
       <section
-        id="dc-curses"
-        className="reference-section"
-        aria-labelledby="dc-curses-title"
+        className="statistics-table-wrap"
+        aria-label="Team counts by number of players"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
       >
-        <h3 id="dc-curses-title">Curses</h3>
-        <p className="muted">
-          <GlossaryText text="The Storyteller places curses on some Villagers at setup: the number is in the table below. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse." />
-        </p>
-        <div className="reference-role-grid">
-          {CURSES.map((c) => (
-            <article key={c.id} id={`dc-curse-${c.id}`}>
-              <h4>
-                {c.name} · {c.hidden ? 'hidden' : 'shown'}
-              </h4>
-              <p>{c.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-      <section
-        id="dc-counts"
-        className="reference-section"
-        aria-labelledby="dc-counts-title"
-      >
-        <h3 id="dc-counts-title">Role counts</h3>
-        <p className="muted">
-          Cursed Villagers are counted among the Villagers. Rows above 10 are
-          Plus only. Some roles are only dealt at larger tables: {minimums}.
-        </p>
         <table className="statistics-table">
           <thead>
             <tr>
               <th scope="col">Players</th>
-              <th scope="col">Villagers</th>
-              <th scope="col">Cursed</th>
-              <th scope="col">Haunts</th>
-              <th scope="col">Horror</th>
+              {columns.map((c) => (
+                <th key={c} scope="col">
+                  {c}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {Object.entries(DC_COUNTS).map(
-              ([players, [villagers, cursed, haunts, horrors]]) => (
-                <tr key={players}>
-                  <th scope="row">{players}</th>
-                  <td>{villagers}</td>
-                  <td>{cursed}</td>
-                  <td>{haunts}</td>
-                  <td>{horrors}</td>
-                </tr>
-              ),
-            )}
+            {rows.map((row) => (
+              <tr key={row.players}>
+                <th scope="row">{row.players}</th>
+                {row.counts.map((n, i) => (
+                  <td key={columns[i]}>{n}</td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </section>
-    </section>
+    </>
   );
 }
 
-// Retired roles stay in the night order only for tables saved mid-game.
-const retired = (id: string) => HOF_RETIRED_ROLES.some((r) => r.id === id);
-function HorrorsOfFearville({ strength = false }: { strength?: boolean }) {
-  const step = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
+// Role tips, by team, for Horrors of Fearville.
+function RoleTips() {
+  const nav = useReferenceNav();
+  const curses = CURSES.filter((c) => !c.hidden);
   return (
-    <section className="reference-section" aria-labelledby="hof-roles">
-      <h2 id="hof-roles">All {HOF_ROLES.length} roles</h2>
+    <>
       <p className="muted">
-        Standard is for {playerRange('horrors')} players and Plus for{' '}
-        {playerRange('horrorsPlus')}. Standard uses{' '}
-        {scriptRoles('horrors').length} roles. Plus adds the{' '}
-        {HOF_ROLES.filter((r) => r.plus).length} roles marked Plus only, so
-        moving up never changes a role you know.
+        Ideas for playing each character. Your private Game tab shows only the
+        tips for the character you believe you are.
       </p>
-      <div className="rules-grid">
-        <article>
-          <h3>Fear, visits and saves</h3>
-          <p>
-            <GlossaryText text="Choosing a player at night visits them. A feared player’s ability malfunctions without them knowing. A saved player cannot die that night." />
-          </p>
-        </article>
-        <article>
-          <h3>Declarations</h3>
-          <p>
-            <GlossaryText text="The Vigilante, the Magistrate and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome." />
-          </p>
-        </article>
-        <article>
-          <h3>Travelers</h3>
-          <p>
-            Executioner, Drifter, Guardian and Juror are neutral. They register
-            as neither good nor evil and win in addition to whichever team wins.
-          </p>
-        </article>
-        <article>
-          <h3>How a death resolves</h3>
-          <p>
-            A save or an impaired killer prevents a night death. The Guardian
-            may die for their ward. Death triggers then apply to whoever dies.
-          </p>
-        </article>
-      </div>
-      <div className="rules-grid">
-        <article>
-          <h3>First night</h3>
-          <ol>
-            {HOF_FIRST.filter((id) => id !== 'deaths' && !retired(id)).map(
-              (id) => (
-                <li key={id}>{step(id)}</li>
-              ),
-            )}
-          </ol>
-        </article>
-        <article>
-          <h3>Other nights</h3>
-          <ol>
-            {HOF_OTHER.filter((id) => !retired(id)).map((id) => (
-              <li key={id}>{step(id)}</li>
-            ))}
-          </ol>
-        </article>
-      </div>
-      <RoleTeams script="horrors" strength={strength} />
-      <section
-        id="hof-curses"
-        className="reference-section"
-        aria-labelledby="hof-curses-title"
-      >
-        <h3 id="hof-curses-title">Curses</h3>
-        <p className="muted">
-          <GlossaryText text="There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the setup counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse. In Plus, the Hexer can place a curse on an uncursed Villager during play and the Exorcist can lift one." />
-        </p>
-        <div className="reference-role-grid">
-          {CURSES.map((c) => (
-            <article key={c.id} id={`curse-${c.id}`}>
-              <h4>
-                {c.name} · {c.hidden ? 'hidden' : 'shown'}
-              </h4>
-              {strength && <RoleStrength id={c.id} script="horrors" curse />}
-              <p>{c.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-      <section
-        id="role-tips"
-        className="reference-section"
-        aria-labelledby="role-tips-title"
-      >
-        <h2 id="role-tips-title">Role tips</h2>
-        <p className="muted">
-          Ideas for playing each character. Your private Game tab shows only the
-          tips for the character you believe you are.
-        </p>
-        {teamsFor('horrors').map((team) => (
-          <div key={team.id} className="role-tips-group">
-            <h3>{team.name}</h3>
-            <div className="reference-role-grid">
-              {HOF_ROLES.filter((r) => r.team === team.id).map((r) => (
-                <article key={r.id}>
-                  <h4>
-                    {r.name}
-                    {r.plus && (
-                      <span className="role-version"> · Plus only</span>
-                    )}
-                  </h4>
-                  <ul>
-                    {roleTips('horrors', r.id).map((tip) => (
-                      <li key={tip}>{tip}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
-          </div>
-        ))}
-        <div className="role-tips-group">
-          <h3>Curses</h3>
+      {referenceTeams('horrors').map((team) => (
+        <div
+          key={team.id}
+          className="role-tips-group"
+          hidden={
+            !HOF_ROLES.some(
+              (r) => r.team === team.id && nav.shows(`tips-${r.id}`),
+            )
+          }
+        >
+          <h3>{team.name}</h3>
           <div className="reference-role-grid">
-            {CURSES.filter((c) => !c.hidden).map((c) => (
-              <article key={c.id}>
-                <h4>{c.name}</h4>
+            {HOF_ROLES.filter((r) => r.team === team.id).map((r) => (
+              <article
+                key={r.id}
+                id={`tips-${r.id}`}
+                className={r.plus ? 'is-plus' : undefined}
+                hidden={!nav.shows(`tips-${r.id}`)}
+              >
+                <h4>
+                  {r.name}
+                  {r.plus && <PlusBadge />}
+                </h4>
                 <ul>
-                  {roleTips('horrors', c.id).map((tip) => (
+                  {roleTips('horrors', r.id).map((tip) => (
                     <li key={tip}>{tip}</li>
                   ))}
                 </ul>
@@ -396,110 +247,166 @@ function HorrorsOfFearville({ strength = false }: { strength?: boolean }) {
             ))}
           </div>
         </div>
-      </section>
-    </section>
+      ))}
+      <div
+        className="role-tips-group"
+        hidden={!curses.some((c) => nav.shows(`tips-${c.id}`))}
+      >
+        <h3>Curses</h3>
+        <div className="reference-role-grid">
+          {curses.map((c) => (
+            <article
+              key={c.id}
+              id={`tips-${c.id}`}
+              hidden={!nav.shows(`tips-${c.id}`)}
+            >
+              <h4>{c.name}</h4>
+              <ul>
+                {roleTips('horrors', c.id).map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 
-// Shared public reference: never accepts a game state or exposes assigned roles.
-// Inside a game, only that game's script is shown; the public page shows both.
-export function RulesReference({
+// One script's part of the reference: its rules, night order, roles by team,
+// curses, role counts and, for Horrors of Fearville, role tips.
+function ScriptReference({
   script,
-  riteGuides = [],
-  strength = false,
+  strength,
 }: {
-  script?: RoleScript;
-  // Show role and curse strength. Pass only for the Storyteller of
-  // a game; the public reference and players never get it.
-  strength?: boolean;
-  // Night Rite patterns whose guides to include (see RiteGuides).
-  riteGuides?: string[];
+  script: ReferenceScript;
+  strength: boolean;
 }) {
+  const nav = useReferenceNav();
+  const ids = scriptSectionIds(script);
+  const order = nightOrder(script);
   return (
-    <div className="rules-reference">
-      <nav className="reference-nav" aria-label="Rules and role sections">
-        <a href="#how-to-play">How to play</a>
-        <a href="#glossary">Glossary</a>
-        <a href="#using-fearville">Using Fearville</a>
-        {(!script || isHorrorsScript(script)) && (
-          <a href="#role-tips">Role tips</a>
-        )}
-        {riteGuides.length > 0 && <a href="#night-rite">Night Rite</a>}
-        {teamsFor(script ?? 'horrors').map((team) => (
-          <a key={team.id} href={`#roles-${catalogScript(script)}-${team.id}`}>
-            {team.name}
-          </a>
-        ))}
-      </nav>
-      <section id="how-to-play" className="reference-section">
-        <h2>How to play</h2>
+    <>
+      <VersionSummary script={script} />
+      <ReferenceSection id={ids.rules} title="Script rules">
         <div className="rules-grid">
-          <article>
-            <h3>Two teams, one hidden Horror</h3>
-            <p>
-              Good aims to kill the Horror. Evil usually wins when only two
-              players remain alive. Character abilities can change these
-              outcomes; the Storyteller resolves them.
-            </p>
+          {SCRIPT_RULES[script].map((rule) => (
+            <RuleCard key={rule.id} rule={rule} />
+          ))}
+        </div>
+      </ReferenceSection>
+      <ReferenceSection id={ids.nightOrder} title="Night order">
+        <div className="rules-grid">
+          <article
+            id={`${ids.nightOrder}-first`}
+            hidden={!nav.shows(`${ids.nightOrder}-first`)}
+          >
+            <h3>First night</h3>
+            <ol>
+              {order.first.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
           </article>
-          <article>
-            <h3>Day and night</h3>
-            <p>
-              By day, talk, share information, and deceive. At night, follow the
-              Storyteller’s private instructions. Some characters act only on
-              the first night or when a condition is met.
-            </p>
+          <article
+            id={`${ids.nightOrder}-other`}
+            hidden={!nav.shows(`${ids.nightOrder}-other`)}
+          >
+            <h3>Other nights</h3>
+            <ol>
+              {order.other.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            {script === 'holyMoonStars' && (
+              <p className="muted">
+                A Fractured player learns tonight’s role before every step. A
+                dead player reached by the Medium acts in their own slot.
+              </p>
+            )}
           </article>
-          <article>
-            <h3>Nominations and execution</h3>
-            <p>
-              Living players may nominate once each day; each player may be
-              nominated once. Votes need at least half the living players,
-              rounded up. The highest qualifying tally leads to execution; a tie
-              means no execution.
-            </p>
-          </article>
-          <article>
-            <h3>Death is not the end</h3>
-            <p>
-              Dead players still talk and win with their team. They cannot
-              nominate and have one remaining vote. Abilities usually stop on
-              death unless they say otherwise.
-            </p>
-          </article>
-          <article>
-            <h3>Information can be wrong</h3>
-            <p>
-              Drunkenness and fear disable abilities without telling their
-              owners. Information may be false. Ask the Storyteller privately
-              when unsure.
-            </p>
-          </article>
-          <article>
-            <h3>Keep the game fair</h3>
-            <p>
-              Lying about your role is welcome; peeking at private screens is
-              not. Respect the other players and ask the neutral Storyteller for
-              help.
-            </p>
-          </article>
+        </div>
+      </ReferenceSection>
+      {referenceTeams(script).map((team) => (
+        <ReferenceSection
+          key={team.id}
+          id={teamAnchor(script, team.id)}
+          title={`${team.name} · ${team.alignment}`}
+        >
+          <p className="muted">{team.description}</p>
+          <TeamCards script={script} team={team.id} strength={strength} />
+        </ReferenceSection>
+      ))}
+      <ReferenceSection id={ids.curses} title="Curses">
+        <p className="muted">
+          <GlossaryText text={CURSE_INTRO[script]} />
+        </p>
+        <div className="reference-role-grid">
+          {CURSES.map((c) => (
+            <article
+              key={c.id}
+              id={curseAnchor(script, c.id)}
+              hidden={!nav.shows(curseAnchor(script, c.id))}
+            >
+              <h4>
+                {c.name} · {c.hidden ? 'hidden' : 'shown'}
+              </h4>
+              {strength && script === 'horrors' && (
+                <RoleStrength id={c.id} script="horrors" curse />
+              )}
+              <p>{c.description}</p>
+            </article>
+          ))}
+        </div>
+      </ReferenceSection>
+      <ReferenceSection id={ids.counts} title="Role counts">
+        <RoleCounts script={script} />
+      </ReferenceSection>
+      {script === 'horrors' && (
+        <ReferenceSection id={SECTION_IDS.roleTips} title="Role tips">
+          <RoleTips />
+        </ReferenceSection>
+      )}
+    </>
+  );
+}
+
+// How to play, the glossary, using the app, and the Night Rite guides:
+// the rules every script shares.
+function CommonReference({
+  script,
+  riteGuides,
+}: {
+  script?: string;
+  riteGuides: string[];
+}) {
+  const nav = useReferenceNav();
+  const guides = guidesFor(riteGuides);
+  return (
+    <>
+      <ReferenceSection id={SECTION_IDS.howToPlay} title="How to play">
+        <div className="rules-grid">
+          {HOW_TO_PLAY.map((rule) => (
+            <RuleCard key={rule.id} rule={rule} />
+          ))}
         </div>
         <p className="hint">
           Quick reference. Character-specific rulings take precedence.
         </p>
-      </section>
-      <section
-        id="glossary"
-        className="reference-section"
-        aria-labelledby="glossary-title"
-      >
-        <h2 id="glossary-title">Glossary</h2>
+      </ReferenceSection>
+      <ReferenceSection id={SECTION_IDS.glossary} title="Glossary">
         <p className="muted">
           Role descriptions use these words with a precise meaning.
         </p>
         <dl className="glossary">
           {GLOSSARY.map((t) => (
-            <div key={t.id} id={`glossary-${t.id}`} className="glossary-term">
+            <div
+              key={t.id}
+              id={`glossary-${t.id}`}
+              className="glossary-term"
+              hidden={!nav.shows(`glossary-${t.id}`)}
+            >
               <dt>
                 <UiText id={`glossary.${t.id}.term`} />
               </dt>
@@ -517,58 +424,98 @@ export function RulesReference({
             </div>
           ))}
         </dl>
-      </section>
-      <section id="using-fearville" className="reference-section">
-        <h2>Using Fearville</h2>
+      </ReferenceSection>
+      <ReferenceSection id={SECTION_IDS.usingFearville} title="Using Fearville">
         <ol className="reference-steps">
-          <li>
-            <strong>Join and prepare.</strong> One Storyteller creates a room
-            for {script ? playerRange(script) : '5–20'} players (Horrors of
-            Fearville and Divine Celestials: Standard 5–10, Plus 8–20). They
-            deal roles at random or assign them by hand, then choose every setup
-            pick themselves (such as curses, targets, wards and masks): a random
-            deal leaves those empty. They review setup and start the game. Your
-            character stays hidden until you reveal it on your own screen.
-          </li>
-          <li>
-            <strong>Follow the Game tab.</strong> Discovery, discussion,
-            nominations, defense, and voting use shared timers. At night, a
-            private prompt opens on your screen when you have a choice to make;
-            it goes only to the Storyteller, who resolves abilities. In the
-            iPhone app, the Storyteller asks in Messages and you reply there.
-          </li>
-          <li>
-            <strong>Vote openly.</strong> Choose Yes, No or Abstain on the Game
-            tab (the vote dialog starts on Abstain); everyone can see your
-            answer. At this table, the nominee does not vote. Voting closes when
-            all eligible players answer or the timer ends, whichever comes
-            first. You can change your ballot until then. A counted Yes spends a
-            dead player’s remaining vote; No does not. The Storyteller confirms
-            the day’s outcome.
-          </li>
-          <li>
-            <strong>Keep your seat.</strong> Closing a tab does not leave the
-            game. Return from the home page in the same browser. Sign in and
-            save your seat to your account to return from another device.
-          </li>
+          {usingFearville(script).map((step) => (
+            <li key={step.id} id={step.id} hidden={!nav.shows(step.id)}>
+              <strong>{step.title}</strong> {step.body}
+            </li>
+          ))}
         </ol>
-      </section>
-      {riteGuides.length > 0 && (
-        <section
-          id="night-rite"
-          className="reference-section"
-          aria-labelledby="night-rite-title"
+      </ReferenceSection>
+      {guides.length > 0 && (
+        <ReferenceSection
+          id={SECTION_IDS.nightRite}
+          title={guides.length === 1 ? 'Your vigil’s puzzle' : 'Puzzle guides'}
         >
-          <h2 id="night-rite-title">
-            {riteGuides.length === 1 ? 'Your vigil’s puzzle' : 'Puzzle guides'}
-          </h2>
-          <RiteGuides patterns={riteGuides} />
-        </section>
+          <RiteGuides
+            patterns={riteGuides}
+            anchor={riteGuideAnchor}
+            shows={nav.shows}
+          />
+        </ReferenceSection>
       )}
-      {(!script || isCelestialsScript(script)) && <DivineCelestials />}
-      {(!script || isHorrorsScript(script)) && (
-        <HorrorsOfFearville strength={strength && !!script} />
-      )}
-    </div>
+    </>
+  );
+}
+
+// Shared public reference: never accepts a game state or exposes assigned
+// roles. Inside a game it shows the shared rules and that game's script; the
+// public page shows one tab at a time: the shared rules or one script.
+export function RulesReference({
+  script,
+  common = true,
+  riteGuides = [],
+  strength = false,
+  tabs,
+}: {
+  script?: RoleScript;
+  // Include the rules every script shares (How to play, Glossary, Using
+  // Fearville and the Night Rite guides).
+  common?: boolean;
+  // Show role and curse strength. Pass only for the Storyteller of
+  // a game; the public reference and players never get it.
+  strength?: boolean;
+  // Night Rite patterns whose guides to include (see RiteGuides).
+  riteGuides?: string[];
+  // The public page's tabs: the shared rules, then one per script.
+  tabs?: ReferenceTabs;
+}) {
+  const catalog = script ? catalogScript(script) : undefined;
+  const root = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  return (
+    <ReferenceNavProvider
+      view={{ common, script: catalog, riteGuides }}
+      tabs={tabs}
+      root={root}
+      end={end}
+    >
+      <div className="rules-reference" ref={root}>
+        <div className="rules-layout">
+          <div className="rules-main">
+            {tabs && (
+              <fieldset className="script-tabs" aria-label="Rules and scripts">
+                {REFERENCE_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={tabs.active === tab.id ? 'primary' : 'secondary'}
+                    aria-pressed={tabs.active === tab.id}
+                    onClick={() => tabs.onSelect(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </fieldset>
+            )}
+            <SearchSummary />
+            {common && (
+              <CommonReference script={script} riteGuides={riteGuides} />
+            )}
+            {catalog && (
+              <ScriptReference
+                script={catalog}
+                strength={strength && !!script}
+              />
+            )}
+            <RulesFloatingButtons />
+            <div className="rules-end" ref={end} />
+          </div>
+          <RulesIndexPanel />
+        </div>
+      </div>
+    </ReferenceNavProvider>
   );
 }

@@ -20,7 +20,8 @@
   width: 100%;
   height: 100%;
 }
-.escape-puzzle .escape-frame .escape-board {
+.escape-puzzle .escape-frame .escape-board,
+.rite-scene .escape-frame .escape-board {
   position: absolute;
   left: 6.25%;
   top: 6.25%;
