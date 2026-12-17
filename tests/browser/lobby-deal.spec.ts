@@ -4,15 +4,18 @@
 // the Detective's Sinful Villager, the Horror masks) stays empty, and Deal
 // stays refused with "Still to choose: …" naming what is missing until the
 // Storyteller has chosen each one with the bubble pickers. Then the game
-// starts. Phone (390×844), then desktop width.
+// starts and a player's screen moves to Night 1. Phone (390×844), then
+// desktop width.
 import { expect, test, type Locator } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
+  closeNightPopups,
   expectNoSidewaysScroll,
   expectWithinWidth,
   openSizedFixture,
   skipTutorials,
+  viewAs,
 } from './support';
 
 const CURSE = /^Fractured curse \((hidden|shown)\) · Villager$/;
@@ -157,7 +160,13 @@ test('after a preset is shuffled onto seats the setup picks stay empty; Deal nam
   await expect(
     page.getByRole('button', { name: 'Deal roles & begin night' }),
   ).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Lobby' })).toHaveCount(0);
+
+  // A player's screen moves from the lobby to Night 1.
+  await closeNightPopups(page);
+  await viewAs(page, 'Player 3');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Night 1');
   await expect(
-    page.getByRole('heading', { name: 'Gather your town.' }),
+    page.getByRole('region', { name: 'The table', exact: true }),
   ).toHaveCount(0);
 });

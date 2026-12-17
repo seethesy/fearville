@@ -514,13 +514,6 @@ footer {
   border-radius: 4px;
   color: var(--accent-text);
 }
-.table-title {
-  display: flex;
-  justify-content: space-between;
-  gap: 25px;
-  align-items: center;
-  margin: 32px 0;
-}
 
 .sandbox-toolbar {
   display: flex;
@@ -642,30 +635,6 @@ footer {
     align-items: stretch;
     flex-direction: column;
   }
-}
-.table-title h1 {
-  font-family: Georgia, serif;
-  font-size: clamp(2rem, 4vw, 3.2rem);
-  font-weight: 400;
-  line-height: 1.15;
-  margin: 0;
-}
-.clock-box {
-  text-align: right;
-  min-width: 140px;
-}
-.clock-box > span {
-  display: block;
-  font-size: 0.75rem;
-  color: #c2beb8;
-  letter-spacing: 0.1em;
-}
-.clock-box strong {
-  font-size: 3rem;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-  letter-spacing: -0.05em;
 }
 
 .count {
@@ -1096,15 +1065,6 @@ footer {
     margin-left: auto;
     font-size: 0.8rem;
   }
-  .clock-box {
-    min-width: 95px;
-  }
-  .clock-box strong {
-    font-size: 2.5rem;
-  }
-  .clock-box > span {
-    font-size: 0.65rem;
-  }
 
   .seat-grid,
   .script-grid {
@@ -1260,9 +1220,7 @@ h2,
 h3,
 .brand,
 .intro h1,
-.table-title h1,
-.account-layout h1,
-.clock-box strong {
+.account-layout h1 {
   font-family: var(--font-heading);
   letter-spacing: 0;
   font-weight: 400;
@@ -1314,7 +1272,7 @@ h3,
 }
 .table-setup small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 
 .settings-dialog {
@@ -1341,28 +1299,151 @@ h3,
   color: var(--muted-foreground);
   letter-spacing: 0;
 }
-.table-title {
-  min-height: 158px;
-  margin: 0 0 30px;
-  padding: 28px 0;
-  border-bottom: 1px solid var(--border);
-}
-.table-title h1 {
-  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
-}
-.timer-toolbar {
+/* The phase banner (app/table/page/banner.tsx): the clock ring, the table
+   code and the day, the phase as the headline and the table's facts; the
+   Storyteller's timer controls follow it. */
+.phase-band {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 16px 24px;
+  margin: 0 0 30px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border);
 }
-.clock-box {
-  min-width: 112px;
+.phase-banner {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
 }
-.clock-box strong {
-  color: var(--ring);
-  font-size: 3.25rem;
+.phase-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  color: var(--primary);
+}
+.phase-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.phase-ring circle {
+  fill: none;
+  stroke-width: 5;
+}
+.phase-ring-track {
+  stroke: var(--border);
+}
+.phase-ring-left {
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+.phase-ring strong {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+}
+.phase-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.phase-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+/* The table code: a chip whose tap target reaches 44px. */
+.phase-code {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.phase-code::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+.phase-code:hover {
+  border-color: var(--primary);
+}
+.phase-code svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted-foreground);
+}
+.phase-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--foreground);
+  font-weight: 700;
+}
+.phase-day svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent-text);
+}
+.phase-band h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.phase-facts {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.phase-facts summary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  cursor: pointer;
+}
+.phase-facts summary::-webkit-details-marker {
+  display: none;
+}
+/* A 44px tap target over the one-line summary. */
+.phase-facts summary::after {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
+}
+.phase-facts summary svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.phase-facts[open] summary svg {
+  transform: rotate(180deg);
+}
+.phase-setup {
+  display: block;
+  margin-top: 4px;
+  color: var(--foreground);
 }
 .timer-actions {
   display: flex;
@@ -1458,9 +1539,6 @@ h3,
   font-size: 0.8125rem;
 }
 @media (min-width: 801px) and (max-width: 1150px) {
-  .timer-toolbar {
-    gap: 12px;
-  }
   .timer-actions {
     flex-direction: column;
   }
@@ -1495,35 +1573,22 @@ h3,
     margin-top: 0;
   }
 
-  .table-title {
-    min-height: 0;
-    margin: 0 0 22px;
-    padding: 24px 0;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .table-title > div:first-child {
-    flex: 1;
-    min-width: 160px;
-  }
-  .table-title h1 {
-    font-size: 1.65rem;
-  }
-  .timer-toolbar {
-    flex-wrap: wrap;
-    justify-content: flex-end;
+  .phase-band {
+    flex-direction: column;
+    align-items: stretch;
     gap: 10px;
+    margin: 0 0 18px;
+    padding: 6px 0 10px;
   }
-  .clock-box {
-    min-width: 90px;
+  .phase-banner {
+    gap: 12px;
   }
-  .clock-box strong {
-    font-size: 2.6rem;
+  .phase-ring {
+    width: 54px;
+    height: 54px;
   }
-  .clock-box > span {
-    font-size: 0.75rem;
-    letter-spacing: 0;
+  .phase-band h1 {
+    font-size: 1.6rem;
   }
   .timer-actions {
     max-width: none;
@@ -1899,7 +1964,7 @@ h3,
 }
 
 /* Keep the game usable on narrow phones and with the on-screen keyboard. */
-.table-title > div,
+.phase-text,
 .panel,
 .field {
   min-width: 0;
@@ -3251,6 +3316,215 @@ h3,
   left: 0;
   z-index: 3;
   border-radius: 10px;
+}
+/* A player's lobby: the seating circle first, their seat and who deals,
+   what they can do, then everyone at the table. Seats sit on a ring that
+   fills the width up to 440px; each seat is at least a 44px target and
+   shrinks with the width and the seat count, up to 60px. */
+.player-lobby {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.lobby-table {
+  position: relative;
+  width: min(100%, 440px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+.lobby-ring {
+  --seat: 48px;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@supports (width: 1cqi) {
+  .lobby-ring {
+    --seat: clamp(44px, calc(100cqi * 2.6 / var(--count)), 60px);
+  }
+}
+.lobby-ring::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--seat) / 2);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--accent-soft),
+    var(--background) 72%
+  );
+}
+.lobby-spot {
+  position: absolute;
+  left: calc(50% + (50% - var(--seat) / 2) * var(--x));
+  top: calc(50% + (50% - var(--seat) / 2) * var(--y));
+  display: grid;
+  place-items: center;
+  width: var(--seat);
+  height: var(--seat);
+  transform: translate(-50%, -50%);
+  isolation: isolate;
+}
+.lobby-spot .portrait-stage {
+  width: 86%;
+  height: 86%;
+}
+.lobby-spot.is-me::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 0 18px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+.lobby-spot.is-open button {
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px dashed var(--input);
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lobby-spot.is-open button:hover:not(:disabled),
+.lobby-spot.is-open button:focus-visible {
+  border-color: var(--primary);
+  border-style: solid;
+  color: var(--foreground);
+}
+.lobby-spot.is-open button:disabled {
+  opacity: 0.6;
+}
+.lobby-ring-centre {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 25%;
+  text-align: center;
+  pointer-events: none;
+}
+.lobby-ring-centre h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.lobby-ring-centre p {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.lobby-you {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+}
+.lobby-you .portrait-stage {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.lobby-you h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.lobby-you p {
+  margin: 2px 0 0;
+}
+.lobby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lobby-actions > button {
+  flex: 1 1 auto;
+}
+.lobby-invite:not([hidden]) {
+  display: grid;
+  gap: 4px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--shape-panel);
+  background: var(--card);
+}
+.lobby-invite p {
+  margin: 0;
+}
+.lobby-roster {
+  padding: 18px 20px;
+}
+.lobby-roster h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.lobby-roster .section-heading {
+  flex-direction: row;
+  align-items: baseline;
+}
+.lobby-roster .section-heading span {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lobby-roster ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 14px 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lobby-roster li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+.lobby-roster .portrait-stage {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+}
+.lobby-roster-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lobby-roster small {
+  font-size: 0.75rem;
+}
+.lobby-roster li.is-me .lobby-roster-name {
+  color: var(--accent-text);
+}
+/* On a wide screen the circle stands left of the seat card, the actions
+   and the roster. */
+@media (min-width: 1100px) {
+  .player-lobby {
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 32px;
+    align-items: start;
+  }
+  .lobby-table {
+    grid-row: 1 / -1;
+  }
 }
 .session-recaps {
   display: grid;

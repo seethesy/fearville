@@ -13,9 +13,7 @@ test('Storyteller sees a joining player appear without a reload', async ({
   // creates an ordinary lobby.
   const code = await createLobby(page, 'Smoke Storyteller');
   await page.goto('/table');
-  await expect(
-    page.getByRole('heading', { name: 'Gather your town.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
   await expect(page.getByText('Smoke Joiner')).toHaveCount(0);
   // Survives only if the page is never reloaded or navigated.
   await page.evaluate(() => {

@@ -241,6 +241,13 @@ export function view(
       g.phase === 'night' && !g.sandbox ? nightChoiceWindowDeadline(g) : null,
     deadline: g.deadline,
     remaining: g.remaining,
+    // The full length of the clock shown now, for the timer ring: the night
+    // choice window at night, otherwise this phase's timer (0 when it has
+    // none). Extended time can make the clock run longer.
+    timerLength:
+      g.phase === 'night'
+        ? (g.timers.nightChoice ?? 60)
+        : (g.timers[g.phase] ?? 0),
     winner: g.winner,
     gameStartedAt: g.gameStartedAt,
     ranked: !!g.ranked,

@@ -47,7 +47,7 @@ export const WALKTHROUGH: Tutorial[] = [
       },
       {
         title: 'The script',
-        body: 'This table plays the script shown here. Open Rules at any time to read every character on it and the key terms.',
+        body: 'This table’s script is named at the top. Browse its roles here, or open Rules at any time, to read every character on it and the key terms.',
         target: 'script',
         illustration: 'script',
         ios: {

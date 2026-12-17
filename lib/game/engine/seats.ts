@@ -33,6 +33,7 @@ export function executeSeatCommand(
     requireThat(g.phase === 'lobby', 'Seats can only be changed in the lobby.');
     requireThat(!actor.host, 'Players choose their own seats.');
     const player = person(g, actor.id);
+    let message = 'Seat released.';
     if (c.action === 'leaveSeat') player.seat = 0;
     else {
       const seat = Number(c.seat);
@@ -40,18 +41,17 @@ export function executeSeatCommand(
         Number.isInteger(seat) && seat >= 1 && seat <= maxPlayers(g.script),
         'Choose a valid seat.',
       );
+      // A seated player moves straight to the open seat they claim.
       requireThat(
-        player.seat === 0,
-        'Leave your current seat before claiming another.',
-      );
-      requireThat(
-        !g.players.some((p) => p.seat === seat),
+        !g.players.some((p) => p !== player && p.seat === seat),
         'That seat was just claimed. Choose another.',
       );
+      message =
+        player.seat && player.seat !== seat ? 'Seat changed.' : 'Seat claimed.';
       player.seat = seat;
     }
     g.history = [];
-    return c.action === 'leaveSeat' ? 'Seat released.' : 'Seat claimed.';
+    return message;
   }
   if (c.action === 'mvpVote') {
     const current = g.phase === 'ended' ? recapOf(g, now) : null;

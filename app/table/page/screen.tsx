@@ -9,7 +9,6 @@ import { NightIntroduction } from '@/components/night-introduction';
 import { SphinxGlimpse } from '@/components/sphinx-glimpse';
 import { TableDawn } from '@/components/table-dawn';
 import { GameEndPopup, SessionRecaps } from '@/components/session-recap';
-import { winnerSentence } from '@/lib/game/winner';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { TableAtmosphere } from '@/components/table-atmosphere';
 import { SettingsPanel } from '@/components/hub/settings';
@@ -40,6 +39,7 @@ import { Brand } from '@/components/hub/shell';
 import { TableFlow } from './flow.tsx';
 import { TableSeats } from './seats.tsx';
 import { TableActionDialog } from './dialog.tsx';
+import { PhaseBanner } from './banner.tsx';
 export function TableScreen({
   socket,
   game,
@@ -54,10 +54,8 @@ export function TableScreen({
   sandboxPov,
   setSelected,
   setSandboxPov,
-  displayDeadline,
-  seconds,
-  nightWindowActive,
   clock,
+  timer,
   button,
   refresh,
   notice,
@@ -124,7 +122,6 @@ export function TableScreen({
                 <TableButtons {...{ game, setSettingsOpen, ownGuide }} />
               }
             >
-              <LobbyExit game={game} />
               {(game.sandboxHost || game.observer) && (
                 <section
                   className="panel sandbox-toolbar"
@@ -183,46 +180,7 @@ export function TableScreen({
                 phase={socket.phase}
                 retry={socket.retry}
               />
-              <div className="table-title">
-                <div>
-                  <h1>
-                    {game.phase === 'lobby'
-                      ? 'Gather your town.'
-                      : game.phase === 'ended'
-                        ? winnerSentence(game.winner) + '.'
-                        : `${game.phaseLabel}${game.phase === 'night' ? ' ' + game.night : game.day ? ' · Day ' + game.day : ''}`}
-                  </h1>
-                </div>
-                <div className="timer-toolbar">
-                  {(displayDeadline || game.remaining) && (
-                    <div
-                      data-tutorial="clock"
-                      className={`clock-box ${(displayDeadline || game.remaining) && seconds <= 20 ? 'timer-urgent' : ''}`}
-                    >
-                      <span>
-                        {nightWindowActive
-                          ? 'NIGHT CHOICES'
-                          : game.deadline
-                            ? 'TIME REMAINING'
-                            : 'PAUSED'}
-                      </span>
-                      <strong>{clock}</strong>
-                    </div>
-                  )}
-                  {game.host && (
-                    <div
-                      className="timer-actions"
-                      data-tutorial="timer-actions"
-                    >
-                      {game.controls
-                        .filter((c) =>
-                          ['pause', 'resume', 'extend'].includes(c.action),
-                        )
-                        .map((c) => button(c))}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <PhaseBanner {...{ game, timer, clock, button }} />
               <GameEndPopup
                 game={game}
                 refresh={refresh}
@@ -400,6 +358,7 @@ export function TableScreen({
                   </div>
                 </TabsContent>
               )}
+              <LobbyExit game={game} />
               <TableActionDialog
                 {...{
                   selected,
