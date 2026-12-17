@@ -32,9 +32,10 @@ test('Rules: the puzzle guides show the Night Rite art with alt text', async ({
       await expect(picture).toHaveCount(1);
       await picture.scrollIntoViewIfNeeded();
       await expectWithinWidth(picture);
-      // Painted sprites or the live vial drawing, never a saved picture.
+      // Painted sprites, the live vial drawing or the live clue cards (text
+      // in the puzzle too), never a saved picture.
       expect(
-        await picture.locator('img.rite-art, svg').count(),
+        await picture.locator('img.rite-art, svg, .rite-clue').count(),
         `${id} draws no puzzle art`,
       ).toBeGreaterThan(0);
     }
