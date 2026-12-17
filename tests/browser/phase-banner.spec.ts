@@ -175,6 +175,9 @@ for (const [label, viewport] of [
       await expect(ring(page)).toHaveText('0:42');
       await expect(banner(page)).toContainText('Paused');
       await expect(ring(page)).toHaveAttribute('aria-label', 'Paused: 0:42');
+      // Stop rewriting views before the page closes: a poll still in flight
+      // would otherwise read a response that closing the page disposed.
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
   });
 
