@@ -37,7 +37,7 @@ test('no selects; the Horror is grey as the Executioner’s target until the ove
   const horror = target.getByRole('radio').filter({ hasText: /is the Horror/ });
   await expect(horror).toHaveCount(1);
   await expect(horror).toHaveAttribute('aria-disabled', 'true');
-  expect(await background(horror)).toBe('rgb(43, 43, 43)'); // grey
+  expect(await background(horror)).toBe('rgb(36, 36, 40)'); // grey
   // Its card says why.
   await horror.hover();
   const name = (await horror.getAttribute('aria-label'))!;

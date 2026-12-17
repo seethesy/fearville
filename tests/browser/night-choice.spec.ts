@@ -13,7 +13,7 @@ import {
 test.use({ viewport: PHONE });
 
 // Unchecked neutral bubble (app/styles/bubble-picker.css `.bubble`).
-const NEUTRAL_TINT = 'rgb(48, 48, 48)';
+const NEUTRAL_TINT = 'rgb(45, 45, 50)';
 
 const background = (locator: Locator) =>
   locator.evaluate((el) => getComputedStyle(el).backgroundColor);
