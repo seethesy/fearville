@@ -56,7 +56,10 @@ export async function readLook(page: Page): Promise<Look> {
       return false;
     };
     const unique = (values: string[]) => [...new Set(values)].sort();
-    const styles = (selector: string, read: (s: CSSStyleDeclaration) => string) =>
+    const styles = (
+      selector: string,
+      read: (s: CSSStyleDeclaration) => string,
+    ) =>
       unique(
         [...document.querySelectorAll(selector)]
           .filter(visible)
@@ -64,7 +67,10 @@ export async function readLook(page: Page): Promise<Look> {
       );
 
     const lowContrast: string[] = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent?.trim();
       const el = node.parentElement;

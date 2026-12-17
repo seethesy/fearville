@@ -2,7 +2,12 @@
 // Puzzle Room share their page background, panels, buttons and fields, at
 // phone and desktop width. A puzzle's board keeps its own green and gold.
 import { expect, test, type Page } from '@playwright/test';
-import { closeNightPopups, openFixture, skipTutorials, viewAs } from './support';
+import {
+  closeNightPopups,
+  openFixture,
+  skipTutorials,
+  viewAs,
+} from './support';
 import { ownRateLimit } from './puzzles';
 import { expectSameLook, readLook, type Look } from './look';
 
