@@ -1,22 +1,22 @@
-/* oxlint-disable next/no-img-element -- Inline SVG data URI, nothing to optimise. */
-import {
-  DIAGRAM_ALT,
-  RITE_DIAGRAMS,
-  type RiteDiagram,
-} from '@/lib/tutorials/diagrams';
+/* A scene composed of several painted images takes one text alternative. */
+/* eslint-disable jsx-a11y/prefer-tag-over-role */
+import { DIAGRAM_ALT, type RiteDiagram } from '@/lib/tutorials/diagrams';
 import { tutorial } from '@/lib/tutorials/content';
+import { RiteScene } from './rite-scenes';
 
-// A Night Rite guide drawing. The markup is static and authored in
-// lib/tutorials/diagrams.ts (shared with the iPhone asset catalog).
+// A Night Rite guide picture: a static scene drawn with the live puzzle art
+// (rite-scenes.tsx), announced as one image with its text alternative.
 export function RiteDiagramArt({ name }: { name: RiteDiagram }) {
   return (
-    <div className="rite-diagram">
-      <img
-        src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(RITE_DIAGRAMS[name])}`}
-        alt={DIAGRAM_ALT[name]}
-        width={320}
-        height={160}
-      />
+    <div
+      className="rite-diagram"
+      role="img"
+      aria-label={DIAGRAM_ALT[name]}
+      data-diagram={name}
+    >
+      <div aria-hidden="true">
+        <RiteScene name={name} />
+      </div>
     </div>
   );
 }

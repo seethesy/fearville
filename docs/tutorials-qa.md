@@ -16,6 +16,7 @@ to run at 400px and on desktop.
 | Leaks over HTTP: `/api/game`, `/api/rite`, `/api/tutorials` for every seat on nights 1 and 2 | `tests/tutorials-qa-integration.mjs` |
 | Role tips: list on Game Flow, toggle in Help and Settings, account preference | `tests/tutorials-qa.test.ts`, `tests/accounts-integration.mjs` |
 | Overlay accessibility contract (modal, labels, focus trap, Escape, reduced motion) and 400px card sizing | `tests/tutorials-qa.test.ts` |
+| Night Rite guide pictures: a live-art scene and alt text for every picture; on `/rules` at 390px and 1280px | `tests/tutorials.test.ts`, `tests/browser/rules-guides.spec.ts` |
 | Regression: vigils fixed at game start; Rite opens on night 2 with those vigils and carries puzzles into night 3 | `tests/tutorials-qa.test.ts` |
 
 There is no night lock (the Rite opens straight into untimed turns). The tests assert that no lock ever reaches a player, and that
@@ -61,7 +62,7 @@ signed-in account. Tick both columns.
 | --- | --- | --- |
 | The card never overflows the screen; long steps scroll inside it. | ☐ | ☐ |
 | The card does not cover the spotlighted element. | ☐ | ☐ |
-| Night Rite guide diagrams fit and stay legible. | ☐ | ☐ |
+| Night Rite guide pictures show the puzzle art, fit and stay legible. | ☐ | ☐ |
 | Storyteller tour: steps that switch tabs (Seats, Controls, Flow) open the right tab and spotlight the right panel. | ☐ | ☐ |
 | The "starts when this timed step ends" notice fits above the bottom bar. | ☐ | ☐ |
 

@@ -17,6 +17,10 @@ Symbols stay 48×48px, setting artwork stays 180×80px, and labels stay 14px wit
 
 Single pages use 56px top/bottom and 36px side content insets. Containers below 252px reduce the side insets to 24px while preserving the reading sizes. The open spread uses 72px above the header and 160px beneath the last row to clear the deep worn edge. Its continuous painted spine uses whole-width top/middle/bottom slices. No game text is baked into either page.
 
+## Guide pictures
+
+The Night Rite guides (Rules section, `/rules`, Help and the night 1 tutorial card) draw every picture with the same components as the puzzles, so a change to the art reaches the guides with no extra step. `components/tutorials/rite-scenes.tsx` builds one small static scene per guide picture: wreckage on the painted 6×6 board, `VialArt` before and after a pour, the places and street, the clue cards, the omens tablet, grimoire cover and altar art, and a grimoire entry on the painted page frame. `RiteDiagramArt` announces each scene as one image with its text from `DIAGRAM_ALT` (`lib/tutorials/diagrams.ts`). The two turn-order pictures stay a ring diagram of four seats, since no puzzle art shows players, with the carriage or a vial at the centre. Scenes are styled in `app/styles/rite/guides.css` and set the Night Rite colours themselves, because they appear outside `.night-rite`. They never animate.
+
 ## Regenerating exports
 
 Run `scripts/import-rite-art.mjs` with the approved `fearville-puzzle-assets` and `fearville-background-assets` source pack directories:

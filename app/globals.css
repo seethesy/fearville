@@ -3864,16 +3864,9 @@ button.glossary-trigger:focus-visible {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-/* Night Rite guide drawings (lib/tutorials/diagrams.ts). */
+/* Night Rite guide pictures; the scenes are styled in app/styles/rite/guides.css. */
 .rite-diagram {
   margin-bottom: 14px;
-  line-height: 0;
-}
-.rite-diagram img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 8px;
 }
 .rite-guides {
   display: grid;

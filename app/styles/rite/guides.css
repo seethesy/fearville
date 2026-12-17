@@ -1,0 +1,444 @@
+/* Night Rite guide pictures (components/tutorials/rite-scenes.tsx): static
+   scenes drawn with the live puzzle art on a Night Rite surface. They sit
+   outside .night-rite, so they set its colours themselves. */
+.rite-scene {
+  --rite-gold: #d4ae4f;
+  --rite-cream: #efe1b4;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid #68542d;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at top, #20382b, #0b1718 70%);
+  color: var(--rite-cream);
+  font:
+    12px / 1.3 Georgia,
+    serif;
+}
+.rite-scene small {
+  display: block;
+  color: #cbbf95;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+}
+.rite-scene-then {
+  flex: 0 0 auto;
+  color: var(--rite-gold);
+  font-size: 22px;
+}
+
+/* Escape: the painted board, registered like the puzzle's (painted.css). */
+.rite-scene-board {
+  width: min(100%, 196px);
+}
+.rite-scene .escape-frame {
+  margin: 0;
+}
+.rite-scene-piece {
+  position: absolute;
+}
+.rite-scene-piece .rite-wreckage {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.rite-scene-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--rite-cream);
+  stroke: var(--rite-cream);
+  filter: drop-shadow(0 0 2px #000);
+}
+.rite-scene-marks path {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.rite-scene-marks polygon {
+  stroke: none;
+}
+.rite-scene-marks .rite-scene-exit {
+  fill: var(--rite-gold);
+  stroke: var(--rite-gold);
+}
+.rite-scene-exit path {
+  stroke-width: 3;
+  stroke-dasharray: 5 4;
+}
+
+/* Turn order: seats on a ring around the puzzle's own art. */
+.rite-scene-ring {
+  position: relative;
+  width: 168px;
+  aspect-ratio: 1;
+}
+.rite-scene-ring-track {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.rite-scene-ring-track circle {
+  fill: none;
+  stroke: var(--rite-gold);
+  stroke-opacity: 0.45;
+  stroke-dasharray: 2 4;
+}
+.rite-scene-ring-track path {
+  fill: none;
+  stroke: var(--rite-gold);
+  stroke-width: 1.6;
+}
+.rite-scene-ring-track polygon {
+  fill: var(--rite-gold);
+}
+.rite-scene-seat,
+.rite-scene-pass,
+.rite-scene-ring-centre {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.rite-scene-seat {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--rite-gold);
+  border-radius: 50%;
+  background: #132623;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rite-scene-seat.is-you {
+  background: var(--rite-gold);
+  color: #18251a;
+  font-size: 11px;
+}
+.rite-scene-pass {
+  padding: 1px 7px;
+  border: 1px solid #a5843e;
+  border-radius: 999px;
+  background: #132623;
+  color: #f2d688;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rite-scene-ring-centre {
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+}
+.rite-scene-ring-centre .rite-wreckage {
+  width: 64px;
+  height: 32px;
+}
+.rite-scene-ring-centre svg {
+  width: 32px;
+  height: 57px;
+}
+
+/* Laboratory: the puzzle's vials before and after one pour. */
+.rite-scene-pour {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rite-scene-step {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.rite-scene-vials {
+  --vial: min(46px, 12.5cqw);
+  --vial-gap: min(14px, 4cqw);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--vial-gap);
+  padding-top: 24px;
+}
+.rite-scene-vials svg {
+  width: var(--vial);
+  height: auto;
+}
+.rite-scene-vials .rite-scene-pour-arrow {
+  position: absolute;
+  left: calc(var(--vial) / 2 + 2px);
+  top: 2px;
+  width: calc(var(--vial) + var(--vial-gap));
+  height: 30px;
+  overflow: visible;
+}
+.rite-scene-pour-arrow path {
+  fill: none;
+  stroke: var(--rite-gold);
+  stroke-width: 2;
+}
+.rite-scene-pour-arrow polygon {
+  fill: var(--rite-gold);
+}
+
+/* Sphinx: the painted places, street and clue cards. */
+.rite-scene-street,
+.rite-scene-terms,
+.rite-scene .rite-clues {
+  width: 100%;
+  max-width: 400px;
+}
+.rite-scene-places {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.rite-scene-place {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.rite-scene-place .rite-place-art,
+.rite-scene-term-place .rite-place-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 160 / 105;
+}
+.rite-scene-place strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: min(10px, 3.6cqw);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rite-scene-spots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.rite-scene-person {
+  width: 20px;
+  height: 20px;
+  border: 2px dashed #c1a46d;
+  border-radius: 50%;
+}
+.rite-scene-activity {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #ac955e;
+  border-radius: 50%;
+}
+.rite-scene-road {
+  position: relative;
+  margin-top: 6px;
+}
+.rite-scene-road .rite-art {
+  width: 100%;
+  height: auto;
+}
+.rite-scene-road span,
+.rite-scene-compass {
+  color: var(--rite-gold);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rite-scene-road span {
+  position: absolute;
+  top: 50%;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #10211de8;
+  transform: translateY(-50%);
+}
+.rite-scene-road span:first-of-type {
+  left: 6px;
+}
+.rite-scene-road span:last-of-type {
+  right: 6px;
+}
+.rite-scene .rite-clues {
+  margin: 0;
+  padding: 8px 12px;
+  max-height: none;
+  overflow: visible;
+}
+.rite-scene-title {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rite-scene .rite-clue {
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 12px;
+}
+.rite-scene .rite-clue:last-child {
+  border-bottom: 0;
+}
+.rite-scene .rite-clue > b {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+.rite-scene-terms {
+  display: grid;
+  gap: 5px;
+}
+.rite-scene-term {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 8px;
+}
+.rite-scene-compass {
+  display: flex;
+  justify-content: space-between;
+}
+.rite-scene-term-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+.rite-scene-term-place {
+  position: relative;
+  border-radius: 4px;
+  opacity: 0.45;
+}
+.rite-scene-term-place.is-marked {
+  outline: 2px solid var(--rite-gold);
+  outline-offset: 1px;
+  opacity: 1;
+}
+.rite-scene-term-place b {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--rite-gold);
+  color: #18251a;
+  font-size: 10px;
+  transform: translateX(-50%);
+}
+
+/* Divination: omens, grimoire and altar art. */
+.rite-scene-ritual {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 380px;
+}
+.rite-scene-part {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.rite-scene .omens-tablets {
+  width: 100%;
+}
+.rite-scene .omens-tablet {
+  width: min(100%, 104px);
+}
+.rite-scene .omen-band {
+  height: auto;
+}
+.rite-scene .omen-symbol {
+  width: 21%;
+  min-width: 0;
+}
+.rite-scene-omen {
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+}
+.rite-scene-cover {
+  width: 46px;
+  height: 54px;
+}
+.rite-scene-part .rite-altar-art {
+  width: min(100%, 100px);
+  height: auto;
+  aspect-ratio: 180 / 80;
+}
+.rite-scene-book {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+/* The grimoire's painted page frame, at guide size. */
+.rite-scene .rite-scene-page {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 18px 22px;
+}
+.rite-scene .rite-scene-page::before {
+  border-width: 20px 16px;
+  border-image-width: 20px 16px;
+}
+.rite-scene-page .rite-symbol {
+  width: 30px;
+  height: 30px;
+}
+.rite-scene-down {
+  color: #856131;
+  font-size: 16px;
+}
+.rite-scene-page .rite-altar-art {
+  width: 108px;
+  height: 48px;
+}
+.rite-scene .rite-scene-page small {
+  color: #36251b;
+  font-size: 12px;
+}
+.rite-scene-lookalike {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 104px;
+}
+.rite-scene-lookalike .rite-scene-omen {
+  position: relative;
+  border: 1px solid #a5843e;
+  border-radius: 8px;
+  background: #e3d4ad;
+}
+.rite-scene-lookalike .rite-symbol {
+  width: 30px;
+  height: 30px;
+}
+.rite-scene-lookalike .rite-scene-omen::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 50%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--destructive);
+  box-shadow: 0 0 2px #000;
+  transform: rotate(-24deg);
+}
