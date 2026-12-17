@@ -219,15 +219,27 @@ test('On a phone the Storyteller’s bar holds Game, Seats, Messages and More', 
   }
   expect((await barLook(page)).position).toBe('fixed');
 
-  // Home, Settings and Help share the top row.
-  const top = await Promise.all(
-    [
-      header(page).getByRole('link', { name: 'Home', exact: true }),
-      header(page).getByRole('button', { name: 'Settings' }),
-      header(page).getByRole('button', { name: /^Help/ }),
-    ].map(async (control) => (await control.boundingBox())!),
-  );
-  const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+  // Home, Settings and Help share the top row. The row scrolls with the
+  // page, and a skipped tutorial may still be scrolling it, so every box is
+  // read in the same frame.
+  await expect(
+    header(page).getByRole('link', { name: 'Home', exact: true }),
+  ).toBeVisible();
+  const { top, title } = await page.evaluate(() => {
+    const box = (el: Element | null) => {
+      const r = el!.getBoundingClientRect();
+      return { y: r.top, width: r.width, height: r.height };
+    };
+    const side = document.querySelector('header.table-header')!;
+    return {
+      top: [
+        side.querySelector('a.table-home'),
+        side.querySelector('button.table-settings'),
+        side.querySelector('button.help-button'),
+      ].map(box),
+      title: box(document.querySelector('main h1')),
+    };
+  });
   for (const box of top) {
     expect(box.y).toBe(top[0].y);
     expect(box.width).toBeGreaterThanOrEqual(44);
