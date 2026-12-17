@@ -63,7 +63,7 @@ export function InlineFeedback({
   return (
     <aside className="feedback-inline" aria-label={form.title}>
       <div className="feedback-inline-head">
-        <p className="eyebrow">{form.title.toUpperCase()}</p>
+        <h3>{form.title}</h3>
         <button
           type="button"
           className="icon-button"

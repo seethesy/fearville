@@ -12,7 +12,9 @@ async function signIn(page: Page) {
   });
   expect(demo.ok(), await demo.text()).toBe(true);
   await page.goto('/');
-  await expect(page.getByText('PLAY FEARVILLE')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Choose your game.' }),
+  ).toBeVisible();
 }
 
 for (const [name, viewport] of [

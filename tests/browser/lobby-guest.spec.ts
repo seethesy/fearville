@@ -1,7 +1,7 @@
-// A guest (no account) joins an ordinary lobby with its code and a
-// name, claims a seat, changes seat and leaves it, at phone and desktop
-// width. A guest's Settings dialog shows only the settings that work on this
-// device. The Storyteller is the staging demo account, because
+// A guest (no account) joins an ordinary lobby with its code and a name,
+// claims a seat, moves to another with one tap and leaves it, at phone and
+// desktop width. A guest's Settings dialog shows only the settings that work
+// on this device. The Storyteller is the staging demo account, because
 // fixture tables are Sandbox tables and refuse live players.
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -17,6 +17,15 @@ import {
 
 const claim = (page: Page, seat: number) =>
   page.getByRole('button', { name: `Claim seat ${seat}`, exact: true });
+const move = (page: Page, seat: number) =>
+  page.getByRole('button', { name: `Move to seat ${seat}`, exact: true });
+const rosterEntry = (page: Page, name: string) =>
+  page
+    .getByRole('region', { name: 'At the table' })
+    .getByRole('listitem')
+    .filter({ hasText: name });
+const yourSeat = (page: Page) =>
+  page.getByRole('region', { name: /^(Seat \d+ · you|Choose a seat)$/ });
 
 test('a guest joins with a code and name, claims a seat, changes seat and leaves it', async ({
   page,
@@ -26,9 +35,7 @@ test('a guest joins with a code and name, claims a seat, changes seat and leaves
   await page.setViewportSize(DESKTOP);
   const code = await createLobby(page, 'Lobby Storyteller');
   await page.goto('/table');
-  await expect(
-    page.getByRole('heading', { name: 'Gather your town.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
 
   const second = await browser.newContext({ viewport: PHONE });
   try {
@@ -38,10 +45,17 @@ test('a guest joins with a code and name, claims a seat, changes seat and leaves
     // The Storyteller sees the guest arrive.
     await expect(page.getByText('Lobby Guest').first()).toBeVisible();
 
-    // Phone: every open seat has a Claim button at least 44 px tall.
+    // Phone: the guest has no seat yet, and every open seat is a Claim
+    // button at least 44 px tall.
     await expect(
-      guest.getByText('Choose an open seat to join the circle.'),
+      yourSeat(guest).getByRole('heading', { name: 'Choose a seat' }),
     ).toBeVisible();
+    await expect(yourSeat(guest)).toContainText(
+      'Lobby Storyteller deals the roles once everyone has a seat.',
+    );
+    await expect(guest.getByRole('button', { name: 'Leave seat' })).toHaveCount(
+      0,
+    );
     for (const seat of [1, 2, 3, 4, 5]) {
       await expect(claim(guest, seat)).toBeEnabled();
       await expectTapHeight(claim(guest, seat));
@@ -50,35 +64,39 @@ test('a guest joins with a code and name, claims a seat, changes seat and leaves
 
     await claim(guest, 2).click();
     await expect(
-      guest.getByText('Your seat is saved. Leave it to choose another.'),
+      yourSeat(guest).getByRole('heading', { name: 'Seat 2 · you' }),
     ).toBeVisible();
-    await expect(guest.getByText('Lobby Guest · you')).toBeVisible();
+    await expect(yourSeat(guest)).toContainText(
+      'Waiting for Lobby Storyteller to deal the roles.',
+    );
     await expect(claim(guest, 2)).toHaveCount(0);
-    // While seated, the other seats can't be claimed.
-    await expect(claim(guest, 4)).toBeDisabled();
+    await expect(move(guest, 2)).toHaveCount(0);
 
-    // Change seat: leave seat 2, then claim seat 4.
-    await guest.getByRole('button', { name: 'Leave Seat' }).click();
-    await expect(claim(guest, 2)).toBeEnabled();
-    await claim(guest, 4).click();
-    await expect(guest.getByText('Lobby Guest · you')).toBeVisible();
-    await expect(claim(guest, 4)).toHaveCount(0);
-    await expect(claim(guest, 2)).toBeDisabled();
-
-    // Desktop: the same seat chart, and the guest leaves the seat.
-    await guest.setViewportSize(DESKTOP);
-    await expectTapHeight(claim(guest, 1));
-    await expectNoSidewaysScroll(guest);
-    await guest.getByRole('button', { name: 'Leave Seat' }).click();
+    // Change seat: one tap on an empty seat moves there.
+    await move(guest, 4).click();
     await expect(
-      guest.getByText('Choose an open seat to join the circle.'),
+      yourSeat(guest).getByRole('heading', { name: 'Seat 4 · you' }),
     ).toBeVisible();
-    await expect(guest.getByText('Lobby Guest · you')).toHaveCount(0);
-    await expect(guest.getByRole('button', { name: 'Leave Seat' })).toHaveCount(
+    await expect(move(guest, 4)).toHaveCount(0);
+    await expect(move(guest, 2)).toBeEnabled();
+    await expect(rosterEntry(guest, 'Lobby Guest')).toContainText('Seat 4');
+
+    // Desktop: the same circle, and the guest leaves the seat.
+    await guest.setViewportSize(DESKTOP);
+    await expectTapHeight(move(guest, 1));
+    await expectNoSidewaysScroll(guest);
+    await guest.getByRole('button', { name: 'Leave seat' }).click();
+    await expect(
+      yourSeat(guest).getByRole('heading', { name: 'Choose a seat' }),
+    ).toBeVisible();
+    await expect(guest.getByRole('button', { name: 'Leave seat' })).toHaveCount(
       0,
     );
     for (const seat of [1, 2, 3, 4, 5])
       await expect(claim(guest, seat)).toBeEnabled();
+    await expect(rosterEntry(guest, 'Lobby Guest')).toContainText(
+      'No seat yet',
+    );
     // The Storyteller's lobby lists the guest as still choosing a seat.
     await expect(
       page.getByText(/Choosing a seat:.*Lobby Guest/).first(),

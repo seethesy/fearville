@@ -207,6 +207,11 @@ export async function viewAs(page: Page, name: string) {
       { exact: true },
     ),
   ).toBeAttached();
+  // The toolbar changes at once; the table's tabs change only when the new
+  // view arrives, which the sidebar's identity line shows.
+  await expect(page.locator('.table-header .table-identity')).toHaveText(
+    name === 'Storyteller' ? 'STORYTELLER' : name,
+  );
 }
 
 /**
@@ -240,4 +245,24 @@ export async function expectFocusTrapped(dialog: Locator, presses = 30) {
         true,
       );
     }
+}
+
+/**
+ * Open a table tab by its sidebar label. On a phone the Storyteller's bar
+ * holds three tabs and More, which lists the rest (Controls, Recap, Rules).
+ */
+export async function openTab(page: Page, name: string) {
+  const tab = page.getByRole('tab', { name });
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  await expect(tab.or(more).first()).toBeVisible();
+  if (await tab.isVisible()) {
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    return;
+  }
+  await more.click();
+  await page
+    .getByRole('menuitemradio', { name: name.replace('Session ', '') })
+    .click();
+  await expect(more).toHaveAttribute('data-current', 'true');
 }

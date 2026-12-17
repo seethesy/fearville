@@ -10,6 +10,7 @@ import {
   closeNightPopups,
   expectNoSidewaysScroll,
   openFixture,
+  openTab,
   overlaps,
   skipTutorials,
   viewAs,
@@ -181,21 +182,22 @@ test('Rules: sections collapse, search filters and the index jumps', async ({
   }
 });
 
-test('Rules tab in a game: the floating buttons sit above the tab bar', async ({
+test('Rules tab in a game: the floating buttons sit above the floating bar', async ({
   page,
 }) => {
   await skipTutorials(page);
   await closeNightPopups(page);
   await page.setViewportSize(PHONE);
   await openFixture(page, 'discussion');
-  const bar = page.getByRole('tablist', { name: 'Game navigation' });
-  // The Storyteller's tab bar, then a player's floating one.
+  // The shell's floating bar: the Storyteller's (Rules is under More),
+  // then a player's.
+  const bar = page.locator('.shell-nav');
   for (const seat of ['Storyteller', 'Player 2']) {
     if (seat !== 'Storyteller') {
       await page.evaluate(() => window.scrollTo(0, 0));
       await viewAs(page, seat);
     }
-    await bar.getByRole('tab', { name: 'Rules & roles' }).click();
+    await openTab(page, 'Rules');
     const villagers = page.getByRole('region', { name: 'Villagers · Good' });
     await villagers.scrollIntoViewIfNeeded();
     await expect(

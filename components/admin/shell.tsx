@@ -88,7 +88,6 @@ export default function AdminShell() {
     <div className="admin-shell">
       <header>
         <div>
-          <p className="eyebrow">FEARVILLE · ADMIN ACCOUNT</p>
           <h1>Administration</h1>
           <p>Console, table oversight, and official text.</p>
         </div>
@@ -262,15 +261,9 @@ export default function AdminShell() {
             <h1>
               <UiText id="home.welcome" />
             </h1>
-            <p>
-              <UiText id="home.tagline" />
-            </p>
             <h2>
               <UiText id="home.choose" />
             </h2>
-            <p>
-              <UiText id="home.subtitle" />
-            </p>
             <div className="admin-actions">
               <UiText id="home.create" />
               <UiText id="home.join" />

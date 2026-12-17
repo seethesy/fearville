@@ -56,20 +56,22 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    // Enable when it merges. With no timer running (Sandbox tables
-    // have none) the clock box is skipped, but `game.remaining` of 0 renders
-    // a bare "0" beside the table title (app/table/page/screen.tsx).
-    test.fixme('the day header shows no stray "0"', async ({ page }) => {
+    // Sandbox tables run no timers, so `game.remaining` is 0: nothing may
+    // stand in the clock's place beside the title.
+    test('the day header shows no stray "0"', async ({ page }) => {
       await skipTutorials(page);
       await closeNightPopups(page);
       await openFixture(page, 'nomination');
       const title = page.getByRole('heading', { level: 1 });
-      await expect(title).toHaveText('Nominations · Day 1');
-      // The title row holds the heading and, only while a timer runs, the
-      // clock; nothing else.
-      const row = page.locator('.table-title');
-      await expect(row).toHaveText('Nominations · Day 1');
+      await expect(title).toHaveText('Nominations');
+      // The banner holds the clock only while a timer runs; nothing stands
+      // in its place.
+      const banner = page.locator('.phase-banner');
+      await expect(page.getByRole('timer')).toHaveCount(0);
+      expect(await banner.innerText()).not.toMatch(/(^|\s)0(\s|$)/);
       await viewAs(page, 'Player 3');
-      await expect(row).toHaveText('Nominations · Day 1');
+      await expect(title).toHaveText('Nominations');
+      await expect(page.getByRole('timer')).toHaveCount(0);
+      expect(await banner.innerText()).not.toMatch(/(^|\s)0(\s|$)/);
     });
   });

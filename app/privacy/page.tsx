@@ -4,7 +4,6 @@ export default function Privacy() {
   return (
     <main className="entry">
       <section className="panel">
-        <p className="eyebrow">FEARVILLE</p>
         <h1>Privacy and account data</h1>
         <h2>Accounts</h2>
         <p>

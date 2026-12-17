@@ -7,9 +7,6 @@
 }
 .night-rite {
   min-width: 0;
-  background:
-    linear-gradient(#0b1718ed, #0b1718f5),
-    url('/rite/scenes/village-landscape.webp') center / cover;
 }
 .escape-frame {
   position: relative;
@@ -619,12 +616,5 @@
     background-image:
       linear-gradient(#0d1c174d, #0d1c1766),
       url('/rite/scenes/altar-landscape.webp');
-  }
-}
-@media (max-width: 600px) {
-  .night-rite {
-    background-image:
-      linear-gradient(#0b1718ed, #0b1718f5),
-      url('/rite/scenes/village-portrait.webp');
   }
 }

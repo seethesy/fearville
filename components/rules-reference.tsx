@@ -212,7 +212,7 @@ function RoleTips() {
   return (
     <>
       <p className="muted">
-        Ideas for playing each character. Your private Game flow shows only the
+        Ideas for playing each character. Your private Game tab shows only the
         tips for the character you believe you are.
       </p>
       {referenceTeams('horrors').map((team) => (

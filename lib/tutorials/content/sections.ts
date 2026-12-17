@@ -9,12 +9,12 @@ export const SECTIONS: Tutorial[] = [
     kind: 'section',
     section: 'flow',
     tab: 'flow',
-    title: 'Game flow',
+    title: 'Game',
     summary: 'What is happening now and what you can do.',
     audience: 'player',
     steps: [
       {
-        title: 'Game flow',
+        title: 'Game',
         body: 'This is your home screen during play. It shows the current phase, what the town is doing, and any buttons you can use right now.',
         target: 'flow-panel',
         illustration: 'flow',
@@ -200,7 +200,7 @@ export const SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Session',
-        body: 'Your account keeps saved lobbies available across devices. Return home while keeping your seat. Help lives here too.',
+        body: 'Your account keeps saved lobbies available across devices. Home takes you back to the hub and keeps your seat. Help lives here too.',
         illustration: 'settings',
         ios: { tab: 'controls' },
       },

@@ -531,7 +531,7 @@ void test('every web target exists in the table or a component', () => {
         recursive: true,
         encoding: 'utf8',
       })
-        .filter((file) => file.endsWith('.tsx'))
+        .filter((file) => /\.tsx?$/.test(file))
         .map((file) => directory + '/' + file.replaceAll('\\', '/')),
     ),
   ]
@@ -541,7 +541,9 @@ void test('every web target exists in the table or a component', () => {
     for (const s of stepsFor(t, 'web'))
       if (s.target)
         assert.ok(
-          sources.includes(`data-tutorial="${s.target}"`),
+          // A table tab names its target in the tab list.
+          sources.includes(`data-tutorial="${s.target}"`) ||
+            sources.includes(`tutorial: '${s.target}'`),
           `${t.id}: no element has data-tutorial="${s.target}"`,
         );
 });

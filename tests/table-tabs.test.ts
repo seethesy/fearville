@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  BAR_ITEMS,
+  phoneBar,
+  tableTabs,
+  type TableTab,
+} from '../app/table/page/tabs.ts';
+
+const players = Array.from({ length: 7 }, (_, seat) => ({ seat }));
+const viewers = [
+  { name: 'Storyteller in the lobby', phase: 'lobby', host: true },
+  { name: 'Storyteller in a game', phase: 'night', host: true },
+  { name: 'player in the lobby', phase: 'lobby', host: false },
+  { name: 'player in a game', phase: 'discussion', host: false },
+] as const;
+const tabsFor = (viewer: (typeof viewers)[number]) =>
+  tableTabs({ phase: viewer.phase, host: viewer.host, players });
+const labels = (tabs: TableTab[]) => tabs.map((tab) => tab.label);
+
+void test('the Storyteller has six tabs and a player has four, in sidebar order', () => {
+  assert.deepEqual(labels(tabsFor(viewers[0])), [
+    'Lobby',
+    'Seats',
+    'Messages',
+    'Session Recap',
+    'Rules',
+    'Controls',
+  ]);
+  assert.deepEqual(labels(tabsFor(viewers[1])), [
+    'Game',
+    'Seats',
+    'Messages',
+    'Session Recap',
+    'Rules',
+    'Controls',
+  ]);
+  assert.deepEqual(labels(tabsFor(viewers[2])), [
+    'Lobby',
+    'Cosmetic',
+    'Session Recap',
+    'Rules',
+  ]);
+  assert.deepEqual(labels(tabsFor(viewers[3])), [
+    'Game',
+    'Notes',
+    'Messages',
+    'Rules',
+  ]);
+});
+
+void test('no two tabs of a viewer share an icon and each tab keeps its own', () => {
+  for (const viewer of viewers) {
+    const tabs = tabsFor(viewer);
+    const icons = tabs.map((tab) => tab.icon);
+    assert.equal(new Set(icons).size, icons.length, viewer.name);
+    const icon = (value: string) =>
+      tabs.find((tab) => tab.value === value)?.icon;
+    assert.equal(icon('script'), 'rules', viewer.name);
+    if (viewer.host) {
+      assert.equal(icon('recap'), 'recap', viewer.name);
+      assert.equal(icon('control'), 'controls', viewer.name);
+    }
+  }
+});
+
+void test('the first tab is Lobby before the game and Game once it starts', () => {
+  for (const viewer of viewers) {
+    const [first] = tabsFor(viewer);
+    assert.equal(first.value, 'flow');
+    assert.equal(first.label, viewer.phase === 'lobby' ? 'Lobby' : 'Game');
+    assert.equal(
+      first.text,
+      viewer.phase === 'lobby' ? 'lobby.tab' : 'flow.tab',
+    );
+  }
+});
+
+void test('a phone bar holds four tabs; with more, three stay and More lists Controls, Recap and Rules', () => {
+  for (const viewer of viewers) {
+    const tabs = tabsFor(viewer);
+    const { bar, more } = phoneBar(tabs);
+    if (!viewer.host) {
+      assert.equal(bar.length, BAR_ITEMS, viewer.name);
+      assert.deepEqual(bar, tabs, viewer.name);
+      assert.deepEqual(more, [], viewer.name);
+      continue;
+    }
+    assert.deepEqual(
+      bar.map((tab) => tab.value),
+      ['flow', 'seats', 'messages'],
+      viewer.name,
+    );
+    assert.deepEqual(
+      more.map((tab) => tab.short ?? tab.label),
+      ['Controls', 'Recap', 'Rules'],
+      viewer.name,
+    );
+    assert.equal(bar.length + more.length, tabs.length, viewer.name);
+  }
+});
+
+void test('tabs that open from More keep a full name for their panel', () => {
+  const { more } = phoneBar(tabsFor(viewers[1]));
+  const name = (value: string) => {
+    const tab = more.find((item) => item.value === value);
+    return tab?.name ?? tab?.label;
+  };
+  assert.equal(name('recap'), 'Session Recap');
+  assert.equal(name('script'), 'Rules & roles');
+  assert.equal(name('control'), 'Controls');
+});

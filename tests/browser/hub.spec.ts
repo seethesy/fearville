@@ -27,9 +27,6 @@ test('Home: Play Fearville lists its modes and opens a table', async ({
     await expect(
       page.getByRole('heading', { name: 'Choose your game.' }),
     ).toBeVisible();
-    await expect(
-      page.getByText('PLAY FEARVILLE', { exact: true }),
-    ).toBeVisible();
     // Standard, Quickplay and Rated are listed as coming soon.
     for (const mode of ['Standard', 'Quickplay', 'Rated']) {
       const button = page.getByRole('button', { name: new RegExp(`^${mode}`) });
@@ -50,9 +47,7 @@ test('Home: Play Fearville lists its modes and opens a table', async ({
   ).toBeVisible();
   await page.getByRole('button', { name: 'Create a lobby' }).click();
   await page.waitForURL('**/table');
-  await expect(
-    page.getByRole('heading', { name: 'Gather your town.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 

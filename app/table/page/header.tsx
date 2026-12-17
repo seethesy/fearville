@@ -1,136 +1,268 @@
 'use client';
+import { useEffect, useRef, useState } from 'react';
 import { UiText } from '@/components/ui-text';
 import AppLink from '@/components/app-link';
 import { MessageBadge } from '@/components/message-badge';
 import {
-  Play,
-  Users,
+  Armchair,
+  Ellipsis,
+  History,
+  Home,
   MessageSquare,
-  BookOpen,
-  Settings,
+  NotebookPen,
+  Play,
   Radio,
+  ScrollText,
+  Settings,
+  SlidersHorizontal,
+  Users,
 } from 'lucide-react';
-import { TEAM_ORDER, TEAM_NAMES, isCelestialsScript } from '@/lib/game/types';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HelpMenu } from '@/components/tutorials/help-menu';
+import type { ShellIcon } from '@/components/nav-shell';
 import { type TableContext } from './display.tsx';
-export function TableNavigation({ game }: Pick<TableContext, 'game'>) {
+import { phoneBar, tableTabs, type TabIcon, type TableTab } from './tabs.ts';
+import { distributionText, setupKind } from './phase.ts';
+
+// One drawing per tab; none is the Settings gear.
+const ICONS: Record<TabIcon, ShellIcon> = {
+  game: Play,
+  cosmetic: Users,
+  seats: Armchair,
+  notes: NotebookPen,
+  messages: MessageSquare,
+  recap: History,
+  rules: ScrollText,
+  controls: SlidersHorizontal,
+};
+
+function TabLabel({ tab, phone }: { tab: TableTab; phone: boolean }) {
   return (
-    <TabsList className="table-tabs" aria-label="Game navigation">
-      <TabsTrigger value="flow">
-        <Play aria-hidden="true" />
-        <span>
-          <UiText id={game.phase === 'lobby' ? 'lobby.tab' : 'flow.tab'} />
-        </span>
-      </TabsTrigger>
-      {game.phase === 'lobby' && !game.host ? (
-        <>
-          <TabsTrigger value="cosmetic" data-tutorial="tab-cosmetic">
-            <Users aria-hidden="true" />
-            <span>Cosmetic</span>
-          </TabsTrigger>
-          <TabsTrigger value="recap">
-            <BookOpen aria-hidden="true" />
-            <span>Session Recap</span>
-          </TabsTrigger>
-        </>
+    <span className="shell-label">
+      {tab.text ? (
+        <UiText id={tab.text} />
+      ) : phone && tab.short ? (
+        tab.short
       ) : (
-        <>
-          <TabsTrigger value="seats" data-tutorial="tab-notes">
-            <Users aria-hidden="true" />
-            <span>{game.host ? 'Seats' : 'Notes'}</span>{' '}
-            <span className="count">{game.players.length}</span>
-          </TabsTrigger>
-          <TabsTrigger value="messages" data-tutorial="tab-messages">
-            <MessageSquare aria-hidden="true" />
-            <span>Messages</span>{' '}
-            <MessageBadge key={game.code + game.me} game={game} />
-          </TabsTrigger>
-        </>
+        tab.label
       )}
-      {game.host && (
-        <TabsTrigger value="recap">
-          <BookOpen aria-hidden="true" />
-          <span>Session Recap</span>
-        </TabsTrigger>
-      )}
-      <TabsTrigger
-        value="script"
-        aria-label="Rules & roles"
-        data-tutorial="tab-rules"
-      >
-        <BookOpen aria-hidden="true" />
-        <span>Rules</span>
-      </TabsTrigger>
-      {game.host && (
-        <TabsTrigger value="control" data-tutorial="tab-control">
-          <Settings aria-hidden="true" />
-          <span>Controls</span>
-        </TabsTrigger>
-      )}
-    </TabsList>
+    </span>
   );
 }
-export function TableHeader({
+
+/**
+ * The table's tabs in the navigation shell: a sidebar list on a PC, the
+ * floating bar on a phone. A phone bar holds four items, so the Storyteller's
+ * six become three tabs and More.
+ */
+export function TableNavigation({
+  game,
+  compact,
+  tab,
+  setActiveTab,
+}: Pick<TableContext, 'game' | 'compact' | 'tab' | 'setActiveTab'>) {
+  const tabs = tableTabs(game);
+  const { bar, more } = compact ? phoneBar(tabs) : { bar: tabs, more: [] };
+  const unread = <MessageBadge key={game.code + game.me} game={game} />;
+  return (
+    <div className="shell-nav table-nav">
+      <TabsList className="shell-tabs" aria-label="Game navigation">
+        {bar.map((item) => {
+          const Icon = ICONS[item.icon];
+          return (
+            <TabsTrigger
+              key={item.value}
+              value={item.value}
+              className="shell-item"
+              aria-label={item.name}
+              data-tutorial={item.tutorial}
+            >
+              <Icon aria-hidden="true" />
+              <TabLabel tab={item} phone={compact} />
+              {item.count !== undefined && (
+                <span className="count">{item.count}</span>
+              )}
+              {item.unread && unread}
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+      {more.length > 0 && (
+        <MoreTabs
+          items={more}
+          tab={tab}
+          setActiveTab={setActiveTab}
+          badge={more.some((item) => item.unread) ? unread : null}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The bar's fourth item on a phone: the remaining tabs in a list above it. */
+function MoreTabs({
+  items,
+  tab,
+  setActiveTab,
+  badge,
+}: {
+  items: TableTab[];
+  tab: string;
+  setActiveTab: (value: string) => void;
+  badge: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    list.current?.querySelector('button')?.focus();
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      toggle.current?.focus();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  // Arrow keys walk the list, top to bottom.
+  const step = (event: React.KeyboardEvent) => {
+    const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const buttons = [...(list.current?.querySelectorAll('button') ?? [])];
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    buttons[(at + move + buttons.length) % buttons.length]?.focus();
+  };
+  return (
+    <div className="shell-more" ref={root}>
+      <button
+        ref={toggle}
+        type="button"
+        className="shell-item"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-current={items.some((item) => item.value === tab) || undefined}
+        onClick={() => setOpen((was) => !was)}
+      >
+        <Ellipsis aria-hidden="true" />
+        <span className="shell-label">More</span>
+        {badge}
+      </button>
+      {open && (
+        <div
+          ref={list}
+          className="shell-more-list"
+          role="menu"
+          tabIndex={-1}
+          aria-label="More sections"
+          onKeyDown={step}
+        >
+          {items.map((item) => {
+            const Icon = ICONS[item.icon];
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={item.value === tab}
+                className="shell-item"
+                data-tutorial={item.tutorial}
+                onClick={() => {
+                  setActiveTab(item.value);
+                  setOpen(false);
+                  toggle.current?.focus();
+                }}
+              >
+                <Icon aria-hidden="true" />
+                <TabLabel tab={item} phone />
+                {item.unread && badge}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Who is looking, the script and the setup: under the mark. */
+export function TableSeatLines({
   game,
   name,
-  online,
-  setSettingsOpen,
-  ownGuide,
-}: Pick<
-  TableContext,
-  'game' | 'name' | 'online' | 'setSettingsOpen' | 'ownGuide'
->) {
+}: Pick<TableContext, 'game' | 'name'>) {
+  const distribution = distributionText(game);
   return (
-    <header className="brand table-header">
-      <AppLink href="/" className="table-wordmark">
-        Fearville
-      </AppLink>
+    <>
       <span className="table-identity">
         {game.host ? 'STORYTELLER' : name(game.me)}
       </span>
       <span className="table-script">{game.scriptName}</span>
-      {game.roleDistribution && (
+      {distribution && (
         <span className="table-setup">
           <strong>
-            {game.customRoleDistribution ? 'Custom' : 'Standard'} setup ·{' '}
+            {setupKind(game)} setup ·{' '}
             <UiText
               id="lobby.players"
               values={{ count: game.players.length }}
             />
           </strong>
-          <small>
-            {TEAM_ORDER.filter(
-              (t) =>
-                // No script has Fools; Divine Celestials
-                // has no Travelers.
-                t !== 'outsider' &&
-                (!isCelestialsScript(game.script) || t !== 'traveler'),
-            )
-              .map(
-                (t) =>
-                  `${game.roleDistribution![t]} ${game.roleDistribution![t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' && game.cursedCount ? ` (${game.cursedCount} Cursed)` : ''}`,
-              )
-              .join(' · ')}
-          </small>
+          <small>{distribution}</small>
         </span>
       )}
-      <span className="connection">
-        <Radio size={14} aria-hidden="true" />{' '}
-        {online ? 'Live updates' : 'Reconnecting…'}
-      </span>
+    </>
+  );
+}
+
+/** The head count, and a line while the live connection is down. */
+export function TableStatus({
+  game,
+  online,
+}: Pick<TableContext, 'game' | 'online'>) {
+  return (
+    <>
+      {!online && (
+        <output className="connection">
+          <Radio size={14} aria-hidden="true" /> Reconnecting…
+        </output>
+      )}
       <span className="table-population">
         <UiText id="lobby.players" values={{ count: game.players.length }} /> ·{' '}
         {game.players.filter((p) => p.alive).length} alive
       </span>
+    </>
+  );
+}
+
+/** Home above Settings and Help, in one button style. */
+export function TableButtons({
+  game,
+  setSettingsOpen,
+  ownGuide,
+}: Pick<TableContext, 'game' | 'setSettingsOpen' | 'ownGuide'>) {
+  return (
+    <>
+      <AppLink className="shell-button table-home" href="/">
+        <Home size={20} aria-hidden="true" />
+        <span className="shell-label">Home</span>
+      </AppLink>
       <button
-        className="icon-button table-settings"
+        type="button"
+        className="shell-button table-settings"
         data-tutorial="table-settings"
         aria-label="Settings"
         title="Settings"
         onClick={() => setSettingsOpen(true)}
       >
-        <Settings aria-hidden="true" />
+        <Settings size={20} aria-hidden="true" />
       </button>
       <HelpMenu
         host={game.host}
@@ -138,7 +270,9 @@ export function TableHeader({
         tipSession={`${game.code}:${game.me}`}
         code={game.code}
         ownGuides={ownGuide ? [ownGuide] : []}
+        className="shell-button help-button"
+        iconOnly
       />
-    </header>
+    </>
   );
 }

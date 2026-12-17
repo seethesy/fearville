@@ -28,7 +28,6 @@ export default function DeleteAccount() {
   return (
     <main className="entry">
       <section className="panel">
-        <p className="eyebrow">FEARVILLE</p>
         <h1>Delete your Fearville account</h1>
         <p>
           You can delete your account at any time, in the app under{' '}

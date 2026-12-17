@@ -9,6 +9,7 @@ import {
   PHONE,
   skipTutorials,
   viewAs,
+  openTab,
 } from './support';
 
 // One sentence, never "also win wins".
@@ -19,7 +20,7 @@ const gameEnd = (page: Page) => page.getByRole('dialog', { name: /wins$/ });
 
 /** Session Recap lists the finished game with its winner. */
 async function expectRecap(page: Page) {
-  await page.getByRole('tab', { name: 'Session Recap' }).click();
+  await openTab(page, 'Session Recap');
   const recap = page.getByRole('tabpanel', { name: 'Session Recap' });
   await recap.getByText('Session 1', { exact: true }).click();
   await expect(recap.getByRole('heading', { level: 3 })).toHaveText(WINNER);
@@ -59,7 +60,7 @@ for (const [width, viewport] of [
       await popup.getByRole('button', { name: 'Return to lobby' }).click();
       await expect(popup).toBeHidden();
       await expect(
-        page.getByRole('heading', { level: 1, name: 'Gather your town.' }),
+        page.getByRole('heading', { level: 1, name: 'Lobby' }),
       ).toBeVisible();
       await expectRecap(page);
 
@@ -76,7 +77,7 @@ for (const [width, viewport] of [
       await popup.getByRole('button', { name: 'Return to lobby' }).click();
       await expect(popup).toBeHidden();
       await expect(
-        page.getByRole('heading', { level: 1, name: 'Gather your town.' }),
+        page.getByRole('heading', { level: 1, name: 'Lobby' }),
       ).toBeVisible();
       await expectRecap(page);
     });

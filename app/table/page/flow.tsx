@@ -10,6 +10,7 @@ import { RoleTipsPanel } from '@/components/role-tips';
 import { RolePresets } from '@/components/role-presets';
 import { GlossaryText } from '@/components/glossary-text';
 import { type TableContext } from './display.tsx';
+import { PlayerLobby } from './lobby.tsx';
 export function TableFlow({
   game,
   refresh,
@@ -49,11 +50,24 @@ export function TableFlow({
   const nominating = predictions.find(
     (p) => p.action === 'nominate' && p.me === game.me,
   );
+  const rite = <NightRite key={`${game.code}:${game.me}:play`} game={game} />;
+  // A player's lobby leads with the table; their Night Rite vigil follows.
+  if (!game.host && game.phase === 'lobby')
+    return (
+      <TabsContent value="flow">
+        <PlayerLobby
+          game={game}
+          refresh={refresh}
+          openRules={() => setActiveTab('script')}
+          actions={actions}
+          button={button}
+        />
+        {rite}
+      </TabsContent>
+    );
   return (
     <TabsContent value="flow">
-      {(!game.host || game.phase !== 'lobby') && (
-        <NightRite key={`${game.code}:${game.me}:play`} game={game} />
-      )}
+      {game.phase !== 'lobby' && rite}
       {game.character && (
         <RoleTipsPanel
           tips={game.character.tips}
@@ -76,24 +90,15 @@ export function TableFlow({
             className={'panel flow-panel' + (flash ? ' rite-flash' : '')}
             data-tutorial="flow-panel"
           >
-            {game.phase !== 'night' && (
-              <p className="eyebrow">
-                {game.phase === 'lobby' ? 'SESSION SETUP' : 'TOWN SQUARE'}
-              </p>
-            )}
             {game.phase === 'lobby' ? (
               <>
-                <h2>
-                  {game.host ? 'Invite your players.' : 'You’re at the table.'}
-                </h2>
+                <h2>Invite your players.</h2>
                 <p className="muted">
-                  {game.host
-                    ? 'Share the code ' +
-                      game.code +
-                      (game.script === 'holyMoonStars'
-                        ? '. Players join on their own devices. Randomly assign roles below, or choose each character manually in Seats.'
-                        : '. Players join on their own devices. Choose a role preset below, or build the role set in Seats, then place each role on a seat.')
-                    : 'Your Storyteller will assign characters and begin the game. Keep this screen open.'}
+                  {'Share the code ' +
+                    game.code +
+                    (game.script === 'holyMoonStars'
+                      ? '. Players join on their own devices. Randomly assign roles below, or choose each character manually in Seats.'
+                      : '. Players join on their own devices. Choose a role preset below, or build the role set in Seats, then place each role on a seat.')}
                 </p>
                 <p data-tutorial="script">
                   <strong>Selected script:</strong> {game.scriptName}

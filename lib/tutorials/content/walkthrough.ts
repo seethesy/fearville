@@ -47,7 +47,7 @@ export const WALKTHROUGH: Tutorial[] = [
       },
       {
         title: 'The script',
-        body: 'This table plays the script shown here. Open Rules at any time to read every character on it and the key terms.',
+        body: 'This table’s script is named at the top. Browse its roles here, or open Rules at any time, to read every character on it and the key terms.',
         target: 'script',
         illustration: 'script',
         ios: {
@@ -70,7 +70,7 @@ export const WALKTHROUGH: Tutorial[] = [
     group: 'walkthrough',
     title: 'Your character and the night',
     summary:
-      'Revealing your character, Game flow, the clock and night prompts.',
+      'Revealing your character, the Game tab, the clock and night prompts.',
     audience: 'player',
     covers: ['section.flow'],
     steps: [
@@ -85,8 +85,8 @@ export const WALKTHROUGH: Tutorial[] = [
         },
       },
       {
-        title: 'Game flow',
-        body: 'Game flow always shows what is happening now: the phase, what the town is doing, and any buttons you can use.',
+        title: 'Game',
+        body: 'The Game tab always shows what is happening now: the phase, what the town is doing, and any buttons you can use.',
         target: 'flow-panel',
         illustration: 'flow',
         ios: {
@@ -133,7 +133,7 @@ export const WALKTHROUGH: Tutorial[] = [
     steps: [
       {
         title: 'Nominations',
-        body: 'During nominations each living player may nominate once per day, and each player can be nominated once per day. When you can nominate, the button appears in Game flow.',
+        body: 'During nominations each living player may nominate once per day, and each player can be nominated once per day. When you can nominate, the button appears on the Game tab.',
         target: 'flow-actions',
         illustration: 'nominate',
         ios: {

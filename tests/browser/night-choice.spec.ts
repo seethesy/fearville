@@ -13,7 +13,7 @@ import {
 test.use({ viewport: PHONE });
 
 // Unchecked neutral bubble (app/styles/bubble-picker.css `.bubble`).
-const NEUTRAL_TINT = 'rgb(48, 48, 48)';
+const NEUTRAL_TINT = 'rgb(45, 45, 50)';
 
 const background = (locator: Locator) =>
   locator.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -77,7 +77,7 @@ async function openPlayerChoice(page: Page, multi = false) {
     await expect(identity).toHaveText(seat);
     // Let the seat's view (and its night choice popup) arrive. A seat with
     // no choice shows nothing to wait for, so allow it a moment.
-    await expect(page.locator('.table-title h1')).toBeVisible();
+    await expect(page.locator('.phase-band h1')).toBeVisible();
     await page.waitForTimeout(300);
     if (!(await dialog.isVisible())) continue;
     if (await choose.isVisible()) return { dialog, choose, seat };

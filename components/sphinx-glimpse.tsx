@@ -34,7 +34,6 @@ export function SphinxGlimpse({
   if (seconds === 0) return null;
   return (
     <section className="panel night-choice-panel">
-      <p className="eyebrow">NIGHT {glimpse.night} · GARGOYLE</p>
       <h2>Your glimpse</h2>
       <p>
         Every player’s role, visible until the night choice timer ends

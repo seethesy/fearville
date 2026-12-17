@@ -68,12 +68,12 @@ Viewer key: **G** guest (no account) · **A** signed-in account · **S** Storyte
 
 ## Table `/table`
 
-Tabs: **Lobby/Game flow**, **Cosmetic** and **Session Recap** (players, lobby only), **Seats/Notes**,
+Tabs: **Lobby/Game**, **Cosmetic** and **Session Recap** (players, lobby only), **Seats/Notes**,
 **Messages**, **Session Recap** (Storyteller), **Rules**, **Controls** (Storyteller).
 
 | Screen                                                                                                    | Viewers    | Fixture / steps                                                                  | Notable states                                                                                                      |
 | --------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Lobby — Game flow (script, role distribution, assign characters, Rite setup: patterns + vigil membership) | S          | `QALOBY`                                                                         | Unassigned roles; setup issues; ranked toggle                                                                       |
+| Lobby — Lobby tab (script, role distribution, assign characters, Rite setup: patterns + vigil membership) | S          | `QALOBY`                                                                         | Unassigned roles; setup issues; ranked toggle                                                                       |
 | Lobby — seat list, invite friends panel                                                                   | S P        | `QALOBY` (invite panel needs an account seat; open a real lobby while signed in) |                                                                                                                     |
 | Lobby — Cosmetic tab, Session Recap tab                                                                   | P          | `QALOBY` → pick a seat                                                           | Recap empty vs `QARCAP`                                                                                             |
 | Membership dialogs (remove player / leave / delete lobby)                                                 | S P        | Lobby → seat menu, Leave                                                         |                                                                                                                     |

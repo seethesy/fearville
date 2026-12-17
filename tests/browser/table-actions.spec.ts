@@ -46,7 +46,7 @@ test('a one-tap action shows Sending… until its ack, and a rejection shows the
 
   // Sandbox Discovery: the Storyteller's Advance phase is a one-tap control.
   await openFixture(page, 'discovery');
-  const title = page.locator('.table-title h1');
+  const title = page.getByRole('heading', { level: 1 });
   const advance = page.getByRole('button', { name: 'Advance phase' });
   await expect(advance).toBeEnabled();
   const before = (await title.textContent()) ?? '';

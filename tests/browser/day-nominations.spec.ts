@@ -75,8 +75,9 @@ for (const [label, viewport] of [
       ).toBeVisible();
       await advance.click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-        'Nominations · Day 1',
+        'Nominations',
       );
+      await expect(page.locator('.phase-banner')).toContainText('Day 1');
 
       // Player 3 is no longer offered a nomination.
       await viewAs(page, 'Player 3');
