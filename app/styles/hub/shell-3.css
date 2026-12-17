@@ -77,9 +77,8 @@
   .hub h2 {
     font-size: 1.7rem;
   }
-  .hub .panel {
+  .panel {
     padding: 22px 18px;
-    border-radius: 12px;
   }
   .play-layout,
   .settings-layout,
@@ -202,9 +201,6 @@
 /* Reset old account-page spacing inside the new responsive shell. */
 .hub .account-layout {
   padding: 0;
-}
-.hub .breakdown-summary {
-  color: #b6afb9;
 }
 .hub .profile-options {
   margin-top: 20px;
