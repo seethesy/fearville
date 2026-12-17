@@ -76,11 +76,6 @@ export function TableFlow({
             className={'panel flow-panel' + (flash ? ' rite-flash' : '')}
             data-tutorial="flow-panel"
           >
-            {game.phase !== 'night' && (
-              <p className="eyebrow">
-                {game.phase === 'lobby' ? 'SESSION SETUP' : 'TOWN SQUARE'}
-              </p>
-            )}
             {game.phase === 'lobby' ? (
               <>
                 <h2>

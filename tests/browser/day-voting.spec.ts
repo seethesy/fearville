@@ -150,7 +150,7 @@ test.describe('phone', () => {
       .getByRole('tabpanel', { name: 'Seats' })
       .locator('section')
       .filter({ has: page.getByRole('heading', { name: 'Player 7' }) });
-    await expect(seat.getByText('SEAT 07 · DEAD')).toBeVisible();
+    await expect(seat.getByText('Seat 07 · Dead')).toBeVisible();
     await expect(seat.getByText('Dead vote available')).toBeVisible();
 
     // Dead, Player 7 still votes, and votes yes.

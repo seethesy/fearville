@@ -29,13 +29,11 @@ export function Brand() {
 export function HubShell({
   active,
   title,
-  subtitle,
   children,
   settings = false,
 }: {
   active: string;
   title: string;
-  subtitle?: string;
   children: React.ReactNode;
   settings?: boolean;
 }) {
@@ -78,9 +76,7 @@ export function HubShell({
       <main id="main-content" className="hub-main">
         <div className="hub-title">
           <div>
-            <p className="eyebrow">WELCOME TO FEARVILLE</p>
             <h1>{title}</h1>
-            {subtitle && <p className="muted">{subtitle}</p>}
           </div>
           {settings && (
             <button
@@ -104,9 +100,6 @@ export function HubShell({
         </DialogContent>
       </Dialog>
       <footer className="hub-footer">
-        <span>
-          <UiText id="footer.tagline" />
-        </span>
         <AppLink href="/privacy">Privacy</AppLink>
         <AppLink href="/rules">Rulebook</AppLink>
       </footer>

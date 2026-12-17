@@ -29,13 +29,12 @@ export function ReviewPanel({ fixtures }: { fixtures: Fixture[] }) {
     }
   };
   return (
-    <HubShell
-      active="staging"
-      title="UI review"
-      subtitle="Staging only. Each table is reset to its named state when opened."
-    >
+    <HubShell active="staging" title="UI review">
       <section className="panel stack">
-        <p className="eyebrow">Demo account</p>
+        <h2>Demo account</h2>
+        <p className="muted">
+          Staging only. Each table is reset to its named state when opened.
+        </p>
         <p className="muted">
           Signs this browser in as QA Demo: friends, an incoming and outgoing
           request, a blocked player, a table invitation, game history and
@@ -50,7 +49,7 @@ export function ReviewPanel({ fixtures }: { fixtures: Fixture[] }) {
         </button>
       </section>
       <section className="panel stack">
-        <p className="eyebrow">Tables</p>
+        <h2>Tables</h2>
         <p className="hint">
           You join as the Storyteller of a Sandbox table. Use the Sandbox point
           of view switcher to see any seat. Use a browser that is not signed in

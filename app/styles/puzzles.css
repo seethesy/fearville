@@ -5,38 +5,26 @@
   gap: 24px;
 }
 .puzzle-intro {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  padding: clamp(20px, 4vw, 36px);
+  padding: 16px 20px;
   border: 1px solid var(--border);
   border-radius: var(--shape-panel);
   background: var(--card);
 }
-.puzzle-intro h2 {
-  margin: 8px 0 12px;
-  font-size: clamp(24px, 4vw, 34px);
-}
-.puzzle-intro p {
-  max-width: 650px;
-  color: var(--muted-foreground);
-  line-height: 1.65;
-}
 .puzzle-total {
-  flex: 0 0 150px;
-  display: grid;
-  gap: 4px;
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
   color: var(--muted-foreground);
 }
 .puzzle-total strong {
   font:
-    52px Georgia,
+    32px Georgia,
     serif;
   color: var(--accent-text);
 }
 .puzzle-total small {
+  font-size: 0.85rem;
   color: var(--muted-foreground);
 }
 .puzzle-setup {
@@ -167,7 +155,13 @@
 }
 .puzzle-play-heading h2 {
   font-size: clamp(22px, 4vw, 30px);
-  margin: 8px 0;
+  margin: 0 0 8px;
+}
+.puzzle-level {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted-foreground);
 }
 .puzzle-play-heading h2:focus {
   outline-offset: 5px;
@@ -477,24 +471,6 @@
   }
 }
 @media (max-width: 600px) {
-  .puzzle-intro {
-    align-items: start;
-    flex-direction: column;
-  }
-  .puzzle-total {
-    flex-basis: auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 8px;
-  }
-  .puzzle-total strong {
-    font-size: 32px;
-  }
-  .puzzle-total small {
-    width: 100%;
-    text-align: left;
-  }
   .puzzle-choice {
     padding: 12px;
   }
@@ -865,18 +841,14 @@
     gap: 10px;
     min-width: 0;
   }
-  .puzzle-eyebrow-extra {
-    display: none;
-  }
   .puzzle-play-area .puzzle-play-heading h2 {
-    order: -1;
     margin: 0;
     font-size: 21px;
     line-height: 1.3;
   }
-  .puzzle-play-title .eyebrow {
+  .puzzle-level {
     margin: 0;
-    font-size: 11px;
+    font-size: 12px;
   }
   .puzzle-seed-note {
     display: none;

@@ -91,7 +91,7 @@ export function RecapRating({
   if (account === null)
     return explain ? (
       <div className="social-inline recap-rating">
-        <p className="eyebrow">RATE YOUR STORYTELLER</p>
+        <h3>Rate your Storyteller</h3>
         <p className="muted">
           <AppLink href="/account">Sign in</AppLink> and save this seat to rate
           the Storyteller and keep this game in your record.
@@ -102,7 +102,7 @@ export function RecapRating({
   if (rating.host)
     return explain ? (
       <div className="social-inline recap-rating">
-        <p className="eyebrow">YOUR RATING</p>
+        <h3>Your rating</h3>
         <p className="muted">
           Players can rate your storytelling for two weeks. Ratings and comments
           appear on your <AppLink href="/stats">record</AppLink>.
@@ -112,7 +112,7 @@ export function RecapRating({
   if (!rating.canRate)
     return explain || rating.mine ? (
       <div className="social-inline recap-rating">
-        <p className="eyebrow">RATE YOUR STORYTELLER</p>
+        <h3>Rate your Storyteller</h3>
         {rating.mine && (
           <p className="muted">
             You rated this game {rating.mine.stars} of 5 stars.
@@ -123,7 +123,7 @@ export function RecapRating({
     ) : null;
   return (
     <div className="social-inline recap-rating">
-      <p className="eyebrow">RATE YOUR STORYTELLER</p>
+      <h3>Rate your Storyteller</h3>
       <p className="muted">
         How was {rating.storyteller?.name || rating.hostName}&rsquo;s
         storytelling? Only the Storyteller sees your comment; the average is

@@ -48,13 +48,11 @@ export function ProfileEditor() {
           <PlayerAvatar avatar={avatar} id="profile-preview" />
         </div>
         <div>
-          <p className="eyebrow">YOUR IDENTITY</p>
           <h2>
             {state?.account?.handle
               ? '@' + state.account.handle
-              : 'Make yourself known.'}
+              : 'Your profile'}
           </h2>
-          <p className="muted">Your look, at every table.</p>
         </div>
       </div>
       {!!state?.items?.length && (

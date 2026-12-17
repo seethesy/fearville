@@ -179,14 +179,14 @@ export function TableSeats({
                     }}
                   >
                     <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
-                    <p className="eyebrow">
-                      SEAT {p.seat.toString().padStart(2, '0')} ·{' '}
-                      {p.alive ? 'ALIVE' : 'DEAD'}
-                    </p>
                     <h2>
                       {p.name}
                       {p.departed ? ' · Left table' : ''}
                     </h2>
+                    <p className="seat-status">
+                      Seat {p.seat.toString().padStart(2, '0')} ·{' '}
+                      {p.alive ? 'Alive' : 'Dead'}
+                    </p>
                     {game.host && (
                       <p className="role-name">
                         <RoleIcon role={p.role ?? ''} /> (

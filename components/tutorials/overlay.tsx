@@ -176,7 +176,7 @@ export function TutorialOverlay({
         aria-describedby={bodyId}
       >
         <div className="tutorial-meta">
-          <span className="eyebrow" style={{ textTransform: 'uppercase' }}>
+          <span className="tutorial-title">
             <UiText
               id={'tutorial.' + tutorial.id + '.title'}
               fallback={tutorial.title}

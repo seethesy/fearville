@@ -243,8 +243,7 @@ export default function Account() {
               <SettingsPanel />
               <ResetTutorials />
               <section className="panel">
-                <p className="eyebrow">FEEDBACK</p>
-                <h2>Help us improve Fearville.</h2>
+                <h2>Feedback</h2>
                 <FeedbackButtons />
               </section>
               <section className="panel">

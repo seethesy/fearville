@@ -115,16 +115,16 @@ export function TableScreen({
                 }
               >
                 <div>
-                  <p className="eyebrow">
-                    {game.observer
-                      ? 'OBSERVING A LIVE TABLE · READ-ONLY'
-                      : 'SANDBOX · TIMERS DISABLED'}
-                  </p>
                   <strong>
                     {sandboxPov === 'host'
                       ? 'Storyteller view'
                       : `Viewing as ${name(sandboxPov)}`}
                   </strong>
+                  <p className="sandbox-status">
+                    {game.observer
+                      ? 'Observing a live table · read-only'
+                      : 'Sandbox · timers disabled'}
+                  </p>
                   <p className="hint">
                     {socket.connected ? 'Live socket' : 'HTTP fallback'}
                     {' · '}Action RTT:{' '}
@@ -347,8 +347,7 @@ export function TableScreen({
                   />
                   <div className="workspace-grid">
                     <section className="panel" data-tutorial="host-controls">
-                      <p className="eyebrow">STORYTELLER CONTROL</p>
-                      <h2>Your ruling, at every step.</h2>
+                      <h2>Storyteller controls</h2>
                       <div className="control-list">
                         {game.controls
                           .filter((c) =>

@@ -30,7 +30,6 @@ export function NightIntroduction({
   }, []);
   return (
     <section className="panel night-choice-panel">
-      <p className="eyebrow">NIGHT 1 · PRIVATE INFORMATION</p>
       <h2>Your first-night task</h2>
       <p>
         {read

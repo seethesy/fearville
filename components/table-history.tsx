@@ -23,7 +23,7 @@ export function TableHistory({
   const rewind = game.controls.find((c) => c.action === 'rewind');
   return (
     <section className="panel">
-      <p className="eyebrow">DECISION HISTORY</p>
+      <h2>Decision history</h2>
       {log.before && (
         <button
           className="secondary"

@@ -37,7 +37,6 @@ export function Record({ stats }: { stats: Stats }) {
     <>
       <div className="progression-card">
         <div>
-          <span className="eyebrow">EXPERIENCE</span>
           <h2>Level {p.level}</h2>
           <span>{number(p.xp)} total XP</span>
         </div>
@@ -118,7 +117,7 @@ export function Record({ stats }: { stats: Stats }) {
           <small>Average game {stats.averageDurationMinutes ?? '—'} min</small>
         </div>
       </div>
-      <p className="eyebrow section-gap">EXPLORE YOUR RECORD</p>
+      <h3 className="section-gap">Explore your record</h3>
       <div className="record-filters">
         {/* Bubble pickers instead of dropdowns. */}
         <BubblePicker

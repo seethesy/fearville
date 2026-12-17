@@ -63,11 +63,7 @@ export const UI_TEXT: Record<string, string> = {
   'shop.soon':
     'New cosmetics are coming soon. Your existing cosmetics remain free.',
   'home.welcome': 'Welcome to Fearville.',
-  'home.webTagline':
-    'A game of hidden roles, tall tales, and suspicious friends.',
-  'home.tagline': 'Hidden roles. Tall tales. Suspicious friends.',
   'home.choose': 'Choose your game.',
-  'home.subtitle': 'Gather the town. The night is yours.',
   'home.join': 'Join game',
   'home.create': 'Create a lobby',
   'home.sandbox': 'Open sandbox',
@@ -87,7 +83,6 @@ export const UI_TEXT: Record<string, string> = {
   'nav.social': 'Social',
   'nav.rules': 'Rules',
   'nav.account': 'Account',
-  'footer.tagline': 'Keep your secrets. Find your people.',
 } satisfies Record<string, string>;
 export type TextKey = keyof typeof UI_TEXT;
 export function textDefault(key: string): string {

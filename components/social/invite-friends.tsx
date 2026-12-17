@@ -39,17 +39,17 @@ export function InviteFriends({ code }: { code: string }) {
   if (!state.account)
     return (
       <div className="social-inline">
-        <p className="eyebrow">INVITE FRIENDS</p>
+        <h3>Invite friends</h3>
         <p className="muted">
-          <AppLink href="/account">Sign in</AppLink> to invite your friends to this
-          table with one tap.
+          <AppLink href="/account">Sign in</AppLink> to invite your friends to
+          this table with one tap.
         </p>
       </div>
     );
   return (
     <div className="social-inline">
       <div className="section-heading">
-        <p className="eyebrow">INVITE FRIENDS</p>
+        <h3>Invite friends</h3>
         <AppLink className="text-action" href="/friends">
           Manage friends
         </AppLink>
@@ -57,7 +57,8 @@ export function InviteFriends({ code }: { code: string }) {
       {state.friends.length === 0 ? (
         <p className="muted">
           Add friends by handle on your{' '}
-          <AppLink href="/friends">Friends page</AppLink>, then invite them here.
+          <AppLink href="/friends">Friends page</AppLink>, then invite them
+          here.
         </p>
       ) : (
         <div className="friend-rows">

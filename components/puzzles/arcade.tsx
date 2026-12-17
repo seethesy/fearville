@@ -226,22 +226,9 @@ export function PuzzleArcade() {
   const count = (kind: Pattern, level: Difficulty) =>
     progress.solved.filter((id) => id.startsWith(`${kind}:${level}:`)).length;
   return (
-    <HubShell
-      active="Play"
-      title="The Puzzle Room"
-      subtitle="Four mysteries. Your own pace. Follow a clue, find a path, and take on the next challenge."
-    >
+    <HubShell active="Play" title="The Puzzle Room">
       <div className="puzzle-arcade">
-        <section className="puzzle-intro" aria-label="Puzzle room introduction">
-          <div>
-            <p className="eyebrow">FEARVILLE · SOLO PUZZLES</p>
-            <h2>A little mystery, whenever you like.</h2>
-            <p>
-              Play without a table or a timer. Begin with Easy, build your
-              instincts, and move up when you are ready. Every puzzle can be
-              reset and replayed.
-            </p>
-          </div>
+        <section className="puzzle-intro" aria-label="Your puzzle record">
           <div className="puzzle-total">
             <strong>{progress.solved.length}</strong>
             <span>puzzles solved</span>
@@ -357,16 +344,10 @@ export function PuzzleArcade() {
           >
             <header className="puzzle-play-heading">
               <div className="puzzle-play-title">
-                <p className="eyebrow">
-                  {LEVEL_NAMES[puzzle.difficulty]}
-                  <span className="puzzle-eyebrow-extra">
-                    {' '}
-                    · SOLO CHALLENGE
-                  </span>
-                </p>
                 <h2 ref={resultHeading} tabIndex={-1}>
                   {PATTERNS[puzzle.pattern]}
                 </h2>
+                <p className="puzzle-level">{LEVEL_NAMES[puzzle.difficulty]}</p>
                 <p className="puzzle-seed-note">
                   Seed <code>{puzzle.seed}</code> · Edition {puzzle.revision}
                 </p>
