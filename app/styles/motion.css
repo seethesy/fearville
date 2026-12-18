@@ -1,0 +1,34 @@
+/* Shared motion values (lib/motion.ts holds the same numbers for scripts).
+   Only transform and opacity animate. Every rule below stops under Reduce
+   motion: the account setting (.reduce-motion), the system setting and
+   [data-reduced-motion]. */
+:root {
+  --motion-press: 90ms;
+  --motion-quick: 150ms;
+  --motion-expand: 220ms;
+  --motion-page-fade: 190ms;
+  --motion-page-slide: 300ms;
+  --motion-banner: 560ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.5, 0, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-press: 0ms;
+    --motion-quick: 0ms;
+    --motion-expand: 0ms;
+    --motion-page-fade: 0ms;
+    --motion-page-slide: 0ms;
+    --motion-banner: 0ms;
+  }
+}
+.reduce-motion,
+[data-reduced-motion='true'] {
+  --motion-press: 0ms;
+  --motion-quick: 0ms;
+  --motion-expand: 0ms;
+  --motion-page-fade: 0ms;
+  --motion-page-slide: 0ms;
+  --motion-banner: 0ms;
+}

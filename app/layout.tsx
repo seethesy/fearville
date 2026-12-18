@@ -11,6 +11,7 @@ import './styles/setup.css';
 import './styles/role-button.css';
 import './styles/storyteller.css';
 import './styles/online.css';
+import './styles/motion.css';
 import { TextProvider } from '@/components/ui-text';
 import { AccountBoundary } from '@/components/admin/boundary';
 import { AccountProvider } from '@/components/hub/account-context';

@@ -34,6 +34,17 @@ export default defineConfig({
       ],
   use: {
     baseURL,
+    // Every spec starts past the app's animations (lib/motion.ts); a spec
+    // that checks one clears this item.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(baseURL).origin,
+          localStorage: [{ name: 'fearville-motion', value: 'off' }],
+        },
+      ],
+    },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: executablePath ? 'off' : 'retain-on-failure',
