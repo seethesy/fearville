@@ -12,6 +12,7 @@ import type { GameView } from '@/lib/game/view';
 import { TableDawn } from '@/components/table-dawn';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { useMoment, useReducedMotion } from '@/hooks/use-motion';
+import { useVoteResultPlaying } from './vote-result.tsx';
 import {
   MOTION,
   markMomentSeen,
@@ -126,7 +127,8 @@ function useSkipKey(skip: () => void) {
 /**
  * The table's phase-change moments, in order on each device: at dawn the
  * title card, then the death announcement, then the screen the phase shows
- * (the dawn dialog); after an execution its announcement, then the
+ * (the dawn dialog); after an execution (and the vote count, while it
+ * still plays here) its announcement, then the
  * nightfall card if the night has begun. Each plays once per event; a
  * device that loads into a phase, a reconnect and a rewind show the end
  * state.
@@ -142,7 +144,12 @@ export function TableMoments({ game }: { game: GameView }) {
   // comes before the deaths it announces.
   const deathFirst = death?.kind === 'execution';
   const showCard = !!card.playing && !(deathFirst && announcement.playing);
-  const showDeath = !!announcement.playing && !(card.playing && !deathFirst);
+  // An execution's announcement waits for the vote count on this device.
+  const counting = useVoteResultPlaying();
+  const showDeath =
+    !!announcement.playing &&
+    !(card.playing && !deathFirst) &&
+    !(deathFirst && counting);
   const busy =
     !!card.playing ||
     card.starting ||
