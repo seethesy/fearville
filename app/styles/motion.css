@@ -335,3 +335,42 @@
     transform: scaleX(1);
   }
 }
+
+/* Phase banner: by day, the old title moves up and fades out, the new one
+   rises in and the page below fades in to the new phase, within
+   --motion-banner (0 under Reduce motion). The clock is not animated, and
+   the old title is a ghost no pointer reaches. */
+.phase-title {
+  display: grid;
+  min-width: 0;
+}
+.phase-title > * {
+  grid-area: 1 / 1;
+}
+.phase-title-ghost {
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: phase-title-out calc(var(--motion-banner) * 0.3) ease-in both;
+}
+@media (max-width: 800px) {
+  .phase-title-ghost {
+    font-size: 1.6rem;
+  }
+}
+.phase-band.is-changing h1 {
+  animation: moment-rise-14 calc(var(--motion-banner) * 0.46) var(--ease-out)
+    calc(var(--motion-banner) * 0.36) both;
+}
+.phase-band.is-changing ~ * {
+  animation: moment-fade-in calc(var(--motion-banner) * 0.41) linear
+    calc(var(--motion-banner) * 0.2) both;
+}
+@keyframes phase-title-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}

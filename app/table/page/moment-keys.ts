@@ -101,6 +101,17 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
   };
 }
 
+/**
+ * The event of the phase banner's title change: every phase but the night,
+ * Discovery (reached at dawn) and the lobby and game end, which have their
+ * own moments. Repeated phases of one day differ by the ballot.
+ */
+export function bannerKey(game: MomentGame): string | null {
+  if (!DAY_PHASES.includes(game.phase) || game.phase === 'discovery')
+    return null;
+  return `banner:${gameOf(game)}:${game.day}:${game.phase}:${game.ballots.length}:${game.active?.id ?? ''}`;
+}
+
 /** How long a death announcement of `count` deaths lasts, in ms. */
 export function deathLength(count: number) {
   return MOTION.death + Math.max(0, count - 1) * MOTION.deathExtra;

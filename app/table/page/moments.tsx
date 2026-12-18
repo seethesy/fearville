@@ -19,6 +19,7 @@ import {
   motionSwitchedOff,
 } from '@/lib/motion';
 import {
+  bannerKey,
   deathLength,
   deathMoment,
   newestCorrection,
@@ -78,6 +79,34 @@ function usePhaseMoment(key: string | null, rewound: boolean) {
     end,
     starting,
   };
+}
+
+/**
+ * The phase banner's title change, for every phase but the night and dawn
+ * (they have the title card): while it plays, the title it replaces, to
+ * leave as a ghost. The new phase renders at once; under Reduce motion
+ * nothing plays.
+ */
+export function useBannerChange(game: GameView, title: string) {
+  const rewound = useRewound(game);
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState({ title, previous: '' });
+  if (shown.title !== title) setShown({ title, previous: shown.title });
+  const change = usePhaseMoment(bannerKey(game), rewound);
+  const { playing, end } = change;
+  useEffect(() => {
+    if (!playing) return;
+    if (reduced) {
+      end();
+      return;
+    }
+    const done = setTimeout(end, MOTION.banner);
+    return () => clearTimeout(done);
+  }, [playing, reduced, end]);
+  const key = playing ?? (change.starting ? bannerKey(game) : null);
+  if (!key || reduced || !shown.previous || shown.previous === title)
+    return null;
+  return { key, from: shown.previous };
 }
 
 /** Escape skips a moment, and never reaches a dialog under it. */

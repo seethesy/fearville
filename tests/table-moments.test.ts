@@ -10,6 +10,7 @@ import { pendingDeath } from '../lib/game/hms.ts';
 import { buildFixture } from '../lib/staging/fixtures.ts';
 import { MOTION } from '../lib/motion.ts';
 import {
+  bannerKey,
   deathLength,
   deathMoment,
   newestCorrection,
@@ -141,4 +142,35 @@ void test('one death lasts the death length with its first stroke at 1.8 s; each
   assert.equal(deathLength(3), MOTION.death + 2 * MOTION.deathExtra);
   assert.equal(strokeAt(0), 1800);
   assert.equal(strokeAt(1), 1800 + MOTION.deathExtra);
+});
+
+void test('the banner change belongs to each day phase but Discovery, and to each ballot of a day', () => {
+  const g = buildFixture('discussion', NOW);
+  const keys = [bannerKey(view(g, host, 1, NOW))];
+  for (let i = 0; i < 2; i++) {
+    execute(g, host, { action: 'advance' }, NOW + i + 1);
+    keys.push(bannerKey(view(g, host, 1, NOW)));
+  }
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.every(Boolean));
+  // The night and dawn have the title card instead.
+  for (const fixture of ['night-2-no-rite', 'discovery', 'lobby'] as const)
+    assert.equal(
+      bannerKey(view(buildFixture(fixture, NOW), host, 1, NOW)),
+      null,
+    );
+  // A second nomination of the same day is a new change.
+  const nominations = view(buildFixture('nomination', NOW), host, 1, NOW);
+  assert.notEqual(
+    bannerKey(nominations),
+    bannerKey({ ...nominations, ballots: [{} as never] }),
+  );
+  // So is each nomination's defence.
+  assert.notEqual(
+    bannerKey(view(buildFixture('defense', NOW), host, 1, NOW)),
+    bannerKey({
+      ...view(buildFixture('defense', NOW), host, 1, NOW),
+      active: null,
+    }),
+  );
 });
