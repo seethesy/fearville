@@ -1489,8 +1489,61 @@ h3,
 .character-panel h2 {
   overflow-wrap: anywhere;
 }
-.character-panel .seat-mini-list {
-  margin: 20px 0;
+/* A player's day: the focus card holds the current task and its main
+   action; the character row and the Night Rite vigil follow it. */
+.day-focus > .muted {
+  margin-bottom: 0;
+}
+.day-focus .actions {
+  margin-top: 20px;
+}
+.day-focus .ballot-status {
+  margin-bottom: 0;
+}
+.nominee-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.nominee-heading .portrait-stage {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.nominee-heading > div {
+  min-width: 0;
+}
+.nominee-heading h2 {
+  margin: 0;
+}
+.nominee-line {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.day-focus .nominee-heading + .muted {
+  margin-top: 12px;
+}
+/* The character stays hidden behind one button; role tips sit under it. */
+.player-table .character-panel {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+.character-peek {
+  width: 100%;
+  justify-content: flex-start;
+}
+.character-peek svg {
+  width: 16px;
+  height: 16px;
+}
+.character-reveal h2 {
+  margin: 4px 0;
+}
+.character-reveal p:last-child {
+  margin-bottom: 0;
 }
 .seat-mini-list > div > div {
   min-width: 0;
@@ -1531,6 +1584,10 @@ h3,
   grid-column: 2;
   grid-row: 1 / span 2;
 }
+.player-table .flow-dashboard > .night-rite {
+  grid-column: 1;
+  margin: 0;
+}
 .player-table .recent-messages {
   grid-column: 1;
 }
@@ -1548,7 +1605,8 @@ h3,
   }
   .player-table .flow-panel,
   .player-table .character-panel,
-  .player-table .recent-messages {
+  .player-table .recent-messages,
+  .player-table .flow-dashboard > .night-rite {
     grid-column: auto;
     grid-row: auto;
   }
@@ -1604,8 +1662,8 @@ h3,
     width: 100%;
     padding: 22px;
   }
-  .player-table .character-panel {
-    order: -1;
+  .player-table .flow-dashboard > .character-panel {
+    padding: 16px;
   }
   .flow-panel h2 {
     font-size: 1.65rem;
@@ -2009,9 +2067,6 @@ h3,
   .select-field > * {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-  .player-table .character-panel {
-    order: 0;
   }
   .actions {
     flex-wrap: wrap;
@@ -4288,8 +4343,10 @@ button.glossary-trigger:focus-visible {
     transition: none;
   }
 }
-.role-tips-panel {
-  margin-block: 1rem;
+.role-tips {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.9375rem;
 }
 .role-tips-header {
   display: flex;
@@ -4298,12 +4355,12 @@ button.glossary-trigger:focus-visible {
   flex-wrap: wrap;
   gap: 0.75rem;
 }
-.role-tips-panel ul,
+.role-tips ul,
 .role-tips-group ul {
   padding-left: 1.35rem;
   margin: 0.9rem 0 0;
 }
-.role-tips-panel li,
+.role-tips li,
 .role-tips-group li {
   margin-block: 0.45rem;
   line-height: 1.5;

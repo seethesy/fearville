@@ -94,7 +94,7 @@ for (const [label, viewport] of [
       await openFixture(page, 'voting');
       await viewAs(page, 'Player 7');
       await expect(
-        page.getByRole('heading', { name: 'Player 2 is nominated' }),
+        page.getByRole('heading', { name: 'Execute Player 2?' }),
       ).toBeVisible();
       await expectVoteButtonBesideStatus(
         page,
