@@ -272,6 +272,8 @@ export function TableScreen({
                   predictions,
                   tonight,
                   serverTime: now + offset,
+                  submit,
+                  controlPending,
                 }}
               />
               <TableSeats

@@ -235,3 +235,25 @@ void test('a nomination without a nominee asks for one instead of reporting a mi
   );
   assert.equal(g.phase, 'nomination');
 });
+void test('the threshold a vote shows follows a death during the vote and is the one the tally applies', () => {
+  const g = setup();
+  const voter = { id: g.players[1].id, host: false };
+  const threshold = (actor: typeof voter | typeof host) =>
+    view(g, actor, 1, 100).active?.threshold;
+  assert.equal(threshold(voter), 3);
+  assert.equal(threshold(host), 3);
+  // Four of five alive: half, rounded up, is 2.
+  g.players[4].alive = false;
+  assert.equal(threshold(voter), 2);
+  assert.equal(threshold(host), 2);
+  for (const i of [1, 2, 3, 4])
+    execute(
+      g,
+      { id: g.players[i].id, host: false },
+      { action: 'vote', yes: i < 3, ballot: 'ballot' },
+      100,
+    );
+  assert.equal(g.active, null);
+  assert.equal(g.ballots[0].threshold, 2);
+  assert.equal(g.ballots[0].count, 2);
+});

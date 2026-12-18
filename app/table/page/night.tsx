@@ -75,6 +75,7 @@ export function PlayerNight({
   actions,
   revealed,
   setRevealed,
+  flash = false,
 }: {
   game: GameView;
   tonight: Tonight;
@@ -85,6 +86,8 @@ export function PlayerNight({
   actions: ReactNode;
   revealed: boolean;
   setRevealed: (revealed: boolean) => void;
+  /** A refused action: the card falters, as the Night Rite does. */
+  flash?: boolean;
 }) {
   const cardId = useId();
   const rite = playerRite(game);
@@ -109,7 +112,7 @@ export function PlayerNight({
     <div className="night-screen">
       <section
         id={cardId}
-        className="panel tonight-card"
+        className={'panel tonight-card' + (flash ? ' rite-flash' : '')}
         aria-label="Tonight"
         data-state={tonight.state}
         data-urgent={clock?.urgent || undefined}
@@ -209,14 +212,12 @@ export function PlayerNight({
                 </p>
               </div>
             )}
+            <RoleTipsPanel
+              tips={game.character.tips}
+              script={game.script}
+              roleId={game.character.id}
+            />
           </section>
-        )}
-        {game.character && (
-          <RoleTipsPanel
-            tips={game.character.tips}
-            script={game.script}
-            roleId={game.character.id}
-          />
         )}
       </div>
     </div>

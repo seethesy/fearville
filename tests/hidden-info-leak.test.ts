@@ -610,3 +610,57 @@ void test('the role set reaches only the Storyteller', () => {
     }
   }
 });
+
+// Votes are public, so a live vote shows every player the same votes the
+// Storyteller sees and nothing more: no invalid votes and no trace of the
+// Succubus's swap, which only the tally applies. The votes to execute follow
+// from the alive count every player already sees, so they reveal no death.
+void test('a live vote shows each player only the public votes and a threshold the public alive count gives', () => {
+  const voting = ALL.filter(({ g }) => g.phase === 'voting' && g.active);
+  assert.ok(voting.length);
+  for (const s of voting) {
+    const host = view(s.g, HOST, 1, NOW).active!;
+    for (const v of viewers(s.g)) {
+      if (v.actor.host) continue;
+      const seen = view(s.g, v.actor, 1, NOW);
+      const active = seen.active!;
+      const where = `${s.name}: ${v.label}`;
+      assert.deepEqual(active.votes, host.votes, where);
+      assert.deepEqual(active.eligible, host.eligible, where);
+      assert.equal(active.threshold, host.threshold, where);
+      assert.equal(
+        active.threshold,
+        Math.ceil(seen.players.filter((p) => p.alive).length / 2),
+        where,
+      );
+      assert.equal(Object.hasOwn(active, 'invalid'), false, where);
+    }
+  }
+  // The Succubus's visit today changes no player's view of the vote.
+  const hof = voting.filter(({ g }) => g.hms);
+  assert.ok(hof.length);
+  for (const s of hof) {
+    // A voter who has voted takes the vote of one who has not.
+    const votes = s.g.active!.votes;
+    const voted = s.g.players.find((p) => Object.hasOwn(votes, p.id));
+    const waiting = s.g.players.find(
+      (p) =>
+        p.alive && p.id !== s.g.active!.target && !Object.hasOwn(votes, p.id),
+    );
+    assert.ok(voted && waiting, s.name);
+    const swapped = structuredClone(s.g);
+    swapped.hms!.succubus = {
+      player: waiting.id,
+      target: voted.id,
+      day: swapped.day,
+    };
+    for (const v of viewers(s.g)) {
+      if (v.actor.host) continue;
+      assert.equal(
+        JSON.stringify(view(swapped, v.actor, 1, NOW)),
+        JSON.stringify(view(s.g, v.actor, 1, NOW)),
+        `${s.name}: ${v.label}`,
+      );
+    }
+  }
+});
