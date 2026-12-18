@@ -86,6 +86,22 @@ export function housePane(
   };
 }
 
+/**
+ * The knocks a tab offers to answer: those at the house this very
+ * connection is in. The table takes an answer only from the owner on the
+ * visit's own connection, so the seat's other tabs and a seat whose place
+ * is only held are offered none.
+ */
+export function answerableKnocks(
+  online: OnlineView,
+  session: string | undefined,
+) {
+  const visit = online.visit;
+  return visit && session && visit.session === session
+    ? (online.directory?.knocks ?? [])
+    : [];
+}
+
 /** How a seat is named beside what it said. */
 export function speakerName(
   players: readonly { id: string; name: string }[],

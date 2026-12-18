@@ -386,7 +386,13 @@ export function Houses({
                       className="secondary"
                       aria-haspopup="dialog"
                       aria-label={`Answer the invitation to ${house.name}`}
-                      onClick={() => setAnswering(house.id)}
+                      onClick={() =>
+                        setAnswering(
+                          directory.invitations.find(
+                            (i) => i.house === house.id,
+                          )?.id ?? '',
+                        )
+                      }
                     >
                       Answer invitation
                     </button>
@@ -449,7 +455,7 @@ export function Houses({
       )}
       <InvitationDialog
         game={game}
-        invitation={directory.invitations.find((i) => i.house === answering)}
+        invitation={directory.invitations.find((i) => i.id === answering)}
         onClose={() => setAnswering('')}
         connected={connected}
       />

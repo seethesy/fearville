@@ -12,6 +12,7 @@ import type { GameView } from '@/lib/game/view';
 import type { HouseDirectory } from '@/lib/game/online';
 import { nameList, useHouseAction } from './house-actions.ts';
 import { useHouseReturn } from './house-return.ts';
+import { answerableKnocks } from './status.ts';
 
 type Invitation = HouseDirectory['invitations'][number];
 type Knock = HouseDirectory['knocks'][number];
@@ -214,9 +215,10 @@ function KnockDialog({
 }
 
 /**
- * The requests waiting for this seat's answer during Discovery, on every
- * tab of the table: invitations into a house, and knocks at the seat's own
- * door. Each opens a dialog with the details and the two answers. It also
+ * The requests waiting for this seat's answer during Discovery:
+ * invitations into a house, on every tab of the table, and knocks at the
+ * seat's own door, on the tab that is inside the house. Each opens a
+ * dialog with the details and the two answers. It also
  * brings this tab back to its house after a lost connection, and says so
  * when the place was not kept. `session` is the open connection's id.
  */
@@ -234,7 +236,8 @@ export function HouseRequests({
   const place = useHouseReturn(game, session);
   const directory = game.online?.directory;
   if (!directory) return null;
-  const { invitations, knocks, houses } = directory;
+  const { invitations, houses } = directory;
+  const knocks = answerableKnocks(game.online!, session);
   const rows = [
     ...invitations.map((invitation) => ({
       id: invitation.id,

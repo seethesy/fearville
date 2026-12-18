@@ -25,6 +25,7 @@ import {
   type CommsContext,
 } from '../lib/game/online.ts';
 import { view } from '../lib/game/view.ts';
+import { answerableKnocks } from '../components/online/status.ts';
 
 const host: Actor = { id: 'host', host: true };
 const actor = (id: string): Actor =>
@@ -710,6 +711,32 @@ void test('one request per player and house, 30 seconds to answer, and a cooldow
   assert.deepEqual(
     directory(g, 'p1', 2001).knocks.map((k) => k.from.id),
     ['p2'],
+  );
+  // Only the tab inside the house is offered the answer: the table takes
+  // it from no other tab of the owner, and from nobody else.
+  const offered = (who: string, session?: string) =>
+    answerableKnocks(onlineView(g, actor(who), 2001)!, session).map(
+      (k) => k.from.id,
+    );
+  assert.deepEqual(offered('p1', 's-p1'), ['p2']);
+  assert.deepEqual(offered('p1', 's-other-tab'), []);
+  assert.deepEqual(offered('p1'), []);
+  assert.deepEqual(offered('p2', 's-p2'), []);
+  refused(
+    g,
+    () =>
+      send(
+        g,
+        'p1',
+        {
+          action: 'answerKnock',
+          request: request(g, 'p2', 'p1')!.id,
+          accept: true,
+        },
+        2001,
+        { session: 's-other-tab' },
+      ),
+    /./,
   );
   // The table wakes when the request runs out, and it is gone for both.
   assert.equal(nextDeadline(g, 2000), 2000 + REQUEST_MS);
