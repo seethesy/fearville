@@ -1,7 +1,8 @@
 import type { Actor, Game } from '../game/types.ts';
 import {
-  PATTERNS,
+  vigilNames,
   DEFAULT_CONFIG,
+  type Pattern,
   type Block,
   type Vial,
   type Triple,
@@ -88,6 +89,8 @@ export function riteView(g: Game, a: Actor, now: number) {
   const s = r.squads.find((s) => s.members.includes(a.id)),
     plan = s ?? r.plans.find((s) => s.members.includes(a.id));
   if (!plan) return null;
+  // The vigil is named after its puzzle, as the Storyteller's lists name it.
+  const list: { kind: Pattern }[] = s ? r.squads : r.plans;
   const base = {
     host: false as const,
     enabled: true,
@@ -100,7 +103,7 @@ export function riteView(g: Game, a: Actor, now: number) {
     squad: {
       id: plan.id,
       kind: plan.kind,
-      title: PATTERNS[plan.kind],
+      title: vigilNames(list)[list.indexOf(plan)],
       members: plan.members.map((id) => ({
         id,
         name: g.players.find((p) => p.id === id)?.name ?? 'Player',

@@ -78,22 +78,24 @@ export function controlRows(game: ControlsGame): {
   const timers = timersControl(
     game.controls.find((c) => c.action === 'configure'),
   );
-  const rite = game.rite?.host ? game.rite : null;
+  // With the Night Rite off there is no row for it: the Setup tab's
+  // Night Rite step turns it on.
+  const rite = game.rite?.host && game.rite.enabled ? game.rite : null;
   const setup: ControlRow[] = [
     {
       key: 'script',
       label: 'Script setup',
       ...(lobby ? {} : { reason: LOBBY_ONLY }),
     },
-    {
-      key: 'rite',
-      label: 'Night Rite',
-      ...(lobby
-        ? rite
-          ? { state: rite.enabled ? 'On' : 'Off' }
-          : {}
-        : { reason: LOBBY_ONLY }),
-    },
+    ...(rite
+      ? [
+          {
+            key: 'rite' as const,
+            label: 'Night Rite',
+            ...(lobby ? { state: 'On' } : { reason: LOBBY_ONLY }),
+          },
+        ]
+      : []),
     {
       key: 'timers',
       label: 'Timers',

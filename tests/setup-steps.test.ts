@@ -226,3 +226,65 @@ void test('Divine Celestials tags its checks the same way', () => {
     'Place exactly 1 curse on different Villagers (0 placed).',
   ]);
 });
+
+void test('the Night Rite step is marked only while the Night Rite is on and a vigil setting is missing', () => {
+  const g = lobby('horrors', 9);
+  let now = 1;
+  const rite = (enabled: boolean, extra: Record<string, unknown> = {}) =>
+    execute(
+      g,
+      host,
+      {
+        action: 'configureRite',
+        config: { enabled, patterns: ['board', 'grid'] },
+        ...extra,
+      },
+      (now += 1),
+    );
+  // Off: no seat is in a vigil, and nothing marks the step.
+  rite(false);
+  assert.ok(!steps(g).has('rite'));
+  // On with every seat unplaced: marked, naming the seats.
+  rite(true);
+  assert.match(
+    at(g, 'rite').join(' '),
+    /Place these seats in a Night Rite vigil/,
+  );
+  // Shuffle vigils places every seat and clears the mark.
+  rite(true, { redeal: true });
+  assert.ok(!steps(g).has('rite'));
+  // Off again: the saved vigils stay, and the step stays clear.
+  g.players.push(newPlayer('P10', 10));
+  assert.ok(steps(g).has('rite'));
+  rite(false);
+  assert.ok(!steps(g).has('rite'));
+});
+
+void test('each vigil is named after its puzzle, numbered when two share one', () => {
+  const g = lobby('horrors', 9);
+  execute(
+    g,
+    host,
+    {
+      action: 'configureRite',
+      config: { enabled: true, patterns: ['board'] },
+      redeal: true,
+    },
+    1,
+  );
+  const plans = g.rite!.plans;
+  assert.equal(plans.length, 3);
+  const titles = plans.map(
+    (plan) =>
+      (
+        view(g, { id: plan.members[0], host: false }, 1, 1).rite as {
+          squad?: { title: string };
+        } | null
+      )?.squad?.title,
+  );
+  assert.deepEqual(titles, [
+    'Escape Fearville 1',
+    'Escape Fearville 2',
+    'Escape Fearville 3',
+  ]);
+});

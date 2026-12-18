@@ -6,7 +6,7 @@ import { ShareInvite } from '@/components/share-invite';
 import { InviteFriends } from '@/components/social/invite-friends';
 import { TablePlayers } from '@/components/table-players';
 import { seatedText, unseatedText } from '@/lib/game/seat-order';
-import { PATTERNS } from '@/lib/rite/types';
+import { PATTERN_SHORT, vigilNames } from '@/lib/rite/types';
 import { cn } from '@/lib/utils';
 import { PendingLabel, type TableContext } from './display.tsx';
 import { checksByStep, summary, type SetupStep } from './setup-steps.ts';
@@ -67,7 +67,8 @@ export function HostLobby({
   );
   const unseated = unseatedText(game.players);
   const by = checksByStep(game.setupChecks);
-  const rite = game.rite?.host ? game.rite : null;
+  // With the Night Rite off nothing here mentions it; its step turns it on.
+  const rite = game.rite?.host && game.rite.enabled ? game.rite : null;
   // A table with no pick to make (no curses, masks or targets) has no row
   // for them.
   const decisions =
@@ -90,7 +91,7 @@ export function HostLobby({
           },
         ]
       : []),
-    ...(rite?.enabled
+    ...(rite
       ? [{ step: 'rite' as const, title: 'Everyone in a vigil', left: by.rite }]
       : []),
   ];
@@ -179,10 +180,11 @@ export function HostLobby({
               <span className="ready-text">
                 <strong>Night Rite</strong>
                 <span className="ready-left">
-                  {rite.enabled
-                    ? 'On · ' +
-                      rite.config.patterns.map((p) => PATTERNS[p]).join(', ')
-                    : 'Off'}
+                  {'On · ' +
+                    (rite.plans.length
+                      ? vigilNames(rite.plans, true)
+                      : rite.config.patterns.map((p) => PATTERN_SHORT[p])
+                    ).join(', ')}
                 </span>
               </span>
               <button

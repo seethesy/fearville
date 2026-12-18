@@ -1,17 +1,20 @@
 'use client';
 import type { GameView } from '@/lib/game/view';
-import { PATTERNS, type Squad } from '@/lib/rite/types';
+import { type Squad } from '@/lib/rite/types';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid';
 import { controlLabel } from '@/lib/rite/ritual';
 import { type Send } from './shell.tsx';
 import { Escape } from './escape.tsx';
 import { Laboratory } from './laboratory.tsx';
+/** One running vigil on the Storyteller's board, named after its puzzle. */
 export function HostVigil({
+  name,
   squad: s,
   game,
   send,
   busy,
 }: {
+  name: string;
   squad: Squad;
   game: GameView;
   send: Send;
@@ -22,7 +25,7 @@ export function HostVigil({
   return (
     <details className="host-vigil">
       <summary>
-        {PATTERNS[s.kind]} ·{' '}
+        {name} ·{' '}
         {s.members
           .map((id) => game.players.find((p) => p.id === id)?.name)
           .join(', ')}{' '}

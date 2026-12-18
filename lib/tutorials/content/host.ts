@@ -13,7 +13,7 @@ export const HOST_TOUR: Tutorial[] = [
     kind: 'tour',
     group: 'tour',
     title: 'Storyteller tour',
-    summary: 'Lobby setup, running nights and days, and the Night Rite.',
+    summary: 'Lobby setup and running nights and days.',
     audience: 'host',
     platforms: ['web'],
     tab: 'flow',
@@ -24,6 +24,9 @@ export const HOST_TOUR: Tutorial[] = [
       {
         title: 'You are the Storyteller',
         body: 'This tour shows the controls only you can see: setting up the lobby, starting the game, and running nights, days and the Night Rite. Players never see any of it. Skip it at any step and replay it from Help.',
+        noRite: {
+          body: 'This tour shows the controls only you can see: setting up the lobby, starting the game, and running nights and days. Players never see any of it. Skip it at any step and replay it from Help.',
+        },
         illustration: 'welcome',
       },
       {
@@ -86,7 +89,7 @@ export const HOST_TOUR: Tutorial[] = [
     kind: 'tour',
     group: 'tour',
     title: 'Running the game',
-    summary: 'Nights, days, timers, the Night Rite board and undo.',
+    summary: 'Nights, days, timers and undo.',
     audience: 'host',
     platforms: ['web'],
     tab: 'flow',
@@ -116,6 +119,7 @@ export const HOST_TOUR: Tutorial[] = [
         target: 'rite-host',
         tab: 'flow',
         illustration: 'night',
+        rite: true,
       },
       {
         title: 'Undo and Decision history',
@@ -153,6 +157,9 @@ export const HOST_SECTIONS: Tutorial[] = [
       {
         title: 'Seats',
         body: 'Before the first night this tab is Setup: the roles, seats, setup picks and Night Rite steps. Once the game starts it is Seats: every player with their character, whether they are alive, every status they carry and their vigil. Only you see the characters here.',
+        noRite: {
+          body: 'Before the first night this tab is Setup: the roles, seats and setup picks, and the step that turns on the Night Rite. Once the game starts it is Seats: every player with their character, whether they are alive and every status they carry. Only you see the characters here.',
+        },
         illustration: 'seat',
       },
     ],
@@ -170,6 +177,9 @@ export const HOST_SECTIONS: Tutorial[] = [
       {
         title: 'Controls',
         body: 'In the lobby, Script setup and Night Rite open their setup steps. Timers sets each phase’s length in 15-second steps. During the game, Undo last decision takes back your last ruling, Decision history reverts to an earlier one, Advance phase moves the game on by hand and Announce winners ends it.',
+        noRite: {
+          body: 'In the lobby, Script setup opens its setup step. Timers sets each phase’s length in 15-second steps. During the game, Undo last decision takes back your last ruling, Decision history reverts to an earlier one, Advance phase moves the game on by hand and Announce winners ends it.',
+        },
         target: 'host-controls',
         illustration: 'settings',
       },

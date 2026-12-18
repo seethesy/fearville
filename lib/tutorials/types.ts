@@ -51,6 +51,10 @@ export interface TutorialStep {
   diagram?: RiteDiagram;
   // Limit a step to one platform (default: both).
   platforms?: Platform[];
+  // A Night Rite step: left out at a table whose Night Rite is off.
+  rite?: boolean;
+  // The step's wording at a table whose Night Rite is off.
+  noRite?: { title?: string; body?: string };
   // Legacy native wording/tab overrides, retained for compatibility.
   ios?: { body?: string; title?: string; tab?: IosTab };
 }
