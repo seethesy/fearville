@@ -32,3 +32,114 @@
   --motion-page-slide: 0ms;
   --motion-banner: 0ms;
 }
+
+/* Moment overlays (app/table/page/moments.tsx): above every dialog and
+   tutorial, so what opens during a moment waits underneath it. A tap
+   anywhere skips. */
+.moment-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.moment-overlay > * {
+  position: relative;
+}
+
+/* Title card: nightfall and dawn. 2.5s (MOTION.titleCard): the card fades
+   in, the sun and moon trade places, the name rises, and the card fades
+   out over the new phase. */
+.title-card {
+  animation:
+    moment-fade-in 340ms linear both,
+    moment-fade-out 400ms linear 2100ms forwards;
+}
+.title-card > .title-card-sky {
+  position: absolute;
+  inset: 0;
+}
+.title-card.is-night > .title-card-sky {
+  background: radial-gradient(ellipse at 50% 0, #2a3350, #11131c 60%, #0b0c12);
+}
+.title-card.is-dawn > .title-card-sky {
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    #8a4a1e,
+    #2a1c18 55%,
+    #16161a
+  );
+}
+.title-card-orb {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 6px;
+  color: #f0c886;
+}
+.title-card-orb > svg {
+  grid-area: 1 / 1;
+  width: 56px;
+  height: 56px;
+}
+.title-card-before {
+  animation: title-card-orb-out 420ms ease-in 380ms both;
+}
+.title-card-after {
+  animation: title-card-orb-in 480ms var(--ease-out) 640ms both;
+}
+.title-card-line {
+  color: var(--muted-foreground);
+  font-size: 1.125rem;
+  animation: moment-rise-10 300ms var(--ease-out) 700ms both;
+}
+.title-card-name {
+  font-family: var(--font-heading);
+  font-size: clamp(4rem, 9vw, 5.5rem);
+  line-height: 1.05;
+  color: var(--foreground);
+  animation: moment-rise-14 380ms var(--ease-out) 800ms both;
+}
+@keyframes moment-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes moment-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes moment-rise-10 {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes moment-rise-14 {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes title-card-orb-out {
+  to {
+    opacity: 0;
+    transform: rotate(80deg) scale(0.5);
+  }
+}
+@keyframes title-card-orb-in {
+  from {
+    opacity: 0;
+    transform: rotate(-80deg) scale(0.5);
+  }
+}
