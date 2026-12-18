@@ -1,5 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from 'react';
 import { Crown, Moon, Sun } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import { PlayerAvatar } from '../player-avatar';
@@ -16,6 +22,8 @@ import { gameDuration, playerTeam } from './shared.tsx';
 import { InlineFeedback } from '../feedback/inline';
 import { RecapRating } from '../social/rate-storyteller';
 import { winnerVerdict } from '@/lib/game/winner';
+import { useMoment, useReducedMotion } from '@/hooks/use-motion';
+import { gameEndTimeline } from './game-end-timing';
 
 // A finished game may show every seat's team: the word beside the colour.
 const TEAM_WORD: Partial<Record<Tone, string>> = {
@@ -49,12 +57,50 @@ export function GameEndPopup({
     });
     return () => cancelAnimationFrame(frame);
   }, [key]);
-  if (!recap || (!game.host && !recap.players.some((p) => p.id === game.me)))
-    return null;
   const open =
+    !!recap &&
     ready === key &&
     dismissed !== key &&
     ['ended', 'lobby'].includes(game.phase);
+  // The entrance plays once when the game ends on this device; a reload,
+  // a reconnect or reopening the popup shows it finished.
+  const [entering, finish] = useMoment(
+    open ? `game-end:${recap!.id}` : null,
+    ready === key,
+  );
+  const reduced = useReducedMotion();
+  const playing = !!entering && !reduced;
+  const timeline = gameEndTimeline(recap?.players.length ?? 0);
+  const startedAt = useRef(0);
+  useEffect(() => {
+    if (!entering) return;
+    if (reduced) return finish();
+    // The frame's time shares the clock of a tap's `timeStamp`.
+    const frame = requestAnimationFrame((now) => (startedAt.current = now));
+    const timer = window.setTimeout(finish, timeline.end);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [entering, reduced, finish, timeline.end]);
+  /**
+   * A tap during the entrance finishes it. It reaches what it landed on
+   * only once that has arrived, so a tap never acts on something unseen.
+   */
+  function skipEntrance(event: MouseEvent) {
+    if (!playing) return;
+    const target = event.target as Element;
+    const at = Number(
+      target.closest('[data-arrives]')?.getAttribute('data-arrives') ??
+        timeline.buttons,
+    );
+    finish();
+    if (event.timeStamp - startedAt.current >= at) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  if (!recap || (!game.host && !recap.players.some((p) => p.id === game.me)))
+    return null;
   const limit = game.host ? 3 : 1;
   function dismiss() {
     setDismissed(key);
@@ -107,8 +153,20 @@ export function GameEndPopup({
   return (
     <Dialog open={open} onOpenChange={() => {}}>
       <DialogContent
-        className="action-dialog mvp-dialog"
+        className={
+          'action-dialog mvp-dialog' + (playing ? ' game-end-entrance' : '')
+        }
         showCloseButton={false}
+        onClickCapture={skipEntrance}
+        style={
+          playing
+            ? ({
+                '--game-end-header': `${timeline.header}ms`,
+                '--game-end-prompt': `${timeline.prompt}ms`,
+                '--game-end-buttons': `${timeline.buttons}ms`,
+              } as CSSProperties)
+            : undefined
+        }
       >
         {/* Mounted only while open: holds tutorial popups. */}
         <TutorialHold name="game-end" active />
@@ -143,15 +201,29 @@ export function GameEndPopup({
         <div className="game-end-body">
           <fieldset className="mvp-list">
             <legend className="sr-only">MVP candidates</legend>
-            {recap.players.map((p) => {
+            {recap.players.map((p, i) => {
               const tone = toneOf(playerTeam(p));
               const team = TEAM_WORD[tone] ?? '';
               const voted = recap.myVotes.includes(p.id);
+              // Where the popup marks a side, the losing side arrives dimmed.
+              const lost =
+                !!verdict.side &&
+                (tone === 'good' || tone === 'evil') &&
+                tone !== verdict.side;
               return (
                 <button
                   key={p.id}
                   className="mvp-candidate"
                   data-tone={tone}
+                  data-arrives={playing ? timeline.players[i] : undefined}
+                  data-entrance={playing ? (lost ? 'lost' : 'won') : undefined}
+                  style={
+                    playing
+                      ? ({
+                          '--game-end-at': `${timeline.players[i]}ms`,
+                        } as CSSProperties)
+                      : undefined
+                  }
                   disabled={
                     busy ||
                     recap.myVotes.length >= limit ||
