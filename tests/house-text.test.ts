@@ -40,6 +40,7 @@ import {
   hearsText,
   keepsText,
   mergeText,
+  reportMark,
   parseTextFrame,
   parseTextSend,
   type TextDelivery,
@@ -499,9 +500,9 @@ void test('a retry is answered once more and passed on to nobody; a stale id nev
   w.say('s-p2', 'second visit', { id: ID(2) });
   assert.deepEqual(w.reads('s-p2'), ['second visit']);
   assert.deepEqual(w.got('s-p3'), ['first visit', 'second visit']);
-  // A reader holds an id once: the later copy stands in the earlier one's
-  // place.
-  assert.deepEqual(w.reads('s-p3'), ['second visit']);
+  // A reader holds an id once, and its first copy stands: the author
+  // cannot put other words in its place, so it can still be reported.
+  assert.deepEqual(w.reads('s-p3'), ['first visit']);
   // The table slept and remembers no id. A retry then goes out as the
   // message it is, and each reader still holds it once.
   w.say('s-p1', 'kept by readers', { id: ID(3) });
@@ -636,9 +637,16 @@ void test('a text frame for a house names the visit it was written in, and a rea
     message: { id: ID(2), seq: 1, from: 'p1', text: 'Hi', at: 1 },
   };
   assert.equal(hearsText(square, { channel: SQUARE, transcript: 't1' }), true);
-  // An id stays with its first author.
+  // The first copy of an id stands, whoever uses the id again: another
+  // seat, or the author with other words and a later time.
   const held = mergeText([message], [{ ...message, from: 'p3', text: 'x' }]);
   assert.deepEqual(held, [message]);
+  const later = { ...message, seq: message.seq + 9, at: message.at + 9 };
+  assert.deepEqual(mergeText([message], [{ ...later, text: 'x' }]), [message]);
+  // A reported mark belongs to one copy, not to every use of its id.
+  assert.notEqual(reportMark(message), reportMark(later));
+  const reworded = { ...message, text: 'x' };
+  assert.equal(reportMark(message), reportMark(reworded));
 });
 
 void test('a delivered copy carries a proof that only the untouched message, its own reader and its own table satisfy', async () => {

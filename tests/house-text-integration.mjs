@@ -248,11 +248,6 @@ try {
   /** One page of a conversation's history over HTTP, as a seat. */
   const history = (token, query) =>
     t.call(`/api/table/square?transcript=${T}${query}`, { token });
-  const table = (await t.worker.getDurableObjectNamespace('GAME_TABLE')).get(
-    (await t.worker.getDurableObjectNamespace('GAME_TABLE')).idFromName(
-      game.code,
-    ),
-  );
 
   // ---- Three readers ------------------------------------------------------
   // Player 1 opens a house and unlocks it; Player 2 walks in.
@@ -336,63 +331,17 @@ try {
     for (const m of messages)
       assert.equal(heard(client, m.message.id).length, 1);
 
-  // The proof: the table confirms a copy for the reader it was made for,
-  // and for nobody else and nothing changed.
+  // The proof: each reader's copy names that reader's own visit and
+  // carries its own proof. What a proof admits is checked where it is
+  // used, in the reports suite.
   const copy5 = heard(s.p3, m5.message.id)[0];
   assert.equal(copy5.message.visit, s.p3.latest().online.visit.id);
-  assert.equal(await table.houseTextDelivered(copy5, 'p3'), true);
-  assert.equal(await table.houseTextDelivered(copy5, 'p1'), false);
-  assert.equal(await table.houseTextDelivered(copy5, 'host'), false);
-  // Player 1's copy of the same message is another proof, for Player 1.
+  assert.match(copy5.message.proof, /^[a-f0-9]{64}$/);
   const other5 = heard(s.p1, m5.message.id)[0];
+  assert.equal(other5.message.visit, s.p1.latest().online.visit.id);
   assert.notEqual(other5.message.proof, copy5.message.proof);
-  assert.equal(await table.houseTextDelivered(other5, 'p1'), true);
-  assert.equal(await table.houseTextDelivered(other5, 'p3'), false);
-  for (const change of [
-    { text: house('five!') },
-    { from: 'p1' },
-    { id: randomUUID() },
-    { at: copy5.message.at + 1 },
-    { seq: copy5.message.seq + 1 },
-    { visit: other5.message.visit },
-    { proof: other5.message.proof },
-    { proof: 'ab'.repeat(32) },
-  ])
-    assert.equal(
-      await table.houseTextDelivered(
-        { ...copy5, message: { ...copy5.message, ...change } },
-        'p3',
-      ),
-      false,
-      JSON.stringify(change),
-    );
-  assert.equal(
-    await table.houseTextDelivered(
-      { ...copy5, transcript: randomUUID() },
-      'p3',
-    ),
-    false,
-  );
-  assert.equal(
-    await table.houseTextDelivered({ ...copy5, channel: 'house:other' }, 'p3'),
-    false,
-  );
-  // The sender's own answer carries no proof, so it proves nothing.
-  assert.equal(
-    await table.houseTextDelivered(
-      { type: 'text', channel: 'house:' + H1, transcript: T, ...m5 },
-      'p2',
-    ),
-    false,
-  );
-  // A table that has delivered nothing confirms nothing.
-  const untouched = await t.worker.getDurableObjectNamespace('GAME_TABLE');
-  assert.equal(
-    await untouched
-      .get(untouched.idFromName('000000'))
-      .houseTextDelivered(copy5, 'p3'),
-    false,
-  );
+  // The sender's own answer carries no proof.
+  assert.equal(m5.message.proof, undefined);
 
   // The owner leaves. The house passes to Player 3 and nobody's visit ends:
   // the readers who stayed keep what they read.

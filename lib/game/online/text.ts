@@ -189,20 +189,27 @@ export function hearsText(
 /**
  * What a reader holds after more arrives: each message once, in the
  * server's order. A retry, a page that overlaps and a live copy of a
- * message already read add nothing, and an id stays with its first
- * author: another seat cannot replace a message by reusing its id.
+ * message already read add nothing, and the first copy of an id stands:
+ * nobody, its own author included, replaces what a reader holds by using
+ * the id again. In a house that copy is the only one there is, and the
+ * reader may still report it.
  */
 export function mergeText(
   held: readonly TextMessage[],
   more: readonly TextMessage[],
 ): TextMessage[] {
   const byID = new Map(held.map((m) => [m.id, m]));
-  for (const m of more) {
-    const first = byID.get(m.id);
-    if (!first || first.from === m.from) byID.set(m.id, m);
-  }
+  for (const m of more) if (!byID.has(m.id)) byID.set(m.id, m);
   return [...byID.values()].sort((a, b) => a.seq - b.seq);
 }
+
+/**
+ * How a reader marks a copy it reported: the message's id and the time the
+ * table gave it, so the mark belongs to that copy and to no later message
+ * that uses the id again.
+ */
+export const reportMark = (m: Pick<TextMessage, 'id' | 'at'>) =>
+  `${m.id}:${m.at}`;
 
 /**
  * What a reader holds after loading the newest page again (a return from

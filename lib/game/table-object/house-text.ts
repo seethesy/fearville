@@ -6,7 +6,7 @@ import {
   hearingVisit,
   sendingVisit,
 } from '../online/house-text.ts';
-import { newProofKey, proveDelivery, verifyDelivery } from '../online/proof.ts';
+import { newProofKey, proveDelivery } from '../online/proof.ts';
 import type { TextDelivery, TextMessage, TextRequest } from '../online/text.ts';
 import { commsContext } from './comms.ts';
 import type { SocketSeat, TableContext } from './context.ts';
@@ -120,18 +120,4 @@ export async function relayHouseText(
   }
   relay.remember(visit.id, request.id, at);
   return message;
-}
-
-/**
- * Whether this table delivered a house message to the seat `reader`:
- * `delivered` is the `text` frame that reader received, with its proof.
- * The table kept nothing about the message, so the frame itself answers.
- */
-export async function houseTextDeliveredMethod(
-  this: TableContext,
-  delivered: unknown,
-  reader: string,
-): Promise<boolean> {
-  const key = proofKey(this.ctx.storage);
-  return !!key && verifyDelivery(key, delivered, reader);
 }
