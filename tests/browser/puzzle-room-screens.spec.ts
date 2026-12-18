@@ -291,13 +291,25 @@ test.describe('phone', () => {
     ).toBeVisible();
   });
 
-  test('Choose another puzzle on the Solved card returns to choosing', async ({
+  test('Play again and Choose another puzzle on the Solved card', async ({
     page,
   }) => {
     await openChooser(page);
     await page.getByRole('button', { name: 'Open a replay seed' }).click();
     await page.getByRole('textbox', { name: 'Replay seed' }).fill('browser-1');
     await startFromCard(page, 'grid');
+    await solveSphinx(page, 'browser-1');
+
+    // Play again restores the same puzzle from the start, tools and all.
+    const solved = page.getByRole('region', { name: 'Solved' });
+    await solved.getByRole('button', { name: 'Play again' }).click();
+    await expect(solved).toHaveCount(0);
+    await expect(page).toHaveURL(/seed=browser-1/);
+    await expect(metric(page, 'Changes')).toHaveText('0');
+    await expect(
+      page.getByRole('button', { name: 'Reset', exact: true }),
+    ).toBeVisible();
+
     await solveSphinx(page, 'browser-1');
     await page.getByRole('button', { name: 'Choose another puzzle' }).click();
     await expectChoosing(page, 'Easy');

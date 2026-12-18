@@ -204,6 +204,7 @@ export function PuzzleArcade() {
       return;
     }
     setView(wanted);
+    setSolvedId('');
     setDifficulty(wanted.difficulty);
     rememberDifficulty(wanted.difficulty);
     focusNext.current = 'title';
@@ -258,6 +259,7 @@ export function PuzzleArcade() {
     const next = await generate(wanted, kind);
     if (!next) return;
     rememberDifficulty(next.difficulty);
+    setSolvedId('');
     setSeed('');
     setSeedOpen(false);
     focusNext.current = 'title';
@@ -347,7 +349,7 @@ export function PuzzleArcade() {
               <PuzzlePlayer
                 puzzle={shown}
                 onComplete={recordCompletion}
-                solvedActions={
+                solvedActions={(restart) => (
                   <>
                     <div className="puzzle-solved-actions">
                       <button
@@ -369,6 +371,16 @@ export function PuzzleArcade() {
                       <button
                         type="button"
                         className="quiet-link"
+                        onClick={() => {
+                          setSolvedId('');
+                          restart();
+                        }}
+                      >
+                        Play again
+                      </button>
+                      <button
+                        type="button"
+                        className="quiet-link"
                         onClick={back}
                       >
                         Choose another puzzle
@@ -381,7 +393,7 @@ export function PuzzleArcade() {
                       )}
                     </div>
                   </>
-                }
+                )}
               />
             ) : (
               <div aria-live="polite">

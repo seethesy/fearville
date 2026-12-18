@@ -25,8 +25,18 @@ test.describe('phone', () => {
       // The hint shows above the tools, not under them.
       const tools = await box(page.locator('.puzzle-tools'));
       expect((await box(hint)).bottom).toBeLessThanOrEqual(tools.top);
-      // Scrolled further down, the toolbar stays on screen.
+      // Scrolled further down, the toolbar stays on screen. The Sphinx's
+      // clues and the Ritual's sections run past the first screen.
+      const scrolls = await page.evaluate(
+        () => document.scrollingElement!.scrollHeight > window.innerHeight + 1,
+      );
+      if (pattern === 'grid' || pattern === 'ritual')
+        expect(scrolls).toBe(true);
       await page.mouse.wheel(0, 400);
+      if (scrolls)
+        await expect
+          .poll(() => page.evaluate(() => window.scrollY))
+          .toBeGreaterThan(0);
       await expect
         .poll(async () => {
           const now = await box(page.locator('.puzzle-tools'));

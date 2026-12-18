@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 
 /** Each puzzle's rules, as the player reads them before and during play. */
-export const HOW_TO_PLAY: Record<Pattern, string> = {
+const PUZZLE_RULES: Record<Pattern, string> = {
   board:
     'Clear a path for the red carriage to the gate. Pieces slide along their length. Drag a piece, or tap it and use the arrows beside it (taps on the same piece add up to one move). Arrow keys also work.',
   lab: 'Separate the liquids until every vial contains only one substance or is empty. Select a source, then a destination. Pour onto the same substance or into an empty vial; each holds four units.',
@@ -27,7 +27,7 @@ export function HowToPlayText({ pattern }: { pattern: Pattern }) {
   return (
     <section className="puzzle-how" aria-labelledby={id}>
       <h2 id={id}>How to play</h2>
-      <p className="hint">{HOW_TO_PLAY[pattern]}</p>
+      <p className="hint">{PUZZLE_RULES[pattern]}</p>
     </section>
   );
 }
@@ -54,7 +54,7 @@ export function HowToPlayButton({ pattern }: { pattern: Pattern }) {
           <DialogHeader>
             <DialogTitle>How to play</DialogTitle>
           </DialogHeader>
-          <DialogDescription>{HOW_TO_PLAY[pattern]}</DialogDescription>
+          <DialogDescription>{PUZZLE_RULES[pattern]}</DialogDescription>
         </DialogContent>
       </Dialog>
     </>

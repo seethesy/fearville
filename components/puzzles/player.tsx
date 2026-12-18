@@ -37,8 +37,12 @@ const startPosition = (puzzle: StandalonePuzzle): Position => ({
 type PlayerProps = {
   puzzle: StandalonePuzzle;
   onComplete?: (result: PuzzleResult) => void;
-  /** The next steps the Solved card offers under its summary. */
-  solvedActions?: ReactNode;
+  /**
+   * The next steps the Solved card offers under its summary, given the
+   * function that restarts this puzzle. Without them the card offers
+   * Play again.
+   */
+  solvedActions?: (restart: () => void) => ReactNode;
 };
 
 /**
@@ -71,6 +75,19 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   // as one slide, like a drag; this holds that piece's id between taps.
   const [nudging, setNudging] = useState('');
   const par = puzzle.board?.par ?? puzzle.lab?.par;
+  const restart = () => {
+    setPosition(startPosition(puzzle));
+    setHistory([]);
+    setNudging('');
+    setMoves(0);
+    setChecks(0);
+    setSolved(false);
+    setHint('');
+    setNotice(
+      'Original puzzle restored. Hints remain counted for this attempt.',
+    );
+    setReset(reset + 1);
+  };
   const complete = (result: PuzzleResult) => {
     setSolved(true);
     setNotice('');
@@ -335,22 +352,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
               <Undo2 size={18} aria-hidden="true" />
               Undo
             </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setPosition(startPosition(puzzle));
-                setHistory([]);
-                setNudging('');
-                setMoves(0);
-                setChecks(0);
-                setHint('');
-                setNotice(
-                  'Original puzzle restored. Hints remain counted for this attempt.',
-                );
-                setReset(reset + 1);
-              }}
-            >
+            <button type="button" className="secondary" onClick={restart}>
               <RotateCcw size={18} aria-hidden="true" />
               Reset
             </button>
@@ -371,7 +373,16 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             Solved
           </h2>
           <p>{summary}</p>
-          {solvedActions}
+          {solvedActions ? (
+            solvedActions(restart)
+          ) : (
+            <div className="puzzle-solved-actions">
+              <button type="button" className="secondary" onClick={restart}>
+                <RotateCcw size={18} aria-hidden="true" />
+                Play again
+              </button>
+            </div>
+          )}
         </section>
       )}
     </div>
