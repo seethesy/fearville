@@ -19,7 +19,7 @@ export function hmsSetupIssues(g: Game) {
 export function hmsSetupChecks(g: Game) {
   return hofSetupChecks(g);
 }
-// Fill in hidden state after any (random or manual) deal.
+// Fill in hidden state once the Storyteller has placed every role.
 export function applyStartState(g: Game, c: Command = { action: 'start' }) {
   hofStartState(g, c);
 }
