@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   createLobby,
   expectNoSidewaysScroll,
+  joinAsGuest,
   openFixture,
   skipTutorials,
 } from './support';
@@ -23,12 +24,30 @@ async function signIn(page: Page) {
   expect(demo.ok(), await demo.text()).toBe(true);
 }
 
-async function openHome(page: Page) {
+/**
+ * Opens the home and waits until its session read has answered and rendered,
+ * so a missing banner means the page decided there is none.
+ */
+async function loadHome(page: Page, title: string) {
+  const session = page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === '/api/session' &&
+      r.request().method() === 'GET',
+  );
   await page.goto('/');
+  await session;
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Play' }),
+    page.getByRole('heading', { level: 1, name: title }),
   ).toBeVisible();
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
 }
+
+const openHome = (page: Page) => loadHome(page, 'Play');
 
 const banner = (page: Page) =>
   page.getByRole('region', { name: 'Your table', exact: true });
@@ -144,7 +163,10 @@ test('Host a game and Practice in the sandbox open the table straight away', asy
   ).toBeVisible();
 });
 
-test('an ended or closed table never shows in the banner', async ({ page }) => {
+test('an ended or closed table never shows in the banner', async ({
+  page,
+  browser,
+}) => {
   await signIn(page);
 
   // A game in progress shows; once this device's table has ended, it is gone.
@@ -157,8 +179,20 @@ test('an ended or closed table never shows in the banner', async ({ page }) => {
   await openHome(page);
   await expect(page.locator('.resume-banner')).toHaveCount(0);
 
-  // A lobby shows until its Storyteller closes it.
-  await createLobby(page, 'Closing Storyteller');
+  // A lobby shows until its Storyteller closes it, for the Storyteller and
+  // for a player seated in it.
+  const code = await createLobby(page, 'Closing Storyteller');
+  const guestContext = await browser.newContext({ viewport: PHONE });
+  const guest = await guestContext.newPage();
+  await skipTutorials(guest);
+  await ownRateLimit(guest);
+  await joinAsGuest(guest, code, 'Player 2');
+  await loadHome(guest, 'Join a game');
+  await expect(
+    guest
+      .getByRole('region', { name: 'Your table', exact: true })
+      .getByRole('link', { name: /^Rejoin lobby/ }),
+  ).toBeVisible();
   for (const size of [PHONE, DESKTOP]) {
     await page.setViewportSize(size);
     await openHome(page);
@@ -178,4 +212,8 @@ test('an ended or closed table never shows in the banner', async ({ page }) => {
     ).toBeVisible();
     await expect(page.locator('.resume-banner')).toHaveCount(0);
   }
+
+  await loadHome(guest, 'Join a game');
+  await expect(guest.locator('.resume-banner')).toHaveCount(0);
+  await guestContext.close();
 });

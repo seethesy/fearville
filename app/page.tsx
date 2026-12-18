@@ -267,7 +267,9 @@ export default function Home() {
             >
               <WandSparkles size={20} aria-hidden="true" />
               <span>
-                <strong>Host a game</strong>
+                <strong>
+                  <UiText id="home.create" />
+                </strong>
                 <small>Storytell a private table</small>
               </span>
               <ChevronRight size={20} aria-hidden="true" />
@@ -280,7 +282,9 @@ export default function Home() {
             >
               <FlaskConical size={20} aria-hidden="true" />
               <span>
-                <strong>Practice in the sandbox</strong>
+                <strong>
+                  <UiText id="home.sandbox" />
+                </strong>
                 <small>Play every seat yourself</small>
               </span>
               <ChevronRight size={20} aria-hidden="true" />
@@ -356,7 +360,9 @@ export default function Home() {
             >
               <WandSparkles size={20} aria-hidden="true" />
               <span>
-                <strong>Host a game</strong>
+                <strong>
+                  <UiText id="home.create" />
+                </strong>
                 <small>Sign in to run your own table</small>
               </span>
               <ChevronRight size={20} aria-hidden="true" />
