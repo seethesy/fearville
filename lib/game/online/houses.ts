@@ -47,11 +47,36 @@ export function place(
   const online = g.online!;
   delete online.visits[seat];
   if (online.reserved) delete online.reserved[seat];
+  if (online.closed) delete online.closed[seat];
   for (const request of online.requests ?? [])
     if (request.kind === 'knock' && request.player === seat)
       request.moved = true;
   if (house)
     online.visits[seat] = { id: uuid(), house: house.id, session, since: now };
+}
+
+/**
+ * End one house at once, whoever is inside: its visits, the places held in
+ * it, and the invitations, knocks and cooldowns at its door. Every seat that
+ * had a place in it is in the Village Square; each player among them is told
+ * whose house was closed until they next move. Other houses are untouched.
+ */
+export function shutHouse(g: Game, house: House) {
+  const online = g.online!;
+  const here = (place?: { house: string }) => place?.house === house.id;
+  const seats = [
+    ...Object.keys(online.visits).filter((seat) => here(online.visits[seat])),
+    ...Object.keys(online.reserved ?? {}).filter((seat) =>
+      here(online.reserved![seat]),
+    ),
+  ];
+  for (const seat of seats) {
+    place(g, seat, null, '', 0);
+    if (seat !== 'host') (online.closed ??= {})[seat] = house.owner;
+  }
+  online.houses = online.houses.filter((h) => h.id !== house.id);
+  online.requests = online.requests?.filter((r) => r.house !== house.id);
+  online.cooldowns = online.cooldowns?.filter((c) => c.house !== house.id);
 }
 
 /** The request waiting between a player and a house, if any. */
@@ -121,7 +146,9 @@ export function declineRequest(g: Game, request: HouseRequest, now: number) {
  *   keeping its lock and the others' visits; with no player inside it
  *   closes, a visiting Storyteller and every held place included;
  * - a request stands only for an open house, made with its current owner,
- *   for a player at the table who is not inside yet, and until it expires.
+ *   for a player at the table who is not inside yet, and until it expires;
+ * - a seat is told that the Storyteller closed its house only while it is at
+ *   the table and has not moved since.
  */
 export function settleHouses(g: Game, now: number) {
   const online = g.online!;
@@ -172,4 +199,9 @@ export function settleHouses(g: Game, now: number) {
   );
   if (cooldowns.length) online.cooldowns = cooldowns;
   else delete online.cooldowns;
+  const closed = Object.entries(online.closed ?? {}).filter(
+    ([seat]) => seated(g, seat) && !placeIn(g, seat),
+  );
+  if (closed.length) online.closed = Object.fromEntries(closed);
+  else delete online.closed;
 }

@@ -106,13 +106,14 @@ function check(g: Game, at: number) {
     assert.equal(online.visits[seat], undefined, 'inside or held, never both');
     assert.ok(hold.until > at, 'a held place has not run out');
     assert.equal(hold.until - hold.at, RESERVE_MS, 'held for 30 seconds');
-    // A held seat hears nothing and reads nothing, on any connection.
+    // A held seat hears nothing and reads nothing, on any connection, and
+    // holds no door. The table's controls stay the Storyteller's.
     for (const session of [hold.session, 's-' + seat, undefined])
       for (const channel of [houseChannel(hold.house), SQUARE]) {
         const access = channelAccess(g, actor(seat), channel, { session });
         assert.deepEqual(
           [access.receive, access.send, access.history, access.control],
-          [false, false, false, false],
+          [false, false, false, seat === 'host' && channel === SQUARE],
           `${seat} held, in ${channel}`,
         );
       }

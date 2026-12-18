@@ -11,7 +11,12 @@ import {
   type TextTransport,
 } from '@/lib/game/online/text';
 import type { ReportedMessage } from './report.tsx';
-import { HOUSE_REPORT_WARNING, speakerName, type ChatWords } from './status.ts';
+import {
+  announcements,
+  HOUSE_REPORT_WARNING,
+  speakerName,
+  type ChatWords,
+} from './status.ts';
 import { TextFeed } from './text-feed.tsx';
 
 const NONE_REPORTED: ReadonlySet<string> = new Set();
@@ -230,6 +235,7 @@ export function SquareChat({
         loading={wanted !== null && newest?.key !== wanted}
         error={newest?.key === wanted ? newest.error : ''}
         empty={words.empty}
+        announcements={announcements(game.messages)}
         older={
           before === null
             ? undefined

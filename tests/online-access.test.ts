@@ -132,14 +132,15 @@ for (const script of Object.keys(SCRIPTS) as RoleScript[])
         const square = channelAccess(g, actor, SQUARE);
         assert.deepEqual(
           square,
+          // The table's controls are the Storyteller's in every phase.
           phase === 'night'
-            ? { ...NONE, history: true }
+            ? { ...NONE, history: true, control: actor.host }
             : {
                 join: day,
                 receive: day,
                 send: day,
                 history: day,
-                control: day && actor.host,
+                control: actor.host,
               },
           `${actor.id} in the Square during ${phase}`,
         );

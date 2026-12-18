@@ -84,6 +84,36 @@
   margin-top: 16px;
 }
 
+/* The Storyteller's announcement in a conversation's log: the width of the
+   log, outlined in the accent, so it reads as the table's and not as part
+   of the conversation. */
+.chat-bubble.announcement {
+  align-self: stretch;
+  max-width: 100%;
+  border: 1px solid var(--primary);
+  background: var(--accent-soft);
+}
+/* The Storyteller's controls over the table's conversations, between the
+   pane's header and the house directory. */
+.table-controls {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.table-controls h3 {
+  margin: 0;
+}
+.table-controls > .hint {
+  margin: 8px 0 0;
+}
+.table-controls > .error {
+  margin: 12px 0 0;
+}
+.table-controls > .house-occupants {
+  margin-top: 16px;
+}
+
 /* Discovery houses: the directory inside the Village Square pane. A rule
    separates it from the pane's header; rows wrap and names break, so a
    long name never pushes a row past a 320px screen. */

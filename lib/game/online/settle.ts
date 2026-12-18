@@ -27,35 +27,47 @@ export function closeHouses(g: Game) {
   delete g.online.reserved;
   delete g.online.requests;
   delete g.online.cooldowns;
+  delete g.online.closed;
 }
 
 /**
  * A restored snapshot never brings back who was where: an undo or rewind
  * returns everyone to the Village Square, and a Discovery it re-enters
- * warns again.
+ * warns again and has its houses open. A restricted seat stays restricted:
+ * that lasts for the game.
  */
 export function resetOnline(g: Game) {
   if (!g.online) return;
   closeHouses(g);
   delete g.online.warned;
+  delete g.online.recalled;
 }
+
+/** Any house, visit, held place, request or note about one is left. */
+const housesLeft = (online: NonNullable<Game['online']>) =>
+  !!(
+    online.houses.length ||
+    Object.keys(online.visits).length ||
+    online.reserved ||
+    online.requests ||
+    online.cooldowns ||
+    online.closed
+  );
 
 export function settleOnline(g: Game, now: number) {
   const online = g.online;
   if (!online) return;
   // Houses exist only in Discovery. Leaving it, by any route, ends them
-  // with every held place and request.
+  // with every held place and request, and ends the Storyteller's recall:
+  // the next Discovery starts with its houses open.
   if (g.phase !== 'discovery') {
-    if (
-      online.houses.length ||
-      Object.keys(online.visits).length ||
-      online.reserved ||
-      online.requests ||
-      online.cooldowns
-    )
-      closeHouses(g);
+    if (housesLeft(online)) closeHouses(g);
+    delete online.recalled;
     return;
   }
+  // While the Storyteller has everyone in the Village Square there is no
+  // house, whatever tried to make one.
+  if (online.recalled && housesLeft(online)) closeHouses(g);
   // Time added after the warning takes it back, whatever added it; the
   // table is warned again when the clock next reaches its last 30 seconds.
   if (online.warned && timeLeft(g, now) > DISCOVERY_WARNING_MS)

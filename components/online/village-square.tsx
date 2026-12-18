@@ -11,6 +11,7 @@ import {
   type ReportedMessage,
 } from './report.tsx';
 import { SquareChat } from './square-chat.tsx';
+import { TableControls } from './table-controls.tsx';
 import { housePane, SQUARE_WORDS, squarePane } from './status.ts';
 
 /**
@@ -31,7 +32,8 @@ function usePutAway() {
 /**
  * The Village Square: the one public conversation of an Online Play table.
  * While the seat is in a house on this connection, the house's private
- * conversation stands in the Square's place under the directory.
+ * conversation stands in the Square's place under the directory. The
+ * Storyteller's controls over the table's conversations lead the pane.
  * `session` is the open connection's id, which a house visit belongs to.
  */
 export function VillageSquare({
@@ -102,6 +104,7 @@ export function VillageSquare({
           </p>
         )}
       </header>
+      {game.host && <TableControls game={game} connected={connected} />}
       <Houses
         game={game}
         session={session}

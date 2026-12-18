@@ -10,6 +10,7 @@ import {
   houseChannel,
   houseOf,
   participant,
+  SQUARE,
   type CommsContext,
 } from './access.ts';
 import {
@@ -22,12 +23,16 @@ import {
   place,
   placeIn,
   seated,
+  shutHouse,
 } from './houses.ts';
+import { closeHouses } from './settle.ts';
 
-// Commands that change who is where in an Online Play table. They are not
-// game decisions: they take no rewind snapshot, never enter the decision
-// history or a recap, and apply to the table as it is now. A command that
-// fails changes nothing; `settleOnline` runs after one that succeeds.
+// Commands that change who is where in an Online Play table, and the
+// Storyteller's controls over its conversations. They are not game
+// decisions: they take no rewind snapshot, never enter the decision
+// history, the log or a recap, and apply to the table as it is now. A
+// command that fails changes nothing; `settleOnline` runs after one that
+// succeeds.
 
 type Handler = (
   g: Game,
@@ -50,6 +55,12 @@ const NO_KNOCK = 'That knock is no longer open.';
 const RELEASED = 'Your place is no longer held. You are in the Village Square.';
 
 const MUTED = 'Communication is muted for this account.';
+const DISCOVERY_ONLY = 'Houses are open only during Discovery.';
+const RECALLED =
+  'The Storyteller has called everyone to the Village Square. Houses stay closed until the Storyteller opens them again.';
+const STORYTELLER_ONLY = 'Only the Storyteller can do that.';
+const EARLIER_GAME =
+  'That control belongs to an earlier game. Refresh the table.';
 
 const nameOf = (g: Game, seat: string) =>
   seat === 'host'
@@ -350,8 +361,67 @@ const HANDLERS: Record<string, Handler> = {
   },
 };
 
+/**
+ * The Storyteller's controls over the table's conversations. Each changes
+ * who may be where or who may speak, in view of the table: none reads a
+ * conversation, joins one or gives the Storyteller anything said in one.
+ * A table-wide announcement is not here: it is the Storyteller's message
+ * to everyone (`chat`), a game message outside every channel.
+ */
+const CONTROLS: Record<string, Handler> = {
+  // Everyone back to the Village Square at once: every house ends with its
+  // visits, held places, invitations, knocks and cooldowns, the
+  // Storyteller's own visit included. The phase and its timer do not move,
+  // and no house opens until the Storyteller says so or Discovery ends.
+  recallToSquare(g) {
+    need(g.phase === 'discovery', DISCOVERY_ONLY);
+    closeHouses(g);
+    g.online!.recalled = true;
+    return 'Everyone is in the Village Square. Houses stay closed until you open them again.';
+  },
+  // The end of a recall. Nothing comes back: every house is opened anew.
+  reopenHouses(g) {
+    need(g.phase === 'discovery', DISCOVERY_ONLY);
+    delete g.online!.recalled;
+    return 'Houses are open again.';
+  },
+  // One house ends, with everything at its door. The others are untouched,
+  // and its owner may open a house again as any player can.
+  closeHouse(g, _actor, c) {
+    need(g.phase === 'discovery', DISCOVERY_ONLY);
+    const house = g.online!.houses.find((h) => h.id === c.house);
+    need(house, CLOSED);
+    const name = nameOf(g, house.owner);
+    shutHouse(g, house);
+    return `${name}’s house is closed. Everyone who was inside is in the Village Square.`;
+  },
+  // One player reads the Village Square and houses and cannot write in
+  // them, for the rest of the game. Messages to the Storyteller, role
+  // actions, votes and night choices are not conversation text and stay.
+  restrictChat(g, _actor, c) {
+    const online = g.online!;
+    need(
+      typeof c.player === 'string' && seated(g, c.player),
+      'Choose a player at the table.',
+    );
+    online.restricted = [...new Set([...(online.restricted ?? []), c.player])];
+    return `${nameOf(g, c.player)} can read and cannot write in the Village Square or a house until you lift the restriction.`;
+  },
+  // Lifting needs only the seat to be on the list, so a restriction on a
+  // player who has left the table can still be taken off.
+  unrestrictChat(g, _actor, c) {
+    const online = g.online!;
+    need(typeof c.player === 'string', 'Choose a player.');
+    const left = (online.restricted ?? []).filter((seat) => seat !== c.player);
+    if (left.length) online.restricted = left;
+    else delete online.restricted;
+    return `${nameOf(g, c.player)} can write again.`;
+  },
+};
+
 export const isOnlineAction = (action: unknown): action is string =>
-  typeof action === 'string' && Object.hasOwn(HANDLERS, action);
+  typeof action === 'string' &&
+  (Object.hasOwn(HANDLERS, action) || Object.hasOwn(CONTROLS, action));
 
 /**
  * Run an Online Play command, or return undefined for any other. The
@@ -366,15 +436,16 @@ export function onlineCommand(
 ): string | undefined {
   if (!isOnlineAction(c.action)) return undefined;
   if (!g.online) throw Error('Online Play is off at this table.');
-  need(
-    g.phase === 'discovery' && participant(g, actor),
-    'Houses are open only during Discovery.',
-  );
-  return HANDLERS[c.action](
-    g,
-    actor,
-    c,
-    now,
-    (c.comms as CommsContext | undefined) ?? {},
-  );
+  const context = (c.comms as CommsContext | undefined) ?? {};
+  if (Object.hasOwn(CONTROLS, c.action)) {
+    // The seat's authority first, so nobody else learns anything from the
+    // answer; then the game the control was made in, so one left over from
+    // an earlier game at the table changes nothing in this one.
+    need(channelAccess(g, actor, SQUARE, context).control, STORYTELLER_ONLY);
+    need(c.transcript === g.online.transcript, EARLIER_GAME);
+    return CONTROLS[c.action](g, actor, c, now, context);
+  }
+  need(g.phase === 'discovery' && participant(g, actor), DISCOVERY_ONLY);
+  need(!g.online.recalled, RECALLED);
+  return HANDLERS[c.action](g, actor, c, now, context);
 }

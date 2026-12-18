@@ -26,6 +26,7 @@ import type {
 } from '@/lib/game/online';
 import { nameList, useHouseAction } from './house-actions.ts';
 import { InvitationDialog } from './house-requests.tsx';
+import { directoryNotice } from './status.ts';
 
 /** What a door offers the viewer, and why it offers nothing. */
 const DOORS: Record<
@@ -50,7 +51,7 @@ const DOORS: Record<
 };
 
 /** A button that keeps its pressed look, with a spinner, while it waits. */
-function ActionButton({
+export function ActionButton({
   pending,
   children,
   className = 'secondary',
@@ -187,7 +188,10 @@ function InviteDialog({
  * door if they hold it; every other house with Enter or Knock; and who is
  * in the Square. `session` is the open connection, which a visit belongs to:
  * a place held after a lost connection, or a visit on another tab, shows
- * **Continue here** instead of the house's controls.
+ * **Continue here** instead of the house's controls. The Storyteller has
+ * **Close house** on every house, behind a confirmation; while the
+ * Storyteller has called everyone to the Square the directory says so and
+ * offers no house.
  */
 export function Houses({
   game,
@@ -204,6 +208,7 @@ export function Houses({
   const { run, pending, error } = useHouseAction();
   const [inviting, setInviting] = useState(false);
   const [removing, setRemoving] = useState<DirectorySeat | null>(null);
+  const [closing, setClosing] = useState<DirectoryHouse | null>(null);
   const [answering, setAnswering] = useState('');
   const [dismissed, setDismissed] = useState('');
   const reasons = useId();
@@ -224,6 +229,10 @@ export function Houses({
   const busy = !!pending || !connected;
   const place = here ? (owner ? 'your house' : here.name) : '';
   const handedKey = here?.handed ? `${here.id}:${here.owner.id}` : '';
+  // The Storyteller's hand in the directory: a recall, or a closed house.
+  const notice = directoryNotice(online, game.me, game.host);
+  const recalled = !!directory.recalled;
+  const dialogOpen = !!removing || !!closing;
   return (
     <section className="houses" aria-labelledby="houses-title">
       <div className="houses-head">
@@ -231,17 +240,18 @@ export function Houses({
         {!game.host && !owner && (
           <ActionButton
             pending={pending === 'own'}
-            disabled={busy}
+            disabled={busy || recalled}
+            aria-describedby={recalled ? reasons + 'notice' : undefined}
             onClick={() => void run({ action: 'enterOwnHouse' }, 'own')}
           >
             Enter my house
           </ActionButton>
         )}
       </div>
-      <p className="hint">
+      <p className="hint" id={reasons + 'notice'}>
         <output>
           {!here
-            ? 'You are in the Village Square.'
+            ? notice || 'You are in the Village Square.'
             : live
               ? `You are in ${place}.`
               : !session
@@ -250,10 +260,11 @@ export function Houses({
                   ? `Your connection to ${place} was lost. Your place is held for 30 seconds, and nothing said there reaches you until you return.`
                   : `You are in ${place} on another tab or device. Nothing said there reaches this one.`}
           {game.host &&
+            !recalled &&
             ' You can enter any house, locked or not. Everyone inside sees you there.'}
         </output>
       </p>
-      {error && !removing && (
+      {error && !dialogOpen && (
         <p className="error" role="alert">
           {error}
         </p>
@@ -363,6 +374,17 @@ export function Houses({
             >
               Leave house
             </ActionButton>
+            {game.host && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                aria-haspopup="dialog"
+                onClick={() => setClosing(here)}
+              >
+                Close this house
+              </button>
+            )}
           </div>
           {owner && (
             <p className="hint">
@@ -428,6 +450,18 @@ export function Houses({
                       {door.label}
                     </ActionButton>
                   )}
+                  {game.host && (
+                    <button
+                      type="button"
+                      className="row-action"
+                      disabled={busy}
+                      aria-haspopup="dialog"
+                      aria-label={`Close ${house.name}`}
+                      onClick={() => setClosing(house)}
+                    >
+                      Close house
+                    </button>
+                  )}
                 </div>
                 <p className="house-people">
                   {nameList(house.occupants.map(personName))}
@@ -445,7 +479,9 @@ export function Houses({
         !here && (
           <p className="muted">
             No house is open.
-            {!game.host && ' Enter yours to start one: it opens locked.'}
+            {!game.host &&
+              !recalled &&
+              ' Enter yours to start one: it opens locked.'}
           </p>
         )
       )}
@@ -510,6 +546,51 @@ export function Houses({
               }}
             >
               Send to Square
+            </ActionButton>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={!!closing}
+        onOpenChange={(next) => {
+          if (!next && !pending) setClosing(null);
+        }}
+      >
+        <AlertDialogContent className="action-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Close {closing?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Everyone inside returns to the Village Square now and is told that
+              you closed the house. The invitations and knocks at its door end.
+              Other houses are not affected, and {closing?.owner.name} can open
+              a house again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!pending}>Cancel</AlertDialogCancel>
+            <ActionButton
+              className="danger"
+              pending={pending === 'close'}
+              disabled={busy}
+              onClick={async () => {
+                if (!closing) return;
+                const sent = await run(
+                  {
+                    action: 'closeHouse',
+                    house: closing.id,
+                    transcript: online.transcript,
+                  },
+                  'close',
+                );
+                if (sent !== null) setClosing(null);
+              }}
+            >
+              Close house
             </ActionButton>
           </AlertDialogFooter>
         </AlertDialogContent>

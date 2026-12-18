@@ -1,11 +1,15 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import type { TextMessage } from '@/lib/game/online/text';
+import { feedEntries, type Announcement } from './status.ts';
+
+const NO_ANNOUNCEMENTS: readonly Announcement[] = [];
 
 /**
  * The messages of an Online Play conversation, oldest first, in a log that
  * scrolls inside itself and stays at the newest message while the reader is
- * there.
+ * there. The Storyteller's announcements stand among them by time, marked
+ * as announcements: they belong to no conversation.
  */
 export function TextFeed({
   label,
@@ -19,6 +23,7 @@ export function TextFeed({
   empty,
   older,
   report,
+  announcements = NO_ANNOUNCEMENTS,
 }: {
   /** Names the log for screen readers. */
   label: string;
@@ -41,10 +46,26 @@ export function TextFeed({
    * not their own offers Report, or says that it was reported.
    */
   report?: { open: (message: TextMessage) => void; done: ReadonlySet<string> };
+  /** The Storyteller's table-wide announcements of this game. */
+  announcements?: readonly Announcement[];
 }) {
   const feed = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
-  const last = items.at(-1)?.id;
+  const entries = feedEntries(items, announcements, !!older);
+  const last = entries.at(-1)?.key;
+  const time = (at: number) => (
+    <time dateTime={new Date(at).toISOString()}>
+      {dated
+        ? new Date(at).toLocaleString([], {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          })
+        : new Date(at).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+    </time>
+  );
   useEffect(() => {
     if (nearBottom.current && feed.current)
       feed.current.scrollTop = feed.current.scrollHeight;
@@ -86,41 +107,42 @@ export function TextFeed({
       {!items.length && !error && (
         <p className="muted">{loading ? 'Loading…' : empty}</p>
       )}
-      {items.map((m) => (
-        <article
-          key={m.id}
-          className={`chat-bubble ${m.from === me ? 'outgoing' : 'incoming'}`}
-        >
-          <small>{m.from === me ? 'You' : nameOf(m.from)}</small>
-          <p>{m.text}</p>
-          <time dateTime={new Date(m.at).toISOString()}>
-            {dated
-              ? new Date(m.at).toLocaleString([], {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })
-              : new Date(m.at).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-          </time>
-          {report &&
-            m.from !== me &&
-            (report.done.has(m.id) ? (
-              <small className="message-reported">Reported</small>
-            ) : (
-              <button
-                type="button"
-                className="quiet-link message-report"
-                aria-haspopup="dialog"
-                aria-label={`Report this message from ${nameOf(m.from)}`}
-                onClick={() => report.open(m)}
-              >
-                Report
-              </button>
-            ))}
-        </article>
-      ))}
+      {entries.map((entry) => {
+        if ('announcement' in entry)
+          return (
+            <article key={entry.key} className="chat-bubble announcement">
+              <small>Storyteller announcement</small>
+              <p>{entry.announcement.text}</p>
+              {time(entry.announcement.at)}
+            </article>
+          );
+        const m = entry.message;
+        return (
+          <article
+            key={entry.key}
+            className={`chat-bubble ${m.from === me ? 'outgoing' : 'incoming'}`}
+          >
+            <small>{m.from === me ? 'You' : nameOf(m.from)}</small>
+            <p>{m.text}</p>
+            {time(m.at)}
+            {report &&
+              m.from !== me &&
+              (report.done.has(m.id) ? (
+                <small className="message-reported">Reported</small>
+              ) : (
+                <button
+                  type="button"
+                  className="quiet-link message-report"
+                  aria-haspopup="dialog"
+                  aria-label={`Report this message from ${nameOf(m.from)}`}
+                  onClick={() => report.open(m)}
+                >
+                  Report
+                </button>
+              ))}
+          </article>
+        );
+      })}
     </div>
   );
 }

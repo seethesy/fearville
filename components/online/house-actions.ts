@@ -7,9 +7,10 @@ const FAILED = 'That did not go through. Try again.';
 
 /**
  * Sends the Online Play commands that move a seat between conversations
- * and answer the requests at a door. A move belongs to the connection it
- * is made on, so these go over the table socket; the changed directory
- * arrives by push. `pending` names the control waiting for the server.
+ * and answer the requests at a door, and the Storyteller's controls over
+ * the conversations. A move belongs to the connection it is made on, so
+ * these go over the table socket; the changed directory arrives by push.
+ * `pending` names the control waiting for the server.
  */
 export function useHouseAction() {
   const actionFetch = useTableActions();

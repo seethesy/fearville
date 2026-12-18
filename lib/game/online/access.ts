@@ -40,7 +40,11 @@ export type ChannelAccess = {
   send: boolean;
   /** Read what was said before. Only the Village Square keeps any. */
   history: boolean;
-  /** The Storyteller's table controls in the Square; an owner's door. */
+  /**
+   * In the Village Square: the Storyteller's controls over the table's
+   * conversations, theirs in every phase and wherever their own
+   * conversation is. In a house: its door, the owner's alone.
+   */
   control: boolean;
 };
 
@@ -85,13 +89,15 @@ export function channelAccess(
   const online = g.online!;
   const maySpeak = !context.muted && !restricted(g, actor.id);
   if (channel === SQUARE) {
+    // The table's controls never depend on where the Storyteller is.
+    const closed = { ...NONE, control: actor.host };
     // At night nobody talks, and the day's transcript stays readable.
-    if (g.phase === 'night') return { ...NONE, history: true };
-    if (!squareOpen(g.phase)) return NONE;
+    if (g.phase === 'night') return { ...closed, history: true };
+    if (!squareOpen(g.phase)) return closed;
     // A seat has one conversation: inside a house the Square is shut,
     // with no delivery, posting or history until the seat returns. A
     // place held after a lost connection is still a place in the house.
-    if (online.visits[actor.id] || online.reserved?.[actor.id]) return NONE;
+    if (online.visits[actor.id] || online.reserved?.[actor.id]) return closed;
     return {
       join: true,
       receive: true,
