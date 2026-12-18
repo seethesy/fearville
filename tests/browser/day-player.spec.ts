@@ -1,6 +1,6 @@
 // A player's day screen on phones and desktop: revealing their
-// character, the table title with no stray "0" beside it and the sandbox
-// toolbar.
+// character, the table title with no stray "0" beside it, the sandbox
+// toolbar and the role tips button.
 import { expect, test } from '@playwright/test';
 import {
   DESKTOP,
@@ -97,5 +97,50 @@ for (const [label, viewport] of [
       await expect(toolbar).not.toContainText(
         /Live socket|HTTP fallback|RTT|Push since send/,
       );
+    });
+
+    // The tips button switches the saved tips setting, the one Settings
+    // shows as "Show role tips". The sandbox Storyteller is signed in, so
+    // this is the account preference.
+    test('one button shows and hides role tips and Settings follows it', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await closeNightPopups(page);
+      await openFixture(page, 'discovery');
+      await viewAs(page, 'Player 3');
+      const panel = page.getByRole('region', { name: 'Role tips' });
+      const show = panel.getByRole('button', { name: 'Show tips' });
+      const hide = panel.getByRole('button', { name: 'Hide tips' });
+      const list = panel.getByRole('list');
+      await expect(show.or(hide)).toBeVisible();
+      await expect(panel.getByRole('checkbox')).toHaveCount(0);
+      await expect(panel.getByRole('button')).toHaveCount(1);
+      if (await show.isVisible()) await show.click();
+
+      await expect(hide).toHaveAttribute('aria-expanded', 'true');
+      await expect(list).toBeVisible();
+      await expectWithinWidth(hide);
+      await hide.click();
+      await expect(show).toHaveAttribute('aria-expanded', 'false');
+      await expect(show).toBeEnabled();
+      await expect(list).toBeHidden();
+
+      const settings = page.getByRole('dialog', { name: 'Settings' });
+      const setting = settings.getByRole('checkbox', {
+        name: 'Show role tips',
+      });
+      await page
+        .locator('header.table-header')
+        .getByRole('button', { name: 'Settings' })
+        .click();
+      await expect(setting).not.toBeChecked();
+      await setting.check();
+      await expect(setting).toBeChecked();
+      await page.keyboard.press('Escape');
+      await expect(settings).toBeHidden();
+      await expect(hide).toBeVisible();
+      await expect(list).toBeVisible();
+      await expectNoSidewaysScroll(page);
     });
   });

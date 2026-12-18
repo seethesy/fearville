@@ -1,12 +1,15 @@
 'use client';
+import { LoaderCircle } from 'lucide-react';
 import { UiText } from './ui-text';
 import { useEffect, useId, useState } from 'react';
 import { useAccount, accountAction } from './hub/account-context';
 
-const guestKey = (session: string) => `fearville:role-tips:${session}`;
-const openKey = (session: string) => `fearville:role-tips-open:${session}`;
+// Guests keep one tips setting per device; signed-in players keep it on
+// their account.
+const guestKey = 'fearville:role-tips:account';
+const changedEvent = 'fearville:role-tips-changed';
 
-export function useRoleTipsSetting(session: string) {
+export function useRoleTipsSetting() {
   const { state, preferences, preview } = useAccount();
   const [guestEnabled, setGuestEnabled] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -14,24 +17,21 @@ export function useRoleTipsSetting(session: string) {
   const account = !!state?.account;
   useEffect(() => {
     if (account) return;
-    const key = guestKey(session);
     const read = () => {
       try {
-        setGuestEnabled(localStorage.getItem(key) !== 'false');
+        setGuestEnabled(localStorage.getItem(guestKey) !== 'false');
       } catch {
         setGuestEnabled(true);
       }
     };
-    const changed = (event: Event) => {
-      const detail = (event as CustomEvent<{ key: string; enabled: boolean }>)
-        .detail;
-      if (detail?.key === key) setGuestEnabled(detail.enabled);
-    };
+    const changed = (event: Event) =>
+      setGuestEnabled(
+        (event as CustomEvent<{ enabled: boolean }>).detail.enabled,
+      );
     read();
-    window.addEventListener('fearville:role-tips-changed', changed);
-    return () =>
-      window.removeEventListener('fearville:role-tips-changed', changed);
-  }, [account, session]);
+    window.addEventListener(changedEvent, changed);
+    return () => window.removeEventListener(changedEvent, changed);
+  }, [account]);
   const enabled = account ? preferences.showTips : guestEnabled;
   async function setEnabled(next: boolean) {
     if (busy) return;
@@ -39,14 +39,12 @@ export function useRoleTipsSetting(session: string) {
     if (!account) {
       setGuestEnabled(next);
       try {
-        localStorage.setItem(guestKey(session), String(next));
+        localStorage.setItem(guestKey, String(next));
       } catch {
         /* storage is optional */
       }
       window.dispatchEvent(
-        new CustomEvent('fearville:role-tips-changed', {
-          detail: { key: guestKey(session), enabled: next },
-        }),
+        new CustomEvent(changedEvent, { detail: { enabled: next } }),
       );
       return;
     }
@@ -64,8 +62,8 @@ export function useRoleTipsSetting(session: string) {
   return { enabled, setEnabled, busy, error };
 }
 
-export function RoleTipsToggle({ session }: { session: string }) {
-  const { enabled, setEnabled, busy, error } = useRoleTipsSetting(session);
+export function RoleTipsToggle() {
+  const { enabled, setEnabled, busy, error } = useRoleTipsSetting();
   return (
     <div>
       <label className="check-setting">
@@ -88,61 +86,38 @@ export function RoleTipsToggle({ session }: { session: string }) {
 
 export function RoleTipsPanel({
   tips,
-  session,
   script,
   roleId,
 }: {
   tips: string[];
-  session: string;
   /** With script and role, each tip is editable official text. */
   script?: string;
   roleId?: string;
 }) {
-  const { enabled, setEnabled, busy, error } = useRoleTipsSetting(session);
-  const [open, setOpen] = useState(false);
+  // The button switches the saved tips setting, the same one as the
+  // "Show role tips" checkbox in Settings and Help.
+  const { enabled, setEnabled, busy, error } = useRoleTipsSetting();
   const id = useId();
-  useEffect(() => {
-    try {
-      // Read after hydration so server and client markup match.
-      // oxlint-disable-next-line react/react-compiler
-      setOpen(localStorage.getItem(openKey(session)) === 'true');
-    } catch {
-      setOpen(false);
-    }
-  }, [session]);
   if (!tips.length) return null;
   return (
     <section className="panel role-tips-panel" aria-label="Role tips">
       <div className="role-tips-header">
         <button
           type="button"
-          className="secondary"
-          aria-expanded={enabled && open}
+          className={'secondary' + (busy ? ' action-pending' : '')}
+          aria-expanded={enabled}
           aria-controls={id}
-          disabled={!enabled}
-          onClick={() => {
-            const next = !open;
-            setOpen(next);
-            try {
-              localStorage.setItem(openKey(session), String(next));
-            } catch {
-              /* storage is optional */
-            }
-          }}
+          aria-busy={busy || undefined}
+          disabled={busy}
+          onClick={() => void setEnabled(!enabled)}
         >
-          Tips {enabled && open ? '−' : '+'}
+          {busy && (
+            <LoaderCircle className="action-spinner" aria-hidden="true" />
+          )}
+          {enabled ? 'Hide tips' : 'Show tips'}
         </button>
-        <label className="check-setting">
-          <input
-            type="checkbox"
-            checked={enabled}
-            disabled={busy}
-            onChange={(event) => void setEnabled(event.target.checked)}
-          />
-          <span>Show tips</span>
-        </label>
       </div>
-      <div id={id} hidden={!enabled || !open}>
+      <div id={id} hidden={!enabled}>
         <ul>
           {tips.map((tip, i) => (
             <li key={tip}>
