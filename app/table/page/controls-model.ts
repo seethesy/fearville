@@ -38,9 +38,8 @@ const IN_GAME = 'Once the game starts';
 
 /**
  * The Timers dialog: the table's timer fields as minus and plus steppers.
- * Every other field of the setup control goes along unchanged, hidden, so
- * saving changes only the timers. Null when the table runs no timers (a
- * Sandbox).
+ * Only the timers and the phase token are sent, so saving changes only the
+ * timers. Null when the table runs no timers (a Sandbox).
  */
 export function timersControl(configure: Control | undefined): Control | null {
   if (!configure) return null;
@@ -53,17 +52,21 @@ export function timersControl(configure: Control | undefined): Control | null {
     description:
       'Each press changes a timer by 15 seconds. A running timer keeps its time; the new times start with the next phase.',
     submitLabel: 'Save timers',
-    fields: configure.fields.map((f) =>
-      isTimer(f)
-        ? {
-            ...f,
-            type: 'timer',
-            value: parseTimer(f.value),
-            min: TIMER_MIN,
-            max: TIMER_MAX,
-          }
-        : { key: f.key, label: f.label, type: 'hidden', value: f.value },
-    ),
+    // Only the timers and the phase token go: the masks and the Sinful
+    // Villager stay as they are.
+    fields: configure.fields
+      .filter((f) => isTimer(f) || f.key === 'phaseToken')
+      .map((f) =>
+        isTimer(f)
+          ? {
+              ...f,
+              type: 'timer',
+              value: parseTimer(f.value),
+              min: TIMER_MIN,
+              max: TIMER_MAX,
+            }
+          : { key: f.key, label: f.label, type: 'hidden', value: f.value },
+      ),
   };
 }
 

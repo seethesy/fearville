@@ -37,7 +37,7 @@ void test('a timer steps by 15 seconds and never leaves the allowed range', () =
   assert.equal(stepTimer(TIMER_MAX, 1), TIMER_MAX);
 });
 
-void test('Timers shows each timer as a stepper from the defaults and keeps the other setup picks', () => {
+void test('Timers shows each timer as a stepper from the defaults and sends only the timers', () => {
   const g = table();
   g.bluffs = ['washerwoman'];
   const timers = timersControl(configureOf(view(g, host, 1, 0).controls))!;
@@ -52,15 +52,24 @@ void test('Timers shows each timer as a stepper from the defaults and keeps the 
     defense: 60,
     voting: 60,
   });
-  // Every other field rides along hidden, with its value and no options.
-  for (const f of timers.fields.filter((f) => f.type !== 'timer')) {
-    assert.equal(f.type, 'hidden');
-    assert.equal(f.options, undefined);
-  }
-  assert.equal(
-    timers.fields.find((f) => f.key === 'bluff1')?.value,
-    'washerwoman',
+  // Nothing but the timers and the phase token goes with them.
+  for (const f of timers.fields.filter((f) => f.type !== 'timer'))
+    assert.equal(f.key, 'phaseToken');
+});
+
+void test('saving the timers leaves the Horror masks and the Sinful Villager as they are', () => {
+  const g = table();
+  g.bluffs = ['washerwoman'];
+  g.redHerring = g.players[1].id;
+  const timers = timersControl(configureOf(view(g, host, 1, 0).controls))!;
+  const values = Object.fromEntries(
+    timers.fields.map((f) => [f.key, f.value ?? '']),
   );
+  values.voting = stepTimer(Number(values.voting), 1);
+  execute(g, host, { action: 'configure', ...values }, 1_000);
+  assert.equal(g.timers.voting, 75);
+  assert.deepEqual(g.bluffs, ['washerwoman']);
+  assert.equal(g.redHerring, g.players[1].id);
 });
 
 void test('a Sandbox runs no timers, so Timers is off with its reason', () => {
@@ -81,7 +90,6 @@ void test('a saved timer reaches every seat’s clock when its phase starts', ()
   values.discussion = stepTimer(Number(values.discussion), 1);
   execute(g, host, { action: 'configure', ...values }, 1_000);
   assert.equal(g.timers.discussion, 135);
-  assert.deepEqual(g.bluffs, []);
   execute(g, host, { action: 'overridePhase', phase: 'discussion' }, 2_000);
   for (const a of [
     host,
