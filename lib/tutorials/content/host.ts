@@ -144,7 +144,7 @@ export const HOST_SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Seats',
-        body: 'Seats lists every player with their character, whether they are alive and their remaining votes. Only you see the characters here. In the lobby this is also where you set the script and assign characters.',
+        body: 'Seats lists every player with their character, whether they are alive, every status they carry and their vigil. Only you see the characters here. In the lobby this is also where you set the script and assign characters.',
         illustration: 'seat',
       },
     ],

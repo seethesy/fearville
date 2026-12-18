@@ -11,6 +11,7 @@ import { TableMembership } from '@/components/table-membership';
 import { PendingLabel, type TableContext } from './display.tsx';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { publicEnabled } from '@/lib/flags/catalog';
+import { StorytellerSeats } from './play-seats.tsx';
 export function TableSeats({
   game,
   refresh,
@@ -25,6 +26,8 @@ export function TableSeats({
   socket,
   setChatPlayer,
   setActiveTab,
+  open,
+  compact,
 }: Pick<
   TableContext,
   | 'game'
@@ -40,6 +43,8 @@ export function TableSeats({
   | 'socket'
   | 'setChatPlayer'
   | 'setActiveTab'
+  | 'open'
+  | 'compact'
 >) {
   // Switched-off scripts leave the picker (the server refuses them).
   const switches = useRemoteSwitches();
@@ -63,7 +68,20 @@ export function TableSeats({
           )}
         </>
       )}
-      {game.host && (
+      {game.host && game.phase !== 'lobby' && (
+        <StorytellerSeats
+          {...{
+            game,
+            open,
+            actionPending,
+            socket,
+            compact,
+            setChatPlayer,
+            setActiveTab,
+          }}
+        />
+      )}
+      {game.host && game.phase === 'lobby' && (
         <>
           {game.phase === 'lobby' && (
             <TableMembership

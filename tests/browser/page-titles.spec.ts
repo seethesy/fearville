@@ -170,10 +170,14 @@ test('The table shows its titles alone in the lobby, at night and by day', async
     await page.setViewportSize(size);
     await expectPlainTitles(page, `day at ${size.width}`);
   }
-  // Seats: each card leads with the player's name, then the seat's state.
+  // Seats: a table of the players, with no title of its own.
   await page.setViewportSize(SIZES[1]);
   await page.getByRole('tab', { name: 'Seats' }).click();
-  await expect(page.getByText('Seat 01 · Alive')).toBeVisible();
+  await expect(
+    page.getByRole('table', { name: 'Seats' }).getByRole('columnheader', {
+      name: 'Life',
+    }),
+  ).toBeVisible();
   await expectPlainTitles(page, 'Seats');
 
   // A player's view by day.

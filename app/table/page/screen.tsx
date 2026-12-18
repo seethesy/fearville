@@ -291,6 +291,8 @@ export function TableScreen({
                   socket,
                   setChatPlayer,
                   setActiveTab,
+                  open,
+                  compact,
                 }}
               />
               <TabsContent

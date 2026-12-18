@@ -132,7 +132,13 @@ test.describe('phone', () => {
 
     // The Storyteller marks Player 7 dead; their dead vote is still there.
     await page.getByRole('tab', { name: 'Seats' }).click();
-    await page
+    const seat = page
+      .getByRole('tabpanel', { name: 'Seats' })
+      .locator('.seat-item')
+      .filter({ has: page.getByText('Player 7', { exact: true }) });
+    // A phone row opens to show its actions.
+    await seat.locator('.seat-item-head').click();
+    await seat
       .getByRole('button', { name: 'Edit seat 7 · Player 7', exact: true })
       .click();
     const edit = page.getByRole('dialog', { name: 'Edit seat 7 · Player 7' });
@@ -147,11 +153,7 @@ test.describe('phone', () => {
       .getByRole('button', { name: 'Edit seat 7 · Player 7', exact: true })
       .click();
     await expect(edit).toBeHidden();
-    const seat = page
-      .getByRole('tabpanel', { name: 'Seats' })
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: 'Player 7' }) });
-    await expect(seat.getByText('Seat 07 · Dead')).toBeVisible();
+    await expect(seat.locator('.life-state')).toHaveText('Dead');
     await expect(seat.getByText('Dead vote available')).toBeVisible();
 
     // Dead, Player 7 still votes, and votes yes.
