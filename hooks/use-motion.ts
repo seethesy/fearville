@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import {
+  catchingUp,
   claimMoment,
   markMomentSeen,
   prefersReducedMotion,
@@ -42,6 +43,8 @@ export function useReducedMotion() {
  * already past: a load, reload or reconnect into a moment shows its end
  * state. A later, different key plays only if this tab has never played it,
  * so a Storyteller's rewind back to an earlier event does not replay it.
+ * A key that changes while the page is hidden or catching up after a
+ * reconnect (`catchingUp()` in lib/motion.ts) is treated as past too.
  * Pass `ready` false while the data is still loading, and while a change is
  * known to come from a rewind.
  *
@@ -64,6 +67,10 @@ export function useMoment(
     }
     if (current === baseline.current.key) return;
     baseline.current = { key: current };
+    if (current && catchingUp()) {
+      markMomentSeen(current);
+      return;
+    }
     if (!current || !claimMoment(current)) return;
     // Start on the next frame, so the moment begins from its first state.
     const frame = requestAnimationFrame(() => setPlaying(current));

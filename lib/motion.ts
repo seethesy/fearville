@@ -86,7 +86,9 @@ let memorySeen: string[] = [];
 function readSeen(): string[] {
   try {
     const raw = window.sessionStorage.getItem(SEEN_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : memorySeen;
+    const stored = raw ? (JSON.parse(raw) as string[]) : [];
+    // A write that storage refused is still remembered for this page.
+    return [...new Set([...stored, ...memorySeen])];
   } catch {
     return memorySeen;
   }
@@ -123,3 +125,24 @@ export function claimMoment(key: string) {
   markMomentSeen(key);
   return fresh && !motionSwitchedOff();
 }
+
+// A view that catches up after the page was away (a reconnect, or a phone
+// coming back from the background) brings events that already happened:
+// they show their end state instead of playing late.
+let catchingUpUntil = 0;
+
+/** Views in the next `ms` are a catch-up, not live events. */
+export function markCatchUp(ms: number) {
+  catchingUpUntil = Date.now() + ms;
+}
+
+/** Events arriving now are a catch-up (or the page is hidden). */
+export function catchingUp() {
+  if (typeof document === 'undefined') return false;
+  return document.hidden || Date.now() < catchingUpUntil;
+}
+
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) markCatchUp(1500);
+  });

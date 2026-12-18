@@ -15,6 +15,7 @@ import { useMoment, useReducedMotion } from '@/hooks/use-motion';
 import { useVoteResultPlaying } from './vote-result.tsx';
 import {
   MOTION,
+  catchingUp,
   markMomentSeen,
   momentSeen,
   motionSwitchedOff,
@@ -69,6 +70,7 @@ function usePhaseMoment(key: string | null, rewound: boolean) {
     !!key &&
     key !== initial &&
     !rewound &&
+    !catchingUp() &&
     !momentSeen(key) &&
     !motionSwitchedOff();
   // A moment whose event is no longer on screen stops.

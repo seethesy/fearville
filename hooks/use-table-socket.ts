@@ -5,6 +5,7 @@ import {
   type ConnectionPhase,
 } from '@/lib/game/socket-client';
 import { onLifecycle } from '@/lib/native/bridge';
+import { markCatchUp } from '@/lib/motion';
 import type { ViewEnvelope } from '@/lib/game/socket-protocol';
 import type { GameView } from '@/lib/game/view';
 import { tableActionFetch } from '@/lib/game/action-fetch';
@@ -90,19 +91,31 @@ export function useTableSocket({
     [onView],
   );
   useEffect(() => {
+    let wasLive = false;
     const connection = new TableConnection({
       code: code ?? '',
       me: me ?? '',
       poll,
       view: apply,
       status: setConnected,
-      phase: setPhase,
+      phase: (next) => {
+        // Live again: the catch-up view has arrived; what follows is live.
+        if (next === 'live') {
+          if (wasLive) markCatchUp(300);
+          wasLive = true;
+        }
+        setPhase(next);
+      },
       session: setSession,
       text: (frame) => {
         for (const hear of hearers.current) hear(frame);
       },
       version: () => lastVersion.current,
       connect: () => {
+        // After a drop, the first view on the new connection catches up on
+        // what happened while away: its events show their end state
+        // (lib/motion.ts).
+        if (wasLive) markCatchUp(10_000);
         const url = new URL('/api/table/socket', location.href);
         url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         url.searchParams.set('code', code!);
