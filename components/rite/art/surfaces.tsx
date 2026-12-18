@@ -4,6 +4,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Vial } from '@/lib/rite/types';
 import { RITE_ART } from '@/lib/rite/art-assets';
+import { vialDrawing } from '@/lib/rite/vial-art';
 import { PaintedArt } from './painted';
 import { VialArt, SUBSTANCES } from './laboratory';
 import { SymbolArt } from './divination';
@@ -65,7 +66,7 @@ export function LaboratoryShelves({
                       '--shelf-y': portrait.shelfBaselines[row] * 100 + '%',
                       '--shelf-y-wide':
                         landscape.shelfBaselines[row] * 100 + '%',
-                      '--vial-baseline': RITE_ART.vialBottoms[vial.shape] / 60,
+                      '--vial-baseline': vialDrawing(vial.shape).baseline / 60,
                     } as CSSProperties
                   }
                   onClick={() => onSelect(vial)}

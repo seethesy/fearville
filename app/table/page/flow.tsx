@@ -106,7 +106,6 @@ export function TableFlow({
           tips={game.character.tips}
           script={game.script}
           roleId={game.character.id}
-          session={`${game.code}:${game.me}`}
         />
       )}
       {game.phase === 'lobby' && (
