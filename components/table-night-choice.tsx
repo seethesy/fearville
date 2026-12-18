@@ -1,58 +1,75 @@
 'use client';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { GlossaryText } from '@/components/glossary-text';
-import { useEffect, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Timer } from 'lucide-react';
 import { role, scriptRoles } from '@/lib/game/types';
 import { BubblePicker } from '@/components/bubble-picker';
+import type { Sure } from '@/components/bubble-picker-model';
+import { useNotebook } from '@/components/player-notes';
 import type { GameView } from '@/lib/game/view';
 import { Checkbox } from '@/components/ui/checkbox';
 import { formatTimer } from '@/lib/game/timer-format';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
 
+export type ChoiceClock = { seconds: number; share: number; urgent: boolean };
+
+/** The night choice's title and countdown: the time left in words and a bar
+ * that shortens with it, red at 20 seconds or less. */
+export function ChoiceHead({ clock }: { clock: ChoiceClock | null }) {
+  const caption = clock?.seconds ? 'left to choose' : 'Time is up';
+  return (
+    <>
+      <div className="choice-head">
+        <h2>Your night choice</h2>
+        {clock && (
+          <div
+            role="timer"
+            className={'choice-timer' + (clock.urgent ? ' timer-urgent' : '')}
+            data-ended={clock.seconds ? undefined : true}
+            aria-label={`${formatTimer(clock.seconds)} ${caption}`}
+          >
+            <strong>
+              <Timer aria-hidden="true" />
+              {formatTimer(clock.seconds)}
+            </strong>
+            <small>{caption}</small>
+          </div>
+        )}
+      </div>
+      {clock && (
+        <div
+          className="choice-meter"
+          data-urgent={clock.urgent || undefined}
+          aria-hidden="true"
+        >
+          <i style={{ width: `${Math.round(clock.share * 1000) / 10}%` }} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A player's night choice, inside the Tonight card on their Game tab. */
 export function TableNightChoice({
   prompt,
   refresh,
   game,
-  now,
+  clock,
+  onSent,
 }: {
   game: GameView;
-  now: number;
   prompt: NonNullable<GameView['nightChoice']>;
+  /** The countdown, or null when the choice has no timer (the Sandbox). */
+  clock: ChoiceClock | null;
   refresh: () => Promise<void>;
+  /** Called once the server has taken the choice. */
+  onSent?: (prompt: NonNullable<GameView['nightChoice']>) => void;
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  const [open, setOpen] = useState(!prompt.choice);
-  const [guesses, setGuesses] = useState<
-    Record<string, { role: string; confidence: string }>
-  >({});
-  const seconds =
-    prompt.deadline === null
-      ? null
-      : Math.max(0, Math.ceil((prompt.deadline - now) / 1000));
-  const expired = seconds === 0;
-  useEffect(() => {
-    if (!open) return;
-    const frame = requestAnimationFrame(() => {
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(`fearville-notes:${game.code}:${game.me}`) ??
-            '{}',
-        );
-        setGuesses(saved.players ?? {});
-      } catch {
-        setGuesses({});
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [open, game.code, game.me]);
+  // The viewer's own guesses, live from the Notes tab.
+  const guesses = useNotebook(game)?.players ?? {};
+  const expired = clock?.seconds === 0;
   const initial = () =>
     [prompt.choice?.target, prompt.choice?.target2, prompt.choice?.target3]
       .filter((s): s is string => !!s)
@@ -82,27 +99,18 @@ export function TableNightChoice({
     value: r.id,
     label: r.name,
   }));
-  // Player bubbles carry a name and this player's own note only
-  // (never another player's role or team).
-  const note = (p: (typeof prompt.options)[number]) => {
+  // Player tiles carry a name and this player's own note only (never
+  // another player's role or team): their guess, or a Haunt the Horror knows.
+  const bubblePlayers = prompt.options.map((p) => {
     const guess = guesses[p.id];
-    const name = p.knownRole ?? role(guess?.role ?? '')?.name;
-    if (!name) return undefined;
-    return `${name} · ${
-      p.knownRole
-        ? 'Known Haunt'
-        : guess?.confidence === 'confirmed'
-          ? 'Confirmed'
-          : guess?.confidence === 'suspected'
-            ? 'Suspected'
-            : 'Unmarked'
-    }`;
-  };
-  const bubblePlayers = prompt.options.map((p) => ({
-    id: p.id,
-    name: p.name,
-    note: note(p),
-  }));
+    const note = p.knownRole ?? role(guess?.role ?? '')?.name;
+    const sure: Sure | undefined = p.knownRole
+      ? 'known'
+      : guess?.confidence === 'confirmed' || guess?.confidence === 'suspected'
+        ? guess.confidence
+        : undefined;
+    return { id: p.id, name: p.name, note, sure };
+  });
   const playerOptions = prompt.options.map((p) => ({
     value: p.id,
     label: p.name,
@@ -169,8 +177,8 @@ export function TableNightChoice({
       });
       const d = (await r.json()) as { error?: string };
       if (!r.ok) throw Error(d.error || 'Unable to send. Try again.');
+      onSent?.(prompt);
       await refresh();
-      setOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to send. Try again.');
     } finally {
@@ -190,260 +198,225 @@ export function TableNightChoice({
     (!prompt.guesses ||
       JSON.stringify(filledGuesses) === JSON.stringify(prompt.choice.guesses));
   if (expired) return null;
+  const single =
+    prompt.count === 1 && picked[0]
+      ? prompt.options.find((p) => p.id === picked[0])?.name
+      : undefined;
   return (
-    <section className="panel night-choice-panel">
-      <h2>Your night choice</h2>
-      <p>
-        {prompt.choice?.pass ? (
-          'You passed. You can change this until the timer ends.'
-        ) : prompt.choice ? (
-          'Choice sent. The Storyteller will confirm your action.'
-        ) : (
-          <GlossaryText text={what} />
-        )}
+    <>
+      <ChoiceHead clock={clock} />
+      <p className="muted">
+        <GlossaryText text={what} />
       </p>
-      <button className="primary" onClick={() => setOpen(true)}>
-        {prompt.choice ? 'View or change choice' : 'Make your choice'}
-      </button>
-      <Dialog open={open && !expired} onOpenChange={setOpen}>
-        <DialogContent className="action-dialog">
-          <DialogHeader>
-            <DialogTitle>Your night choice</DialogTitle>
-            <DialogDescription>
-              <GlossaryText text={what} /> Your choice is sent privately to the
-              Storyteller, who confirms the action.
-            </DialogDescription>
-          </DialogHeader>
-          {seconds !== null && (
-            <p
-              className={seconds <= 20 ? 'countdown timer-urgent' : 'countdown'}
-              role="timer"
-              aria-label="Night choice time remaining"
-            >
-              {formatTimer(seconds)} remaining
-            </p>
-          )}
-          {prompt.conditional && (
-            <p>This choice is used only if your ability activates tonight.</p>
-          )}
-          {prompt.text && (
-            <label className="field">
-              Your question
-              <textarea
-                rows={3}
-                maxLength={500}
-                value={question}
+      {prompt.conditional && (
+        <p>This choice is used only if your ability activates tonight.</p>
+      )}
+      {prompt.text && (
+        <label className="field">
+          Your question
+          <textarea
+            rows={3}
+            maxLength={500}
+            value={question}
+            disabled={busy}
+            onChange={(e) => {
+              setQuestion(e.target.value);
+              setError('');
+            }}
+          />
+        </label>
+      )}
+      {prompt.guesses && (
+        <div className="night-guesses">
+          {guessRows.map((row, i) => (
+            <div className="night-guess-row" key={i}>
+              {prompt.guesses === 'members' ? (
+                <strong>
+                  {prompt.members.find((m) => m.id === row.player)?.name}
+                </strong>
+              ) : (
+                <BubblePicker
+                  label={`Guess ${i + 1}: player`}
+                  options={guessPlayerOptions}
+                  value={row.player}
+                  players={bubblePlayers}
+                  tiles
+                  disabled={busy}
+                  onChange={(v) =>
+                    setGuessRows(
+                      guessRows.map((r, j) =>
+                        j === i ? { ...r, player: v } : r,
+                      ),
+                    )
+                  }
+                />
+              )}
+              <BubblePicker
+                label={`Guess ${i + 1}: character`}
+                options={roleOptions}
+                value={row.role}
+                kind="role"
+                script={game.script}
                 disabled={busy}
-                onChange={(e) => {
-                  setQuestion(e.target.value);
-                  setError('');
-                }}
+                onChange={(v) =>
+                  setGuessRows(
+                    guessRows.map((r, j) => (j === i ? { ...r, role: v } : r)),
+                  )
+                }
               />
-            </label>
-          )}
-          {prompt.guesses && (
-            <div className="night-guesses">
-              {guessRows.map((row, i) => (
-                <div className="night-guess-row" key={i}>
-                  {prompt.guesses === 'members' ? (
-                    <strong>
-                      {prompt.members.find((m) => m.id === row.player)?.name}
-                    </strong>
-                  ) : (
-                    <BubblePicker
-                      label={`Guess ${i + 1}: player`}
-                      options={guessPlayerOptions}
-                      value={row.player}
-                      players={bubblePlayers}
-                      disabled={busy}
-                      onChange={(v) =>
-                        setGuessRows(
-                          guessRows.map((r, j) =>
-                            j === i ? { ...r, player: v } : r,
-                          ),
-                        )
-                      }
-                    />
-                  )}
-                  <BubblePicker
-                    label={`Guess ${i + 1}: character`}
-                    options={roleOptions}
-                    value={row.role}
-                    kind="role"
-                    script={game.script}
-                    disabled={busy}
-                    onChange={(v) =>
-                      setGuessRows(
-                        guessRows.map((r, j) =>
-                          j === i ? { ...r, role: v } : r,
-                        ),
-                      )
-                    }
-                  />
-                  {prompt.guesses === 'free' && guessRows.length > 1 && (
-                    <button
-                      type="button"
-                      className="text-action"
-                      disabled={busy}
-                      onClick={() =>
-                        setGuessRows(guessRows.filter((_, j) => j !== i))
-                      }
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              ))}
-              {prompt.guesses === 'free' &&
-                guessRows.length < (prompt.guessLimit ?? 15) && (
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() =>
-                      setGuessRows([...guessRows, { player: '', role: '' }])
-                    }
-                  >
-                    Add a guess
-                  </button>
-                )}
+              {prompt.guesses === 'free' && guessRows.length > 1 && (
+                <button
+                  type="button"
+                  className="text-action"
+                  disabled={busy}
+                  onClick={() =>
+                    setGuessRows(guessRows.filter((_, j) => j !== i))
+                  }
+                >
+                  Remove
+                </button>
+              )}
             </div>
-          )}
-          {prompt.count > 0 && (
-            // Neutral bubbles. A seat's second line is only what
-            // this player already knows (a Haunt the Horror sees, or their
-            // own note); no bubble ever takes a team colour.
-            <BubblePicker
-              label={
-                prompt.count === 1
-                  ? 'Choose a player'
-                  : `Choose ${prompt.count} players`
-              }
-              options={playerOptions}
-              value={picked[0] ?? ''}
-              values={prompt.count > 1 ? picked : undefined}
-              players={bubblePlayers}
-              kind="player"
-              disabled={busy}
-              onChange={(id) => {
-                const next =
-                  prompt.count === 1
-                    ? [id]
-                    : picked.includes(id)
-                      ? picked.filter((p) => p !== id)
-                      : picked.length < prompt.count
-                        ? [...picked, id]
-                        : [id];
-                setPicked(next);
-                if (prompt.fearOptions && next[0] !== picked[0])
-                  setFearTarget('');
-                setError('');
-              }}
-            />
-          )}
-          {prompt.fearOptions && picked[0] && fearChoices.length > 0 && (
-            <BubblePicker
-              label="If this player dies, choose a living neighbor to fear next night"
-              options={prompt.options
-                .filter((p) => fearChoices.includes(p.id))
-                .map((p) => ({ value: p.id, label: p.name }))}
-              value={fearTarget}
-              players={bubblePlayers}
-              kind="player"
-              disabled={busy}
-              onChange={setFearTarget}
-            />
-          )}
-          {pickList && (
-            <BubblePicker
-              label={pickList.label}
-              options={pickList.options}
-              value={pick}
-              kind="plain"
-              disabled={busy}
-              onChange={(v) => {
-                setPick(v);
-                setError('');
-              }}
-            />
-          )}
-          {prompt.flag && (
-            <label className="check-field">
-              <Checkbox
-                checked={flag}
-                disabled={busy}
-                onCheckedChange={(v) => {
-                  setFlag(v === true);
-                  setError('');
-                }}
-              />
-              {prompt.flag}
-            </label>
-          )}
-          <output>
-            {busy
-              ? 'Sending…'
-              : sent
-                ? 'Sent. Waiting for Storyteller confirmation.'
-                : ready
-                  ? 'Ready. Confirm your choice below.'
-                  : picked.length < fewest
-                    ? `Select ${fewest - picked.length} more player${fewest - picked.length === 1 ? '' : 's'}.`
-                    : prompt.text && !question.trim()
-                      ? 'Write your question.'
-                      : pickList && !pick
-                        ? `${pickList.label}.`
-                        : 'Complete your guesses.'}
-          </output>
-          {error && (
-            <>
-              <p className="error" role="alert">
-                {error}
-              </p>
-              <button
-                className="secondary"
-                disabled={busy || !ready}
-                onClick={() => void send(picked)}
-              >
-                Retry sending
-              </button>
-            </>
-          )}
-          <div className="vote-choices">
-            <button
-              type="button"
-              className="vote-choice vote-true"
-              disabled={busy || !ready}
-              onClick={() => void send(picked)}
-            >
-              <Check aria-hidden="true" />
-              Confirm
-            </button>
-            {prompt.optional && (
+          ))}
+          {prompt.guesses === 'free' &&
+            guessRows.length < (prompt.guessLimit ?? 15) && (
               <button
                 type="button"
-                className="vote-choice"
+                className="secondary"
                 disabled={busy}
-                onClick={() => void send([], true)}
+                onClick={() =>
+                  setGuessRows([...guessRows, { player: '', role: '' }])
+                }
               >
-                Pass
+                Add a guess
               </button>
             )}
-            <button
-              type="button"
-              className="vote-choice vote-false"
-              disabled={busy}
-              onClick={() => {
-                setPicked(initial());
-                setOpen(false);
-              }}
-            >
-              <X aria-hidden="true" />
-              Cancel
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </section>
+        </div>
+      )}
+      {prompt.count > 0 && (
+        // Neutral bubbles. A seat's second line is only what
+        // this player already knows (a Haunt the Horror sees, or their
+        // own note); no bubble ever takes a team colour.
+        <BubblePicker
+          label={
+            prompt.count === 1
+              ? 'Choose a player'
+              : `Choose ${prompt.count} players`
+          }
+          options={playerOptions}
+          value={picked[0] ?? ''}
+          values={prompt.count > 1 ? picked : undefined}
+          players={bubblePlayers}
+          tiles
+          kind="player"
+          disabled={busy}
+          onChange={(id) => {
+            const next =
+              prompt.count === 1
+                ? [id]
+                : picked.includes(id)
+                  ? picked.filter((p) => p !== id)
+                  : picked.length < prompt.count
+                    ? [...picked, id]
+                    : [id];
+            setPicked(next);
+            if (prompt.fearOptions && next[0] !== picked[0]) setFearTarget('');
+            setError('');
+          }}
+        />
+      )}
+      {prompt.fearOptions && picked[0] && fearChoices.length > 0 && (
+        <BubblePicker
+          label="If this player dies, choose a living neighbor to fear next night"
+          options={prompt.options
+            .filter((p) => fearChoices.includes(p.id))
+            .map((p) => ({ value: p.id, label: p.name }))}
+          value={fearTarget}
+          players={bubblePlayers}
+          tiles
+          kind="player"
+          disabled={busy}
+          onChange={setFearTarget}
+        />
+      )}
+      {pickList && (
+        <BubblePicker
+          label={pickList.label}
+          options={pickList.options}
+          value={pick}
+          kind="plain"
+          disabled={busy}
+          onChange={(v) => {
+            setPick(v);
+            setError('');
+          }}
+        />
+      )}
+      {prompt.flag && (
+        <label className="check-field">
+          <Checkbox
+            checked={flag}
+            disabled={busy}
+            onCheckedChange={(v) => {
+              setFlag(v === true);
+              setError('');
+            }}
+          />
+          {prompt.flag}
+        </label>
+      )}
+      <output>
+        {busy
+          ? 'Sending…'
+          : prompt.choice?.pass && !picked.length
+            ? 'You passed. You can change this until the timer ends.'
+            : sent
+              ? 'Sent. Waiting for Storyteller confirmation.'
+              : ready
+                ? 'Ready. Confirm your choice below.'
+                : picked.length < fewest
+                  ? `Select ${fewest - picked.length} more player${fewest - picked.length === 1 ? '' : 's'}.`
+                  : prompt.text && !question.trim()
+                    ? 'Write your question.'
+                    : pickList && !pick
+                      ? `${pickList.label}.`
+                      : 'Complete your guesses.'}
+      </output>
+      {error && (
+        <>
+          <p className="error" role="alert">
+            {error}
+          </p>
+          <button
+            className="secondary"
+            disabled={busy || !ready}
+            onClick={() => void send(picked)}
+          >
+            Retry sending
+          </button>
+        </>
+      )}
+      <div className="night-choice-actions">
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || !ready}
+          onClick={() => void send(picked)}
+        >
+          <Check aria-hidden="true" />
+          {single ? `Confirm ${single}` : 'Confirm'}
+        </button>
+        {prompt.optional && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => void send([], true)}
+          >
+            Pass
+          </button>
+        )}
+      </div>
+    </>
   );
 }

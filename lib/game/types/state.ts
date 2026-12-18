@@ -203,9 +203,21 @@ export type HmsState = {
   pardon?: { player: string; target: string; day: number }; // a working pardon: nobody is executed that day
   juror?: Record<string, string[]>; // Juror → executed players they voted yes on
 };
+/** Nights on which the notebook's owner believes a player was cursed or
+ * feared. The owner's guess only: the game never reads it. */
+export type NoteMarks = { cursed?: number[]; feared?: number[] };
+/** One player as the notebook's owner sees them. `note` and `marks` are
+ * optional so notebooks saved without them still load. */
+export type PlayerNote = {
+  role: string;
+  /** '' | 'confirmed' | 'suspected' (shown as Confirmed and Maybe). */
+  confidence: string;
+  note?: string;
+  marks?: NoteMarks;
+};
 export type Notebook = {
   roles: Record<string, number>;
-  players: Record<string, { role: string; confidence: string }>;
+  players: Record<string, PlayerNote>;
   text: string;
 };
 export type Decision = {

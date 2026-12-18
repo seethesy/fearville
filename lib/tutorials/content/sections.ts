@@ -46,7 +46,7 @@ export const SECTIONS: Tutorial[] = [
       },
       {
         title: 'Night prompts',
-        body: 'If you are asked for a choice, a private prompt opens with a countdown. Pick your players or answer, then confirm. You can also pass when the prompt allows it.',
+        body: 'If you are asked for a choice, it appears in the Tonight card at the top of your Game tab, with a countdown. Pick your players or answer, then confirm. You can also pass when the choice allows it.',
         illustration: 'night',
         platforms: ['web'],
       },
@@ -76,7 +76,7 @@ export const SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Your private notebook',
-        body: 'Write anything you want to remember. Notes sync privately across your devices while you play.',
+        body: 'Players holds your guess for each player, Roles is where you rule roles out, and My notes is for anything else. Notes sync privately across your devices while you play.',
         target: 'notes-panel',
         illustration: 'notes',
       },

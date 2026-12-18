@@ -104,7 +104,7 @@ export const usingFearville = (script?: string): RuleArticle[] => [
   {
     id: 'using-game-flow',
     title: 'Follow the Game tab.',
-    body: 'Discovery, discussion, nominations, defense, and voting use shared timers. At night, a private prompt opens on your screen when you have a choice to make; it goes only to the Storyteller, who resolves abilities. In the iPhone app, the Storyteller asks in Messages and you reply there.',
+    body: 'Discovery, discussion, nominations, defense, and voting use shared timers. At night, a choice you have to make appears in the Tonight card on your Game tab; it goes only to the Storyteller, who resolves abilities. In the iPhone app, the Storyteller asks in Messages and you reply there.',
   },
   {
     id: 'using-vote',

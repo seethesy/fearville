@@ -50,9 +50,9 @@ const TASKS: Record<string, [title: string, detail: string]> = {
 const PHASE_ACTIONS = ['nominate', 'returnLobby'];
 
 /**
- * A player's Game tab once the game has started. By day and at the end one
- * focus card holds the current task and its main action, the character row
- * follows, then the Night Rite vigil. At night the Night Rite leads.
+ * A player's Game tab by day and at the end of the game (the night has its
+ * own screen, `night.tsx`): one focus card holds the current task and its
+ * main action, the character row follows, then the Night Rite vigil.
  */
 export function PlayerGame({
   game,
@@ -71,25 +71,6 @@ export function PlayerGame({
   const character = (
     <CharacterPanel game={game} revealed={revealed} setRevealed={setRevealed} />
   );
-  if (game.phase === 'night')
-    return (
-      <TabsContent value="flow">
-        {rite}
-        <div className="workspace-grid flow-dashboard">
-          {core.length > 0 && (
-            <section
-              className={'panel flow-panel' + (flash ? ' rite-flash' : '')}
-              data-tutorial="flow-panel"
-            >
-              <div className="actions" data-tutorial="flow-actions">
-                {core.map((c, i) => button(c, i === 0))}
-              </div>
-            </section>
-          )}
-          {character}
-        </div>
-      </TabsContent>
-    );
   return (
     <TabsContent value="flow">
       <div className="workspace-grid flow-dashboard">

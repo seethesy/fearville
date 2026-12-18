@@ -7,6 +7,7 @@ import { HostLobby } from './host-lobby.tsx';
 import { NextActionCard } from './day-card.tsx';
 import { dayNextAction } from './next-action.ts';
 import { PuzzleRoomRow } from './puzzle-room-row.tsx';
+import { PlayerNight, type Tonight } from './night.tsx';
 import { StorytellerNight } from './night-tasks.tsx';
 import { PlayerGame } from './day.tsx';
 import { DayBallots } from './ballots.tsx';
@@ -25,6 +26,8 @@ export function TableFlow({
   flash,
   predictions,
   openSetupStep,
+  tonight,
+  serverTime,
   submit,
   controlPending,
   socket,
@@ -48,7 +51,11 @@ export function TableFlow({
   | 'controlPending'
   | 'socket'
   | 'open'
->) {
+> & {
+  tonight: Tonight;
+  /** The server's time now. */
+  serverTime: number;
+}) {
   const rite = <NightRite key={`${game.code}:${game.me}:play`} game={game} />;
   // With the Night Rite off the Storyteller's game shows only the Puzzle Room.
   const riteOff =
@@ -84,6 +91,33 @@ export function TableFlow({
             socket,
             openSetupStep,
           }}
+        />
+      </TabsContent>
+    );
+  // A player's night: the Tonight card, their vigil and their character.
+  if (!game.host && game.phase === 'night')
+    return (
+      <TabsContent value="flow">
+        <PlayerNight
+          game={game}
+          tonight={tonight}
+          now={serverTime}
+          refresh={refresh}
+          revealed={revealed}
+          setRevealed={setRevealed}
+          flash={flash}
+          hints={game.hints.map((h) => (
+            <p className="error" key={h}>
+              {h}
+            </p>
+          ))}
+          actions={
+            core.length > 0 && (
+              <div className="actions" data-tutorial="flow-actions">
+                {core.map((c, i) => button(c, i === 0))}
+              </div>
+            )
+          }
         />
       </TabsContent>
     );

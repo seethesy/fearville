@@ -33,6 +33,15 @@ export type BubblePlayer = {
   /** The viewer's own note on the seat (their guess, or a Haunt the
    * Horror knows), shown as the small second line. Never colours the bubble. */
   note?: string;
+  /** How sure the note is: a Confirmed or Maybe guess, or a Haunt the Horror
+   * knows. Shown as an icon beside the note. */
+  sure?: Sure;
+};
+export type Sure = 'confirmed' | 'suspected' | 'known';
+const SURE_TEXT: Record<Sure, string> = {
+  confirmed: 'confirmed',
+  suspected: 'maybe',
+  known: 'known Haunt',
 };
 
 export type Bubble = {
@@ -44,6 +53,8 @@ export type Bubble = {
   sub?: string;
   /** The viewer's own note on the player, for screen readers. */
   note?: string;
+  /** How sure the viewer's note is. */
+  sure?: Sure;
   tone: Tone;
   /** The role the card describes (the role itself, or the player's role). */
   roleId?: string;
@@ -153,7 +164,13 @@ export function buildBubbles({
         ...(held
           ? { sub: held.name, roleId: held.id, team: held.team }
           : p.note
-            ? { sub: p.note, note: p.note }
+            ? {
+                sub: p.note,
+                note: p.sure
+                  ? `Your note: ${p.note}, ${SURE_TEXT[p.sure]}`
+                  : p.note,
+                ...(p.sure ? { sure: p.sure } : {}),
+              }
             : {}),
       };
     }
