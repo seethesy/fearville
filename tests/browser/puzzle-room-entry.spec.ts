@@ -55,13 +55,13 @@ for (const [name, viewport] of [
     });
   });
 
-test('signed-out visitors keep the Puzzle room link on the public home page', async ({
+test('signed-out visitors open the Puzzle Room from the guest home', async ({
   page,
 }) => {
   await page.goto('/');
   await expect(
     page
-      .getByRole('navigation', { name: 'Explore Fearville' })
-      .getByRole('link', { name: 'Puzzle room' }),
+      .getByRole('region', { name: 'More ways in' })
+      .getByRole('link', { name: /^Puzzle Room/ }),
   ).toHaveAttribute('href', '/puzzles');
 });

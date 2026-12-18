@@ -108,30 +108,6 @@ function TeamCards({
   );
 }
 
-/**
- * Every role of a script, both versions, by team, with Plus-only roles
- * badged. A plain list for pages outside the rules reference.
- */
-export function RoleTeams({ script }: { script: RoleScript }) {
-  return (
-    <>
-      {referenceTeams(script).map((team) => (
-        <section
-          id={teamAnchor(script, team.id)}
-          key={team.id}
-          className="reference-section"
-        >
-          <h3>
-            {team.name} · {team.alignment}
-          </h3>
-          <p className="muted">{team.description}</p>
-          <TeamCards script={script} team={team.id} />
-        </section>
-      ))}
-    </>
-  );
-}
-
 // The one line that says which player counts Standard and Plus cover.
 function VersionSummary({ script }: { script: ReferenceScript }) {
   const v = versionSummary(script);

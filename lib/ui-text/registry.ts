@@ -67,7 +67,6 @@ export const UI_TEXT: Record<string, string> = {
   'home.join': 'Join game',
   'home.create': 'Create a lobby',
   'home.sandbox': 'Open sandbox',
-  'home.guest': 'Continue as guest',
   'home.custom': 'Custom',
   'home.puzzles': 'Puzzle Room',
   'home.puzzlesHint': 'Solo puzzles, any time',

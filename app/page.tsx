@@ -1,9 +1,11 @@
 'use client';
+/* oxlint-disable next/no-img-element -- Local supplied logo, shared with favicon. */
 import { UiText, useText } from '@/components/ui-text';
 import AppLink from '@/components/app-link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   ArrowRight,
+  ChevronRight,
   Ghost,
   Users,
   Moon,
@@ -15,7 +17,12 @@ import {
 import { AccountPanel } from '@/components/account-panel';
 import { useAccount, accountAction } from '@/components/hub/account-context';
 import { Brand, HubShell } from '@/components/hub/shell';
-import { RulesBrowser } from '@/components/hub/rules-browser';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 function inviteCode() {
   const join =
@@ -32,9 +39,8 @@ function subscribeInvite(changed: () => void) {
 export default function Home() {
   const text = useText();
   const { state, error: accountError } = useAccount();
-  const [guest, setGuest] = useState(false),
-    [custom, setCustom] = useState(false),
-    [entryTab, setEntryTab] = useState('join');
+  const [custom, setCustom] = useState(false),
+    [signIn, setSignIn] = useState(false);
   const [name, setName] = useState('');
   const sharedCode = useSyncExternalStore(
     subscribeInvite,
@@ -61,7 +67,6 @@ export default function Home() {
     load();
     window.addEventListener('pageshow', load);
     const timer = setTimeout(() => {
-      setGuest(sessionStorage.getItem('fearville-guest') === 'true');
       const reason = new URLSearchParams(location.search).get('error');
       if (reason) setError(reason);
     }, 0);
@@ -92,6 +97,8 @@ export default function Home() {
     }
   }
   const signedIn = !!state?.account;
+  // Guests give a code and a name; accounts join under their profile name.
+  // Go on the code field moves a guest on to the name.
   const join = (
     <form
       className="join-form"
@@ -100,22 +107,6 @@ export default function Home() {
         void enter('join');
       }}
     >
-      {!signedIn && (
-        <label className="field">
-          <UiText id="lobby.name" />
-          <input
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError('');
-            }}
-            maxLength={32}
-            placeholder="What should we call you?"
-            autoComplete="off"
-            required
-          />
-        </label>
-      )}
       <label className="field">
         <UiText id="lobby.code" />
         <input
@@ -125,14 +116,40 @@ export default function Home() {
             setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase());
             setError('');
           }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || signedIn || name.trim()) return;
+            e.preventDefault();
+            e.currentTarget.form
+              ?.querySelector<HTMLInputElement>('input[name="name"]')
+              ?.focus();
+          }}
           placeholder="000000"
           maxLength={6}
           minLength={6}
           inputMode="numeric"
+          enterKeyHint={signedIn ? 'go' : 'next'}
           autoComplete="off"
           required
         />
       </label>
+      {!signedIn && (
+        <label className="field">
+          <UiText id="lobby.name" />
+          <input
+            name="name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError('');
+            }}
+            maxLength={32}
+            placeholder="What should we call you?"
+            enterKeyHint="go"
+            autoComplete="off"
+            required
+          />
+        </label>
+      )}
       <button
         className="primary full"
         disabled={busy || code.length !== 6 || (!signedIn && !name.trim())}
@@ -314,159 +331,84 @@ export default function Home() {
         </div>
       </HubShell>
     );
+  // The guest home is one screen: join first, then the other ways in.
   return (
-    <div className={'hub public-home ' + (guest ? 'guest-selected' : '')}>
+    <div className="hub public-home">
+      <AppLink className="skip-link" href="#main-content">
+        Skip to content
+      </AppLink>
       <header className="public-header">
         <Brand />
-        <AppLink className="quiet-link" href="#signin">
+        <button
+          type="button"
+          className="secondary"
+          aria-haspopup="dialog"
+          onClick={() => setSignIn(true)}
+        >
           Sign in
-        </AppLink>
+        </button>
       </header>
-      <nav className="public-nav" aria-label="Explore Fearville">
-        <AppLink href="#play">Play</AppLink>
-        <AppLink href="/puzzles">Puzzle room</AppLink>
-        <AppLink href="#about">What is Fearville?</AppLink>
-        <AppLink href="#rules">Rules</AppLink>
-        <AppLink href="#scripts">Scripts</AppLink>
-      </nav>
-      <main>
-        <section id="play" className="public-play">
-          <div className="public-heading">
-            <h1>
-              <UiText id="home.welcome" />
-            </h1>
-          </div>
-          <section id="signin" className="signin-section">
-            <AccountPanel compact />
-            <button
-              className="secondary guest-button"
-              onClick={() => {
-                setGuest(true);
-                sessionStorage.setItem('fearville-guest', 'true');
-              }}
-            >
-              <UiText id="home.guest" />
-              <ArrowRight size={18} />
-            </button>
-          </section>
-          <section className="panel public-entry" aria-label="Enter a game">
-            {saved}
-            <fieldset className="entry-switch" aria-label="Choose how to play">
-              <button
-                className={entryTab === 'join' ? 'active' : ''}
-                onClick={() => setEntryTab('join')}
-              >
-                Join a game
-              </button>
-              <button
-                className={
-                  entryTab === 'host' ? 'active guest-host' : 'guest-host'
-                }
-                onClick={() => setEntryTab('host')}
-              >
-                Storytell
-              </button>
-            </fieldset>
-            {entryTab === 'join' ? (
-              <>
-                <h2>There is a seat for you.</h2>
-                {join}
-              </>
-            ) : (
-              <div className="host-signin">
-                <Ghost size={36} />
-                <h2>Bring the town together.</h2>
-                <p>
-                  Sign in above to create a lobby or open the sandbox. Your
-                  account keeps your games and Storyteller record together.
-                </p>
-                <AppLink className="primary full" href="#signin">
-                  Sign in to storytell
-                </AppLink>
-              </div>
-            )}
+      <main id="main-content" className="entry-grid">
+        <div className="entry-intro">
+          <img src="/fearville-logo.png" alt="" width="112" height="112" />
+          <p>A social deduction game you play in person, one phone each.</p>
+        </div>
+        <div className="entry-column">
+          {saved}
+          <section className="panel entry-panel" aria-labelledby="join-title">
+            <h1 id="join-title">Join a game</h1>
+            {join}
             {status}
           </section>
-        </section>
-        <section id="about" className="public-section">
-          <h2>What is Fearville?</h2>
-          <p className="section-lead">
-            A social deduction game for 5–20 players and one Storyteller. A
-            hidden Horror haunts your town. Talk, deceive, and piece together
-            clues before evil takes over.
-          </p>
-          <div className="about-grid">
-            <article>
-              <Users />
-              <h3>Gather your people</h3>
-              <p>
-                Play together, each with a phone or browser. A neutral
-                Storyteller guides the game and handles secret information.
-              </p>
-            </article>
-            <article>
-              <Moon />
-              <h3>Survive the night</h3>
-              <p>
-                Discover your secret role. Use your ability, question your
-                neighbors, and decide whose story you believe.
-              </p>
-            </article>
-            <article>
-              <Ghost />
-              <h3>Stay in the story</h3>
-              <p>
-                Death does not end your game. Keep talking, save your final
-                vote, and win alongside your team.
-              </p>
-            </article>
-          </div>
-        </section>
-        <section id="rules" className="public-section">
-          <h2>The rules of the town.</h2>
-          <div className="about-grid">
-            <article>
-              <h3>01 / Day & night</h3>
-              <p>
-                During the day, share information and deceive. At night, act
-                privately when the Storyteller prompts you.
-              </p>
-            </article>
-            <article>
-              <h3>02 / Nominate & vote</h3>
-              <p>
-                Living players can nominate once each day. An execution needs at
-                least half the living players to vote, with the highest
-                qualifying tally. Ties mean no execution.
-              </p>
-            </article>
-            <article>
-              <h3>03 / Find the Horror</h3>
-              <p>
-                Good wins by killing the Horror. Evil usually wins with only two
-                players alive. Specific abilities can change the outcome.
-              </p>
-            </article>
-          </div>
-          <AppLink className="secondary" href="/rules">
-            Read the complete rulebook
-            <BookOpen size={18} />
-          </AppLink>
-        </section>
-        <section id="scripts" className="public-section">
-          <h2>Choose a script.</h2>
-          <p className="muted">
-            Each script brings its own cast and combinations. Explore every role
-            below.
-          </p>
-          <RulesBrowser rolesOnly />
-        </section>
+          <section className="panel home-actions" aria-label="More ways in">
+            <button
+              type="button"
+              className="home-action"
+              aria-haspopup="dialog"
+              onClick={() => setSignIn(true)}
+            >
+              <WandSparkles size={20} aria-hidden="true" />
+              <span>
+                <strong>Host a game</strong>
+                <small>Sign in to run your own table</small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+            <AppLink className="home-action" href="/puzzles">
+              <Puzzle size={20} aria-hidden="true" />
+              <span>
+                <strong>
+                  <UiText id="home.puzzles" />
+                </strong>
+                <small>
+                  <UiText id="home.puzzlesHint" />
+                </small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </AppLink>
+            <AppLink className="home-action" href="/rules">
+              <BookOpen size={20} aria-hidden="true" />
+              <span>
+                <strong>How to play</strong>
+                <small>The game in two minutes</small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </AppLink>
+          </section>
+        </div>
       </main>
-      <footer className="hub-footer">
-        <Brand />
+      <footer className="shell-footer">
         <AppLink href="/privacy">Privacy</AppLink>
-        <AppLink href="/rules">Rulebook</AppLink>
+        <AppLink href="/terms">Terms</AppLink>
       </footer>
+      <Dialog open={signIn} onOpenChange={setSignIn}>
+        <DialogContent className="signin-dialog">
+          <DialogHeader>
+            <DialogTitle>Sign in</DialogTitle>
+          </DialogHeader>
+          <AccountPanel compact />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
