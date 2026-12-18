@@ -11,7 +11,7 @@ import { CONDUCT_REPORT_NOTE, reportableSeats } from './status.ts';
 
 /** One message a reader chose to report, as the dialog needs it. */
 export type ReportedMessage = {
-  /** The message's id, to mark it once it is reported. */
+  /** The copy's mark (`reportMark`), to show it as reported once it is. */
   id: string;
   /** The author's seat. */
   from: string;

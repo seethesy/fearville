@@ -453,9 +453,10 @@ itself carries, and passed on to nobody. An id another visit to the
 house has sent is refused. The memory goes when a visit ends and when
 the table sleeps; a retry is then a message of now, with the words it
 carries now, to those inside now. No id ever brings back earlier words,
-because the table has none. A reader holds each id once, under its first
-author (`mergeText`), so neither a repeated message nor another seat's
-reuse of an id shows twice or replaces what was read.
+because the table has none. A reader holds each id once, as the first
+copy it got (`mergeText`), so neither a repeated message nor a reuse of
+an id, by another seat or by the author with other words, shows twice or
+replaces what was read: the copy a reader holds stays reportable.
 
 **The proof.** A reader who reports a message is the only one who still
 has it. Each copy therefore carries an HMAC-SHA-256 over the transcript,
@@ -464,9 +465,9 @@ the reader's seat and visit (`lib/game/online/proof.ts`). The key is
 random, made the first time the table needs one and kept in a table of
 its own (`proof_key`) in the table object's storage: it is not content,
 is in no view and no D1 row, survives a reload of the game and goes when
-the object's storage is deleted. `GameTable.houseTextDelivered(frame,
-seat)` answers whether this table delivered that `text` frame to that
-seat (`verifyDelivery`): any changed field, another seat as reader and
+the object's storage is deleted. `verifyDelivery(key, frame, seat)`
+answers whether this table delivered that `text` frame to that seat; the
+table object asks it for a report (`houseEvidence`), with its own key: any changed field, another seat as reader and
 another table's key give false. It reads the frame and the key; the
 table keeps nothing per message. A table that slept, or whose game was
 reloaded, still confirms its copies; one whose storage was deleted
@@ -519,13 +520,13 @@ a screen from an earlier game at the table is refused. Like the house
 commands they take no rewind snapshot and write no decision, log line,
 message or recap entry.
 
-| Command          | When        | Result                                                                                       |
-| ---------------- | ----------- | -------------------------------------------------------------------------------------------- |
-| `recallToSquare` | Discovery   | Ends every house, visit, held place, invitation, knock and cooldown; sets `online.recalled`  |
-| `reopenHouses`   | Discovery   | Ends the recall; nothing comes back                                                          |
-| `closeHouse`     | Discovery   | Ends `house` with its visits, held places and requests; notes `online.closed` for its people |
-| `restrictChat`   | Every phase | Adds `player` (a player at the table) to `online.restricted`                                 |
-| `unrestrictChat` | Every phase | Takes `player` off it, also after they left the table                                        |
+| Command          | When                                 | Result                                                                                       |
+| ---------------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `recallToSquare` | Discovery                            | Ends every house, visit, held place, invitation, knock and cooldown; sets `online.recalled`  |
+| `reopenHouses`   | Discovery                            | Ends the recall; nothing comes back                                                          |
+| `closeHouse`     | Discovery                            | Ends `house` with its visits, held places and requests; notes `online.closed` for its people |
+| `restrictChat`   | Every phase of a game, not the lobby | Adds `player` (a player at the table) to `online.restricted`                                 |
+| `unrestrictChat` | Every phase                          | Takes `player` off it, also after they left the table                                        |
 
 **Announcements.** A table-wide announcement is the Storyteller's game
 message to everyone (`chat` with `to: 'all'`), not a channel message: it
@@ -575,7 +576,10 @@ choices are not conversation text and stay. The restricted player is told
 where the composer would be; the Storyteller's view lists every restricted
 player (`control.restricted`) with **Lift**, also one who left the table;
 no other seat's view says who is restricted. **Players’ chat** lists every
-player with **Restrict chat** or **Lift**.
+player with **Restrict chat** or **Lift**. A restriction is for a game in
+play: in the lobby a player who leaves and joins again is a new seat, so
+`restrictChat` is refused there and the buttons say why; the Storyteller
+removes a player from the lobby instead.
 
 There is no voice at an Online Play table, so there is no voice broadcast
 and no speaker to mute.
@@ -595,12 +599,12 @@ authenticated seat**, never a field of the request. A guest reports like
 anyone, and a guest is reported like anyone: seats are kept as
 `code:seat`, with the account beside it when the seat has one.
 
-| Kind      | The request carries                                   | What is checked                                                                                               | What is kept                                                     |
-| --------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `square`  | `transcript`, `messageId`                             | `requireAccess(..., 'history')` for the seat now; the row exists; the reporter has not blocked its author     | That row's words, author seat and account, and time              |
-| `square`  | `game`, `messageId` (a signed-in account, after play) | The recap's permission (the game's Storyteller or one of its seats); the reader's blocks                      | The same                                                         |
-| `house`   | `frame`: the `text` frame the reporter received       | `houseTextDelivered(frame, reporter)` for this table, in the game in progress; the author is not the reporter | That message's words, author seat and time; the reporter's visit |
-| `conduct` | `player`: the reported seat                           | Online Play is on; the reporter is a participant; the seat is another one at the table                        | No content at all                                                |
+| Kind      | The request carries                                   | What is checked                                                                                                          | What is kept                                                     |
+| --------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `square`  | `transcript`, `messageId`                             | `requireAccess(..., 'history')` for the seat now; the row exists; the reporter has not blocked its author                | That row's words, author seat and account, and time              |
+| `square`  | `game`, `messageId` (a signed-in account, after play) | The recap's permission (the game's Storyteller or one of its seats); the reader's blocks                                 | The same                                                         |
+| `house`   | `frame`: the `text` frame the reporter received       | `verifyDelivery` with this table's key, for the reporter's seat, in the game in progress; the author is not the reporter | That message's words, author seat and time; the reporter's visit |
+| `conduct` | `player`: the reported seat                           | Online Play is on; the reporter is a participant; the seat is another one at the table                                   | No content at all                                                |
 
 Every report also keeps its reason, an optional note of up to 500
 characters, the reporter's seat, the table's code, the game's
@@ -650,7 +654,9 @@ hold, loses the reported words, the seat, the name, the reporter's note
 and the resolution: a reported house message is gone for good, since no
 other copy exists. When the **reporter** deletes their account, their
 account and seat and their note are removed from the report, and the
-reported message stays for moderators.
+reported message stays for moderators. The admin audit of a moderator's
+decision records a digest of the reported words for every kind of report
+except a house message: of that, nothing outlasts the report itself.
 
 **On the screen.** Every message that is not the reader's own carries
 **Report** (`TextFeed`), in the Village Square, in a house and in a
@@ -659,7 +665,8 @@ the message, the reason bubbles and a note; for a house message a line
 before the send button says that this one message, and only this one,
 will be kept for moderators after everyone has left the house. Cancel
 sends nothing. After sending, the dialog says so and the message reads
-**Reported**. **Report someone’s conduct** closes the pane, and each
+**Reported**; the mark belongs to that copy (`reportMark`: its id and
+time), not to a later message that uses the id again. **Report someone’s conduct** closes the pane, and each
 other occupant of the house the viewer is in has **Report**; both open
 the same dialog with a picker of the other seats and a line saying that
 nothing is recorded.
@@ -728,8 +735,8 @@ said.
   house) does it by ending the visit: the conversation on the screen is
   keyed by the visit id and goes with it.
 - A report of one house message hands the reader's own `text` frame to
-  `GameTable.report`, which keeps only what `houseTextDelivered(frame,
-seat)` confirms. Nothing else may keep a house message.
+  `GameTable.report`, which keeps only what `verifyDelivery` confirms
+  with the table's own key. Nothing else may keep a house message.
 - `npm run test:unit -- tests/online-access.test.ts tests/houses.test.ts
 tests/house-return.test.ts tests/square-text.test.ts
 tests/house-text.test.ts tests/online-reports.test.ts

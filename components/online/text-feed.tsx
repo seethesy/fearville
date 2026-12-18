@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import type { TextMessage } from '@/lib/game/online/text';
+import { reportMark, type TextMessage } from '@/lib/game/online/text';
 import { feedEntries, type Announcement } from './status.ts';
 
 const NO_ANNOUNCEMENTS: readonly Announcement[] = [];
@@ -127,7 +127,7 @@ export function TextFeed({
             {time(m.at)}
             {report &&
               m.from !== me &&
-              (report.done.has(m.id) ? (
+              (report.done.has(reportMark(m)) ? (
                 <small className="message-reported">Reported</small>
               ) : (
                 <button

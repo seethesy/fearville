@@ -705,6 +705,12 @@ void test('deleting the author’s account empties the reported words; deleting 
       "INSERT INTO account_seats(id,account,code,player,host) VALUES (?,'acc-dee',?,'dee',0)",
     )
     .run(`${CODE}:dee`, CODE);
+  // And a report that table's seat with Ben's id made is not Ben's.
+  sqlite
+    .prepare(
+      "INSERT INTO player_reports(id,kind,reason,note,reporter_seat,target_name,code,content,created) VALUES ('old-by','chat','spam','their note',?,'Someone',?,'x',-1)",
+    )
+    .run(`${CODE}:ben`, CODE);
   const by = (created: number) => reports().find((r) => r.created === created)!;
 
   // The author of a reported message deletes their account.
@@ -744,7 +750,9 @@ void test('deleting the author’s account empties the reported words; deleting 
   assert.equal(guestAuthor.target_seat, `${CODE}:cy`);
   assert.equal(guestAuthor.target_name, 'Cy');
   assert.equal(guestAuthor.message_at, 5002);
-  assert.equal(reports().length, 6);
+  assert.equal(by(-1).reporter_seat, `${CODE}:ben`);
+  assert.equal(by(-1).note, 'their note');
+  assert.equal(reports().length, 7);
 });
 
 void test('a report is not game state: no view, recap, log or later command carries it', async () => {

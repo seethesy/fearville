@@ -5,6 +5,7 @@ import {
   mergeText,
   type TextMessage,
   type TextPage,
+  reportMark,
 } from '@/lib/game/online/text';
 import { MessageReportDialog, type ReportedMessage } from './report.tsx';
 import { speakerName } from './status.ts';
@@ -94,7 +95,7 @@ export function SquareTranscript({
           done: reported,
           open: (m) =>
             setReporting({
-              id: m.id,
+              id: reportMark(m),
               from: m.from,
               quote: { name: speakerName(players, m.from), text: m.text },
               target: { kind: 'square', game, messageId: m.id },

@@ -714,6 +714,24 @@ try {
   // ever existed.
   await moderate(`report ${String(evidenceID)} remove`);
   assert.equal((await rows('id=?', evidenceID))[0].content, '');
+  // The audit of that decision holds no digest of the house message; for
+  // the Village Square message, which the Square itself kept, it holds one.
+  const audited = async (report) =>
+    (
+      await t.db
+        .prepare(
+          "SELECT before_value FROM admin_audit WHERE result='success' AND before_value LIKE ?",
+        )
+        .bind(`%${String(report)}%`)
+        .all()
+    ).results.map((row) => JSON.parse(row.before_value));
+  const houseAudit = await audited(evidenceID);
+  assert.equal(houseAudit.length, 1);
+  assert.equal(houseAudit[0].kind, 'house');
+  assert.equal('contentDigest' in houseAudit[0], false);
+  const squareAudit = await audited(publicRow.id);
+  assert.equal(squareAudit.length, 1);
+  assert.match(squareAudit[0].contentDigest, /^[a-f0-9]{64}$/);
   // Player 3's report of the same message is its own item and still open.
   const second = (await rows("message_id=? AND status='open'", m2.id))[0];
   assert.equal(second.content, house('middle'));

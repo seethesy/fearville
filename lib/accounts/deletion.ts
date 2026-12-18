@@ -224,7 +224,9 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
       .bind(FORMER_PLAYER, account),
     db
       .prepare(
-        "UPDATE player_reports SET reporter_account = NULL, reporter_seat = NULL, note = '' WHERE reporter_account = ? OR reporter_seat IN (SELECT code || ':' || player FROM account_seats WHERE account = ?)",
+        // A table code is used again: a seat's reports are those made since
+        // its own table was created.
+        "UPDATE player_reports SET reporter_account = NULL, reporter_seat = NULL, note = '' WHERE reporter_account = ? OR EXISTS (SELECT 1 FROM account_seats a JOIN sessions s ON s.code = a.code WHERE a.account = ? AND a.code || ':' || a.player = player_reports.reporter_seat AND player_reports.created >= s.created)",
       )
       .bind(account, account),
     db

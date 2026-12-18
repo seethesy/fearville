@@ -61,7 +61,11 @@ export async function reportPlan(
     report: report.id,
     status: report.status,
     kind: report.kind,
-    contentDigest: await hash(report.content),
+    // A reported house message exists in the report alone, so the audit
+    // holds no digest of it: nothing of its words outlasts the report.
+    ...(report.kind === 'house'
+      ? {}
+      : { contentDigest: await hash(report.content) }),
   };
   if (decision === 'warn' || decision === 'suspend') {
     if (!report.target_account)

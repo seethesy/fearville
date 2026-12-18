@@ -60,7 +60,7 @@ export function VillageSquare({
     message: ReportedMessage;
     putAway: number;
   } | null>(null);
-  // The ids of reported messages, never their words.
+  // The marks of the copies this reader reported, never their words.
   const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
   const [conduct, setConduct] = useState<{ about?: string } | null>(null);
   const online = game.online;

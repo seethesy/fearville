@@ -9,6 +9,7 @@ import {
   type TextMessage,
   type TextPage,
   type TextTransport,
+  reportMark,
 } from '@/lib/game/online/text';
 import type { ReportedMessage } from './report.tsx';
 import {
@@ -96,7 +97,7 @@ export function SquareChat({
    * frame the table delivered, since nothing else can show it was said.
    */
   onReport?: (message: ReportedMessage) => void;
-  /** The ids of the messages this reader has reported. */
+  /** The marks (`reportMark`) of the copies this reader has reported. */
   reported?: ReadonlySet<string>;
 }) {
   const [items, setItems] = useState<TextMessage[]>([]);
@@ -246,7 +247,7 @@ export function SquareChat({
             done: reported,
             open: (m) =>
               onReport({
-                id: m.id,
+                id: reportMark(m),
                 from: m.from,
                 quote: {
                   name: speakerName(game.players, m.from),
