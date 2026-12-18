@@ -8,6 +8,7 @@ import { TabsContent } from '@/components/ui/tabs';
 import { type TableContext } from './display.tsx';
 import { DayBallots } from './ballots.tsx';
 import { PlayerVote } from './vote.tsx';
+import { useVoteResult, VoteResult } from './vote-result.tsx';
 import { votesToExecute } from './tally.ts';
 
 type PlayerGameProps = Pick<
@@ -106,6 +107,7 @@ function DayFocus({
   submit,
   controlPending,
 }: Omit<PlayerGameProps, 'setRevealed' | 'revealed' | 'rite'>) {
+  const result = useVoteResult(game);
   const active = game.active;
   const voting = !!active && game.phase === 'voting';
   const vote = voting ? core.find((c) => c.action === 'vote') : undefined;
@@ -126,13 +128,34 @@ function DayFocus({
     ...(chat ? [button(chat)] : []),
     ...others.map((c) => button(c)),
   ];
+  // A vote that has just closed keeps its panel while its count plays.
+  if (result)
+    return (
+      <section
+        className="panel flow-panel day-focus"
+        data-tutorial="flow-panel"
+      >
+        <NomineeHeading
+          game={game}
+          name={name}
+          nomination={result.ballot}
+          voting
+        />
+        <VoteResult hold={result} name={name} me={game.me} />
+      </section>
+    );
   return (
     <section
       className={'panel flow-panel day-focus' + (flash ? ' rite-flash' : '')}
       data-tutorial="flow-panel"
     >
       {active ? (
-        <NomineeHeading game={game} name={name} />
+        <NomineeHeading
+          game={game}
+          name={name}
+          nomination={active}
+          voting={voting}
+        />
       ) : (
         <>
           <h2>{title}</h2>
@@ -166,8 +189,12 @@ function DayFocus({
 function NomineeHeading({
   game,
   name,
-}: Pick<PlayerGameProps, 'game' | 'name'>) {
-  const active = game.active!;
+  nomination: active,
+  voting,
+}: Pick<PlayerGameProps, 'game' | 'name'> & {
+  nomination: { by: string; target: string; threshold: number };
+  voting: boolean;
+}) {
   const nominee = game.players.find((p) => p.id === active.target);
   return (
     <div className="nominee-heading">
@@ -180,13 +207,13 @@ function NomineeHeading({
       )}
       <div>
         <h2>
-          {game.phase === 'voting'
+          {voting
             ? `Execute ${name(active.target)}?`
             : `${name(active.target)} is nominated`}
         </h2>
         <p className="nominee-line">
           Nominated by {name(active.by)}
-          {game.phase !== 'voting' && ` · ${votesToExecute(active.threshold)}`}
+          {!voting && ` · ${votesToExecute(active.threshold)}`}
         </p>
       </div>
     </div>

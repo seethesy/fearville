@@ -284,6 +284,165 @@ span.tap-note {
   animation: moment-rise-14 380ms var(--ease-out) 800ms both;
 }
 @keyframes moment-fade-in {
+/* Vote result: a closed vote's panel counts the answers one at a time in
+   seat order, fills the meter toward the votes needed, pulses the mark when
+   Yes reaches it, then stamps the verdict. The still state is the final
+   count; `data-instant` (a tap, or Reduce motion) shows it at once. */
+.vote-result {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  cursor: pointer;
+}
+.vote-result .vote-count {
+  justify-content: flex-start;
+}
+.vote-result .vote-needed {
+  flex: 1 1 auto;
+}
+.vote-result-no strong {
+  font-size: 1.25rem;
+}
+.vote-result-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.vote-result-fill {
+  display: block;
+  height: 100%;
+  background: #69d49a;
+  transform-origin: left center;
+  transition: transform 280ms var(--ease-out);
+}
+.vote-result-voters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vote-result-voters li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--secondary);
+  font-size: 0.8rem;
+  opacity: 0;
+}
+.vote-result-voters li[data-shown] {
+  opacity: 1;
+  animation: vote-answer-in 240ms var(--ease-pop) both;
+}
+.vote-result-voters svg {
+  width: 14px;
+  height: 14px;
+}
+.vote-result-voters [data-answer='yes'] svg {
+  color: #69d49a;
+}
+.vote-result-voters [data-answer='no'] svg {
+  color: #ff8c8c;
+}
+.vote-result-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.vote-result-yes {
+  display: inline-block;
+  animation: vote-count-bump 240ms var(--ease-out);
+}
+.vote-result .vote-meter-mark.is-reached {
+  animation: vote-mark-pulse 460ms var(--ease-in-out);
+}
+.vote-result-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 48px;
+}
+.vote-result-stamp {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 7px 12px 5px;
+  border: 2px solid var(--foreground);
+  border-radius: 8px;
+  font: 400 1.5rem/1 var(--font-heading);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  animation: vote-stamp 260ms var(--ease-out) both;
+}
+.vote-result[data-instant] *,
+.vote-result[data-instant] .vote-result-fill {
+  animation: none !important;
+  transition: none !important;
+}
+@keyframes vote-answer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes vote-count-bump {
+  from {
+    transform: scale(1.3);
+  }
+}
+@keyframes vote-mark-pulse {
+  50% {
+    transform: scaleY(2.2);
+  }
+}
+@keyframes vote-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-result *,
+  .vote-result .vote-result-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Game end: the popup fades in, the winner line rises, the players arrive
+   one after another (the winning side pops in, the losing side fades in
+   dimmed and comes up to full as the entrance ends), then the buttons and
+   the rest of the popup rise. Times come from gameEndTimeline as custom
+   properties; without `.game-end-entrance` the popup is its finished self. */
+.game-end-entrance {
+  animation: game-end-fade 420ms linear both;
+}
+.game-end-entrance .game-end-verdict {
+  animation: game-end-rise 420ms var(--ease-out) var(--game-end-header) both;
+}
+.game-end-entrance .mvp-prompt {
+  animation: game-end-rise 320ms var(--ease-out) var(--game-end-prompt) both;
+}
+.game-end-entrance .mvp-candidate[data-entrance='won'] {
+  animation: game-end-pop 340ms var(--ease-pop) var(--game-end-at) both;
+}
+.game-end-entrance .mvp-candidate[data-entrance='lost'] {
+  animation:
+    game-end-dim 340ms linear var(--game-end-at) both,
+    game-end-undim 220ms linear var(--game-end-buttons) forwards;
+}
+.game-end-entrance .game-end-body > :not(.mvp-list),
+.game-end-entrance > .error,
+.game-end-entrance .mvp-actions {
+  animation: game-end-rise 320ms var(--ease-out) var(--game-end-buttons) both;
+}
+@keyframes game-end-fade {
   from {
     opacity: 0;
   }
@@ -294,6 +453,7 @@ span.tap-note {
   }
 }
 @keyframes moment-rise-10 {
+@keyframes game-end-rise {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -848,4 +1008,32 @@ html[data-first-open='reopen'] body {
 .reduce-motion .role-reveal *,
 [data-reduced-motion='true'] .role-reveal * {
   animation: none !important;
+}
+@keyframes game-end-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.8);
+  }
+}
+@keyframes game-end-dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes game-end-undim {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-end-entrance,
+  .game-end-entrance * {
+    animation: none !important;
+  }
 }

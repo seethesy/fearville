@@ -12,6 +12,7 @@ import { StorytellerNight } from './night-tasks.tsx';
 import { PlayerGame } from './day.tsx';
 import { DayBallots } from './ballots.tsx';
 import { StorytellerBallot } from './vote.tsx';
+import { useVoteResult, VoteResult } from './vote-result.tsx';
 export function TableFlow({
   game,
   refresh,
@@ -56,6 +57,7 @@ export function TableFlow({
   /** The server's time now. */
   serverTime: number;
 }) {
+  const result = useVoteResult(game);
   const rite = <NightRite key={`${game.code}:${game.me}:play`} game={game} />;
   // With the Night Rite off the Storyteller's game shows only the Puzzle Room.
   const riteOff =
@@ -158,6 +160,9 @@ export function TableFlow({
       />
     );
   const voting = !!game.active && game.phase === 'voting';
+  // A vote that has just closed keeps its panel while its count plays; the
+  // step that acts on it waits for the verdict.
+  const shown = result?.ballot ?? game.active;
   // By day the next action leads the page in its own card, as the page's one
   // primary button; the phase's other controls follow here as secondary. The
   // vote grid sets any player's vote, so the Storyteller's own vote dialog is
@@ -172,8 +177,8 @@ export function TableFlow({
           data-tutorial="flow-panel"
         >
           <h2>
-            {game.active
-              ? name(game.active.target) + ' is nominated'
+            {shown
+              ? name(shown.target) + ' is nominated'
               : game.phase === 'discovery'
                 ? 'Find a quiet conversation.'
                 : game.phase === 'discussion'
@@ -185,8 +190,8 @@ export function TableFlow({
                       : 'Thank you for playing.'}
           </h2>
           <p className="muted">
-            {voting
-              ? `Nominated by ${name(game.active!.by)}.`
+            {voting || result
+              ? `Nominated by ${name(shown!.by)}.`
               : game.active
                 ? `Nominated by ${name(game.active.by)}. ${game.active.threshold} yes votes needed to qualify for execution.`
                 : game.phase === 'discovery'
@@ -205,15 +210,21 @@ export function TableFlow({
             </div>
           )}
           {voting && <StorytellerBallot game={game} refresh={refresh} />}
-          <DayBallots game={game} name={name} refresh={refresh} />
+          {result ? (
+            <VoteResult hold={result} name={name} me={game.me} />
+          ) : (
+            <DayBallots game={game} name={name} refresh={refresh} />
+          )}
           {game.hints.map((h) => (
             <p className="error" key={h}>
               {h}
             </p>
           ))}
-          <div className="actions" data-tutorial="flow-actions">
-            {actions.map((c, i) => button(c, !day && i === 0))}
-          </div>
+          {!result && (
+            <div className="actions" data-tutorial="flow-actions">
+              {actions.map((c, i) => button(c, !day && i === 0))}
+            </div>
+          )}
         </section>
       </div>
       {rite}
@@ -225,7 +236,11 @@ export function TableFlow({
       {day ? (
         <div className="day-board">
           <NextActionCard
-            next={day.next}
+            next={
+              result && !result.landed
+                ? { ...day.next, reason: 'The vote is still being counted.' }
+                : day.next
+            }
             {...{ open, socket, controlPending }}
           />
           <div className="day-board-main">{page}</div>
