@@ -111,7 +111,7 @@ who is where changes all the time and applies to the table as it is.
 A timed Discovery warns the table once when 30 seconds remain: the table's
 alarm wakes at that time, `online.warned` records it, and every seat's view
 carries `online.warning` (the Storyteller's and a player's inside a house
-too). It says nothing about who is where. Adding time takes the warning
+too). Adding time takes the warning
 back, and the table is warned again at the next 30 seconds. An untimed or
 paused Discovery never warns.
 
@@ -127,8 +127,6 @@ paused Discovery never warns.
 | `visit`      | This seat's own visit (`id`, `house`, `session`) or `null`           |
 | `restricted` | The Storyteller restricted this seat's chat for the game             |
 | `warning`    | The Discovery warning is showing                                     |
-
-A view never names another seat's place.
 
 ## Extension and verification
 
