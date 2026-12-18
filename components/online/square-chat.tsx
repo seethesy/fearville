@@ -10,8 +10,16 @@ import {
   type TextPage,
   type TextTransport,
 } from '@/lib/game/online/text';
-import { speakerName, type ChatWords } from './status.ts';
+import type { ReportedMessage } from './report.tsx';
+import {
+  announcements,
+  HOUSE_REPORT_WARNING,
+  speakerName,
+  type ChatWords,
+} from './status.ts';
 import { TextFeed } from './text-feed.tsx';
+
+const NONE_REPORTED: ReadonlySet<string> = new Set();
 
 type Loaded = TextPage & { send: boolean; muted: boolean };
 
@@ -58,6 +66,8 @@ export function SquareChat({
   active,
   text,
   onMuted,
+  onReport,
+  reported = NONE_REPORTED,
 }: {
   game: GameView;
   /** The conversation: the Village Square, or a house. */
@@ -81,6 +91,13 @@ export function SquareChat({
   text: TextTransport;
   /** The table's word on the account's mute, which the view does not carry. */
   onMuted?: (muted: boolean) => void;
+  /**
+   * The reader chose a message to report. A house message goes as the very
+   * frame the table delivered, since nothing else can show it was said.
+   */
+  onReport?: (message: ReportedMessage) => void;
+  /** The ids of the messages this reader has reported. */
+  reported?: ReadonlySet<string>;
 }) {
   const [items, setItems] = useState<TextMessage[]>([]);
   const [before, setBefore] = useState<number | null>(null);
@@ -95,6 +112,9 @@ export function SquareChat({
   // A message sent and not yet answered keeps its id, so sending the same
   // words again is the same message.
   const unanswered = useRef<{ id: string; text: string } | null>(null);
+  // Counts the newest pages loaded. An older page asked for before one of
+  // them belongs to what the reader held then, and is dropped.
+  const refreshes = useRef(0);
   const audience = useId();
   // History waits until the conversation is first opened.
   const [opened, setOpened] = useState(active);
@@ -112,6 +132,7 @@ export function SquareChat({
     void loadPage(channel, transcript, undefined, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
+        refreshes.current++;
         setItems((held) => refreshText(held, data.items));
         setBefore(data.before);
         setNewest({ key: wanted, error: '' });
@@ -150,8 +171,16 @@ export function SquareChat({
   async function loadOlder() {
     if (before === null || older.busy) return;
     setOlder({ busy: true, error: '' });
+    const asked = refreshes.current;
     try {
       const data = await loadPage(channel, transcript, before);
+      // The newest page was loaded again meanwhile and older text was
+      // dropped: this page would leave a gap above it. Paging back starts
+      // again from the new cursor.
+      if (asked !== refreshes.current) {
+        setOlder({ busy: false, error: '' });
+        return;
+      }
       setItems((held) => mergeText(held, data.items));
       setBefore(data.before);
       setOlder({ busy: false, error: '' });
@@ -206,10 +235,41 @@ export function SquareChat({
         loading={wanted !== null && newest?.key !== wanted}
         error={newest?.key === wanted ? newest.error : ''}
         empty={words.empty}
+        announcements={announcements(game.messages)}
         older={
           before === null
             ? undefined
             : { ...older, load: () => void loadOlder() }
+        }
+        report={
+          onReport && {
+            done: reported,
+            open: (m) =>
+              onReport({
+                id: m.id,
+                from: m.from,
+                quote: {
+                  name: speakerName(game.players, m.from),
+                  text: m.text,
+                },
+                ...(keeps
+                  ? {
+                      target: { kind: 'square', transcript, messageId: m.id },
+                    }
+                  : {
+                      target: {
+                        kind: 'house',
+                        frame: {
+                          type: 'text',
+                          channel,
+                          transcript,
+                          message: m,
+                        },
+                      },
+                      warning: HOUSE_REPORT_WARNING,
+                    }),
+              }),
+          }
         }
       />
       {status ? (

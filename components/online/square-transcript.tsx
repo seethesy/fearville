@@ -6,6 +6,7 @@ import {
   type TextMessage,
   type TextPage,
 } from '@/lib/game/online/text';
+import { MessageReportDialog, type ReportedMessage } from './report.tsx';
 import { speakerName } from './status.ts';
 import { TextFeed } from './text-feed.tsx';
 
@@ -30,6 +31,8 @@ export function SquareTranscript({
   const [me, setMe] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'ready'>('idle');
   const [error, setError] = useState('');
+  const [reporting, setReporting] = useState<ReportedMessage | null>(null);
+  const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
   async function load(cursor?: number) {
     if (state === 'busy') return;
     setState('busy');
@@ -87,7 +90,24 @@ export function SquareTranscript({
                 load: () => void load(before),
               }
         }
+        report={{
+          done: reported,
+          open: (m) =>
+            setReporting({
+              id: m.id,
+              from: m.from,
+              quote: { name: speakerName(players, m.from), text: m.text },
+              target: { kind: 'square', game, messageId: m.id },
+            }),
+        }}
       />
+      {reporting && (
+        <MessageReportDialog
+          message={reporting}
+          onClose={() => setReporting(null)}
+          onSent={(id) => setReported((ids) => new Set(ids).add(id))}
+        />
+      )}
     </details>
   );
 }

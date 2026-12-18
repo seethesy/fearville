@@ -37,6 +37,7 @@ import { liveSessions, sessionsEndedMethod } from './comms.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
 import { houseTextDeliveredMethod } from './house-text.ts';
+import { reportMethod, type SeatReport } from './reports.ts';
 import { HouseRelay } from '../online/house-text.ts';
 import { TEXT_SEND_LIMIT } from '../online/text.ts';
 import {
@@ -180,9 +181,19 @@ export class GameTable extends DurableObject {
   /**
    * Whether this table delivered a house message to the seat `reader`:
    * `delivered` is the `text` frame that reader received, with its proof.
+   * It answers yes or no and keeps nothing; a report is the one thing that
+   * acts on the answer, through `report`.
    */
   houseTextDelivered(delivered: unknown, reader: string) {
     return houseTextDeliveredMethod.call(this.context(), delivered, reader);
+  }
+  /**
+   * Keep one report from an authenticated seat at an Online Play table:
+   * one Village Square message, one house message the table confirms it
+   * delivered to that seat, or a seat's conduct.
+   */
+  report(code: string, actor: Actor, request: SeatReport) {
+    return reportMethod.call(this.context(), code, actor, request);
   }
   /** Count an HTTP table action against its credential's limit. */
   limitAction(actor: Actor) {

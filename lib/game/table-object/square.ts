@@ -35,7 +35,10 @@ import { hiddenSenders, pushAllowed } from './seats.ts';
  * The table's game as it is now. A table that has just woken loads it
  * through the commit queue, once; after that this never waits for play.
  */
-async function tableNow(this: TableContext, code: string): Promise<Game> {
+export async function tableNow(
+  this: TableContext,
+  code: string,
+): Promise<Game> {
   if (!this.game) await this.queue.run(() => this.current(code));
   requireThat(this.meta?.code === code, 'Session not found.');
   return this.game!;
@@ -47,7 +50,10 @@ async function tableNow(this: TableContext, code: string): Promise<Game> {
  * that would notice the switch. The usual refusal for a table without
  * Online Play follows.
  */
-async function closeIfKilled(this: TableContext, code: string): Promise<void> {
+export async function closeIfKilled(
+  this: TableContext,
+  code: string,
+): Promise<void> {
   if (!this.game?.online || state(await readFlags(), 'online') !== 'kill')
     return;
   await this.queue.run(async () => {

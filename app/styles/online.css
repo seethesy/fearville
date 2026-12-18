@@ -31,8 +31,86 @@
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
+/* Report on a message: a 44px target under the words. Once reported, the
+   word Reported stands in its place. */
+.village-square .chat-bubble .message-report,
+.square-transcript .chat-bubble .message-report {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: 0;
+  color: inherit;
+}
+.chat-bubble .message-reported {
+  display: block;
+  margin-top: 6px;
+}
+/* The pane's last line: a written report about someone's conduct. */
+.square-conduct {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.square-conduct .quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* In the report dialog: the one message the report is about, which scrolls
+   inside itself when it is long, and what sending keeps, before the button
+   that sends. */
+.report-quote {
+  max-width: 100%;
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+.report-warning {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--primary);
+  background: var(--accent-soft);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
 /* A finished game's Village Square under its recap. */
 .history-recap .square-transcript {
+  margin-top: 16px;
+}
+
+/* The Storyteller's announcement in a conversation's log: the width of the
+   log, outlined in the accent, so it reads as the table's and not as part
+   of the conversation. */
+.chat-bubble.announcement {
+  align-self: stretch;
+  max-width: 100%;
+  border: 1px solid var(--primary);
+  background: var(--accent-soft);
+}
+/* The Storyteller's controls over the table's conversations, between the
+   pane's header and the house directory. */
+.table-controls {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.table-controls h3 {
+  margin: 0;
+}
+.table-controls > .hint {
+  margin: 8px 0 0;
+}
+.table-controls > .error {
+  margin: 12px 0 0;
+}
+.table-controls > .house-occupants {
   margin-top: 16px;
 }
 

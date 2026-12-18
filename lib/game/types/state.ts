@@ -339,6 +339,18 @@ export type OnlineState = {
   restricted?: string[];
   /** The Discovery whose 30-second warning was given. */
   warned?: string;
+  /**
+   * The Storyteller called everyone to the Village Square: no house can be
+   * opened or entered until the Storyteller opens the houses again or
+   * Discovery ends. Discovery only.
+   */
+  recalled?: true;
+  /**
+   * Seat id to the owner of the house the Storyteller closed around that
+   * seat, so its view can say why it is in the Square. It lasts until the
+   * seat next moves. Discovery only.
+   */
+  closed?: Record<string, string>;
 };
 export type RoleSet = {
   /** The preset it came from (lib/game/hof/presets.ts); unset once edited. */

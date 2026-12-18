@@ -67,6 +67,16 @@ export type HouseDirectory = {
   }[];
   /** Knocks at the viewer's own house, waiting for their answer. */
   knocks: { id: string; from: DirectorySeat; expires: number }[];
+  /**
+   * The Storyteller has called everyone to the Village Square: no house
+   * can be opened or entered until the Storyteller opens them again.
+   */
+  recalled?: true;
+  /**
+   * The Storyteller closed the house the viewer was in, and the viewer has
+   * not moved since: its owner then.
+   */
+  closed?: DirectorySeat;
 };
 
 export function houseDirectory(g: Game, a: Actor, now: number): HouseDirectory {
@@ -155,5 +165,7 @@ export function houseDirectory(g: Game, a: Actor, now: number): HouseDirectory {
     knocks: requests
       .filter((r) => r.kind === 'knock' && r.owner === a.id)
       .map((r) => ({ id: r.id, from: seat(r.player), expires: r.expires })),
+    ...(online.recalled && { recalled: true as const }),
+    ...(online.closed?.[a.id] && { closed: seat(online.closed[a.id]) }),
   };
 }

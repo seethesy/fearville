@@ -1,4 +1,5 @@
 import type { OnlineView } from '@/lib/game/online';
+import type { TextMessage } from '@/lib/game/online/text';
 
 /**
  * One line that tells a seat where its conversation is at an Online Play
@@ -48,11 +49,36 @@ export function houseWords(place: string): ChatWords {
     log: `Messages in ${place}`,
     label: `Message ${place}`,
     audience:
-      'Only the people in this house right now read this. Nothing is kept once you leave.',
+      'Only the people in this house right now read this. Nothing is kept once you leave, unless someone reports a message: that one message is kept for moderators.',
     send: 'Send to this house',
     empty:
       'Nothing has been said since you came in. A visit starts blank: nothing from before it is shown.',
   };
+}
+
+/** Said before the button that reports a house message. */
+export const HOUSE_REPORT_WARNING =
+  'Sending this report keeps this one message for moderators after everyone has left the house. Only this message: nothing else said in the house is kept.';
+
+/** Said before the button that reports a seat's conduct. */
+export const CONDUCT_REPORT_NOTE =
+  'This report is your own account of what happened. Nothing is recorded: no message, voice or other content is attached to it.';
+
+/** The other seats at the table, to pick who a conduct report is about. */
+export function reportableSeats(game: {
+  me: string;
+  host: boolean;
+  hostName: string;
+  players: readonly { id: string; name: string; departed?: boolean }[];
+}): { value: string; label: string }[] {
+  return [
+    ...(game.host
+      ? []
+      : [{ value: 'host', label: `${game.hostName} (Storyteller)` }]),
+    ...game.players
+      .filter((p) => p.id !== game.me && !p.departed)
+      .map((p) => ({ value: p.id, label: p.name })),
+  ];
 }
 
 /**
@@ -128,4 +154,99 @@ export function squarePane(online: OnlineView, muted: boolean) {
     reading: seat.square.history,
     speaking: seat.place === 'square' && seat.square.send,
   };
+}
+
+/** A table-wide announcement by the Storyteller. */
+export type Announcement = { id: string; text: string; at: number };
+
+/**
+ * The Storyteller's announcements among a seat's game messages: what the
+ * Storyteller sent to everyone. They are game messages, never part of the
+ * Village Square or a house, and no player can send one.
+ */
+export function announcements(
+  messages: readonly {
+    id: string;
+    from: string;
+    to: string;
+    text: string;
+    at: number;
+    kind: string;
+  }[],
+): Announcement[] {
+  return messages
+    .filter((m) => m.kind === 'chat' && m.from === 'host' && m.to === 'all')
+    .map(({ id, text, at }) => ({ id, text, at }));
+}
+
+/** One line of a conversation's log: something said in it, or an announcement. */
+export type FeedEntry =
+  | { key: string; message: TextMessage }
+  | { key: string; announcement: Announcement };
+
+/**
+ * A conversation's log with the Storyteller's announcements among what was
+ * said, by time. While earlier text remains to be loaded (`more`), an
+ * announcement older than the oldest loaded message waits with it.
+ */
+export function feedEntries(
+  items: readonly TextMessage[],
+  notes: readonly Announcement[],
+  more = false,
+): FeedEntry[] {
+  const from = more ? (items[0]?.at ?? Infinity) : -Infinity;
+  const entries: (FeedEntry & { at: number })[] = [
+    ...items.map((message) => ({
+      key: 'm:' + message.id,
+      message,
+      at: message.at,
+    })),
+    ...notes
+      .filter((note) => note.at >= from)
+      .map((announcement) => ({
+        key: 'a:' + announcement.id,
+        announcement,
+        at: announcement.at,
+      })),
+  ];
+  // Stable: at the same instant, what was said comes first.
+  return entries
+    .sort((a, b) => a.at - b.at)
+    .map(({ at: _at, ...entry }) => entry as FeedEntry);
+}
+
+/** What the house directory says about the Storyteller's hand in it. */
+export function directoryNotice(
+  online: OnlineView,
+  me: string,
+  host: boolean,
+): string {
+  const directory = online.directory;
+  if (directory?.recalled)
+    return host
+      ? 'You called everyone to the Village Square. Houses stay closed until you open them again or Discovery ends.'
+      : 'The Storyteller has called everyone to the Village Square. Houses stay closed until the Storyteller opens them again.';
+  if (directory?.closed)
+    return directory.closed.id === me
+      ? 'The Storyteller closed your house. You are in the Village Square, and you can open a house again.'
+      : `The Storyteller closed ${directory.closed.name}’s house. You are in the Village Square.`;
+  return '';
+}
+
+/** The longest announcement the Storyteller's control sends. */
+export const ANNOUNCEMENT_LIMIT = 1000;
+
+/**
+ * The rows of the Storyteller's Players’ chat list: every player at the
+ * table and every restricted one, also after they left, each with whether
+ * its chat is restricted.
+ */
+export function chatRows(
+  players: readonly { id: string; name: string; departed?: boolean }[],
+  restricted: readonly { id: string; name: string }[],
+): { id: string; name: string; restricted: boolean }[] {
+  const listed = new Set(restricted.map((p) => p.id));
+  return players
+    .filter((p) => !p.departed || listed.has(p.id))
+    .map((p) => ({ id: p.id, name: p.name, restricted: listed.has(p.id) }));
 }

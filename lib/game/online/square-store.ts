@@ -72,6 +72,41 @@ export type TextFilter = {
 };
 
 /**
+ * The conditions that leave out the authors a reader does not get text
+ * from, with their bindings, for a query over `square_messages`.
+ */
+export function hiddenAuthorsSQL(filter: TextFilter = {}): {
+  where: string[];
+  bindings: string[];
+} {
+  const where: string[] = [];
+  const bindings: string[] = [];
+  const seats = filter.seats ?? [];
+  if (seats.length) {
+    where.push(`seat NOT IN (${seats.map(() => '?').join(',')})`);
+    bindings.push(...seats);
+  }
+  const blockedBy = filter.blockedBy;
+  if (blockedBy) {
+    const blocked =
+      "SELECT addressee FROM friendships WHERE requester=? AND status='blocked'";
+    where.push(
+      `(account IS NULL OR account NOT IN (${blocked}))`,
+      `seat NOT IN (SELECT player FROM game_players WHERE game=? AND account IN (${blocked}))`,
+      `NOT (seat='host' AND EXISTS (SELECT 1 FROM games WHERE id=? AND host_account IN (${blocked})))`,
+    );
+    bindings.push(
+      blockedBy.account,
+      blockedBy.game,
+      blockedBy.account,
+      blockedBy.game,
+      blockedBy.account,
+    );
+  }
+  return { where, bindings };
+}
+
+/**
  * One page of a transcript, newest page first when `before` is unset,
  * each page oldest first. Hidden authors are left out before the page is
  * cut, so a page is always full while more remains and says nothing about
@@ -89,28 +124,9 @@ export async function squarePage(
     where.push('seq<?');
     bindings.push(options.before);
   }
-  const seats = options.filter?.seats ?? [];
-  if (seats.length) {
-    where.push(`seat NOT IN (${seats.map(() => '?').join(',')})`);
-    bindings.push(...seats);
-  }
-  const blockedBy = options.filter?.blockedBy;
-  if (blockedBy) {
-    const blocked =
-      "SELECT addressee FROM friendships WHERE requester=? AND status='blocked'";
-    where.push(
-      `(account IS NULL OR account NOT IN (${blocked}))`,
-      `seat NOT IN (SELECT player FROM game_players WHERE game=? AND account IN (${blocked}))`,
-      `NOT (seat='host' AND EXISTS (SELECT 1 FROM games WHERE id=? AND host_account IN (${blocked})))`,
-    );
-    bindings.push(
-      blockedBy.account,
-      blockedBy.game,
-      blockedBy.account,
-      blockedBy.game,
-      blockedBy.account,
-    );
-  }
+  const hidden = hiddenAuthorsSQL(options.filter);
+  where.push(...hidden.where);
+  bindings.push(...hidden.bindings);
   const rows = (
     await db
       .prepare(

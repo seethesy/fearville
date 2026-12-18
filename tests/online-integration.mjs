@@ -37,6 +37,8 @@ try {
       visit: null,
       restricted: false,
       warning: false,
+      // The Storyteller's own view lists the players whose chat is restricted.
+      control: { restricted: [] },
     },
   );
 
@@ -48,6 +50,7 @@ try {
   assert.equal(seated.online.place, 'square');
   assert.deepEqual(seated.online.square, { send: true, history: true });
   assert.equal(seated.online.transcript, lobby.online.transcript);
+  assert.equal('control' in seated.online, false);
 
   // Every connection gets an id of its own, also two of the same seat.
   const first = await t.connect(table.code, guest.token);

@@ -46,6 +46,18 @@ export function onlineView(g: Game, a: Actor, now: number) {
     warning: member && discoveryWarning(g, now),
     /** Discovery only: who is where, and the requests at the doors. */
     ...(directory && { directory }),
+    /**
+     * The Storyteller alone: the players whose chat is restricted for this
+     * game, each with a way to lift it. No other seat is told who they are.
+     */
+    ...(member &&
+      a.host && {
+        control: {
+          restricted: g.players
+            .filter((p) => online.restricted?.includes(p.id))
+            .map((p) => ({ id: p.id, name: p.name })),
+        },
+      }),
   };
 }
 export type OnlineView = NonNullable<ReturnType<typeof onlineView>>;
