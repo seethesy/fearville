@@ -45,11 +45,15 @@ function environmentOf(value: unknown): RuntimeEnvironment {
   return environment;
 }
 
-/** Running tables re-check switches (kills) and push fresh views. */
+/**
+ * Running tables re-check switches (kills) and push fresh views. An Online
+ * Play table is told in its lobby and after its game too: people talk there
+ * in every phase.
+ */
 async function notifyRunningTables() {
   const rows = await db()
     .prepare(
-      "SELECT code FROM sessions WHERE json_extract(state,'$.phase') NOT IN ('lobby','ended') LIMIT 500",
+      "SELECT code FROM sessions WHERE json_extract(state,'$.phase') NOT IN ('lobby','ended') OR json_extract(state,'$.online') IS NOT NULL LIMIT 500",
     )
     .all<{ code: string }>();
   await Promise.allSettled(

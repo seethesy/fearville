@@ -71,16 +71,6 @@ export function houseOf(g: Game, seat: string): House | undefined {
   return visit && g.online!.houses.find((h) => h.id === visit.house);
 }
 
-/**
- * Where a seat's one conversation is: a house it is visiting, the Village
- * Square while that is open, or nowhere (night, no Online Play, or a place
- * held in a house after a lost connection).
- */
-export function placeOf(g: Game, actor: Actor): 'square' | House | null {
-  if (!participant(g, actor) || g.online!.reserved?.[actor.id]) return null;
-  return houseOf(g, actor.id) ?? (squareOpen(g.phase) ? 'square' : null);
-}
-
 /** The Storyteller restricted this seat's ordinary chat for the game. */
 const restricted = (g: Game, seat: string) =>
   !!g.online?.restricted?.includes(seat);

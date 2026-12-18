@@ -4,7 +4,6 @@ export {
   squareOpen,
   participant,
   houseOf,
-  placeOf,
   channelAccess,
   requireAccess,
   type ChannelAccess,

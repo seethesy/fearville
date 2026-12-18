@@ -56,6 +56,10 @@ export function settleOnline(g: Game, now: number) {
       closeHouses(g);
     return;
   }
+  // Time added after the warning takes it back, whatever added it; the
+  // table is warned again when the clock next reaches its last 30 seconds.
+  if (online.warned && timeLeft(g, now) > DISCOVERY_WARNING_MS)
+    delete online.warned;
   settleHouses(g, now);
 }
 
@@ -105,14 +109,12 @@ export function tickOnline(g: Game, now: number): boolean {
   if (!online) return false;
   const before = JSON.stringify(online);
   settleOnline(g, now);
-  if (g.phase === 'discovery') {
-    if (g.deadline !== null && g.deadline - now <= DISCOVERY_WARNING_MS)
-      online.warned = discoveryKey(g);
-    // Time added after the warning takes it back; the table is warned
-    // again when the clock next reaches its last 30 seconds.
-    else if (online.warned && timeLeft(g, now) > DISCOVERY_WARNING_MS)
-      delete online.warned;
-  }
+  if (
+    g.phase === 'discovery' &&
+    g.deadline !== null &&
+    g.deadline - now <= DISCOVERY_WARNING_MS
+  )
+    online.warned = discoveryKey(g);
   return JSON.stringify(online) !== before;
 }
 

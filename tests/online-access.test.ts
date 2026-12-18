@@ -436,8 +436,9 @@ void test('a timed Discovery warns the whole table once, 30 seconds before it en
   assert.equal(tick(g, 280_000), false);
   assert.equal(nextDeadline(g, 270_000), 300_000);
   // More time takes the warning back; the table is warned again later.
+  // The command itself does it: no clock tick has to follow.
   execute(g, host, { action: 'extend', seconds: 60 }, 281_000);
-  tick(g, 281_000);
+  assert.equal(g.online!.warned, undefined);
   assert.ok(warned(281_000).every((w) => !w));
   assert.equal(nextDeadline(g, 281_000), 360_000 - DISCOVERY_WARNING_MS);
   assert.equal(tick(g, 330_000), true);
