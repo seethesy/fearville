@@ -5,36 +5,16 @@ import { claimSeats } from './claim-seats.mjs';
 // Storyteller ratings, statistics, and rewind withdrawal, then deletes them.
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { d1 } from './local-d1.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 const prefix = 'social-' + randomBytes(4).toString('hex');
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'].map((x) => prefix + '-' + x);
 const tokens = ids.map(() => randomBytes(32).toString('base64url'));
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 const suffix = randomBytes(2).toString('hex');
-mkdirSync('work', { recursive: true });
-writeFileSync(
-  'work/social-fixture.sql',
+d1(
   `INSERT INTO accounts(id,name,email,created) VALUES ${ids.map((id, i) => `('${id}','Player ${'ABCDEF'[i]}','${id}@example.invalid',0)`).join(',')};
 INSERT INTO account_sessions(hash,account,expires) VALUES ${ids.map((id, i) => `('${hash(tokens[i])}','${id}',${Date.now() + 600000})`).join(',')};`,
-);
-execFileSync(
-  process.execPath,
-  [
-    'node_modules/wrangler/bin/wrangler.js',
-    'd1',
-    'execute',
-    'site-creator-d1',
-    '--local',
-    '--persist-to',
-    process.env.CT_D1_PERSIST || '.wrangler/state',
-    '--config',
-    'wrangler.local.json',
-    '--file',
-    'work/social-fixture.sql',
-  ],
-  { stdio: 'pipe' },
 );
 const [A, B, C, D, E, F] = ids;
 const [tA, tB, tC, tD, tE, tF] = tokens;

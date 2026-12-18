@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { claimSeats } from './claim-seats.mjs';
 import { dealRoles, startPicks } from './start-picks.mjs';
 import { isObjectionableHandle } from '../lib/social/moderation.ts';
+import { d1 } from './local-d1.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 // The test's handle is built from this random suffix, so draw again until
@@ -16,26 +15,8 @@ const prefix = 'hub-' + suffix;
 const ids = Array.from({ length: 4 }, (_, i) => `${prefix}-${i}`);
 const tokens = ids.map(() => randomBytes(32).toString('base64url'));
 const rooms = [];
-mkdirSync('work', { recursive: true });
 function sql(source) {
-  writeFileSync('work/hub-fixture.sql', source);
-  execFileSync(
-    process.execPath,
-    [
-      'node_modules/wrangler/bin/wrangler.js',
-      'd1',
-      'execute',
-      'site-creator-d1',
-      '--local',
-      '--persist-to',
-      process.env.CT_D1_PERSIST || '.wrangler/state',
-      '--config',
-      'wrangler.local.json',
-      '--file',
-      'work/hub-fixture.sql',
-    ],
-    { stdio: 'pipe' },
-  );
+  d1(source);
 }
 async function call(path, account, body, member) {
   const response = await fetch(base + path, {

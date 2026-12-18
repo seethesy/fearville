@@ -3,8 +3,7 @@
 // and keeps the star value of ratings it gave. Local D1 only.
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { d1 } from './local-d1.mjs';
 
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 assert.ok(
@@ -30,28 +29,7 @@ const sha = (s) => createHash('sha256').update(s).digest('hex');
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 function sql(statement) {
-  mkdirSync('work', { recursive: true });
-  const file = `work/${id}.sql`;
-  writeFileSync(file, statement);
-  const out = execFileSync(
-    process.execPath,
-    [
-      'node_modules/wrangler/bin/wrangler.js',
-      'd1',
-      'execute',
-      'site-creator-d1',
-      '--local',
-      '--persist-to',
-      process.env.CT_D1_PERSIST || '.wrangler/state',
-      '--config',
-      'wrangler.local.json',
-      '--file',
-      file,
-      '--json',
-    ],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-  );
-  return JSON.parse(out.slice(out.indexOf('[')));
+  return d1(statement);
 }
 const rows = (statement) => sql(statement).at(-1).results;
 

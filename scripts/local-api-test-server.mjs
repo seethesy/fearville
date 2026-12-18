@@ -4,9 +4,16 @@
 // PORT overrides the default 3001 (used by scripts/local-worker.mjs).
 // Static files in dist/client are served ahead of the Worker, as Cloudflare
 // does in production, so pages hydrate (browser suite).
+// SQL_PORT opens a loopback endpoint that runs POSTed SQL on the Worker's D1
+// and answers with one `{ results }` per statement. Test suites reach the
+// database through it (tests/local-d1.mjs): a second process that opens the
+// same SQLite file collides with the Worker's own writes (SQLITE_BUSY).
 import { Miniflare } from 'miniflare';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
+import { text } from 'node:stream/consumers';
+import { splitStatements } from './sql-statements.mjs';
 
 const root = path.resolve('dist/server');
 const files = fs
@@ -39,6 +46,26 @@ const worker = new Miniflare({
   port: Number(process.env.PORT) || 3001,
 });
 console.log('Local production API worker:', String(await worker.ready));
+if (process.env.SQL_PORT) {
+  const db = await worker.getD1Database('DB');
+  const sqlServer = http.createServer(async (request, response) => {
+    try {
+      const statements = splitStatements(await text(request));
+      const answers = statements.length
+        ? await db.batch(statements.map((statement) => db.prepare(statement)))
+        : [];
+      response.writeHead(200, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify(answers.map(({ results }) => ({ results }))));
+    } catch (error) {
+      response.writeHead(500, { 'Content-Type': 'text/plain' });
+      response.end(error instanceof Error ? error.message : String(error));
+    }
+  });
+  await new Promise((resolve) =>
+    sqlServer.listen(Number(process.env.SQL_PORT), '127.0.0.1', resolve),
+  );
+  console.log('Local D1 SQL endpoint: port', process.env.SQL_PORT);
+}
 const shutdown = async () => {
   await worker.dispose();
   process.exit();
