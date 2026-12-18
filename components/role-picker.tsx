@@ -1,5 +1,4 @@
 'use client';
-import { RoleAbility, RoleName } from '@/components/role-text';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { useState } from 'react';
 import {
@@ -13,8 +12,7 @@ import {
   type Team,
 } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
-import { RoleIcon } from './role-icon';
-import { RoleStrength } from './strength-pips';
+import { RoleButton } from './role-button';
 import { TeamStrength } from './team-strength';
 export function RolePicker({
   game,
@@ -75,36 +73,26 @@ export function RolePicker({
             {selected.filter((id) => role(id)?.team === team).length}
             {expected ? ` / ${expected[team]}` : ''}
           </h3>
-          <div className="role-pick-grid">
+          {/* The picker is Storyteller-only (the Setup tab's Roles step). */}
+          <fieldset className="role-grid">
+            <legend className="sr-only">{TEAM_NAMES[team]}</legend>
             {ROLES.filter((r) => r.team === team).map((r) => (
-              <article key={r.id} className="role-pick-card">
-                <button
-                  className={
-                    selected.includes(r.id) ? 'role-pick chosen' : 'role-pick'
-                  }
-                  aria-pressed={selected.includes(r.id)}
-                  disabled={busy}
-                  onClick={() =>
-                    setSelected((old) =>
-                      old.includes(r.id)
-                        ? old.filter((id) => id !== r.id)
-                        : [...old, r.id],
-                    )
-                  }
-                >
-                  <RoleIcon role={r.id} />
-                  <strong>
-                    <RoleName id={r.id} fallback={r.name} />
-                  </strong>
-                </button>
-                {/* The picker is Storyteller-only (Seats tab). */}
-                {game.host && <RoleStrength id={r.id} script={game.script} />}
-                <small>
-                  <RoleAbility id={r.id} fallback={r.description} />
-                </small>
-              </article>
+              <RoleButton
+                key={r.id}
+                id={r.id}
+                script={game.script}
+                selected={selected.includes(r.id)}
+                disabled={busy}
+                onSelect={() =>
+                  setSelected((old) =>
+                    old.includes(r.id)
+                      ? old.filter((id) => id !== r.id)
+                      : [...old, r.id],
+                  )
+                }
+              />
             ))}
-          </div>
+          </fieldset>
         </section>
       ))}
       {!hms && (
@@ -113,28 +101,26 @@ export function RolePicker({
             Curses to place · {curses.length}
             {game.cursedCount !== null ? ` / ${game.cursedCount}` : ''}
           </h3>
-          <div className="role-pick-grid">
+          <fieldset className="role-grid">
+            <legend className="sr-only">Curses</legend>
             {CURSES.map((k) => (
-              <button
+              <RoleButton
                 key={k.id}
-                type="button"
-                className={
-                  curses.includes(k.id) ? 'role-pick chosen' : 'role-pick'
-                }
-                aria-pressed={curses.includes(k.id)}
+                id={k.id}
+                curse
+                script={game.script}
+                selected={curses.includes(k.id)}
                 disabled={busy}
-                onClick={() =>
+                onSelect={() =>
                   setCurses((old) =>
                     old.includes(k.id)
                       ? old.filter((id) => id !== k.id)
                       : [...old, k.id],
                   )
                 }
-              >
-                <strong>{k.name} curse</strong>
-              </button>
+              />
             ))}
-          </div>
+          </fieldset>
         </section>
       )}
       {game.host && (

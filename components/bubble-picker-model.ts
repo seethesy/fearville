@@ -85,6 +85,8 @@ const ALIGNMENT: Record<Tone, string> = {
   curse: 'Curse',
   neutral: '',
 };
+/** One of a team: "Villager", "Haunt", "Horror", "Traveler". */
+export const teamName = (team: Team) => TEAM_ONE[team];
 /** "Villager · Good", "Horror · Evil", "Traveler · Own win condition". */
 export const teamLabel = (team: Team) =>
   `${TEAM_ONE[team]} · ${ALIGNMENT[toneOf(team)]}`;

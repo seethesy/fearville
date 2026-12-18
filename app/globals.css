@@ -3999,18 +3999,6 @@ button.glossary-trigger:focus-visible {
 .glossary-bubble [data-slot='popover-description'] {
   color: inherit;
 }
-.role-pick-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border: 1px solid var(--border);
-  padding: 10px;
-  border-radius: 10px;
-}
-.role-pick-card > small {
-  display: block;
-  line-height: 1.5;
-}
 
 /* ------------------------------------------------------------------ */
 /* Tutorials                                                           */

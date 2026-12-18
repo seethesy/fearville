@@ -133,10 +133,12 @@ for (const [label, viewport] of [
         })
         .first();
       await expect(picker).toBeVisible();
-      await expect(picker.getByText('Halo strength 4 of 5')).toBeAttached();
       await expect(
-        picker.getByText('Grim Reaper strength 4 of 5'),
-      ).toBeAttached();
+        picker.getByRole('button', { name: 'Halo', exact: true }),
+      ).toHaveAccessibleDescription('Strength 4 of 5');
+      await expect(
+        picker.getByRole('button', { name: 'Grim Reaper', exact: true }),
+      ).toHaveAccessibleDescription('Strength 4 of 5');
       const balance = picker.getByRole('region', {
         name: 'Team strength (Storyteller only)',
       });
