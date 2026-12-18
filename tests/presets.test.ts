@@ -15,6 +15,7 @@ import {
   newPlayer,
   role,
   scriptRoles,
+  type RoleScript,
   type Team,
 } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
@@ -93,7 +94,7 @@ for (const p of ROLE_PRESETS)
 // ---- Engine: choosing, editing and shuffling a role set -------------------
 
 const host = { id: 'host', host: true };
-function lobby(script: 'horrors' | 'horrorsPlus' | 'holyMoonStars', n: number) {
+function lobby(script: RoleScript, n: number) {
   const g = newGame('PRESET', 'Host');
   g.script = script;
   g.players = Array.from({ length: n }, (_, i) =>
@@ -155,16 +156,19 @@ void test('choosePreset accepts only a preset for this version and table size', 
       ),
     /Storyteller/,
   );
-  assert.throws(
-    () =>
-      execute(
-        lobby('holyMoonStars', 9),
-        host,
-        { action: 'choosePreset', preset: FEAR_AND_FIRE },
-        1,
-      ),
-    /no role presets/,
-  );
+  // Divine Celestials (both versions) has no presets.
+  for (const script of ['holyMoonStars', 'celestialsPlus'] as const)
+    assert.throws(
+      () =>
+        execute(
+          lobby(script, 9),
+          host,
+          { action: 'choosePreset', preset: FEAR_AND_FIRE },
+          1,
+        ),
+      /Divine Celestials has no role presets/,
+      script,
+    );
   g.roleDistribution = {
     townsfolk: 5,
     outsider: 0,
@@ -177,13 +181,17 @@ void test('choosePreset accepts only a preset for this version and table size', 
       execute(g, host, { action: 'choosePreset', preset: FEAR_AND_FIRE }, 1),
     /standard role distribution/,
   );
-  // Holy Moon and Stars keeps its random deal (no presets yet).
+  // Divine Celestials saves a role set by hand or with Randomize, and has
+  // no random deal.
   const hms = lobby('holyMoonStars', 9);
   assert.ok(
-    view(hms, host, 1, 1).controls.some((c) => c.action === 'randomAssign'),
+    !view(hms, host, 1, 1).controls.some((c) => c.action === 'randomAssign'),
   );
-  execute(hms, host, { action: 'randomAssign' }, 1);
-  assert.ok(hms.players.every((p) => p.role));
+  assert.throws(
+    () => execute(hms, host, { action: 'randomAssign' }, 1),
+    /never placed at random/,
+  );
+  assert.ok(hms.players.every((p) => !p.role));
 });
 
 void test('placing the role set puts each chosen role on one seat and nothing else', () => {

@@ -1,12 +1,11 @@
-// Fixed Horrors of Fearville role sets for staging fixtures, tests
-// and load scripts. Test data only: the Storyteller is never offered these.
+// Fixed role sets for staging fixtures, tests and load scripts. Test data only: the Storyteller is never offered these.
 // Fixtures use fixed sets, not the Storyteller's Randomize, and place them in
 // seat order, so a fixture deals the same table every time.
 import { presetsFor } from '../game/hof/presets.ts';
 import {
   CURSES,
   TEAM_ORDER,
-  isCelestialsScript,
+  fitsTable,
   scriptRoles,
   standardCounts,
   type Team,
@@ -19,8 +18,9 @@ export type FixedRoleSet = { roles: string[]; curses: string[] };
 const ROSTER_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 
 /**
- * The first roles of each team in roster order, rotated by `offset` so tests
- * can walk the whole roster, and the first `cursed` curses of ROSTER_CURSES.
+ * The first roles of each team in roster order that fit the table (its size
+ * is the counts' total), rotated by `offset` so tests can walk the whole
+ * roster, and the first `cursed` curses of ROSTER_CURSES.
  */
 export function rosterRoleSet(
   script: string | undefined,
@@ -28,9 +28,10 @@ export function rosterRoleSet(
   offset = 0,
   cursed = 0,
 ): FixedRoleSet {
+  const n = TEAM_ORDER.reduce((total, team) => total + counts[team], 0);
   const roles = TEAM_ORDER.flatMap((team) => {
     const ids = scriptRoles(script)
-      .filter((r) => r.team === team && r.id !== 'atheist')
+      .filter((r) => r.team === team && r.id !== 'atheist' && fitsTable(r, n))
       .map((r) => r.id);
     const k = ids.length ? offset % ids.length : 0;
     return [...ids.slice(k), ...ids.slice(0, k)].slice(0, counts[team]);
@@ -45,10 +46,10 @@ export function rosterRoleSet(
 }
 
 /**
- * The Storyteller commands that give a Horrors table a fixed role set and
- * place it on the seats: choose the first preset (standard counts), or save
- * the roster-order role set, then place each role of the set on a seat in
- * seat order. Divine Celestials (both versions) keeps "Randomly assign roles".
+ * The Storyteller commands that give a table a fixed role set and place it
+ * on the seats: choose the first preset (Horrors of Fearville at standard
+ * counts), or save the roster-order role set, then place each role of the
+ * set on a seat in seat order.
  */
 export function dealCommands(
   table: {
@@ -61,7 +62,6 @@ export function dealCommands(
   },
   offset = 0,
 ): { action: string; [key: string]: unknown }[] {
-  if (isCelestialsScript(table.script)) return [{ action: 'randomAssign' }];
   const n = table.players.length;
   const preset =
     !table.customRoleDistribution && !offset

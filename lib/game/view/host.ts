@@ -301,16 +301,6 @@ export function hostPhaseControls(
         }
       }
 
-      // Horrors of Fearville has no random role set and no random placement.
-      // The Storyteller chooses a preset or a role set, then places each role
-      // on a seat. Divine Celestials keeps its random deal until it has a
-      // role set.
-      if (!isHof(g))
-        add(
-          'randomAssign',
-          'Randomly assign roles',
-          `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses and Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
-        );
       // The setup picks without starting: the Setup tab's Setup step.
       add(
         'saveSetup',

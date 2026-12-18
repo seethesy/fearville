@@ -46,7 +46,7 @@ for (let i = 1; i <= 3; i++)
   await must({ action: 'addDummy', name: `Dummy ${i}` });
 assert.equal(game.players.length, 9);
 assert.equal(game.roleSet, null);
-// No random role set in Horrors of Fearville.
+// No random deal in any script.
 assert.ok(!game.controls.some((c) => c.action === 'randomAssign'));
 assert.equal((await act({ action: 'randomAssign' })).status, 400);
 

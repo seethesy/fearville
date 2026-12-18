@@ -12,7 +12,11 @@ import {
 } from '../lib/game/types.ts';
 import { execute, setupChecks, setupIssues } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
-import { placeRoleSet, storytellerPicks } from './setup-picks.ts';
+import {
+  placeRoleSet,
+  randomizeRoles,
+  storytellerPicks,
+} from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 
@@ -219,7 +223,8 @@ void test('Divine Celestials tags its checks the same way', () => {
   const g = lobby('holyMoonStars', 8);
   assert.ok(steps(g).has('roles'));
   assert.ok(steps(g).has('seats'));
-  execute(g, host, { action: 'randomAssign' }, 1);
+  // Randomize saves the role set; each role is then placed on a seat.
+  randomizeRoles(g, 1, 'steps');
   assert.deepEqual(at(g, 'roles'), []);
   // Curses are placed on seats.
   assert.deepEqual(at(g, 'seats'), [

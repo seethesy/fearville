@@ -1,6 +1,6 @@
-// A random deal leaves the Storyteller's picks
-// (curses, the Detective's Sinful Villager, Horror masks, targets, wards and Holy
-// Moon and Stars hidden Villagers) blank. Integration
+// Placing a role set leaves the Storyteller's picks
+// (curses, the Detective's Sinful Villager, Horror masks, targets and wards)
+// blank. Integration
 // tests make them the way the Storyteller does: from the host's start form,
 // choosing an option for each blank required select, and placing the public
 // cursed count's curses like tests/setup-picks.ts (least disruptive first, on
@@ -9,10 +9,10 @@ import { dealCommands } from '../lib/staging/role-set.ts';
 
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 
-// Horrors of Fearville has no random role set. Integration tests
-// give the table a fixed role set (the first preset for its size, or the
-// roster-order set) and place it in seat order, as the Storyteller does.
-// `act(command)` posts one command; Divine Celestials gets randomAssign.
+// No script deals roles at random. Integration tests give the table a fixed
+// role set (the first preset for its size, or the roster-order set) and
+// place it in seat order, as the Storyteller does. `act(command)` posts one
+// command.
 export async function dealRoles(game, act) {
   for (const command of dealCommands(game)) await act(command);
 }

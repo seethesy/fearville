@@ -112,9 +112,7 @@ for (const [label, viewport] of [
       const picker = page
         .locator('section')
         .filter({
-          has: page.getByRole('heading', {
-            name: 'Choose this game’s characters',
-          }),
+          has: page.getByRole('heading', { name: 'Role set', exact: true }),
         })
         .first();
       await expect(picker).toBeVisible();
@@ -140,17 +138,14 @@ for (const [label, viewport] of [
         rules.getByText('Drunk curse strength 3 of 5'),
       ).toBeAttached();
 
-      // Setup: with a role on every seat, each Horror mask on offer
-      // carries its strength.
+      // Setup: with a Randomize role set placed on the seats, each Horror
+      // mask on offer carries its strength.
       await openSetupStep(page, 'Roles');
       await page
-        .getByRole('button', { name: 'Randomly assign roles' })
-        .first()
+        .getByRole('region', { name: 'Roles step' })
+        .getByRole('button', { name: 'Randomize' })
         .click();
-      await openSetupStep(page, 'Seats');
-      await expect(
-        page.getByRole('button', { name: /^Assign character to / }).first(),
-      ).not.toHaveText(/Choose/);
+      await placeRoleSet(page);
       await openSetupStep(page, 'Setup');
       const options = masks(page).locator('.role-button');
       expect(await options.count()).toBeGreaterThan(0);

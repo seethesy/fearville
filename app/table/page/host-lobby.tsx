@@ -18,7 +18,6 @@ const STEP_ACTIONS = [
   'setScript',
   'setRoleDistribution',
   'resetRoleDistribution',
-  'randomAssign',
   'saveSetup',
   'start',
 ];

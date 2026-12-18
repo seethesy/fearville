@@ -51,7 +51,7 @@ Frequency is per device. High frequency candidates need throttling or aggregatio
 | `connection.restored` | Previously lost connection is live again | Self | `hooks/use-table-socket.ts` → `useTableSocket`; `lib/game/socket-client.ts` → `TableConnection` | One per outage; snapshot must not replay game sounds | Connection status clears | | | |
 | `host.timer.pause` | Host pauses/resumes/extends shared timer | Storyteller only (public timer state separately visible) | `lib/game/engine/phases.ts` → `phaseCommand`, `pause` / `resume` / `extend` | Occasional; host-only local confirmation | Timer / paused state | | | |
 | `host.task.resolve` | Night task resolved/skipped | Storyteller only | `lib/game/engine/phases.ts` → `phaseCommand`, `night` / `nightSkip` | Many per night; never cue other devices for hidden actions | Completed task / next task | | | |
-| `host.role.assign` | Role assignment changes before start | Storyteller only | `lib/game/engine/setup.ts` → `setupCommand` | Burst on random assignment; aggregate | Setup role list | | | |
+| `host.role.assign` | Role assignment changes before start | Storyteller only | `lib/game/engine/setup.ts` → `setupCommand` | Burst when many roles are placed at once; aggregate | Setup role list | | | |
 | `host.override` | Host changes status or overrides a rule | Storyteller only; resulting public state gets its own cue | `lib/game/engine/status.ts` → `statusCommand`; `lib/game/engine/shared.ts` → `enforce` | Occasional; avoid implying hidden result publicly | Confirmation/result message | | | |
 
 ## Follow-up boundaries

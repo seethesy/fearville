@@ -240,9 +240,9 @@ class Driver {
       redeal: true,
     });
   }
-  // A Horrors of Fearville fixture deals a fixed role set: it
-  // chooses the first preset for its size (or a roster-order role set) and
-  // places it in seat order; Holy Moon and Stars keeps its random deal.
+  // A fixture deals a fixed role set: it chooses the first preset for its
+  // size (Horrors of Fearville) or a roster-order role set and places it in
+  // seat order.
   deal() {
     for (const c of dealCommands({
       script: this.g.script,

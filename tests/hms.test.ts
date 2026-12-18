@@ -13,7 +13,7 @@ import {
 } from '../lib/game/types.ts';
 import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
-import { storytellerPicks } from './setup-picks.ts';
+import { randomizeRoles, storytellerPicks } from './setup-picks.ts';
 import { pendingDeath, livingNeighbors } from '../lib/game/hms.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
@@ -250,7 +250,7 @@ void test('Divine Celestials starts, deals privately, and follows the Night 1 or
   assert.equal(v.nightChoice?.count, 1);
 });
 
-void test('random assignment deals valid setups for every size', () => {
+void test('Randomize, placed on the seats, gives a valid setup for every size', () => {
   // Standard deals 5-10, Plus 8-20.
   for (const [script, from, to] of [
     ['holyMoonStars', 5, 10],
@@ -260,11 +260,10 @@ void test('random assignment deals valid setups for every size', () => {
       for (let k = 0; k < 12; k++) {
         const g = newGame('HMS', 'Host');
         g.script = script;
-        g.assignmentSeed = `seed-${n}-${k}`;
         g.players = Array.from({ length: n }, (_, i) =>
           newPlayer('P' + i, i + 1),
         );
-        execute(g, host, { action: 'randomAssign' }, 1);
+        randomizeRoles(g, 1, `seed-${n}-${k}`);
         // Horror masks and curses are left for the Storyteller.
         assert.deepEqual(g.bluffs, []);
         assert.ok(!g.players.some((p) => p.curse));
@@ -843,20 +842,24 @@ void test('each table size needs its curses, Haunts and Horrors before dealing',
         `Expected ${villagers} Villagers${cursed ? ` \\(${cursed} Cursed\\)` : ''}, ${haunts} Haunts?`,
       ),
     );
-    execute(g, host, { action: 'randomAssign' }, 1);
+    randomizeRoles(g, 1, n);
     if (cursed) {
       assert.throws(
         () => execute(g, host, { action: 'start' }, 2),
         new RegExp(`Place exactly ${cursed} curses?`),
       );
-      // Curse fields are in the start form, one per curse.
+      // The start form has one field per curse of the role set.
       const form = view(g, host, 1, 1).controls.find(
         (c) => c.action === 'start',
       )!;
-      assert.equal(
-        form.fields.filter((f) => f.key.startsWith('curse_')).length,
-        5,
+      assert.deepEqual(
+        form.fields
+          .filter((f) => f.key.startsWith('curse_'))
+          .map((f) => f.key.slice('curse_'.length))
+          .sort(),
+        [...g.roleSet!.curses].sort(),
       );
+      assert.equal(g.roleSet!.curses.length, cursed);
     }
     execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
     assert.equal(g.phase, 'night');
@@ -889,8 +892,8 @@ void test('no Fools or retired roles are offered or dealt', () => {
   g.script = 'holyMoonStars';
   g.players = Array.from({ length: 8 }, (_, i) => newPlayer('P' + i, i + 1));
   assert.throws(
-    () => execute(g, host, { action: 'randomAssign', roles: ['zealot'] }, 1),
-    /one unique character/,
+    () => execute(g, host, { action: 'setRoleSet', roles: ['zealot'] }, 1),
+    /different characters from this script/,
   );
   g.players[0].role = g.players[0].shown = 'atheist';
   assert.ok(
@@ -1430,22 +1433,21 @@ void test('the Comet’s reading is public at dawn, even when the Comet dies tha
   toNight(g);
   assert.ok(!tasks(g).some((t) => t.role === 'comet'), 'once per game');
 });
-void test('the Comet is never dealt at tables of 5 to 7', () => {
+void test('Randomize never includes the Comet at tables of 5 to 7', () => {
   for (let n = 5; n <= 7; n++)
     for (let k = 0; k < 40; k++) {
       const g = newGame('HMS', 'Host');
       g.script = 'holyMoonStars';
-      g.assignmentSeed = `comet-${n}-${k}`;
       g.players = Array.from({ length: n }, (_, i) =>
         newPlayer('P' + i, i + 1),
       );
-      execute(g, host, { action: 'randomAssign' }, 1);
+      randomizeRoles(g, 1, `comet-${n}-${k}`);
       assert.ok(!g.players.some((p) => p.role === 'comet'), `${n}/${k}`);
     }
   const g = newGame('HMS', 'Host');
   g.script = 'holyMoonStars';
   g.players = Array.from({ length: 7 }, (_, i) => newPlayer('P' + i, i + 1));
-  execute(g, host, { action: 'randomAssign' }, 1);
+  randomizeRoles(g, 1, 'comet');
   g.players[0].role = g.players[0].shown = 'comet';
   assert.ok(
     view(g, host, 1, 1).issues.some((i) => /Comet needs 8 or more/.test(i)),

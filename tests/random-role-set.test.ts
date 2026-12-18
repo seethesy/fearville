@@ -1,8 +1,9 @@
 // Randomize in the Storyteller's Roles step: a random role set that the
 // server accepts and that passes its own setup checks once the Storyteller
 // places it and makes the setup picks, for every player count of both
-// Horrors of Fearville versions. It decides only which roles and curses are
-// in the game: no seat gets a role and no player a curse.
+// versions of each script (Horrors of Fearville and Divine Celestials). It
+// decides only which roles and curses are in the game: no seat gets a role
+// and no player a curse.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -21,10 +22,15 @@ import {
 } from '../lib/game/types.ts';
 import { execute, setupChecks } from '../lib/game/engine.ts';
 import { randomRoleSet } from '../lib/game/random-role-set.ts';
-import { placeRoleSet, storytellerPicks } from './setup-picks.ts';
+import { placeRoleSet, seeded, storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
-const SCRIPTS = ['horrors', 'horrorsPlus'] as const;
+const SCRIPTS = [
+  'horrors',
+  'horrorsPlus',
+  'holyMoonStars',
+  'celestialsPlus',
+] as const;
 const RUNS = 12;
 
 function lobby(script: (typeof SCRIPTS)[number], n: number) {
@@ -34,16 +40,6 @@ function lobby(script: (typeof SCRIPTS)[number], n: number) {
     newPlayer('P' + (i + 1), i + 1),
   );
   return g;
-}
-// A seeded number source, so a failure names a run that can be repeated.
-function seeded(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let n = Math.imul(s ^ (s >>> 15), 1 | s);
-    n ^= n + Math.imul(n ^ (n >>> 7), 61 | n);
-    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
-  };
 }
 // Randomize as the Roles step runs it: from the table's counts, saved with
 // the role set command.
@@ -96,12 +92,17 @@ for (const script of SCRIPTS)
           set.curses.every((id) => CURSES.some((k) => k.id === id)),
           at,
         );
-        // Saved as the role set; the Roles step has nothing left to do.
+        // Saved as the role set; the Roles step has nothing left to do,
+        // and no seat has a role and no player a curse yet.
         assert.deepEqual(g.roleSet?.roles, set.roles, at);
         assert.deepEqual(g.roleSet?.curses, set.curses, at);
         assert.deepEqual(
           setupChecks(g).filter((c) => c.step === 'roles'),
           [],
+          at,
+        );
+        assert.ok(
+          g.players.every((p) => !p.role && !p.curse),
           at,
         );
         // Placed on seats and with the setup picks made, nothing is left.

@@ -18,7 +18,7 @@ import { view } from '../lib/game/view.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { DEFAULT_FLAGS } from '../lib/flags/catalog.ts';
 import { applyStartFlags } from '../lib/flags/game.ts';
-import { dealRoles, storytellerPicks } from './setup-picks.ts';
+import { dealRoles, randomizeRoles, storytellerPicks } from './setup-picks.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
 
 const host = { id: 'host', host: true };
@@ -306,15 +306,18 @@ void test('the lobby offers both Divine Celestials versions; a saved table is St
   assert.equal(view(saved, host, 1, 1).scriptName, 'Divine Celestials');
   execute(saved, host, { action: 'setScript', script: 'celestialsPlus' }, 2);
   assert.equal(view(saved, host, 1, 3).scriptName, 'Divine Celestials Plus');
-  // Below 8 the Plus version will not deal.
+  // Below 8 the Plus version has no role counts: Randomize draws nothing
+  // and the Roles step says why.
   const small = table('celestialsPlus', 6);
-  assert.throws(
-    () => execute(small, host, { action: 'randomAssign' }, 1),
-    /Join 8–20 players/,
+  assert.throws(() => randomizeRoles(small, 1, 'small'));
+  assert.ok(
+    (view(small, host, 1, 1).setupChecks ?? []).some(
+      (c) => c.step === 'roles' && /8–20/.test(c.text),
+    ),
   );
 });
 
-void test('a Standard deal never includes a Plus-only role; a Plus deal can', () => {
+void test('a Standard role set never includes a Plus-only role; a Plus one can', () => {
   const standard = scriptRoles('holyMoonStars').map((r) => r.id);
   assert.equal(standard.length, 18);
   for (const id of DC_PLUS_ONLY) assert.ok(!standard.includes(id), id);
@@ -327,20 +330,18 @@ void test('a Standard deal never includes a Plus-only role; a Plus deal can', ()
   for (let n = 5; n <= 10; n++)
     for (let k = 0; k < 20; k++) {
       const g = table('holyMoonStars', n);
-      g.assignmentSeed = `dc-${n}-${k}`;
-      execute(g, host, { action: 'randomAssign' }, 1);
+      randomizeRoles(g, 1, `dc-${n}-${k}`);
       for (const p of g.players)
         assert.ok(!DC_PLUS_ONLY.includes(p.role), `${n}: ${p.role}`);
       const plus = table('celestialsPlus', n + 10);
-      plus.assignmentSeed = `dcp-${n}-${k}`;
-      execute(plus, host, { action: 'randomAssign' }, 1);
+      randomizeRoles(plus, 1, `dcp-${n}-${k}`);
       for (const p of plus.players)
         if (DC_PLUS_ONLY.includes(p.role)) plusDealt.add(p.role);
     }
   assert.ok(plusDealt.size > 0);
   // A Plus-only role on a Standard table is flagged.
   const g = table('holyMoonStars', 8);
-  execute(g, host, { action: 'randomAssign' }, 1);
+  randomizeRoles(g, 1, 'standard');
   const villager = g.players.find((p) => role(p.role)?.team === 'townsfolk')!;
   villager.role = villager.shown = 'priest';
   assert.ok(
@@ -350,14 +351,13 @@ void test('a Standard deal never includes a Plus-only role; a Plus deal can', ()
   );
 });
 
-void test('restricted roles are not dealt, masked or flagged below their minimum', () => {
+void test('restricted roles are not drawn, masked or flagged below their minimum', () => {
   for (const [id, min] of Object.entries(DC_MIN))
     assert.equal(role(id)?.minPlayers, min, id);
   for (let n = 8; n <= 11; n++)
     for (let k = 0; k < 20; k++) {
       const g = table('celestialsPlus', n);
-      g.assignmentSeed = `min-${n}-${k}`;
-      execute(g, host, { action: 'randomAssign' }, 1);
+      randomizeRoles(g, 1, `min-${n}-${k}`);
       for (const p of g.players)
         assert.ok(n >= (DC_MIN[p.role] ?? 0), `${n}: ${p.role}`);
       // Masks and the Fractured second role offer only roles that fit.
@@ -372,7 +372,7 @@ void test('restricted roles are not dealt, masked or flagged below their minimum
     }
   // Assigned by hand below the minimum, setup flags it.
   const g = table('celestialsPlus', 9);
-  execute(g, host, { action: 'randomAssign' }, 1);
+  randomizeRoles(g, 1, 'nine');
   const villager = g.players.find(
     (p) => role(p.role)?.team === 'townsfolk' && p.role !== 'gravedigger',
   )!;
@@ -385,11 +385,10 @@ void test('restricted roles are not dealt, masked or flagged below their minimum
   );
 });
 
-void test('Divine Celestials Plus deals and starts every size from 8 to 20', () => {
+void test('Divine Celestials Plus sets up and starts every size from 8 to 20', () => {
   for (let n = 8; n <= 20; n++) {
     const g = table('celestialsPlus', n);
-    g.assignmentSeed = `full-${n}`;
-    execute(g, host, { action: 'randomAssign' }, 1);
+    randomizeRoles(g, 1, `full-${n}`);
     execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
     assert.equal(g.phase, 'night', `${n} players`);
   }

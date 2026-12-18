@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
-import { dealRoles, startForm, storytellerPicks } from './setup-picks.ts';
+import {
+  dealRoles,
+  randomizeRoles,
+  startForm,
+  storytellerPicks,
+} from './setup-picks.ts';
 import { rosterRoleSet } from '../lib/staging/role-set.ts';
 const host = { id: 'host', host: true };
 void test('new tables use requested default phase times and 30-second Add Time', () => {
@@ -103,16 +108,31 @@ void test('only the Storyteller sets and places roles, only in a supported lobby
         ),
       /Storyteller/,
     );
-  // No action makes up a Horrors of Fearville role set.
-  assert.throws(
-    () => execute(lobby(), host, { action: 'randomAssign' }, 100),
-    /role preset or a role set/,
-  );
-  assert.ok(
-    !view(lobby(), host, 1, 1).controls.some((c) =>
-      ['randomAssign', 'shuffleRoles'].includes(c.action),
-    ),
-  );
+  // No script deals roles at random, and no lobby offers it.
+  for (const script of [
+    'horrors',
+    'horrorsPlus',
+    'holyMoonStars',
+    'celestialsPlus',
+  ] as const) {
+    const table = lobby(8);
+    table.script = script;
+    assert.throws(
+      () => execute(table, host, { action: 'randomAssign' }, 100),
+      /never placed at random/,
+      script,
+    );
+    assert.ok(
+      table.players.every((p) => !p.role),
+      script,
+    );
+    assert.ok(
+      !view(table, host, 1, 1).controls.some((c) =>
+        ['randomAssign', 'shuffleRoles'].includes(c.action),
+      ),
+      script,
+    );
+  }
   // Standard Horrors of Fearville deals 5–10.
   for (const [count, text] of [
     [4, /5–10/],
@@ -140,10 +160,9 @@ void test('only the Storyteller sets and places roles, only in a supported lobby
 void test('a deal leaves every Storyteller pick empty in both scripts', () => {
   const seen = new Set<string>();
   for (const script of ['horrorsPlus', 'holyMoonStars'] as const)
-    for (const [k, seed] of ['a', 'b', 'c', 'd', 'e', 'f'].entries()) {
+    for (let k = 0; k < 6; k++) {
       const g = lobby(9);
       g.script = script;
-      g.assignmentSeed = seed;
       if (script === 'horrorsPlus')
         g.roleDistribution = {
           townsfolk: 5,
@@ -152,14 +171,9 @@ void test('a deal leaves every Storyteller pick empty in both scripts', () => {
           minion: 1,
           demon: 1,
         };
-      // Holy Moon and Stars deals at random; Horrors places a fixed role
-      // set. Neither fills in a pick.
-      const summary = dealRoles(g, 100, k);
+      // Both scripts place a fixed role set. Neither fills in a pick.
+      dealRoles(g, 100, k);
       assert.deepEqual(g.bluffs, [], script);
-      if (script === 'holyMoonStars') {
-        assert.match(summary, /\nStill to choose: Horror masks/);
-        assert.doesNotMatch(summary, /\nHorror masks:/);
-      }
       const charged = g.players.filter((p) =>
         ['executioner', 'guardian'].includes(p.role),
       );
@@ -190,8 +204,8 @@ void test('a deal leaves every Storyteller pick empty in both scripts', () => {
 void test('a 7-player Divine Celestials game needs the Storyteller’s curse and Horror masks', () => {
   const g = lobby(7);
   g.script = 'holyMoonStars';
-  execute(g, host, { action: 'randomAssign' }, 100);
-  // A random deal may include the Guardian Angel, whose ward is also a pick.
+  randomizeRoles(g, 100, 'seven');
+  // A random set may include the Guardian Angel, whose ward is also a pick.
   const issues = view(g, host, 1, 1).issues.filter(
     (i) => !i.startsWith('Choose a ward for '),
   );

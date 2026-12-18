@@ -191,7 +191,7 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
     }
   }
   // The role set names the curses to place, as many as the Cursed count.
-  const set = isHof(g) ? g.roleSet : undefined;
+  const set = g.roleSet;
   const cursed = cursedCount(g);
   if (set && set.curses.length !== cursed)
     add(
@@ -215,9 +215,9 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
   return checks;
 }
 export const hofSetupIssues = (g: Game) => hofSetupChecks(g).map((c) => c.text);
-// A Horrors role set whose teams have the table's counts.
+// A role set whose teams have the table's counts.
 function roleSetFits(g: Game, expected: Record<Team, number>) {
-  const set = isHof(g) ? g.roleSet?.roles : undefined;
+  const set = g.roleSet?.roles;
   return (
     !!set &&
     TEAM_ORDER.every(
