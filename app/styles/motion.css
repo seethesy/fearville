@@ -200,6 +200,9 @@ span.tap-note {
   to {
     opacity: 0;
     transform: translateY(-8px);
+  }
+}
+
 /* Page changes (lib/page-motion.ts). Only the entering page moves: a tab
    fades in, a deeper page slides in from the right, and Back brings the
    shallower page in from the left. The shell never moves. A link between
@@ -207,6 +210,177 @@ span.tap-note {
    (lib/first-paint.ts); a change inside a page marks the entering element
    with data-page-motion. */
 @keyframes page-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes page-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-slide-back {
+  from {
+    opacity: 0.4;
+    transform: translateX(-25%);
+  }
+}
+[data-page-motion='fade'],
+html[data-page-enter='fade'] #main-content {
+  animation: page-fade-in var(--motion-page-fade) var(--ease-out) both;
+}
+[data-page-motion='slide-in'],
+html[data-page-enter='slide-in'] #main-content {
+  animation: page-slide-in var(--motion-page-slide) var(--ease-out) both;
+}
+[data-page-motion='slide-back'],
+html[data-page-enter='slide-back'] #main-content {
+  animation: page-slide-back var(--motion-page-slide) var(--ease-in-out) both;
+}
+/* A sliding page never makes the window scroll sideways. */
+.shell-body:has([data-page-motion^='slide']),
+html[data-page-enter^='slide'] .shell-body {
+  overflow-x: clip;
+}
+
+/* First open (components/opening-motion.tsx). Ember, about 2.3s: a glow,
+   the logo and the wordmark rise over the page, then the lockup gives way
+   to the page, which has loaded underneath. The layer hides itself at the
+   end even without JavaScript; a later open of the session fades the page
+   in for 0.2s. */
+.first-open {
+  display: none;
+}
+html[data-first-open='ember'] .first-open {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  animation: first-open-layer 2300ms linear forwards;
+}
+.first-open-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  animation: first-open-leave 440ms linear 1600ms forwards;
+}
+.first-open-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 440px;
+  height: 440px;
+  margin: -260px 0 0 -220px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary) 33%, transparent),
+    transparent 65%
+  );
+  animation:
+    first-open-grow 700ms var(--ease-out) both,
+    first-open-leave 440ms linear 1600ms forwards;
+}
+.first-open-lock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.first-open-logo {
+  display: block;
+  width: 104px;
+  height: 104px;
+  animation:
+    first-open-pop 520ms var(--ease-out) 80ms both,
+    first-open-leave 560ms var(--ease-in-out) 1600ms forwards;
+}
+.first-open-word {
+  display: flex;
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 2.9rem;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  animation: first-open-leave 440ms linear 1600ms forwards;
+}
+.first-open-word span {
+  display: inline-block;
+  animation: first-open-rise 280ms var(--ease-out) both;
+  animation-delay: calc(420ms + var(--i, 0) * 45ms);
+}
+@media (min-width: 801px) {
+  .first-open-glow {
+    width: 700px;
+    height: 700px;
+    margin: -390px 0 0 -350px;
+  }
+  .first-open-logo {
+    width: 128px;
+    height: 128px;
+  }
+  .first-open-word {
+    font-size: 5.5rem;
+  }
+}
+@keyframes first-open-layer {
+  0%,
+  99% {
+    visibility: visible;
+  }
+  100% {
+    visibility: hidden;
+  }
+}
+@keyframes first-open-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes first-open-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@keyframes first-open-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes first-open-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes first-open-reopen {
+  from {
+    opacity: 0;
+  }
+}
+html[data-first-open='reopen'] body {
+  animation: first-open-reopen 200ms linear both;
+}
+.reduce-motion .first-open,
+[data-reduced-motion='true'] .first-open {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-open {
+    display: none !important;
+  }
+  html[data-first-open='reopen'] body {
+    animation: none;
+  }
+}
+
 /* Moment overlays (app/table/page/moments.tsx): above every dialog and
    tutorial, so what opens during a moment waits underneath it. A tap
    anywhere skips. */
@@ -284,165 +458,6 @@ span.tap-note {
   animation: moment-rise-14 380ms var(--ease-out) 800ms both;
 }
 @keyframes moment-fade-in {
-/* Vote result: a closed vote's panel counts the answers one at a time in
-   seat order, fills the meter toward the votes needed, pulses the mark when
-   Yes reaches it, then stamps the verdict. The still state is the final
-   count; `data-instant` (a tap, or Reduce motion) shows it at once. */
-.vote-result {
-  display: grid;
-  gap: 12px;
-  margin-top: 16px;
-  cursor: pointer;
-}
-.vote-result .vote-count {
-  justify-content: flex-start;
-}
-.vote-result .vote-needed {
-  flex: 1 1 auto;
-}
-.vote-result-no strong {
-  font-size: 1.25rem;
-}
-.vote-result-track {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-}
-.vote-result-fill {
-  display: block;
-  height: 100%;
-  background: #69d49a;
-  transform-origin: left center;
-  transition: transform 280ms var(--ease-out);
-}
-.vote-result-voters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.vote-result-voters li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 3px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--secondary);
-  font-size: 0.8rem;
-  opacity: 0;
-}
-.vote-result-voters li[data-shown] {
-  opacity: 1;
-  animation: vote-answer-in 240ms var(--ease-pop) both;
-}
-.vote-result-voters svg {
-  width: 14px;
-  height: 14px;
-}
-.vote-result-voters [data-answer='yes'] svg {
-  color: #69d49a;
-}
-.vote-result-voters [data-answer='no'] svg {
-  color: #ff8c8c;
-}
-.vote-result-name {
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.vote-result-yes {
-  display: inline-block;
-  animation: vote-count-bump 240ms var(--ease-out);
-}
-.vote-result .vote-meter-mark.is-reached {
-  animation: vote-mark-pulse 460ms var(--ease-in-out);
-}
-.vote-result-verdict {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  min-height: 48px;
-}
-.vote-result-stamp {
-  display: inline-block;
-  margin-left: 4px;
-  padding: 7px 12px 5px;
-  border: 2px solid var(--foreground);
-  border-radius: 8px;
-  font: 400 1.5rem/1 var(--font-heading);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  transform: rotate(-4deg);
-  animation: vote-stamp 260ms var(--ease-out) both;
-}
-.vote-result[data-instant] *,
-.vote-result[data-instant] .vote-result-fill {
-  animation: none !important;
-  transition: none !important;
-}
-@keyframes vote-answer-in {
-  from {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-}
-@keyframes vote-count-bump {
-  from {
-    transform: scale(1.3);
-  }
-}
-@keyframes vote-mark-pulse {
-  50% {
-    transform: scaleY(2.2);
-  }
-}
-@keyframes vote-stamp {
-  from {
-    opacity: 0;
-    transform: scale(1.7) rotate(-12deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vote-result *,
-  .vote-result .vote-result-fill {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-/* Game end: the popup fades in, the winner line rises, the players arrive
-   one after another (the winning side pops in, the losing side fades in
-   dimmed and comes up to full as the entrance ends), then the buttons and
-   the rest of the popup rise. Times come from gameEndTimeline as custom
-   properties; without `.game-end-entrance` the popup is its finished self. */
-.game-end-entrance {
-  animation: game-end-fade 420ms linear both;
-}
-.game-end-entrance .game-end-verdict {
-  animation: game-end-rise 420ms var(--ease-out) var(--game-end-header) both;
-}
-.game-end-entrance .mvp-prompt {
-  animation: game-end-rise 320ms var(--ease-out) var(--game-end-prompt) both;
-}
-.game-end-entrance .mvp-candidate[data-entrance='won'] {
-  animation: game-end-pop 340ms var(--ease-pop) var(--game-end-at) both;
-}
-.game-end-entrance .mvp-candidate[data-entrance='lost'] {
-  animation:
-    game-end-dim 340ms linear var(--game-end-at) both,
-    game-end-undim 220ms linear var(--game-end-buttons) forwards;
-}
-.game-end-entrance .game-end-body > :not(.mvp-list),
-.game-end-entrance > .error,
-.game-end-entrance .mvp-actions {
-  animation: game-end-rise 320ms var(--ease-out) var(--game-end-buttons) both;
-}
-@keyframes game-end-fade {
   from {
     opacity: 0;
   }
@@ -453,7 +468,6 @@ span.tap-note {
   }
 }
 @keyframes moment-rise-10 {
-@keyframes game-end-rise {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -634,147 +648,6 @@ span.tap-note {
     transform: translateY(8px);
   }
 }
-@keyframes page-slide-in {
-  from {
-    transform: translateX(100%);
-  }
-}
-@keyframes page-slide-back {
-  from {
-    opacity: 0.4;
-    transform: translateX(-25%);
-  }
-}
-[data-page-motion='fade'],
-html[data-page-enter='fade'] #main-content {
-  animation: page-fade-in var(--motion-page-fade) var(--ease-out) both;
-}
-[data-page-motion='slide-in'],
-html[data-page-enter='slide-in'] #main-content {
-  animation: page-slide-in var(--motion-page-slide) var(--ease-out) both;
-}
-[data-page-motion='slide-back'],
-html[data-page-enter='slide-back'] #main-content {
-  animation: page-slide-back var(--motion-page-slide) var(--ease-in-out) both;
-}
-/* A sliding page never makes the window scroll sideways. */
-.shell-body:has([data-page-motion^='slide']),
-html[data-page-enter^='slide'] .shell-body {
-  overflow-x: clip;
-}
-
-/* First open (components/opening-motion.tsx). Ember, about 2.3s: a glow,
-   the logo and the wordmark rise over the page, then the lockup gives way
-   to the page, which has loaded underneath. The layer hides itself at the
-   end even without JavaScript; a later open of the session fades the page
-   in for 0.2s. */
-.first-open {
-  display: none;
-}
-html[data-first-open='ember'] .first-open {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  animation: first-open-layer 2300ms linear forwards;
-}
-.first-open-bg {
-  position: absolute;
-  inset: 0;
-  background: var(--background);
-  animation: first-open-leave 440ms linear 1600ms forwards;
-}
-.first-open-glow {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 440px;
-  height: 440px;
-  margin: -260px 0 0 -220px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--primary) 33%, transparent),
-    transparent 65%
-  );
-  animation:
-    first-open-grow 700ms var(--ease-out) both,
-    first-open-leave 440ms linear 1600ms forwards;
-}
-.first-open-lock {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-}
-.first-open-logo {
-  display: block;
-  width: 104px;
-  height: 104px;
-  animation:
-    first-open-pop 520ms var(--ease-out) 80ms both,
-    first-open-leave 560ms var(--ease-in-out) 1600ms forwards;
-}
-.first-open-word {
-  display: flex;
-  color: var(--foreground);
-  font-family: var(--font-heading);
-  font-size: 2.9rem;
-  font-weight: 400;
-  line-height: 1;
-  white-space: nowrap;
-  animation: first-open-leave 440ms linear 1600ms forwards;
-}
-.first-open-word span {
-  display: inline-block;
-  animation: first-open-rise 280ms var(--ease-out) both;
-  animation-delay: calc(420ms + var(--i, 0) * 45ms);
-}
-@media (min-width: 801px) {
-  .first-open-glow {
-    width: 700px;
-    height: 700px;
-    margin: -390px 0 0 -350px;
-  }
-  .first-open-logo {
-    width: 128px;
-    height: 128px;
-  }
-  .first-open-word {
-    font-size: 5.5rem;
-  }
-}
-@keyframes first-open-layer {
-  0%,
-  99% {
-    visibility: visible;
-  }
-  100% {
-    visibility: hidden;
-  }
-}
-@keyframes first-open-grow {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-}
-@keyframes first-open-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.82);
-  }
-}
-@keyframes first-open-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-@keyframes first-open-leave {
 @keyframes moment-death-fly-in {
   0% {
     opacity: 0;
@@ -784,6 +657,72 @@ html[data-first-open='ember'] .first-open {
     opacity: 1;
   }
   100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes moment-death-fly-out {
+  to {
+    opacity: 0;
+    transform: var(--from);
+  }
+}
+@keyframes moment-death-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes moment-death-stroke {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Phase banner: by day, the old title moves up and fades out, the new one
+   rises in and the page below fades in to the new phase, within
+   --motion-banner (0 under Reduce motion). The clock is not animated, and
+   the old title is a ghost no pointer reaches. */
+.phase-title {
+  display: grid;
+  min-width: 0;
+}
+.phase-title > * {
+  grid-area: 1 / 1;
+}
+.phase-title-ghost {
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: phase-title-out calc(var(--motion-banner) * 0.3) ease-in both;
+}
+@media (max-width: 800px) {
+  .phase-title-ghost {
+    font-size: 1.6rem;
+  }
+}
+.phase-band.is-changing h1 {
+  animation: moment-rise-14 calc(var(--motion-banner) * 0.46) var(--ease-out)
+    calc(var(--motion-banner) * 0.36) both;
+}
+.phase-band.is-changing ~ * {
+  animation: moment-fade-in calc(var(--motion-banner) * 0.41) linear
+    calc(var(--motion-banner) * 0.2) both;
+}
+@keyframes phase-title-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
 /* Role reveal (components/role-reveal-card.tsx): the player's character
    card rises over the dimmed page back up, then turns to its face; Hide
    turns it back. The card's data-phase drives each step and its inline
@@ -911,84 +850,6 @@ html[data-first-open='ember'] .first-open {
     transform: none;
   }
 }
-@keyframes moment-death-fly-out {
-  to {
-    opacity: 0;
-    transform: var(--from);
-  }
-}
-@keyframes moment-death-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes first-open-reopen {
-  from {
-    opacity: 0;
-  }
-}
-html[data-first-open='reopen'] body {
-  animation: first-open-reopen 200ms linear both;
-}
-.reduce-motion .first-open,
-[data-reduced-motion='true'] .first-open {
-  display: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .first-open {
-    display: none !important;
-  }
-  html[data-first-open='reopen'] body {
-    animation: none;
-@keyframes moment-death-stroke {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* Phase banner: by day, the old title moves up and fades out, the new one
-   rises in and the page below fades in to the new phase, within
-   --motion-banner (0 under Reduce motion). The clock is not animated, and
-   the old title is a ghost no pointer reaches. */
-.phase-title {
-  display: grid;
-  min-width: 0;
-}
-.phase-title > * {
-  grid-area: 1 / 1;
-}
-.phase-title-ghost {
-  font-family: var(--font-heading);
-  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-  animation: phase-title-out calc(var(--motion-banner) * 0.3) ease-in both;
-}
-@media (max-width: 800px) {
-  .phase-title-ghost {
-    font-size: 1.6rem;
-  }
-}
-.phase-band.is-changing h1 {
-  animation: moment-rise-14 calc(var(--motion-banner) * 0.46) var(--ease-out)
-    calc(var(--motion-banner) * 0.36) both;
-}
-.phase-band.is-changing ~ * {
-  animation: moment-fade-in calc(var(--motion-banner) * 0.41) linear
-    calc(var(--motion-banner) * 0.2) both;
-}
-@keyframes phase-title-out {
-  to {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
 @keyframes role-reveal-turn {
   from {
     transform: rotateY(0deg) scale(1);
@@ -1008,6 +869,176 @@ html[data-first-open='reopen'] body {
 .reduce-motion .role-reveal *,
 [data-reduced-motion='true'] .role-reveal * {
   animation: none !important;
+}
+
+/* Vote result: a closed vote's panel counts the answers one at a time in
+   seat order, fills the meter toward the votes needed, pulses the mark when
+   Yes reaches it, then stamps the verdict. The still state is the final
+   count; `data-instant` (a tap, or Reduce motion) shows it at once. */
+.vote-result {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  cursor: pointer;
+}
+.vote-result .vote-count {
+  justify-content: flex-start;
+}
+.vote-result .vote-needed {
+  flex: 1 1 auto;
+}
+.vote-result-no strong {
+  font-size: 1.25rem;
+}
+.vote-result-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.vote-result-fill {
+  display: block;
+  height: 100%;
+  background: #69d49a;
+  transform-origin: left center;
+  transition: transform 280ms var(--ease-out);
+}
+.vote-result-voters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vote-result-voters li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--secondary);
+  font-size: 0.8rem;
+  opacity: 0;
+}
+.vote-result-voters li[data-shown] {
+  opacity: 1;
+  animation: vote-answer-in 240ms var(--ease-pop) both;
+}
+.vote-result-voters svg {
+  width: 14px;
+  height: 14px;
+}
+.vote-result-voters [data-answer='yes'] svg {
+  color: #69d49a;
+}
+.vote-result-voters [data-answer='no'] svg {
+  color: #ff8c8c;
+}
+.vote-result-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.vote-result-yes {
+  display: inline-block;
+  animation: vote-count-bump 240ms var(--ease-out);
+}
+.vote-result .vote-meter-mark.is-reached {
+  animation: vote-mark-pulse 460ms var(--ease-in-out);
+}
+.vote-result-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 48px;
+}
+.vote-result-stamp {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 7px 12px 5px;
+  border: 2px solid var(--foreground);
+  border-radius: 8px;
+  font: 400 1.5rem/1 var(--font-heading);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  animation: vote-stamp 260ms var(--ease-out) both;
+}
+.vote-result[data-instant] *,
+.vote-result[data-instant] .vote-result-fill {
+  animation: none !important;
+  transition: none !important;
+}
+@keyframes vote-answer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes vote-count-bump {
+  from {
+    transform: scale(1.3);
+  }
+}
+@keyframes vote-mark-pulse {
+  50% {
+    transform: scaleY(2.2);
+  }
+}
+@keyframes vote-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-result *,
+  .vote-result .vote-result-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Game end: the popup fades in, the winner line rises, the players arrive
+   one after another (the winning side pops in, the losing side fades in
+   dimmed and comes up to full as the entrance ends), then the buttons and
+   the rest of the popup rise. Times come from gameEndTimeline as custom
+   properties; without `.game-end-entrance` the popup is its finished self. */
+.game-end-entrance {
+  animation: game-end-fade 420ms linear both;
+}
+.game-end-entrance .game-end-verdict {
+  animation: game-end-rise 420ms var(--ease-out) var(--game-end-header) both;
+}
+.game-end-entrance .mvp-prompt {
+  animation: game-end-rise 320ms var(--ease-out) var(--game-end-prompt) both;
+}
+.game-end-entrance .mvp-candidate[data-entrance='won'] {
+  animation: game-end-pop 340ms var(--ease-pop) var(--game-end-at) both;
+}
+.game-end-entrance .mvp-candidate[data-entrance='lost'] {
+  animation:
+    game-end-dim 340ms linear var(--game-end-at) both,
+    game-end-undim 220ms linear var(--game-end-buttons) forwards;
+}
+.game-end-entrance .game-end-body > :not(.mvp-list),
+.game-end-entrance > .error,
+.game-end-entrance .mvp-actions {
+  animation: game-end-rise 320ms var(--ease-out) var(--game-end-buttons) both;
+}
+@keyframes game-end-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes game-end-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 @keyframes game-end-pop {
   from {

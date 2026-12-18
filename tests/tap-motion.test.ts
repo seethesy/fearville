@@ -14,7 +14,10 @@ void test('pendingState: a just-acknowledged dialog action shows done and blocks
 });
 
 const css = readFileSync('app/styles/motion.css', 'utf8');
-const taps = css.slice(css.indexOf('/* Taps.'));
+// The Taps section runs until the next moment's section.
+const tapsStart = css.indexOf('/* Taps.');
+const tapsEnd = css.indexOf('/* Page changes', tapsStart);
+const taps = css.slice(tapsStart, tapsEnd < 0 ? undefined : tapsEnd);
 
 void test('tap keyframes move only transform and opacity', () => {
   const frames = [
