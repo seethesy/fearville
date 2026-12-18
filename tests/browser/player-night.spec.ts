@@ -317,17 +317,19 @@ for (const [label, viewport] of [
             bar: Math.round(share * 60),
           };
         });
+      // Read every 100 ms so no second goes by unseen.
+      const every = { intervals: [100], timeout: 20_000 };
       await expect
         .poll(async () => {
           const r = await reading();
           return r.time === '0:21' ? r : null;
-        })
+        }, every)
         .toMatchObject({ time: '0:21', urgent: false });
       await expect
         .poll(async () => {
           const r = await reading();
           return r.time === '0:19' ? r : null;
-        })
+        }, every)
         .toMatchObject({ time: '0:19', urgent: true });
       // The bar shows the same time left, out of the full minute.
       expect(Math.abs((await reading()).bar - 19)).toBeLessThanOrEqual(2);
@@ -346,6 +348,53 @@ for (const [label, viewport] of [
       await expect(
         tonight(page).getByRole('radiogroup', { name: 'Choose a player' }),
       ).toHaveCount(0);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+
+    test('the last player to send sees their choice as sent once the window closes', async ({
+      page,
+    }) => {
+      // Once every choice is in, the server closes the window at once, so
+      // the view never carries the last player's pick: hide the pick from
+      // every view, then drop the choice as the closed window does.
+      let closed = false;
+      // Set once a view from the server carries the sent pick.
+      let taken = false;
+      await patchViews(
+        page,
+        (view) => {
+          const choice = view.nightChoice as { choice: unknown } | null;
+          if (!choice) return;
+          if (choice.choice) taken = true;
+          if (closed) view.nightChoice = null;
+          else choice.choice = null;
+        },
+        { dropDeltas: true },
+      );
+      const monster = await openMonster(page);
+      const choose = tonight(page).getByRole('radiogroup', {
+        name: 'Choose a player',
+      });
+      const name = (
+        await choose
+          .getByRole('radio')
+          .evaluateAll((els) =>
+            els
+              .filter((el) => el.getAttribute('aria-disabled') !== 'true')
+              .map((el) => el.getAttribute('aria-label')!),
+          )
+      ).find((n) => n !== monster)!;
+      await choose.getByRole('radio', { name, exact: true }).click();
+      await tonight(page)
+        .getByRole('button', { name: `Confirm ${name}` })
+        .click();
+      await expect.poll(() => taken).toBe(true);
+      closed = true;
+      await refetch(page);
+      await expect(tonight(page)).toContainText(
+        'Choice sent. The Storyteller will confirm your action.',
+      );
+      await expect(tonight(page)).not.toContainText('will decide');
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
 

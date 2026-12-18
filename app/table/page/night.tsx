@@ -32,12 +32,26 @@ export function useTonight(game: GameView, now: number) {
     if (current) setLast({ scope, prompt: current });
   }, [scope, current]);
   const [puzzle, setPuzzle] = useState('');
+  // The choice this device sent, by night, round and task.
+  const [sent, setSent] = useState('');
   const remembered = last?.scope === scope ? last.prompt : null;
+  const prompt = current ?? remembered;
+  const sentKey = (p: Prompt) => `${scope}:${p.round}:${p.task}`;
+  const state = night
+    ? tonightState(
+        current,
+        remembered,
+        now,
+        !!prompt && sent === sentKey(prompt),
+      )
+    : ('quiet' as const);
   return {
-    state: night ? tonightState(current, remembered, now) : ('quiet' as const),
-    prompt: current ?? remembered,
+    state,
+    prompt,
     /** A choice is open and nothing has been sent yet. */
-    waiting: !!current && !current.choice,
+    waiting: state === 'choosing' && !current?.choice,
+    /** Record that this device sent `p`. */
+    onSent: (p: Prompt) => setSent(sentKey(p)),
     puzzleOpen: night && puzzle === scope && !!playerRite(game),
     setPuzzleOpen: (open: boolean) => setPuzzle(open ? scope : ''),
   };
@@ -109,6 +123,7 @@ export function PlayerNight({
             clock={clock}
             prompt={tonight.prompt}
             refresh={refresh}
+            onSent={tonight.onSent}
           />
         ) : tonight.state === 'sent' ? (
           <>

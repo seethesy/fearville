@@ -7,7 +7,9 @@ export type Prompt = NonNullable<GameView['nightChoice']>;
 
 /**
  * - `choosing`: a choice is open; it can be sent or changed.
- * - `sent`: the player's choice stands and the window has closed.
+ * - `sent`: the player's choice stands and the window has closed. `sentHere`
+ *   covers the last player to send: once every choice is in the window closes
+ *   at once, so the view drops the choice before it carries their pick.
  * - `ended`: the timer ran out with nothing sent.
  * - `closed`: the choice went away before its timer ended, with nothing sent.
  * - `quiet`: no choice tonight.
@@ -18,12 +20,13 @@ export function tonightState(
   current: Prompt | null,
   last: Prompt | null,
   now: number,
+  sentHere = false,
 ): TonightState {
   const prompt = current ?? last;
   if (!prompt) return 'quiet';
   const over = prompt.deadline !== null && now >= prompt.deadline;
   if (current && !over) return 'choosing';
-  if (prompt.choice) return 'sent';
+  if (prompt.choice || sentHere) return 'sent';
   return over ? 'ended' : 'closed';
 }
 

@@ -285,6 +285,8 @@ export async function openTab(page: Page, name: string) {
 export async function patchViews(
   page: Page,
   patch: (view: Record<string, unknown>) => void,
+  /** Drop the socket's deltas, so the page only changes on whole views. */
+  { dropDeltas = false } = {},
 ) {
   await page.route('**/api/game?*', async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback();
@@ -308,6 +310,7 @@ export async function patchViews(
         ws.send(JSON.stringify(frame));
         return;
       }
+      if (dropDeltas && frame.type === 'delta') return;
       ws.send(message);
     });
   });

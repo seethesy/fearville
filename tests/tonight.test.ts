@@ -45,6 +45,15 @@ void test('after the window closes the card says what happened', () => {
   assert.equal(tonightState(null, prompt(), 30_000), 'closed');
 });
 
+void test('the last player to send sees their choice as sent', () => {
+  // Once every choice is in, the window closes at once: the view drops the
+  // choice before it ever carries this player's pick.
+  assert.equal(tonightState(null, prompt(), 30_000, true), 'sent');
+  assert.equal(tonightState(null, prompt(), 90_000, true), 'sent');
+  // While the window is open, the choice stays open to change.
+  assert.equal(tonightState(prompt(), null, 30_000, true), 'choosing');
+});
+
 void test('the countdown reads whole seconds and turns urgent at 20', () => {
   const at = (left: number) => choiceClock(100_000, 100_000 - left * 1000, 60);
   assert.deepEqual(at(42), { seconds: 42, share: 0.7, urgent: false });

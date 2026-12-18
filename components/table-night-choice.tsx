@@ -55,12 +55,15 @@ export function TableNightChoice({
   refresh,
   game,
   clock,
+  onSent,
 }: {
   game: GameView;
   prompt: NonNullable<GameView['nightChoice']>;
   /** The countdown, or null when the choice has no timer (the Sandbox). */
   clock: ChoiceClock | null;
   refresh: () => Promise<void>;
+  /** Called once the server has taken the choice. */
+  onSent?: (prompt: NonNullable<GameView['nightChoice']>) => void;
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
@@ -174,6 +177,7 @@ export function TableNightChoice({
       });
       const d = (await r.json()) as { error?: string };
       if (!r.ok) throw Error(d.error || 'Unable to send. Try again.');
+      onSent?.(prompt);
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to send. Try again.');
