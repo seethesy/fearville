@@ -673,38 +673,162 @@ footer {
   margin-top: 28px;
 }
 .night-list {
+  /* The Storyteller's night order: a timeline whose rail runs through each
+     task's marker. Done tasks carry a check and the word Done, the current
+     step is a tinted block with a 3px rule, and the rest follow plainly. */
   list-style: none;
   padding: 0;
-  margin: 28px 0;
+  margin: 16px 0 0;
+  max-width: 44rem;
 }
-.night-list li {
+.night-list > li {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 15px 12px;
-  border-bottom: 1px solid var(--border);
-  font-size: 1rem;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 44px;
+  padding: 10px 0;
 }
-.night-list li > span {
-  font-size: 0.8rem;
-  width: 25px;
-  color: #bcb8b1;
+.night-list > li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: var(--border);
 }
-.night-list li small {
-  margin-left: auto;
-  font-size: 0.75rem;
-  color: #aaa;
+.night-list > li:first-child::before {
+  top: 22px;
 }
-.night-list .current {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  border-left: 3px solid var(--primary);
+.night-list > li:last-child::before {
+  bottom: auto;
+  height: 22px;
 }
-.night-list .current > span,
-.night-list .current small {
-  color: var(--accent-text);
+.night-list > li:only-child::before {
+  display: none;
+}
+.night-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--input);
+  border-radius: 50%;
+  background: var(--card);
+}
+.night-marker svg {
+  width: 14px;
+  height: 14px;
 }
 .night-list .completed {
-  color: #aba8a3;
+  color: var(--muted-foreground);
+}
+.night-list .completed .night-marker {
+  border-color: var(--muted-foreground);
+  background: var(--secondary);
+}
+.night-name {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+}
+.night-list li small {
+  padding-top: 3px;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.night-list .current .night-marker {
+  margin-top: 14px;
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.night-list > .current:first-child::before {
+  top: 36px;
+}
+.night-list > .current:last-child::before {
+  height: 36px;
+}
+.night-step {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px 16px;
+  border-left: 3px solid var(--primary);
+  border-radius: 0 var(--shape-field) var(--shape-field) 0;
+  background: var(--accent-soft);
+}
+.night-step h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+.night-step p {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+}
+.night-concerns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.night-concerns li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.night-concerns .portrait-stage {
+  width: 40px;
+  height: 40px;
+}
+.night-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.night-step-actions .primary {
+  flex: 1 1 8rem;
+}
+.night-step-actions button {
+  max-width: 100%;
+  white-space: normal;
+}
+/* Earlier done tasks fold behind this, beside the rail. */
+.night-earlier {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 8px 0 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.night-earlier svg {
+  width: 16px;
+  height: 16px;
+}
+.night-earlier[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.night-earlier:hover {
+  color: var(--foreground);
+}
+/* Skip, inside an opened night task: set apart under Resolve. */
+.night-skip {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
 .seat-mini-list {
   margin: 26px 0;
@@ -2019,9 +2143,6 @@ h3,
   .actions button {
     max-width: 100%;
     white-space: normal;
-  }
-  .night-list li {
-    flex-wrap: wrap;
   }
 }
 

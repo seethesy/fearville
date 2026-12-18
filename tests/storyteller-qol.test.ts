@@ -105,6 +105,36 @@ void test('night task UI hides its task selector, shows statuses, and defers pri
   );
 });
 
+void test('the night order names who each task concerns, for the Storyteller only', () => {
+  const g = horrors([
+    'mortician',
+    'hoflibrarian',
+    'teacher',
+    'doctor',
+    'watchman',
+    'basilisk',
+    'monster',
+  ]);
+  g.bluffs = ['detective', 'judge', 'hunter'];
+  execute(g, host, { action: 'start', override: true }, 1);
+  const [, librarian, , , , basilisk, monster] = g.players;
+  const order = view(g, host, 1, 2).tasks;
+  const find = (key: string) => order.find((task) => task.key === key)!;
+  // Introductions concern the players they wake.
+  assert.deepEqual(find('minioninfo').concerns, [basilisk.id]);
+  assert.deepEqual(find('demoninfo').concerns, [monster.id]);
+  // A role's task concerns the player who acts.
+  const basiliskTask = find(`basilisk:${basilisk.id}`);
+  assert.deepEqual(basiliskTask.concerns, [basilisk.id]);
+  assert.equal(basiliskTask.asksChoice, true);
+  // Information alone waits for no choice; nor does an introduction.
+  assert.equal(find(`hoflibrarian:${librarian.id}`).asksChoice, false);
+  assert.equal(find('minioninfo').asksChoice, false);
+  // The order and the players it names stay out of every player's view.
+  for (const p of g.players)
+    assert.deepEqual(view(g, { id: p.id, host: false }, 1, 2).tasks, []);
+});
+
 void test('Storyteller can correct fear from a status bubble and fear disables abilities', () => {
   const g = horrors(['mortician', 'doctor', 'judge', 'basilisk', 'monster']);
   execute(g, host, { action: 'start', override: true }, 1);
