@@ -3549,23 +3549,23 @@ h3,
 .night-character .character-reveal h2 {
   overflow-wrap: anywhere;
 }
-.puzzle-screen {
+.vigil-screen {
   display: grid;
   gap: 16px;
   min-width: 0;
 }
-.puzzle-back {
+.vigil-back {
   display: inline-flex;
   align-items: center;
   justify-self: start;
   gap: 8px;
   min-height: 44px;
 }
-.puzzle-back svg {
+.vigil-back svg {
   width: 16px;
   height: 16px;
 }
-.puzzle-screen .night-choice-notice {
+.vigil-screen .night-choice-notice {
   margin: 0;
 }
 

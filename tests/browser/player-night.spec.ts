@@ -210,7 +210,7 @@ for (const [label, viewport] of [
       // The table refetches its view when the window regains focus.
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       const notice = page
-        .locator('.puzzle-screen')
+        .locator('.vigil-screen')
         .getByRole('status')
         .filter({ hasText: 'Your night choice is waiting.' });
       await expect(notice).toBeVisible();

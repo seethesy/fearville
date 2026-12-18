@@ -304,8 +304,8 @@ function PuzzleScreen({
   onTonight: () => void;
 }) {
   return (
-    <div className="puzzle-screen">
-      <button type="button" className="secondary puzzle-back" onClick={onBack}>
+    <div className="vigil-screen">
+      <button type="button" className="secondary vigil-back" onClick={onBack}>
         <ArrowLeft aria-hidden="true" />
         Back
       </button>
