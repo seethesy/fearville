@@ -216,7 +216,7 @@ Before delivering, in any mode, confirm:
 - Every material requirement maps to a criterion, and every criterion is checkable.
 - Paths, symbols and constraints are verified, or marked as not verified.
 - Verification matches the risk.
-- Dependencies are real, point the right way and form no cycle.
+- Check the workspace's batch and epic size targets. Verify every required cross-batch pair in the right direction and check for cycles between issues and between batches.
 - Open decisions and access limits are stated, and nothing that is not Ready is presented as Ready.
 - Nothing is said twice, and nothing is generic advice or step-by-step implementation.
 
