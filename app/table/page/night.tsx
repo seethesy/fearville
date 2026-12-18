@@ -5,15 +5,15 @@
 // opens on its own screen. Every player gets this layout whatever their role,
 // so a glance at a screen does not show who acts tonight.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Eye, Puzzle } from 'lucide-react';
+import { ArrowLeft, Eye, Hourglass, Puzzle } from 'lucide-react';
 import AppLink from '@/components/app-link';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { NightRite } from '@/components/rite/night-rite';
 import { RoleTipsPanel } from '@/components/role-tips';
-import { TableNightChoice } from '@/components/table-night-choice';
+import { ChoiceHead, TableNightChoice } from '@/components/table-night-choice';
 import { playCue } from '@/components/hub/audio';
 import type { GameView } from '@/lib/game/view';
-import { tonightState, type Prompt } from './tonight.ts';
+import { choiceClock, tonightState, type Prompt } from './tonight.ts';
 
 type PlayerRite = Extract<NonNullable<GameView['rite']>, { host: false }>;
 
@@ -74,6 +74,11 @@ export function PlayerNight({
 }) {
   const cardId = useId();
   const rite = playerRite(game);
+  const deadline = tonight.prompt?.deadline ?? null;
+  const clock =
+    tonight.state === 'choosing' && deadline !== null
+      ? choiceClock(deadline, now, game.timerLength)
+      : null;
   if (tonight.puzzleOpen && rite)
     return (
       <PuzzleScreen
@@ -93,6 +98,7 @@ export function PlayerNight({
         className="panel tonight-card"
         aria-label="Tonight"
         data-state={tonight.state}
+        data-urgent={clock?.urgent || undefined}
         data-tutorial="flow-panel"
         tabIndex={-1}
       >
@@ -100,7 +106,7 @@ export function PlayerNight({
           <TableNightChoice
             key={tonight.prompt.round + tonight.prompt.task}
             game={game}
-            now={now}
+            clock={clock}
             prompt={tonight.prompt}
             refresh={refresh}
           />
@@ -111,7 +117,17 @@ export function PlayerNight({
               Choice sent. The Storyteller will confirm your action.
             </p>
           </>
-        ) : tonight.state === 'ended' || tonight.state === 'closed' ? (
+        ) : tonight.state === 'ended' ? (
+          <>
+            <ChoiceHead clock={{ seconds: 0, share: 0, urgent: false }} />
+            <p className="choice-ended">
+              <Hourglass aria-hidden="true" />
+              <span>
+                The night choice timer has ended. The Storyteller will decide.
+              </span>
+            </p>
+          </>
+        ) : tonight.state === 'closed' ? (
           <>
             <h2>Your night choice</h2>
             <p className="muted">The Storyteller will decide.</p>

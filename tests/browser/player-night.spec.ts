@@ -1,7 +1,9 @@
 // A player's Game tab at night: one Tonight card first, the same layout with
 // and without a night choice, the vigil's puzzle on its own screen with Back,
 // a choice that arrives during the puzzle, and the Puzzle Room row when the
-// Night Rite is off. The character stays hidden until revealed.
+// Night Rite is off. The character stays hidden until revealed. The night
+// choice counts down with a bar, turns urgent at 20 seconds and ends; its
+// tiles carry the viewer's own noted role.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
@@ -9,7 +11,9 @@ import {
   boxOf,
   closeNightPopups,
   expectNoSidewaysScroll,
+  nightTaskPlayer,
   openFixture,
+  openTab,
   patchViews,
   skipTutorials,
   viewAs,
@@ -220,5 +224,214 @@ for (const [label, viewport] of [
         'Choose a player to watch tonight.',
       );
       await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+  });
+
+/** The table refetches its view when the window regains focus. */
+const refetch = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+/** Night 2 with the Night Rite off, seen as the Monster, whose night choice
+ * of one player waits in the Tonight card. */
+async function openMonster(page: Page) {
+  await skipTutorials(page);
+  await closeNightPopups(page);
+  await openFixture(page, 'night-2-no-rite');
+  const monster = await nightTaskPlayer(page, 'Monster');
+  await viewAs(page, monster);
+  await expect(tonight(page)).toContainText('Choose a player to kill tonight.');
+  return monster;
+}
+
+/** Note a role guess about `name` in the Notes tab, then return to Game. */
+async function noteGuess(
+  page: Page,
+  name: string,
+  pick: (names: string[]) => string,
+  confirmed: boolean,
+) {
+  await openTab(page, 'Notes');
+  const row = page.locator('.notes-player-row').filter({
+    has: page.getByText(name, { exact: true }),
+  });
+  await row.click();
+  await page
+    .getByRole('button', { name: new RegExp(`^Role guess for ${name}:`) })
+    .click();
+  const list = page.getByRole('radiogroup', { name: `Role for ${name}` });
+  const names = await list
+    .getByRole('radio')
+    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!));
+  const role = pick(names.slice(1));
+  await list.getByRole('radio', { name: role, exact: true }).click();
+  // A new guess starts as Maybe; a pressed button clears when pressed again.
+  const button = page
+    .getByRole('group', { name: `How sure about ${name}` })
+    .getByRole('button', { name: confirmed ? 'Confirmed' : 'Maybe' });
+  if ((await button.getAttribute('aria-pressed')) !== 'true')
+    await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await row.click();
+  await openTab(page, 'Game');
+  return role;
+}
+
+for (const [label, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const)
+  test.describe(`night choice at ${label} width`, () => {
+    test.use({ viewport });
+
+    test('the choice counts down in words and with a bar, turns urgent at 20 seconds and ends', async ({
+      page,
+    }) => {
+      // The Sandbox runs no timers: give the viewer's choice `left` seconds
+      // out of a 60-second night choice timer.
+      let left = 30;
+      await patchViews(page, (view) => {
+        const choice = view.nightChoice as { deadline: number | null } | null;
+        if (!choice) return;
+        choice.deadline = Number(view.serverNow) + left * 1000;
+        view.timerLength = 60;
+      });
+      await openMonster(page);
+      await refetch(page);
+      const timer = tonight(page).getByRole('timer');
+      // Well above 21 seconds, so the checks below see 0:21 go by.
+      await expect(timer).toHaveAccessibleName(
+        /^0:(2[3-9]|30) left to choose$/,
+      );
+
+      // Read the time, the urgent style and the bar's share in one go.
+      const reading = () =>
+        page.evaluate(() => {
+          const t = document.querySelector('.choice-timer')!;
+          const bar = document.querySelector<HTMLElement>('.choice-meter i')!;
+          const share =
+            bar.getBoundingClientRect().width /
+            bar.parentElement!.getBoundingClientRect().width;
+          return {
+            time: t.querySelector('strong')!.textContent,
+            urgent: t.classList.contains('timer-urgent'),
+            bar: Math.round(share * 60),
+          };
+        });
+      await expect
+        .poll(async () => {
+          const r = await reading();
+          return r.time === '0:21' ? r : null;
+        })
+        .toMatchObject({ time: '0:21', urgent: false });
+      await expect
+        .poll(async () => {
+          const r = await reading();
+          return r.time === '0:19' ? r : null;
+        })
+        .toMatchObject({ time: '0:19', urgent: true });
+      // The bar shows the same time left, out of the full minute.
+      expect(Math.abs((await reading()).bar - 19)).toBeLessThanOrEqual(2);
+      await expect(tonight(page)).toHaveAttribute('data-urgent', 'true');
+
+      // At zero: the ended message, and nothing to send.
+      left = 1;
+      await refetch(page);
+      await expect(tonight(page)).toContainText(
+        'The night choice timer has ended. The Storyteller will decide.',
+      );
+      await expect(timer).toHaveAccessibleName('0:00 Time is up');
+      await expect(
+        tonight(page).getByRole('button', { name: /^Confirm/ }),
+      ).toHaveCount(0);
+      await expect(
+        tonight(page).getByRole('radiogroup', { name: 'Choose a player' }),
+      ).toHaveCount(0);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+
+    test('each tile shows the viewer’s noted role with Confirmed or Maybe, and the chosen tile is filled', async ({
+      page,
+    }) => {
+      const monster = await openMonster(page);
+      const choose = tonight(page).getByRole('radiogroup', {
+        name: 'Choose a player',
+      });
+      // Players with nothing on their tile yet (the Horror's tiles already
+      // name the Haunts it knows).
+      const others = (
+        await choose
+          .getByRole('radio')
+          .evaluateAll((els) =>
+            els
+              .filter((el) => !el.querySelector('.bubble-sub'))
+              .map((el) => el.getAttribute('aria-label')!),
+          )
+      ).filter((name) => name !== monster);
+      const [sure, maybe, blank] = others;
+      const longest = (names: string[]) =>
+        names.reduce((a, b) => (b.length > a.length ? b : a));
+      const confirmedRole = await noteGuess(page, sure, longest, true);
+      const maybeRole = await noteGuess(page, maybe, (n) => n[0], false);
+
+      const tile = (name: string) =>
+        choose.getByRole('radio', { name, exact: true });
+      // A check beside a Confirmed guess, a question mark beside a Maybe.
+      await expect(tile(sure).locator('.bubble-sub')).toHaveText(confirmedRole);
+      await expect(
+        tile(sure).locator('.bubble-sub[data-sure="confirmed"] svg'),
+      ).toHaveCount(1);
+      await expect(tile(sure)).toHaveAccessibleDescription(
+        `Your note: ${confirmedRole}, confirmed`,
+      );
+      await expect(tile(maybe).locator('.bubble-sub')).toHaveText(maybeRole);
+      await expect(
+        tile(maybe).locator('.bubble-sub[data-sure="suspected"] svg'),
+      ).toHaveCount(1);
+      await expect(tile(maybe)).toHaveAccessibleDescription(
+        `Your note: ${maybeRole}, maybe`,
+      );
+      // No guess: the name only.
+      await expect(tile(blank).locator('.bubble-sub')).toHaveCount(0);
+
+      // One neutral colour, never a team colour.
+      for (const radio of await choose.getByRole('radio').all())
+        await expect(radio).toHaveAttribute('data-tone', 'neutral');
+
+      // Each line keeps to one line; a long role ends in an ellipsis.
+      const note = tile(sure).locator('.bubble-sub > span');
+      expect(
+        await note.evaluate((el) => getComputedStyle(el).textOverflow),
+      ).toBe('ellipsis');
+      expect(
+        await tile(sure)
+          .locator('.bubble-name')
+          .evaluate((el) => getComputedStyle(el).whiteSpace),
+      ).toBe('nowrap');
+      if (viewport === PHONE)
+        expect(
+          await note.evaluate((el) => el.scrollWidth > el.clientWidth),
+        ).toBe(true);
+      const box = await boxOf(tile(sure));
+      expect(box.height).toBeLessThan(64);
+      await expectNoSidewaysScroll(page);
+
+      // The chosen tile is filled, with no check mark of its own.
+      await tile(blank).click();
+      await expect(tile(blank)).toHaveAttribute('aria-checked', 'true');
+      await expect(tile(blank).locator('svg')).toHaveCount(0);
+      expect(
+        await tile(blank).evaluate(
+          (el) => getComputedStyle(el).backgroundColor,
+        ),
+      ).toBe('rgb(246, 162, 101)');
+
+      // A changed guess shows on the tile without a reload.
+      await noteGuess(page, maybe, (n) => n[0], true);
+      await expect(
+        tile(maybe).locator('.bubble-sub[data-sure="confirmed"] svg'),
+      ).toHaveCount(1);
+      await expect(tile(maybe)).toHaveAccessibleDescription(
+        `Your note: ${maybeRole}, confirmed`,
+      );
     });
   });

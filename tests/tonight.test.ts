@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { tonightState, type Prompt } from '../app/table/page/tonight.ts';
+import {
+  choiceClock,
+  tonightState,
+  type Prompt,
+} from '../app/table/page/tonight.ts';
 
 const prompt = (over: Partial<Prompt> = {}): Prompt =>
   ({
@@ -39,4 +43,22 @@ void test('after the window closes the card says what happened', () => {
   assert.equal(tonightState(prompt(), null, 60_000), 'ended');
   // Taken back by the Storyteller before the timer ended.
   assert.equal(tonightState(null, prompt(), 30_000), 'closed');
+});
+
+void test('the countdown reads whole seconds and turns urgent at 20', () => {
+  const at = (left: number) => choiceClock(100_000, 100_000 - left * 1000, 60);
+  assert.deepEqual(at(42), { seconds: 42, share: 0.7, urgent: false });
+  assert.equal(at(21).urgent, false);
+  assert.equal(at(20).urgent, true);
+  assert.equal(at(19).urgent, true);
+  // Part of a second shows as the next whole second.
+  assert.equal(choiceClock(100_000, 99_500, 60).seconds, 1);
+  // At and past zero.
+  assert.deepEqual(at(0), { seconds: 0, share: 0, urgent: true });
+  assert.equal(at(-5).seconds, 0);
+});
+
+void test('added time keeps the bar within its track', () => {
+  // 90 seconds left on a 60-second timer: the bar is full, not over.
+  assert.equal(choiceClock(90_000, 0, 60).share, 1);
 });

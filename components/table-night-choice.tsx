@@ -1,50 +1,72 @@
 'use client';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { GlossaryText } from '@/components/glossary-text';
-import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Timer } from 'lucide-react';
 import { role, scriptRoles } from '@/lib/game/types';
 import { BubblePicker } from '@/components/bubble-picker';
+import type { Sure } from '@/components/bubble-picker-model';
+import { useNotebook } from '@/components/player-notes';
 import type { GameView } from '@/lib/game/view';
 import { Checkbox } from '@/components/ui/checkbox';
 import { formatTimer } from '@/lib/game/timer-format';
+
+export type ChoiceClock = { seconds: number; share: number; urgent: boolean };
+
+/** The night choice's title and countdown: the time left in words and a bar
+ * that shortens with it, red at 20 seconds or less. */
+export function ChoiceHead({ clock }: { clock: ChoiceClock | null }) {
+  const caption = clock?.seconds ? 'left to choose' : 'Time is up';
+  return (
+    <>
+      <div className="choice-head">
+        <h2>Your night choice</h2>
+        {clock && (
+          <div
+            role="timer"
+            className={'choice-timer' + (clock.urgent ? ' timer-urgent' : '')}
+            data-ended={clock.seconds ? undefined : true}
+            aria-label={`${formatTimer(clock.seconds)} ${caption}`}
+          >
+            <strong>
+              <Timer aria-hidden="true" />
+              {formatTimer(clock.seconds)}
+            </strong>
+            <small>{caption}</small>
+          </div>
+        )}
+      </div>
+      {clock && (
+        <div
+          className="choice-meter"
+          data-urgent={clock.urgent || undefined}
+          aria-hidden="true"
+        >
+          <i style={{ width: `${Math.round(clock.share * 1000) / 10}%` }} />
+        </div>
+      )}
+    </>
+  );
+}
 
 /** A player's night choice, inside the Tonight card on their Game tab. */
 export function TableNightChoice({
   prompt,
   refresh,
   game,
-  now,
+  clock,
 }: {
   game: GameView;
-  now: number;
   prompt: NonNullable<GameView['nightChoice']>;
+  /** The countdown, or null when the choice has no timer (the Sandbox). */
+  clock: ChoiceClock | null;
   refresh: () => Promise<void>;
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  const [guesses, setGuesses] = useState<
-    Record<string, { role: string; confidence: string }>
-  >({});
-  const seconds =
-    prompt.deadline === null
-      ? null
-      : Math.max(0, Math.ceil((prompt.deadline - now) / 1000));
-  const expired = seconds === 0;
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(`fearville-notes:${game.code}:${game.me}`) ??
-            '{}',
-        );
-        setGuesses(saved.players ?? {});
-      } catch {
-        setGuesses({});
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [game.code, game.me]);
+  // The viewer's own guesses, live from the Notes tab.
+  const guesses = useNotebook(game)?.players ?? {};
+  const expired = clock?.seconds === 0;
   const initial = () =>
     [prompt.choice?.target, prompt.choice?.target2, prompt.choice?.target3]
       .filter((s): s is string => !!s)
@@ -74,27 +96,18 @@ export function TableNightChoice({
     value: r.id,
     label: r.name,
   }));
-  // Player bubbles carry a name and this player's own note only
-  // (never another player's role or team).
-  const note = (p: (typeof prompt.options)[number]) => {
+  // Player tiles carry a name and this player's own note only (never
+  // another player's role or team): their guess, or a Haunt the Horror knows.
+  const bubblePlayers = prompt.options.map((p) => {
     const guess = guesses[p.id];
-    const name = p.knownRole ?? role(guess?.role ?? '')?.name;
-    if (!name) return undefined;
-    return `${name} · ${
-      p.knownRole
-        ? 'Known Haunt'
-        : guess?.confidence === 'confirmed'
-          ? 'Confirmed'
-          : guess?.confidence === 'suspected'
-            ? 'Suspected'
-            : 'Unmarked'
-    }`;
-  };
-  const bubblePlayers = prompt.options.map((p) => ({
-    id: p.id,
-    name: p.name,
-    note: note(p),
-  }));
+    const note = p.knownRole ?? role(guess?.role ?? '')?.name;
+    const sure: Sure | undefined = p.knownRole
+      ? 'known'
+      : guess?.confidence === 'confirmed' || guess?.confidence === 'suspected'
+        ? guess.confidence
+        : undefined;
+    return { id: p.id, name: p.name, note, sure };
+  });
   const playerOptions = prompt.options.map((p) => ({
     value: p.id,
     label: p.name,
@@ -187,16 +200,7 @@ export function TableNightChoice({
       : undefined;
   return (
     <>
-      <h2>Your night choice</h2>
-      {seconds !== null && (
-        <p
-          className={seconds <= 20 ? 'countdown timer-urgent' : 'countdown'}
-          role="timer"
-          aria-label="Night choice time remaining"
-        >
-          {formatTimer(seconds)} remaining
-        </p>
-      )}
+      <ChoiceHead clock={clock} />
       <p className="muted">
         <GlossaryText text={what} />
       </p>
@@ -232,6 +236,7 @@ export function TableNightChoice({
                   options={guessPlayerOptions}
                   value={row.player}
                   players={bubblePlayers}
+                  tiles
                   disabled={busy}
                   onChange={(v) =>
                     setGuessRows(
@@ -298,6 +303,7 @@ export function TableNightChoice({
           value={picked[0] ?? ''}
           values={prompt.count > 1 ? picked : undefined}
           players={bubblePlayers}
+          tiles
           kind="player"
           disabled={busy}
           onChange={(id) => {
@@ -323,6 +329,7 @@ export function TableNightChoice({
             .map((p) => ({ value: p.id, label: p.name }))}
           value={fearTarget}
           players={bubblePlayers}
+          tiles
           kind="player"
           disabled={busy}
           onChange={setFearTarget}

@@ -22,7 +22,7 @@
 // makes a multi-pick, where the group is role="group" and each bubble a
 // role="checkbox" (onChange gets the toggled value).
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronDown, Check, Ban } from 'lucide-react';
+import { ChevronDown, Check, Ban, CircleHelp } from 'lucide-react';
 import { curseDef, role } from '@/lib/game/types';
 import type { Option } from '@/lib/game/types';
 import { useLiveText } from './text-context';
@@ -65,6 +65,10 @@ export type BubblePickerProps = {
   /** A role pick shows its groups in place, with no popover button (for a
    * picker that already sits in its own dialog). */
   inline?: boolean;
+  /** Player picks as a grid of two-line tiles: the name, then the viewer's
+   * note with its Confirmed or Maybe icon. The chosen tile is filled, with
+   * no check mark, so it never reads as a Confirmed guess. */
+  tiles?: boolean;
   disabled?: boolean;
 };
 
@@ -83,6 +87,7 @@ export function BubblePicker({
   placeholder = 'Choose…',
   hideLabel = false,
   inline = false,
+  tiles = false,
   disabled = false,
 }: BubblePickerProps) {
   const id = useId();
@@ -129,6 +134,7 @@ export function BubblePicker({
       script={script}
       disabled={disabled}
       multiple={!!values}
+      tiles={tiles}
       focusOnMount={popover}
       onSelect={select}
       onEscape={
@@ -187,6 +193,7 @@ function BubbleGroup({
   script,
   disabled,
   multiple,
+  tiles,
   focusOnMount,
   onSelect,
   onEscape,
@@ -197,6 +204,7 @@ function BubbleGroup({
   script?: string;
   disabled: boolean;
   multiple: boolean;
+  tiles: boolean;
   focusOnMount: boolean;
   onSelect: (b: Bubble) => void;
   onEscape?: () => void;
@@ -246,7 +254,7 @@ function BubbleGroup({
       tabIndex={-1}
       aria-labelledby={labelId}
       aria-disabled={disabled || undefined}
-      className="bubble-groups"
+      className={tiles ? 'bubble-groups bubble-tiles' : 'bubble-groups'}
       onKeyDown={onKeyDown}
       onMouseLeave={() => setHovered(null)}
       onBlur={(event) => {
@@ -297,16 +305,30 @@ function BubbleGroup({
                     if (!b.blocked && !disabled) onSelect(b);
                   }}
                 >
-                  {b.checked && (
+                  {b.checked && !tiles && (
                     <Check aria-hidden="true" className="bubble-icon" />
                   )}
-                  {b.blocked && (
+                  {b.blocked && !tiles && (
                     <Ban aria-hidden="true" className="bubble-icon" />
                   )}
-                  <span aria-hidden="true">{b.name}</span>
+                  <span aria-hidden="true" className="bubble-name">
+                    {b.blocked && tiles && (
+                      <Ban aria-hidden="true" className="bubble-icon" />
+                    )}
+                    {b.name}
+                  </span>
                   {b.sub && (
-                    <small aria-hidden="true" className="bubble-sub">
-                      {b.sub}
+                    <small
+                      aria-hidden="true"
+                      className="bubble-sub"
+                      data-sure={b.sure}
+                    >
+                      {b.sure === 'suspected' ? (
+                        <CircleHelp className="bubble-sure" />
+                      ) : b.sure ? (
+                        <Check className="bubble-sure" />
+                      ) : null}
+                      <span>{b.sub}</span>
                     </small>
                   )}
                   {description && (
