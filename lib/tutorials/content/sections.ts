@@ -46,7 +46,7 @@ export const SECTIONS: Tutorial[] = [
       },
       {
         title: 'Night prompts',
-        body: 'If you are asked for a choice, a private prompt opens with a countdown. Pick your players or answer, then confirm. You can also pass when the prompt allows it.',
+        body: 'If you are asked for a choice, it appears in the Tonight card at the top of your Game tab, with a countdown. Pick your players or answer, then confirm. You can also pass when the choice allows it.',
         illustration: 'night',
         platforms: ['web'],
       },

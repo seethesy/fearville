@@ -94,6 +94,8 @@ test('a legal Escape Fearville slide changes the board', async ({ page }) => {
   for (const seat of seats) {
     await pov.getByRole('radio', { name: seat, exact: true }).click();
     await expect(identity).toHaveText(seat);
+    // The vigil's puzzle opens on its own screen from the night screen.
+    await page.getByRole('button', { name: 'Open puzzle' }).click();
     await expect(
       pass.or(rite.getByText('Waiting for your turn')).first(),
     ).toBeVisible();

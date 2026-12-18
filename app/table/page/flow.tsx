@@ -11,6 +11,7 @@ import { RolePresets } from '@/components/role-presets';
 import { GlossaryText } from '@/components/glossary-text';
 import { type TableContext } from './display.tsx';
 import { PlayerLobby } from './lobby.tsx';
+import { PlayerNight, type Tonight } from './night.tsx';
 export function TableFlow({
   game,
   refresh,
@@ -24,6 +25,8 @@ export function TableFlow({
   revealed,
   flash,
   predictions,
+  tonight,
+  serverTime,
 }: Pick<
   TableContext,
   | 'game'
@@ -38,7 +41,11 @@ export function TableFlow({
   | 'revealed'
   | 'flash'
   | 'predictions'
->) {
+> & {
+  tonight: Tonight;
+  /** The server's time now. */
+  serverTime: number;
+}) {
   // A player's vote control sits beside their vote status instead of
   // below the live vote list, so it stays on screen on phones.
   const voteControl =
@@ -63,6 +70,32 @@ export function TableFlow({
           button={button}
         />
         {rite}
+      </TabsContent>
+    );
+  // A player's night: the Tonight card, their vigil and their character.
+  if (!game.host && game.phase === 'night')
+    return (
+      <TabsContent value="flow">
+        <PlayerNight
+          game={game}
+          tonight={tonight}
+          now={serverTime}
+          refresh={refresh}
+          revealed={revealed}
+          setRevealed={setRevealed}
+          hints={game.hints.map((h) => (
+            <p className="error" key={h}>
+              {h}
+            </p>
+          ))}
+          actions={
+            actions.length > 0 && (
+              <div className="actions" data-tutorial="flow-actions">
+                {actions.map((c, i) => button(c, i === 0))}
+              </div>
+            )
+          }
+        />
       </TabsContent>
     );
   return (

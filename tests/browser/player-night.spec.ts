@@ -1,0 +1,224 @@
+// A player's Game tab at night: one Tonight card first, the same layout with
+// and without a night choice, the vigil's puzzle on its own screen with Back,
+// a choice that arrives during the puzzle, and the Puzzle Room row when the
+// Night Rite is off. The character stays hidden until revealed.
+import { expect, test, type Page } from '@playwright/test';
+import {
+  DESKTOP,
+  PHONE,
+  boxOf,
+  closeNightPopups,
+  expectNoSidewaysScroll,
+  openFixture,
+  patchViews,
+  skipTutorials,
+  viewAs,
+} from './support';
+
+const tonight = (page: Page) => page.getByRole('region', { name: 'Tonight' });
+
+/** The Sandbox's seats, in seat order. */
+async function seats(page: Page) {
+  const pov = page.getByRole('radiogroup', { name: 'Point of view' });
+  await expect(pov.getByRole('radio').first()).toBeVisible();
+  return (
+    await pov
+      .getByRole('radio')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+  ).filter((name): name is string => !!name && name !== 'Storyteller');
+}
+
+/** The blocks of the night screen, top to bottom, with their left edge and
+ * width: the same for every player whatever the Tonight card holds. */
+async function layout(page: Page) {
+  return page.locator('.night-screen').evaluate((screen) =>
+    [...screen.querySelectorAll('.tonight-card, .night-side > *')].map((el) => {
+      const box = el.getBoundingClientRect();
+      return {
+        block: el.className,
+        x: Math.round(box.x),
+        width: Math.round(box.width),
+      };
+    }),
+  );
+}
+
+/** The Tonight card sits first under the page's header and is fully on
+ * screen, above the phone's floating navigation bar. Measured as a player
+ * sees the page: without the Sandbox toolbar, scrolled to the top. */
+async function expectTonightFirst(page: Page, phone: boolean) {
+  const toolbar = page.locator('.sandbox-toolbar');
+  await toolbar.evaluate((el) => {
+    (el as HTMLElement).style.display = 'none';
+    window.scrollTo(0, 0);
+  });
+  const card = await boxOf(tonight(page));
+  const header = await boxOf(page.locator('.phase-banner'));
+  expect(card.y).toBeGreaterThanOrEqual(header.y + header.height);
+  const first = await page
+    .locator('.night-screen')
+    .evaluate((el) => el.firstElementChild?.classList.contains('tonight-card'));
+  expect(first).toBe(true);
+  const bottom = phone
+    ? (await boxOf(page.getByRole('tablist', { name: 'Game navigation' }))).y
+    : (page.viewportSize()?.height ?? 0);
+  expect(card.y + card.height).toBeLessThanOrEqual(bottom);
+  await toolbar.evaluate((el) => {
+    (el as HTMLElement).style.display = '';
+  });
+}
+
+for (const [label, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const)
+  test.describe(`at ${label} width`, () => {
+    test.use({ viewport });
+    const phone = viewport === PHONE;
+
+    test('every player sees the Tonight card first, with the Puzzle Room row when the Night Rite is off', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await closeNightPopups(page);
+      await openFixture(page, 'night-2-no-rite');
+      let chooser = '';
+      let quiet = '';
+      for (const seat of await seats(page)) {
+        await viewAs(page, seat);
+        await expect(tonight(page)).toBeVisible();
+        const choosing = await tonight(page)
+          .getByRole('heading', { name: 'Your night choice' })
+          .isVisible();
+        if (choosing && !chooser) chooser = seat;
+        if (!choosing && !quiet) quiet = seat;
+        if (chooser && quiet) break;
+      }
+      expect(chooser, 'a seat with a night choice').not.toBe('');
+      expect(quiet, 'a seat with no night choice').not.toBe('');
+
+      // With a choice: the card holds it, first and fully on screen.
+      await viewAs(page, chooser);
+      await expect(
+        tonight(page).getByRole('button', { name: /^Confirm/ }),
+      ).toBeVisible();
+      await expectTonightFirst(page, phone);
+      const withChoice = await layout(page);
+
+      // Without one: a card of the same shape in the same place.
+      await viewAs(page, quiet);
+      await expect(
+        tonight(page).getByRole('heading', { name: 'No choice tonight' }),
+      ).toBeVisible();
+      await expect(tonight(page)).toContainText('Wait for dawn.');
+      await expectTonightFirst(page, phone);
+      expect(await layout(page)).toEqual(withChoice);
+      await expectNoSidewaysScroll(page);
+
+      // The Night Rite is off: no vigil and no Night Rite, but the Puzzle
+      // Room row.
+      await expect(
+        page.getByRole('region', { name: 'Night Rite' }),
+      ).toHaveCount(0);
+      await expect(page.locator('.vigil-card')).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: 'Open puzzle' }),
+      ).toHaveCount(0);
+
+      // The character stays hidden until revealed.
+      const team = page.getByText(/^\w+ team$/);
+      await expect(team).toHaveCount(0);
+      await page.getByRole('button', { name: 'Reveal my character' }).click();
+      await expect(team).toBeVisible();
+      await page.getByRole('button', { name: 'Hide character' }).click();
+      await expect(team).toHaveCount(0);
+
+      const room = page.getByRole('link', { name: /Puzzle Room/ });
+      await expect(room).toHaveAttribute('href', '/puzzles');
+      await room.click();
+      await expect(page).toHaveURL(/\/puzzles$/);
+    });
+
+    test('the vigil’s puzzle opens on its own screen, and a night choice there leads back to the Tonight card', async ({
+      page,
+    }) => {
+      // Once `ask` is set, the viewer's view carries a night choice.
+      let ask = false;
+      await patchViews(page, (view) => {
+        if (!ask || view.host) return;
+        const players = view.players as { id: string; name: string }[];
+        view.nightChoice = {
+          task: 'watch',
+          deadline: null,
+          conditional: false,
+          round: 'test',
+          count: 1,
+          min: null,
+          text: false,
+          guesses: null,
+          guessLimit: null,
+          members: [],
+          optional: false,
+          flag: null,
+          pick: null,
+          label: 'Choose a player to watch tonight.',
+          options: players.map((p, i) => ({
+            id: p.id,
+            name: p.name,
+            seat: i + 1,
+            eligible: p.id !== view.me,
+          })),
+          choice: null,
+          fearOptions: null,
+        };
+      });
+      await skipTutorials(page);
+      await closeNightPopups(page);
+      // Night 2 with the Night Rite open: every seat holds an Escape
+      // Fearville vigil.
+      await openFixture(page, 'rite-board');
+      await viewAs(page, 'Player 1');
+      await expect(tonight(page)).toBeVisible();
+      await expectTonightFirst(page, phone);
+      const before = await tonight(page).innerText();
+
+      // The vigil card, not the puzzle, is on the night screen.
+      const rite = page.getByRole('region', { name: 'Night Rite' });
+      await expect(rite).toHaveCount(0);
+      const vigil = page.getByRole('region', { name: 'Escape Fearville' });
+      await expect(vigil).toContainText('and you');
+      await vigil.getByRole('button', { name: 'Open puzzle' }).click();
+
+      // Its own screen, and Back to the night screen as it was.
+      await expect(rite).toBeVisible();
+      await expect(tonight(page)).toHaveCount(0);
+      await expectNoSidewaysScroll(page);
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(rite).toHaveCount(0);
+      await expect(tonight(page)).toBeVisible();
+      expect(await tonight(page).innerText()).toBe(before);
+
+      // A night choice while the puzzle is open: a notice there leads to the
+      // Tonight card with the choice in it.
+      await vigil.getByRole('button', { name: 'Open puzzle' }).click();
+      await expect(rite).toBeVisible();
+      ask = true;
+      // The table refetches its view when the window regains focus.
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      const notice = page
+        .locator('.puzzle-screen')
+        .getByRole('status')
+        .filter({ hasText: 'Your night choice is waiting.' });
+      await expect(notice).toBeVisible();
+      await notice.getByRole('button', { name: 'Go to Tonight' }).click();
+      await expect(rite).toHaveCount(0);
+      await expect(tonight(page)).toBeFocused();
+      await expect(
+        tonight(page).getByRole('heading', { name: 'Your night choice' }),
+      ).toBeVisible();
+      await expect(tonight(page)).toContainText(
+        'Choose a player to watch tonight.',
+      );
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+  });

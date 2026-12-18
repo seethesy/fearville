@@ -102,7 +102,7 @@ export const WALKTHROUGH: Tutorial[] = [
       },
       {
         title: 'Day and night',
-        body: 'By day the town talks, nominates and votes. At night everyone closes their eyes and the Storyteller works through the night in order. If you are asked for a choice, a private prompt opens on your screen. Every player sees the same night screen.',
+        body: 'By day the town talks, nominates and votes. At night everyone closes their eyes and the Storyteller works through the night in order. If you are asked for a choice, it appears in the Tonight card at the top of your Game tab. Every player sees the same night screen.',
         illustration: 'day-night',
         ios: {
           body: 'By day the town talks, nominates and votes. At night everyone closes their eyes and the Storyteller works through the night in order. If you are asked for a choice, the Storyteller tells you in Messages and you reply there. Every player sees the same night screen.',

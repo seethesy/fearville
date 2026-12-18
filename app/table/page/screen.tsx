@@ -4,7 +4,6 @@ import { NightRite } from '@/components/rite/night-rite';
 import { LobbyExit } from '@/components/hub/lobby-exit';
 import { GlossaryText } from '@/components/glossary-text';
 import { NightChoiceNotice } from '@/components/night-choice-notice';
-import { TableNightChoice } from '@/components/table-night-choice';
 import { NightIntroduction } from '@/components/night-introduction';
 import { SphinxGlimpse } from '@/components/sphinx-glimpse';
 import { TableDawn } from '@/components/table-dawn';
@@ -40,6 +39,7 @@ import { TableFlow } from './flow.tsx';
 import { TableSeats } from './seats.tsx';
 import { TableActionDialog } from './dialog.tsx';
 import { PhaseBanner } from './banner.tsx';
+import { useTonight } from './night.tsx';
 export function TableScreen({
   socket,
   game,
@@ -93,6 +93,7 @@ export function TableScreen({
   setValues,
   checkConfirmation,
 }: TableContext) {
+  const tonight = useTonight(game, now + offset);
   return (
     <TableActions.Provider value={socket.fetch}>
       <TableOnline.Provider value={socket.connected}>
@@ -224,14 +225,22 @@ export function TableScreen({
                   information={game.nightIntroduction}
                 />
               )}
-              {game.nightChoice && (
-                <TableNightChoice
-                  key={game.nightChoice.round + game.nightChoice.task}
-                  game={game}
-                  now={now + offset}
-                  prompt={game.nightChoice}
-                  refresh={refresh}
-                />
+              {/* The night choice sits in the Game tab's Tonight card; from
+                  any other tab, this notice leads there. */}
+              {tonight.waiting && tab !== 'flow' && (
+                <output className="night-choice-notice">
+                  <strong>Your night choice is waiting.</strong>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => {
+                      tonight.setPuzzleOpen(false);
+                      setActiveTab('flow');
+                    }}
+                  >
+                    Go to Tonight
+                  </button>
+                </output>
               )}
               <TableDawn key={game.code + game.me} game={game} />
               <TabsContent value="cosmetic" data-tutorial="cosmetic-panel">
@@ -272,6 +281,8 @@ export function TableScreen({
                   revealed,
                   flash,
                   predictions,
+                  tonight,
+                  serverTime: now + offset,
                 }}
               />
               <TableSeats
