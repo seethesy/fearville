@@ -12,7 +12,11 @@ import {
 } from '../lib/game/types.ts';
 import { execute, setupChecks, setupIssues } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
-import { storytellerPicks } from './setup-picks.ts';
+import {
+  placeRoleSet,
+  randomizeRoles,
+  storytellerPicks,
+} from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 
@@ -66,7 +70,19 @@ void test('a fresh lobby marks Roles, Seats and Setup; a preset moves the counts
   // The role set has the table's counts: only placing it is left.
   assert.deepEqual(at(g, 'roles'), []);
   assert.match(at(g, 'seats').join(' '), /Expected 6 Villagers/);
-  execute(g, host, { action: 'shuffleRoles' }, 2);
+  placeRoleSet(g, 2);
+  // The set's curse is still to place on a Villager: Seats stays marked.
+  assert.deepEqual(steps(g), new Set(['seats', 'setup']));
+  assert.deepEqual(at(g, 'seats'), [
+    'Place exactly 1 curse on different Villagers (0 placed).',
+  ]);
+  const villager = g.players.find((p) => p.role === 'doctor')!;
+  execute(
+    g,
+    host,
+    { action: 'saveSetup', curse_fractured: villager.id, fracturedRole: '' },
+    3,
+  );
   assert.deepEqual(steps(g), new Set(['setup']));
 });
 
@@ -89,7 +105,7 @@ void test('a player without a seat marks Seats; unplaced vigils mark the Night R
     { action: 'choosePreset', preset: 'horrors-9-fear-and-fire' },
     1,
   );
-  execute(g, host, { action: 'shuffleRoles' }, 2);
+  placeRoleSet(g, 2);
   g.players[0].seat = 0;
   assert.match(at(g, 'seats').join(' '), /P1 has no seat yet/);
   g.players[0].seat = 1;
@@ -127,7 +143,7 @@ void test('the setup picks save in the lobby, clear the Setup step and start the
     { action: 'choosePreset', preset: 'horrors-9-fear-and-fire' },
     1,
   );
-  execute(g, host, { action: 'shuffleRoles' }, 2);
+  placeRoleSet(g, 2);
   const chosen = picks(g);
   assert.ok(Object.keys(chosen).some((key) => key.startsWith('curse_')));
   const summary = execute(g, host, { action: 'saveSetup', ...chosen }, 3);
@@ -155,7 +171,7 @@ void test('saving a pick refuses what the start command refuses and clears a pic
     { action: 'choosePreset', preset: 'horrors-9-fear-and-fire' },
     1,
   );
-  execute(g, host, { action: 'shuffleRoles' }, 2);
+  placeRoleSet(g, 2);
   const horror = g.players.find((p) => p.role === 'monster')!;
   const curse = g.roleSet!.curses[0];
   // A curse goes on a Villager: the Horror is refused, nothing is saved.
@@ -207,7 +223,73 @@ void test('Divine Celestials tags its checks the same way', () => {
   const g = lobby('holyMoonStars', 8);
   assert.ok(steps(g).has('roles'));
   assert.ok(steps(g).has('seats'));
-  execute(g, host, { action: 'randomAssign' }, 1);
+  // Randomize saves the role set; each role is then placed on a seat.
+  randomizeRoles(g, 1, 'steps');
   assert.deepEqual(at(g, 'roles'), []);
-  assert.deepEqual(at(g, 'seats'), []);
+  // Curses are placed on seats.
+  assert.deepEqual(at(g, 'seats'), [
+    'Place exactly 1 curse on different Villagers (0 placed).',
+  ]);
+});
+
+void test('the Night Rite step is marked only while the Night Rite is on and a vigil setting is missing', () => {
+  const g = lobby('horrors', 9);
+  let now = 1;
+  const rite = (enabled: boolean, extra: Record<string, unknown> = {}) =>
+    execute(
+      g,
+      host,
+      {
+        action: 'configureRite',
+        config: { enabled, patterns: ['board', 'grid'] },
+        ...extra,
+      },
+      (now += 1),
+    );
+  // Off: no seat is in a vigil, and nothing marks the step.
+  rite(false);
+  assert.ok(!steps(g).has('rite'));
+  // On with every seat unplaced: marked, naming the seats.
+  rite(true);
+  assert.match(
+    at(g, 'rite').join(' '),
+    /Place these seats in a Night Rite vigil/,
+  );
+  // Shuffle vigils places every seat and clears the mark.
+  rite(true, { redeal: true });
+  assert.ok(!steps(g).has('rite'));
+  // Off again: the saved vigils stay, and the step stays clear.
+  g.players.push(newPlayer('P10', 10));
+  assert.ok(steps(g).has('rite'));
+  rite(false);
+  assert.ok(!steps(g).has('rite'));
+});
+
+void test('each vigil is named after its puzzle, numbered when two share one', () => {
+  const g = lobby('horrors', 9);
+  execute(
+    g,
+    host,
+    {
+      action: 'configureRite',
+      config: { enabled: true, patterns: ['board'] },
+      redeal: true,
+    },
+    1,
+  );
+  const plans = g.rite!.plans;
+  assert.equal(plans.length, 3);
+  const titles = plans.map(
+    (plan) =>
+      (
+        view(g, { id: plan.members[0], host: false }, 1, 1).rite as {
+          squad?: { title: string };
+        } | null
+      )?.squad?.title,
+  );
+  assert.deepEqual(titles, [
+    'Escape Fearville 1',
+    'Escape Fearville 2',
+    'Escape Fearville 3',
+  ]);
 });

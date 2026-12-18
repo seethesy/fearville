@@ -363,6 +363,26 @@
   color: var(--muted-foreground);
 }
 
+/* The Game tab's Puzzle Room row while the Night Rite is off. */
+.puzzle-room-row {
+  margin-top: 16px;
+}
+.puzzle-room-row .control-row {
+  min-height: 52px;
+  text-decoration: none;
+}
+.puzzle-room-row .control-tile {
+  width: 32px;
+  height: 32px;
+}
+.puzzle-room-row .control-tile svg {
+  width: 17px;
+  height: 17px;
+}
+.puzzle-room-row .control-row:hover .control-tile {
+  background: var(--accent-soft);
+}
+
 /* Timers: a row per timer, minus and plus around the time. */
 .timer-field {
   display: flex;

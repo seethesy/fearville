@@ -9,6 +9,7 @@ import { PlayerLobby } from './lobby.tsx';
 import { HostLobby } from './host-lobby.tsx';
 import { NextActionCard } from './day-card.tsx';
 import { dayNextAction } from './next-action.ts';
+import { PuzzleRoomRow } from './puzzle-room-row.tsx';
 export function TableFlow({
   game,
   refresh,
@@ -66,6 +67,10 @@ export function TableFlow({
     (p) => p.action === 'nominate' && p.me === game.me,
   );
   const rite = <NightRite key={`${game.code}:${game.me}:play`} game={game} />;
+  // With the Night Rite off the Storyteller's game shows only the Puzzle Room.
+  const riteOff =
+    game.host &&
+    !(game.rite?.host && (game.rite.enabled || game.rite.squads.length));
   // A player's lobby leads with the table; their Night Rite vigil follows.
   if (!game.host && game.phase === 'lobby')
     return (
@@ -371,6 +376,7 @@ export function TableFlow({
           </section>
         )}
       </div>
+      {riteOff && <PuzzleRoomRow />}
     </>
   );
   return (

@@ -88,13 +88,15 @@ test('phone: stacked pickers, Randomize fills only the role set, and a tap on Go
   await openSetupStep(page, 'Seats');
   const set = page
     .getByRole('region', { name: 'Seats step' })
-    .getByRole('region', { name: 'Role set' });
-  await expect(set).toContainText('0 of 9 roles on seats');
-  await expect(set.getByText('Not on a seat')).toHaveCount(9);
-  await openSetupStep(page, 'Setup');
+    .getByRole('region', { name: 'To place' });
+  await expect(set).toContainText('0 of 9 roles');
+  await expect(set).toContainText('0 of 1 curses');
+  await expect(set.getByRole('button', { name: /, not placed$/ })).toHaveCount(
+    10,
+  );
   await expect(
     page
-      .getByRole('region', { name: 'Setup step' })
+      .getByRole('region', { name: 'Seats step' })
       .getByText('Place exactly 1 curse on different Villagers (0 placed).')
       .first(),
   ).toBeVisible();

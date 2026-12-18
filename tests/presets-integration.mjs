@@ -1,9 +1,10 @@
-// Over HTTP, the Storyteller chooses a role preset, shuffles it onto
+// Over HTTP, the Storyteller chooses a role preset, places it on
 // the seats, changes one seat and deals. The preset never names a player,
 // players never see the role set, and dealing still runs the setup checks.
 import { hostFixtureFetch } from './host-fixture.mjs';
 import assert from 'node:assert/strict';
 import { startPicks } from './start-picks.mjs';
+import { placeCommands } from '../lib/staging/role-set.ts';
 
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token = '', body) {
@@ -45,7 +46,7 @@ for (let i = 1; i <= 3; i++)
   await must({ action: 'addDummy', name: `Dummy ${i}` });
 assert.equal(game.players.length, 9);
 assert.equal(game.roleSet, null);
-// No random role set in Horrors of Fearville.
+// No random deal in any script.
 assert.ok(!game.controls.some((c) => c.action === 'randomAssign'));
 assert.equal((await act({ action: 'randomAssign' })).status, 400);
 
@@ -73,9 +74,11 @@ assert.equal(pov.host, false);
 assert.equal(pov.roleSet, null);
 assert.ok(!JSON.stringify(pov).includes('fear-and-fire'));
 
-// Shuffle onto seats places each role on one seat and nothing else.
-const shuffled = await must({ action: 'shuffleRoles' });
-assert.match(shuffled.summary, /Shuffle the role set onto seats/);
+// Nothing places the set at random: the Storyteller places each role.
+assert.ok(!game.controls.some((c) => c.action === 'shuffleRoles'));
+assert.equal((await act({ action: 'shuffleRoles' })).status, 400);
+for (const command of placeCommands(game.players, game.roleSet.roles))
+  await must(command);
 const byName = (a, b) => a.localeCompare(b);
 assert.deepEqual(
   game.players.map((p) => p.role).sort(byName),

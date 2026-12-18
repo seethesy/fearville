@@ -1,4 +1,5 @@
-// Divine Celestials deals and plays to a game end:
+// Divine Celestials sets up (Randomize, then each role placed) and plays to
+// a game end:
 // Standard at 5 and 10 players, Plus at 8, 14 and 20. Players make their night choices, the Storyteller confirms
 // every task with the form's suggestions, and each day executes someone, so
 // abilities, curses, deaths and dawn all run. No step may throw.
@@ -17,7 +18,7 @@ import {
 import { execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
-import { storytellerPicks } from './setup-picks.ts';
+import { randomizeRoles, storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 const retired = HMS_RETIRED_ROLES.map((r) => r.id);
@@ -37,14 +38,13 @@ function random(seed: string) {
   };
 }
 
-function table(script: RoleScript, n: number, seed: string): Game {
+function table(script: RoleScript, n: number): Game {
   clock = 0;
   const g = newGame('CELESTIAL', 'Host');
   g.script = script;
   g.players = Array.from({ length: n }, (_, i) =>
     newPlayer('P' + (i + 1), i + 1),
   );
-  g.assignmentSeed = seed;
   return g;
 }
 
@@ -187,8 +187,8 @@ for (const [script, n] of [
     for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
       const label = `${script} ${n} players, seed ${seed}`;
       const pick = random(`${script}-${n}-${seed}`);
-      const g = table(script, n, `celestials-${n}-${seed}`);
-      execute(g, host, { action: 'randomAssign' }, later());
+      const g = table(script, n);
+      randomizeRoles(g, later(), `celestials-${n}-${seed}`);
       execute(g, host, { ...storytellerPicks(g), action: 'start' }, later());
       assert.equal(g.phase, 'night', `${label}: starts`);
       for (const p of g.players) {

@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link2 } from 'lucide-react';
+import { ArrowLeft, Link2 } from 'lucide-react';
+import AppLink from '@/components/app-link';
 import { HubShell } from '@/components/hub/shell';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
@@ -75,6 +76,8 @@ export function PuzzleArcade() {
   const [notice, setNotice] = useState('');
   const [completed, setCompleted] = useState(false);
   const [playKey, setPlayKey] = useState(0);
+  // Opened from a table's Game tab: offer the way back to it.
+  const [fromTable, setFromTable] = useState(false);
   const [progress, setProgress] = useState<Progress>({
     solved: [],
     unassisted: [],
@@ -167,6 +170,7 @@ export function PuzzleArcade() {
         /* Private browsing may disable device storage. Puzzles still work. */
       }
       const query = new URLSearchParams(window.location.search);
+      setFromTable(query.get('from') === 'table');
       const kind = query.get('pattern');
       const level = query.get('difficulty');
       const requestedSeed = query.get('seed');
@@ -228,6 +232,12 @@ export function PuzzleArcade() {
   return (
     <HubShell active="Puzzles" title="The Puzzle Room">
       <div className="puzzle-arcade">
+        {fromTable && (
+          <AppLink className="secondary puzzle-back" href="/table">
+            <ArrowLeft aria-hidden="true" size={18} />
+            Back to the table
+          </AppLink>
+        )}
         <section className="puzzle-intro" aria-label="Your puzzle record">
           <div className="puzzle-total">
             <strong>{progress.solved.length}</strong>

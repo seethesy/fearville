@@ -8,25 +8,23 @@ import { useId } from 'react';
 import { ArrowRight, Check, TriangleAlert } from 'lucide-react';
 import { GlossaryText } from '@/components/glossary-text';
 import { RolePicker } from '@/components/role-picker';
-import { PresetPicker, RoleSetSummary } from '@/components/role-presets';
+import { PresetPicker } from '@/components/role-presets';
 import { RandomizeRoles } from '@/components/randomize-roles';
 import { BubblePicker } from '@/components/bubble-picker';
-import { RoleAssignmentPalette } from '@/components/role-assignment-palette';
 import { NightRite } from '@/components/rite/night-rite';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { publicEnabled } from '@/lib/flags/catalog';
 import {
   SCRIPTS,
-  isHorrorsScript,
   maxPlayers,
   minPlayers,
   playerRange,
   type RoleScript,
 } from '@/lib/game/types';
-import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
 import { LobbySeatGrid } from './lobby-seat-grid.tsx';
 import { controlValues } from './pending.ts';
+import { SetupDecisionCards } from './setup-decision-cards.tsx';
 import { STEPS, checksByStep, type SetupStep } from './setup-steps.ts';
 
 type SetupProps = Pick<
@@ -37,10 +35,6 @@ type SetupProps = Pick<
   | 'open'
   | 'controlPending'
   | 'roleError'
-  | 'selectedRole'
-  | 'setSelectedRole'
-  | 'dropSeat'
-  | 'setDropSeat'
   | 'assignSeatRole'
   | 'actionPending'
   | 'socket'
@@ -174,11 +168,9 @@ function RolesStep(props: SetupProps) {
         {/* One row on a PC; stacked on a phone. */}
         <div className="roles-pick-row">
           <ScriptPicker {...props} />
+          {/* Presets are Horrors of Fearville only. */}
           <PresetPicker game={game} refresh={refresh} />
-          {/* Divine Celestials keeps its random deal below. */}
-          {isHorrorsScript(game.script) && (
-            <RandomizeRoles game={game} refresh={refresh} />
-          )}
+          <RandomizeRoles game={game} refresh={refresh} />
         </div>
         <h3>Role distribution</h3>
         <p className="muted">
@@ -194,13 +186,6 @@ function RolesStep(props: SetupProps) {
               ),
             )
             .map((c) => button(c))}
-        </div>
-        {/* Divine Celestials has no role set yet: its random deal decides
-            the roles and places them. */}
-        <div className="actions">
-          {game.controls
-            .filter((c) => c.action === 'randomAssign')
-            .map((c) => button(c, true))}
         </div>
       </section>
       <RolePicker
@@ -256,72 +241,12 @@ function ScriptPicker({ game, submit, controlPending, socket }: SetupProps) {
   );
 }
 
-/** Placing the roles on seats. */
+/** Placing the role set on seats: each role and curse by tap or drag. */
 function SeatsStep(props: SetupProps) {
-  const { game, button, roleError, selectedRole, setSelectedRole } = props;
-  return (
-    <>
-      <section className="panel" data-tutorial="host-assign">
-        <h2>Assign the town’s characters.</h2>
-        <p className="muted">
-          {game.script === 'holyMoonStars'
-            ? 'Edit each seat to choose its character, or deal at random in Roles and adjust any seat. Roles are revealed only when the first night starts.'
-            : 'Place each role of the role set on a seat, or press Shuffle onto seats and adjust any seat. Roles are revealed only when the first night starts.'}
-        </p>
-        <div className="actions">
-          {game.controls
-            .filter((c) => c.action === 'shuffleRoles')
-            .map((c) => button(c, true))}
-        </div>
-      </section>
-      <RoleSetSummary game={game} />
-      {roleError && (
-        <p className="error" role="alert">
-          {roleError}
-        </p>
-      )}
-      <div className="role-assignment-layout">
-        <RoleAssignmentPalette
-          game={game}
-          selected={selectedRole}
-          onSelect={setSelectedRole}
-        />
-        <LobbySeatGrid {...props} />
-      </div>
-    </>
-  );
+  return <LobbySeatGrid {...props} />;
 }
 
-/** Horror masks, curses, targets and wards, and the timers. */
-function PicksStep({ game, button, open, controlPending, socket }: SetupProps) {
-  const save = game.controls.find((c) => c.action === 'saveSetup');
-  const configure = game.controls.find((c) => c.action === 'configure');
-  const pending = save ? controlPending(save) : 'idle';
-  // No curses, masks or targets at this table: nothing to choose.
-  const picks = save?.fields.some(
-    (f) => f.type !== 'hidden' && f.key !== 'override',
-  );
-  return (
-    <section className="panel setup-picks" data-tutorial="host-picks">
-      <h2>Setup picks</h2>
-      <p className="muted">
-        {picks
-          ? 'Choose the Horror masks, place the curses and pick every target and ward. Nothing is filled in for you.'
-          : 'This setup has no picks to make.'}
-      </p>
-      <div className="actions">
-        {save && picks && (
-          <button
-            type="button"
-            className={cn('primary', pending === 'sending' && 'action-pending')}
-            disabled={!socket.connected || pending !== 'idle'}
-            onClick={() => open(save)}
-          >
-            Choose setup picks
-          </button>
-        )}
-        {configure && button(configure)}
-      </div>
-    </section>
-  );
+/** The Setup step: a card for each setup decision the role set needs. */
+function PicksStep({ game, refresh, socket }: SetupProps) {
+  return <SetupDecisionCards game={game} refresh={refresh} socket={socket} />;
 }

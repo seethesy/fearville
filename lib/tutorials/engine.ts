@@ -30,6 +30,8 @@ export interface TutorialState {
   seen: Record<string, SeenStatus>;
   // Progress has loaded (accounts) or the guest store was read.
   loaded: boolean;
+  // The open table's Night Rite is off: its steps are left out.
+  riteOff?: boolean;
 }
 export type TutorialEvent =
   | { type: 'load'; seen: SeenItem[] }
@@ -38,6 +40,7 @@ export type TutorialEvent =
   | { type: 'next' }
   | { type: 'back' }
   | { type: 'skip' }
+  | { type: 'riteOff'; off: boolean }
   | { type: 'pump'; blocked: boolean }
   | { type: 'reset' };
 
@@ -48,18 +51,27 @@ export function initialState(platform: Platform = 'web'): TutorialState {
 const onPlatform = (platform: Platform, platforms?: Platform[]) =>
   !platforms || platforms.includes(platform);
 
-export function stepsFor(t: Tutorial, platform: Platform): TutorialStep[] {
-  return t.steps
-    .filter((s) => onPlatform(platform, s.platforms))
-    .map((s) =>
-      platform === 'ios' && s.ios
-        ? {
-            ...s,
-            title: s.ios.title ?? s.title,
-            body: s.ios.body ?? s.body,
-          }
-        : s,
-    );
+/** A step as shown, with the editable text key its wording comes from. */
+export type ShownStep = TutorialStep & { textKey: string };
+export function stepsFor(
+  t: Tutorial,
+  platform: Platform,
+  riteOff = false,
+): ShownStep[] {
+  return t.steps.flatMap((s, i) => {
+    if (!onPlatform(platform, s.platforms) || (riteOff && s.rite)) return [];
+    const variant =
+      platform === 'ios' && s.ios ? 'ios' : riteOff && s.noRite ? 'noRite' : '';
+    const words = variant ? s[variant] : undefined;
+    return [
+      {
+        ...s,
+        title: words?.title ?? s.title,
+        body: words?.body ?? s.body,
+        textKey: `tutorial.${t.id}.${i}${variant ? '.' + variant : ''}`,
+      },
+    ];
+  });
 }
 export function available(
   id: string,
@@ -134,7 +146,7 @@ export function reduce(
     case 'next': {
       if (!state.active) return state;
       const t = lookup(state.active.id)!;
-      const last = stepsFor(t, state.platform).length - 1;
+      const last = stepsFor(t, state.platform, state.riteOff).length - 1;
       if (state.active.step < last)
         return {
           ...state,
@@ -152,6 +164,20 @@ export function reduce(
         ...state,
         active: { ...state.active, step: state.active.step - 1 },
       };
+    case 'riteOff': {
+      if (!!state.riteOff === event.off) return state;
+      // Keep an open tour on a step that still exists.
+      const t = state.active && lookup(state.active.id);
+      const last = t ? stepsFor(t, state.platform, event.off).length - 1 : 0;
+      return {
+        ...state,
+        riteOff: event.off,
+        active: state.active && {
+          ...state.active,
+          step: Math.max(0, Math.min(state.active.step, last)),
+        },
+      };
+    }
     case 'skip': {
       if (!state.active) return state;
       const group = groupOf(state.active.id);

@@ -49,6 +49,8 @@ interface TutorialApi {
   sectionOpened: (section: string) => void;
   setScope: (scope: string | null) => void;
   setBlocker: (key: string, active: boolean) => void;
+  // The open table's Night Rite is off: tours leave out its steps.
+  setRiteOff: (off: boolean) => void;
   setNavigator: (navigate: ((tab: string) => void) | null) => void;
   reset: () => Promise<void>;
   // An unread What's new entry exists (false until progress loads).
@@ -197,10 +199,10 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
     if (!activeId) return;
     const t = tutorial(activeId);
     if (!t) return;
-    const step = stepsFor(t, 'web')[activeStep];
+    const step = stepsFor(t, 'web', state.riteOff)[activeStep];
     const tab = step?.tab ?? t.tab;
     if (tab) navigator.current?.(tab);
-  }, [activeId, activeStep]);
+  }, [activeId, activeStep, state.riteOff]);
 
   // Stable callbacks: components call these from effects.
   const accountRef = useRef(account);
@@ -245,6 +247,10 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
       ),
     [],
   );
+  const setRiteOff = useCallback(
+    (off: boolean) => dispatch({ type: 'riteOff', off }),
+    [],
+  );
   const setNavigator = useCallback(
     (navigate: ((tab: string) => void) | null) => {
       navigator.current = navigate;
@@ -268,6 +274,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
       sectionOpened,
       setScope,
       setBlocker,
+      setRiteOff,
       setNavigator,
       reset,
       whatsNewUnread,
@@ -282,6 +289,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
       sectionOpened,
       setScope,
       setBlocker,
+      setRiteOff,
       setNavigator,
       reset,
       whatsNewUnread,
@@ -297,7 +305,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
         <TutorialOverlay
           key={active.id}
           tutorial={active}
-          steps={stepsFor(active, 'web')}
+          steps={stepsFor(active, 'web', state.riteOff)}
           index={state.active.step}
           onNext={() => dispatch({ type: 'next' })}
           onBack={() => dispatch({ type: 'back' })}
@@ -329,6 +337,7 @@ const noop: TutorialApi = {
   sectionOpened: () => {},
   setScope: () => {},
   setBlocker: () => {},
+  setRiteOff: () => {},
   setNavigator: () => {},
   reset: async () => {},
   whatsNewUnread: false,

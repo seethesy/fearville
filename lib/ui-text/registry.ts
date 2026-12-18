@@ -14,6 +14,9 @@ for (const t of TUTORIALS) {
       tutorialText[`tutorial.${t.id}.${i}.${field}`] = step[field];
       if (step.ios?.[field])
         tutorialText[`tutorial.${t.id}.${i}.ios.${field}`] = step.ios[field]!;
+      if (step.noRite)
+        tutorialText[`tutorial.${t.id}.${i}.noRite.${field}`] =
+          step.noRite[field] ?? step[field];
     }
   });
 }

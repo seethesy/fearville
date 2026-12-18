@@ -13,6 +13,7 @@ import {
   expectNoSidewaysScroll,
   openSizedFixture,
   openTab,
+  placeRoleSet,
   skipTutorials,
 } from './support';
 
@@ -103,13 +104,10 @@ for (const [label, size] of [
     await expectMarked(page, 'Roles', false);
     await expectMarked(page, 'Seats', true);
 
-    // Seats: Shuffle onto seats places the set and clears the mark.
+    // Seats: placing every role and the curse clears the mark.
     await roles.getByRole('button', { name: /^Next: seats/ }).click();
     await expect(step(page, 'Seats')).toHaveAttribute('aria-current', 'step');
-    await page
-      .getByRole('region', { name: 'Seats step' })
-      .getByRole('button', { name: 'Shuffle onto seats' })
-      .click();
+    await placeRoleSet(page);
     await expectMarked(page, 'Seats', false);
     // Setup still has picks to make; its next bar lists them.
     await step(page, 'Setup').click();

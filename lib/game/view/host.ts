@@ -24,6 +24,7 @@ import {
   pardonedToday,
   pardonPending,
   CHARGED,
+  detectiveInPlay,
 } from '../hof.ts';
 import { withVerdict } from '../eligibility.ts';
 import {
@@ -31,6 +32,7 @@ import {
   sinfulVerdict,
   chargeVerdict,
   fracturedRoleVerdict,
+  pickConflict,
 } from '../hof/picks.ts';
 import {
   type AddControl,
@@ -253,8 +255,19 @@ export function hostPhaseControls(
           isHof(g) &&
           (cursed || g.players.some((p) => p.role === 'detective'))
         ) {
+          // A Villager carrying a curse is not uncursed: the server
+          // refuses that pick, so it is greyed with the reason.
+          const curseHolders = Object.fromEntries(
+            g.players
+              .filter((p) => p.curse)
+              .map((p) => ['curse_' + p.curse, p.id]),
+          );
           const sinfulOptions = ps.map((o) =>
-            withVerdict(o, sinfulVerdict(seatOf(o))),
+            withVerdict(
+              o,
+              sinfulVerdict(seatOf(o)) ??
+                pickConflict('redHerring', o.value, o.label, curseHolders),
+            ),
           );
           setupFields.push(
             select(
@@ -262,7 +275,8 @@ export function hostPhaseControls(
               'Detective’s Sinful Villager (an uncursed Villager, when a Detective is in play)',
               none.concat(sinfulOptions),
               pickable(sinfulOptions, g.redHerring),
-              g.players.some((p) => p.role === 'detective'),
+              // A Fractured player's second role can be the Detective too.
+              detectiveInPlay(g),
             ),
           );
         }
@@ -287,22 +301,6 @@ export function hostPhaseControls(
         }
       }
 
-      // Horrors of Fearville has no random role set. The
-      // Storyteller chooses a preset or a role set, then places each role or
-      // shuffles that set onto the seats. Divine Celestials keeps its random
-      // deal until it has presets.
-      if (!isHof(g))
-        add(
-          'randomAssign',
-          'Randomly assign roles',
-          `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses and Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
-        );
-      else if (g.roleSet?.roles.length)
-        add(
-          'shuffleRoles',
-          'Shuffle onto seats',
-          'Place each role of the role set on one seat at random. Nothing else changes: you still choose curses, masks and targets, and you can change any seat afterward.',
-        );
       // The setup picks without starting: the Setup tab's Setup step.
       add(
         'saveSetup',

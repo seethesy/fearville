@@ -3,14 +3,13 @@
 // `PresetPicker` is the Roles step's preset dropdown: the three presets for
 // the version and seated count, each with its balance verdict (none for
 // other counts). Choosing one sets the role set and the curses to place,
-// never a seat. `RoleSetSummary` lists each role of the set with its seat,
-// for the Seats step. Both are self-contained (they take the game view and
-// post table actions).
+// never a seat. Self-contained: it takes the game view and posts table
+// actions.
 import { useState } from 'react';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { presetsFor } from '@/lib/game/hof/presets';
 import { teamStrength } from '@/lib/game/hof/strength';
-import { curseDef, isHorrorsScript, role } from '@/lib/game/types';
+import { isHorrorsScript } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { BubblePicker } from './bubble-picker';
 
@@ -107,52 +106,5 @@ export function PresetPicker({
         </p>
       )}
     </div>
-  );
-}
-
-/** The saved role set: each role with its seat, and the curses to place. */
-export function RoleSetSummary({ game }: { game: GameView }) {
-  const set = game.roleSet;
-  if (!game.host || game.phase !== 'lobby' || !set) return null;
-  const players = game.players.length;
-  const seatOf = (id: string) => game.players.find((p) => p.role === id);
-  const placed = set.roles.filter((id) => seatOf(id)).length;
-  const strength = verdictOf(game, set.roles, set.curses);
-  const chosen = presetsFor(game.script, players).find(
-    (p) => p.id === set.preset,
-  );
-  return (
-    <section className="panel role-set" aria-label="Role set">
-      <h3>
-        Role set
-        {chosen ? `: ${chosen.name}` : set.preset ? '' : ' (edited)'}
-      </h3>
-      <p className="muted">
-        {placed} of {set.roles.length} roles on seats
-        {set.roles.length !== players ? ` · ${players} players are seated` : ''}
-        {strength?.verdict
-          ? ` · ${strength.verdict}${strength.lean !== null ? ` (${signed(strength.lean)})` : ''}`
-          : ''}
-      </p>
-      <ul className="role-set-list">
-        {set.roles.map((id) => {
-          const seat = seatOf(id);
-          return (
-            <li key={id}>
-              <span>{role(id)?.name ?? id}</span>
-              <small>
-                {seat ? `Seat ${seat.seat} · ${seat.name}` : 'Not on a seat'}
-              </small>
-            </li>
-          );
-        })}
-      </ul>
-      <p>
-        <strong>Curses to place:</strong>{' '}
-        {set.curses.length
-          ? set.curses.map((id) => curseDef(id)?.name ?? id).join(', ')
-          : 'none'}
-      </p>
-    </section>
   );
 }

@@ -131,6 +131,19 @@ void test('during a game setup is locked and the game controls are open', () => 
   assert.equal(titles.end, 'Announce winners');
 });
 
+void test('with the Night Rite off Controls has no Night Rite row, in the lobby or in play', () => {
+  for (const id of ['lobby', 'voting-no-rite', 'night-2-no-rite'] as const) {
+    const g = buildFixture(id, Date.now());
+    if (g.rite) g.rite.config.enabled = false;
+    const { setup } = controlRows(view(g, host, 1, Date.now()));
+    assert.deepEqual(
+      setup.map((r) => r.label),
+      ['Script setup', 'Timers'],
+      id,
+    );
+  }
+});
+
 void test('Decision history lists decisions newest first', () => {
   const g = buildFixture('discussion', Date.now());
   const v = view(g, host, 1, Date.now());

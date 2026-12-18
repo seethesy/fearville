@@ -1,5 +1,6 @@
-// The Storyteller's setup picks are team-coloured bubble pickers.
-// Player picks are inline bubbles; role picks open a popover grouped by team.
+// The Storyteller's setup decisions in the Setup tab's Setup step: player
+// picks are team-coloured inline bubble pickers, role picks the Roles step's
+// role buttons with their strength and card. No pick is a select.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   expectNoSidewaysScroll,
@@ -8,38 +9,39 @@ import {
   openSetupStep,
   openTab,
   PHONE,
+  placeRoleSet,
   skipTutorials,
 } from './support';
 
 /**
  * The 12-seat Horrors lobby with characters dealt, one an Executioner: the
- * setup picks from the Setup tab's Setup step.
+ * Setup tab's Setup step.
  */
-async function openDealDialog(page: Page) {
+async function openSetupDecisions(page: Page) {
   await skipTutorials(page);
   await openFixture(page, 'deal-roles');
   await openSetupStep(page, 'Setup');
-  await page.getByRole('button', { name: 'Choose setup picks' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Save setup picks' });
-  await expect(dialog).toBeVisible();
-  return dialog;
+  const step = page.getByRole('region', { name: 'Setup step' });
+  await expect(
+    step.getByRole('region', { name: 'Horror masks' }),
+  ).toBeVisible();
+  return step;
 }
 
 const background = (locator: Locator) =>
   locator.evaluate((el) => getComputedStyle(el).backgroundColor);
 
-test('no selects; the Horror is grey as the Executioner’s target until the override', async ({
+test('no selects; the Horror is grey as the Executioner’s target and never picked', async ({
   page,
 }) => {
-  const dialog = await openDealDialog(page);
-  // Every pick is a bubble picker.
-  await expect(dialog.locator('select')).toHaveCount(0);
-  await expect(dialog.getByRole('combobox')).toHaveCount(0);
-  await expect(dialog.getByRole('radiogroup').first()).toBeVisible();
+  const step = await openSetupDecisions(page);
+  // Every pick is a bubble picker or a role button.
+  await expect(step.locator('select')).toHaveCount(0);
+  await expect(step.getByRole('combobox')).toHaveCount(0);
 
-  const target = dialog.getByRole('radiogroup', {
-    name: /Executioner’s target/,
-  });
+  const target = step
+    .getByRole('region', { name: 'Executioner’s target' })
+    .getByRole('radiogroup', { name: 'Executioner’s target' });
   const horror = target.getByRole('radio').filter({ hasText: /is the Horror/ });
   await expect(horror).toHaveCount(1);
   await expect(horror).toHaveAttribute('aria-disabled', 'true');
@@ -47,7 +49,7 @@ test('no selects; the Horror is grey as the Executioner’s target until the ove
   // Its card says why.
   await horror.hover();
   const name = (await horror.getAttribute('aria-label'))!;
-  const card = dialog.getByRole('note', { name: `${name} card` });
+  const card = step.getByRole('note', { name: `${name} card` });
   await expect(card).toContainText(
     'Can’t pick: ' +
       name +
@@ -58,178 +60,100 @@ test('no selects; the Horror is grey as the Executioner’s target until the ove
   // an aria-disabled element otherwise).
   await horror.click({ force: true });
   await expect(horror).toHaveAttribute('aria-checked', 'false');
-
-  // The override makes the soft-rule pick red and choosable.
-  await dialog
-    .getByRole('checkbox', { name: 'Override standard rules' })
-    .click();
-  await expect(horror).not.toHaveAttribute('aria-disabled', 'true');
-  await expect(horror).toHaveAttribute('data-tone', 'evil');
-  expect(await background(horror)).toBe('rgb(77, 52, 49)'); // red tint
-  await horror.click();
-  await expect(horror).toHaveAttribute('aria-checked', 'true');
-  expect(await background(horror)).toBe('rgb(224, 103, 90)'); // red fill
-  await expect(
-    dialog.getByText(/is the Horror\. The Executioner’s target/).last(),
-  ).toBeVisible();
+  // An allowed player's bubble is team-coloured.
+  const villager = target.locator('[role="radio"][data-tone="good"]').first();
+  await expect(villager).not.toHaveAttribute('aria-disabled', 'true');
 });
 
-test('a role bubble’s card shows its team, description and strength', async ({
+test('a Horror mask is a role button with its strength, and its card opens as in the Roles step', async ({
   page,
 }) => {
-  const dialog = await openDealDialog(page);
-  const trigger = dialog.getByRole('button', { name: /^Horror mask 1:/ });
-  await trigger.click();
-  const masks = dialog.getByRole('radiogroup', { name: 'Horror mask 1' });
-  await expect(masks).toBeVisible();
-  const villagers = masks.getByRole('group', { name: 'Villagers' });
-  await expect(villagers).toBeVisible();
-
-  // Hover.
-  const first = villagers.getByRole('radio', { disabled: false }).first();
+  const step = await openSetupDecisions(page);
+  const masks = step.getByRole('region', { name: 'Horror masks' });
+  const group = masks.getByRole('group', {
+    name: 'Villager roles not in play',
+  });
+  const first = group.getByRole('checkbox').first();
+  await expect(first).toBeVisible();
+  await expect(first).toHaveAccessibleDescription(/^Strength \d of 5$/);
+  await expect(first.locator('.strength-pips')).toBeVisible();
+  // Hover opens its card with the description and four ratings.
   await first.hover();
-  const firstName = (await first.getAttribute('aria-label'))!;
-  const card = dialog.getByRole('note', { name: `${firstName} card` });
-  await expect(card).toContainText('Villager · Good');
-  await expect(card.locator('.strength-pips')).toBeVisible();
-  await expect(card).toContainText(/strength \d of 5/);
-  await expect(card.locator('.bubble-card-text')).not.toBeEmpty();
-
-  // Focus (keyboard): the card follows the focused bubble.
+  const name = (await first.getAttribute('aria-label'))!;
+  const card = page.getByRole('note', { name: `${name} card` });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('listitem')).toHaveCount(4);
   await page.mouse.move(0, 0);
-  await expect(first).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  const focused = masks.locator('[role="radio"]:focus');
-  const focusedName = (await focused.getAttribute('aria-label'))!;
-  expect(focusedName).not.toBe(firstName);
-  await expect(
-    dialog.getByRole('note', { name: `${focusedName} card` }),
-  ).toContainText(/ · (Good|Evil)/);
-
-  // Escape closes the popover, not the dialog.
-  await page.keyboard.press('Escape');
-  await expect(masks).toBeHidden();
-  await expect(dialog).toBeVisible();
-  await expect(trigger).toBeFocused();
+  // Choosing three fills the chip; the rest are greyed with the reason.
+  const boxes = group.getByRole('checkbox');
+  for (let i = 0; i < 3; i++) {
+    await boxes.nth(i).click();
+    await expect(boxes.nth(i)).toHaveAttribute('aria-checked', 'true');
+    await expect(masks.locator('.decision-chip')).toHaveText(`${i + 1} of 3`);
+  }
+  await expect(masks.locator('.decision-chip')).toHaveAttribute('data-done');
+  await expect(boxes.nth(3)).toHaveAttribute('aria-disabled', 'true');
+  // Taking one off frees a place.
+  await boxes.nth(1).click();
+  await expect(masks.locator('.decision-chip')).toHaveText('2 of 3');
+  await expect(boxes.nth(3)).not.toHaveAttribute('aria-disabled', 'true');
 });
 
-test('Seats “Assign character” opens the role popover grouped by team', async ({
+test('Seats places roles with chips: no select and no role popover', async ({
   page,
 }) => {
   await skipTutorials(page);
   await openFixture(page, 'deal-roles');
   await openSetupStep(page, 'Seats');
-  const trigger = page
-    .getByRole('button', { name: /^Assign character to / })
-    .first();
-  await expect(trigger).toBeVisible();
-  await expect(page.locator('.seat-role-assignment select')).toHaveCount(0);
-  await trigger.click();
-  const roles = page.getByRole('radiogroup', { name: 'Assign character' });
-  await expect(roles).toBeVisible();
-  for (const team of ['Villagers', 'Travelers', 'Haunts', 'Horrors'])
-    await expect(roles.getByRole('group', { name: team })).toBeVisible();
-  // The seat's current role is the checked bubble.
-  await expect(roles.getByRole('radio', { checked: true })).toHaveCount(1);
-  // Choosing a role assigns it and closes the popover.
-  const pick = roles
-    .getByRole('group', { name: 'Villagers' })
-    .getByRole('radio', { checked: false })
-    .first();
-  const role = (await pick.getAttribute('aria-label'))!;
-  await pick.click();
-  await expect(roles).toBeHidden();
+  const step = page.getByRole('region', { name: 'Seats step' });
+  await expect(step.locator('select')).toHaveCount(0);
   await expect(
-    page.getByRole('button', {
-      name: new RegExp(`^Assign character to .*: ${role}$`),
-    }),
-  ).toHaveCount(1);
+    step.getByRole('button', { name: /^Assign character to / }),
+  ).toHaveCount(0);
+  await expect(
+    step.getByRole('button', { name: /, on Player 1$/ }).first(),
+  ).toBeVisible();
 });
 
-/** Text of the focused element's picker, for the keyboard walk below. */
-const focusInfo = (page: Page) =>
-  page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el) return null;
-    const field = el.closest('.bubble-field');
-    const label = field?.querySelector('[id$="-label"]')?.textContent ?? '';
-    return {
-      role: el.getAttribute('role'),
-      trigger: el.classList.contains('bubble-trigger'),
-      expanded: el.getAttribute('aria-expanded'),
-      name: el.getAttribute('aria-label') ?? el.textContent ?? '',
-      disabled: el.getAttribute('aria-disabled') === 'true',
-      label,
-      chosen: !!field?.querySelector(
-        '[role="radio"][aria-checked="true"]:not([aria-label="None"])',
-      ),
-      empty: !!field?.querySelector('.bubble-value[data-tone="empty"]'),
-    };
-  });
-
-test('the Storyteller fills every setup pick by keyboard, saves them and starts the first night', async ({
+test('the Storyteller makes every setup decision by keyboard and starts the first night', async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  const dialog = await openDealDialog(page);
-  const description = await dialog
-    .locator('[data-slot="dialog-description"]')
-    .textContent();
-  const curses = Number(/Place (\d+) curse/.exec(description ?? '')?.[1] ?? 0);
-  let placed = 0;
-  const stillToChoose = async () =>
-    (await dialog.locator('.missing-picks').count())
-      ? ((await dialog.locator('.missing-picks').textContent()) ?? '')
-      : '';
-  const needed = async (label: string) =>
-    (await stillToChoose()).includes(label) ||
-    (/curse \((hidden|shown)\)/.test(label) && placed < curses);
-  /** Arrow to the next choosable bubble that is not "None". */
-  const arrowToChoosable = async () => {
-    for (let i = 0; i < 40; i++) {
-      const f = (await focusInfo(page))!;
-      if (f.role === 'radio' && !f.disabled && f.name !== 'None') return;
+  await openSetupDecisions(page);
+  // The role set's curses go on Villagers in the Seats step first.
+  await placeRoleSet(page);
+  await openSetupStep(page, 'Setup');
+  const step = page.getByRole('region', { name: 'Setup step' });
+  // Horror masks: Tab to each role button and press Space.
+  const masks = step
+    .getByRole('region', { name: 'Horror masks' })
+    .getByRole('checkbox');
+  for (let i = 0; i < 3; i++) {
+    await masks.nth(i).focus();
+    await page.keyboard.press('Space');
+    await expect(masks.nth(i)).toHaveAttribute('aria-checked', 'true');
+  }
+  // Each player pick: arrow to the first choosable bubble and press Space.
+  for (const card of await step.locator('.decision-card').all()) {
+    const group = card.getByRole('radiogroup');
+    if (!(await group.count())) continue;
+    const radios = group.getByRole('radio');
+    await radios.first().focus();
+    for (let i = 0; i < 20; i++) {
+      const blocked = await page.evaluate(
+        () => document.activeElement?.getAttribute('aria-disabled') === 'true',
+      );
+      if (!blocked) break;
       await page.keyboard.press('ArrowRight');
     }
-    throw Error('No choosable bubble.');
-  };
-
-  await page.keyboard.press('Tab');
-  let saved = false;
-  for (let step = 0; step < 400 && !saved; step++) {
-    const f = await focusInfo(page);
-    if (
-      f?.trigger &&
-      f.expanded === 'false' &&
-      f.empty &&
-      (await needed(f.label))
-    ) {
-      await page.keyboard.press('Enter');
-      await arrowToChoosable();
-      await page.keyboard.press('Enter');
-      if (/curse \(/.test(f.label)) placed++;
-      continue; // focus is back on the button, now filled
-    }
-    if (f?.role === 'radio' && !f.chosen && (await needed(f.label))) {
-      await arrowToChoosable();
-      await page.keyboard.press('Space');
-      if (/curse \(/.test(f.label)) placed++;
-    } else if (
-      f?.name === 'Save setup picks' &&
-      !(await stillToChoose()) &&
-      placed >= curses
-    ) {
-      await expect(
-        dialog.getByRole('button', { name: 'Save setup picks' }),
-      ).toBeEnabled();
-      await page.keyboard.press('Enter');
-      saved = true;
-      break;
-    }
-    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    await expect(card.locator('.decision-chip')).toHaveAttribute('data-done');
   }
-  expect(saved, 'reached an enabled Save setup picks button').toBe(true);
-  await expect(dialog).toBeHidden();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Setup steps' })
+      .getByRole('button', { name: 'Setup, done' }),
+  ).toBeVisible();
   // Nothing is left to do: the first night starts from the Lobby tab.
   await openTab(page, 'Lobby');
   const start = page.getByRole('button', {
@@ -245,39 +169,32 @@ test('the Storyteller fills every setup pick by keyboard, saves them and starts 
 test.describe('phone', () => {
   test.use({ viewport: PHONE });
 
-  test('at 390×844 the dialog never scrolls sideways and bubbles are at least 44 px tall', async ({
+  test('at 390×844 the Setup step never scrolls sideways and every option is at least 44 px tall', async ({
     page,
   }) => {
-    const dialog = await openDealDialog(page);
-    // Open one role popover too.
-    await dialog.getByRole('button', { name: /^Horror mask 1:/ }).click();
-    await expect(
-      dialog.getByRole('radiogroup', { name: 'Horror mask 1' }),
-    ).toBeVisible();
+    const step = await openSetupDecisions(page);
     await expectNoSidewaysScroll(page);
-    expect(
-      await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
-    ).toBeLessThanOrEqual(0);
-    // Every bubble's box, measured in the page (no scrolling needed).
-    const boxes = await dialog.getByRole('radio').evaluateAll((radios) =>
-      radios.map((el) => {
-        const r = el.getBoundingClientRect();
-        return {
-          name: el.getAttribute('aria-label'),
-          height: r.height,
-          left: r.left,
-          right: r.right,
-        };
-      }),
-    );
+    // Every bubble and role button's box, measured in the page.
+    const boxes = await step
+      .locator('[role="radio"], [role="checkbox"]')
+      .evaluateAll((options) =>
+        options.map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            name: el.getAttribute('aria-label'),
+            height: r.height,
+            left: r.left,
+            right: r.right,
+          };
+        }),
+      );
     expect(boxes.length).toBeGreaterThan(10);
     for (const box of boxes) {
       expect(box.height, `${box.name} height`).toBeGreaterThanOrEqual(44);
       expect(box.left, `${box.name} left`).toBeGreaterThanOrEqual(0);
       expect(box.right, `${box.name} right`).toBeLessThanOrEqual(PHONE.width);
     }
-    await expectWithinWidth(
-      dialog.getByRole('button', { name: /^Horror mask 1:/ }),
-    );
+    for (const card of await step.locator('.decision-card').all())
+      await expectWithinWidth(card);
   });
 });
