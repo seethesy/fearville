@@ -91,7 +91,9 @@ export function executeSeatCommand(
     if (c.started === g.gameStartedAt && g.gameStartedAt !== undefined) {
       const problem = notebookProblem(book, {
         players: g.players.map((p) => p.id),
-        nights: g.night,
+        // A rewind goes back a night but keeps notebooks, so marks it
+        // already holds on a later night stay valid.
+        nights: Math.max(g.night, lastMarkedNight(g.notebooks?.[actor.id])),
       });
       requireThat(!problem, problem ?? '');
       (g.notebooks ??= {})[actor.id] = structuredClone(book);

@@ -226,3 +226,52 @@ void test('marks save with the notebook, reload for the owner and stay out of ev
     /That night has not happened yet\./,
   );
 });
+
+void test('notes that name a later night still save after the Storyteller rewinds', () => {
+  const g = started();
+  const [me, other] = g.players.map((p) => p.id);
+  g.night = 3;
+  const marked = (nights: number[]) => ({
+    text: '',
+    roles: {},
+    players: {
+      [other]: { role: '', confidence: '', marks: { cursed: nights } },
+    },
+  });
+  execute(
+    g,
+    actor(me),
+    { action: 'saveNotebook', started: 1000, notebook: marked([3]) },
+    2000,
+  );
+  // A rewind goes back to an earlier night and leaves notebooks as they are.
+  g.night = 2;
+  execute(
+    g,
+    actor(me),
+    {
+      action: 'saveNotebook',
+      started: 1000,
+      notebook: { ...marked([3]), text: 'Still saving' },
+    },
+    3000,
+  );
+  assert.equal(view(g, actor(me), 1, 4000).notebook?.text, 'Still saving');
+  // The mark can be taken off, and a night beyond it is still refused.
+  execute(
+    g,
+    actor(me),
+    { action: 'saveNotebook', started: 1000, notebook: marked([]) },
+    5000,
+  );
+  assert.throws(
+    () =>
+      execute(
+        g,
+        actor(me),
+        { action: 'saveNotebook', started: 1000, notebook: marked([4]) },
+        6000,
+      ),
+    /That night has not happened yet\./,
+  );
+});

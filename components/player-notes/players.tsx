@@ -15,6 +15,7 @@ import type { Notebook, PlayerNote } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import {
   confidenceLabel,
+  lastMarkedNight,
   markName,
   MARKS,
   marksOf,
@@ -47,8 +48,10 @@ export function NotesPlayers({
   const [listFor, setListFor] = useState<string | null>(null);
   // The mark whose night picker is open, under the opened player.
   const [marking, setMarking] = useState<MarkKind | null>(null);
-  // Nights played so far: Night 1 to the current night.
-  const nights = Array.from({ length: Math.max(0, game.night) }, (_, i) => ({
+  // Nights played so far: Night 1 to the current night, or to the latest
+  // night already marked (after a rewind) so that mark can be taken off.
+  const lastNight = Math.max(game.night, lastMarkedNight(notes));
+  const nights = Array.from({ length: Math.max(0, lastNight) }, (_, i) => ({
     value: String(i + 1),
     label: `Night ${i + 1}`,
   }));
