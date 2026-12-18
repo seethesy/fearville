@@ -12,6 +12,7 @@ import {
   type Preferences,
 } from '@/lib/accounts/preferences';
 import { setAudioPreferences } from './audio';
+import { motionSwitchedOff } from '@/lib/motion';
 
 export async function accountAction(body: Record<string, unknown>) {
   const r = await fetch('/api/accounts', {
@@ -73,6 +74,12 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     );
     setAudioPreferences(preferences);
   }, [preferences]);
+  // Animations switched off for this browser (the browser tests) stop the
+  // CSS ones too: motion.css zeroes its durations under this attribute.
+  useEffect(() => {
+    if (motionSwitchedOff())
+      document.documentElement.dataset.reducedMotion = 'true';
+  }, []);
   const accountId = state?.account?.id;
   useEffect(() => {
     if (!accountId) return;
