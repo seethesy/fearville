@@ -7,8 +7,7 @@ import {
 import { onLifecycle } from '@/lib/native/bridge';
 import type { ViewEnvelope } from '@/lib/game/socket-protocol';
 import type { GameView } from '@/lib/game/view';
-import type { ActionTiming } from '@/lib/game/action-timing';
-import { timedActionFetch } from '@/lib/game/action-timing';
+import { tableActionFetch } from '@/lib/game/action-fetch';
 import type { Command } from '@/lib/game/types';
 export function useTableSocket({
   code,
@@ -31,17 +30,14 @@ export function useTableSocket({
   useEffect(() => {
     lastVersion.current = version ?? 0;
   }, [version]);
-  const [timing, setTiming] = useState<{ rtt?: number; push?: number }>({});
-  const pending = useRef(new Map<string, number>());
   const active = useRef<TableConnection | null>(null);
   const actionFetch = useCallback(async (input: string, init: RequestInit) => {
     if (
       typeof init.body !== 'string' ||
       !['/api/game', '/api/rite'].includes(input)
     )
-      return timedActionFetch(input, init);
-    const id = crypto.randomUUID(),
-      started = performance.now();
+      return tableActionFetch(input, init);
+    const id = crypto.randomUUID();
     const command = {
       ...JSON.parse(init.body),
       requestId: id,
@@ -50,54 +46,27 @@ export function useTableSocket({
       // carries only the result. HTTP fallback replies still include it.
       viewByPush: true,
     } as Command;
-    pending.current.set(id, started);
-    if (pending.current.size > 100)
-      pending.current.delete(pending.current.keys().next().value!);
-    try {
-      const sent = active.current?.send(command, id);
-      if (!sent)
-        return await timedActionFetch(input, {
-          ...init,
-          body: JSON.stringify(command),
-        });
-      const ack = await sent;
-      if (!ack.ok) pending.current.delete(id);
-      const result = ack.data ?? {
-        error: ack.error,
-        summary: ack.summary,
-        version: ack.version,
-      };
-      return new Response(JSON.stringify(result), {
-        status: ack.ok ? 200 : (ack.status ?? 400),
-        headers: { 'Content-Type': 'application/json' },
+    const sent = active.current?.send(command, id);
+    if (!sent)
+      return tableActionFetch(input, {
+        ...init,
+        body: JSON.stringify(command),
       });
-    } finally {
-      setTiming((old) => ({ ...old, rtt: performance.now() - started }));
-    }
+    const ack = await sent;
+    const result = ack.data ?? {
+      error: ack.error,
+      summary: ack.summary,
+      version: ack.version,
+    };
+    return new Response(JSON.stringify(result), {
+      status: ack.ok ? 200 : (ack.status ?? 400),
+      headers: { 'Content-Type': 'application/json' },
+    });
   }, []);
   const apply = useCallback(
-    (frame: ViewEnvelope) => {
-      onView(frame.data);
-      const sent = frame.cause ? pending.current.get(frame.cause) : undefined;
-      if (sent !== undefined) {
-        setTiming((old) => ({ ...old, push: performance.now() - sent }));
-        pending.current.delete(frame.cause!);
-      }
-    },
+    (frame: ViewEnvelope) => onView(frame.data),
     [onView],
   );
-  useEffect(() => {
-    const record = (event: Event) => {
-      const detail = (event as CustomEvent<ActionTiming>).detail;
-      if (detail.duration === undefined) {
-        pending.current.set(detail.id, detail.started);
-        if (pending.current.size > 100)
-          pending.current.delete(pending.current.keys().next().value!);
-      } else setTiming((old) => ({ ...old, rtt: detail.duration }));
-    };
-    window.addEventListener('fearville:action-timing', record);
-    return () => window.removeEventListener('fearville:action-timing', record);
-  }, []);
   useEffect(() => {
     const connection = new TableConnection({
       code: code ?? '',
@@ -149,6 +118,5 @@ export function useTableSocket({
     phase,
     retry: () => active.current?.resume(),
     fetch: actionFetch,
-    ...timing,
   };
 }

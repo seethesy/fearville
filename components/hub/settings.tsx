@@ -102,7 +102,7 @@ export function SettingsPanel() {
         </label>
       ))}
       <h2>Role tips</h2>
-      <RoleTipsToggle session="account" />
+      <RoleTipsToggle />
       {state && !signedIn && (
         <p className="hint">
           Sign in to keep these settings on your account and to choose privacy
