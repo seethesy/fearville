@@ -197,13 +197,13 @@ void test('keyboard: arrows wrap, Home and End jump, other keys are left alone',
   assert.equal(tabStop(bubbles.map((b) => ({ ...b, checked: false }))), 0);
 });
 
-void test('the Deal roles dialog and Seats use bubbles, not selects', () => {
+void test('the setup picks use bubbles and the Seats step role chips, never selects', () => {
   const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
   const fields = read('../app/table/page/fields.tsx');
   assert.match(fields, /<BubblePicker/);
   assert.doesNotMatch(fields, /components\/ui\/select|<select/);
-  const seats = read('../app/table/page/seats.tsx');
-  assert.match(seats, /<BubblePicker/);
+  const seats = read('../app/table/page/lobby-seat-grid.tsx');
+  assert.match(seats, /<PlaceChip/);
   assert.doesNotMatch(seats, /<select/);
   const picker = read('../components/bubble-picker.tsx');
   for (const attr of [

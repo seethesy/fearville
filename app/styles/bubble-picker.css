@@ -318,3 +318,29 @@ button.bubble:focus-visible,
   background: #4d4430;
   color: #f0dcae;
 }
+/* A plain pick opened from a button (`dropdown`): the list floats under its
+   button, as wide as the field on a phone. */
+.bubble-dropdown {
+  position: relative;
+}
+.bubble-dropdown .bubble-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-width: none;
+}
+.bubble-dropdown .bubble-trigger .bubble-value[data-tone='neutral'] {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0;
+}
+@media (min-width: 768px) {
+  .bubble-dropdown .bubble-popover {
+    right: auto;
+    min-width: 100%;
+    width: max-content;
+    max-width: 420px;
+  }
+}

@@ -13,6 +13,15 @@
 .puzzle-chooser {
   gap: 16px;
 }
+.puzzle-table-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: var(--control-height);
+  padding: 0 16px;
+  text-decoration: none;
+}
 .puzzle-chooser-options {
   display: grid;
   gap: 12px;

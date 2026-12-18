@@ -1,0 +1,191 @@
+/* The table's players list (components/table-players.tsx) and the
+   Storyteller's Lobby tab around it (app/table/page/host-lobby.tsx): rows in
+   seat order, then those with no seat yet. A seat number is a handle: tap it
+   and then another seat, drag it, or press the arrow keys on it. */
+.host-lobby {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 32px;
+}
+@media (min-width: 1000px) {
+  .host-lobby {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.players-panel {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px;
+}
+.players-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.players-heading h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.players-count {
+  flex: none;
+  padding: 2px 10px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.table-players .hint {
+  margin: 0 0 4px;
+}
+.players-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--shape-field);
+}
+.player-row:last-child {
+  border-bottom: 0;
+}
+.player-row .portrait-stage {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.player-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-row > button {
+  flex: none;
+}
+/* The player picked to move: the current row's tint and left rule. */
+.player-row.is-picked {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.player-row.is-over {
+  outline: 3px solid #f0c886;
+  outline-offset: -3px;
+}
+.player-row.is-dragging {
+  opacity: 0.5;
+}
+.seat-handle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: grab;
+  touch-action: manipulation;
+}
+.seat-handle svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
+}
+.seat-handle:hover {
+  border-color: var(--primary);
+}
+.seat-handle[aria-pressed='true'] {
+  border-color: #f0c886;
+  box-shadow: inset 0 0 0 1px #f0c886;
+}
+.seat-handle.is-waiting {
+  padding: 0 14px;
+  border-style: dashed;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.seat-handle[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.seat-handle[aria-disabled='true']:not(.action-pending) {
+  opacity: 0.45;
+}
+.seat-number {
+  flex: none;
+  min-width: 28px;
+  color: var(--muted-foreground);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.players-waiting {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.players-waiting h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.players-invite {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.players-invite p,
+.players-invite .actions {
+  margin: 0;
+}
+/* The seated count beside the table code in the Storyteller's lobby banner:
+   a chip whose tap target reaches 44px. */
+.phase-seated {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.phase-seated::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+.phase-seated:hover {
+  border-color: var(--primary);
+}
+.phase-seated svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted-foreground);
+}

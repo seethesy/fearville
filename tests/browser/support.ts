@@ -354,6 +354,81 @@ export async function openTab(page: Page, name: string) {
 }
 
 /**
+ * Open the Storyteller's in-play Seats tab and return a player's row: a
+ * table row on a PC, or a phone row opened to show its Message and Edit seat.
+ */
+export async function seatRow(page: Page, name: string) {
+  await openTab(page, 'Seats');
+  const row = page
+    .getByRole('tabpanel', { name: 'Seats' })
+    .locator('tbody tr, .seat-item')
+    .filter({ has: page.getByText(name, { exact: true }) });
+  const head = row.locator('.seat-item-head');
+  if (
+    (await head.count()) &&
+    (await head.getAttribute('aria-expanded')) !== 'true'
+  )
+    await head.click();
+  return row;
+}
+
+/**
+ * Open a step of the Storyteller's Setup tab (the lobby's second tab): Roles,
+ * Seats, Setup or Night Rite.
+ */
+export async function openSetupStep(page: Page, name: string) {
+  await openTab(page, 'Setup');
+  const step = page
+    .getByRole('navigation', { name: 'Setup steps' })
+    .getByRole('button', { name: new RegExp(`^${name},`) });
+  await step.click();
+  await expect(step).toHaveAttribute('aria-current', 'step');
+}
+
+/**
+ * Choose from one of the Roles step's dropdowns ("Script" or "Preset"): open
+ * it, pick the option and wait for the button to name it.
+ */
+export async function chooseFromDropdown(
+  page: Page,
+  label: 'Script' | 'Preset',
+  option: string,
+) {
+  const roles = page.getByRole('region', { name: 'Roles step' });
+  const trigger = roles.getByRole('button', {
+    name: new RegExp(`^${label}: `),
+  });
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await roles
+    .getByRole('radiogroup', { name: label })
+    .getByRole('radio', { name: option, exact: true })
+    .click();
+  await expect(trigger).toHaveAccessibleName(`${label}: ${option}`);
+}
+
+/**
+ * In the Seats step, place every role (and, unless `curses` is false, every
+ * curse) still in To place, one at a time: tap its chip, then the first
+ * empty seat's Place button (a curse offers it on Villagers only). Opens the
+ * Seats step first.
+ */
+export async function placeRoleSet(page: Page, { curses = true } = {}) {
+  await openSetupStep(page, 'Seats');
+  const step = page.getByRole('region', { name: 'Seats step' });
+  const chips = step
+    .getByRole('region', { name: 'To place' })
+    .getByRole('button', {
+      name: curses ? /, not placed$/ : /(?<! curse), not placed$/,
+    });
+  for (let left = await chips.count(); left > 0; left--) {
+    await chips.first().click();
+    await step.locator('button.place-here').first().click();
+    await expect(chips).toHaveCount(left - 1);
+  }
+}
+
+/**
  * Rewrite every view the page receives, by the socket or by the polling
  * fallback, with `patch` (for what the Sandbox never does, such as running a
  * timer). Call `page.unrouteAll({ behavior: 'ignoreErrors' })` before the

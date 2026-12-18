@@ -1,0 +1,668 @@
+/* The Storyteller's pages: the in-play Seats tab's table
+   (app/table/page/play-seats.tsx) and the Controls tab's two cards, Timers
+   steppers and Decision history (app/table/page/controls.tsx), and the
+   Messages tab's list of conversations and one thread
+   (components/table-messages.tsx). */
+
+/* Alive or Dead: the word after a softly glowing dot, green or red. Both
+   read the same apart from the word and the dot's colour. */
+.life-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  --life: #86c17f;
+}
+.life-state[data-dead] {
+  --life: #e0675a;
+}
+.life-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--life);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--life) 20%, transparent),
+    0 0 9px 1px color-mix(in srgb, var(--life) 80%, transparent);
+}
+
+/* A seat's statuses: chips that wrap inside their cell, never cut off. */
+.seat-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.status-chip[data-curse] {
+  border-color: color-mix(in srgb, #ad93dc 60%, transparent);
+  color: #c7b3ee;
+}
+.seat-notes {
+  flex-basis: 100%;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.seat-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+.seat-role .role-icon {
+  width: 18px;
+  height: 18px;
+}
+.seat-role-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.seat-role-name small {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+/* A row's actions: smaller than a panel's buttons, with room between them.
+   Each one's tap area reaches 44px through its padding box and ::after. */
+.row-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--input);
+  border-radius: var(--shape-field);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.row-action::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.row-action:hover {
+  border-color: var(--primary);
+}
+.row-action svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* PC: a table with Seat, Player, Role, Life, Status, (Vigil) and actions.
+   Fixed columns, so long statuses wrap in their cell instead of widening it. */
+.seat-table-panel {
+  padding: 14px 18px 4px;
+}
+.seat-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.seat-col-seat {
+  width: 50px;
+}
+.seat-col-player {
+  width: 22%;
+}
+.seat-col-role {
+  width: 18%;
+}
+.seat-col-life {
+  width: 90px;
+}
+.seat-col-vigil {
+  width: 90px;
+}
+.seat-col-actions {
+  width: 160px;
+}
+.seat-table th,
+.seat-table td {
+  padding: 7px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.seat-table td {
+  height: 50px;
+  overflow-wrap: anywhere;
+}
+.seat-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.seat-table th {
+  padding-top: 0;
+  padding-bottom: 9px;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.seat-table .seat-number {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.seat-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.seat-player .portrait-stage {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.seat-player strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Phone: one row per player; tapping it shows Message and Edit seat. */
+.seat-list-panel {
+  padding: 2px 14px;
+}
+.seat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seat-item {
+  border-bottom: 1px solid var(--border);
+}
+.seat-item:last-child {
+  border-bottom: 0;
+}
+.seat-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  text-align: left;
+}
+.seat-item-head .seat-number {
+  flex: none;
+  width: 18px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.seat-item-head .portrait-stage {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+.seat-item-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.seat-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-item-role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  font-size: 0.875rem;
+}
+.seat-item-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted-foreground);
+  transition: transform 0.2s ease;
+}
+.seat-item-head[aria-expanded='true'] .seat-item-chevron {
+  transform: rotate(180deg);
+}
+.seat-item-actions {
+  display: flex;
+  gap: 12px;
+  padding: 2px 0 14px 28px;
+}
+.seat-item-actions .row-action {
+  flex: 1;
+  min-height: 40px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seat-item-chevron {
+    transition: none;
+  }
+}
+.reduce-motion .seat-item-chevron {
+  transition: none;
+}
+
+/* Controls: two cards of rows, side by side on a PC. Each row is one
+   button: an icon tile, the name, then a chevron, a state or, when it
+   cannot be used, a lock with the reason. */
+.control-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  max-width: 980px;
+}
+@media (max-width: 800px) {
+  .control-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.control-card {
+  padding: 2px 18px;
+}
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+}
+.control-row:last-child {
+  border-bottom: 0;
+}
+.control-row:disabled {
+  cursor: not-allowed;
+}
+.control-row:disabled .control-tile,
+.control-row:disabled .control-label {
+  opacity: 0.45;
+}
+.control-row:not(:disabled):hover .control-tile {
+  background: var(--accent-soft);
+}
+.control-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--secondary);
+}
+.control-tile[data-danger] {
+  background: #3a2422;
+  color: var(--destructive);
+}
+.control-tile svg {
+  width: 19px;
+  height: 19px;
+}
+.control-label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.control-state,
+.control-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  text-align: right;
+}
+.control-reason svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.control-chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted-foreground);
+}
+
+/* The Game tab's Puzzle Room row while the Night Rite is off. */
+.puzzle-room-row {
+  margin-top: 16px;
+}
+.puzzle-room-row .control-row {
+  min-height: 52px;
+  text-decoration: none;
+}
+.puzzle-room-row .control-tile {
+  width: 32px;
+  height: 32px;
+}
+.puzzle-room-row .control-tile svg {
+  width: 17px;
+  height: 17px;
+}
+.puzzle-room-row .control-row:hover .control-tile {
+  background: var(--accent-soft);
+}
+
+/* Timers: a row per timer, minus and plus around the time. */
+.timer-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+/* Floated, the legend lays out as a flex item beside its buttons. */
+.timer-field-label {
+  float: left;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-weight: 700;
+}
+.timer-step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--input);
+  border-radius: var(--shape-field);
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.timer-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.timer-step svg {
+  width: 18px;
+  height: 18px;
+}
+.timer-value {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Decision history: newest first, each with its revert button. */
+.decision-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.decision-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 50px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.decision-row time {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.decision-text {
+  flex: 1;
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+.decision-history h3 {
+  margin: 18px 0 4px;
+}
+
+/* Messages: the list of conversations, then one thread. Side by side on a
+   PC; on a phone the list, or one thread with Back. */
+.storyteller-messages {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .storyteller-messages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.thread-list {
+  padding: 6px 20px;
+}
+.thread-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.thread-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+}
+.thread-list li:last-child .thread-row {
+  border-bottom: 0;
+}
+.thread-row[aria-current='true'] {
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 6px 10px;
+  border-bottom-color: transparent;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.thread-row .portrait-stage,
+.thread-head .portrait-stage {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+.thread-everyone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.thread-everyone svg {
+  width: 19px;
+  height: 19px;
+}
+.thread-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.thread-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.thread-name strong,
+.thread-name small,
+.thread-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.thread-name small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.thread-preview {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.thread-preview[data-unread] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.thread-time {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.thread-row .message-badge {
+  flex: none;
+}
+.thread-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.conversation .thread-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+}
+.thread-title {
+  flex: 1;
+  min-width: 0;
+}
+.conversation .thread-title h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.thread-title p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.thread-back,
+.thread-pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--shape-field);
+  background: none;
+  color: var(--foreground);
+}
+.thread-pin[aria-pressed='true'] svg {
+  fill: currentColor;
+  color: var(--accent-text);
+}
+@media (max-width: 800px) {
+  .thread-list {
+    padding: 2px 16px;
+  }
+  .conversation .thread-head {
+    padding: 8px 12px 8px 4px;
+  }
+}
+
+/* The Storyteller's day page: the next action's card, then the phase. */
+.day-board {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.day-board-main {
+  min-width: 0;
+}
+.day-board-main > :first-child {
+  margin-top: 0;
+}
+.next-action {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-top: 3px solid var(--primary);
+}
+.next-action h2 {
+  margin: 0;
+}
+.next-action .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.next-action .primary svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.next-action-reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.next-action-reason svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 800px) {
+  .day-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

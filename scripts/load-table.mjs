@@ -358,7 +358,7 @@ async function riteBurst(table) {
 }
 async function play(table, options) {
   const { host, bots } = table;
-  // A fixed role set (a preset or the roster), shuffled onto seats.
+  // A fixed role set (a preset or the roster), placed in seat order.
   for (const command of dealCommands(host.view))
     await host.control(command.action, command, { measured: false });
   // The override never skips a required pick, so the host makes

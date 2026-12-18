@@ -99,7 +99,7 @@ export const usingFearville = (script?: string): RuleArticle[] => [
   {
     id: 'using-join',
     title: 'Join and prepare.',
-    body: `One Storyteller creates a room for ${script ? playerRange(script) : '5–20'} players (Horrors of Fearville and Divine Celestials: Standard 5–10, Plus 8–20). They deal roles at random or assign them by hand, then choose every setup pick themselves (such as curses, targets, wards and masks): a random deal leaves those empty. They review setup and start the game. Your character stays hidden until you reveal it on your own screen.`,
+    body: `One Storyteller creates a room for ${script ? playerRange(script) : '5–20'} players (Horrors of Fearville and Divine Celestials: Standard 5–10, Plus 8–20). They choose the roles in play (by hand, from a preset or drawn at random) and place each one on a seat, then choose every setup pick themselves (such as curses, targets, wards and masks). They review setup and start the game. Your character stays hidden until you reveal it on your own screen.`,
   },
   {
     id: 'using-game-flow',

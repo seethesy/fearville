@@ -24,6 +24,7 @@ import {
   openTab,
   skipTutorials,
   viewAs,
+  seatRow,
 } from './support';
 
 const count = (page: Page) => page.getByRole('region', { name: 'Vote count' });
@@ -57,11 +58,14 @@ async function expectOnFirstScreen(page: Page, locator: Locator) {
   }).toPass({ timeout: 10_000 });
 }
 
-/** The Storyteller marks a seat dead from Seats. */
+/**
+ * The Storyteller marks a seat dead from Seats: a desktop row, or a phone
+ * row opened to show its actions. Returns that row.
+ */
 async function markDead(page: Page, seat: number, name: string) {
-  await openTab(page, 'Seats');
+  const row = await seatRow(page, name);
   const label = `Edit seat ${seat} · ${name}`;
-  await page.getByRole('button', { name: label, exact: true }).click();
+  await row.getByRole('button', { name: label, exact: true }).click();
   const edit = page.getByRole('dialog', { name: label });
   const alive = edit.getByRole('checkbox', { name: 'Alive', exact: true });
   await expect(alive).toBeChecked();
@@ -72,10 +76,8 @@ async function markDead(page: Page, seat: number, name: string) {
   ).toBeChecked();
   await edit.getByRole('button', { name: label, exact: true }).click();
   await expect(edit).toBeHidden();
-  return page
-    .getByRole('tabpanel', { name: 'Seats' })
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name }) });
+  await expect(row.locator('.life-state')).toHaveText('Dead');
+  return row;
 }
 
 for (const [label, viewport] of [
@@ -282,7 +284,6 @@ test.describe('phone', () => {
 
     // The Storyteller marks Player 7 dead; their dead vote is still there.
     const seat = await markDead(page, 7, 'Player 7');
-    await expect(seat.getByText('Seat 07 · Dead')).toBeVisible();
     await expect(seat.getByText('Dead vote available')).toBeVisible();
 
     // Dead, Player 7 still votes, and votes yes.
@@ -294,7 +295,7 @@ test.describe('phone', () => {
 
     // The Storyteller closes the vote: the yes counts and spends the token.
     await viewAs(page, 'Storyteller');
-    await page.getByRole('button', { name: 'Advance phase' }).click();
+    await page.getByRole('button', { name: 'Close voting' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Nominations',
     );

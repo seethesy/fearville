@@ -20,7 +20,10 @@ import {
   type FixtureScript,
 } from '../lib/staging/fixtures.ts';
 import { view } from '../lib/game/view.ts';
+import { roleRating, teamStrength } from '../lib/game/hof/strength.ts';
 import { execute } from '../lib/game/engine.ts';
+import { placeCommands } from '../lib/staging/role-set.ts';
+import { setupDecisions } from '../app/table/page/setup-decisions.ts';
 import { povViewer } from '../lib/game/pov.ts';
 import {
   OBSERVER_ID,
@@ -550,10 +553,19 @@ void test('the sentinel check sees planted secrets where they are allowed', () =
   assert.ok(member.includes(token('message', `${ch.a}+${ch.b}`)));
 });
 
-// Role strength, categories and the balance verdict are
-// Storyteller-only. The Storyteller's client computes them from static
-// ratings (lib/game/hof/strength.ts), so no view carries them, and a player's
-// view must never start to.
+// Role strength, categories, subcategory ratings and totals, and the balance
+// verdict are Storyteller-only. The Storyteller's client computes them from
+// static ratings (lib/game/hof/strength.ts), so no view carries them, and a
+// player's view must never start to. `defense` and `utility` are left out:
+// `defense` is also a phase and timer key, and both only ever appear inside
+// `ratings` or `subtotals`, which are checked.
+const SUBCATEGORY_KEYS = [
+  'knowledge',
+  'investigation',
+  'killing',
+  'disruption',
+  'deception',
+];
 const STRENGTH_KEYS = new Set([
   'strength',
   'category',
@@ -563,21 +575,97 @@ const STRENGTH_KEYS = new Set([
   'verdict',
   'lean',
   'ratings',
+  'subcategory',
+  'subcategories',
+  'subcategoryRatings',
+  'subtotals',
+  ...SUBCATEGORY_KEYS,
 ]);
-const VERDICTS = new Set(['Balanced', 'Favours Good', 'Favours Evil']);
+// A verdict, or a subcategory key as a value (a total's or a rating's `key`).
+const STRENGTH_VALUES = new Set([
+  'Balanced',
+  'Favours Good',
+  'Favours Evil',
+  ...SUBCATEGORY_KEYS,
+]);
 
-void test('no player view carries role strength, categories or the verdict', () => {
+/** Paths in a view that carry a strength key, a subcategory or a verdict. */
+function strengthLeaks(value: unknown): string[] {
+  const found: string[] = [];
+  for (const [path, text] of strings(value)) {
+    const key = path[path.length - 1];
+    if (text === key ? STRENGTH_KEYS.has(key) : STRENGTH_VALUES.has(text))
+      found.push(path.join('.'));
+  }
+  return found;
+}
+
+void test('no player view carries role strength, ratings, totals or the verdict', () => {
   const leaks: string[] = [];
+  const checked = new Set<string>();
   for (const s of ALL)
     for (const v of viewers(s.g)) {
       if (v.actor.host) continue;
-      for (const [path, text] of strings(render(s.g, v.actor))) {
-        const key = path[path.length - 1];
-        if (text === key ? STRENGTH_KEYS.has(key) : VERDICTS.has(text))
-          leaks.push(`${s.name}: ${v.label} sees ${path.join('.')}`);
-      }
+      checked.add(`${s.script} ${s.g.phase}`);
+      for (const path of strengthLeaks(render(s.g, v.actor)))
+        leaks.push(`${s.name}: ${v.label} sees ${path}`);
     }
   assert.equal(leaks.length, 0, report(leaks));
+  // Every script has ratings, so every version's lobby (where the
+  // Storyteller sees them) and a game in play are checked.
+  for (const script of [
+    'horrors',
+    'horrorsPlus',
+    'holyMoonStars',
+    'celestialsPlus',
+  ])
+    for (const phase of ['lobby', 'night', 'voting'])
+      assert.ok(checked.has(`${script} ${phase}`), `${script} ${phase}`);
+});
+
+void test('the strength check flags a subcategory rating or total in a view', () => {
+  // Guards against a check that silently finds nothing.
+  const r = teamStrength({
+    roles: ['detective', 'wraith'],
+    curses: ['drunk'],
+    script: 'horrors',
+    players: 9,
+  })!;
+  const wraith = roleRating('wraith')!;
+  assert.deepEqual(strengthLeaks({ players: [{ ratings: wraith.ratings }] }), [
+    'players.0.ratings',
+    'players.0.ratings.killing',
+    'players.0.ratings.disruption',
+    'players.0.ratings.deception',
+  ]);
+  // Totals spread under another name still carry their subcategory keys.
+  const spread = strengthLeaks({ balance: r.subtotals });
+  assert.ok(spread.includes('balance.good.0.key'), spread.join(' '));
+  assert.ok(spread.includes('balance.evil.0.key'), spread.join(' '));
+  assert.ok(
+    strengthLeaks({ x: { subtotals: r.subtotals } }).includes('x.subtotals'),
+  );
+  assert.deepEqual(
+    strengthLeaks({ seat: { killing: 3 } }),
+    ['seat.killing'],
+    'a bare Evil rating key',
+  );
+  assert.deepEqual(strengthLeaks({ seat: { knowledge: 2 } }), [
+    'seat.knowledge',
+  ]);
+  assert.deepEqual(strengthLeaks({ subcategoryRatings: [] }), [
+    'subcategoryRatings',
+  ]);
+  // A Divine Celestials role's ratings and totals are caught the same way.
+  const reaper = strengthLeaks({ seat: roleRating('grimreaper')!.ratings });
+  assert.ok(reaper.includes('seat.killing'), reaper.join(' '));
+  const dc = teamStrength({
+    roles: ['halo', 'grimreaper'],
+    curses: [],
+    script: 'celestialsPlus',
+    players: 9,
+  })!;
+  assert.ok(strengthLeaks({ dc }).includes('dc.subtotals'));
 });
 
 // The Storyteller's role set (a preset's roles and curses, not yet
@@ -608,6 +696,89 @@ void test('the role set reaches only the Storyteller', () => {
       if (v.actor.host) assert.notEqual(before, after, v.label);
       else assert.equal(after, before, `${script}: ${v.label}`);
     }
+  }
+});
+
+// Placing the role set's roles and curses on seats in the lobby is the
+// Storyteller's alone: until the first night starts no player's view (their
+// own seat's included) changes when a role or curse lands on a seat.
+void test('roles and curses placed in the lobby reach no player before the first night', () => {
+  for (const script of ['horrors', 'horrorsPlus'] as const) {
+    const g = buildFixture('lobby', NOW, { script, seats: 9 });
+    execute(
+      g,
+      HOST,
+      {
+        action: 'choosePreset',
+        preset: `${script}-9-${script === 'horrors' ? 'fear-and-fire' : 'haunted'}`,
+      },
+      NOW,
+    );
+    const placed = structuredClone(g);
+    for (const c of placeCommands(placed.players, placed.roleSet!.roles))
+      execute(placed, HOST, c, NOW);
+    const villager = placed.players.find(
+      (p) => role(p.role)?.team === 'townsfolk',
+    )!;
+    execute(
+      placed,
+      HOST,
+      {
+        action: 'saveSetup',
+        ['curse_' + placed.roleSet!.curses[0]]: villager.id,
+        fracturedRole: '',
+      },
+      NOW,
+    );
+    assert.ok(placed.players.every((p) => p.role));
+    assert.ok(villager.curse);
+    placed.log = g.log;
+    placed.history = g.history;
+    placed.decisions = g.decisions;
+    for (const v of viewers(placed)) {
+      const before = JSON.stringify(view(g, v.actor, 1, NOW));
+      const after = JSON.stringify(view(placed, v.actor, 1, NOW));
+      if (v.actor.host) assert.notEqual(before, after, v.label);
+      else assert.equal(after, before, `${script}: ${v.label}`);
+    }
+  }
+});
+
+// The Setup step's decisions (Horror masks, targets, wards, the Sinful
+// Villager and a second role) are the Storyteller's: saving them in the lobby
+// changes no player's view, the target or ward's holder included.
+void test('setup decisions saved in the lobby reach no player', () => {
+  const g = buildFixture('deal-roles', NOW);
+  const picked = structuredClone(g);
+  const list = setupDecisions(view(picked, HOST, 1, NOW));
+  assert.ok(list.some((d) => d.kind === 'masks'));
+  assert.ok(list.some((d) => d.kind === 'charge'));
+  for (const d of list) {
+    const open = d.options.filter((o) => !o.disabled).map((o) => o.value);
+    execute(
+      picked,
+      HOST,
+      d.kind === 'masks'
+        ? {
+            action: 'saveSetup',
+            bluff1: open[0],
+            bluff2: open[1],
+            bluff3: open[2],
+          }
+        : { action: 'saveSetup', [d.key]: open[0] },
+      NOW,
+    );
+  }
+  assert.equal(picked.bluffs.length, 3);
+  assert.ok(picked.players.some((p) => p.charge));
+  picked.log = g.log;
+  picked.history = g.history;
+  picked.decisions = g.decisions;
+  for (const v of viewers(picked)) {
+    const before = JSON.stringify(view(g, v.actor, 1, NOW));
+    const after = JSON.stringify(view(picked, v.actor, 1, NOW));
+    if (v.actor.host) assert.notEqual(before, after, v.label);
+    else assert.equal(after, before, v.label);
   }
 });
 

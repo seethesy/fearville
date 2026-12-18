@@ -1,0 +1,276 @@
+/* Role and curse pills with their card (components/role-button.tsx,
+   components/role-card.tsx), Storyteller only. Team colours follow
+   .alignment-tag: Villagers green, Travelers amber, Haunts and Horrors red,
+   curses purple. A chosen pill fills with its colour, with no check mark. */
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+@media (min-width: 1000px) {
+  .role-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.role-button-wrap {
+  --tc: #c3c0bb;
+  position: relative;
+  min-width: 0;
+}
+.role-button-wrap[data-team='good'] {
+  --tc: #86c17f;
+}
+.role-button-wrap[data-team='traveler'] {
+  --tc: #dcae4f;
+}
+.role-button-wrap[data-team='evil'] {
+  --tc: #e0675a;
+}
+.role-button-wrap[data-team='curse'] {
+  --tc: #ad93dc;
+}
+.role-button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'icon name' 'icon meta';
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 12px 6px 11px;
+  border: 1.5px solid color-mix(in srgb, var(--tc) 60%, transparent);
+  border-radius: 999px;
+  background: var(--popover);
+  color: var(--foreground);
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+.role-button:hover {
+  border-color: var(--tc);
+}
+.role-button > svg,
+.role-button-icon {
+  grid-area: icon;
+  width: 20px;
+  height: 20px;
+  color: var(--tc);
+}
+.role-button-icon {
+  width: 4px;
+}
+.role-button-name {
+  grid-area: name;
+  align-self: end;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.role-button-meta {
+  grid-area: meta;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--tc);
+  font-size: 0.72rem;
+}
+.role-button-meta .strength-pips {
+  --team: var(--tc);
+}
+.role-button[aria-pressed='true'],
+.role-button[aria-checked='true'] {
+  border: 2px solid #f5f4f1;
+  background: var(--tc);
+  color: #1d1410;
+}
+.role-button[aria-pressed='true'] > svg,
+.role-button[aria-checked='true'] > svg,
+.role-button[aria-pressed='true'] .role-button-meta,
+.role-button[aria-checked='true'] .role-button-meta {
+  color: #1d1410;
+}
+.role-button[aria-pressed='true'] .strength-pips,
+.role-button[aria-checked='true'] .strength-pips {
+  --team: #1d1410;
+}
+.role-button[data-blocked] {
+  border-style: dashed;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+/* The info button sits in the pill's bottom right corner, beside the
+   strength, so the name keeps the whole first line; its target is 44px. */
+.role-button-info {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tc);
+}
+.role-button-info::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+.role-button-info svg {
+  width: 16px;
+  height: 16px;
+}
+.role-button[aria-pressed='true'] + .role-button-info,
+.role-button[aria-checked='true'] + .role-button-info {
+  color: #1d1410;
+}
+/* A PC opens the card on hover and focus; the info button is for phones. */
+@media (min-width: 800px) {
+  .role-button {
+    padding: 6px 14px 6px 13px;
+    column-gap: 9px;
+  }
+  .role-button-info {
+    display: none;
+  }
+}
+
+/* The card floats under its pill and lets taps through. */
+.role-card {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 6;
+  width: calc(200% + 8px);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--input);
+  border-radius: 12px;
+  background: #303036;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 55%);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+}
+.role-grid > .role-button-wrap:nth-of-type(2n) > .role-card {
+  left: auto;
+  right: 0;
+}
+@media (min-width: 1000px) {
+  .role-card {
+    width: min(350px, calc(200% + 8px));
+  }
+  .role-grid > .role-button-wrap:nth-of-type(2n) > .role-card {
+    left: 0;
+    right: auto;
+  }
+  .role-grid > .role-button-wrap:nth-of-type(4n) > .role-card,
+  .role-grid > .role-button-wrap:nth-of-type(4n + 3) > .role-card {
+    left: auto;
+    right: 0;
+  }
+}
+.role-card[data-team='good'] {
+  --tc: #a8d8a2;
+  --tag-bg: #3e4a3b;
+  --tag-fg: #cbe5c3;
+}
+.role-card[data-team='traveler'] {
+  --tc: #e8c577;
+  --tag-bg: #4d4430;
+  --tag-fg: #f0dcae;
+}
+.role-card[data-team='evil'] {
+  --tc: #f0958a;
+  --tag-bg: #4d3431;
+  --tag-fg: #eac2b9;
+}
+.role-card[data-team='curse'] {
+  --tc: #c7b3ee;
+  --tag-bg: #3d3450;
+  --tag-fg: #ddd0f3;
+}
+.role-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.role-card-head > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--tc);
+}
+.role-card-head strong {
+  font-size: 1rem;
+}
+.role-card-team {
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.role-card-strength {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--tc);
+}
+.role-card-strength .strength-pips {
+  --team: var(--tc);
+}
+.role-card-text,
+.role-card-note {
+  margin: 0;
+}
+.role-card-note {
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+}
+.role-card-ratings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+.role-card-ratings li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.role-card-ratings b {
+  font-variant-numeric: tabular-nums;
+}
+.role-card-ratings [data-zero] {
+  opacity: 0.6;
+}
+.role-card-reason {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #4d3431;
+  color: #ffd3c9;
+  font-weight: 600;
+}

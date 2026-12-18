@@ -5,13 +5,14 @@ import {
   type Game,
   type Player,
   type Phase,
+  type SetupCheck,
 } from '../types.ts';
 import {
   hmsTasks,
   choiceTasks,
   choiceSpec,
   nightChoiceDeadlineFor,
-  hmsSetupIssues,
+  hmsSetupChecks,
   hmsBeginNight,
   hmsWinHints,
 } from '../hms.ts';
@@ -22,6 +23,7 @@ import {
   riteDeadlines,
   riteSetupIssues,
 } from '../../rite/engine.ts';
+import { unseatedText } from '../seat-order.ts';
 import { log, nameOf } from './shared.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
 export function snapshot(g: Game, text: string, at: number) {
@@ -133,11 +135,21 @@ export function nightChoiceTask(g: Game, player?: string) {
       })),
   };
 }
+/**
+ * Every unmet setup requirement with the setup step that fixes it: players
+ * without a seat and roles on seats (seats), the role set (roles), curses,
+ * masks and targets (setup), and the Night Rite's vigils (rite).
+ */
+export function setupChecks(g: Game): SetupCheck[] {
+  const unseated = unseatedText(g.players);
+  return [
+    ...(unseated ? [{ step: 'seats' as const, text: unseated }] : []),
+    ...hmsSetupChecks(g),
+    ...riteSetupIssues(g).map((text) => ({ step: 'rite' as const, text })),
+  ];
+}
 export function setupIssues(g: Game) {
-  const seats = g.players.some((p) => p.seat < 1)
-    ? ['Every player must claim a seat before roles are dealt.']
-    : [];
-  return [...seats, ...hmsSetupIssues(g), ...riteSetupIssues(g)];
+  return setupChecks(g).map((c) => c.text);
 }
 export function winHints(g: Game) {
   return hmsWinHints(g);

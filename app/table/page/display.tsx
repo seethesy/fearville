@@ -49,6 +49,7 @@ export function tableDisplay(state: TableState & { game: GameView }) {
         'chat',
         'claimSeat',
         'leaveSeat',
+        'moveSeat',
         'edit',
         'assignRole',
         'configure',

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { hostFixtureFetch } from './host-fixture.mjs';
 import { claimSeats } from './claim-seats.mjs';
-import { startPicks } from './start-picks.mjs';
+import { dealRoles, startPicks } from './start-picks.mjs';
 // Divine Celestials over HTTP: script selection, private night choices,
 // Storyteller resolution, the death queue, dawn and private night deaths,
 // then full games to a game end: Standard 5 and 10, Plus 8, 14 and 20.
@@ -284,7 +284,7 @@ async function confirmNext(t, extra = {}) {
   );
 }
 
-// Part 2: random deals play to a game end in Standard
+// Part 2: a placed role set plays to a game end in Standard
 // at 5 and 10 players and in Plus at 8, 14 and 20. Players answer their night prompts, the Storyteller confirms every
 // task, and each day executes someone (the Horror from day 3).
 function random(seed) {
@@ -314,12 +314,14 @@ for (const [script, size] of [
     defense: 5,
     voting: 5,
   });
-  await t.action({ action: 'randomAssign' });
+  // The Storyteller saves a role set and places each role on a seat.
+  t.state = (await call('/api/game', t.host)).data;
+  await dealRoles(t.state, (command) => t.action(command));
   t.state = (await call('/api/game', t.host)).data;
   assert.deepEqual(
     t.state.players.filter((p) => !p.role).map((p) => p.name),
     [],
-    `${size}: every seat is dealt`,
+    `${size}: every seat has a role`,
   );
   await t.action({ action: 'start', ...startPicks(t.state) });
   assert.equal(t.state.phase, 'night', `${size}: the game starts`);

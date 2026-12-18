@@ -13,37 +13,48 @@ export const HOST_TOUR: Tutorial[] = [
     kind: 'tour',
     group: 'tour',
     title: 'Storyteller tour',
-    summary: 'Lobby setup, running nights and days, and the Night Rite.',
+    summary: 'Lobby setup and running nights and days.',
     audience: 'host',
     platforms: ['web'],
     tab: 'flow',
-    // The chapter visits Seats, so that section's popup is not needed after.
+    // The chapter visits Setup (the Seats tab before the first night), so
+    // that section's popup is not needed after.
     covers: ['section.host-seats'],
     steps: [
       {
         title: 'You are the Storyteller',
         body: 'This tour shows the controls only you can see: setting up the lobby, starting the game, and running nights, days and the Night Rite. Players never see any of it. Skip it at any step and replay it from Help.',
+        noRite: {
+          body: 'This tour shows the controls only you can see: setting up the lobby, starting the game, and running nights and days. Players never see any of it. Skip it at any step and replay it from Help.',
+        },
         illustration: 'welcome',
       },
       {
-        title: 'Script and player count',
-        body: 'In Seats, choose the script and the role distribution for this many players. A script can come in two versions: Standard for 5–10 players and Plus for 8–20, and a Standard table with more than 10 seats is told to switch to Plus. Standard counts follow the player count; custom counts are shown to everyone at the table.',
-        target: 'host-setup',
+        title: 'Roles',
+        body: 'Setup runs in four steps; open any at any time, and a marked step has something left to do. In Roles, choose the script (Standard for 5–10 players and Plus for 8–20; a larger Standard table is told to switch to Plus), the role distribution, and a role preset, Randomize or your own role set.',
+        target: 'setup-roles',
         tab: 'seats',
         illustration: 'script',
       },
       {
-        title: 'Assign characters',
-        body: 'Start from a role preset or build your own role set, then place each role on a seat, or press Shuffle onto seats and adjust any seat. The setup picks stay empty: before you start, choose every one yourself, such as curses, targets, wards and masks. Characters stay hidden until you begin the game.',
-        target: 'host-assign',
+        title: 'Seats',
+        body: 'In Seats, place each role and curse of the role set on a seat: tap it and then a seat, or drag it onto one. Characters stay hidden until the first night starts.',
+        target: 'setup-seats',
+        tab: 'seats',
+        illustration: 'character',
+      },
+      {
+        title: 'Setup picks',
+        body: 'In Setup, each pick your roles and curses need has a card, such as targets, wards and masks. Each stays empty until you choose it yourself and saves as you make it.',
+        target: 'setup-picks',
         tab: 'seats',
         illustration: 'character',
       },
       {
         title: 'Night Rite and vigils',
-        body: 'In Controls, choose whether to run the Night Rite (it is off until you turn it on), which patterns it uses and the night it opens. Place every seat in a vigil yourself, or press Shuffle vigils and move seats afterward. The game can’t start until every seat is placed.',
-        target: 'rite-setup',
-        tab: 'control',
+        body: 'In Night Rite, choose whether to run it (it is off until you turn it on), which patterns it uses and the night it opens. Place every seat in a vigil yourself, or press Shuffle vigils and move seats afterward. The game can’t start until every seat is placed.',
+        target: 'setup-rite',
+        tab: 'seats',
         illustration: 'night',
       },
       {
@@ -55,7 +66,7 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Start the game',
-        body: 'Setup checks list anything still missing. When they pass, begin the game here and everyone moves to the first night together.',
+        body: 'Ready to start? lists each setup step with anything still missing, and Fix opens that step. When nothing is marked, press Start the first night and everyone moves to it together.',
         target: 'flow-actions',
         tab: 'flow',
         illustration: 'day-night',
@@ -78,7 +89,7 @@ export const HOST_TOUR: Tutorial[] = [
     kind: 'tour',
     group: 'tour',
     title: 'Running the game',
-    summary: 'Nights, days, timers, the Night Rite board and undo.',
+    summary: 'Nights, days, timers and undo.',
     audience: 'host',
     platforms: ['web'],
     tab: 'flow',
@@ -86,7 +97,7 @@ export const HOST_TOUR: Tutorial[] = [
     steps: [
       {
         title: 'Your next task',
-        body: 'At night this panel walks you through the night order one task at a time. By day it runs discussion, nominations and votes. The buttons for the next step are always here.',
+        body: 'At night this panel walks you through the night order one task at a time. By day a card names the next step, such as Open nominations or Start the night, and this panel runs discussion, nominations and votes below it.',
         target: 'flow-panel',
         tab: 'flow',
         illustration: 'flow',
@@ -108,10 +119,11 @@ export const HOST_TOUR: Tutorial[] = [
         target: 'rite-host',
         tab: 'flow',
         illustration: 'night',
+        rite: true,
       },
       {
-        title: 'Undo and rewind',
-        body: 'Made a mistake? Controls can undo your last ruling, rewind to an earlier point, change the phase or end the game. Every ruling is listed in the decision history.',
+        title: 'Undo and Decision history',
+        body: 'Made a mistake? In Controls, Undo last decision takes back your last ruling after you confirm, and Decision history lists every ruling so you can revert to an earlier one. Advance phase moves the game on by hand, and Announce winners ends it.',
         target: 'host-controls',
         tab: 'control',
         illustration: 'recap',
@@ -144,7 +156,10 @@ export const HOST_SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Seats',
-        body: 'Seats lists every player with their character, whether they are alive and their remaining votes. Only you see the characters here. In the lobby this is also where you set the script and assign characters.',
+        body: 'Before the first night this tab is Setup: the roles, seats, setup picks and Night Rite steps. Once the game starts it is Seats: every player with their character, whether they are alive, every status they carry and their vigil. Only you see the characters here.',
+        noRite: {
+          body: 'Before the first night this tab is Setup: the roles, seats and setup picks, and the step that turns on the Night Rite. Once the game starts it is Seats: every player with their character, whether they are alive and every status they carry. Only you see the characters here.',
+        },
         illustration: 'seat',
       },
     ],
@@ -156,12 +171,15 @@ export const HOST_SECTIONS: Tutorial[] = [
     tab: 'control',
     platforms: ['web'],
     title: 'Controls',
-    summary: 'Night Rite setup, undo, rewind and ending the game.',
+    summary: 'Setup, timers, undo, decision history and ending the game.',
     audience: 'host',
     steps: [
       {
-        title: 'Storyteller controls',
-        body: 'Set up the Night Rite before it opens, undo your last ruling, rewind, change the phase or end the game. Every ruling is recorded in the decision history.',
+        title: 'Controls',
+        body: 'In the lobby, Script setup and Night Rite open their setup steps. Timers sets each phase’s length in 15-second steps. During the game, Undo last decision takes back your last ruling, Decision history reverts to an earlier one, Advance phase moves the game on by hand and Announce winners ends it.',
+        noRite: {
+          body: 'In the lobby, Script setup opens its setup step. Timers sets each phase’s length in 15-second steps. During the game, Undo last decision takes back your last ruling, Decision history reverts to an earlier one, Advance phase moves the game on by hand and Announce winners ends it.',
+        },
         target: 'host-controls',
         illustration: 'settings',
       },

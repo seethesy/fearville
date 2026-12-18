@@ -1,7 +1,8 @@
 'use client';
 import { UiText } from '@/components/ui-text';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { Tutorial, TutorialStep } from '@/lib/tutorials/types';
+import type { Tutorial } from '@/lib/tutorials/types';
+import type { ShownStep } from '@/lib/tutorials/engine';
 import { TutorialIllustration } from './illustration';
 import { RiteDiagramArt } from './rite-diagram';
 
@@ -46,7 +47,7 @@ export function TutorialOverlay({
   onSkip,
 }: {
   tutorial: Tutorial;
-  steps: TutorialStep[];
+  steps: ShownStep[];
   index: number;
   onNext: () => void;
   onBack: () => void;
@@ -193,16 +194,10 @@ export function TutorialOverlay({
         )}
         <div aria-live="polite">
           <h2 id={titleId}>
-            <UiText
-              id={`tutorial.${tutorial.id}.${tutorial.steps.indexOf(step)}.title`}
-              fallback={step.title}
-            />
+            <UiText id={`${step.textKey}.title`} fallback={step.title} />
           </h2>
           <div id={bodyId} className="tutorial-body">
-            <UiText
-              id={`tutorial.${tutorial.id}.${tutorial.steps.indexOf(step)}.body`}
-              fallback={step.body}
-            />
+            <UiText id={`${step.textKey}.body`} fallback={step.body} />
           </div>
         </div>
         <div

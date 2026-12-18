@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import type { RiteView, RitePuzzleView } from '@/lib/rite/view';
+import { vigilNames } from '@/lib/rite/types';
 import { errorCue, playCue } from '@/components/hub/audio';
 import { haptic } from '@/lib/native/bridge';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
@@ -137,6 +138,9 @@ export function NightRite({
     previous.current = { ruined: own?.ruined, phase: own?.phase };
   }, [own, fail]);
   if (!game.host && !r) return null;
+  // With the Night Rite off, the Storyteller's game shows nothing of it.
+  if (mode === 'play' && r?.host && !r.enabled && !r.squads.length) return null;
+  const names = r?.host ? vigilNames(r.squads) : [];
   if (
     mode === 'setup' &&
     (!game.host ||
@@ -192,9 +196,10 @@ export function NightRite({
                 {r.squads.filter((s) => s.completeNight).length} of{' '}
                 {r.squads.length} vigils complete · {r.needed} needed
               </p>
-              {r.squads.map((s) => (
+              {r.squads.map((s, i) => (
                 <HostVigil
                   key={s.id}
+                  name={names[i]}
                   squad={s}
                   game={game}
                   send={send}

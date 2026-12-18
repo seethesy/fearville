@@ -15,6 +15,7 @@ import {
 import {
   tasks,
   setupIssues,
+  setupChecks,
   winHints,
   candidate,
   nameOf,
@@ -34,10 +35,11 @@ import {
 import { recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
 import { BASE_XP, isRated, mvpShares } from '../../social/progression.ts';
-import { isHof, sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
+import { sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
+import { seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
 export function view(
   g: Game,
@@ -194,10 +196,11 @@ export function view(
     customRoleDistribution: !!g.roleDistribution,
     // How many Villagers are cursed (public count; every script).
     cursedCount: cursedCount(g),
-    // The Storyteller's role set (from a preset or edited) and the
-    // curses to place. Storyteller only: it names roles not yet on seats.
+    // The Storyteller's role set (from a preset, Randomize or edited; every
+    // script) and the curses to place. Storyteller only: it names roles not
+    // yet on seats.
     roleSet:
-      a.host && isHof(g) && g.phase === 'lobby' && g.roleSet
+      a.host && g.phase === 'lobby' && g.roleSet
         ? {
             preset: g.roleSet.preset ?? null,
             roles: [...g.roleSet.roles],
@@ -359,6 +362,8 @@ export function view(
               feared: !!p.feared,
               curse: p.curse ?? null,
               fractured: p.fractured ?? null,
+              // Every state the in-play Seats tab lists for this seat.
+              statuses: seatStatuses(g, p),
             }
           : {}),
         nominated: g.nominees.includes(p.id),
@@ -368,7 +373,11 @@ export function view(
       !a.host && g.phase !== 'lobby' && me ? characterView(g, me) : null,
     tasks: a.host && g.phase === 'night' ? nightOrder(g) : [],
     issues: a.host && g.phase === 'lobby' ? setupIssues(g) : [],
-    hints: a.host ? winHints(g) : [],
+    // The same requirements, each with the setup step that fixes it, so the
+    // Storyteller's Setup tab can mark its steps. Storyteller only.
+    setupChecks: a.host && g.phase === 'lobby' ? setupChecks(g) : [],
+    // Win conditions mean nothing before the deal.
+    hints: a.host && g.phase !== 'lobby' ? winHints(g) : [],
     active: g.active
       ? {
           id: g.active.id,

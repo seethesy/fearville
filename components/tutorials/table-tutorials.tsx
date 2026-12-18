@@ -25,7 +25,8 @@ export function TableTutorials({
   setTab: (tab: string) => void;
   dialogOpen: boolean;
 }) {
-  const { setScope, request, sectionOpened, setNavigator } = useTutorials();
+  const { setScope, request, sectionOpened, setNavigator, setRiteOff } =
+    useTutorials();
   const seated = !game.host && !game.sandboxHost;
 
   // Each seat (code + player) is one join; guests start fresh per join.
@@ -37,6 +38,13 @@ export function TableTutorials({
     setNavigator(setTab);
     return () => setNavigator(null);
   }, [setTab, setNavigator]);
+
+  // With the Night Rite off, tours leave out its steps.
+  const riteOff = !game.rite?.enabled;
+  useEffect(() => {
+    setRiteOff(riteOff);
+    return () => setRiteOff(false);
+  }, [riteOff, setRiteOff]);
 
   // Walkthrough first, so a section it covers queues behind it.
   const chapters = walkthroughTriggers({

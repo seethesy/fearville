@@ -15,7 +15,7 @@ import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
-import { fillRequiredPicks } from './setup-picks.ts';
+import { fillRequiredPicks, placeRoleSet } from './setup-picks.ts';
 import { presetsFor } from '../lib/game/hof/presets.ts';
 
 const host = { id: 'host', host: true };
@@ -583,7 +583,7 @@ void test('Plus 12-player presets give one Horror each: the Monster, Wraith and 
       newPlayer('P' + (i + 1), i + 1),
     );
     execute(g, host, { action: 'choosePreset', preset: preset.id }, 1);
-    execute(g, host, { action: 'shuffleRoles' }, 2);
+    placeRoleSet(g, 2);
     const horrors = g.players.filter((p) => role(p.role)!.team === 'demon');
     assert.equal(horrors.length, 1);
     seen.add(horrors[0].role);

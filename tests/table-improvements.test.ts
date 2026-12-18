@@ -5,7 +5,7 @@ import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
 import { setupIssues } from '../lib/game/engine.ts';
-import { dealRoles } from './setup-picks.ts';
+import { dealRoles, randomizeRoles } from './setup-picks.ts';
 const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('TEST', 'Host');
@@ -14,24 +14,6 @@ function setup() {
   );
   return g;
 }
-void test('Storyteller cannot move player seats', () => {
-  const g = setup();
-  const original = g.players.map((p) => p.seat);
-  assert.throws(
-    () =>
-      execute(
-        g,
-        host,
-        { action: 'moveSeat', player: g.players[0].id, seat: 3 },
-        2,
-      ),
-    /own seats/,
-  );
-  assert.deepEqual(
-    g.players.map((p) => p.seat),
-    original,
-  );
-});
 void test('night deaths are private until dawn; all seats receive the same announcement', () => {
   const g = setup();
   g.phase = 'night';
@@ -116,7 +98,7 @@ void test('Storyteller can publish and reset a custom role distribution', () => 
     view(g, player, 3, 4).standardCounts,
   );
 });
-void test('custom Divine Celestials distribution controls random deals', () => {
+void test('a custom Divine Celestials distribution sets the role set’s counts', () => {
   const g = newGame('MOON', 'Host');
   g.script = 'holyMoonStars';
   g.players = Array.from({ length: 6 }, (_, index) =>
@@ -136,8 +118,8 @@ void test('custom Divine Celestials distribution controls random deals', () => {
     { action: 'setRoleDistribution', ...counts, outsider: 1, cursed: 0 },
     1,
   );
-  execute(g, host, { action: 'randomAssign' }, 2);
-  // A random deal may include the Guardian Angel, whose ward is a pick.
+  randomizeRoles(g, 2, 'custom');
+  // A random set may include the Guardian Angel, whose ward is a pick.
   assert.deepEqual(
     setupIssues(g).filter((i) => !i.startsWith('Choose a ward for ')),
     [],
@@ -214,11 +196,10 @@ void test('role scripts are public, host-only, lobby-only, and need characters f
   execute(g, host, { action: 'setScript', script: 'holyMoonStars' }, 3);
   const v = view(g, player, 2, 3);
   assert.equal(v.scriptName, 'Divine Celestials');
-  assert.ok(
-    ['start', 'randomAssign'].every((action) =>
-      view(g, host, 2, 3).controls.some((c) => c.action === action),
-    ),
-  );
+  // Roles are placed by the Storyteller: there is no random deal.
+  const controls = view(g, host, 2, 3).controls.map((c) => c.action);
+  assert.ok(controls.includes('start'));
+  assert.ok(!controls.includes('randomAssign'));
   // Retired characters cannot start a Divine Celestials game, even with an override.
   assert.throws(
     () =>

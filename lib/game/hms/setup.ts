@@ -7,7 +7,7 @@
 //   3. Death, then triggers: Priest self-revival, Celestial execution,
 //      Nightmare execution, the Vengeful curse.
 import { type Game, type Command } from '../types.ts';
-import { hofSetupIssues, hofStartState } from '../hof.ts';
+import { hofSetupChecks, hofSetupIssues, hofStartState } from '../hof.ts';
 // ---------------------------------------------------------------- setup
 
 // Divine Celestials sets up like Horrors of Fearville: no
@@ -16,7 +16,10 @@ import { hofSetupIssues, hofStartState } from '../hof.ts';
 export function hmsSetupIssues(g: Game) {
   return hofSetupIssues(g);
 }
-// Fill in hidden state after any (random or manual) deal.
+export function hmsSetupChecks(g: Game) {
+  return hofSetupChecks(g);
+}
+// Fill in hidden state once the Storyteller has placed every role.
 export function applyStartState(g: Game, c: Command = { action: 'start' }) {
   hofStartState(g, c);
 }

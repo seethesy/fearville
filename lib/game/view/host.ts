@@ -9,6 +9,7 @@ import {
   TEAM_ORDER,
   TEAM_NAMES,
   playerRange,
+  dayStep,
   type Game,
   type Player,
   type Actor,
@@ -19,13 +20,21 @@ import {
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath, choiceSpec, ST, type Task } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { isHof, bluffsNeeded, pardonedToday, CHARGED } from '../hof.ts';
+import {
+  isHof,
+  bluffsNeeded,
+  pardonedToday,
+  pardonPending,
+  CHARGED,
+  detectiveInPlay,
+} from '../hof.ts';
 import { withVerdict } from '../eligibility.ts';
 import {
   curseVerdict,
   sinfulVerdict,
   chargeVerdict,
   fracturedRoleVerdict,
+  pickConflict,
 } from '../hof/picks.ts';
 import {
   type AddControl,
@@ -111,6 +120,29 @@ export function hostPhaseControls(
             true,
           );
       }
+      // The Lobby tab's players list moves seats with taps, drag or arrow
+      // keys; this control carries the command and its phase.
+      if (g.players.length)
+        add(
+          'moveSeat',
+          'Move a player',
+          'Move a player to another seat. The others shift so the seats stay in order.',
+          [
+            select('player', 'Player', ps, ps[0]?.value, true),
+            num(
+              'seat',
+              'Seat',
+              1,
+              1,
+              // A waiting player can also take the seat after the last.
+              Math.max(
+                1,
+                g.players.filter((p) => p.seat > 0).length +
+                  (g.players.some((p) => !(p.seat > 0)) ? 1 : 0),
+              ),
+            ),
+          ],
+        );
       add(
         'setScript',
         'Change role script',
@@ -266,8 +298,19 @@ export function hostPhaseControls(
           isHof(g) &&
           (cursed || g.players.some((p) => p.role === 'detective'))
         ) {
+          // A Villager carrying a curse is not uncursed: the server
+          // refuses that pick, so it is greyed with the reason.
+          const curseHolders = Object.fromEntries(
+            g.players
+              .filter((p) => p.curse)
+              .map((p) => ['curse_' + p.curse, p.id]),
+          );
           const sinfulOptions = ps.map((o) =>
-            withVerdict(o, sinfulVerdict(seatOf(o))),
+            withVerdict(
+              o,
+              sinfulVerdict(seatOf(o)) ??
+                pickConflict('redHerring', o.value, o.label, curseHolders),
+            ),
           );
           setupFields.push(
             select(
@@ -275,7 +318,8 @@ export function hostPhaseControls(
               'Detective’s Sinful Villager (an uncursed Villager, when a Detective is in play)',
               none.concat(sinfulOptions),
               pickable(sinfulOptions, g.redHerring),
-              g.players.some((p) => p.role === 'detective'),
+              // A Fractured player's second role can be the Detective too.
+              detectiveInPlay(g),
             ),
           );
         }
@@ -300,25 +344,22 @@ export function hostPhaseControls(
         }
       }
 
-      // Horrors of Fearville has no random role set. The
-      // Storyteller chooses a preset or a role set, then places each role or
-      // shuffles that set onto the seats. Divine Celestials keeps its random
-      // deal until it has presets.
-      if (!isHof(g))
-        add(
-          'randomAssign',
-          'Randomly assign roles',
-          `Apply the ${SCRIPTS[g.script ?? 'horrors']} role breakdown for ${playerRange(g.script)} players. Replaces all assigned characters, and clears curses and Horror masks for you to choose. You can edit individual roles in Seats afterward.`,
-        );
-      else if (g.roleSet?.roles.length)
-        add(
-          'shuffleRoles',
-          'Shuffle onto seats',
-          'Place each role of the role set on one seat at random. Nothing else changes: you still choose curses, masks and targets, and you can change any seat afterward.',
-        );
+      // The setup picks without starting: the Setup tab's Setup step.
+      add(
+        'saveSetup',
+        'Save setup picks',
+        (cursedCount(g)
+          ? `Place ${cursedCount(g)} curse${cursedCount(g) === 1 ? '' : 's'} on different Villagers below. `
+          : '') +
+          'Choose each pick yourself: nothing is filled in for you. Save as often as you like; the first night can start once every required pick is made.',
+        [
+          ...setupFields.filter((f) => f.key !== 'confirmSetup'),
+          ...overrideFields,
+        ],
+      );
       add(
         'start',
-        'Deal roles & begin night',
+        'Start the first night',
         (cursedCount(g)
           ? `Place ${cursedCount(g)} curse${cursedCount(g) === 1 ? '' : 's'} on different Villagers below. `
           : '') +
@@ -389,7 +430,7 @@ export function hostPhaseControls(
       ]);
       add(
         'advance',
-        'Advance phase',
+        dayStep[g.phase] ?? 'Advance phase',
         'End this phase now and advance the game.',
         [],
         true,
@@ -403,15 +444,15 @@ export function hostPhaseControls(
     )
       add(
         'advance',
-        'Advance phase',
+        dayStep[g.phase] ?? 'Advance phase',
         'Sandbox timers are disabled. Advance whenever you are ready.',
         [],
         true,
       );
-    if (g.phase === 'dayReview')
+    if (g.phase === 'dayReview') {
       add(
         'finishDay',
-        'Confirm day outcome',
+        dayStep.dayReview!,
         (g.execution
           ? `Executed today: ${nameOf(g, g.execution)}.`
           : pardonedToday(g)
@@ -422,5 +463,9 @@ export function hostPhaseControls(
           ' Confirm to apply the automatic result.',
         [],
       );
+      if (pardonPending(g))
+        result[result.length - 1].reason =
+          'Resolve the Magistrate’s pardon first.';
+    }
   }
 }

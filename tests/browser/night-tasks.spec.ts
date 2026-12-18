@@ -85,11 +85,16 @@ async function skipTask(page: Page, name: string) {
 /**
  * As a real table shows it (no Sandbox toolbar), the current step's heading,
  * the players it concerns and Open task sit above the fold (the phone's
- * floating bar, or the bottom of the window), and the Night Rite starts
- * below the order, so it never pushes the step down.
+ * floating bar, or the bottom of the window), and the Night Rite (or, while
+ * it is off, the Puzzle Room row) starts below the order, so it never pushes
+ * the step down.
  */
 async function expectStepAboveFold(page: Page) {
-  await expect(page.getByRole('region', { name: 'Night Rite' })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Night Rite' })
+      .or(page.getByRole('region', { name: 'Puzzles' })),
+  ).toBeVisible();
   const fit = await page.evaluate(() => {
     window.scrollTo(0, 0);
     const toolbar = document.querySelector<HTMLElement>('.sandbox-toolbar');
@@ -107,7 +112,7 @@ async function expectStepAboveFold(page: Page) {
       concerns: box('.night-list .current .night-concerns').bottom,
       action: box('.night-list .current .primary').bottom,
       order: box('.flow-panel').bottom,
-      rite: box('.night-rite').top,
+      rite: box('.night-rite, .puzzle-room-row').top,
     };
     toolbar?.style.removeProperty('display');
     return result;
@@ -329,6 +334,10 @@ for (const [width, viewport] of [
 
       await openTab(page, 'Controls');
       await page.getByRole('button', { name: 'Undo last decision' }).click();
+      await page
+        .getByRole('alertdialog', { name: 'Undo last decision?' })
+        .getByRole('button', { name: 'Undo', exact: true })
+        .click();
       await openTab(page, 'Game');
       await expect(current(page)).toContainText('Judge');
       await expect(task(page, 'Judge')).not.toContainText('Done');
@@ -431,6 +440,9 @@ for (const [width, viewport] of [
         .getByRole('radio', { name: /^Player \d+$/ })
         .first()
         .click();
+      // On a phone the picked player's card makes the dialog scroll; Resolve
+      // still takes one press from the bottom of it.
+      await death.evaluate((el) => (el.scrollTop = el.scrollHeight));
       await death
         .getByRole('button', { name: `Resolve death · ${victim}` })
         .click();

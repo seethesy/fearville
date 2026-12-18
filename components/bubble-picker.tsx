@@ -20,11 +20,13 @@
 // The same picker replaces every dropdown outside the admin pages.
 // `kind="plain"` lists any value/label options (settings, filters); `values`
 // makes a multi-pick, where the group is role="group" and each bubble a
-// role="checkbox" (onChange gets the toggled value).
+// role="checkbox" (onChange gets the toggled value). `dropdown` opens a plain
+// pick from a button, as the role popover does: only the Storyteller's script
+// and preset pickers in the Roles step use it.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronDown, Check, Ban, CircleHelp } from 'lucide-react';
 import { curseDef, role } from '@/lib/game/types';
-import type { Option } from '@/lib/game/types';
+import { cn } from '@/lib/utils';
 import { useLiveText } from './text-context';
 import { RoleStrength } from './strength-pips';
 import {
@@ -36,12 +38,13 @@ import {
   type Bubble,
   type BubblePlayer,
   type PickKind,
+  type PickOption,
 } from './bubble-picker-model';
 
 export type BubblePickerProps = {
   /** The field label; also the radiogroup's accessible name. */
   label: string;
-  options: readonly Option[];
+  options: readonly PickOption[];
   value: string;
   /** Called with the picked value (in a multi-pick, the toggled value). */
   onChange: (value: string) => void;
@@ -70,6 +73,8 @@ export type BubblePickerProps = {
    * no check mark, so it never reads as a Confirmed guess. */
   tiles?: boolean;
   disabled?: boolean;
+  /** Open a plain pick from a button, floating under it (a dropdown). */
+  dropdown?: boolean;
 };
 
 export function BubblePicker({
@@ -89,6 +94,7 @@ export function BubblePicker({
   inline = false,
   tiles = false,
   disabled = false,
+  dropdown = false,
 }: BubblePickerProps) {
   const id = useId();
   const labelId = id + '-label';
@@ -101,7 +107,7 @@ export function BubblePicker({
     storyteller,
     kind,
   });
-  const popover = picked === 'role' && !values && !inline;
+  const popover = (picked === 'role' || dropdown) && !values && !inline;
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -149,7 +155,10 @@ export function BubblePicker({
   );
 
   return (
-    <div className="field bubble-field" ref={wrapper}>
+    <div
+      className={cn('field bubble-field', dropdown && 'bubble-dropdown')}
+      ref={wrapper}
+    >
       <span id={labelId} className={hideLabel ? 'sr-only' : 'bubble-label'}>
         {label}
       </span>
@@ -219,6 +228,38 @@ function BubbleGroup({
   const active = flat.find((b) => b.value === (hovered ?? focused));
 
   const container = useRef<HTMLDivElement>(null);
+  // The card hangs below the bubbles, so in a scrolled dialog it adds to the
+  // scroll height. A press elsewhere (the dialog's submit) moves focus on
+  // mouse down; dropping the card then would shrink the dialog and shift the
+  // content under the pointer before the click lands. While a card shows, a
+  // press defers its removal until the press ends.
+  const pressing = useRef(false);
+  const shown = !!active;
+  useEffect(() => {
+    if (!shown) return;
+    const down = () => (pressing.current = true);
+    const up = () => (pressing.current = false);
+    document.addEventListener('mousedown', down, true);
+    document.addEventListener('mouseup', up, true);
+    return () => {
+      pressing.current = false;
+      document.removeEventListener('mousedown', down, true);
+      document.removeEventListener('mouseup', up, true);
+    };
+  }, [shown]);
+  const dropFocusCard = () => {
+    if (!pressing.current) {
+      setFocused(null);
+      return;
+    }
+    // The click follows mouseup in the same task; clear after it.
+    const later = () =>
+      setTimeout(() => {
+        if (!container.current?.contains(document.activeElement))
+          setFocused(null);
+      });
+    document.addEventListener('mouseup', later, { once: true, capture: true });
+  };
   // When the popover opens, focus its Tab stop (the checked bubble or first).
   useEffect(() => {
     if (focusOnMount)
@@ -259,7 +300,7 @@ function BubbleGroup({
       onMouseLeave={() => setHovered(null)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node))
-          setFocused(null);
+          dropFocusCard();
       }}
     >
       {groups.map((g) => (

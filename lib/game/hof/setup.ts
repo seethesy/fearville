@@ -23,7 +23,7 @@ import {
   CURSES,
   HOF_RETIRED_ROLES,
   SCRIPTS,
-  playerRange,
+  sizeText,
   scriptRoles,
   dealShortage,
   isPlusScript,
@@ -36,6 +36,8 @@ import {
   type Player,
   type Command,
   type Team,
+  type SetupCheck,
+  type SetupStep,
 } from '../types.ts';
 import { nameOf, message, requireThat, alignment } from '../engine.ts';
 import { hms, team } from '../hms.ts';
@@ -109,25 +111,36 @@ export const countText = (
     .join(', ')
     .replace(/, ([^,]*)$/, ' and $1') +
   '.';
-export function hofSetupIssues(g: Game) {
-  const issues: string[] = [];
+/**
+ * Every unmet setup requirement of either script, each with the setup step
+ * where the Storyteller fixes it.
+ */
+export function hofSetupChecks(g: Game): SetupCheck[] {
+  const checks: SetupCheck[] = [];
+  const add = (step: SetupStep, text: string) => checks.push({ step, text });
   const expected = setupCounts(g);
   if (!expected)
     return [
-      `${SCRIPTS[g.script ?? 'horrors']} requires ${playerRange(g.script)} players.`,
+      {
+        step: 'roles',
+        // An oversized Standard table is told to switch to Plus.
+        text: sizeText(g),
+      },
     ];
   const shortage = dealShortage(g);
-  if (shortage) issues.push(shortage);
+  if (shortage) add('roles', shortage);
   const ids = g.players.map((p) => p.role);
   if (g.players.some((p) => !isScriptRole(g, p.role)))
-    issues.push(
+    add(
+      'seats',
       `Assign a ${SCRIPTS[g.script ?? 'horrors']} character to every seat.`,
     );
   // Standard tables use only Standard roles.
   if (!isPlusScript(g.script))
     for (const p of g.players)
       if (role(p.role)?.plus)
-        issues.push(
+        add(
+          'seats',
           `${p.name}’s ${role(p.role)!.name} is a ${SCRIPTS[plusScript(g.script)]} role. Choose a Standard character or switch to Plus.`,
         );
   if (
@@ -135,7 +148,9 @@ export function hofSetupIssues(g: Game) {
       (t) => ids.filter((id) => team(id) === t).length !== expected[t],
     )
   )
-    issues.push(
+    add(
+      // A role set with the right counts only needs placing on seats.
+      roleSetFits(g, expected) ? 'seats' : 'roles',
       countText(
         expected,
         cursedCount(g),
@@ -146,34 +161,49 @@ export function hofSetupIssues(g: Game) {
       ),
     );
   if (new Set(ids).size !== ids.length)
-    issues.push('Characters must be unique at setup.');
+    add('seats', 'Characters must be unique at setup.');
   // Restricted roles need a minimum player count.
   for (const p of g.players) {
     const min = role(p.role)?.minPlayers;
     if (min && g.players.length < min)
-      issues.push(
+      add(
+        'seats',
         `The ${role(p.role)!.name} needs ${min} or more players. Choose another character for ${p.name}.`,
       );
   }
   for (const p of g.players) {
     if (p.shown && p.shown !== p.role)
-      issues.push(`${p.name} should be shown their own character.`);
+      add('seats', `${p.name} should be shown their own character.`);
     // The Storyteller always chooses these; nothing fills them in.
     if (CHARGED.includes(p.role)) {
       const kind = p.role === 'executioner' ? 'target' : 'ward';
       const who = `${p.name} (${role(p.role)!.name})`;
       const charge = g.players.find((q) => q.id === p.charge);
-      if (!charge) issues.push(`Choose a ${kind} for ${who}.`);
+      if (!charge) add('setup', `Choose a ${kind} for ${who}.`);
       else if (p.role === 'guardianangel') {
         if (charge.id === p.id || team(charge.role) !== 'townsfolk')
-          issues.push(`${who} needs another Villager as their ward.`);
+          add('setup', `${who} needs another Villager as their ward.`);
       } else if (charge.id === p.id || team(charge.role) === 'demon')
-        issues.push(
+        add(
+          'setup',
           `${who} needs a ${kind} who is not the Horror or themself.`,
         );
     }
   }
-  issues.push(...curseIssues(g));
+  // The role set names the curses to place, as many as the Cursed count.
+  // Without a role set, only curses already on seats count as chosen, so a
+  // table with none starts at Roles.
+  const chosen =
+    g.roleSet?.curses.length ?? g.players.filter((p) => p.curse).length;
+  const cursed = cursedCount(g);
+  if (chosen !== cursed)
+    add(
+      'roles',
+      cursed
+        ? `Choose ${cursed} curse${cursed === 1 ? '' : 's'} for the role set (${chosen} chosen).`
+        : 'This setup has no cursed Villagers: take the curses out of the role set.',
+    );
+  for (const check of curseChecks(g)) checks.push(check);
   const issue = bluffIssue(
     g,
     scriptRoles(g.script)
@@ -184,27 +214,41 @@ export function hofSetupIssues(g: Game) {
       )
       .map((r) => r.id),
   );
-  if (issue) issues.push(issue);
-  return issues;
+  if (issue) add('setup', issue);
+  return checks;
+}
+export const hofSetupIssues = (g: Game) => hofSetupChecks(g).map((c) => c.text);
+// A role set whose teams have the table's counts.
+function roleSetFits(g: Game, expected: Record<Team, number>) {
+  const set = g.roleSet?.roles;
+  return (
+    !!set &&
+    TEAM_ORDER.every(
+      (t) => set.filter((id) => team(id) === t).length === expected[t],
+    )
+  );
 }
 // Curses: exactly the Cursed column's number, each on a different
-// Villager, plus the Detective's Sinful Villager when a Detective is in play.
-// The Storyteller places every one; nothing is placed at random.
-export function curseIssues(g: Game) {
-  const issues: string[] = [];
+// Villager, placed in the Seats step; the Fractured player's second role and
+// the Detective's Sinful Villager are Setup step picks. The Storyteller
+// places and picks every one; nothing is placed at random.
+export function curseChecks(g: Game): SetupCheck[] {
+  const checks: SetupCheck[] = [];
+  const add = (step: SetupStep, text: string) => checks.push({ step, text });
   const want = cursedCount(g);
   const cursed = g.players.filter((p) => p.curse);
   for (const p of cursed)
     if (!curseDef(p.curse) || team(p.role) !== 'townsfolk')
-      issues.push(`Only Villagers can be cursed: remove ${p.name}’s curse.`);
+      add('seats', `Only Villagers can be cursed: remove ${p.name}’s curse.`);
   if (cursed.length !== want)
-    issues.push(
+    add(
+      'seats',
       want
         ? `Place exactly ${want} curse${want === 1 ? '' : 's'} on different Villagers (${cursed.length} placed).`
         : 'This setup has no cursed Villagers: remove the curses.',
     );
   if (new Set(cursed.map((p) => p.curse)).size !== cursed.length)
-    issues.push('Each curse can be placed only once.');
+    add('seats', 'Each curse can be placed only once.');
   for (const p of cursed.filter((p) => p.curse === 'fractured')) {
     const second = p.fractured ?? '';
     if (
@@ -214,22 +258,24 @@ export function curseIssues(g: Game) {
       ) ||
       g.players.some((q) => q.role === second)
     )
-      issues.push(
+      add(
+        'setup',
         `Choose an out-of-play Villager role as ${p.name}’s second role (Fractured).`,
       );
   }
   if (detectiveInPlay(g)) {
     const sinful = g.players.find((p) => p.id === g.redHerring);
     if (!sinful || team(sinful.role) !== 'townsfolk' || sinful.curse)
-      issues.push(
+      add(
+        'setup',
         'Choose an uncursed Villager as the Detective’s Sinful Villager.',
       );
   }
-  return issues;
+  return checks;
 }
 // The start form names the Villager who carries each curse (curse_<id>) and
 // the Fractured player's second role (fracturedRole). The start command then
-// refuses to deal roles while curseIssues (part of hofSetupIssues) remain,
+// refuses to deal roles while curseChecks (part of hofSetupIssues) remain,
 // unless the Storyteller uses a rules override, as for every setup issue.
 export function hofApplyCurses(g: Game, c: Command) {
   if (CURSES.some((k) => 'curse_' + k.id in c)) {

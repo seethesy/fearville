@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Link2, LoaderCircle, Play } from 'lucide-react';
+import AppLink from '@/components/app-link';
 import { HubShell } from '@/components/hub/shell';
 import { BubblePicker } from '@/components/bubble-picker';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
@@ -125,6 +126,8 @@ export function PuzzleArcade() {
   // The identity of a puzzle solved in this visit; its Solved card then
   // carries Copy replay link instead of the header.
   const [solvedId, setSolvedId] = useState('');
+  // Opened from a table's Game tab: the choosing screen offers the way back.
+  const [fromTable, setFromTable] = useState(false);
   const [progress, setProgress] = useState<Progress>({
     solved: [],
     unassisted: [],
@@ -218,6 +221,7 @@ export function PuzzleArcade() {
     const initialize = setTimeout(() => {
       setProgress(readProgress());
       const query = new URLSearchParams(window.location.search);
+      setFromTable(query.get('from') === 'table');
       let saved: string | null = null;
       try {
         saved = localStorage.getItem(DIFFICULTY_KEY);
@@ -418,6 +422,12 @@ export function PuzzleArcade() {
   return (
     <HubShell active="Puzzles" title="Puzzle Room">
       <div className="puzzle-arcade puzzle-chooser">
+        {fromTable && (
+          <AppLink className="secondary puzzle-table-back" href="/table">
+            <ArrowLeft aria-hidden="true" size={18} />
+            Back to the table
+          </AppLink>
+        )}
         <div className="puzzle-chooser-options">
           <BubblePicker
             label="Difficulty"

@@ -138,16 +138,17 @@ for (const [label, viewport] of [
         expect(box.y + box.height).toBeLessThanOrEqual(bottom);
       }).toPass({ timeout: 5_000 });
 
-      // One primary action, apart from the rest; the grid replaces the
-      // Storyteller's own vote dialog.
+      // One primary action, in the day card above the grid; the rest are
+      // secondary under it, and the grid replaces the Storyteller's own vote
+      // dialog.
       const panel = page.locator('.flow-panel');
-      const primary = panel.locator('.vote-actions > .primary');
-      await expect(primary).toHaveText('Advance phase');
-      await expect(panel.locator('.primary')).toHaveCount(1);
+      const primary = page.locator('section.next-action').getByRole('button');
+      await expect(primary).toHaveText('Close voting');
+      await expect(panel.locator('.primary')).toHaveCount(0);
       await expect(
         panel.getByRole('button', { name: 'Cast your vote' }),
       ).toHaveCount(0);
-      const others = panel.locator('.secondary-actions button');
+      const others = panel.locator('.actions button');
       for (const other of await others.all())
         expect((await boxOf(other)).y).toBeGreaterThan(
           (await boxOf(primary)).y,
@@ -177,7 +178,7 @@ test.describe('small phone', () => {
     ).toBeVisible();
     await expect(page.getByText('Player 2 leads the vote')).toBeVisible();
     await expect(() => expectTabsApart(page)).toPass({ timeout: 10_000 });
-    const confirm = page.getByRole('button', { name: 'Confirm day outcome' });
+    const confirm = page.getByRole('button', { name: 'Start the night' });
     await confirm.click();
     const resolve = page.getByRole('button', {
       name: 'Resolve death · Player 2',

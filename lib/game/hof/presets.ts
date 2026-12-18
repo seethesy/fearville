@@ -1,8 +1,8 @@
 // Balanced role presets for Horrors of Fearville. Three per player
 // count: Standard 8–10 and Plus 8–12. A preset is a role set plus the curses
 // to place; it never names a player. Choosing one stores it as the table's
-// role set (Game.roleSet); the Storyteller then places each role on a seat,
-// or presses "Shuffle onto seats" (lib/game/engine/setup.ts).
+// role set (Game.roleSet); the Storyteller then places each role on a seat
+// and each curse on a Villager (lib/game/engine/setup.ts).
 //
 // Static data and pure lookups only. Every preset fits the HOF_COUNTS row for
 // its player count, uses roles from its version's roster, leaves at least 3

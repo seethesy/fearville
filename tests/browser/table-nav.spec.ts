@@ -286,7 +286,7 @@ test('On a phone the Storyteller’s bar holds Game, Seats, Messages and More', 
   await openTab(page, 'Controls');
   await expect(page.getByRole('tabpanel', { name: 'Controls' })).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Storyteller controls' }),
+    page.getByRole('button', { name: 'Decision history', exact: true }),
   ).toBeVisible();
   await expect(list).toHaveCount(0);
   await expect(more(page)).toHaveAttribute('data-current', 'true');

@@ -97,28 +97,6 @@ export function TableMembership({
       {!cosmetic &&
         (game.host ? (
           <>
-            <h3>Manage players</h3>
-            {game.players
-              .filter((p) => !p.departed)
-              .map((p) => (
-                <div className="membership-row" key={p.id}>
-                  <span>{p.name}</span>
-                  <button
-                    className="danger"
-                    disabled={busy}
-                    onClick={() => {
-                      setError('');
-                      setPending({
-                        action: 'remove',
-                        player: p.id,
-                        name: p.name,
-                      });
-                    }}
-                  >
-                    Remove {p.name}
-                  </button>
-                </div>
-              ))}
             {game.phase === 'lobby' && (
               <button
                 className="danger"

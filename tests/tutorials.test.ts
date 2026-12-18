@@ -788,3 +788,53 @@ void test('tour steps open real table tabs', () => {
       if (s.tab) assert.ok(tabs.includes(s.tab), `${t.id}: tab ${s.tab}`);
   }
 });
+
+void test('a table with the Night Rite off leaves its tour steps out', () => {
+  const tour = tutorial('tour.play')!;
+  const all = stepsFor(tour, 'web');
+  const off = stepsFor(tour, 'web', true);
+  assert.ok(all.some((s) => s.rite && s.target === 'rite-host'));
+  assert.equal(off.length, all.length - all.filter((s) => s.rite).length);
+  assert.ok(off.every((s) => !s.rite));
+  // The tour ends after its last remaining step.
+  let s = run(
+    [
+      { type: 'riteOff', off: true },
+      { type: 'request', id: 'tour.play', replay: true },
+      { type: 'pump', blocked: false },
+    ],
+    loaded(),
+  );
+  for (let i = 0; i < off.length - 1; i++) s = reduce(s, { type: 'next' });
+  assert.equal(s.active?.step, off.length - 1);
+  s = reduce(s, { type: 'next' });
+  assert.equal(s.active, null);
+  // Turning it off mid-tour keeps the tour on a step that exists.
+  s = run(
+    [
+      { type: 'request', id: 'tour.play', replay: true },
+      { type: 'pump', blocked: false },
+      ...all.map(() => ({ type: 'next' }) as const).slice(0, all.length - 1),
+      { type: 'riteOff', off: true },
+    ],
+    loaded(),
+  );
+  assert.equal(s.active?.step, off.length - 1);
+});
+
+void test('with the Night Rite off, running the game and Controls never mention it', async () => {
+  const { UI_TEXT } = await import('../lib/ui-text/registry.ts');
+  for (const id of ['tour.play', 'section.host-controls']) {
+    const steps = stepsFor(tutorial(id)!, 'web', true);
+    for (const step of steps) {
+      assert.doesNotMatch(step.title + ' ' + step.body, /Night Rite|vigil/i);
+      assert.ok(Object.hasOwn(UI_TEXT, step.textKey + '.body'), step.textKey);
+    }
+  }
+  const controls = stepsFor(tutorial('section.host-controls')!, 'web', true)[0];
+  assert.equal(controls.textKey, 'tutorial.section.host-controls.0.noRite');
+  assert.equal(
+    stepsFor(tutorial('section.host-controls')!, 'web')[0].textKey,
+    'tutorial.section.host-controls.0',
+  );
+});

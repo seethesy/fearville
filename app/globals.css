@@ -849,112 +849,6 @@ footer {
   color: #baa39e;
   font-size: 0.7rem;
 }
-.seat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  margin-bottom: 30px;
-}
-.role-assignment-layout {
-  display: grid;
-  grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-.role-assignment-layout .seat-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.role-assignment-palette {
-  position: sticky;
-  top: 16px;
-  max-height: min(75dvh, 700px);
-  overflow-y: auto;
-}
-.role-assignment-palette h3 {
-  margin-top: 0;
-}
-.role-assignment-team {
-  display: grid;
-  gap: 5px;
-  margin-top: 15px;
-}
-.role-assignment-team h4 {
-  margin: 0 0 3px;
-}
-.role-assignment-chip {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  min-height: 42px;
-  padding: 6px 8px;
-  border: 1px solid var(--input);
-  border-radius: var(--shape-field);
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-  text-align: left;
-  cursor: grab;
-}
-.role-assignment-chip[aria-pressed='true'] {
-  border-color: #f0c886;
-  box-shadow: inset 0 0 0 1px #f0c886;
-}
-.role-assignment-chip small {
-  margin-left: auto;
-  color: #c8c1bd;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 70px;
-}
-.role-drop-target {
-  outline: 3px solid #f0c886;
-  outline-offset: 2px;
-}
-.seat-role-assignment {
-  display: grid;
-  gap: 7px;
-  margin: 10px 0;
-}
-.seat-role-assignment select {
-  width: 100%;
-  min-height: 44px;
-  background: var(--field);
-  color: var(--foreground);
-  border: 1px solid var(--input);
-  border-radius: var(--shape-field);
-  padding: 7px;
-}
-.seat-card h2 {
-  margin-bottom: 4px;
-}
-.seat-status {
-  margin-bottom: 10px;
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
-}
-@media (max-width: 900px) {
-  .role-assignment-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .role-assignment-palette {
-    position: static;
-    max-height: 320px;
-  }
-}
-@media (max-width: 600px) {
-  .role-assignment-layout .seat-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.role-name {
-  color: var(--accent-text);
-  font-size: 1.15rem;
-}
-.role-name small {
-  display: block;
-  color: #bdb8b0;
-  font-size: 0.85rem;
-}
 .tags {
   font-size: 0.75rem;
   letter-spacing: 0.1em;
@@ -1400,7 +1294,6 @@ footer {
   .workspace-grid {
     grid-template-columns: 1fr;
   }
-  .seat-grid,
   .script-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1411,7 +1304,6 @@ footer {
     font-size: 0.8rem;
   }
 
-  .seat-grid,
   .script-grid {
     grid-template-columns: 1fr;
   }
@@ -1955,7 +1847,6 @@ h3,
     grid-column: auto;
     grid-row: auto;
   }
-  .seat-grid,
   .script-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2013,7 +1904,6 @@ h3,
   .flow-panel h2 {
     font-size: 1.65rem;
   }
-  .seat-grid,
   .script-grid {
     grid-template-columns: 1fr;
   }
@@ -2799,40 +2689,6 @@ h3,
 .single-conversation {
   grid-template-columns: minmax(0, 1fr);
 }
-.conversation-list {
-  padding: 16px;
-  border-right: 1px solid var(--border);
-  max-height: 75dvh;
-  overflow-y: auto;
-}
-.conversation-list h2 {
-  margin-bottom: 16px;
-}
-.conversation-list button {
-  display: block;
-  width: 100%;
-  min-height: 64px;
-  text-align: left;
-  padding: 12px;
-  border-radius: 6px;
-  margin-bottom: 6px;
-}
-.conversation-list button.selected {
-  background: color-mix(in srgb, var(--primary) 15%, transparent);
-  outline: 1px solid var(--ring);
-}
-.conversation-list strong,
-.conversation-list span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.conversation-list span {
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
-  margin-top: 6px;
-}
 .conversation {
   min-width: 0;
 }
@@ -2945,22 +2801,6 @@ h3,
   .conversation-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .conversation-list {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-    padding: 12px;
-  }
-  .conversation-list h2 {
-    display: none;
-  }
-  .conversation-list button {
-    flex: 0 0 155px;
-    width: 155px;
-    margin: 0;
-  }
   .conversation header,
   .message-composer {
     padding: 16px;
@@ -2971,15 +2811,6 @@ h3,
   .chat-bubble {
     max-width: 95%;
   }
-}
-.unread-count {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 2px 6px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-radius: 12px;
-  font-size: 0.7rem;
 }
 .ballots > div {
   flex-wrap: wrap;
@@ -3219,27 +3050,6 @@ h3,
   font-size: 12px;
   font-weight: 800;
 }
-.conversation-row {
-  display: flex;
-  align-items: stretch;
-  gap: 3px;
-}
-.conversation-row > button:first-child {
-  flex: 1;
-  min-width: 0;
-}
-.conversation-list .pin-conversation {
-  width: 48px;
-  flex-shrink: 0;
-  padding: 0.3rem;
-  font-size: 0.72rem;
-  text-align: center;
-}
-.conversation-role {
-  display: block;
-  font-weight: 400;
-  color: #d8b678;
-}
 .night-choice-notice {
   position: sticky;
   top: 0;
@@ -3261,16 +3071,6 @@ h3,
   }
   .role-pick {
     padding: 0.7rem;
-  }
-}
-
-@media (max-width: 800px) {
-  .conversation-row {
-    flex: 0 0 215px;
-  }
-  .conversation-list .pin-conversation {
-    flex: 0 0 44px;
-    width: 44px;
   }
 }
 
@@ -5128,18 +4928,6 @@ button.glossary-trigger:focus-visible {
 .glossary-bubble [data-slot='popover-description'] {
   color: inherit;
 }
-.role-pick-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border: 1px solid var(--border);
-  padding: 10px;
-  border-radius: 10px;
-}
-.role-pick-card > small {
-  display: block;
-  line-height: 1.5;
-}
 
 /* ------------------------------------------------------------------ */
 /* Tutorials                                                           */
@@ -5547,49 +5335,6 @@ button.glossary-trigger:focus-visible {
 /* ------------------------------------------------------------------ */
 /* Role presets and the role set, Storyteller only                     */
 /* ------------------------------------------------------------------ */
-.role-presets {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 12px 0;
-  min-width: 0;
-}
-.role-presets h3,
-.role-presets p {
-  margin: 0;
-}
-.role-preset-options {
-  margin: 0;
-  padding: 0;
-  border: none;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.role-preset {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--foreground);
-  text-align: left;
-}
-.role-preset small {
-  font-size: 0.72rem;
-  color: #c4c0ba;
-}
-.role-preset small[data-verdict='Balanced'] {
-  color: #cbe5c3;
-}
-.role-preset.chosen {
-  border-color: #86c17f;
-  background: #2f3d2e;
-}
 .role-set {
   display: flex;
   flex-direction: column;

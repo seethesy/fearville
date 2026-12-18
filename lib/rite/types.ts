@@ -5,6 +5,26 @@ export const PATTERNS = {
   lab: 'Alchemist’s Laboratory',
 } as const;
 export type Pattern = keyof typeof PATTERNS;
+/** Each puzzle's short name, for tables, chips and other tight places. */
+export const PATTERN_SHORT: Record<Pattern, string> = {
+  board: 'Escape',
+  grid: 'Riddles',
+  ritual: 'Ritual',
+  lab: 'Alchemy',
+};
+/**
+ * The vigils' names, in order: each one's puzzle (its short name with
+ * `short`), numbered when two vigils share a puzzle ("Escape 1", "Escape 2").
+ */
+export function vigilNames(vigils: { kind: Pattern }[], short = false) {
+  const names = short ? PATTERN_SHORT : PATTERNS;
+  return vigils.map((v, i) => {
+    const same = vigils.filter((w) => w.kind === v.kind);
+    return same.length > 1
+      ? `${names[v.kind]} ${vigils.slice(0, i + 1).filter((w) => w.kind === v.kind).length}`
+      : names[v.kind];
+  });
+}
 export type RiteConfig = {
   timed?: boolean;
   enabled: boolean;

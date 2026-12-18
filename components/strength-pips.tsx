@@ -37,8 +37,8 @@ export function StrengthPips({
 }
 
 /**
- * A role's (or curse's) pips and category, or nothing when it has no rating
- * or the script is Holy Moon and Stars. Storyteller-only.
+ * A role's (or curse's) pips and category, or nothing when it has no rating.
+ * Storyteller-only.
  */
 export function RoleStrength({
   id,

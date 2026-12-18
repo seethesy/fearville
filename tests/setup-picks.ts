@@ -1,30 +1,31 @@
-// A random deal leaves Horror masks, Executioner targets and
-// Guardian wards blank (and Holy Moon and Stars hidden Villagers). Tests make
-// those picks the way the Storyteller does:
+// Placing a role set leaves Horror masks, Executioner targets and
+// Guardian wards blank. Tests make those picks the way the Storyteller does:
 // read the start form and choose an option for each blank required field.
-// In Horrors of Fearville it also places the Cursed column's number
-// of curses (least disruptive first, on the last-seated Villagers) and picks
-// an uncursed Detective's Sinful Villager.
+// It also places the Cursed column's number of curses (least disruptive
+// first, on the last-seated Villagers) and picks an uncursed Detective's
+// Sinful Villager.
 import {
   cursedCount,
+  dealShortage,
   role,
   scriptRoles,
+  setupCounts,
   type Game,
 } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { execute } from '../lib/game/engine.ts';
-import { dealCommands } from '../lib/staging/role-set.ts';
+import { randomRoleSet } from '../lib/game/random-role-set.ts';
+import { dealCommands, placeCommands } from '../lib/staging/role-set.ts';
 
 // Curses in the order tests place them: the ones that change least first.
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 
 const host = { id: 'host', host: true };
 
-// Horrors of Fearville has no random role set. Tests give a table
-// a fixed role set (the first preset for its size, or the roster-order set;
-// `offset` rotates the roster) and press Shuffle onto seats, as the
-// Storyteller does. Holy Moon and Stars still uses Randomly assign roles.
-// Returns the last command's summary.
+// No table gets a random deal. Tests give a table a fixed role set (the
+// first preset for its size, or the roster-order set; `offset` rotates the
+// roster) and place it in seat order, as the Storyteller does. Returns the
+// last command's summary.
 export function dealRoles(g: Game, now: number, offset = 0) {
   let summary = '';
   for (const c of dealCommands(
@@ -33,11 +34,58 @@ export function dealRoles(g: Game, now: number, offset = 0) {
       players: g.players,
       roleDistribution: g.roleDistribution ?? null,
       customRoleDistribution: !!g.roleDistribution,
+      cursedCount: cursedCount(g),
     },
     offset,
   ))
     summary = execute(g, host, c, now);
   return summary;
+}
+
+// Places the saved role set's roles on the seats in seat order, as the
+// Storyteller does one role at a time. Returns the last summary.
+export function placeRoleSet(g: Game, now: number) {
+  let summary = '';
+  for (const c of placeCommands(g.players, g.roleSet?.roles ?? []))
+    summary = execute(g, host, c, now);
+  return summary;
+}
+
+// A seeded number source, so a failing draw names a run that can be
+// repeated.
+export function seeded(seed: number | string) {
+  let s =
+    typeof seed === 'number'
+      ? seed >>> 0
+      : Array.from({ length: seed.length }, (_, i) =>
+          seed.charCodeAt(i),
+        ).reduce((h, c) => Math.imul(h ^ c, 16777619) >>> 0, 2166136261);
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let n = Math.imul(s ^ (s >>> 15), 1 | s);
+    n ^= n + Math.imul(n ^ (n >>> 7), 61 | n);
+    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Randomize as the Roles step runs it, in any script: a seeded random role
+// set for the table's counts, saved with the role set command, then placed
+// on the seats in seat order as the Storyteller does. Returns the set.
+export function randomizeRoles(g: Game, now: number, seed: number | string) {
+  const counts = setupCounts(g);
+  const set =
+    counts &&
+    randomRoleSet({
+      script: g.script,
+      players: g.players.length,
+      counts,
+      cursed: cursedCount(g),
+      random: seeded(seed),
+    });
+  if (!set) throw Error(dealShortage(g) ?? 'No role set fits this table.');
+  execute(g, host, { action: 'setRoleSet', ...set }, now);
+  placeRoleSet(g, now);
+  return set;
 }
 
 export function startForm(g: Game) {

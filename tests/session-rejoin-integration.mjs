@@ -87,8 +87,8 @@ assert.notEqual(
 );
 ok(await call('/api/session', duplicate.token, { action: 'leaveLobby' }));
 initial.version = ok(await call('/api/game', host.token)).version;
-// The Storyteller saves a role set, then shuffles it onto seats.
-const [saveSet] = dealCommands(initial);
+// The Storyteller saves a role set, then places each role on a seat.
+const [saveSet, ...placements] = dealCommands(initial);
 initial.version = ok(
   await call('/api/game', host.token, {
     ...saveSet,
@@ -98,7 +98,7 @@ initial.version = ok(
 assert.equal(
   (
     await call('/api/game', players[0].token, {
-      action: 'shuffleRoles',
+      ...placements[0],
       version: initial.version,
     })
   ).status,
@@ -106,7 +106,7 @@ assert.equal(
 );
 const preview = ok(
   await call('/api/game', host.token, {
-    action: 'shuffleRoles',
+    ...placements[0],
     preview: true,
     version: initial.version,
   }),
@@ -115,16 +115,16 @@ assert.deepEqual(
   ok(await call('/api/game', host.token)).players,
   initial.players,
 );
-const assigned = ok(
-  await call('/api/game', host.token, {
-    action: 'shuffleRoles',
-    version: preview.version,
-  }),
-);
-assert.equal(assigned.summary, preview.summary);
+let assigned;
+let version = preview.version;
+for (const [i, placement] of placements.entries()) {
+  assigned = ok(await call('/api/game', host.token, { ...placement, version }));
+  if (i === 0) assert.equal(assigned.summary, preview.summary);
+  version = assigned.game.version;
+}
 // Only the Detective's Sinful Villager can be left to choose.
 assert.ok(assigned.game.issues.every((i) => /Sinful Villager/.test(i)));
-// Manual controls remain available after the shuffle.
+// Manual controls remain available after placing the roles.
 const edit = assigned.game.controls.find((c) => c.action === 'edit');
 const values = Object.fromEntries(
   edit.fields.map((f) => [f.key, f.value ?? '']),

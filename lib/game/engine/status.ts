@@ -21,6 +21,7 @@ import {
   missingPicksText,
 } from '../hof.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
+import { unseatedText } from '../seat-order.ts';
 import {
   requireThat,
   person,
@@ -215,7 +216,7 @@ export function statusCommand(
       riteSetupCheck(g);
       requireThat(
         g.players.every((p) => p.seat > 0),
-        'Every player must claim a seat before roles are dealt.',
+        unseatedText(g.players),
       );
       requireThat(g.phase === 'lobby', 'The game has already started.');
       requireThat(
@@ -233,7 +234,7 @@ export function statusCommand(
         ),
         'Assign characters from this script.',
       );
-      // A pick the Deal roles dialog greys out is refused with the
+      // A pick the setup picks form greys out is refused with the
       // same reason, before anything is applied.
       if (isHof(g) || isMoon(g)) hofCheckPicks(g, c);
       const goodRoles = scriptRoles(g.script).filter((r) =>

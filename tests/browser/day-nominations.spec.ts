@@ -70,12 +70,11 @@ for (const [label, viewport] of [
 
       // The Storyteller runs the vote, and nominations reopen.
       await viewAs(page, 'Storyteller');
-      const advance = page.getByRole('button', { name: 'Advance phase' });
-      await advance.click();
+      await page.getByRole('button', { name: 'Open voting' }).click();
       await expect(
         page.getByRole('region', { name: 'Live votes' }),
       ).toBeVisible();
-      await advance.click();
+      await page.getByRole('button', { name: 'Close voting' }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(
         'Nominations',
       );

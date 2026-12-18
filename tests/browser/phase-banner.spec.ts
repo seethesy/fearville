@@ -1,5 +1,6 @@
 // The phase banner: one title band, the same for the Storyteller and players,
-// with the table code, the day, the phase as the headline, the table's facts
+// with the table code (in the lobby the Storyteller's seated count beside
+// it), the day, the phase as the headline, the table's facts
 // and, only while a timer runs or is paused, a clock ring. On a phone it
 // leaves the screen to the phase: the top row and the banner together take
 // at most a fifth of a 390×844 screen.
@@ -80,7 +81,14 @@ test.describe('phone', () => {
       await expect(code(page)).toBeVisible();
       // Sandbox tables run no timers: no ring and nothing in its place.
       await expect(ring(page)).toHaveCount(0);
-      const storyteller = await banner(page).innerText();
+      // In the lobby the Storyteller's banner adds the seated count, which
+      // opens the players list; the rest reads the same for everyone.
+      const seated = banner(page).locator('.phase-seated');
+      await expect(seated).toHaveCount(fixture === 'lobby' ? 1 : 0);
+      const storyteller = (await banner(page).innerText()).replace(
+        /\n\d+( of \d+)? seated(?=\n)/,
+        '',
+      );
       expect(storyteller).not.toMatch(/(^|\s)0(\s|$)/);
       expect(await bannerBottom(page), `${fixture}, Storyteller`).toBeLessThan(
         limit,
@@ -88,6 +96,7 @@ test.describe('phone', () => {
 
       await viewAs(page, 'Player 3');
       await expect(heading(page)).toHaveText(title);
+      await expect(seated).toHaveCount(0);
       await expect.poll(() => banner(page).innerText()).toBe(storyteller);
       expect(await bannerBottom(page), `${fixture}, player`).toBeLessThan(
         limit,

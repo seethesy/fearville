@@ -1,9 +1,8 @@
-import { parseTimer } from '../timer-format.ts';
+import { parseTimer, TIMER_MAX, TIMER_MIN } from '../timer-format.ts';
 import { assignAvatars } from '../avatars.ts';
 import {
   role,
   scriptRoles,
-  uuid,
   newPlayer,
   maxPlayers,
   playerRange,
@@ -11,6 +10,7 @@ import {
   tableFullText,
   SCRIPTS,
   type RoleScript,
+  isCelestialsScript,
   TEAM_ORDER,
   TEAM_NAMES,
   standardCounts,
@@ -21,9 +21,16 @@ import {
   type Command,
   type Player,
 } from '../types.ts';
-import { assignRandomRoles, shuffleRoleSet } from '../assignment.ts';
 import { presetById, presetsFor } from '../hof/presets.ts';
-import { checkHofRetired } from '../hof.ts';
+import {
+  CHARGED,
+  checkHofRetired,
+  hofApplyCurses,
+  hofCheckPicks,
+  isHof,
+} from '../hof.ts';
+import { isMoon } from '../hms.ts';
+import { renumberSeats } from '../seat-order.ts';
 import { requireThat, clean, log, person } from './shared.ts';
 export function setupCommand(
   g: Game,
@@ -38,7 +45,11 @@ export function setupCommand(
       const name = clean(c.name, 32);
       requireThat(name, 'Enter a dummy player name.');
       assignAvatars(g.players);
-      const player = newPlayer(name, g.players.length + 1);
+      // The new seat follows the last seated player.
+      const player = newPlayer(
+        name,
+        Math.max(0, ...g.players.map((p) => p.seat)) + 1,
+      );
       player.dummy = true;
       g.players.push(player);
       assignAvatars(g.players);
@@ -52,7 +63,8 @@ export function setupCommand(
       requireThat(player.dummy, 'Only dummy players can be removed here.');
       requireThat(g.phase === 'lobby', 'Remove dummy players from the lobby.');
       g.players = g.players.filter((p) => p.id !== player.id);
-      g.players.forEach((p, index) => (p.seat = index + 1));
+      // The others keep their order; players without a seat stay unseated.
+      renumberSeats(g.players);
       return `Remove ${player.name} from the Sandbox.`;
     }
 
@@ -140,28 +152,15 @@ export function setupCommand(
       return 'Standard role distribution restored for everyone.';
     }
 
-    case 'moveSeat':
-      throw Error('Players choose their own seats in the lobby.');
-
-    case 'randomAssign': {
-      requireThat(
-        g.phase === 'lobby',
-        'Random assignment is only available in the lobby.',
-      );
-      const summary = assignRandomRoles(g, c.roles);
-      g.assignmentSeed = uuid();
-      log(g, 'Randomly assigned characters and setup reminders.', now);
-      return summary;
-    }
-
-    // Horrors of Fearville role presets and the role set. A preset
-    // or an edited role set names roles and curses only; the Storyteller
-    // places each role on a seat (assignRole) or presses Shuffle onto seats.
+    // Role presets (Horrors of Fearville only) and the role set (both
+    // scripts). A preset or an edited role set names roles and curses
+    // only; the Storyteller places each role on a seat (assignRole) and
+    // each curse on a Villager (saveSetup).
     case 'choosePreset': {
       requireThat(g.phase === 'lobby', 'Choose a preset in the lobby.');
       requireThat(
-        g.script !== 'holyMoonStars',
-        'Holy Moon and Stars has no role presets.',
+        !isCelestialsScript(g.script),
+        'Divine Celestials has no role presets.',
       );
       const preset = presetById(clean(c.preset));
       requireThat(
@@ -180,10 +179,10 @@ export function setupCommand(
         roles: [...preset.roles],
         curses: [...preset.curses],
       };
-      const cleared = clearSeatsOutside(g, g.roleSet.roles);
+      const cleared = clearSeatsOutside(g, g.roleSet.roles, g.roleSet.curses);
       log(g, `Chose the ${preset.name} role preset.`, now);
       return (
-        `Role set: ${preset.name}. Place each role on a seat, or press Shuffle onto seats.` +
+        `Role set: ${preset.name}. Place each role on a seat in the Seats step.` +
         (cleared
           ? ` Cleared ${cleared} seat${cleared === 1 ? '' : 's'} not in the set.`
           : '')
@@ -192,10 +191,6 @@ export function setupCommand(
 
     case 'setRoleSet': {
       requireThat(g.phase === 'lobby', 'Edit the role set in the lobby.');
-      requireThat(
-        g.script !== 'holyMoonStars',
-        'Holy Moon and Stars has no role set: assign roles in Seats.',
-      );
       const roles = Array.isArray(c.roles) ? c.roles : [];
       requireThat(
         roles.length > 0 &&
@@ -227,7 +222,7 @@ export function setupCommand(
         roles: roles as string[],
         curses: curses as string[],
       };
-      const cleared = clearSeatsOutside(g, g.roleSet.roles);
+      const cleared = clearSeatsOutside(g, g.roleSet.roles, g.roleSet.curses);
       log(g, 'Updated the role set.', now);
       return (
         `Saved a role set of ${roles.length} character${roles.length === 1 ? '' : 's'}.` +
@@ -237,17 +232,13 @@ export function setupCommand(
       );
     }
 
-    case 'shuffleRoles': {
-      requireThat(g.phase === 'lobby', 'Shuffle roles in the lobby.');
-      requireThat(
-        g.script !== 'holyMoonStars',
-        'Holy Moon and Stars deals with Randomly assign roles.',
+    // Roles never go on seats at random, in any script: the Storyteller
+    // places each one.
+    case 'randomAssign':
+    case 'shuffleRoles':
+      throw Error(
+        'Roles are never placed at random. Place each role on a seat in the Seats step.',
       );
-      const summary = shuffleRoleSet(g);
-      g.assignmentSeed = uuid();
-      log(g, 'Shuffled the role set onto seats.', now);
-      return summary;
-    }
 
     case 'assignRole': {
       requireThat(g.phase === 'lobby', 'Assign characters in the lobby.');
@@ -295,11 +286,42 @@ export function setupCommand(
         : `Assigned ${role(nextRole)?.name} to ${p.name}.`;
     }
 
+    // The setup picks the start form also carries (Horror masks, curses,
+    // the Fractured second role, the Sinful Villager, targets and wards),
+    // saved in the lobby without starting. Each named pick is checked as the
+    // start command checks it; a pick sent empty is cleared. Picks still
+    // missing stay listed in the setup checks.
+    case 'saveSetup': {
+      requireThat(g.phase === 'lobby', 'Make setup picks in the lobby.');
+      if (isHof(g) || isMoon(g)) hofCheckPicks(g, c);
+      const maskKeys = ['bluff1', 'bluff2', 'bluff3'];
+      if (maskKeys.some((key) => key in c)) {
+        const masks = maskKeys.map((key) => clean(c[key])).filter(Boolean);
+        checkHofRetired(g, masks);
+        g.bluffs = masks;
+      }
+      if ('redHerring' in c) g.redHerring = clean(c.redHerring);
+      for (const p of g.players)
+        if (CHARGED.includes(p.role) && 'charge_' + p.id in c) {
+          const id = clean(c['charge_' + p.id]);
+          if (id) p.charge = id;
+          else delete p.charge;
+        }
+      hofApplyCurses(g, c);
+      if ('fracturedRole' in c && !clean(c.fracturedRole))
+        for (const p of g.players) delete p.fractured;
+      log(g, 'Saved the setup picks.', now);
+      return 'Setup picks saved.';
+    }
+
     case 'configure': {
+      // Masks and the Sinful Villager change only when they are sent: the
+      // Timers dialog sends the timers alone.
+      const setsMasks = ['bluff1', 'bluff2', 'bluff3'].some((k) => k in c);
       const bluffs = [c.bluff1, c.bluff2, c.bluff3]
         .map((v) => clean(v))
         .filter(Boolean);
-      checkHofRetired(g, bluffs);
+      if (setsMasks) checkHofRetired(g, bluffs);
       if (!g.sandbox)
         for (const key of Object.keys({ nightChoice: 60, ...g.timers })) {
           const n = parseTimer(
@@ -309,13 +331,13 @@ export function setupCommand(
                 : undefined),
           );
           requireThat(
-            Number.isInteger(n) && n >= 5 && n <= 3600,
-            'Each timer must be 5–3600 seconds.',
+            Number.isInteger(n) && n >= TIMER_MIN && n <= TIMER_MAX,
+            `Each timer must be ${TIMER_MIN}–${TIMER_MAX} seconds.`,
           );
           g.timers[key] = n;
         }
-      g.bluffs = bluffs;
-      g.redHerring = clean(c.redHerring);
+      if (setsMasks) g.bluffs = bluffs;
+      if ('redHerring' in c) g.redHerring = clean(c.redHerring);
       log(g, 'Updated timers and setup reminders.', now);
       return g.sandbox
         ? 'Save Horror masks and the Sinful Villager. Sandbox timers stay disabled.'
@@ -324,11 +346,17 @@ export function setupCommand(
   }
 }
 
-// Seats whose role is not in a newly chosen role set are cleared
-// (with their curse and target), so every assigned seat is from the set.
-function clearSeatsOutside(g: Game, roles: string[]) {
+// Seats whose role is not in a newly chosen role set are cleared (with
+// their curse and target), and a curse the set no longer names comes off
+// its Villager, so every role and curse at the table is from the set.
+function clearSeatsOutside(g: Game, roles: string[], curses: string[]) {
   let cleared = 0;
-  for (const p of g.players)
+  for (const p of g.players) {
+    if (p.curse && !curses.includes(p.curse)) {
+      delete p.curse;
+      delete p.fractured;
+      p.drunk = false;
+    }
     if (p.role && !roles.includes(p.role)) {
       p.role = '';
       p.shown = '';
@@ -340,5 +368,6 @@ function clearSeatsOutside(g: Game, roles: string[]) {
       p.feared = false;
       cleared++;
     }
+  }
   return cleared;
 }

@@ -93,7 +93,7 @@ void test('roles cannot be dealt with unseated players; gaps compact in clockwis
         { action: 'start', override: true, reason: 'Try bypass' },
         1000,
       ),
-    /claim a seat/,
+    /^Error: Player 1 has no seat yet\./,
   );
   execute(g, actor(g.players[0].id), { action: 'claimSeat', seat: 9 }, 2);
   execute(g, host, { action: 'start' }, 1000);
