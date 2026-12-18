@@ -5,11 +5,12 @@ import {
   enterPage,
   focusPage,
   viewerActed,
+  viewerTapped,
 } from '@/lib/page-motion';
 
 /**
- * Fades in the tab the viewer has just chosen and moves focus into it, so a
- * screen reader reads its name. `panels` lists the tab panels on screen;
+ * Fades in the tab the viewer has just chosen and, when they tapped it,
+ * moves focus into it, so a screen reader reads its name. `panels` lists the tab panels on screen;
  * the tab being left can still show for a moment, so the new tab is the one
  * that was not showing before. A tab that changes without the viewer (a new
  * phase) just shows.
@@ -32,6 +33,9 @@ export function useTabChange(tab: string, panels: () => HTMLElement[]) {
     shown.current = el ?? null;
     if (!el || !viewerActed(1000)) return;
     enterPage(el, 'fade');
+    // A tab chosen from the keyboard keeps focus on its tab list, as the
+    // tabs pattern expects; a tapped one hands focus to its panel.
+    if (!viewerTapped()) return;
     // After the tab list's own focus handling, which keeps focus on the tab;
     // not if the viewer has moved focus into the page meanwhile.
     const from = document.activeElement;

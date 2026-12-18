@@ -56,15 +56,18 @@ export function plainClick(event: {
 // The viewer's last tap, key or history step, and whether the browser (an
 // iPhone's back swipe) already drew its own transition for the last step.
 let lastInput = -Infinity;
+let lastInputKind: 'pointer' | 'key' | 'history' = 'pointer';
 let browserAnimated = -Infinity;
 if (typeof window !== 'undefined') {
-  const input = () => {
+  const input = (kind: typeof lastInputKind) => () => {
     lastInput = performance.now();
+    lastInputKind = kind;
   };
-  window.addEventListener('pointerdown', input, true);
-  window.addEventListener('keydown', input, true);
+  window.addEventListener('pointerdown', input('pointer'), true);
+  window.addEventListener('keydown', input('key'), true);
+  const step = input('history');
   window.addEventListener('popstate', (event) => {
-    input();
+    step();
     browserAnimated = (
       event as PopStateEvent & { hasUAVisualTransition?: boolean }
     ).hasUAVisualTransition
@@ -79,6 +82,14 @@ if (typeof window !== 'undefined') {
  */
 export function viewerActed(within = 5000) {
   return performance.now() - lastInput < within;
+}
+
+/**
+ * The viewer's last input was a tap or click. A tab chosen from the
+ * keyboard keeps focus on the tab list, so arrow keys still move along it.
+ */
+export function viewerTapped() {
+  return lastInputKind === 'pointer';
 }
 
 /** The browser already animated the last history step (a back swipe). */
