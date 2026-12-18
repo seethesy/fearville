@@ -8,14 +8,25 @@ import { useId } from 'react';
 import { ArrowRight, Check, TriangleAlert } from 'lucide-react';
 import { GlossaryText } from '@/components/glossary-text';
 import { RolePicker } from '@/components/role-picker';
-import { RolePresets } from '@/components/role-presets';
+import { PresetPicker, RoleSetSummary } from '@/components/role-presets';
+import { RandomizeRoles } from '@/components/randomize-roles';
+import { BubblePicker } from '@/components/bubble-picker';
 import { RoleAssignmentPalette } from '@/components/role-assignment-palette';
 import { NightRite } from '@/components/rite/night-rite';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { publicEnabled } from '@/lib/flags/catalog';
+import {
+  SCRIPTS,
+  isHorrorsScript,
+  maxPlayers,
+  minPlayers,
+  playerRange,
+  type RoleScript,
+} from '@/lib/game/types';
 import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
 import { LobbySeatGrid } from './lobby-seat-grid.tsx';
+import { controlValues } from './pending.ts';
 import { STEPS, checksByStep, type SetupStep } from './setup-steps.ts';
 
 type SetupProps = Pick<
@@ -37,6 +48,7 @@ type SetupProps = Pick<
   | 'setActiveTab'
   | 'setupStep'
   | 'setSetupStep'
+  | 'submit'
 >;
 
 export function SetupTab(props: SetupProps) {
@@ -153,32 +165,21 @@ function NextBar({
 }
 
 /** The script, its role distribution, presets and the role set. */
-function RolesStep({ game, refresh, button }: SetupProps) {
-  // Switched-off scripts leave the picker (the server refuses them).
-  const switches = useRemoteSwitches();
+function RolesStep(props: SetupProps) {
+  const { game, refresh, button } = props;
   return (
     <>
       <section className="panel" data-tutorial="host-setup">
-        <h2>{game.scriptName}</h2>
-        {game.controls
-          .filter((c) => c.action === 'setScript')
-          .map((c) =>
-            button({
-              ...c,
-              fields: c.fields?.map((f) =>
-                f.key === 'script' && f.options
-                  ? {
-                      ...f,
-                      options: f.options.filter(
-                        (o) =>
-                          o.value === f.value ||
-                          publicEnabled(switches, 'script.' + o.value),
-                      ),
-                    }
-                  : f,
-              ),
-            }),
+        <h2 className="sr-only">Script and role set</h2>
+        {/* One row on a PC; stacked on a phone. */}
+        <div className="roles-pick-row">
+          <ScriptPicker {...props} />
+          <PresetPicker game={game} refresh={refresh} />
+          {/* Divine Celestials keeps its random deal below. */}
+          {isHorrorsScript(game.script) && (
+            <RandomizeRoles game={game} refresh={refresh} />
           )}
+        </div>
         <h3>Role distribution</h3>
         <p className="muted">
           {game.customRoleDistribution
@@ -194,7 +195,6 @@ function RolesStep({ game, refresh, button }: SetupProps) {
             )
             .map((c) => button(c))}
         </div>
-        <RolePresets game={game} refresh={refresh} />
         {/* Divine Celestials has no role set yet: its random deal decides
             the roles and places them. */}
         <div className="actions">
@@ -209,6 +209,50 @@ function RolesStep({ game, refresh, button }: SetupProps) {
         refresh={refresh}
       />
     </>
+  );
+}
+
+/**
+ * The script dropdown. Switched-off scripts leave it (the server refuses
+ * them); a script too small for the table is greyed with the reason.
+ */
+function ScriptPicker({ game, submit, controlPending, socket }: SetupProps) {
+  const switches = useRemoteSwitches();
+  const control = game.controls.find((c) => c.action === 'setScript');
+  if (!control) return null;
+  const current = game.script ?? 'horrors';
+  const n = game.players.length;
+  const options = (Object.keys(SCRIPTS) as RoleScript[])
+    .filter((k) => k === current || publicEnabled(switches, 'script.' + k))
+    .map((k) => ({
+      value: k,
+      label: SCRIPTS[k],
+      sub: `${playerRange(k)} players`,
+      ...(n > maxPlayers(k)
+        ? {
+            disabled: true,
+            reason: `${SCRIPTS[k]} seats up to ${maxPlayers(k)} players, and ${n} are at the table.`,
+          }
+        : n < minPlayers(k)
+          ? {
+              reason: `${SCRIPTS[k]} needs ${minPlayers(k)} or more players to start; ${n} are at the table.`,
+            }
+          : {}),
+    }));
+  return (
+    <div className="roles-pick roles-pick-script">
+      <BubblePicker
+        label="Script"
+        dropdown
+        options={options}
+        value={current}
+        disabled={!socket.connected || controlPending(control) !== 'idle'}
+        onChange={(script) => {
+          if (script !== current)
+            void submit(control, { ...controlValues(control), script });
+        }}
+      />
+    </div>
   );
 }
 
@@ -230,6 +274,7 @@ function SeatsStep(props: SetupProps) {
             .map((c) => button(c, true))}
         </div>
       </section>
+      <RoleSetSummary game={game} />
       {roleError && (
         <p className="error" role="alert">
           {roleError}

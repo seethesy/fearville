@@ -157,3 +157,214 @@
 .lobby-ready .actions .primary {
   width: 100%;
 }
+
+/* The Roles step's script and preset dropdowns and Randomize: one row on a
+   PC, stacked on a phone (components/role-presets.tsx,
+   components/randomize-roles.tsx). */
+.roles-pick-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+.roles-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.roles-pick .bubble-field {
+  margin: 0;
+}
+.roles-pick .bubble-trigger {
+  max-width: none;
+}
+.roles-randomize {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+}
+.roles-randomize svg {
+  width: 18px;
+  height: 18px;
+}
+@media (min-width: 768px) {
+  .roles-pick-row {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .roles-pick-script,
+  .roles-pick-preset {
+    flex: 1 1 0;
+  }
+  .roles-pick-random {
+    flex: none;
+  }
+  .roles-randomize {
+    width: auto;
+    padding-inline: 18px;
+  }
+}
+
+/* The Roles step's balance card (components/balance-card.tsx). */
+.balance-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  min-width: 0;
+}
+.balance-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+.balance-head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 1rem;
+}
+.balance-verdict {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #e3e0da;
+}
+.balance-verdict[data-verdict='Balanced'] {
+  border-color: #5d7a56;
+  background: #2f3d2e;
+  color: #cbe5c3;
+}
+.balance-verdict[data-verdict='Favours Good'],
+.balance-verdict[data-verdict='Favours Evil'] {
+  border-color: #8a4c45;
+  background: #4d3431;
+  color: #eac2b9;
+}
+.balance-lean,
+.balance-travelers {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #c4c0ba;
+}
+.balance-travelers b {
+  color: #e8c577;
+}
+.balance-team {
+  --team: #86c17f;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.balance-team[data-team='evil'] {
+  --team: #e0675a;
+}
+.balance-row {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr) 2.4em;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+}
+button.balance-row {
+  grid-template-columns: 3.2em minmax(0, 1fr) 2.4em 18px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+button.balance-row:focus-visible {
+  outline: 2px solid var(--ring, #f28c44);
+  outline-offset: 2px;
+}
+.balance-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--team);
+}
+.balance-row .balance-meter {
+  margin-top: 0;
+}
+.balance-value {
+  text-align: right;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.balance-chevron {
+  width: 18px;
+  height: 18px;
+  color: #c3c0bb;
+}
+button.balance-row[aria-expanded='true'] .balance-chevron {
+  transform: rotate(180deg);
+}
+.balance-subs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 0 0 0 calc(3.2em + 10px);
+  list-style: none;
+  font-size: 0.75rem;
+  color: #c4c0ba;
+}
+.balance-subs li {
+  display: inline-flex;
+  gap: 4px;
+}
+.balance-subs b {
+  color: #f5f4f1;
+  font-variant-numeric: tabular-nums;
+}
+.balance-subs li[data-curse],
+.balance-subs li[data-curse] b {
+  color: #c7b3ee;
+}
+@media (max-width: 767px) {
+  .balance-subs {
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px 8px 8px;
+    font-size: 0.8rem;
+  }
+  .balance-subs li {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 1fr) 2.4em;
+    align-items: center;
+    gap: 8px;
+  }
+  .balance-subs b {
+    text-align: right;
+  }
+  .balance-sub-meter {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--border);
+  }
+  .balance-sub-meter span {
+    display: block;
+    height: 100%;
+    background: var(--team);
+  }
+  .balance-subs li[data-curse] .balance-sub-meter span {
+    background: #ad93dc;
+  }
+}

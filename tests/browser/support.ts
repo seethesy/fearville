@@ -279,3 +279,25 @@ export async function openSetupStep(page: Page, name: string) {
   await step.click();
   await expect(step).toHaveAttribute('aria-current', 'step');
 }
+
+/**
+ * Choose from one of the Roles step's dropdowns ("Script" or "Preset"): open
+ * it, pick the option and wait for the button to name it.
+ */
+export async function chooseFromDropdown(
+  page: Page,
+  label: 'Script' | 'Preset',
+  option: string,
+) {
+  const roles = page.getByRole('region', { name: 'Roles step' });
+  const trigger = roles.getByRole('button', {
+    name: new RegExp(`^${label}: `),
+  });
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await roles
+    .getByRole('radiogroup', { name: label })
+    .getByRole('radio', { name: option, exact: true })
+    .click();
+  await expect(trigger).toHaveAccessibleName(`${label}: ${option}`);
+}

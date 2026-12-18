@@ -2,7 +2,13 @@
 // balance verdict in the setup picks dialog, and placing a curse lowers Good.
 // A Divine Celestials table shows role pips and the Good and Evil bars too.
 import { expect, test, type Page } from '@playwright/test';
-import { openFixture, openSetupStep, openTab, skipTutorials } from './support';
+import {
+  chooseFromDropdown,
+  openFixture,
+  openSetupStep,
+  openTab,
+  skipTutorials,
+} from './support';
 
 /**
  * On the 12-seat Horrors Plus lobby fixture, choose the Courthouse preset,
@@ -12,11 +18,11 @@ async function openDealDialog(page: Page) {
   await skipTutorials(page);
   await openFixture(page, 'lobby');
   await openSetupStep(page, 'Roles');
-  await page.getByRole('button', { name: /^Courthouse/ }).click();
+  await chooseFromDropdown(page, 'Preset', 'Courthouse');
+  await openSetupStep(page, 'Seats');
   await expect(
     page.getByRole('region', { name: 'Role set' }).getByRole('heading'),
   ).toHaveText('Role set: Courthouse');
-  await openSetupStep(page, 'Seats');
   await page
     .getByRole('button', { name: 'Shuffle onto seats' })
     .first()
@@ -122,8 +128,8 @@ for (const [label, viewport] of [
       await page.goto('/table');
       await openSetupStep(page, 'Roles');
 
-      // Roles: each character carries pips; the balance has Good and Evil
-      // and no Travelers (the script has none).
+      // Roles: each character carries pips; the balance card has Good and
+      // Evil and no Travelers (the script has none).
       const picker = page
         .locator('section')
         .filter({
@@ -140,18 +146,12 @@ for (const [label, viewport] of [
         picker.getByRole('button', { name: 'Grim Reaper', exact: true }),
       ).toHaveAccessibleDescription('Strength 4 of 5');
       const balance = picker.getByRole('region', {
-        name: 'Team strength (Storyteller only)',
+        name: 'Balance (Storyteller only)',
       });
       await expect(balance).toBeVisible();
-      await expect(
-        balance.getByRole('region', { name: 'Good', exact: true }),
-      ).toBeVisible();
-      await expect(
-        balance.getByRole('region', { name: 'Evil', exact: true }),
-      ).toBeVisible();
-      await expect(
-        balance.getByRole('region', { name: 'Travelers', exact: true }),
-      ).toHaveCount(0);
+      await expect(balance.getByText('Good', { exact: true })).toBeVisible();
+      await expect(balance.getByText('Evil', { exact: true })).toBeVisible();
+      await expect(balance.getByText(/^Travelers/)).toHaveCount(0);
 
       // Rules: every role card and curse carries its pips for the Storyteller.
       await openTab(page, 'Rules');

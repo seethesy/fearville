@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
+  chooseFromDropdown,
   expectNoSidewaysScroll,
   expectWithinWidth,
   openSetupStep,
@@ -16,28 +17,20 @@ import {
 const STANDARD = 'Horrors of Fearville';
 const PLUS = 'Horrors of Fearville Plus';
 
-/** The Roles step's heading names this script. */
+/** The Roles step's Script dropdown names this script. */
 const expectScript = (page: Page, name: string) =>
   expect(
     page
       .getByRole('region', { name: 'Roles step' })
-      .getByRole('heading', { level: 2 })
-      .first(),
-  ).toHaveText(name);
+      .getByRole('button', { name: /^Script: / }),
+  ).toHaveAccessibleName(`Script: ${name}`);
 
-/** Change the role script through its dialog's bubble picker. */
+/** Change the role script from the Roles step's Script dropdown. */
 async function changeScript(page: Page, option: string) {
-  await page.getByRole('button', { name: 'Change role script' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Change role script' });
-  await expect(dialog).toBeVisible();
-  await expectWithinWidth(dialog);
-  const scripts = dialog.getByRole('radiogroup', { name: 'Role script' });
-  await scripts.getByRole('radio', { name: option, exact: true }).click();
-  await expect(
-    scripts.getByRole('radio', { name: option, exact: true }),
-  ).toHaveAttribute('aria-checked', 'true');
-  await dialog.getByRole('button', { name: 'Change role script' }).click();
-  await expect(dialog).toBeHidden();
+  await chooseFromDropdown(page, 'Script', option);
+  await expectWithinWidth(
+    page.getByRole('region', { name: 'Roles step' }).locator('.roles-pick-row'),
+  );
 }
 
 test('the Storyteller switches Standard and Plus; a Standard table over 10 seats is told to switch to Plus', async ({
@@ -51,13 +44,13 @@ test('the Storyteller switches Standard and Plus; a Standard table over 10 seats
   await openSizedFixture(page, 'lobby', { seats: 9, script: 'horrors' });
   await openSetupStep(page, 'Roles');
   await expectScript(page, STANDARD);
-  await changeScript(page, `${PLUS} (8–20)`);
+  await changeScript(page, PLUS);
   await expectScript(page, PLUS);
   await expectNoSidewaysScroll(page);
 
   // Desktop: and back to Standard.
   await page.setViewportSize(DESKTOP);
-  await changeScript(page, `${STANDARD} (5–10)`);
+  await changeScript(page, STANDARD);
   await expectScript(page, STANDARD);
 
   // A Standard lobby with 12 seats: Start is disabled and the Roles step
@@ -85,13 +78,12 @@ test('the Storyteller switches Standard and Plus; a Standard table over 10 seats
   await page.setViewportSize(DESKTOP);
 
   // Switching to Plus seats all 12: the role presets for 12 appear.
-  await changeScript(page, `${PLUS} (8–20)`);
+  await changeScript(page, PLUS);
   await expectScript(page, PLUS);
-  const presets = page.getByRole('region', {
-    name: 'Role presets (Storyteller only)',
-  });
-  await expect(presets).toBeVisible();
+  const preset = roles.getByRole('button', { name: /^Preset: / });
+  await expect(preset).toBeEnabled();
+  await preset.click();
   await expect(
-    presets.getByRole('group', { name: 'Role presets' }).getByRole('button'),
+    roles.getByRole('radiogroup', { name: 'Preset' }).getByRole('radio'),
   ).not.toHaveCount(0);
 });

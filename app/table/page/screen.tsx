@@ -305,6 +305,7 @@ export function TableScreen({
                       setActiveTab,
                       setupStep,
                       setSetupStep,
+                      submit,
                     }}
                   />
                 </TabsContent>

@@ -1,11 +1,13 @@
-// With 9 seated players in Standard, the Storyteller sees three role
-// presets with their verdicts. Choosing "Fear and fire" shows its role set
-// with no seat assigned; Shuffle onto seats then places every role. The
-// presets are in the Setup tab's Roles step and Shuffle in its Seats step.
+// With 9 seated players in Standard, the Storyteller's Preset dropdown in
+// the Setup tab's Roles step lists three role presets with their verdicts.
+// Choosing "Fear and fire" fills the role set (its roles and its curse) with
+// no seat assigned; Shuffle onto seats in the Seats step then places every
+// role, and the Seats step lists each role of the set with its seat.
 import { expect, test, type Page } from '@playwright/test';
 import {
   PHONE,
   expectNoSidewaysScroll,
+  expectWithinWidth,
   openSetupStep,
   skipTutorials,
 } from './support';
@@ -44,24 +46,38 @@ for (const [label, viewport] of [
       page,
     }) => {
       await openNineSeatLobby(page);
-      const presets = page.getByRole('region', {
-        name: 'Role presets (Storyteller only)',
-      });
-      await expect(presets).toBeVisible();
-      const group = presets.getByRole('group', { name: 'Role presets' });
-      const bubbles = group.getByRole('button');
-      await expect(bubbles).toHaveCount(3);
+      const roles = page.getByRole('region', { name: 'Roles step' });
+      const trigger = roles.getByRole('button', { name: /^Preset: / });
+      await expect(trigger).toHaveAccessibleName('Preset: Choose…');
+      await trigger.click();
+      const list = roles.getByRole('radiogroup', { name: 'Preset' });
+      await expect(list.getByRole('radio')).toHaveCount(3);
       for (const name of ['Lanterns', 'Locked doors', 'Fear and fire'])
         await expect(
-          group.getByRole('button', { name: new RegExp(`^${name}`) }),
-        ).toContainText('Balanced');
+          list.getByRole('radio', { name, exact: true }),
+        ).toHaveAccessibleDescription(/^Balanced/);
+      await expectWithinWidth(list);
+      await list.getByRole('radio', { name: 'Fear and fire' }).click();
+      await expect(trigger).toHaveAccessibleName('Preset: Fear and fire');
 
-      const fire = group.getByRole('button', { name: /^Fear and fire/ });
-      await expect(fire).toHaveAttribute('aria-pressed', 'false');
-      await fire.click();
-      await expect(fire).toHaveAttribute('aria-pressed', 'true');
+      // The role set: the preset's roles and its curse are chosen.
+      const picker = roles.locator('.role-picker');
+      for (const name of FEAR_AND_FIRE)
+        await expect(
+          picker.getByRole('button', { name, exact: true }),
+        ).toHaveAttribute('aria-pressed', 'true');
+      await expect(
+        picker.getByRole('button', { name: 'Fractured', exact: true }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await expect(
+        picker.getByRole('heading', { name: 'Villagers · 6 / 6' }),
+      ).toBeVisible();
 
-      const set = presets.getByRole('region', { name: 'Role set' });
+      // No seat has a role yet; the Seats step lists the set.
+      await openSetupStep(page, 'Seats');
+      const set = page
+        .getByRole('region', { name: 'Seats step' })
+        .getByRole('region', { name: 'Role set' });
       await expect(set.getByRole('heading')).toHaveText(
         'Role set: Fear and fire',
       );
@@ -74,20 +90,16 @@ for (const [label, viewport] of [
       await expect(set).toContainText('0 of 9 roles on seats');
       await expect(set).toContainText('Curses to place: Fractured');
 
-      await openSetupStep(page, 'Seats');
       await page
         .getByRole('button', { name: 'Shuffle onto seats' })
         .first()
         .click();
-      await openSetupStep(page, 'Roles');
       await expect(set).toContainText('9 of 9 roles on seats');
       await expect(set.getByText('Not on a seat')).toHaveCount(0);
       for (let i = 0; i < 9; i++)
         await expect(items.nth(i)).toContainText(/Seat \d+ · /);
 
       await expectNoSidewaysScroll(page);
-      const box = (await presets.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      await expectWithinWidth(set);
     });
   });

@@ -28,7 +28,7 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Roles',
-        body: 'Setup runs in four steps; open any at any time, and a marked step has something left to do. In Roles, choose the script (Standard for 5–10 players and Plus for 8–20; a larger Standard table is told to switch to Plus), the role distribution, and a role preset or your own role set.',
+        body: 'Setup runs in four steps; open any at any time, and a marked step has something left to do. In Roles, choose the script (Standard for 5–10 players and Plus for 8–20; a larger Standard table is told to switch to Plus), the role distribution, and a role preset, Randomize or your own role set.',
         target: 'setup-roles',
         tab: 'seats',
         illustration: 'script',

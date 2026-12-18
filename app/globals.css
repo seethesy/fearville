@@ -4404,49 +4404,6 @@ button.glossary-trigger:focus-visible {
 /* ------------------------------------------------------------------ */
 /* Role presets and the role set, Storyteller only                     */
 /* ------------------------------------------------------------------ */
-.role-presets {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 12px 0;
-  min-width: 0;
-}
-.role-presets h3,
-.role-presets p {
-  margin: 0;
-}
-.role-preset-options {
-  margin: 0;
-  padding: 0;
-  border: none;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.role-preset {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--foreground);
-  text-align: left;
-}
-.role-preset small {
-  font-size: 0.72rem;
-  color: #c4c0ba;
-}
-.role-preset small[data-verdict='Balanced'] {
-  color: #cbe5c3;
-}
-.role-preset.chosen {
-  border-color: #86c17f;
-  background: #2f3d2e;
-}
 .role-set {
   display: flex;
   flex-direction: column;

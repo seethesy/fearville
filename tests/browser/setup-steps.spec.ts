@@ -9,6 +9,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   PHONE,
+  chooseFromDropdown,
   expectNoSidewaysScroll,
   openSizedFixture,
   openTab,
@@ -98,11 +99,7 @@ for (const [label, size] of [
     // Roles: a preset fills the role set and clears the mark.
     await step(page, 'Roles').click();
     const roles = page.getByRole('region', { name: 'Roles step' });
-    const fire = roles
-      .getByRole('group', { name: 'Role presets' })
-      .getByRole('button', { name: /^Fear and fire/ });
-    await fire.click();
-    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    await chooseFromDropdown(page, 'Preset', 'Fear and fire');
     await expectMarked(page, 'Roles', false);
     await expectMarked(page, 'Seats', true);
 

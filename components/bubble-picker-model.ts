@@ -62,6 +62,11 @@ export type Bubble = {
   none: boolean;
 };
 export type BubbleGroup = { key: string; title: string; bubbles: Bubble[] };
+/** A select option; a plain pick may add a small second line. */
+export type PickOption = Option & {
+  /** A plain bubble's second line, also read as its description. */
+  sub?: string;
+};
 
 /** Villagers and Fools are Good; Haunts and the Horror are Evil. */
 export function toneOf(team: Team | undefined): Tone {
@@ -118,7 +123,7 @@ export function buildBubbles({
   storyteller,
   kind = pickKind(options, players),
 }: {
-  options: readonly Option[];
+  options: readonly PickOption[];
   value: string;
   /** Multi-pick: every checked value (overrides `value`). */
   values?: readonly string[];
@@ -128,7 +133,7 @@ export function buildBubbles({
   storyteller: boolean;
   kind?: PickKind;
 }): { kind: PickKind; groups: BubbleGroup[] } {
-  const bubble = (o: Option): Bubble => {
+  const bubble = (o: PickOption): Bubble => {
     const base = {
       value: o.value,
       checked: values ? values.includes(o.value) : o.value === value,
@@ -170,7 +175,12 @@ export function buildBubbles({
         curseId: k.id,
       };
     }
-    return { ...base, name: o.label, tone: 'neutral' };
+    return {
+      ...base,
+      name: o.label,
+      tone: 'neutral',
+      ...(o.sub ? { sub: o.sub, note: o.sub } : {}),
+    };
   };
   const all = options.map(bubble);
   if (kind !== 'role')

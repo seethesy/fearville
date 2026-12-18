@@ -20,7 +20,7 @@ const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 
 const host = { id: 'host', host: true };
 
-// Horrors of Fearville has no random role set. Tests give a table
+// Horrors of Fearville tables get no random deal. Tests give a table
 // a fixed role set (the first preset for its size, or the roster-order set;
 // `offset` rotates the roster) and press Shuffle onto seats, as the
 // Storyteller does. Holy Moon and Stars still uses Randomly assign roles.

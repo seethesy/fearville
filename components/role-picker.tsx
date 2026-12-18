@@ -13,7 +13,7 @@ import {
 } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { RoleButton } from './role-button';
-import { TeamStrength } from './team-strength';
+import { BalanceCard } from './balance-card';
 export function RolePicker({
   game,
   refresh,
@@ -56,7 +56,7 @@ export function RolePicker({
       <p>
         {hms
           ? 'Tap characters to include them, then deal them randomly to players. You can still edit individual assignments afterward.'
-          : 'Tap characters and curses to build the role set, or start from a preset above. Save it, then place each role on a seat in the Seats step.'}
+          : 'Tap characters and curses to build the role set, or start from a preset or Randomize above. Save it, then place each role on a seat in the Seats step.'}
       </p>
       <p>
         <strong>
@@ -65,6 +65,18 @@ export function RolePicker({
       </p>
       {!counts && (
         <p>Join {playerRange(game.script)} players to deal a balanced setup.</p>
+      )}
+      {game.host && (
+        <BalanceCard
+          script={game.script}
+          players={game.players.length}
+          roles={selected}
+          curses={
+            hms
+              ? game.players.flatMap((p) => (p.curse ? [p.curse] : []))
+              : curses
+          }
+        />
       )}
       {teams.map((team) => (
         <section key={team}>
@@ -122,18 +134,6 @@ export function RolePicker({
             ))}
           </fieldset>
         </section>
-      )}
-      {game.host && (
-        <TeamStrength
-          script={game.script}
-          players={game.players.length}
-          roles={selected}
-          curses={
-            hms
-              ? game.players.flatMap((p) => (p.curse ? [p.curse] : []))
-              : curses
-          }
-        />
       )}
       {error && (
         <p className="error" role="alert">

@@ -12,6 +12,7 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
+  chooseFromDropdown,
   expectNoSidewaysScroll,
   expectWithinWidth,
   openSetupStep,
@@ -99,15 +100,8 @@ test('after a preset is shuffled onto seats the setup picks stay empty; the Setu
   // Executioner and one curse (Fractured).
   await openSizedFixture(page, 'lobby', { seats: 9, script: 'horrors' });
   await openSetupStep(page, 'Roles');
-  const presets = page.getByRole('region', {
-    name: 'Role presets (Storyteller only)',
-  });
-  const fire = presets
-    .getByRole('group', { name: 'Role presets' })
-    .getByRole('button', { name: /^Fear and fire/ });
-  await fire.click();
-  await expect(fire).toHaveAttribute('aria-pressed', 'true');
-  // There is no random deal in Horrors of Fearville.
+  await chooseFromDropdown(page, 'Preset', 'Fear and fire');
+  // Horrors of Fearville has no random deal onto seats.
   await expect(
     page.getByRole('button', { name: 'Randomly assign roles' }),
   ).toHaveCount(0);
@@ -117,10 +111,11 @@ test('after a preset is shuffled onto seats the setup picks stay empty; the Setu
     .first()
     .click();
   await expect(stepButton(page, 'Seats')).toHaveAccessibleName('Seats, done');
-  await openSetupStep(page, 'Roles');
-  await expect(presets.getByRole('region', { name: 'Role set' })).toContainText(
-    '9 of 9 roles on seats',
-  );
+  await expect(
+    page
+      .getByRole('region', { name: 'Seats step' })
+      .getByRole('region', { name: 'Role set' }),
+  ).toContainText('9 of 9 roles on seats');
 
   let dialog = await openPicks(page);
   await expectWithinWidth(dialog);
