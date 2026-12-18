@@ -3833,71 +3833,178 @@ h3,
   gap: 3px;
   color: #f5bb53;
 }
+/* Game-end popup: a short verdict, the MVP grid in team colours (a
+   finished game may show every seat's team) and the Return buttons. The
+   verdict, the votes left and the buttons stay in view; the grid and the
+   rating prompts scroll between them. */
 .mvp-dialog {
-  width: min(600px, calc(100vw - 24px));
-  max-width: 600px;
   display: flex;
   flex-direction: column;
+  gap: 12px;
   max-height: 90dvh;
 }
-.mvp-list {
+.game-end-verdict {
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.game-end-emblem {
+  color: var(--accent-text);
+}
+.game-end-verdict h2 {
+  margin: 2px 0 0;
+  font-size: 2.4rem;
+  font-weight: 400;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.game-end-detail {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.game-end-length {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.mvp-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.mvp-prompt strong {
+  color: var(--foreground);
+  font-size: 0.95rem;
+}
+.mvp-remaining {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.mvp-rules {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+}
+/* Room on every side for the cards' focus outline. */
+.game-end-body {
+  flex: 1 1 auto;
+  min-height: 120px;
+  margin: -8px;
+  padding: 8px;
   overflow-y: auto;
-  min-height: 0;
+  overscroll-behavior: contain;
+}
+.mvp-list {
   display: grid;
-  grid-auto-rows: max-content;
-  gap: 9px;
-  padding: 2px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .mvp-candidate {
+  --team: var(--input);
+  --team-text: var(--muted-foreground);
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #d8cbbb;
-  border-radius: 14px;
-  text-align: left;
-  background: #fff7ec;
-  color: #26211e;
+  gap: 1px;
+  min-width: 0;
+  /* The top padding keeps hats and hoods, which rise above the arch,
+     inside the card. */
+  padding: 18px 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--team) 45%, var(--border));
+  border-radius: var(--shape-button);
+  background: color-mix(in srgb, var(--team) 9%, var(--card));
+  color: var(--foreground);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  text-align: center;
+}
+.mvp-candidate[data-tone='good'] {
+  --team: #86c17f;
+  --team-text: #cbe5c3;
+}
+.mvp-candidate[data-tone='traveler'] {
+  --team: #dcae4f;
+  --team-text: #f0dcae;
+}
+.mvp-candidate[data-tone='evil'] {
+  --team: #e0675a;
+  --team-text: #eac2b9;
 }
 .mvp-candidate:disabled {
   opacity: 1;
   cursor: default;
 }
-.mvp-candidate:enabled:hover,
-.mvp-candidate[aria-pressed='true'] {
-  border-color: #f79d36;
-  box-shadow: inset 0 0 0 1px #f79d36;
+.mvp-candidate:enabled:hover {
+  border-color: var(--team);
 }
-.mvp-identity {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
+.mvp-candidate[aria-pressed='true'] {
+  border-color: #f0c886;
+  box-shadow: inset 0 0 0 1px #f0c886;
+}
+.mvp-candidate .portrait-stage {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+}
+.mvp-name,
+.mvp-role,
+.mvp-team {
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
-.mvp-identity small {
-  font-size: 0.84rem;
+.mvp-name {
   font-weight: 700;
 }
-.mvp-status {
-  margin-left: auto;
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  font-size: 0.8rem;
+.mvp-role {
+  color: var(--team-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  hyphens: auto;
 }
-.mvp-status svg {
-  color: #aa690a;
+.mvp-team {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+/* The team colour as a dot beside the team word. */
+.mvp-candidate:not([data-tone='neutral']) .mvp-team::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--team);
+  vertical-align: 1px;
+}
+.mvp-crown {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  color: #f0c886;
+}
+.recap-rewards {
+  margin: 14px 0 0;
 }
 .mvp-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-}
-.mvp-actions button {
-  border-radius: 10px;
-  min-height: 46px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 .recap-player-dialog {
   width: min(720px, calc(100vw - 24px));
@@ -3919,26 +4026,31 @@ h3,
   min-width: 0;
 }
 @media (max-width: 480px) {
-  .mvp-dialog .recap-heading {
-    align-items: flex-start;
+  .mvp-dialog {
+    padding: 14px;
   }
-  .mvp-dialog .recap-heading h2 {
-    font-size: 1.25rem;
-  }
-  .mvp-candidate {
-    gap: 8px;
-    padding: 9px;
-  }
-  .mvp-candidate .portrait-stage {
-    width: 46px;
-    height: 46px;
+  .game-end-verdict h2 {
+    font-size: 2rem;
   }
   .mvp-actions {
-    gap: 7px;
+    gap: 8px;
   }
   .mvp-actions button {
-    padding: 10px 5px;
-    font-size: 0.85rem;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 359px) {
+  .mvp-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 640px) {
+  .mvp-candidate {
+    padding-top: 22px;
+  }
+  .mvp-candidate .portrait-stage {
+    width: 56px;
+    height: 56px;
   }
 }
 .sphinx-glimpse {
