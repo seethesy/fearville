@@ -560,7 +560,7 @@ void test('a recall lasts until the Storyteller opens the houses, Discovery ends
   assert.equal(g.online!.requests, undefined);
 });
 
-void test('a restricted player reads and cannot write, wherever they go and however they connect, and still messages the Storyteller, votes and chooses at night', () => {
+void test('a restricted player reads and cannot write, wherever they go and however they connect, and still messages the Storyteller and votes', () => {
   const g = scene();
   const before = play(g);
   control(g, { action: 'restrictChat', player: 'p2' }, 30);
