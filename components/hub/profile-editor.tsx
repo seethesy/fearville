@@ -7,6 +7,8 @@ import { DEFAULT_AVATAR, normalizeAvatar } from '@/lib/game/avatars';
 import { HANDLE_COOLDOWN } from '@/lib/accounts/preferences';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { AvatarChoices, portrait } from '@/components/avatar-picker';
+import { ActionLabel } from '@/components/action-label';
+import { useDone } from '@/hooks/use-tap';
 export function ProfileEditor() {
   const { state, refresh } = useAccount();
   const savedAvatar = normalizeAvatar(state?.profile?.avatar) ?? DEFAULT_AVATAR;
@@ -18,6 +20,7 @@ export function ProfileEditor() {
   const [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false);
+  const [done, finish] = useDone();
   const nextChange = state?.account?.handleChangedAt
     ? state.account.handleChangedAt + HANDLE_COOLDOWN
     : 0;
@@ -30,6 +33,7 @@ export function ProfileEditor() {
     try {
       await accountAction(body);
       await refresh();
+      await finish();
       setNotice(
         body.action === 'handle'
           ? 'Username updated.'
@@ -170,7 +174,13 @@ export function ProfileEditor() {
             </p>
           </fieldset>
           <button className="primary" disabled={busy || !lobbyName.trim()}>
-            {busy ? 'Saving…' : 'Save profile'}
+            <ActionLabel
+              state={done ? 'done' : busy ? 'sending' : 'idle'}
+              sending="Saving…"
+              done="Saved"
+            >
+              Save profile
+            </ActionLabel>
           </button>
         </form>
       </details>

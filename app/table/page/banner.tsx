@@ -117,7 +117,11 @@ function CodeChip({ code }: { code: string }) {
         }}
       >
         <span>{code}</span>
-        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        {copied ? (
+          <Check aria-hidden="true" className="tap-copied" />
+        ) : (
+          <Copy aria-hidden="true" />
+        )}
       </button>
       <output className="sr-only">{copied ? 'Table code copied.' : ''}</output>
     </>

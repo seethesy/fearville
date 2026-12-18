@@ -7,6 +7,7 @@ import { newestView } from '@/lib/game/live';
 import type { GameView } from '@/lib/game/view';
 import type { Control, SetupStep } from '@/lib/game/types';
 import { useTableSocket } from '@/hooks/use-table-socket';
+import { MOTION, prefersReducedMotion } from '@/lib/motion';
 import { type Values } from './fields.tsx';
 import {
   controlValues,
@@ -31,6 +32,8 @@ export function useTableState() {
     [values, setValues] = useState<Values>({}),
     // Actions awaiting their ack, by pending key (./pending.ts).
     [pending, setPending] = useState<PendingActions>(new Map()),
+    // Dialog actions just acknowledged, showing Done before the dialog closes.
+    [done, setDone] = useState<PendingActions>(new Map()),
     [predictions, setPredictions] = useState<Prediction[]>([]),
     [flash, setFlash] = useState(false),
     [notice, setNotice] = useState(''),
@@ -260,7 +263,12 @@ export function useTableState() {
   };
   /** How a control looks while actions are in flight (./pending.ts). */
   const actionPending = (action: string, payload: Record<string, unknown>) =>
-    pendingState(pending, pendingKey(action, payload, !!game?.host), action);
+    pendingState(
+      pending,
+      pendingKey(action, payload, !!game?.host),
+      action,
+      done,
+    );
   const controlPending = (control: Control, payload = controlValues(control)) =>
     actionPending(control.action, payload);
   const predictionNumber = useRef(0);
@@ -278,6 +286,7 @@ export function useTableState() {
     setPendingKey(key, control.action);
     setError('');
     const opened = selected;
+    let ok = false;
     // A player's own vote or nomination shows as cast at once; its dialog
     // closes and the control keeps the pending state until the ack.
     const prediction =
@@ -320,9 +329,8 @@ export function useTableState() {
       if (data.game) applyGame(data.game);
       else await untilVersion(data.version);
       if (control.action === 'vote' && !prediction) haptic('tap');
-      // Close the dialog this action came from, not one opened since.
-      setSelected((current) => (current === opened ? null : current));
       setNotice(data.summary);
+      ok = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Action failed.');
       if (prediction) rejectCue();
@@ -331,6 +339,24 @@ export function useTableState() {
         setPredictions((old) => old.filter((p) => p.id !== prediction.id));
       setPendingKey(key, null);
     }
+    if (!ok) return;
+    // The server's new view is already showing. Only the dialog the action
+    // came from waits, with Done on its button, then closes; a dialog
+    // opened since is left alone.
+    if (opened && !prediction) await holdDone(key, control.action);
+    setSelected((current) => (current === opened ? null : current));
+  }
+  /** Shows Done on a dialog's button for a moment (none under Reduce motion). */
+  async function holdDone(key: string, action: string) {
+    if (prefersReducedMotion()) return;
+    setDone((old) => new Map(old).set(key, action));
+    await new Promise((resolve) => setTimeout(resolve, MOTION.done));
+    setDone((old) => {
+      if (old.get(key) !== action) return old;
+      const next = new Map(old);
+      next.delete(key);
+      return next;
+    });
   }
   /** Opens a step of the Setup tab from anywhere in the table. */
   const openSetupStep = useCallback((step: SetupStep) => {

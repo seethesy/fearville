@@ -225,6 +225,8 @@ function BubbleGroup({
   // The bubble whose card shows: hovered, else focused.
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  // The option picked by a tap here: its check pops in (motion.css, Taps).
+  const [picked, setPicked] = useState<string | null>(null);
   const active = flat.find((b) => b.value === (hovered ?? focused));
 
   const container = useRef<HTMLDivElement>(null);
@@ -343,11 +345,18 @@ function BubbleGroup({
                   onClick={() => {
                     // A greyed bubble shows its card (reason) instead.
                     setFocused(b.value);
-                    if (!b.blocked && !disabled) onSelect(b);
+                    if (b.blocked || disabled) return;
+                    setPicked(b.value);
+                    onSelect(b);
                   }}
                 >
                   {b.checked && !tiles && (
-                    <Check aria-hidden="true" className="bubble-icon" />
+                    <Check
+                      aria-hidden="true"
+                      className={
+                        'bubble-icon' + (picked === b.value ? ' tap-check' : '')
+                      }
+                    />
                   )}
                   {b.blocked && !tiles && (
                     <Ban aria-hidden="true" className="bubble-icon" />

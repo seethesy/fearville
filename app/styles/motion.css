@@ -32,3 +32,135 @@
   --motion-page-slide: 0ms;
   --motion-banner: 0ms;
 }
+
+/* Taps. A button presses in under a finger and springs back; a waiting
+   button swaps its label for a spinner, then a check with Done; a picker's
+   check, a chosen vote's icon and Copy's check pop in; a row's panel opens
+   and closes smoothly; an inline error rises in once beside its field.
+   Each moves only transform and opacity, so nothing around it moves. The
+   durations are the tokens above, so Reduce motion shows each end state at
+   once. */
+:where(
+  .primary,
+  .secondary,
+  .danger,
+  .icon-button,
+  .shell-button,
+  .row-action,
+  .confirmation-yes,
+  .confirmation-no,
+  button.bubble,
+  .bubble-trigger,
+  .vote-choice,
+  .phase-code,
+  .puzzle-card
+) {
+  transition: transform var(--motion-press) var(--ease-out);
+}
+:where(
+    .primary,
+    .secondary,
+    .danger,
+    .icon-button,
+    .shell-button,
+    .row-action,
+    .confirmation-yes,
+    .confirmation-no,
+    button.bubble,
+    .bubble-trigger,
+    .vote-choice,
+    .phase-code,
+    .puzzle-card
+  ):active:not(:disabled, .action-pending) {
+  transform: scale(0.96);
+}
+/* components/action-label.tsx: the label at rest lays out as the button's
+   own content; a waiting or done label rises in. */
+.action-label.is-rest {
+  display: contents;
+}
+.action-label.tap-swap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  animation: tap-rise var(--motion-quick) var(--ease-out);
+}
+.action-label.tap-swap .action-spinner {
+  margin-right: 0;
+}
+.action-done {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  animation: tap-pop var(--motion-expand) var(--ease-pop);
+}
+/* A picker option's check, a chosen vote's icon, Copy's check. */
+.tap-check,
+.tap-copied {
+  animation: tap-pop var(--motion-expand) var(--ease-pop);
+}
+.tap-confirm {
+  animation: tap-turn-in var(--motion-expand) var(--ease-pop);
+}
+span.tap-confirm,
+span.tap-note {
+  display: inline-block;
+}
+/* A short line that answers a tap (Your vote: Yes; Invite link copied). */
+.tap-note {
+  animation: tap-slide-in var(--motion-expand) var(--ease-out);
+}
+/* hooks/use-tap.ts useExpand: a row's panel. */
+.tap-expand {
+  animation: tap-drop var(--motion-expand) var(--ease-out);
+}
+.tap-expand.is-closing {
+  pointer-events: none;
+  animation: tap-lift var(--motion-quick) var(--ease-in-out) forwards;
+}
+/* A row's chevron turns as its panel opens. */
+.notes-chevron {
+  transition: rotate var(--motion-expand) var(--ease-out);
+}
+.night-earlier svg {
+  transition: transform var(--motion-expand) var(--ease-out);
+}
+/* An inline error rises in beside the field it belongs to. */
+.error {
+  animation: tap-drop var(--motion-expand) var(--ease-out);
+}
+@keyframes tap-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes tap-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes tap-turn-in {
+  from {
+    transform: scale(0.5) rotate(-20deg);
+  }
+}
+@keyframes tap-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+@keyframes tap-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes tap-lift {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}

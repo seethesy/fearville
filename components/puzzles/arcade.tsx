@@ -1,7 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Link2, LoaderCircle, Play } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Link2,
+  LoaderCircle,
+  Play,
+} from 'lucide-react';
+import { useConfirmed } from '@/hooks/use-tap';
 import AppLink from '@/components/app-link';
 import { HubShell } from '@/components/hub/shell';
 import { BubblePicker } from '@/components/bubble-picker';
@@ -539,6 +547,7 @@ function CopyReplayLink({
   className?: string;
 }) {
   const [note, setNote] = useState('');
+  const [copied, confirmCopied] = useConfirmed();
   return (
     <span className={`puzzle-copy ${className}`}>
       <button
@@ -548,15 +557,24 @@ function CopyReplayLink({
           try {
             await navigator.clipboard.writeText(puzzleUrl(puzzle).toString());
             setNote('Replay link copied.');
+            confirmCopied();
           } catch {
             setNote('Copy this page’s address to share the puzzle.');
           }
         }}
       >
-        <Link2 size={18} aria-hidden="true" />
+        {copied ? (
+          <Check size={18} aria-hidden="true" className="tap-copied" />
+        ) : (
+          <Link2 size={18} aria-hidden="true" />
+        )}
         Copy replay link
       </button>
-      <output className="puzzle-copy-note">{note}</output>
+      <output className="puzzle-copy-note">
+        <span key={note} className="tap-note">
+          {note}
+        </span>
+      </output>
     </span>
   );
 }

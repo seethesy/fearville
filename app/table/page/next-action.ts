@@ -67,7 +67,7 @@ export function dayNextAction(
  */
 export function waitingReason(
   connected: boolean,
-  pending: 'sending' | 'blocked' | 'idle',
+  pending: 'sending' | 'blocked' | 'done' | 'idle',
 ): string | undefined {
   if (!connected) return 'Reconnecting to the table…';
   if (pending === 'blocked') return 'Waiting for your last action to finish.';

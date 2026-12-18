@@ -14,6 +14,8 @@ const MESSAGES = {
 // copied to the clipboard.
 export function ShareInvite({ code }: { code: string }) {
   const [status, setStatus] = useState('');
+  // Each answer rises in where it is shown, even the same one twice.
+  const [answers, setAnswers] = useState(0);
   return (
     <p>
       <button
@@ -25,11 +27,19 @@ export function ShareInvite({ code }: { code: string }) {
             url: `${window.location.origin}/?join=${code}`,
           });
           setStatus(MESSAGES[result]);
+          setAnswers((n) => n + 1);
         }}
       >
         <Share2 size={16} aria-hidden /> Share invite link
       </button>
-      {status && <output className="muted"> {status}</output>}
+      {status && (
+        <output className="muted">
+          {' '}
+          <span key={answers} className="tap-note">
+            {status}
+          </span>
+        </output>
+      )}
     </p>
   );
 }

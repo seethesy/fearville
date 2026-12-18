@@ -93,7 +93,12 @@ export function PlayerVote({
         {sending ? (
           <LoaderCircle className="action-spinner" aria-hidden="true" />
         ) : (
-          <Icon aria-hidden="true" />
+          <Icon
+            aria-hidden="true"
+            className={
+              tapped === value && mine === value ? 'tap-confirm' : undefined
+            }
+          />
         )}
         {label}
       </button>
@@ -104,7 +109,7 @@ export function PlayerVote({
       <VoteMeter {...tally} />
       {vote ? (
         <>
-          <p className="vote-mine">
+          <p key={mine} className={'vote-mine' + (tapped ? ' tap-note' : '')}>
             {!active.myVoteSubmitted
               ? 'You have not voted yet.'
               : active.myVote === null

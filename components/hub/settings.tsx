@@ -5,6 +5,8 @@ import { load, social } from '@/components/social/api';
 import { defaultPrivacy, type Privacy } from '@/lib/social/privacy-options';
 import { RoleTipsToggle } from '@/components/role-tips';
 import { BubblePicker } from '@/components/bubble-picker';
+import { ActionLabel } from '@/components/action-label';
+import { useDone } from '@/hooks/use-tap';
 const VISIBILITY = [
   { value: 'public', label: 'Public' },
   { value: 'friends', label: 'Friends' },
@@ -24,6 +26,7 @@ export function SettingsPanel() {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(''),
     [error, setError] = useState('');
+  const [done, finish] = useDone();
   useEffect(() => {
     if (!signedIn) return;
     let live = true;
@@ -49,6 +52,7 @@ export function SettingsPanel() {
       await accountAction({ action: 'preferences', settings: preferences });
       await social({ action: 'privacy', privacy });
       await refresh();
+      await finish();
       setMessage('Settings saved.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save settings.');
@@ -186,7 +190,13 @@ export function SettingsPanel() {
             disabled={busy || !loaded}
             onClick={() => void save()}
           >
-            {busy ? 'Saving…' : 'Save settings'}
+            <ActionLabel
+              state={done ? 'done' : busy ? 'sending' : 'idle'}
+              sending="Saving…"
+              done="Saved"
+            >
+              Save settings
+            </ActionLabel>
           </button>
           {message && <output className="success">{message}</output>}
           {error && (

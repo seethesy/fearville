@@ -15,6 +15,8 @@ import { AccountPanel } from '@/components/account-panel';
 import { useAccount, accountAction } from '@/components/hub/account-context';
 import { Brand, HubShell } from '@/components/hub/shell';
 import { useSwitch } from '@/components/remote-switches';
+import { ActionLabel } from '@/components/action-label';
+import { useDone } from '@/hooks/use-tap';
 import {
   Dialog,
   DialogContent,
@@ -63,6 +65,7 @@ export default function Home() {
     [joining, setJoining] = useState(false),
     [error, setError] = useState(''),
     [errorAt, setErrorAt] = useState<ErrorPlace>('join');
+  const [joined, finishJoin] = useDone();
   const [session, setSession] = useState<SeatedTable | null>(null);
   // The Storyteller's choice for the table they are about to create.
   const [onlinePlay, setOnlinePlay] = useState(false);
@@ -113,6 +116,7 @@ export default function Home() {
       });
       const d = (await r.json()) as { error?: string };
       if (!r.ok) throw Error(d.error || 'Could not connect.');
+      if (action === 'join') await finishJoin();
       location.assign('/table');
     } catch (e) {
       fail(action === 'join' ? 'join' : 'run', e, 'Connection failed.');
@@ -162,8 +166,14 @@ export default function Home() {
       className={signedIn ? 'primary' : 'primary full'}
       disabled={busy || code.length !== 6 || (!signedIn && !name.trim())}
     >
-      {joining ? 'Joining…' : 'Join game'}
-      <ArrowRight size={18} />
+      <ActionLabel
+        state={joined ? 'done' : joining ? 'sending' : 'idle'}
+        sending="Joining…"
+        done="Joined"
+      >
+        Join game
+        <ArrowRight size={18} />
+      </ActionLabel>
     </button>
   );
   const join = (

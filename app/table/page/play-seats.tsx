@@ -6,7 +6,9 @@ import { RoleIcon } from '@/components/role-icon';
 import { role, type Control } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { vigilNames } from '@/lib/rite/types';
-import { PendingLabel, type TableContext } from './display.tsx';
+import { type TableContext } from './display.tsx';
+import { ActionLabel } from '@/components/action-label';
+import { useExpand } from '@/hooks/use-tap';
 import { controlValues } from './pending.ts';
 
 type Player = GameView['players'][number];
@@ -84,6 +86,7 @@ export function StorytellerSeats({
   | 'setActiveTab'
 >) {
   const [expanded, setExpanded] = useState('');
+  const row = useExpand(expanded);
   const ids = useId();
   const rite = game.rite?.host && game.rite.enabled ? game.rite : null;
   // Running vigils once the Rite opens, the planned ones before.
@@ -128,14 +131,10 @@ export function StorytellerSeats({
             disabled={!socket.connected || pending !== 'idle'}
             onClick={() => open(edit)}
           >
-            {pending === 'sending' ? (
-              <PendingLabel />
-            ) : (
-              <>
-                {long && <Pencil aria-hidden="true" />}
-                {long ? 'Edit seat' : 'Edit'}
-              </>
-            )}
+            <ActionLabel state={pending}>
+              {long && <Pencil aria-hidden="true" />}
+              {long ? 'Edit seat' : 'Edit'}
+            </ActionLabel>
           </button>
         )}
       </>
@@ -177,8 +176,15 @@ export function StorytellerSeats({
                     aria-hidden="true"
                   />
                 </button>
-                {isOpen && (
-                  <div className="seat-item-actions" id={panel}>
+                {row.shown === p.id && (
+                  <div
+                    className={
+                      'seat-item-actions tap-expand' +
+                      (row.closing ? ' is-closing' : '')
+                    }
+                    id={panel}
+                    inert={row.closing || undefined}
+                  >
                     {actions(p, true)}
                   </div>
                 )}

@@ -52,19 +52,20 @@ export type PendingActions = ReadonlyMap<string, string>;
 
 /**
  * `sending`: this control's own action is in flight (pressed look, spinner).
- * `blocked`: a conflicting action is in flight (disabled). Otherwise `idle`.
+ * `blocked`: a conflicting action is in flight (disabled).
+ * `done`: this control's action has just been acknowledged; its button shows
+ * Done for a moment before its dialog closes (`done` holds those actions).
+ * Otherwise `idle`. A just-done action never blocks a different one.
  */
 export function pendingState(
   pending: PendingActions,
   key: string,
   action: string,
-): 'sending' | 'blocked' | 'idle' {
+  done: PendingActions = new Map(),
+): 'sending' | 'blocked' | 'done' | 'idle' {
   const inFlight = pending.get(key);
-  return inFlight === undefined
-    ? 'idle'
-    : inFlight === action
-      ? 'sending'
-      : 'blocked';
+  if (inFlight === undefined) return done.get(key) === action ? 'done' : 'idle';
+  return inFlight === action ? 'sending' : 'blocked';
 }
 
 /** A player's own vote or nomination, shown as cast before its ack. */
