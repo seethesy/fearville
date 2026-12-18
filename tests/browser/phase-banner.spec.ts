@@ -184,3 +184,96 @@ for (const [label, viewport] of [
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
   });
+
+// By day a phase change animates the banner's title: the old title rises
+// out as a ghost no pointer reaches, the new one rises in, within about
+// half a second. The new phase's controls work at once; the night and dawn
+// have their title card instead; a reload and Reduce motion show the new
+// phase without it.
+const ghost = (page: Page) => page.locator('.phase-title-ghost');
+
+for (const [label, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const)
+  test.describe(`${label}, with animations`, () => {
+    test.use({ viewport, storageState: { cookies: [], origins: [] } });
+
+    test('Discussion to Nominations rises the new title in on the Storyteller’s and a player’s device, and a reload shows it still', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await open(page, 'discussion');
+      // A second device: a new tab seeing the table as a player.
+      const player = await page.context().newPage();
+      await skipTutorials(player);
+      await player.goto('/table');
+      await viewAs(player, 'Player 3');
+      await expect(heading(player)).toHaveText('Discussion');
+
+      await page.getByRole('button', { name: 'Open nominations' }).click();
+      // Both devices at once: each change lasts about half a second.
+      await Promise.all(
+        [page, player].map(async (device) => {
+          await expect(ghost(device)).toHaveText('Discussion');
+          await expect(heading(device)).toHaveText('Nominations');
+          await expect(ghost(device)).toHaveCount(0, { timeout: 1_500 });
+        }),
+      );
+      await player.reload();
+      await expect(heading(player)).toHaveText('Nominations');
+      await expect(ghost(player)).toHaveCount(0);
+      await player.close();
+    });
+
+    test('the old phase’s button is gone once the change starts, and the new phase’s works at once', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await open(page, 'discussion');
+      const open_ = page.getByRole('button', { name: 'Open nominations' });
+      await open_.click();
+      await expect(ghost(page)).toBeVisible();
+      await expect(open_).toHaveCount(0);
+      await expect(ghost(page)).toHaveCSS('pointer-events', 'none');
+      // Pressed while the title still moves.
+      await page.getByRole('button', { name: 'Close nominations' }).click();
+      await expect(heading(page)).toHaveText('Execution review');
+    });
+
+    test('starting a night shows the title card and no banner change', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await closeNightPopups(page);
+      await open(page, 'day-review');
+      await page.getByRole('button', { name: 'Start the night' }).click();
+      const dialog = page.getByRole('dialog', {
+        name: 'Resolve death · Player 2',
+      });
+      await page
+        .getByRole('button', { name: 'Resolve death · Player 2' })
+        .click();
+      await dialog
+        .getByRole('button', { name: 'Resolve death · Player 2' })
+        .click();
+      await page.getByTestId('death-announcement').click();
+      await page.getByRole('button', { name: 'Start the night' }).click();
+      await expect(page.getByTestId('title-card')).toBeVisible();
+      await expect(heading(page)).toHaveText('Night 2');
+      await expect(ghost(page)).toHaveCount(0);
+      await expect(page.locator('.phase-band.is-changing')).toHaveCount(0);
+    });
+
+    test('under Reduce motion the phase changes at once', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await skipTutorials(page);
+      await open(page, 'discussion');
+      await page.getByRole('button', { name: 'Open nominations' }).click();
+      await expect(heading(page)).toHaveText('Nominations');
+      await expect(ghost(page)).toHaveCount(0);
+      expect(
+        await heading(page).evaluate((el) => el.getAnimations().length),
+      ).toBe(0);
+    });
+  });

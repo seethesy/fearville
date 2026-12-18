@@ -10,7 +10,18 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 
-export function TableDawn({ game }: { game: GameView }) {
+/**
+ * The dawn dialog: who died in the night, until the viewer continues.
+ * `held` keeps it closed while the dawn's moments play
+ * (app/table/page/moments.tsx), so it opens after them.
+ */
+export function TableDawn({
+  game,
+  held = false,
+}: {
+  game: GameView;
+  held?: boolean;
+}) {
   const announcement = game.dawnAnnouncement;
   const key = `fearville-dawn:${game.code}:${game.me}`;
   const [dismissed, setDismissed] = useState(() => {
@@ -33,7 +44,9 @@ export function TableDawn({ game }: { game: GameView }) {
   };
   return (
     <Dialog
-      open={!!announcement?.names.length && dismissed !== announcement.id}
+      open={
+        !held && !!announcement?.names.length && dismissed !== announcement.id
+      }
       onOpenChange={(open) => {
         if (!open) dismiss();
       }}

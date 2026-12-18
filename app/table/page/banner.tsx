@@ -4,6 +4,7 @@ import { Check, ChevronDown, Copy, Sun } from 'lucide-react';
 import { UiText } from '@/components/ui-text';
 import { type TableContext } from './display.tsx';
 import { SeatedChip } from './seated-chip.tsx';
+import { useBannerChange } from './moments.tsx';
 import {
   distributionText,
   phaseHeadline,
@@ -33,11 +34,13 @@ export function PhaseBanner({
   'game' | 'timer' | 'clock' | 'button' | 'refresh' | 'tab' | 'setActiveTab'
 >) {
   const { title, day } = phaseHeadline(game);
+  // A change of phase by day: the old title rises out, the new one in.
+  const change = useBannerChange(game, title);
   const controls = game.host
     ? game.controls.filter((c) => TIMER_ACTIONS.includes(c.action))
     : [];
   return (
-    <div className="phase-band">
+    <div className={change ? 'phase-band is-changing' : 'phase-band'}>
       <div className="phase-banner">
         {timer && <PhaseRing timer={timer} clock={clock} />}
         <div className="phase-text">
@@ -52,7 +55,14 @@ export function PhaseBanner({
             )}
             {timer?.note && <span className="phase-note">{timer.note}</span>}
           </div>
-          <h1>{title}</h1>
+          <div className="phase-title">
+            {change && (
+              <span className="phase-title-ghost" aria-hidden="true">
+                {change.from}
+              </span>
+            )}
+            <h1 key={change?.key}>{title}</h1>
+          </div>
           <TableFacts game={game} />
         </div>
       </div>
