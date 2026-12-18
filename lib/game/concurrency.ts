@@ -10,6 +10,8 @@ const safeHostActions = new Set([
   'assignRole',
   // Names one preset, checked against the current table size.
   'choosePreset',
+  // Names the player and the seat they end in; the others keep their order.
+  'moveSeat',
   'setPlayerStatus',
   'setRanked',
   'correctVote',

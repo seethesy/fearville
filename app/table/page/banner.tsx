@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Copy, Sun } from 'lucide-react';
 import { UiText } from '@/components/ui-text';
 import { type TableContext } from './display.tsx';
+import { SeatedChip } from './seated-chip.tsx';
 import {
   distributionText,
   phaseHeadline,
@@ -16,14 +17,21 @@ const TIMER_ACTIONS = ['pause', 'resume', 'extend'];
  * The phase banner: the table's one title band, the same for the Storyteller
  * and players. The clock ring sits left of the table code, the day, the
  * phase as the headline and the table's facts; the Storyteller's timer
- * controls follow it.
+ * controls follow it. In the lobby the Storyteller's code chip has the
+ * seated count beside it.
  */
 export function PhaseBanner({
   game,
   timer,
   clock,
   button,
-}: Pick<TableContext, 'game' | 'timer' | 'clock' | 'button'>) {
+  refresh,
+  tab,
+  setActiveTab,
+}: Pick<
+  TableContext,
+  'game' | 'timer' | 'clock' | 'button' | 'refresh' | 'tab' | 'setActiveTab'
+>) {
   const { title, day } = phaseHeadline(game);
   const controls = game.host
     ? game.controls.filter((c) => TIMER_ACTIONS.includes(c.action))
@@ -35,6 +43,7 @@ export function PhaseBanner({
         <div className="phase-text">
           <div className="phase-meta">
             <CodeChip code={game.code} />
+            <SeatedChip {...{ game, refresh, tab, setActiveTab }} />
             {day && (
               <span className="phase-day">
                 <Sun aria-hidden="true" />

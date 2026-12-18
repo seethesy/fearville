@@ -24,6 +24,7 @@ import {
 import { assignRandomRoles, shuffleRoleSet } from '../assignment.ts';
 import { presetById, presetsFor } from '../hof/presets.ts';
 import { checkHofRetired } from '../hof.ts';
+import { renumberSeats } from '../seat-order.ts';
 import { requireThat, clean, log, person } from './shared.ts';
 export function setupCommand(
   g: Game,
@@ -38,7 +39,11 @@ export function setupCommand(
       const name = clean(c.name, 32);
       requireThat(name, 'Enter a dummy player name.');
       assignAvatars(g.players);
-      const player = newPlayer(name, g.players.length + 1);
+      // The new seat follows the last seated player.
+      const player = newPlayer(
+        name,
+        Math.max(0, ...g.players.map((p) => p.seat)) + 1,
+      );
       player.dummy = true;
       g.players.push(player);
       assignAvatars(g.players);
@@ -52,7 +57,8 @@ export function setupCommand(
       requireThat(player.dummy, 'Only dummy players can be removed here.');
       requireThat(g.phase === 'lobby', 'Remove dummy players from the lobby.');
       g.players = g.players.filter((p) => p.id !== player.id);
-      g.players.forEach((p, index) => (p.seat = index + 1));
+      // The others keep their order; players without a seat stay unseated.
+      renumberSeats(g.players);
       return `Remove ${player.name} from the Sandbox.`;
     }
 
@@ -139,9 +145,6 @@ export function setupCommand(
       log(g, 'Restored the standard role distribution.', now, true);
       return 'Standard role distribution restored for everyone.';
     }
-
-    case 'moveSeat':
-      throw Error('Players choose their own seats in the lobby.');
 
     case 'randomAssign': {
       requireThat(

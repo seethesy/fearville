@@ -73,6 +73,24 @@ export function hostPhaseControls(
             true,
           );
       }
+      // The Lobby tab's players list moves seats with taps, drag or arrow
+      // keys; this control carries the command and its phase.
+      if (g.players.length)
+        add(
+          'moveSeat',
+          'Move a player',
+          'Move a player to another seat. The others shift so the seats stay in order.',
+          [
+            select('player', 'Player', ps, ps[0]?.value, true),
+            num(
+              'seat',
+              'Seat',
+              1,
+              1,
+              Math.max(1, g.players.filter((p) => p.seat > 0).length),
+            ),
+          ],
+        );
       add(
         'setScript',
         'Change role script',

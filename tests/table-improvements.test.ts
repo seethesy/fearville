@@ -14,24 +14,6 @@ function setup() {
   );
   return g;
 }
-void test('Storyteller cannot move player seats', () => {
-  const g = setup();
-  const original = g.players.map((p) => p.seat);
-  assert.throws(
-    () =>
-      execute(
-        g,
-        host,
-        { action: 'moveSeat', player: g.players[0].id, seat: 3 },
-        2,
-      ),
-    /own seats/,
-  );
-  assert.deepEqual(
-    g.players.map((p) => p.seat),
-    original,
-  );
-});
 void test('night deaths are private until dawn; all seats receive the same announcement', () => {
   const g = setup();
   g.phase = 'night';
