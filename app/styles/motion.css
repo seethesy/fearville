@@ -74,6 +74,44 @@
   ):active:not(:disabled, .action-pending) {
   transform: scale(0.96);
 }
+/* Under Reduce motion a pressed button stays put. */
+@media (prefers-reduced-motion: reduce) {
+  :where(
+      .primary,
+      .secondary,
+      .danger,
+      .icon-button,
+      .shell-button,
+      .row-action,
+      .confirmation-yes,
+      .confirmation-no,
+      button.bubble,
+      .bubble-trigger,
+      .vote-choice,
+      .phase-code,
+      .puzzle-card
+    ):active:not(:disabled, .action-pending) {
+    transform: none;
+  }
+}
+:where(.reduce-motion, [data-reduced-motion='true'])
+  :where(
+    .primary,
+    .secondary,
+    .danger,
+    .icon-button,
+    .shell-button,
+    .row-action,
+    .confirmation-yes,
+    .confirmation-no,
+    button.bubble,
+    .bubble-trigger,
+    .vote-choice,
+    .phase-code,
+    .puzzle-card
+  ):active:not(:disabled, .action-pending) {
+  transform: none;
+}
 /* components/action-label.tsx: the label at rest lays out as the button's
    own content; a waiting or done label rises in. */
 .action-label.is-rest {
