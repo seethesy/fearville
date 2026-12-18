@@ -20,6 +20,7 @@ import {
 import { TableMessages } from '@/components/table-messages';
 import { OnlineMessages } from '@/components/online/online-messages';
 import { DiscoveryWarning } from '@/components/online/discovery-warning';
+import { HouseRequests } from '@/components/online/house-requests';
 import { TableActions, TableOnline } from '@/hooks/use-table-actions';
 import { TableConnectionBanner } from '@/components/table-connection-banner';
 import { TableMembership } from '@/components/table-membership';
@@ -187,6 +188,7 @@ export function TableScreen({
                 {...{ game, timer, clock, button, refresh, tab, setActiveTab }}
               />
               <DiscoveryWarning game={game} />
+              <HouseRequests game={game} connected={socket.connected} />
               <GameEndPopup
                 game={game}
                 refresh={refresh}

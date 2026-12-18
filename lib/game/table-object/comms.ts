@@ -39,8 +39,8 @@ export function commsContext(
 
 /**
  * A connection closed, or the table woke without the connections it had:
- * end every visit whose connection is gone. Never throws; the next action
- * or alarm settles whatever this could not.
+ * end every visit and knock whose connection is gone. Never throws; the
+ * next action or alarm settles whatever this could not.
  */
 export function sessionsEndedMethod(
   this: TableContext,
@@ -51,7 +51,13 @@ export function sessionsEndedMethod(
       const code = (this.meta ?? this.parts.load()?.meta)?.code;
       if (!code) return;
       const game = await this.current(code);
-      if (!game.online || !Object.keys(game.online.visits).length) return;
+      // Only a visit or a knock belongs to a connection.
+      if (
+        !game.online ||
+        (!Object.keys(game.online.visits).length &&
+          !game.online.requests?.length)
+      )
+        return;
       const next = structuredClone(game),
         now = Date.now();
       if (!endSessions(next, liveSessions(this.ctx, closing), now)) return;

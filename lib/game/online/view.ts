@@ -1,6 +1,7 @@
 import type { Actor, Game } from '../types.ts';
 import { channelAccess, participant, SQUARE } from './access.ts';
 import { discoveryWarning } from './settle.ts';
+import { houseDirectory, type HouseDirectory } from './directory.ts';
 
 /**
  * Online Play as one seat sees it: where its conversation is and what it
@@ -12,6 +13,8 @@ export function onlineView(g: Game, a: Actor, now: number) {
   const member = participant(g, a);
   const square = channelAccess(g, a, SQUARE);
   const visit = member ? online.visits[a.id] : undefined;
+  const directory: HouseDirectory | undefined =
+    member && g.phase === 'discovery' ? houseDirectory(g, a, now) : undefined;
   return {
     /** The Village Square transcript of the game in progress. */
     transcript: online.transcript,
@@ -29,6 +32,8 @@ export function onlineView(g: Game, a: Actor, now: number) {
     restricted: member && !!online.restricted?.includes(a.id),
     /** A timed Discovery has 30 seconds or less left. */
     warning: member && discoveryWarning(g, now),
+    /** Discovery only: who is where, and the requests at the doors. */
+    ...(directory && { directory }),
   };
 }
 export type OnlineView = NonNullable<ReturnType<typeof onlineView>>;

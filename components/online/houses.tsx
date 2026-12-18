@@ -1,0 +1,475 @@
+'use client';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { LoaderCircle, Lock, LockOpen } from 'lucide-react';
+import { BubblePicker } from '@/components/bubble-picker';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import type { GameView } from '@/lib/game/view';
+import type {
+  DirectoryHouse,
+  DirectorySeat,
+  HouseDoor,
+} from '@/lib/game/online';
+import { nameList, useHouseAction } from './house-actions.ts';
+import { InvitationDialog } from './house-requests.tsx';
+
+/** What a door offers the viewer, and why it offers nothing. */
+const DOORS: Record<
+  Exclude<HouseDoor, 'inside' | 'invited'>,
+  { label: string; action?: 'enterHouse' | 'knockAtHouse'; reason?: string }
+> = {
+  enter: { label: 'Enter', action: 'enterHouse' },
+  knock: { label: 'Knock', action: 'knockAtHouse' },
+  knocked: {
+    label: 'Knock',
+    reason: 'You knocked. Wait for the owner’s answer.',
+  },
+  wait: {
+    label: 'Knock',
+    reason: 'Your knock was declined. You can knock again in a minute.',
+  },
+  barred: {
+    label: 'Enter',
+    reason:
+      'The owner sent you back to the Village Square. You need an invitation to return.',
+  },
+};
+
+/** A button that keeps its pressed look, with a spinner, while it waits. */
+function ActionButton({
+  pending,
+  children,
+  className = 'secondary',
+  ...props
+}: {
+  pending: boolean;
+  children: ReactNode;
+  className?: string;
+} & ComponentProps<'button'>) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={className + (pending ? ' action-pending' : '')}
+      aria-busy={pending || undefined}
+    >
+      {pending && (
+        <LoaderCircle className="action-spinner" aria-hidden="true" />
+      )}
+      {children}
+    </button>
+  );
+}
+
+function LockChip({ locked }: { locked: boolean }) {
+  const Icon = locked ? Lock : LockOpen;
+  return (
+    <span className="status-chip house-lock">
+      <Icon aria-hidden="true" />
+      {locked ? 'Locked' : 'Unlocked'}
+    </span>
+  );
+}
+
+/** An occupant's name with what the directory knows about them. */
+const personName = (o: DirectoryHouse['occupants'][number]) =>
+  o.name +
+  (o.storyteller ? ' (Storyteller)' : '') +
+  (o.connected ? '' : ' (disconnected)');
+
+/** The owner picks one or several players to invite. */
+function InviteDialog({
+  open,
+  onClose,
+  house,
+  connected,
+}: {
+  open: boolean;
+  onClose: () => void;
+  house: DirectoryHouse;
+  connected: boolean;
+}) {
+  const { run, pending, error } = useHouseAction();
+  const [picked, setPicked] = useState<string[]>([]);
+  const options = (house.guests ?? []).map((guest) => ({
+    value: guest.id,
+    label: guest.name,
+    ...(guest.reason ? { disabled: true, reason: guest.reason } : {}),
+  }));
+  // A player who can no longer be asked drops out of the pick.
+  const chosen = picked.filter((id) =>
+    options.some((o) => o.value === id && !o.disabled),
+  );
+  const busy = !!pending || !connected;
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent className="action-dialog">
+        <DialogHeader>
+          <DialogTitle>Invite players</DialogTitle>
+          <DialogDescription>
+            Each player sees that you invite them, your house and who is inside,
+            then accepts or declines. Nobody is moved for them. An invitation
+            lasts 30 seconds.
+          </DialogDescription>
+        </DialogHeader>
+        {options.length ? (
+          <BubblePicker
+            label="Players to invite"
+            kind="plain"
+            options={options}
+            value=""
+            values={chosen}
+            disabled={busy}
+            onChange={(id) =>
+              setPicked(
+                chosen.includes(id)
+                  ? chosen.filter((p) => p !== id)
+                  : [...chosen, id],
+              )
+            }
+          />
+        ) : (
+          <p className="muted">Nobody else is at the table.</p>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="actions">
+          <button type="button" className="secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <ActionButton
+            className="primary"
+            pending={!!pending}
+            disabled={busy || !chosen.length}
+            onClick={async () => {
+              const sent = await run({
+                action: 'inviteToHouse',
+                players: chosen,
+              });
+              if (sent === null) return;
+              setPicked([]);
+              onClose();
+            }}
+          >
+            {chosen.length > 1 ? 'Send invitations' : 'Send invitation'}
+          </ActionButton>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * The house directory of an Online Play table during Discovery, inside the
+ * Village Square pane: where the viewer is, with Leave; their own house's
+ * door if they hold it; every other house with Enter or Knock; and who is
+ * in the Square. `session` is the open connection, which a visit belongs to.
+ */
+export function Houses({
+  game,
+  session,
+  connected,
+}: {
+  game: GameView;
+  session?: string;
+  connected: boolean;
+}) {
+  const { run, pending, error } = useHouseAction();
+  const [inviting, setInviting] = useState(false);
+  const [removing, setRemoving] = useState<DirectorySeat | null>(null);
+  const [answering, setAnswering] = useState('');
+  const [dismissed, setDismissed] = useState('');
+  const reasons = useId();
+  const online = game.online;
+  const directory = online?.directory;
+  if (!online || !directory) return null;
+  const here = directory.houses.find((h) => h.door === 'inside');
+  const others = directory.houses.filter((h) => h !== here);
+  // A visit belongs to one connection: this one, or another of the seat's.
+  const live = !!online.visit && online.visit.session === session;
+  const owner = here?.owner.id === game.me;
+  const busy = !!pending || !connected;
+  const place = here ? (owner ? 'your house' : here.name) : '';
+  const handedKey = here?.handed ? `${here.id}:${here.owner.id}` : '';
+  return (
+    <section className="houses" aria-labelledby="houses-title">
+      <div className="houses-head">
+        <h3 id="houses-title">Houses</h3>
+        {!game.host && !owner && (
+          <ActionButton
+            pending={pending === 'own'}
+            disabled={busy}
+            onClick={() => void run({ action: 'enterOwnHouse' }, 'own')}
+          >
+            Enter my house
+          </ActionButton>
+        )}
+      </div>
+      <p className="hint">
+        <output>
+          {!here
+            ? 'You are in the Village Square.'
+            : live
+              ? `You are in ${place}.`
+              : session
+                ? `You are in ${place} on another tab or device. Nothing said there reaches this one.`
+                : `Reconnecting to ${place}…`}
+          {game.host &&
+            ' You can enter any house, locked or not. Everyone inside sees you there.'}
+        </output>
+      </p>
+      {error && !removing && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {here && (
+        <div className="house-room">
+          <div className="house-row-head">
+            <strong className="house-name">{here.name}</strong>
+            <LockChip locked={here.locked} />
+          </div>
+          {here.handed && dismissed !== handedKey && (
+            <div className="notice" aria-live="polite">
+              <span>
+                {here.handed.name} left.{' '}
+                {owner
+                  ? 'This house is yours now: you hold its door.'
+                  : `This is now ${here.name}.`}
+              </span>
+              <button
+                onClick={() => setDismissed(handedKey)}
+                aria-label="Dismiss update"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+          <ul className="house-occupants" aria-label={`In ${here.name}`}>
+            {here.occupants.map((o) => (
+              <li key={o.id}>
+                <span className="house-person">
+                  {personName(o)}
+                  {o.id === game.me && ' (you)'}
+                  {o.id === here.owner.id && <small> Owner</small>}
+                </span>
+                {owner && live && o.id !== game.me && !o.storyteller && (
+                  <button
+                    type="button"
+                    className="row-action"
+                    disabled={busy}
+                    aria-label={`Send ${o.name} to the Village Square`}
+                    aria-haspopup="dialog"
+                    onClick={() => setRemoving(o)}
+                  >
+                    Send to Square
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="house-actions">
+            {!live && (
+              <ActionButton
+                pending={pending === 'here'}
+                disabled={busy}
+                onClick={() =>
+                  void run({ action: 'enterHouse', house: here.id }, 'here')
+                }
+              >
+                Continue here
+              </ActionButton>
+            )}
+            {owner && live && (
+              <>
+                <ActionButton
+                  pending={pending === 'lock'}
+                  disabled={busy}
+                  onClick={() =>
+                    void run(
+                      { action: 'lockHouse', locked: !here.locked },
+                      'lock',
+                    )
+                  }
+                >
+                  {here.locked ? 'Unlock the door' : 'Lock the door'}
+                </ActionButton>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  aria-haspopup="dialog"
+                  onClick={() => setInviting(true)}
+                >
+                  Invite players
+                </button>
+              </>
+            )}
+            <ActionButton
+              pending={pending === 'leave'}
+              disabled={busy}
+              onClick={() => void run({ action: 'leaveHouse' }, 'leave')}
+            >
+              Leave house
+            </ActionButton>
+          </div>
+          {owner && (
+            <p className="hint">
+              When you leave, the house passes to the player who has been inside
+              longest, or closes if no player is.
+            </p>
+          )}
+        </div>
+      )}
+      {others.length > 0 ? (
+        <ul className="house-list">
+          {others.map((house) => {
+            const door =
+              house.door === 'inside' || house.door === 'invited'
+                ? null
+                : DOORS[house.door];
+            const reason = reasons + house.id;
+            return (
+              <li key={house.id} className="house-row">
+                <div className="house-row-head">
+                  <strong className="house-name">{house.name}</strong>
+                  <LockChip locked={house.locked} />
+                  {house.door === 'invited' && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      aria-haspopup="dialog"
+                      aria-label={`Answer the invitation to ${house.name}`}
+                      onClick={() => setAnswering(house.id)}
+                    >
+                      Answer invitation
+                    </button>
+                  )}
+                  {door && (
+                    <ActionButton
+                      pending={pending === house.id}
+                      disabled={busy || !door.action}
+                      aria-label={`${door.label === 'Knock' ? 'Knock at' : 'Enter'} ${house.name}`}
+                      aria-describedby={door.reason ? reason : undefined}
+                      onClick={() =>
+                        door.action &&
+                        void run(
+                          { action: door.action, house: house.id },
+                          house.id,
+                        )
+                      }
+                    >
+                      {door.label}
+                    </ActionButton>
+                  )}
+                </div>
+                <p className="house-people">
+                  {nameList(house.occupants.map(personName))}
+                </p>
+                {door?.reason && (
+                  <p id={reason} className="option-reason">
+                    {door.reason}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        !here && (
+          <p className="muted">
+            No house is open.
+            {!game.host && ' Enter yours to start one: it opens locked.'}
+          </p>
+        )
+      )}
+      <p className="house-people">
+        <strong>In the Village Square:</strong>{' '}
+        {directory.square.length
+          ? nameList(
+              directory.square.map(
+                (s) => s.name + (s.id === 'host' ? ' (Storyteller)' : ''),
+              ),
+            )
+          : 'nobody'}
+      </p>
+      {here && owner && (
+        <InviteDialog
+          open={inviting}
+          onClose={() => setInviting(false)}
+          house={here}
+          connected={connected}
+        />
+      )}
+      <InvitationDialog
+        game={game}
+        invitation={directory.invitations.find((i) => i.house === answering)}
+        onClose={() => setAnswering('')}
+        connected={connected}
+      />
+      <AlertDialog
+        open={!!removing}
+        onOpenChange={(next) => {
+          if (!next && !pending) setRemoving(null);
+        }}
+      >
+        <AlertDialogContent className="action-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Send {removing?.name} to the Village Square?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              They leave your house now and need a new invitation to come back,
+              also while the door is unlocked.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={!!pending}>Cancel</AlertDialogCancel>
+            <ActionButton
+              className="danger"
+              pending={pending === 'remove'}
+              disabled={busy}
+              onClick={async () => {
+                if (!removing) return;
+                const sent = await run(
+                  { action: 'sendToSquare', player: removing.id },
+                  'remove',
+                );
+                if (sent !== null) setRemoving(null);
+              }}
+            >
+              Send to Square
+            </ActionButton>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}

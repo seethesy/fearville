@@ -29,8 +29,8 @@ attachment and sent in the server's `hello` frame. An Online Play house
 visit belongs to one such connection ([online-play.md](online-play.md)):
 the object passes the id, the account's mute and the table's blocks to
 Online Play commands itself (a client-sent `comms` field is dropped), and
-ends visits whose connection is gone when a socket closes and before each
-action and alarm.
+ends visits and knocks whose connection is gone when a socket closes and
+before each action and alarm.
 
 D1 retains a compatibility projection for admin/account transactions, lobby
 indexes, recaps and existing social queries. Its core JSON is written only
@@ -157,7 +157,11 @@ Friends, invites and presence polling is unchanged.
 
 Reconnect starts after socket close/error, browser visibility/online/focus,
 and native lifecycle resume. Retry delays grow from 250 ms to at most 5 s
-with jitter; resume and Retry replace even a socket that still reports OPEN.
+with jitter. Resume and Retry replace a socket that is not open at once. An
+open socket is first sent `{type:'ping', id}`: a `pong` within two seconds
+keeps it (replacing a live socket would end an Online Play house visit on
+every window switch), silence replaces it, since a backgrounded phone can
+report OPEN for a dead socket. Either way the view is fetched once.
 The client sends `hello` with `lastVersion`, receives a full authorized view
 and fresh `serverNow`, then resends pending actions in order using their
 original ids. Rejected stale actions remain visible in the initiating form

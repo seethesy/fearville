@@ -64,6 +64,8 @@ export {
   type SessionRecap,
   type House,
   type HouseVisit,
+  type HouseRequest,
+  type HouseCooldown,
   type OnlineState,
   type Game,
   type RoleSet,

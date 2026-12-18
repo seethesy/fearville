@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   TableConnection,
   FALLBACK_POLL_MS,
+  RESUME_PROBE_MS,
   reconnectDelay,
 } from '../lib/game/socket-client.ts';
 import { parseViewEnvelope, viewContent } from '../lib/game/socket-protocol.ts';
@@ -271,13 +272,110 @@ void test('dropped mid-vote queues ordered actions with the same ids and waits f
   );
   assert.equal((await second).error, 'This window closed.');
   assert.deepEqual(delivered, [1000, 2000]);
+  connection.stop();
+});
+void test('resume keeps an open socket that answers a ping and replaces one that stays silent', async () => {
+  const time = clock(),
+    sockets: Socket[] = [],
+    sessions: (string | undefined)[] = [],
+    states: boolean[] = [];
+  let polls = 0;
+  const game = newGame('123456', 'Host');
+  const connection = new TableConnection({
+    code: game.code,
+    me: 'host',
+    ...time,
+    random: () => 1,
+    connect: () => {
+      const socket = new Socket();
+      sockets.push(socket);
+      return socket as unknown as WebSocket;
+    },
+    poll: async () => {
+      polls++;
+    },
+    status: (open) => states.push(open),
+    session: (session) => sessions.push(session),
+    view: () => {},
+  });
+  const live = (socket: Socket, session: string, version: number) => {
+    socket.open();
+    socket.message(JSON.stringify({ type: 'hello', session }));
+    socket.message(
+      JSON.stringify({
+        type: 'view',
+        version,
+        serverNow: 1000,
+        data: view(game, { id: 'host', host: true }, version, 1000),
+      }),
+    );
+  };
+  const pings = (socket: Socket) =>
+    socket.sent
+      .map((frame) => JSON.parse(frame) as { type: string; id?: string })
+      .filter((frame) => frame.type === 'ping');
+  connection.start();
+  await Promise.resolve();
+  live(sockets[0], 'first', 1);
+  // The window regains focus: the open socket is asked, not replaced, and
+  // the view is fetched once, as on every return to the page.
+  assert.equal(polls, 1);
   connection.resume();
-  assert.equal(
-    sockets[1].readyState,
-    3,
-    'resume replaces apparently-open stale sockets',
-  );
+  assert.equal(polls, 2);
+  assert.equal(sockets.length, 1);
+  assert.equal(sockets[0].readyState, 1);
+  const [ping] = pings(sockets[0]);
+  assert.match(ping.id!, /^[\w-]{1,99}$/);
+  // Focus, pageshow and visibility arrive together: one ping, not three.
+  connection.resume();
+  connection.resume();
+  assert.equal(pings(sockets[0]).length, 1);
+  // Someone else's pong does not count; its own does, within two seconds.
+  sockets[0].message(JSON.stringify({ type: 'pong', id: 'other' }));
+  time.advance(RESUME_PROBE_MS - 1);
+  sockets[0].message(JSON.stringify({ type: 'pong', id: ping.id }));
+  time.advance(60_000);
+  assert.equal(sockets.length, 1, 'a socket that answered stays');
+  assert.equal(sockets[0].readyState, 1);
+  assert.deepEqual(sessions, ['first']);
+  assert.deepEqual(states, [true]);
+  // The connection is the same one: actions still go out on it.
+  void connection.send({ action: 'vote', yes: true }, 'vote-1');
+  assert.equal(JSON.parse(sockets[0].sent.at(-1)!).id, 'vote-1');
+  sockets[0].message(JSON.stringify({ type: 'ack', id: 'vote-1', ok: true }));
+  // A dead socket that still reports OPEN never answers: it is replaced
+  // once the two seconds pass, and the new connection has its own id.
+  connection.resume();
+  assert.equal(pings(sockets[0]).length, 2);
+  time.advance(RESUME_PROBE_MS - 1);
+  assert.equal(sockets.length, 1);
+  time.advance(1);
+  assert.equal(sockets[0].readyState, 3, 'a silent socket is replaced');
+  assert.equal(sockets.length, 2);
+  live(sockets[1], 'second', 2);
+  assert.deepEqual(sessions, ['first', undefined, 'second']);
+  assert.deepEqual(states, [true, false, true]);
+  // A late pong from the replaced socket changes nothing.
+  sockets[0].message(JSON.stringify({ type: 'pong', id: 'resume-2' }));
+  assert.equal(sockets.length, 2);
+  // A socket that is not open yet is replaced at once, as before.
+  sockets[1].drop();
+  time.advance(250);
   assert.equal(sockets.length, 3);
+  connection.resume();
+  assert.equal(sockets[2].readyState, 3);
+  assert.equal(sockets.length, 4);
+  // A socket that closes while it is being asked reconnects the usual way,
+  // and the unanswered ping replaces nothing later.
+  live(sockets[3], 'fourth', 3);
+  connection.resume();
+  sockets[3].drop();
+  time.advance(250);
+  assert.equal(sockets.length, 5);
+  live(sockets[4], 'fifth', 4);
+  time.advance(RESUME_PROBE_MS);
+  assert.equal(sockets.length, 5);
+  assert.equal(sockets[4].readyState, 1);
   connection.stop();
 });
 void test('offline banners appear at one and fifteen seconds and jitter stays within the capped backoff', () => {

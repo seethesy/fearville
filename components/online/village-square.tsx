@@ -1,6 +1,7 @@
 'use client';
 import type { GameView } from '@/lib/game/view';
 import { squareStatus } from './status.ts';
+import { Houses } from './houses.tsx';
 
 /**
  * The Village Square: the one public conversation of an Online Play table.
@@ -8,6 +9,8 @@ import { squareStatus } from './status.ts';
  */
 export function VillageSquare({
   game,
+  session,
+  connected,
 }: {
   game: GameView;
   session?: string;
@@ -25,6 +28,7 @@ export function VillageSquare({
           <output>{squareStatus(online)}</output>
         </p>
       </header>
+      <Houses game={game} session={session} connected={connected} />
     </section>
   );
 }

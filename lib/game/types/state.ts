@@ -264,6 +264,38 @@ export type House = {
   owner: string;
   locked: boolean;
   created: number;
+  /** The owner it passed on from, and when: what its occupants are told. */
+  handed?: { from: string; at: number };
+  /** Guests its owner sent to the Square. Only an invitation readmits one. */
+  removed?: string[];
+};
+/**
+ * An invitation into a house, or a knock at its door. It carries no text,
+ * waits 30 seconds for its answer and moves nobody by itself.
+ */
+export type HouseRequest = {
+  id: string;
+  kind: 'invite' | 'knock';
+  house: string;
+  /** The player invited in, or knocking. Never the Storyteller. */
+  player: string;
+  /** The owner who invited, or whose door it is. */
+  owner: string;
+  at: number;
+  expires: number;
+  /** A knock: the connection that knocked, which an approval admits. */
+  session?: string;
+  /** A knock: the knocker's visit when they knocked; empty in the Square. */
+  origin?: string;
+  /** A knock: its sender has moved since and must confirm before entering. */
+  moved?: boolean;
+};
+/** After a decline, the same request cannot be made again until `until`. */
+export type HouseCooldown = {
+  kind: HouseRequest['kind'];
+  house: string;
+  player: string;
+  until: number;
 };
 /** A seat's current visit to a house. A seat without one is in the Square. */
 export type HouseVisit = {
@@ -285,6 +317,10 @@ export type OnlineState = {
   houses: House[];
   /** Seat id (`host` for the Storyteller) to its visit. Discovery only. */
   visits: Record<string, HouseVisit>;
+  /** Invitations and knocks waiting for an answer. Discovery only. */
+  requests?: HouseRequest[];
+  /** Requests that were declined a moment ago. Discovery only. */
+  cooldowns?: HouseCooldown[];
   /** Seats whose ordinary chat the Storyteller restricted, this game. */
   restricted?: string[];
   /** The Discovery whose 30-second warning was given. */

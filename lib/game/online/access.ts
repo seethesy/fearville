@@ -117,8 +117,13 @@ export function channelAccess(
   // or a request over HTTP is not in the conversation.
   const live = inside && !!context.session && visit.session === context.session;
   return {
-    // The Storyteller may enter through any lock, always visibly.
-    join: inside || !house.locked || house.owner === actor.id || actor.host,
+    // The Storyteller may enter through any lock, always visibly. A guest
+    // the owner sent away needs an invitation, also while the door is open.
+    join:
+      inside ||
+      actor.host ||
+      house.owner === actor.id ||
+      (!house.locked && !house.removed?.includes(actor.id)),
     receive: live,
     send: live && maySpeak,
     // A house keeps nothing: every visit starts blank.
