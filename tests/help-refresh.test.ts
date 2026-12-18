@@ -26,7 +26,8 @@ void test('the Storyteller tour describes Standard/Plus and setup picks', () => 
   );
   assert.doesNotMatch(step('tour.lobby', 'Seats'), /Shuffle/);
   const picks = step('tour.lobby', 'Setup picks');
-  assert.match(picks, /setup picks stay empty/);
+  assert.match(picks, /stays empty until you choose it yourself/);
+  assert.match(picks, /saves as you make it/);
   // tests/tutorials.test.ts forbids character and team names in tutorials.
   assert.match(picks, /targets, wards and masks/);
   assert.match(step('tour.lobby', 'Night Rite and vigils'), /off until/);

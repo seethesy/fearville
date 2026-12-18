@@ -529,3 +529,128 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
 .player-row.is-blocked {
   opacity: 0.55;
 }
+
+/* The Setup step: a card per setup decision, with a summary list on a PC. */
+.setup-decisions {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.setup-decisions .panel {
+  margin: 0;
+}
+.decision-summary {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .setup-decisions {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  .decision-summary {
+    display: block;
+    position: sticky;
+    top: 16px;
+    padding: 8px 20px;
+  }
+}
+.decision-summary ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.decision-summary li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+}
+.decision-summary li:last-child {
+  border-bottom: 0;
+}
+.decision-summary a {
+  flex: 1;
+  color: var(--foreground);
+  font-weight: 700;
+  text-decoration: none;
+}
+.decision-summary a:hover {
+  text-decoration: underline;
+}
+.decision-summary svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.decision-done {
+  color: #86c17f;
+}
+.decision-open {
+  color: #f0c886;
+}
+.decision-cards {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.decision-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  scroll-margin-top: 16px;
+}
+.decision-card.is-saving {
+  opacity: 0.75;
+}
+.decision-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.decision-head h3 {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.decision-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.decision-chip svg {
+  width: 13px;
+  height: 13px;
+}
+.decision-chip[data-done] {
+  border-color: #4f7a4a;
+  color: #86c17f;
+}
+.decision-card p {
+  margin: 0;
+}
+.decision-missing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f0c886;
+  font-size: 0.9rem;
+}
+.decision-missing svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.decision-none {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+}
+.decision-none svg {
+  flex: none;
+  color: #86c17f;
+}
+.decision-none p {
+  margin: 0;
+}

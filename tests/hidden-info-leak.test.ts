@@ -23,6 +23,7 @@ import { view } from '../lib/game/view.ts';
 import { roleRating, teamStrength } from '../lib/game/hof/strength.ts';
 import { execute } from '../lib/game/engine.ts';
 import { placeCommands } from '../lib/staging/role-set.ts';
+import { setupDecisions } from '../app/table/page/setup-decisions.ts';
 import { povViewer } from '../lib/game/pov.ts';
 import {
   OBSERVER_ID,
@@ -734,5 +735,43 @@ void test('roles and curses placed in the lobby reach no player before the first
       if (v.actor.host) assert.notEqual(before, after, v.label);
       else assert.equal(after, before, `${script}: ${v.label}`);
     }
+  }
+});
+
+// The Setup step's decisions (Horror masks, targets, wards, the Sinful
+// Villager and a second role) are the Storyteller's: saving them in the lobby
+// changes no player's view, the target or ward's holder included.
+void test('setup decisions saved in the lobby reach no player', () => {
+  const g = buildFixture('deal-roles', NOW);
+  const picked = structuredClone(g);
+  const list = setupDecisions(view(picked, HOST, 1, NOW));
+  assert.ok(list.some((d) => d.kind === 'masks'));
+  assert.ok(list.some((d) => d.kind === 'charge'));
+  for (const d of list) {
+    const open = d.options.filter((o) => !o.disabled).map((o) => o.value);
+    execute(
+      picked,
+      HOST,
+      d.kind === 'masks'
+        ? {
+            action: 'saveSetup',
+            bluff1: open[0],
+            bluff2: open[1],
+            bluff3: open[2],
+          }
+        : { action: 'saveSetup', [d.key]: open[0] },
+      NOW,
+    );
+  }
+  assert.equal(picked.bluffs.length, 3);
+  assert.ok(picked.players.some((p) => p.charge));
+  picked.log = g.log;
+  picked.history = g.history;
+  picked.decisions = g.decisions;
+  for (const v of viewers(picked)) {
+    const before = JSON.stringify(view(g, v.actor, 1, NOW));
+    const after = JSON.stringify(view(picked, v.actor, 1, NOW));
+    if (v.actor.host) assert.notEqual(before, after, v.label);
+    else assert.equal(after, before, v.label);
   }
 });

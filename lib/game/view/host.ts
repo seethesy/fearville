@@ -24,6 +24,7 @@ import {
   pardonedToday,
   pardonPending,
   CHARGED,
+  detectiveInPlay,
 } from '../hof.ts';
 import { withVerdict } from '../eligibility.ts';
 import {
@@ -31,6 +32,7 @@ import {
   sinfulVerdict,
   chargeVerdict,
   fracturedRoleVerdict,
+  pickConflict,
 } from '../hof/picks.ts';
 import {
   type AddControl,
@@ -253,8 +255,19 @@ export function hostPhaseControls(
           isHof(g) &&
           (cursed || g.players.some((p) => p.role === 'detective'))
         ) {
+          // A Villager carrying a curse is not uncursed: the server
+          // refuses that pick, so it is greyed with the reason.
+          const curseHolders = Object.fromEntries(
+            g.players
+              .filter((p) => p.curse)
+              .map((p) => ['curse_' + p.curse, p.id]),
+          );
           const sinfulOptions = ps.map((o) =>
-            withVerdict(o, sinfulVerdict(seatOf(o))),
+            withVerdict(
+              o,
+              sinfulVerdict(seatOf(o)) ??
+                pickConflict('redHerring', o.value, o.label, curseHolders),
+            ),
           );
           setupFields.push(
             select(
@@ -262,7 +275,8 @@ export function hostPhaseControls(
               'Detective’s Sinful Villager (an uncursed Villager, when a Detective is in play)',
               none.concat(sinfulOptions),
               pickable(sinfulOptions, g.redHerring),
-              g.players.some((p) => p.role === 'detective'),
+              // A Fractured player's second role can be the Detective too.
+              detectiveInPlay(g),
             ),
           );
         }

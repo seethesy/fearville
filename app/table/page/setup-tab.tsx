@@ -23,10 +23,10 @@ import {
   playerRange,
   type RoleScript,
 } from '@/lib/game/types';
-import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
 import { LobbySeatGrid } from './lobby-seat-grid.tsx';
 import { controlValues } from './pending.ts';
+import { SetupDecisionCards } from './setup-decision-cards.tsx';
 import { STEPS, checksByStep, type SetupStep } from './setup-steps.ts';
 
 type SetupProps = Pick<
@@ -311,36 +311,7 @@ function CelestialsSeats({
   );
 }
 
-/** Horror masks, curses, targets and wards, and the timers. */
-function PicksStep({ game, button, open, controlPending, socket }: SetupProps) {
-  const save = game.controls.find((c) => c.action === 'saveSetup');
-  const configure = game.controls.find((c) => c.action === 'configure');
-  const pending = save ? controlPending(save) : 'idle';
-  // No curses, masks or targets at this table: nothing to choose.
-  const picks = save?.fields.some(
-    (f) => f.type !== 'hidden' && f.key !== 'override',
-  );
-  return (
-    <section className="panel setup-picks" data-tutorial="host-picks">
-      <h2>Setup picks</h2>
-      <p className="muted">
-        {picks
-          ? 'Choose the Horror masks, place the curses and pick every target and ward. Nothing is filled in for you.'
-          : 'This setup has no picks to make.'}
-      </p>
-      <div className="actions">
-        {save && picks && (
-          <button
-            type="button"
-            className={cn('primary', pending === 'sending' && 'action-pending')}
-            disabled={!socket.connected || pending !== 'idle'}
-            onClick={() => open(save)}
-          >
-            Choose setup picks
-          </button>
-        )}
-        {configure && button(configure)}
-      </div>
-    </section>
-  );
+/** The Setup step: a card for each setup decision the role set needs. */
+function PicksStep({ game, refresh, socket }: SetupProps) {
+  return <SetupDecisionCards game={game} refresh={refresh} socket={socket} />;
 }

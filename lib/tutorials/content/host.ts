@@ -45,7 +45,7 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Setup picks',
-        body: 'In Setup, the setup picks stay empty until you choose every one yourself, such as targets, wards and masks. Save them as often as you like.',
+        body: 'In Setup, each pick your roles and curses need has a card, such as targets, wards and masks. Each stays empty until you choose it yourself and saves as you make it.',
         target: 'setup-picks',
         tab: 'seats',
         illustration: 'character',
