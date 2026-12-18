@@ -91,17 +91,10 @@ export async function createLobby(page: Page, name: string) {
   return ((await created.json()) as { code: string }).code;
 }
 
-/**
- * Join a lobby as a guest (no account) with its code and a name.
- * On a phone the join form shows once "Continue as guest" is chosen.
- */
+/** Join a lobby as a guest (no account) with its code and a name. */
 export async function joinAsGuest(page: Page, code: string, name: string) {
   await page.goto('/?join=' + code);
-  const nameBox = page.getByRole('textbox', { name: 'Lobby name' });
-  const guest = page.getByRole('button', { name: 'Continue as guest' });
-  await expect(nameBox.or(guest).first()).toBeVisible();
-  if (!(await nameBox.isVisible())) await guest.click();
-  await nameBox.fill(name);
+  await page.getByRole('textbox', { name: 'Lobby name' }).fill(name);
   await expect(page.getByRole('textbox', { name: 'Session code' })).toHaveValue(
     code,
   );

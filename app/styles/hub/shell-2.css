@@ -2,80 +2,12 @@
   cursor: pointer;
   padding: 8px 0;
 }
-.accent-icon {
-  color: #eda15f;
-  margin-bottom: 18px;
-}
-.public-nav {
-  position: sticky;
-  z-index: 30;
-  top: 16px;
-  display: flex;
-  width: fit-content;
-  max-width: calc(100% - 24px);
-  margin: 12px auto 0;
-  gap: 6px;
-  background: #29292fee;
-  border: 1px solid #53505a;
-  box-shadow: 0 6px 30px #0006;
-  backdrop-filter: blur(16px);
-  border-radius: 999px;
-  padding: 6px;
-}
-.public-nav a {
-  padding: 11px 20px;
-  font-size: 0.85rem;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-.public-nav a:hover,
-.public-nav a:focus {
-  background: #483024;
-  color: #ffaf74;
-}
-.public-home section[id] {
-  scroll-margin-top: 100px;
-}
-.public-play {
-  max-width: 610px;
-  padding: 66px 24px 80px;
-  margin: auto;
-}
-.public-heading {
-  text-align: center;
-  margin-bottom: 32px;
-}
-.public-heading h1 {
-  font-size: clamp(2.6rem, 5vw, 3.6rem);
-}
-.signin-section {
-  margin: 0 auto 24px;
-}
-.signin-section .account-panel {
-  padding: 0 6px 16px;
-  margin: 0;
-  border: 0;
-  text-align: center;
-}
-.signin-section .account-panel .muted {
-  font-size: 0.82rem;
-}
-.signin-section .provider-buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.hub .guest-button {
-  display: none;
-}
-.entry-switch,
 .account-tabs {
   display: flex;
   gap: 8px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 26px;
 }
-.entry-switch button,
 .account-tabs button {
   flex: 1;
   min-height: 48px;
@@ -85,7 +17,6 @@
   border-radius: 0;
   color: #b3afb6;
 }
-.entry-switch button.active,
 .account-tabs button.active {
   color: #ffaf73;
   border-bottom-color: #f68d3e;
@@ -93,54 +24,125 @@
 .account-tabs {
   max-width: 500px;
 }
-.public-entry h2 {
-  font-size: 1.7rem;
+/* The guest home: one screen, the introduction beside the join panel on a
+   PC and the join panel alone on a phone. */
+.public-home {
+  display: flex;
+  flex-direction: column;
 }
-.host-signin {
+.entry-grid {
+  flex: 1;
   display: grid;
-  gap: 18px;
-  padding: 12px 0;
-}
-.host-signin svg {
-  color: #f58c41;
-}
-.public-section {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  gap: 72px;
+  align-items: center;
+  width: 100%;
   max-width: 1140px;
-  padding: 64px 40px;
-  margin: auto;
-  border-top: 1px solid var(--border);
+  margin: 0 auto;
+  padding: 8px 40px 16px;
 }
-.public-section > h2 {
-  font-size: 2.7rem;
+.entry-intro img {
+  display: block;
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
 }
-.section-lead {
-  max-width: 760px;
-  color: #c6c0c9;
-  font-size: 1.08rem;
+.entry-intro p {
+  max-width: 440px;
+  margin: 18px 0 0;
+  font-size: 1.25rem;
+  color: var(--muted-foreground);
 }
-.about-grid {
+.entry-column {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-  margin: 30px 0;
+  gap: 16px;
+  min-width: 0;
 }
-.about-grid article {
-  border: 1px solid var(--border);
-  background: var(--card);
-  border-radius: var(--shape-panel);
-  padding: 26px;
+.entry-column .resume-banner {
+  margin: 0;
 }
-.about-grid svg {
-  color: #ee9655;
-  margin-bottom: 18px;
+.entry-grid .entry-panel {
+  max-width: none;
+  margin: 0;
+  padding: 28px;
 }
-.about-grid h3 {
+.entry-grid .entry-panel h1 {
+  margin: 0 0 20px;
+  font-size: 2.4rem;
+}
+.join-form {
+  display: grid;
+  gap: 16px;
+}
+.hub .join-form .field {
+  margin: 0;
+}
+.join-form .hint {
+  margin: 0;
+}
+.public-home .shell-footer {
+  padding: 8px 40px 16px;
+}
+/* The other ways in: rows of an icon, a title with one muted line under it,
+   and a chevron. */
+.home-actions {
+  display: grid;
+}
+.entry-column .home-actions {
+  padding: 4px 22px;
+}
+.hub .home-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  color: var(--foreground);
+  text-align: left;
+  text-decoration: none;
+}
+.hub .home-action:last-child {
+  border-bottom: 0;
+}
+.home-action > svg:first-child {
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  flex: none;
+}
+.home-action > svg:last-child {
+  color: var(--muted-foreground);
+  flex: none;
+}
+.home-action span {
+  flex: 1;
+  min-width: 0;
+}
+.home-action strong,
+.home-action small {
+  display: block;
+}
+.home-action strong {
   font-size: 1rem;
-  margin-bottom: 12px;
 }
-.about-grid p {
-  font-size: 0.9rem;
-  color: #bcb7c0;
+.home-action small {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.hub .home-action:hover strong {
+  color: var(--accent-text);
+}
+.signin-dialog .account-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .script-tabs {
   display: flex;
