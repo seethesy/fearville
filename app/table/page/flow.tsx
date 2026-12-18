@@ -11,6 +11,7 @@ import { RolePresets } from '@/components/role-presets';
 import { GlossaryText } from '@/components/glossary-text';
 import { type TableContext } from './display.tsx';
 import { PlayerLobby } from './lobby.tsx';
+import { StorytellerNight } from './night-tasks.tsx';
 export function TableFlow({
   game,
   refresh,
@@ -64,6 +65,18 @@ export function TableFlow({
         />
         {rite}
       </TabsContent>
+    );
+  if (game.host && game.phase === 'night')
+    return (
+      <StorytellerNight
+        game={game}
+        core={core}
+        pendingDeath={pendingDeath}
+        first={first}
+        button={button}
+        flash={flash}
+        rite={rite}
+      />
     );
   return (
     <TabsContent value="flow">
@@ -139,56 +152,7 @@ export function TableFlow({
                   <InviteFriends code={game.code} />
                 </div>
               </>
-            ) : game.phase === 'night' ? (
-              game.host ? (
-                <>
-                  <h2>
-                    {pendingDeath
-                      ? pendingDeath.title
-                      : game.pendingBodyguard
-                        ? 'Waiting for the Bodyguard'
-                        : first?.name || 'The night is complete.'}
-                  </h2>
-                  <p className="muted">
-                    {pendingDeath
-                      ? 'Resolve this death before the next night task: prevention, then any triggered abilities.'
-                      : game.pendingBodyguard
-                        ? `${game.pendingBodyguard} has been told who will die and may take their place.`
-                        : first
-                          ? game.nightConfirmation?.choice
-                            ? 'The player sent their choice. Open the action to review and confirm it.'
-                            : 'Waiting for the player’s choice, or open the action to enter it yourself.'
-                          : 'Review the town, then announce dawn.'}
-                  </p>
-                  <ol className="night-list">
-                    {game.tasks.map((t, i) => (
-                      <li
-                        key={t.key}
-                        className={
-                          t.done
-                            ? 'completed'
-                            : first?.key === t.key
-                              ? 'current'
-                              : ''
-                        }
-                      >
-                        <span>
-                          {t.done ? '✓' : String(i + 1).padStart(2, '0')}
-                        </span>
-                        {t.name}
-                        <small>
-                          {t.done
-                            ? 'Complete'
-                            : first?.key === t.key
-                              ? 'Up next'
-                              : ''}
-                        </small>
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              ) : null
-            ) : (
+            ) : game.phase === 'night' ? null : (
               <>
                 <h2>
                   {game.active
