@@ -11,7 +11,7 @@ These rules come from [docs/agents-workflow.md](../../../../docs/agents-workflow
 
 - **Assignee:** leave implementation issues unassigned. Assign developer-only work (decisions the developer must carry out, manual setup, secrets, dashboard settings) to Art, with explicit instructions and completion criteria. If an issue would need both, split it.
 - **Priority and type:** choose an appropriate issue type and priority for new issues. This overrides the skill's default of leaving priority unset; still leave estimates, cycles and due dates alone unless asked.
-- **Batch and epic (required).** File every issue into exactly one batch, and into an epic (a Linear project) when it belongs to one, as [Batches, epics and labels](../../../../docs/agents-workflow.md#batches-epics-and-labels) describes. Reuse an open batch or epic when the work fits it (same feature area, files or delivery); start a new one only when none fits. Batches inside an epic group issues that are built and verified together; a batch outside an epic is its own PR.
+- **Batch and epic.** Give every issue exactly one batch. Aim for **2+ related issues per batch** and **2+ batches per epic** (a Linear project). Reuse an open group when the work can be built and verified together. One epic ships in one PR. A single batch normally ships on its own. Allow a singleton batch when necessary. Avoid artificial splits or unrelated work to meet the targets. See [Batches, epics and labels](../../../../docs/agents-workflow.md#batches-epics-and-labels).
 - **Title:** `epic-<slug> batch-<slug> <outcome in lower case>`, leaving out the epic part outside an epic. Names are short lower-case slugs. When an issue moves batch or epic, rename it.
 - **Labels:** only `batch` (every issue), `epic` (issues in an epic) and one of `comp-1` to `comp-5` (the batch's complexity, the same on every issue in the batch). Set the epic's complexity as the project label `comp-1` to `comp-5`. Never create labels and never apply any other label (no `batch-*`, `epic-*`, `Bug`, type or status labels). When an issue joins or leaves a batch, re-rate the batch and its epic and update every issue's `comp-*` label to match.
 - **Decision-pending issues** get no label: the unanswered question under Developer Questions is the gate, and coding agents skip such issues. Do not use labels to represent blocking dependencies or PR state.
@@ -27,7 +27,11 @@ Sections, omitting any with nothing to say: Objective, Requirements, Acceptance 
 
 ## Relations
 
-Use Linear's blocks / blocked by relations for direct implementation prerequisites only, including those across batches and epics (a batch is blocked by another when any of its issues is); avoid circular and redundant transitive links. Re-check affected relations whenever issues are created, split, updated or completed, and point dependants at the follow-up issue that now holds the remaining prerequisite.
+Apply [the dependency rules](../../../../docs/agents-workflow.md#5-dependencies) to the final grouping before publishing or updating.
+
+1. Read both sides of affected relations. Identify the direct prerequisites from the work itself and record the reason in Dependencies. Keep internal links issue-specific. Exclude related work, open questions and purely transitive paths.
+2. Check for cycles at both issue and batch level. If any issue in A blocks one in a different batch B, **every open issue in A blocks every open issue in B**, even across epics. Add only missing pairs. Never expand within a batch or across an entire epic.
+3. Reconcile both directions for old and new batches when membership or prerequisites change, including follow-ups. Preserve completed history and real dependencies. Read both ends back and verify the full set of pairs and absence of cycles.
 
 ## Completion
 

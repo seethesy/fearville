@@ -8,12 +8,12 @@ When implementing several issues in succession, choose the PR strategy that mini
 
 ### Batches, epics and labels
 
-Every issue belongs to exactly one **batch**: a small set of related issues delivered as one branch and one PR. An **epic** is a Linear project that groups one or more batches and is delivered as one branch and one PR for all of them. Names are lower-case slugs: `batch-<slug>` and `epic-<slug>`.
+Every issue belongs to exactly one **batch**. Aim for at least two related issues that can be verified together. An **epic** is a Linear project that normally groups at least two batches into one branch and one PR. Reuse open groups that fit. Keep a single batch outside an epic and allow a standalone issue its own batch when there is no coherent partner. Never split work or bundle unrelated outcomes to meet a count. Names are lower-case slugs: `batch-<slug>` and `epic-<slug>`.
 
 - **Titles carry the names.** An issue title starts with its epic name (if it is in an epic), then its batch name, then the outcome in lower case: `epic-<epic> batch-<batch> <outcome>`, for example `epic-seat-refresh batch-seat-picker enlarge the seat buttons on phones`, or `batch-<batch> <outcome>` for a batch outside an epic (names illustrative). Find a batch or epic by searching titles for its name.
 - **Labels.** Fearville uses only these issue labels: `batch` on every issue, `epic` on every issue in an epic, and one complexity label `comp-1` to `comp-5`. Never create `batch-*`, `epic-*`, type (`Bug`, `task`) or status labels; the workspace's other labels belong to other teams.
 - **Complexity.** Every issue in a batch carries the batch's complexity label; an epic's Linear project carries the epic's (project label `comp-1` to `comp-5`). 1 is a trivial change, 3 a typical multi-file feature, 5 a large or risky cross-cutting change. Re-rate the batch, and its epic, when issues join or leave it.
-- **Blockers.** A batch is blocked by another when any of its issues is blocked by an issue of the other. Link the issues with Linear's blocks / blocked by relations; there is no batch-level relation.
+- **Blockers.** If any issue in batch A blocks any issue in a different batch B, every open issue in A blocks every open issue in B, including across epics. Use [Linear relations](#5-dependencies) to enforce this.
 
 ### Epics: one branch, one PR (required)
 
@@ -119,10 +119,10 @@ When an issue or an open decision calls for a UI or UX mockup or prototype, prod
 
 ### 5. Dependencies
 
-- Link every direct implementation prerequisite with Linear's directional blocks / blocked by relations.
-- Distinguish true blockers from merely related issues. Avoid circular and redundant transitive links.
-- Developer questions are not blocking relationships.
-- Re-check affected dependencies whenever issues are created, updated, split or completed. When work moves into follow-up issues, point dependants at the issues that now deliver the remaining prerequisites.
+- Record the actual prerequisite and its reason in Dependencies. Within one batch link only direct issue prerequisites. Related work, priority and unanswered developer questions do not create blockers.
+- Before writing, check the issue and batch graphs for cycles, including paths through other batches. Resolve conflicting groupings before expanding links. Never infer a direct dependency from a transitive path alone.
+- For each direct cross-batch dependency, add missing Linear blocks relations from every open prerequisite issue to every open dependent issue. Two issues blocking three require six links. Do not expand to the whole epic or rewrite completed work.
+- On creation, moves, splits, follow-ups or completion, recheck incoming and outgoing links for both old and new batches. Redirect outstanding prerequisites to their actual follow-ups. Remove obsolete expanded links only after confirming no real dependency remains. Read back both directions and verify coverage and cycle freedom.
 
 ### 6. Quality and efficiency
 
