@@ -191,9 +191,17 @@ export type HmsState = {
   pardon?: { player: string; target: string; day: number }; // a working pardon: nobody is executed that day
   juror?: Record<string, string[]>; // Juror → executed players they voted yes on
 };
+/** One player as the notebook's owner sees them. `note` is optional so
+ * notebooks saved without it still load. */
+export type PlayerNote = {
+  role: string;
+  /** '' | 'confirmed' | 'suspected' (shown as Confirmed and Maybe). */
+  confidence: string;
+  note?: string;
+};
 export type Notebook = {
   roles: Record<string, number>;
-  players: Record<string, { role: string; confidence: string }>;
+  players: Record<string, PlayerNote>;
   text: string;
 };
 export type Decision = {

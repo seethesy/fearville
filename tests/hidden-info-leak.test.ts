@@ -207,7 +207,13 @@ function planted(source: Game): Game {
     p.notes = token('storytellerNote', 'host');
     g.notebooks[p.id] = {
       roles: {},
-      players: {},
+      // A note about every seat, so a leak of any one entry is caught.
+      players: Object.fromEntries(
+        g.players.map((q) => [
+          q.id,
+          { role: '', confidence: '', note: token('notebook', p.id) },
+        ]),
+      ),
       text: token('notebook', p.id),
     };
     g.nightIntroductions[p.id] = {

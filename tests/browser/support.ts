@@ -252,7 +252,10 @@ export async function expectFocusTrapped(dialog: Locator, presses = 30) {
  * holds three tabs and More, which lists the rest (Controls, Recap, Rules).
  */
 export async function openTab(page: Page, name: string) {
-  const tab = page.getByRole('tab', { name });
+  // The table's own tabs, not the tabs inside a tab (Notes has My notes).
+  const tab = page
+    .getByRole('tablist', { name: 'Game navigation' })
+    .getByRole('tab', { name });
   const more = page.getByRole('button', { name: 'More', exact: true });
   await expect(tab.or(more).first()).toBeVisible();
   if (await tab.isVisible()) {

@@ -7,7 +7,6 @@ import {
 } from '../avatars.ts';
 import { validDeathEffect } from '../cosmetics.ts';
 import {
-  role,
   maxPlayers,
   type Game,
   type Actor,
@@ -22,6 +21,7 @@ import {
 } from '../hms.ts';
 import { savedGame } from '../saved-state.ts';
 import { requireThat, person, clean, message, nameOf, log } from './shared.ts';
+import { notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask } from './lifecycle.ts';
 export function executeSeatCommand(
   g: Game,
@@ -87,32 +87,9 @@ export function executeSeatCommand(
   }
   if (c.action === 'saveNotebook') {
     requireThat(!actor.host, 'Only players have notebooks.');
+    const problem = notebookProblem(c.notebook);
+    requireThat(!problem, problem ?? '');
     const book = c.notebook as import('../types.ts').Notebook;
-    requireThat(
-      book && typeof book.text === 'string' && book.text.length <= 12000,
-      'Notes are too long.',
-    );
-    requireThat(
-      book.roles && book.players && JSON.stringify(book).length <= 16000,
-      'Invalid notebook.',
-    );
-    requireThat(
-      Object.entries(book.roles).every(
-        ([id, v]) => role(id) && [0, 1, 2].includes(v),
-      ),
-      'Invalid role notes.',
-    );
-    requireThat(
-      Object.values(book.players).every(
-        (v) =>
-          v &&
-          typeof v.role === 'string' &&
-          typeof v.confidence === 'string' &&
-          ['', 'confirmed', 'suspected'].includes(v.confidence) &&
-          (!v.role || role(v.role)),
-      ),
-      'Invalid player notes.',
-    );
     if (c.started === g.gameStartedAt && g.gameStartedAt !== undefined)
       (g.notebooks ??= {})[actor.id] = structuredClone(book);
     else {

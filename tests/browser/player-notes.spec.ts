@@ -1,0 +1,270 @@
+// A player's Notes tab: Players, Roles and My notes tabs; a guess picked from
+// a role list (a bottom sheet on a phone, a centred dialog on a PC) with
+// Maybe or Confirmed; ruled out roles left out of the list; and a failed
+// save that shows its error with a retry.
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import {
+  PHONE,
+  boxOf,
+  expectNoSidewaysScroll,
+  expectWithinWidth,
+  openFixture,
+  openTab,
+  skipTutorials,
+  viewAs,
+} from './support';
+
+const WIDE = { width: 1440, height: 900 };
+
+/** Day 1 of the Horrors Sandbox, seen as Player 1, on the Notes tab. */
+async function openNotes(page: Page) {
+  await skipTutorials(page);
+  await openFixture(page, 'discussion');
+  await viewAs(page, 'Player 1');
+  await openTab(page, 'Notes');
+  await expect(page.getByRole('tablist', { name: 'Notes' })).toBeVisible();
+}
+
+/** A tab inside Notes. */
+const notesTab = (page: Page, name: string) =>
+  page
+    .getByRole('tablist', { name: 'Notes' })
+    .getByRole('tab', { name, exact: true });
+
+const row = (page: Page, name: string) =>
+  page.locator('.notes-player-row').filter({ hasText: name });
+
+type SeatView = {
+  players: { id: string; name: string }[];
+  notebook: { players: Record<string, { confidence: string }> } | null;
+};
+
+/** Player 1's saved confidence in their guess for `name`, read from the
+ * server through the Sandbox point of view. */
+async function savedConfidence(page: Page, name: string) {
+  const table = (await (
+    await page.request.get('/api/game')
+  ).json()) as SeatView;
+  const id = (n: string) => table.players.find((p) => p.name === n)!.id;
+  const seat = (await (
+    await page.request.get(`/api/game?pov=${id('Player 1')}`)
+  ).json()) as SeatView;
+  return seat.notebook?.players[id(name)]?.confidence ?? '';
+}
+
+for (const viewport of [PHONE, WIDE]) {
+  const phone = viewport === PHONE;
+  test.describe(`at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('notes open on three tabs, and a guess comes from the role list with Maybe or Confirmed', async ({
+      page,
+    }) => {
+      await openNotes(page);
+      // No notebook card: no privacy paragraph and no saving line.
+      await expect(page.getByText('Notes save automatically.')).toHaveCount(0);
+      await expect(page.getByText(/^Private during play\./)).toHaveCount(0);
+      await expect(
+        page.getByRole('tablist', { name: 'Notes' }).getByRole('tab'),
+      ).toHaveText(['Players', 'Roles', 'My notes']);
+
+      const player = row(page, 'Player 2');
+      await player.click();
+      await expect(player).toHaveAttribute('aria-expanded', 'true');
+      const trigger = page.getByRole('button', {
+        name: 'Role guess for Player 2: No guess',
+      });
+      const sure = page.getByRole('group', { name: 'How sure about Player 2' });
+      const maybe = sure.getByRole('button', { name: 'Maybe' });
+      const confirmed = sure.getByRole('button', { name: 'Confirmed' });
+
+      // The role list: "No guess" first, then the roles by role type.
+      const dialog = page.getByRole('dialog', { name: 'Player 2’s role' });
+      const list = dialog.getByRole('radiogroup', {
+        name: 'Role for Player 2',
+      });
+      await trigger.click();
+      await expect(dialog).toBeVisible();
+      await expect(list.getByRole('radio').first()).toHaveAccessibleName(
+        'No guess',
+      );
+      for (const type of ['Villagers', 'Travelers', 'Haunts', 'Horrors'])
+        await expect(list.getByRole('group', { name: type })).toBeAttached();
+      const box = await boxOf(dialog);
+      if (phone) {
+        // A sheet on the bottom edge, the full width of the phone.
+        expect(Math.abs(box.y + box.height - viewport.height)).toBeLessThan(2);
+        expect(box.x).toBeLessThan(1);
+        expect(box.width).toBeGreaterThan(viewport.width - 2);
+      } else {
+        // A dialog in the middle of the screen.
+        expect(
+          Math.abs(box.x + box.width / 2 - viewport.width / 2),
+        ).toBeLessThan(2);
+        expect(box.y + box.height).toBeLessThan(viewport.height - 20);
+      }
+
+      // Escape and a tap outside close it.
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await trigger.click();
+      await expect(dialog).toBeVisible();
+      await page.mouse.click(4, 4);
+      await expect(dialog).toBeHidden();
+
+      // A choice closes it; a new guess starts as Maybe.
+      await trigger.click();
+      const names = await list
+        .getByRole('radio')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!));
+      const longest = names.reduce((a, b) => (b.length > a.length ? b : a));
+      await list.getByRole('radio', { name: longest, exact: true }).click();
+      await expect(dialog).toBeHidden();
+      const picked = page.getByRole('button', {
+        name: `Role guess for Player 2: ${longest}`,
+      });
+      await expect(picked).toBeVisible();
+      await expect(maybe).toHaveAttribute('aria-pressed', 'true');
+
+      // The guess, Maybe and Confirmed share one row; a long name is cut off
+      // with an ellipsis.
+      const [g, m, c] = await Promise.all([
+        boxOf(picked),
+        boxOf(maybe),
+        boxOf(confirmed),
+      ]);
+      for (const b of [m, c])
+        expect(
+          Math.abs(b.y + b.height / 2 - (g.y + g.height / 2)),
+        ).toBeLessThan(2);
+      expect(g.x + g.width).toBeLessThanOrEqual(m.x + 1);
+      expect(m.x + m.width).toBeLessThanOrEqual(c.x + 1);
+      await expectWithinWidth(confirmed);
+      const name = picked.locator('.notes-role-name');
+      expect(
+        await name.evaluate((el) => getComputedStyle(el).textOverflow),
+      ).toBe('ellipsis');
+      if (phone)
+        expect(
+          await name.evaluate((el) => el.scrollWidth > el.clientWidth),
+        ).toBe(true);
+      await expectNoSidewaysScroll(page);
+
+      // Confirmed replaces Maybe, and the closed row shows the guess.
+      await confirmed.click();
+      await expect(confirmed).toHaveAttribute('aria-pressed', 'true');
+      await expect(maybe).toHaveAttribute('aria-pressed', 'false');
+      await player.click();
+      await expect(player).toHaveAttribute('aria-expanded', 'false');
+      await expect(player.locator('.notes-guess')).toHaveText(
+        `${longest}, confirmed`,
+      );
+
+      // The guess was saved: it is still there after a reload.
+      await expect
+        .poll(() => savedConfidence(page, 'Player 2'))
+        .toBe('confirmed');
+      await page.reload();
+      await viewAs(page, 'Player 1');
+      await openTab(page, 'Notes');
+      await expect(row(page, 'Player 2').locator('.notes-guess')).toHaveText(
+        `${longest}, confirmed`,
+      );
+    });
+
+    test('a role ruled out leaves the role list, and the tab last opened stays open', async ({
+      page,
+    }) => {
+      await openNotes(page);
+      await notesTab(page, 'Roles').click();
+      const first = page
+        .getByRole('button', { name: /: Possible\. Change status$/ })
+        .first();
+      const role = (await first.getAttribute('aria-label'))!.split(':')[0];
+      await first.click();
+      await page
+        .getByRole('button', { name: `${role}: In play. Change status` })
+        .click();
+      await expect(
+        page.getByRole('button', { name: `${role}: Ruled out. Change status` }),
+      ).toBeVisible();
+
+      // Back to Notes from another tab: Roles is still the one shown.
+      await openTab(page, 'Game');
+      await openTab(page, 'Notes');
+      await expect(notesTab(page, 'Roles')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+
+      await notesTab(page, 'Players').click();
+      await row(page, 'Player 3').click();
+      await page
+        .getByRole('button', { name: 'Role guess for Player 3: No guess' })
+        .click();
+      const dialog = page.getByRole('dialog', { name: 'Player 3’s role' });
+      await expect(dialog).toBeVisible();
+      await expect(
+        dialog.getByRole('radio', { name: role, exact: true }),
+      ).toHaveCount(0);
+      await expect(dialog).toContainText('1 ruled out role is hidden.');
+    });
+
+    test('a failed save shows its error and Retry saving notes until a save succeeds', async ({
+      page,
+    }) => {
+      let fail = true;
+      // Answer the notebook's saves with a refusal while `fail` is set.
+      await page.routeWebSocket(
+        /\/api\/table\/socket/,
+        (ws: WebSocketRoute) => {
+          const server = ws.connectToServer();
+          server.onMessage((message) => ws.send(message));
+          ws.onMessage((message) => {
+            try {
+              const frame = JSON.parse(String(message)) as {
+                type?: string;
+                id?: string;
+                command?: { action?: string };
+              };
+              if (
+                fail &&
+                frame.type === 'action' &&
+                frame.command?.action === 'saveNotebook'
+              ) {
+                ws.send(
+                  JSON.stringify({
+                    type: 'ack',
+                    id: frame.id,
+                    ok: false,
+                    status: 503,
+                    error: 'Notes could not sync.',
+                  }),
+                );
+                return;
+              }
+            } catch {
+              /* Not JSON (a ping): pass it on. */
+            }
+            server.send(message);
+          });
+        },
+      );
+      await openNotes(page);
+      await notesTab(page, 'My notes').click();
+      await page
+        .getByRole('textbox', { name: 'Personal notes' })
+        .fill('Player 4 claimed Judge.');
+      const alert = page
+        .getByRole('alert')
+        .filter({ hasText: 'Notes could not sync.' });
+      const retry = page.getByRole('button', { name: 'Retry saving notes' });
+      await expect(alert).toBeVisible();
+      await expect(retry).toBeVisible();
+      fail = false;
+      await retry.click();
+      await expect(alert).toBeHidden();
+      await expect(retry).toBeHidden();
+    });
+  });
+}

@@ -76,7 +76,7 @@ export const SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Your private notebook',
-        body: 'Write anything you want to remember. Notes sync privately across your devices while you play.',
+        body: 'Players holds your guess for each player, Roles is where you rule roles out, and My notes is for anything else. Notes sync privately across your devices while you play.',
         target: 'notes-panel',
         illustration: 'notes',
       },

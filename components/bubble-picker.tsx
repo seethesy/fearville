@@ -62,6 +62,9 @@ export type BubblePickerProps = {
   placeholder?: string;
   /** Hide the visible label (the caller shows its own). */
   hideLabel?: boolean;
+  /** A role pick shows its groups in place, with no popover button (for a
+   * picker that already sits in its own dialog). */
+  inline?: boolean;
   disabled?: boolean;
 };
 
@@ -79,6 +82,7 @@ export function BubblePicker({
   triggerLabel,
   placeholder = 'Choose…',
   hideLabel = false,
+  inline = false,
   disabled = false,
 }: BubblePickerProps) {
   const id = useId();
@@ -92,7 +96,7 @@ export function BubblePicker({
     storyteller,
     kind,
   });
-  const popover = picked === 'role' && !values;
+  const popover = picked === 'role' && !values && !inline;
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
