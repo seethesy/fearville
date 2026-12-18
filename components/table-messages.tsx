@@ -10,6 +10,7 @@ import { ReportDialog } from '@/components/social/report-dialog';
 import { useAccount } from '@/components/hub/account-context';
 import { useOlderFeed } from '@/hooks/use-older-feed';
 import { useTableActions } from '@/hooks/use-table-actions';
+import { useDeeperPage } from '@/hooks/use-page-motion';
 import { conversationRows, firstLine } from './message-threads';
 
 export function TableMessages({
@@ -88,6 +89,25 @@ export function TableMessages({
   const listScroll = useRef(0);
   const restoreList = useRef(false);
   const threadRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  // The conversation last opened, for focus on the way back to the list.
+  const opened = useRef('');
+  useEffect(() => {
+    if (recipient) opened.current = recipient;
+  }, [recipient]);
+  // A phone opens a conversation as a deeper page, and Back returns to the
+  // list; the layout effect below keeps their scroll.
+  useDeeperPage(
+    game.host && compact && active && !!recipient,
+    () => (recipient ? threadRef.current : listRef.current),
+    {
+      scroll: false,
+      returnTo: () =>
+        listRef.current?.querySelector<HTMLElement>(
+          `[data-thread="${CSS.escape(opened.current)}"]`,
+        ),
+    },
+  );
   const firstRow = rows[0]?.id;
   // A PC shows a thread beside the list: open the top one once.
   useEffect(() => {
@@ -393,7 +413,11 @@ export function TableMessages({
       data-view={recipient ? 'thread' : 'list'}
     >
       {showList && (
-        <nav className="panel thread-list" aria-label="Conversations">
+        <nav
+          className="panel thread-list"
+          aria-label="Conversations"
+          ref={listRef}
+        >
           <ul>
             {rows.map((r) => {
               const last = r.last;
@@ -402,6 +426,7 @@ export function TableMessages({
                   <button
                     type="button"
                     className="thread-row"
+                    data-thread={r.id}
                     aria-current={r.id === recipient ? 'true' : undefined}
                     onClick={() => {
                       listScroll.current = window.scrollY;

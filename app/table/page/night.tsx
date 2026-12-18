@@ -4,7 +4,14 @@
 // way into the Puzzle Room, then their own character. The vigil's puzzle
 // opens on its own screen. Every player gets this layout whatever their role,
 // so a glance at a screen does not show who acts tonight.
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { ArrowLeft, Eye, Hourglass, Puzzle } from 'lucide-react';
 import AppLink from '@/components/app-link';
 import { RoleAbility, RoleName } from '@/components/role-text';
@@ -14,6 +21,7 @@ import { ChoiceHead, TableNightChoice } from '@/components/table-night-choice';
 import { playCue } from '@/components/hub/audio';
 import type { GameView } from '@/lib/game/view';
 import { choiceClock, tonightState, type Prompt } from './tonight.ts';
+import { useDeeperPage } from '@/hooks/use-page-motion';
 
 type PlayerRite = Extract<NonNullable<GameView['rite']>, { host: false }>;
 
@@ -91,6 +99,13 @@ export function PlayerNight({
 }) {
   const cardId = useId();
   const rite = playerRite(game);
+  // The vigil's puzzle is a deeper page: it slides in, and Back slides the
+  // night screen in again with focus on Open puzzle.
+  const screen = useRef<HTMLDivElement>(null);
+  useDeeperPage(tonight.puzzleOpen && !!rite, () => screen.current, {
+    returnTo: () =>
+      screen.current?.querySelector<HTMLElement>('.vigil-card .primary'),
+  });
   const deadline = tonight.prompt?.deadline ?? null;
   const clock =
     tonight.state === 'choosing' && deadline !== null
@@ -99,6 +114,7 @@ export function PlayerNight({
   if (tonight.puzzleOpen && rite)
     return (
       <PuzzleScreen
+        screen={screen}
         game={game}
         waiting={tonight.waiting}
         onBack={() => tonight.setPuzzleOpen(false)}
@@ -109,7 +125,7 @@ export function PlayerNight({
       />
     );
   return (
-    <div className="night-screen">
+    <div className="night-screen" ref={screen}>
       <section
         id={cardId}
         className={'panel tonight-card' + (flash ? ' rite-flash' : '')}
@@ -294,18 +310,20 @@ function VigilCard({
 
 /** The vigil's puzzle on its own screen, with Back to the night screen. */
 function PuzzleScreen({
+  screen,
   game,
   waiting,
   onBack,
   onTonight,
 }: {
+  screen: Ref<HTMLDivElement>;
   game: GameView;
   waiting: boolean;
   onBack: () => void;
   onTonight: () => void;
 }) {
   return (
-    <div className="vigil-screen">
+    <div className="vigil-screen" ref={screen}>
       <button type="button" className="secondary vigil-back" onClick={onBack}>
         <ArrowLeft aria-hidden="true" />
         Back

@@ -42,6 +42,15 @@ import { StorytellerControls } from './controls.tsx';
 import { TableActionDialog } from './dialog.tsx';
 import { PhaseBanner } from './banner.tsx';
 import { useTonight } from './night.tsx';
+import { useTabChange } from '@/hooks/use-page-motion';
+
+/** The tab panels on screen, in the shell's page area. */
+const openPanels = () => [
+  ...document.querySelectorAll<HTMLElement>(
+    '#main-content > [data-slot="tabs-content"]:not([hidden])',
+  ),
+];
+
 export function TableScreen({
   socket,
   game,
@@ -95,6 +104,7 @@ export function TableScreen({
   checkConfirmation,
 }: TableContext) {
   const tonight = useTonight(game, now + offset);
+  useTabChange(tab, openPanels);
   // The private conversations every table has, told when they are on screen.
   const messages = (active: boolean) => (
     <TableMessages

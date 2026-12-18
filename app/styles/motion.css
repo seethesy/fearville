@@ -200,5 +200,180 @@ span.tap-note {
   to {
     opacity: 0;
     transform: translateY(-8px);
+/* Page changes (lib/page-motion.ts). Only the entering page moves: a tab
+   fades in, a deeper page slides in from the right, and Back brings the
+   shallower page in from the left. The shell never moves. A link between
+   documents marks <html> with data-page-enter before the first paint
+   (lib/first-paint.ts); a change inside a page marks the entering element
+   with data-page-motion. */
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes page-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-slide-back {
+  from {
+    opacity: 0.4;
+    transform: translateX(-25%);
+  }
+}
+[data-page-motion='fade'],
+html[data-page-enter='fade'] #main-content {
+  animation: page-fade-in var(--motion-page-fade) var(--ease-out) both;
+}
+[data-page-motion='slide-in'],
+html[data-page-enter='slide-in'] #main-content {
+  animation: page-slide-in var(--motion-page-slide) var(--ease-out) both;
+}
+[data-page-motion='slide-back'],
+html[data-page-enter='slide-back'] #main-content {
+  animation: page-slide-back var(--motion-page-slide) var(--ease-in-out) both;
+}
+/* A sliding page never makes the window scroll sideways. */
+.shell-body:has([data-page-motion^='slide']),
+html[data-page-enter^='slide'] .shell-body {
+  overflow-x: clip;
+}
+
+/* First open (components/opening-motion.tsx). Ember, about 2.3s: a glow,
+   the logo and the wordmark rise over the page, then the lockup gives way
+   to the page, which has loaded underneath. The layer hides itself at the
+   end even without JavaScript; a later open of the session fades the page
+   in for 0.2s. */
+.first-open {
+  display: none;
+}
+html[data-first-open='ember'] .first-open {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  animation: first-open-layer 2300ms linear forwards;
+}
+.first-open-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  animation: first-open-leave 440ms linear 1600ms forwards;
+}
+.first-open-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 440px;
+  height: 440px;
+  margin: -260px 0 0 -220px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary) 33%, transparent),
+    transparent 65%
+  );
+  animation:
+    first-open-grow 700ms var(--ease-out) both,
+    first-open-leave 440ms linear 1600ms forwards;
+}
+.first-open-lock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.first-open-logo {
+  display: block;
+  width: 104px;
+  height: 104px;
+  animation:
+    first-open-pop 520ms var(--ease-out) 80ms both,
+    first-open-leave 560ms var(--ease-in-out) 1600ms forwards;
+}
+.first-open-word {
+  display: flex;
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 2.9rem;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  animation: first-open-leave 440ms linear 1600ms forwards;
+}
+.first-open-word span {
+  display: inline-block;
+  animation: first-open-rise 280ms var(--ease-out) both;
+  animation-delay: calc(420ms + var(--i, 0) * 45ms);
+}
+@media (min-width: 801px) {
+  .first-open-glow {
+    width: 700px;
+    height: 700px;
+    margin: -390px 0 0 -350px;
+  }
+  .first-open-logo {
+    width: 128px;
+    height: 128px;
+  }
+  .first-open-word {
+    font-size: 5.5rem;
+  }
+}
+@keyframes first-open-layer {
+  0%,
+  99% {
+    visibility: visible;
+  }
+  100% {
+    visibility: hidden;
+  }
+}
+@keyframes first-open-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes first-open-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@keyframes first-open-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes first-open-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes first-open-reopen {
+  from {
+    opacity: 0;
+  }
+}
+html[data-first-open='reopen'] body {
+  animation: first-open-reopen 200ms linear both;
+}
+.reduce-motion .first-open,
+[data-reduced-motion='true'] .first-open {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-open {
+    display: none !important;
+  }
+  html[data-first-open='reopen'] body {
+    animation: none;
   }
 }
