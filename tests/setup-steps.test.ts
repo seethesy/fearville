@@ -200,6 +200,35 @@ void test('saving a pick refuses what the start command refuses and clears a pic
   assert.deepEqual(g.bluffs, []);
 });
 
+void test('a curse taken out of the role set comes off its Villager', () => {
+  const g = lobby('horrors', 9);
+  execute(
+    g,
+    host,
+    { action: 'choosePreset', preset: 'horrors-9-fear-and-fire' },
+    1,
+  );
+  placeRoleSet(g, 2);
+  const curse = g.roleSet!.curses[0];
+  const villager = g.players.find((p) => p.role === 'doctor')!;
+  execute(g, host, { action: 'saveSetup', ['curse_' + curse]: villager.id }, 3);
+  assert.equal(villager.curse, curse);
+  execute(
+    g,
+    host,
+    { action: 'setRoleSet', roles: g.roleSet!.roles, curses: [] },
+    4,
+  );
+  assert.equal(villager.curse, undefined);
+  assert.equal(villager.role, 'doctor');
+});
+
+void test('without a role set, a table that needs curses starts at Roles', () => {
+  const g = lobby('horrors', 9);
+  assert.equal(g.roleSet, undefined);
+  assert.match(at(g, 'roles').join(' '), /Choose 1 curse .*\(0 chosen\)/);
+});
+
 void test('only the Storyteller saves setup picks, and only in the lobby', () => {
   const g = lobby('horrors', 9);
   assert.throws(

@@ -191,13 +191,16 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
     }
   }
   // The role set names the curses to place, as many as the Cursed count.
-  const set = g.roleSet;
+  // Without a role set, only curses already on seats count as chosen, so a
+  // table with none starts at Roles.
+  const chosen =
+    g.roleSet?.curses.length ?? g.players.filter((p) => p.curse).length;
   const cursed = cursedCount(g);
-  if (set && set.curses.length !== cursed)
+  if (chosen !== cursed)
     add(
       'roles',
       cursed
-        ? `Choose ${cursed} curse${cursed === 1 ? '' : 's'} for the role set (${set.curses.length} chosen).`
+        ? `Choose ${cursed} curse${cursed === 1 ? '' : 's'} for the role set (${chosen} chosen).`
         : 'This setup has no cursed Villagers: take the curses out of the role set.',
     );
   for (const check of curseChecks(g)) checks.push(check);

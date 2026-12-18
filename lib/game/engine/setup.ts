@@ -179,7 +179,7 @@ export function setupCommand(
         roles: [...preset.roles],
         curses: [...preset.curses],
       };
-      const cleared = clearSeatsOutside(g, g.roleSet.roles);
+      const cleared = clearSeatsOutside(g, g.roleSet.roles, g.roleSet.curses);
       log(g, `Chose the ${preset.name} role preset.`, now);
       return (
         `Role set: ${preset.name}. Place each role on a seat in the Seats step.` +
@@ -222,7 +222,7 @@ export function setupCommand(
         roles: roles as string[],
         curses: curses as string[],
       };
-      const cleared = clearSeatsOutside(g, g.roleSet.roles);
+      const cleared = clearSeatsOutside(g, g.roleSet.roles, g.roleSet.curses);
       log(g, 'Updated the role set.', now);
       return (
         `Saved a role set of ${roles.length} character${roles.length === 1 ? '' : 's'}.` +
@@ -315,10 +315,13 @@ export function setupCommand(
     }
 
     case 'configure': {
+      // Masks and the Sinful Villager change only when they are sent: the
+      // Timers dialog sends the timers alone.
+      const setsMasks = ['bluff1', 'bluff2', 'bluff3'].some((k) => k in c);
       const bluffs = [c.bluff1, c.bluff2, c.bluff3]
         .map((v) => clean(v))
         .filter(Boolean);
-      checkHofRetired(g, bluffs);
+      if (setsMasks) checkHofRetired(g, bluffs);
       if (!g.sandbox)
         for (const key of Object.keys({ nightChoice: 60, ...g.timers })) {
           const n = parseTimer(
@@ -333,8 +336,8 @@ export function setupCommand(
           );
           g.timers[key] = n;
         }
-      g.bluffs = bluffs;
-      g.redHerring = clean(c.redHerring);
+      if (setsMasks) g.bluffs = bluffs;
+      if ('redHerring' in c) g.redHerring = clean(c.redHerring);
       log(g, 'Updated timers and setup reminders.', now);
       return g.sandbox
         ? 'Save Horror masks and the Sinful Villager. Sandbox timers stay disabled.'
@@ -343,11 +346,17 @@ export function setupCommand(
   }
 }
 
-// Seats whose role is not in a newly chosen role set are cleared
-// (with their curse and target), so every assigned seat is from the set.
-function clearSeatsOutside(g: Game, roles: string[]) {
+// Seats whose role is not in a newly chosen role set are cleared (with
+// their curse and target), and a curse the set no longer names comes off
+// its Villager, so every role and curse at the table is from the set.
+function clearSeatsOutside(g: Game, roles: string[], curses: string[]) {
   let cleared = 0;
-  for (const p of g.players)
+  for (const p of g.players) {
+    if (p.curse && !curses.includes(p.curse)) {
+      delete p.curse;
+      delete p.fractured;
+      p.drunk = false;
+    }
     if (p.role && !roles.includes(p.role)) {
       p.role = '';
       p.shown = '';
@@ -359,5 +368,6 @@ function clearSeatsOutside(g: Game, roles: string[]) {
       p.feared = false;
       cleared++;
     }
+  }
   return cleared;
 }
