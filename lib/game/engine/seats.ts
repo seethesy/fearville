@@ -24,6 +24,7 @@ import { moveToSeat, seatsForMove } from '../seat-order.ts';
 import { requireThat, person, clean, message, nameOf, log } from './shared.ts';
 import { lastMarkedNight, notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask } from './lifecycle.ts';
+import { resetOnline } from '../online.ts';
 export function executeSeatCommand(
   g: Game,
   actor: Actor,
@@ -316,6 +317,7 @@ export function executeSeatCommand(
     delete g.mvpVotes;
     delete g.rite;
     Object.assign(g, state);
+    resetOnline(g);
     g.history = g.history.slice(0, index);
     if (g.deadline !== null) {
       g.remaining = Math.max(1, Math.ceil((g.deadline - entry.at) / 1000));

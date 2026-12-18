@@ -1,0 +1,10 @@
+/* Online Play: the Messages tab's two conversations and the Village Square. */
+.online-tab-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.village-square > header h2 {
+  margin: 0 0 6px;
+}
+.village-square > header .hint {
+  margin: 0;
+}

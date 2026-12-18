@@ -1,0 +1,34 @@
+import type { Actor, Game } from '../types.ts';
+import { channelAccess, participant, SQUARE } from './access.ts';
+import { discoveryWarning } from './settle.ts';
+
+/**
+ * Online Play as one seat sees it: where its conversation is and what it
+ * may do there. Null at a table played in person.
+ */
+export function onlineView(g: Game, a: Actor, now: number) {
+  const online = g.online;
+  if (!online) return null;
+  const member = participant(g, a);
+  const square = channelAccess(g, a, SQUARE);
+  const visit = member ? online.visits[a.id] : undefined;
+  return {
+    /** The Village Square transcript of the game in progress. */
+    transcript: online.transcript,
+    /** The viewer's one conversation: `none` at night and for an observer. */
+    place: (visit ? 'house' : square.join ? 'square' : 'none') as
+      | 'square'
+      | 'house'
+      | 'none',
+    square: { send: square.send, history: square.history },
+    /** The viewer's visit and the connection it belongs to. */
+    visit: visit
+      ? { id: visit.id, house: visit.house, session: visit.session }
+      : null,
+    /** The Storyteller restricted the viewer's chat for this game. */
+    restricted: member && !!online.restricted?.includes(a.id),
+    /** A timed Discovery has 30 seconds or less left. */
+    warning: member && discoveryWarning(g, now),
+  };
+}
+export type OnlineView = NonNullable<ReturnType<typeof onlineView>>;

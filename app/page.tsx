@@ -14,6 +14,7 @@ import {
 import { AccountPanel } from '@/components/account-panel';
 import { useAccount, accountAction } from '@/components/hub/account-context';
 import { Brand, HubShell } from '@/components/hub/shell';
+import { useSwitch } from '@/components/remote-switches';
 import {
   Dialog,
   DialogContent,
@@ -63,6 +64,9 @@ export default function Home() {
     [error, setError] = useState(''),
     [errorAt, setErrorAt] = useState<ErrorPlace>('join');
   const [session, setSession] = useState<SeatedTable | null>(null);
+  // The Storyteller's choice for the table they are about to create.
+  const [onlinePlay, setOnlinePlay] = useState(false);
+  const onlineOffered = useSwitch('online');
   useEffect(() => {
     const load = () => {
       void fetch('/api/session', { cache: 'no-store' })
@@ -102,6 +106,9 @@ export default function Home() {
           action,
           name,
           code,
+          ...(action === 'create' && onlinePlay && onlineOffered
+            ? { online: true }
+            : {}),
         }),
       });
       const d = (await r.json()) as { error?: string };
@@ -274,6 +281,23 @@ export default function Home() {
               </span>
               <ChevronRight size={20} aria-hidden="true" />
             </button>
+            {onlineOffered && (
+              <label className="check-setting online-play-setting">
+                <input
+                  type="checkbox"
+                  checked={onlinePlay}
+                  disabled={busy}
+                  onChange={(event) => setOnlinePlay(event.target.checked)}
+                />
+                <span>
+                  Online Play
+                  <small>
+                    For a table that meets remotely. The game you host gets the
+                    Village Square, a text chat for the whole table.
+                  </small>
+                </span>
+              </label>
+            )}
             <button
               type="button"
               className="home-action"

@@ -119,6 +119,23 @@ Signed-in players get a public handle, a friends list, table invitations, a Stor
 - **Deletion.** Deleting an account removes its identities, profile, friendships, invitations and seat links. Finished and live seats become "Former player"; their uploaded photos, notes and chat are removed, including rewind snapshots. Ratings received are deleted; ratings given retain anonymous stars without comments so Storyteller averages remain correct. The public `/delete-account` page explains retention and allows signed-in deletion.
 - **API.** `GET/POST /api/social` (actions: `handle`, `request`, `accept`, `dismiss`, `remove`, `block`, `unblock`, `invite`, `acceptInvite`, `declineInvite`, `revokeInvite`, `rate`), `GET /api/social/profile?handle=`, and `GET /api/social/table?code=`. All accept the same account and seat credentials as the existing routes, and are used by the shared web UI in browsers and mobile shells.
 
+## Online Play
+
+A table plays in person unless its Storyteller ticks **Online Play** under **Host a game** when creating it. The choice is made once and holds for every game at that table; the sandbox is always in person. Rules, roles, votes, the night, the Night Rite and messages with the Storyteller are the same either way, and a human Storyteller runs the game in both.
+
+| | In person | Online Play |
+|---|---|---|
+| Talking | Around the real table | In the app: the Village Square for everyone, houses during Discovery |
+| Messages tab | Conversations with the Storyteller | A **Village Square** tab beside the **Storyteller** tab (**Players** for the Storyteller); players have it in the lobby too |
+| Night | Eyes closed | The Village Square closes; what was said by day stays readable |
+| Discovery ending | The Storyteller calls it | Houses close and everyone is back in the Village Square; a timed Discovery warns the table 30 seconds before |
+
+- **Who.** The Storyteller and every seated player, living or dead, guests included. A dead player keeps the same place in every conversation after their last vote. Nobody outside the table can read or join anything.
+- **One conversation at a time.** A seat is in the Village Square or in one house, never both, and a house visit belongs to the one tab or device that entered it.
+- **Unchanged.** Votes, night choices and phase changes never depend on a conversation working.
+
+Details: [online-play.md](online-play.md).
+
 ## Saved-table compatibility
 
 Tables saved with a retired or missing script identifier are rejected with a clear message to create a new table. Supported tables and finished social records are preserved. Supported session JSON is reduced to the current game, player, and recap fields when loaded, including decision snapshots. Unknown fields are ignored and disappear on the next save; rewinding cannot restore them. Avatar photos, preset choices, and death effects are retained. No D1 schema migration is needed: these settings live in the table's game state ([realtime.md](realtime.md)).

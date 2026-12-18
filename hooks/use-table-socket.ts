@@ -26,6 +26,8 @@ export function useTableSocket({
 }) {
   const [connected, setConnected] = useState(false);
   const [phase, setPhase] = useState<ConnectionPhase>('connecting');
+  // The open connection's id. An Online Play house visit belongs to one.
+  const [session, setSession] = useState<string>();
   const lastVersion = useRef(version ?? 0);
   useEffect(() => {
     lastVersion.current = version ?? 0;
@@ -75,6 +77,7 @@ export function useTableSocket({
       view: apply,
       status: setConnected,
       phase: setPhase,
+      session: setSession,
       version: () => lastVersion.current,
       connect: () => {
         const url = new URL('/api/table/socket', location.href);
@@ -116,6 +119,7 @@ export function useTableSocket({
   return {
     connected,
     phase,
+    session,
     retry: () => active.current?.resume(),
     fetch: actionFetch,
   };

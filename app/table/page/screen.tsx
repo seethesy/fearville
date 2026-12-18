@@ -18,6 +18,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { TableMessages } from '@/components/table-messages';
+import { OnlineMessages } from '@/components/online/online-messages';
+import { DiscoveryWarning } from '@/components/online/discovery-warning';
 import { TableActions, TableOnline } from '@/hooks/use-table-actions';
 import { TableConnectionBanner } from '@/components/table-connection-banner';
 import { TableMembership } from '@/components/table-membership';
@@ -92,6 +94,19 @@ export function TableScreen({
   checkConfirmation,
 }: TableContext) {
   const tonight = useTonight(game, now + offset);
+  // The private conversations every table has, told when they are on screen.
+  const messages = (active: boolean) => (
+    <TableMessages
+      key={`${game.code}:${game.me}:${game.gameStartedAt}`}
+      game={game}
+      recipient={chatPlayer}
+      onRecipient={setChatPlayer}
+      online={socket.connected}
+      refresh={refresh}
+      active={active}
+      compact={compact}
+    />
+  );
   return (
     <TableActions.Provider value={socket.fetch}>
       <TableOnline.Provider value={socket.connected}>
@@ -171,6 +186,7 @@ export function TableScreen({
               <PhaseBanner
                 {...{ game, timer, clock, button, refresh, tab, setActiveTab }}
               />
+              <DiscoveryWarning game={game} />
               <GameEndPopup
                 game={game}
                 refresh={refresh}
@@ -318,16 +334,18 @@ export function TableScreen({
                 keepMounted
                 data-tutorial="messages-panel"
               >
-                <TableMessages
-                  key={`${game.code}:${game.me}:${game.gameStartedAt}`}
-                  game={game}
-                  recipient={chatPlayer}
-                  onRecipient={setChatPlayer}
-                  online={socket.connected}
-                  refresh={refresh}
-                  active={activeTab === 'messages'}
-                  compact={compact}
-                />
+                {game.online ? (
+                  <OnlineMessages
+                    game={game}
+                    session={socket.session}
+                    connected={socket.connected}
+                    active={activeTab === 'messages'}
+                  >
+                    {messages}
+                  </OnlineMessages>
+                ) : (
+                  messages(activeTab === 'messages')
+                )}
               </TabsContent>
               <TabsContent value="script" aria-label="Rules & roles">
                 <div className="panel" data-tutorial="rules-panel">

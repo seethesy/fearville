@@ -1,4 +1,10 @@
-import { newGame, role, type Game, type SessionRecap } from './types.ts';
+import {
+  newGame,
+  newOnline,
+  role,
+  type Game,
+  type SessionRecap,
+} from './types.ts';
 import { assignAvatars } from './avatars.ts';
 
 export function recapOf(g: Game, ended: number): SessionRecap {
@@ -36,6 +42,7 @@ export function recapOf(g: Game, ended: number): SessionRecap {
     ...(g.hms?.travelerWins?.length
       ? { travelerWins: [...g.hms.travelerWins] }
       : {}),
+    ...(g.online ? { square: g.online.transcript } : {}),
   };
 }
 
@@ -45,6 +52,9 @@ export function returnToLobby(g: Game, now: number) {
   fresh.sandbox = g.sandbox;
   fresh.script = g.script;
   fresh.ranked = g.ranked;
+  // Online Play stays on for the table; the next game's Village Square
+  // starts a transcript of its own, with no restrictions carried over.
+  if (g.online) fresh.online = newOnline();
   if (g.rite)
     fresh.rite = {
       ...structuredClone(g.rite),

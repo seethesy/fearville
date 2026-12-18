@@ -9,6 +9,11 @@ export type SocketSeat = {
   hash?: string;
   /** The client applies `delta` frames. */
   deltas?: boolean;
+  /**
+   * This connection's own id, made when it is accepted. An Online Play
+   * house visit belongs to one connection, never to a seat's other tabs.
+   */
+  session?: string;
 };
 export type TableContext = {
   game: GameTable['game'];

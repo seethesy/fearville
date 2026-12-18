@@ -6,7 +6,7 @@ import {
   requirePlayerRequest,
 } from '@/lib/accounts/service';
 import { profileDefaults } from '@/lib/accounts/profile';
-import { newGame, uuid } from '@/lib/game/types';
+import { newGame, newOnline, uuid } from '@/lib/game/types';
 import { newSandboxGame } from '@/lib/game/sandbox';
 import { requireThat } from '@/lib/game/engine';
 import { table } from '@/lib/game/table-client';
@@ -17,8 +17,13 @@ import {
 } from '@/lib/game/join';
 import { createStatements } from '@/lib/game/part-store';
 import { readFlags } from '@/lib/flags/flags';
-import { enabled, newGamesAllowed, scriptEnabled } from '@/lib/flags/catalog';
-import { NEW_GAMES_OFF } from '@/lib/flags/game';
+import {
+  enabled,
+  newGamesAllowed,
+  onlineEnabled,
+  scriptEnabled,
+} from '@/lib/flags/catalog';
+import { NEW_GAMES_OFF, ONLINE_OFF } from '@/lib/flags/game';
 import { SCRIPTS } from '@/lib/game/types';
 import { auth, read, authenticatedRead } from '@/lib/game/store';
 import {
@@ -108,6 +113,10 @@ export async function POST(r: Request) {
     const flags = await readFlags();
     if (body.action === 'create' || body.action === 'createSandbox')
       requireThat(newGamesAllowed(flags), NEW_GAMES_OFF);
+    // Online Play is the Storyteller's choice when the table is made. A
+    // table made without it, and the sandbox, play in person.
+    const online = body.action === 'create' && body.online === true;
+    if (online) requireThat(onlineEnabled(flags), ONLINE_OFF);
     // A returning device keeps its existing identity, including Storyteller
     // permissions, instead of creating another seat or failing after start.
     if (body.action === 'join' && tokenOf(r)) {
@@ -174,6 +183,7 @@ export async function POST(r: Request) {
           requireThat(open, NEW_GAMES_OFF);
           game.script = open as typeof game.script;
         }
+        if (online) game.online = newOnline();
         await db.batch([
           ...createStatements(db, game, Date.now()),
           db

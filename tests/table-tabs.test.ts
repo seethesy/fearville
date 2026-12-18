@@ -121,3 +121,30 @@ void test('tabs that open from More keep a full name for their panel', () => {
   assert.equal(name('script'), 'Rules & roles');
   assert.equal(name('control'), 'Controls');
 });
+
+void test('an Online Play lobby gives players Messages, in the bar on a phone', () => {
+  const tabs = tableTabs({ phase: 'lobby', host: false, players, online: {} });
+  assert.deepEqual(labels(tabs), [
+    'Lobby',
+    'Cosmetic',
+    'Messages',
+    'Session Recap',
+    'Rules',
+  ]);
+  const { bar, more } = phoneBar(tabs);
+  assert.deepEqual(labels(bar), ['Lobby', 'Cosmetic', 'Messages']);
+  assert.deepEqual(labels(more), ['Session Recap', 'Rules']);
+  // Every other viewer already has Messages: the setting changes nothing.
+  for (const viewer of [viewers[0], viewers[1], viewers[3]])
+    assert.deepEqual(
+      labels(
+        tableTabs({
+          phase: viewer.phase,
+          host: viewer.host,
+          players,
+          online: {},
+        }),
+      ),
+      labels(tabsFor(viewer)),
+    );
+});

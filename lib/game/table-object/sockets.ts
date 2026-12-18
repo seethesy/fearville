@@ -163,6 +163,7 @@ export function fetchMethod(this: TableContext, r: Request) {
         server = pair[1];
       const sandboxHost = !!game.sandbox && actor.host;
       const deltas = new URL(r.url).searchParams.get('deltas') === '1';
+      const session = crypto.randomUUID();
       this.ctx.acceptWebSocket(server, [actor.id]);
       server.serializeAttachment({
         code,
@@ -170,12 +171,14 @@ export function fetchMethod(this: TableContext, r: Request) {
         viewer,
         sandboxHost,
         deltas,
+        session,
       } satisfies SocketSeat);
       server.send(
         JSON.stringify({
           type: 'hello',
           buildId: BUILD_ID,
           apiVersion: TABLE_API_VERSION,
+          session,
         }),
       );
       const now = Date.now(),
@@ -202,6 +205,7 @@ export function fetchMethod(this: TableContext, r: Request) {
         viewer,
         sandboxHost,
         deltas,
+        session,
         hash: await hash(viewContent(data)),
       } satisfies SocketSeat);
       return new Response(null, { status: 101, webSocket: client });
@@ -289,6 +293,7 @@ export async function webSocketMessageMethod(
       command,
       command.action === 'configureRite' || command.action.startsWith('rite'),
       true,
+      seat.session,
     );
     const failed = 'error' in result && !!result.error;
     // Opted-in clients take the view from the push, once.

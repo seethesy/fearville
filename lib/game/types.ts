@@ -62,6 +62,9 @@ export {
   type NoteMarks,
   type Decision,
   type SessionRecap,
+  type House,
+  type HouseVisit,
+  type OnlineState,
   type Game,
   type RoleSet,
   type Actor,
@@ -72,5 +75,6 @@ export {
   uuid,
   newPlayer,
   newGame,
+  newOnline,
   OBSERVER_ID,
 } from './types/state.ts';

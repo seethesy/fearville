@@ -24,6 +24,14 @@ guards catch a change that arrives without `notify`. Stale versions only
 reject dependent edits;
 ordinary simultaneous player commands need no conflict retries.
 
+Every accepted socket gets a `session` id of its own, kept in its
+attachment and sent in the server's `hello` frame. An Online Play house
+visit belongs to one such connection ([online-play.md](online-play.md)):
+the object passes the id, the account's mute and the table's blocks to
+Online Play commands itself (a client-sent `comms` field is dropped), and
+ends visits whose connection is gone when a socket closes and before each
+action and alarm.
+
 D1 retains a compatibility projection for admin/account transactions, lobby
 indexes, recaps and existing social queries. Its core JSON is written only
 when changed, and only changed parts are copied. A durable projection intent

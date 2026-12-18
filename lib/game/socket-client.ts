@@ -31,6 +31,11 @@ export type ConnectionOptions = {
   view: (frame: ViewEnvelope) => void;
   status: (open: boolean) => void;
   phase?: (phase: ConnectionPhase) => void;
+  /**
+   * The id the server gave the open connection, or undefined once it is
+   * gone. Every connection gets a new one.
+   */
+  session?: (session: string | undefined) => void;
   version?: () => number;
   random?: () => number;
   setTimer?: typeof setTimeout;
@@ -161,6 +166,12 @@ export class TableConnection {
           this.flush();
           return;
         }
+        const hello = ack as unknown as { type?: string; session?: unknown };
+        if (hello.type === 'hello') {
+          if (typeof hello.session === 'string')
+            this.options.session?.(hello.session);
+          return;
+        }
       } catch {
         /* malformed frames never settle an action */
       }
@@ -242,6 +253,7 @@ export class TableConnection {
     this.inFlight = undefined;
     const socket = this.socket;
     this.socket = undefined;
+    if (socket) this.options.session?.(undefined);
     if (socket) {
       socket.onopen = socket.onclose = socket.onerror = socket.onmessage = null;
       socket.close();

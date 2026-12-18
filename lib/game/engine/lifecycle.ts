@@ -26,6 +26,7 @@ import {
 import { unseatedText } from '../seat-order.ts';
 import { log, nameOf } from './shared.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
+import { onlineDeadlines, tickOnline } from '../online.ts';
 export function snapshot(g: Game, text: string, at: number) {
   const {
     history: _history,
@@ -33,6 +34,8 @@ export function snapshot(g: Game, text: string, at: number) {
     log: _log,
     notebooks: _notebooks,
     recaps: _recaps,
+    // Who is in which conversation is never restored.
+    online: _online,
     ...state
   } = g;
   g.history.push({ id: uuid(), text, at, before: JSON.stringify(state) });
@@ -195,11 +198,12 @@ export function tick(g: Game, now: number) {
         g.deadline = null;
     }
   }
-  return changed || riteChanged;
+  const onlineChanged = tickOnline(g, now);
+  return changed || riteChanged || onlineChanged;
 }
 export function nextDeadline(g: Game, after = 0): number | null {
   if (g.sandbox || g.phase === 'lobby' || g.phase === 'ended') return null;
-  const times = [g.deadline ?? 0, ...riteDeadlines(g)];
+  const times = [g.deadline ?? 0, ...riteDeadlines(g), ...onlineDeadlines(g)];
   if (g.phase === 'night') {
     times.push(g.nightChoiceDeadline ?? 0);
     for (const task of g.nightChoiceTasks ?? [])

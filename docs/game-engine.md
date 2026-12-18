@@ -30,6 +30,7 @@ reached through `riteAction`), accounts and social records
 | `lib/game/visible-view.ts`                                 | Applies chat blocks, then builds the view for HTTP and socket                                                                                                      |
 | `lib/game/types.ts` → `types/`                             | `Game`, `Command`, role catalogs, setup counts, night orders                                                                                                       |
 | `lib/game/saved-state.ts`                                  | Loading older saved tables                                                                                                                                         |
+| `lib/game/online.ts` → `online/`                           | Online Play: channel access, state that settles after every command and tick, the Discovery warning ([online-play.md](online-play.md))                            |
 
 ## Behavior and invariants
 

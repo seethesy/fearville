@@ -33,6 +33,8 @@ import {
   settleLaterMethod,
 } from './persistence.ts';
 import { actionMethod } from './actions.ts';
+import { liveSessions, sessionsEndedMethod } from './comms.ts';
+import { endSessions } from '../online.ts';
 import {
   publishMethod,
   broadcastMethod,
@@ -139,8 +141,23 @@ export class GameTable extends DurableObject {
   private viewer(g: Game, actor: Actor, pov: unknown) {
     return povViewer(g, actor, pov);
   }
-  action(code: string, actor: Actor, c: Command, rite = false, socket = false) {
-    return actionMethod.call(this.context(), code, actor, c, rite, socket);
+  action(
+    code: string,
+    actor: Actor,
+    c: Command,
+    rite = false,
+    socket = false,
+    session?: string,
+  ) {
+    return actionMethod.call(
+      this.context(),
+      code,
+      actor,
+      c,
+      rite,
+      socket,
+      session,
+    );
   }
   /** Count an HTTP table action against its credential's limit. */
   limitAction(actor: Actor) {
@@ -271,7 +288,9 @@ export class GameTable extends DurableObject {
           due = nextDeadline(this.game!, this.meta!.timerThrough ?? 0);
         const next = structuredClone(this.game!);
         const killed = enforceKills(next, await readFlags(), now);
-        const changed = tick(next, now) || killed;
+        const ticked = tick(next, now);
+        const ended = endSessions(next, liveSessions(this.ctx), now);
+        const changed = ticked || killed || ended;
         this.meta!.timerThrough = now;
         if (changed || (due !== null && due <= now))
           await this.commit(next, undefined, 'alarm', now);
@@ -321,11 +340,13 @@ export class GameTable extends DurableObject {
       /* Dropped after commit: the receipt is replayed on reconnect. */
     }
   }
-  webSocketClose(socket: WebSocket) {
+  async webSocketClose(socket: WebSocket) {
     socket.close(1000, 'Connection closed.');
+    await sessionsEndedMethod.call(this.context(), socket);
   }
-  webSocketError(socket: WebSocket) {
+  async webSocketError(socket: WebSocket) {
     socket.close(1011, 'Reconnect to the table.');
+    await sessionsEndedMethod.call(this.context(), socket);
   }
   notify(code: string) {
     return this.queue.run(async () => {

@@ -8,6 +8,7 @@ import { setupCommand } from './setup.ts';
 import { statusCommand } from './status.ts';
 import { phaseCommand } from './phases.ts';
 import { voteCommand } from './ballots.ts';
+import { isOnlineAction, onlineCommand, settleOnline } from '../online.ts';
 export function executeCommand(
   g: Game,
   actor: Actor,
@@ -18,6 +19,8 @@ export function executeCommand(
     actor.host || g.players.some((p) => p.id === actor.id && !p.departed),
     'This seat is no longer available.',
   );
+  const online = onlineCommand(g, actor, c, now);
+  if (online !== undefined) return online;
   if (
     actor.host &&
     typeof c.phaseToken === 'string' &&
@@ -113,13 +116,20 @@ export function executeCommand(
   if (voteCommandResult !== undefined) return voteCommandResult;
   throw Error('Unknown action.');
 }
-// Capture the session's complete activity independently of daily ballot resets.
 export function execute(
   g: Game,
   actor: Actor,
   c: Command,
   now: number,
 ): string {
+  const summary = executeLogged(g, actor, c, now);
+  // Whatever the command changed (a phase, a seat, a restored snapshot),
+  // nobody keeps a conversation the new state does not allow.
+  settleOnline(g, now);
+  return summary;
+}
+// Capture the session's complete activity independently of daily ballot resets.
+function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
   const before = g.players.map((p) => ({ ...p }));
   const logIds = new Set(g.log.map((l) => l.id));
   const task =
@@ -142,6 +152,8 @@ export function execute(
       'undo',
       'rewind',
     ].includes(c.action) ||
+    // Who met whom is not a game decision and never reaches a recap.
+    isOnlineAction(c.action) ||
     g.phase === 'lobby'
   )
     return summary;
