@@ -9,7 +9,8 @@ import {
   LoaderCircle,
   Play,
 } from 'lucide-react';
-import { useConfirmed } from '@/hooks/use-tap';
+import { useConfirmed, useDone } from '@/hooks/use-tap';
+import { ActionLabel } from '@/components/action-label';
 import AppLink from '@/components/app-link';
 import { HubShell } from '@/components/hub/shell';
 import { BubblePicker } from '@/components/bubble-picker';
@@ -128,6 +129,8 @@ export function PuzzleArcade() {
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
   const [puzzle, setPuzzle] = useState<StandalonePuzzle | null>(null);
   const [pending, setPending] = useState<Pattern | 'next' | 'url' | null>(null);
+  // Next puzzle shows Done before the new puzzle takes the screen.
+  const [nextDone, finishNext] = useDone();
   const [error, setError] = useState('');
   const [seedOpen, setSeedOpen] = useState(false);
   const [seed, setSeed] = useState('');
@@ -301,6 +304,7 @@ export function PuzzleArcade() {
       'next',
     );
     if (!next) return;
+    await finishNext();
     focusNext.current = 'title';
     setView({
       pattern: next.pattern,
@@ -374,18 +378,23 @@ export function PuzzleArcade() {
                     <div className="puzzle-solved-actions">
                       <button
                         type="button"
-                        className={`primary ${pending === 'next' ? 'action-pending' : ''}`}
-                        disabled={!!pending}
+                        className={`primary ${pending === 'next' || nextDone ? 'action-pending' : ''}`}
+                        disabled={!!pending || nextDone}
                         onClick={() => void nextPuzzle(shown)}
                       >
-                        {pending === 'next' && (
-                          <LoaderCircle
-                            className="action-spinner"
-                            aria-hidden="true"
-                          />
-                        )}
-                        Next puzzle
-                        <ArrowRight size={18} aria-hidden="true" />
+                        <ActionLabel
+                          state={
+                            pending === 'next'
+                              ? 'sending'
+                              : nextDone
+                                ? 'done'
+                                : 'idle'
+                          }
+                          sending="Next puzzle"
+                        >
+                          Next puzzle
+                          <ArrowRight size={18} aria-hidden="true" />
+                        </ActionLabel>
                       </button>
                       <CopyReplayLink puzzle={shown} />
                       <button
