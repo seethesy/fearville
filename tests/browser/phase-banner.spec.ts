@@ -3,19 +3,14 @@
 // and, only while a timer runs or is paused, a clock ring. On a phone it
 // leaves the screen to the phase: the top row and the banner together take
 // at most a fifth of a 390×844 screen.
-import {
-  expect,
-  test,
-  type Page,
-  type Route,
-  type WebSocketRoute,
-} from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
   closeNightPopups,
   skipTutorials,
   viewAs,
+  withTimer,
 } from './support';
 
 const banner = (page: Page) => page.locator('.phase-banner');
@@ -180,73 +175,3 @@ for (const [label, viewport] of [
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
   });
-
-/**
- * Give the table a timer the Sandbox never runs: rewrite each view the page
- * receives, by the socket or by the polling fallback, so its phase clock
- * has `deadline` seconds left (0 for none) or `remaining` seconds kept while
- * paused, out of two minutes. The Storyteller's view gains the timer
- * controls a timed phase has.
- */
-async function withTimer(
-  page: Page,
-  timer: () => { deadline: number; remaining: number },
-) {
-  const patch = (view: Record<string, unknown>) => {
-    const { deadline, remaining } = timer();
-    const now = Number(view.serverNow) || Date.now();
-    view.deadline = deadline ? now + deadline * 1000 : null;
-    view.remaining = remaining;
-    view.timerLength = 120;
-    if (view.host && Array.isArray(view.controls)) {
-      const token = { key: 'phaseToken', label: '', type: 'hidden', value: '' };
-      view.controls = [
-        ...view.controls,
-        deadline
-          ? {
-              action: 'pause',
-              title: 'Pause timer',
-              description: 'Pause for everyone.',
-              fields: [token],
-            }
-          : {
-              action: 'resume',
-              title: 'Resume timer',
-              description: 'Continue the shared countdown.',
-              fields: [token],
-            },
-        {
-          action: 'extend',
-          title: 'Add time',
-          description: 'Extend this timer.',
-          fields: [token],
-        },
-      ];
-    }
-    return view;
-  };
-  await page.route('**/api/game?*', async (route: Route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    const response = await route.fetch();
-    const view = (await response.json()) as Record<string, unknown>;
-    await route.fulfill({ response, json: patch(view) });
-  });
-  await page.routeWebSocket(/\/api\/table\/socket/, (ws: WebSocketRoute) => {
-    const server = ws.connectToServer();
-    ws.onMessage((message) => server.send(message));
-    server.onMessage((message) => {
-      const frame = JSON.parse(String(message)) as {
-        type?: string;
-        data?: Record<string, unknown>;
-        serverNow?: number;
-      };
-      if (frame.type === 'view' && frame.data) {
-        frame.data.serverNow ??= frame.serverNow;
-        patch(frame.data);
-        ws.send(JSON.stringify(frame));
-        return;
-      }
-      ws.send(message);
-    });
-  });
-}

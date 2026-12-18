@@ -19,6 +19,7 @@ import {
   candidate,
   nameOf,
   eligibleVoters,
+  voteThreshold,
   nightChoiceTask,
   alignment,
   healthy,
@@ -37,6 +38,7 @@ import { isHof, sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
+import { nightOrder } from './host.ts';
 export function view(
   g: Game,
   a: Actor,
@@ -364,7 +366,7 @@ export function view(
       })),
     character:
       !a.host && g.phase !== 'lobby' && me ? characterView(g, me) : null,
-    tasks: a.host && g.phase === 'night' ? tasks(g) : [],
+    tasks: a.host && g.phase === 'night' ? nightOrder(g) : [],
     issues: a.host && g.phase === 'lobby' ? setupIssues(g) : [],
     hints: a.host ? winHints(g) : [],
     active: g.active
@@ -372,7 +374,8 @@ export function view(
           id: g.active.id,
           by: g.active.by,
           target: g.active.target,
-          threshold: g.active.threshold,
+          // The tally's own threshold, so it follows deaths during the vote.
+          threshold: voteThreshold(g),
           myVote: g.active.votes[a.id] ?? null,
           myVoteSubmitted: Object.hasOwn(g.active.votes, a.id),
           votes: g.active.votes,

@@ -3,7 +3,9 @@
 // ("Good"), optionally followed by " · " and a note. Horrors of Fearville
 // appends the Traveler result ("Good · Travelers: Sam (Executioner) also win"
 // or "Good · Travelers: none won"). Every screen that shows the winner
-// renders `winnerSentence(label)`, so saved recaps read the same way.
+// renders `winnerSentence(label)`, so saved recaps read the same way; the
+// game-end popup splits it into a short verdict and a line under it
+// (`winnerVerdict`).
 
 export type TravelerWinner = { name: string; role: string };
 export type WinnerLabel = {
@@ -77,4 +79,53 @@ export function winnerSentence(label: string) {
   return travelers.length === 1
     ? `${base} and the Traveler ${names} also wins`
     : `${base} and the Travelers ${names} also win`;
+}
+
+/** The game-end popup's verdict: a short headline and the line under it. */
+export type WinnerVerdict = {
+  /** The winning side when the label names one; null for other endings. */
+  side: 'good' | 'evil' | null;
+  /** "Good wins.", "Evil wins.", or the label itself for other endings. */
+  headline: string;
+  /** The Traveler result or another note, as a sentence; null when none. */
+  detail: string | null;
+};
+
+const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+function travelerLine(travelers: TravelerWinner[] | null) {
+  if (!travelers) return null;
+  if (!travelers.length) return 'No Traveler wins.';
+  if (travelers.length === 1 && !travelers[0].role)
+    return `Also winning: ${travelers[0].name}.`;
+  const names = joinNames(travelers.map((t) => `${t.name} (${t.role})`));
+  return travelers.length === 1
+    ? `The Traveler ${names} also wins.`
+    : `The Travelers ${names} also win.`;
+}
+
+/**
+ * The winner label as a short headline ("Good wins.") and, on its own line,
+ * any Traveler result ("The Traveler Sam (Guardian) also wins.") or other
+ * note. Labels that do not start with a team (e.g. "Canceled by
+ * administration") become the headline unchanged, with a full stop.
+ */
+export function winnerVerdict(label: string): WinnerVerdict {
+  const { team, travelers, note } = parseWinner(label);
+  const side = /^good\b/i.test(team)
+    ? 'good'
+    : /^evil\b/i.test(team)
+      ? 'evil'
+      : null;
+  if (!side)
+    return {
+      side,
+      headline: label.trim() ? sentence(label.trim()) : 'The game is over.',
+      detail: null,
+    };
+  return {
+    side,
+    headline: `${team} wins.`,
+    detail: note ? sentence(note) : travelerLine(travelers),
+  };
 }

@@ -261,6 +261,8 @@ export function TableScreen({
                   revealed,
                   flash,
                   predictions,
+                  submit,
+                  controlPending,
                 }}
               />
               <TableSeats

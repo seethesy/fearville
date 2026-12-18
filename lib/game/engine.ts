@@ -25,5 +25,6 @@ export {
   eligibleVoters,
   finishVotingIfReady,
   tally,
+  voteThreshold,
 } from './engine/voting.ts';
 export { execute } from './engine/execute.ts';

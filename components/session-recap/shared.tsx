@@ -10,20 +10,12 @@ export const colors: Record<Team, string> = {
   outsider: '#1E90FF',
   traveler: '#9673c4',
 };
-// Darker variants for role names on the cream MVP rows
-// (#fff7ec). Each reaches at least 4.5:1 there; `colors` stays for dark
-// surfaces such as the seating chart and Session Recap.
-export const lightColors: Record<Team, string> = {
-  minion: '#9A5200', // 5.52:1
-  demon: '#900D09', // 8.80:1
-  townsfolk: '#0B6623', // 6.73:1
-  outsider: '#0B62C4', // 5.56:1
-  traveler: '#6B4A9B', // 6.42:1
-};
-export function roleColor(p: RecapPlayer, palette = colors) {
-  return palette[
-    p.team ?? ALL_ROLES.find((r) => r.name === p.role)?.team ?? 'townsfolk'
-  ];
+/** A recap seat's team, from the recap or else its role. */
+export function playerTeam(p: RecapPlayer): Team | undefined {
+  return p.team ?? ALL_ROLES.find((r) => r.name === p.role)?.team;
+}
+export function roleColor(p: RecapPlayer) {
+  return colors[playerTeam(p) ?? 'townsfolk'];
 }
 export function gameDuration(recap: Recap) {
   if (recap.started === undefined) return 'Duration unavailable';

@@ -126,7 +126,7 @@ folder, so import from the entry.
   - `types.ts` → `types/`: role catalogs, setup/counts, night orders, state/factories.
   - `table-object.ts` (Durable Object) → `table-object/`: host class, typed context, storage/authentication, seat cache (`seats.ts`), persistence, actions, socket handlers.
   - `store.ts`: table credentials (`authMember`, `auth`), table-action limit (`limitTableAction`), D1 reads/writes. `saved-state.ts`: older saved tables.
-  - `lobby.ts`, `join.ts`, `membership.ts`, `sandbox.ts`: lobby, joining, seats, sandbox tables. `winner.ts`: game-end winner label and the sentence every screen shows. `scoped-update.ts`, `concurrency.ts`: concurrent writes.
+  - `lobby.ts`, `join.ts`, `membership.ts`, `sandbox.ts`: lobby, joining, seats, sandbox tables. `winner.ts`: game-end winner label, the one sentence the phase banner and Session Recap show, and the game-end popup's short verdict. `scoped-update.ts`, `concurrency.ts`: concurrent writes.
 - `lib/rite/`
   - `types.ts`: `DEFAULT_CONFIG` (opening night, `lockSeconds`, `windowSeconds` = puzzle window, threshold) and patterns.
   - `engine.ts` → `engine/`: setup/configuration, night dealing and turn order/handoff (`nextTurn`), lifecycle/deadlines, actions (`riteAction`).
