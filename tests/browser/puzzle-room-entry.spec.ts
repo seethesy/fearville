@@ -1,7 +1,8 @@
-// Signed-in players open the Puzzle Room from a mode button in the
-// Play Fearville card; there is no side-column link.
+// Signed-in players open the Puzzle Room from Puzzles in the navigation; the
+// Play page has no Puzzle Room link of its own. Guests have a Puzzle Room row
+// on their home.
 import { expect, test, type Page } from '@playwright/test';
-import { box, DESKTOP, PHONE } from './puzzles';
+import { DESKTOP, PHONE } from './puzzles';
 import { skipTutorials } from './support';
 
 async function signIn(page: Page) {
@@ -13,7 +14,7 @@ async function signIn(page: Page) {
   expect(demo.ok(), await demo.text()).toBe(true);
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'Choose your game.' }),
+    page.getByRole('heading', { level: 1, name: 'Play' }),
   ).toBeVisible();
 }
 
@@ -24,27 +25,15 @@ for (const [name, viewport] of [
   test.describe(name, () => {
     test.use({ viewport });
 
-    test('the Puzzle Room button sits in the mode stack and opens /puzzles', async ({
-      page,
-    }) => {
+    test('Puzzles in the navigation opens /puzzles', async ({ page }) => {
       await signIn(page);
-      const stack = page.locator('.mode-stack');
-      const link = stack.getByRole('link', { name: /Puzzle Room/ });
-      await expect(link).toHaveAttribute('href', '/puzzles');
-      await expect(link).toContainText('Solo puzzles, any time');
       await expect(
-        page.getByRole('link', { name: /Play the puzzle room/ }),
+        page.getByRole('main').getByRole('link', { name: /Puzzle Room/ }),
       ).toHaveCount(0);
-      await expect(
-        page.getByRole('link', { name: /Brush up on the rules/ }),
-      ).toBeVisible();
-
-      // Aligned with the other mode buttons: same left edge and width.
-      const custom = await box(stack.getByRole('button', { name: /Custom/ }));
-      const puzzle = await box(link);
-      expect(Math.abs(puzzle.left - custom.left)).toBeLessThan(1);
-      expect(Math.abs(puzzle.width - custom.width)).toBeLessThan(1);
-      expect(puzzle.height).toBeLessThan(custom.height + 24);
+      const link = page
+        .getByRole('navigation', { name: 'Main navigation' })
+        .getByRole('link', { name: 'Puzzles' });
+      await expect(link).toHaveAttribute('href', '/puzzles');
 
       await link.focus();
       await page.keyboard.press('Enter');
@@ -55,13 +44,13 @@ for (const [name, viewport] of [
     });
   });
 
-test('signed-out visitors keep the Puzzle room link on the public home page', async ({
+test('signed-out visitors open the Puzzle Room from the guest home', async ({
   page,
 }) => {
   await page.goto('/');
   await expect(
     page
-      .getByRole('navigation', { name: 'Explore Fearville' })
-      .getByRole('link', { name: 'Puzzle room' }),
+      .getByRole('region', { name: 'More ways in' })
+      .getByRole('link', { name: /^Puzzle Room/ }),
   ).toHaveAttribute('href', '/puzzles');
 });

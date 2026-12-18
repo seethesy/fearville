@@ -304,14 +304,6 @@ h3 {
   color: #bbb;
   letter-spacing: 0.16em;
 }
-.entry-grid {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 100px;
-  align-items: center;
-  min-height: 75vh;
-  padding: 65px 0;
-}
 .intro h1 {
   font-family: Georgia, serif;
   font-weight: 400;
@@ -477,11 +469,6 @@ footer {
 @media (max-width: 800px) {
   .entry {
     padding: 22px;
-  }
-  .entry-grid {
-    grid-template-columns: 1fr;
-    gap: 32px;
-    padding: 40px 0;
   }
   .intro h1 {
     font-size: 3.4rem;

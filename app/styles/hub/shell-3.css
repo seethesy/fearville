@@ -11,6 +11,33 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* The guest home on a phone: the join panel and the other ways in, without
+   the introduction. */
+@media (max-width: 800px) {
+  .entry-grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 0;
+    max-width: 520px;
+    padding: 4px 18px 12px;
+  }
+  .entry-intro {
+    display: none;
+  }
+  .entry-grid .entry-panel {
+    padding: 22px 18px;
+  }
+  .entry-grid .entry-panel h1 {
+    font-size: 2.25rem;
+    margin-bottom: 16px;
+  }
+  .entry-column .home-actions {
+    padding: 4px 18px;
+  }
+  .public-home .shell-footer {
+    padding: 4px 18px 12px;
+  }
+}
 @media (max-width: 700px) {
   .public-header {
     min-height: 74px;
@@ -44,79 +71,15 @@
     grid-template-columns: 1fr;
     gap: 24px;
   }
-  .play-aside {
-    gap: 20px;
+  .play-layout {
+    gap: 16px;
   }
-  .play-aside > :first-child {
-    display: none;
-  }
-  .mode-button {
-    min-height: 66px;
-    padding: 18px;
-  }
-  .hub-footer {
-    padding: 22px 20px;
-    gap: 18px;
-    flex-wrap: wrap;
-  }
-  .public-nav {
-    top: 10px;
-    gap: 0;
-    padding: 4px;
-  }
-  .public-nav a {
-    padding: 10px 11px;
-    font-size: 0.69rem;
-  }
-  .public-play {
-    padding: 40px 18px 48px;
-  }
-  .public-heading h1 {
-    font-size: 2.5rem;
-  }
-  .public-heading p {
-    font-size: 0.85rem;
-  }
-  .signin-section .provider-buttons {
-    grid-template-columns: 1fr;
-  }
-  .hub .guest-button {
-    display: flex;
-    width: 100%;
-    margin-top: 8px;
-  }
-  .public-home:not(.guest-selected) .public-entry {
-    display: none;
-  }
-  .guest-selected .guest-button {
-    display: none;
-  }
-  .guest-selected .public-entry .guest-host {
-    display: none;
-  }
-  .public-section {
-    padding: 42px 20px;
-  }
-  .public-section > h2 {
-    font-size: 2.15rem;
-  }
-  .about-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .about-grid article {
-    padding: 22px;
+  .resume-banner {
+    padding: 14px 16px;
+    margin-bottom: 16px;
   }
   .hub .reference-role-grid {
     grid-template-columns: 1fr;
-  }
-  .resume-banner {
-    align-items: start;
-    flex-direction: column;
-    padding: 18px;
-  }
-  .resume-banner .primary {
-    width: 100%;
   }
   .profile-identity {
     gap: 18px;

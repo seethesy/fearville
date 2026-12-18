@@ -39,6 +39,7 @@ export async function GET(r: Request) {
         host: false,
         observer: true,
         name: 'Admin observer',
+        hostName: game.hostName,
         phase: game.phase,
       });
     const player = game.players.find((p) => p.id === actor.id);
@@ -50,6 +51,8 @@ export async function GET(r: Request) {
       code,
       host: actor.host,
       name: actor.host ? game.hostName : player!.name,
+      // The Storyteller's name, so the home can name the table.
+      hostName: game.hostName,
       phase: game.phase,
     });
   } catch (e) {
