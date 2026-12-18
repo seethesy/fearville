@@ -54,13 +54,22 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
   const roleName = (id: string) => role(id)?.name ?? id;
   const result: SetupDecision[] = [];
 
+  // A mask and the Fractured second role are both out-of-play roles, and
+  // never the same one: each greys the other.
+  const second = field('fracturedRole');
+  const fractured = players.find((p) => p.curse === 'fractured');
+  const secondRole = fractured ? value(second) : '';
+
   // Horror masks: as many as the table requires (none below seven seats).
   const masks = ['bluff1', 'bluff2', 'bluff3']
     .map(field)
     .filter((f): f is Field => !!f);
   const need = masks.filter((f) => f.required).length;
+  const maskValues = [
+    ...new Set(masks.map(value).filter((id) => id && id !== secondRole)),
+  ];
   if (need) {
-    const values = [...new Set(masks.map(value).filter(Boolean))];
+    const values = maskValues;
     const done = values.length >= need;
     result.push({
       kind: 'masks',
@@ -78,10 +87,8 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
   }
 
   // The Fractured player's second role, once the curse is in play.
-  const second = field('fracturedRole');
-  const fractured = players.find((p) => p.curse === 'fractured');
   if (second && (fractured || game.roleSet?.curses.includes('fractured'))) {
-    const picked = fractured ? value(second) : '';
+    const picked = secondRole;
     result.push({
       kind: 'fractured',
       key: 'fracturedRole',
@@ -92,7 +99,15 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
             note: `${fractured.name} carries the Fractured curse.`,
           }
         : {}),
-      options: options(second),
+      options: options(second).map((o) =>
+        !o.disabled && maskValues.includes(o.value)
+          ? {
+              ...o,
+              disabled: true,
+              reason: `${o.label} is a Horror mask: take it off the masks first.`,
+            }
+          : o,
+      ),
       values: picked ? [picked] : [],
       need: 1,
       done: !!picked,

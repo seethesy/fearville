@@ -167,6 +167,27 @@ void test('a Fractured curse not on a seat yet waits for the Seats step', () => 
   assert.equal(d.done, false);
 });
 
+void test('a Horror mask and the Fractured second role are never the same role', () => {
+  const g = fullTable();
+  choose(g, 'masks');
+  const masks = decisions(g).find((d) => d.kind === 'masks')!;
+  assert.equal(masks.done, true);
+  // Each mask is greyed as the second role, with the reason.
+  const second = decisions(g).find((d) => d.kind === 'fractured')!;
+  for (const id of masks.values)
+    assert.match(
+      second.options.find((o) => o.value === id)?.reason ?? '',
+      /is a Horror mask: take it off the masks first\./,
+    );
+  // A second role saved over a mask leaves that mask to choose again, as
+  // the setup checks say.
+  run(g, { action: 'saveSetup', fracturedRole: masks.values[0] });
+  const after = decisions(g).find((d) => d.kind === 'masks')!;
+  assert.equal(after.done, false);
+  assert.equal(after.chip, '2 of 3');
+  assert.ok(setupChecks(g).some((c) => /Horror masks/.test(c.text)));
+});
+
 void test('replacing a seat’s role clears the picks that depended on it and marks the step', () => {
   const g = fullTable();
   for (const d of decisions(g)) choose(g, d.key);
