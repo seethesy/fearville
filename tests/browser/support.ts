@@ -34,6 +34,18 @@ export async function closeNightPopups(page: Page) {
 }
 
 /**
+ * `/api/staging` allows 30 requests a minute per client address (`limited`
+ * reads `cf-connecting-ip`, which only Cloudflare sets in production). A
+ * shard opens fixtures faster than that, so each open comes from its own
+ * address.
+ */
+function fixtureAddress() {
+  return {
+    'cf-connecting-ip': `fixture-spec-${Math.random().toString(36).slice(2)}`,
+  };
+}
+
+/**
  * Reset a named staging fixture (lib/staging/fixtures.ts) through
  * `/api/staging`, which also signs this browser in as its Storyteller, then
  * open the table. Callers wait for the element they need, never for network
@@ -42,6 +54,7 @@ export async function closeNightPopups(page: Page) {
 export async function openFixture(page: Page, fixture: string) {
   const response = await page.request.post('/api/staging', {
     data: { action: 'open', fixture },
+    headers: fixtureAddress(),
   });
   expect(response.ok(), await response.text()).toBe(true);
   await page.goto('/table');
@@ -129,6 +142,7 @@ export async function openSizedFixture(
 ) {
   const response = await page.request.post('/api/staging', {
     data: { action: 'open', fixture, ...options },
+    headers: fixtureAddress(),
   });
   expect(response.ok(), await response.text()).toBe(true);
   await page.goto('/table');
