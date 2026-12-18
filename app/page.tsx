@@ -281,23 +281,6 @@ export default function Home() {
               </span>
               <ChevronRight size={20} aria-hidden="true" />
             </button>
-            {onlineOffered && (
-              <label className="check-setting online-play-setting">
-                <input
-                  type="checkbox"
-                  checked={onlinePlay}
-                  disabled={busy}
-                  onChange={(event) => setOnlinePlay(event.target.checked)}
-                />
-                <span>
-                  Online Play
-                  <small>
-                    For a table that meets remotely. The game you host gets the
-                    Village Square, a text chat for the whole table.
-                  </small>
-                </span>
-              </label>
-            )}
             <button
               type="button"
               className="home-action"
@@ -313,6 +296,24 @@ export default function Home() {
               </span>
               <ChevronRight size={20} aria-hidden="true" />
             </button>
+            {onlineOffered && (
+              <label className="check-setting online-play-setting">
+                <input
+                  type="checkbox"
+                  checked={onlinePlay}
+                  disabled={busy}
+                  onChange={(event) => setOnlinePlay(event.target.checked)}
+                />
+                <span>
+                  Online Play
+                  <small>
+                    For a table that meets remotely. Tick this, then Host a
+                    game: the table gets the Village Square, a text chat for
+                    everyone at it.
+                  </small>
+                </span>
+              </label>
+            )}
             {status('run')}
           </section>
         </div>

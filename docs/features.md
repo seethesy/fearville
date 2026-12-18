@@ -121,14 +121,14 @@ Signed-in players get a public handle, a friends list, table invitations, a Stor
 
 ## Online Play
 
-A table plays in person unless its Storyteller ticks **Online Play** under **Host a game** when creating it. The choice is made once and holds for every game at that table; the sandbox is always in person. Rules, roles, votes, the night, the Night Rite and messages with the Storyteller are the same either way, and a human Storyteller runs the game in both.
+A table plays in person unless its Storyteller ticks **Online Play** on the Play page before pressing **Host a game**. The checkbox is the last row of **Run a table**, under both buttons, so with a table already running a phone's first screen still holds the banner, Join, **Host a game** and **Practice in the sandbox**. The choice is made once and holds for every game at that table; the sandbox is always in person. Rules, roles, votes, the night, the Night Rite and messages with the Storyteller are the same either way, and a human Storyteller runs the game in both.
 
-| | In person | Online Play |
-|---|---|---|
-| Talking | Around the real table | In the app: the Village Square for everyone, houses during Discovery |
-| Messages tab | Conversations with the Storyteller | A **Village Square** tab beside the **Storyteller** tab (**Players** for the Storyteller); players have it in the lobby too |
-| Night | Eyes closed | The Village Square closes; what was said by day stays readable |
-| Discovery ending | The Storyteller calls it | Houses close and everyone is back in the Village Square; a timed Discovery warns the table 30 seconds before |
+|                  | In person                          | Online Play                                                                                                                 |
+| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Talking          | Around the real table              | In the app: the Village Square for everyone, houses during Discovery                                                        |
+| Messages tab     | Conversations with the Storyteller | A **Village Square** tab beside the **Storyteller** tab (**Players** for the Storyteller); players have it in the lobby too |
+| Night            | Eyes closed                        | The Village Square closes; what was said by day stays readable                                                              |
+| Discovery ending | The Storyteller calls it           | Houses close and everyone is back in the Village Square; a timed Discovery warns the table 30 seconds before                |
 
 - **Who.** The Storyteller and every seated player, living or dead, guests included. A dead player keeps the same place in every conversation after their last vote. Nobody outside the table can read or join anything.
 - **One conversation at a time.** A seat is in the Village Square or in one house, never both, and a house visit belongs to the one tab or device that entered it.
