@@ -84,9 +84,9 @@ for (const [name, viewport] of [
       await expect(metric(page, 'Placed')).toHaveText('10 / 10');
       await noTruncation(page);
       await page.getByRole('button', { name: 'Check solution' }).click();
-      await expect(
-        page.getByText('Puzzle complete. Well played.'),
-      ).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Solved' })).toContainText(
+        '1 check, no hints.',
+      );
     });
 
     test('keyboard picks, places, moves and clears a token', async ({

@@ -1,69 +1,62 @@
 'use client';
 
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useId, useState } from 'react';
+import { CircleHelp } from 'lucide-react';
 import type { Pattern } from '@/lib/rite/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
-const SEEN_KEY = 'fearville-puzzles-seen-v1';
-// The last open state per puzzle type on this page, so Reset puzzle (which
-// remounts the puzzle) keeps the rules as the player left them.
-const openNow = new Map<Pattern, boolean>();
+/** Each puzzle's rules, as the player reads them before and during play. */
+export const HOW_TO_PLAY: Record<Pattern, string> = {
+  board:
+    'Clear a path for the red carriage to the gate. Pieces slide along their length. Drag a piece, or tap it and use the arrows beside it (taps on the same piece add up to one move). Arrow keys also work.',
+  lab: 'Separate the liquids until every vial contains only one substance or is empty. Select a source, then a destination. Pour onto the same substance or into an empty vial; each holds four units.',
+  grid: 'Use every character and activity exactly once. Tap a character or activity, then tap a place to put it there; tap a placed token to clear it. Places run west to east. Every clue is truthful; together they identify one solution. Mark a clue when you have used it.',
+  ritual:
+    'Match each omen’s symbols with an entry in the grimoire to discover its control and starting setting. Symbol order does not matter. Then apply any inscription rules in order and set the altar.',
+};
 
-function seenPatterns(): string[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
-    return Array.isArray(saved)
-      ? saved.filter((value): value is string => typeof value === 'string')
-      : [];
-  } catch {
-    /* Private browsing may disable device storage. */
-    return [];
-  }
+/** The rules as a section of the playing screen (hidden on phones). */
+export function HowToPlayText({ pattern }: { pattern: Pattern }) {
+  const id = useId();
+  return (
+    <section className="puzzle-how" aria-labelledby={id}>
+      <h2 id={id}>How to play</h2>
+      <p className="hint">{HOW_TO_PLAY[pattern]}</p>
+    </section>
+  );
 }
 
 /**
- * A puzzle's rules. On phones they collapse behind a "How to play"
- * toggle after the first view of each puzzle type (remembered per browser);
- * on wider screens the toggle is hidden and the rules always show.
+ * How to play on a phone, where the rules do not fit beside the board: an
+ * icon button in the top row that opens them in a dialog.
  */
-export function HowToPlay({
-  pattern,
-  children,
-}: {
-  pattern: Pattern;
-  children: ReactNode;
-}) {
-  const id = useId();
-  const [open, setOpen] = useState(
-    () =>
-      openNow.get(pattern) ??
-      (typeof window === 'undefined' || !seenPatterns().includes(pattern)),
-  );
-  useEffect(() => {
-    openNow.set(pattern, open);
-  }, [pattern, open]);
-  useEffect(() => {
-    const seen = seenPatterns();
-    if (seen.includes(pattern)) return;
-    try {
-      localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, pattern]));
-    } catch {
-      /* The rules simply stay open next time. */
-    }
-  }, [pattern]);
+export function HowToPlayButton({ pattern }: { pattern: Pattern }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className={`puzzle-how ${open ? '' : 'puzzle-how-collapsed'}`}>
+    <>
       <button
         type="button"
-        className="puzzle-how-toggle"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
+        className="secondary puzzle-icon-button puzzle-how-button"
+        aria-label="How to play"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
       >
-        How to play
+        <CircleHelp size={22} aria-hidden="true" />
       </button>
-      <div className="puzzle-how-text" id={id}>
-        {children}
-      </div>
-    </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="puzzle-how-dialog">
+          <DialogHeader>
+            <DialogTitle>How to play</DialogTitle>
+          </DialogHeader>
+          <DialogDescription>{HOW_TO_PLAY[pattern]}</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

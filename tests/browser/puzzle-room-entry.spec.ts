@@ -39,7 +39,7 @@ for (const [name, viewport] of [
       await page.keyboard.press('Enter');
       await page.waitForURL('**/puzzles');
       await expect(
-        page.getByRole('heading', { name: 'The Puzzle Room' }),
+        page.getByRole('heading', { name: 'Puzzle Room' }),
       ).toBeVisible();
     });
   });
