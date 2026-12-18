@@ -48,11 +48,36 @@ export function houseWords(place: string): ChatWords {
     log: `Messages in ${place}`,
     label: `Message ${place}`,
     audience:
-      'Only the people in this house right now read this. Nothing is kept once you leave.',
+      'Only the people in this house right now read this. Nothing is kept once you leave, unless someone reports a message: that one message is kept for moderators.',
     send: 'Send to this house',
     empty:
       'Nothing has been said since you came in. A visit starts blank: nothing from before it is shown.',
   };
+}
+
+/** Said before the button that reports a house message. */
+export const HOUSE_REPORT_WARNING =
+  'Sending this report keeps this one message for moderators after everyone has left the house. Only this message: nothing else said in the house is kept.';
+
+/** Said before the button that reports a seat's conduct. */
+export const CONDUCT_REPORT_NOTE =
+  'This report is your own account of what happened. Nothing is recorded: no message, voice or other content is attached to it.';
+
+/** The other seats at the table, to pick who a conduct report is about. */
+export function reportableSeats(game: {
+  me: string;
+  host: boolean;
+  hostName: string;
+  players: readonly { id: string; name: string; departed?: boolean }[];
+}): { value: string; label: string }[] {
+  return [
+    ...(game.host
+      ? []
+      : [{ value: 'host', label: `${game.hostName} (Storyteller)` }]),
+    ...game.players
+      .filter((p) => p.id !== game.me && !p.departed)
+      .map((p) => ({ value: p.id, label: p.name })),
+  ];
 }
 
 /**

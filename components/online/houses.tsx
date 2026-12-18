@@ -193,10 +193,13 @@ export function Houses({
   game,
   session,
   connected,
+  onReportConduct,
 }: {
   game: GameView;
   session?: string;
   connected: boolean;
+  /** Open a written report about one seat's conduct. */
+  onReportConduct?: (seat: string) => void;
 }) {
   const { run, pending, error } = useHouseAction();
   const [inviting, setInviting] = useState(false);
@@ -295,6 +298,17 @@ export function Houses({
                     onClick={() => setRemoving(o)}
                   >
                     Send to Square
+                  </button>
+                )}
+                {onReportConduct && o.id !== game.me && (
+                  <button
+                    type="button"
+                    className="row-action"
+                    aria-label={`Report ${o.name}’s conduct`}
+                    aria-haspopup="dialog"
+                    onClick={() => onReportConduct(o.id)}
+                  >
+                    Report
                   </button>
                 )}
               </li>

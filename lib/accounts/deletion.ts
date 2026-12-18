@@ -11,6 +11,9 @@
 //   stay correct.
 // - Village Square text the account wrote at Online Play tables is deleted,
 //   at open tables and in finished games; what others said stays.
+// - Reports: one about the account (or a seat it holds) loses the reported
+//   words, including a reported house message, with the name, seat, note
+//   and resolution; one the account made loses its reporter links and note.
 import { DEFAULT_AVATAR, isPresetAvatar } from '../game/avatars.ts';
 import {
   SESSION_COLUMNS,
@@ -20,6 +23,7 @@ import {
   type SessionRow,
 } from '../game/part-store.ts';
 import { deleteAuthorStatements } from '../game/online/square-store.ts';
+import { reportedSeatStatements } from '../game/online/reports.ts';
 
 export const FORMER_PLAYER = 'Former player';
 
@@ -96,8 +100,12 @@ function anonymiseJson(
 async function deleteAccountAttempt(db: D1Database, account: string) {
   const now = Date.now();
   // What the account said in any Village Square goes first, while its seats
-  // are still linked to it.
-  const statements: D1PreparedStatement[] = deleteAuthorStatements(db, account);
+  // are still linked to it, and with it the words of reports about those
+  // seats.
+  const statements: D1PreparedStatement[] = [
+    ...deleteAuthorStatements(db, account),
+    ...reportedSeatStatements(db, account, FORMER_PLAYER),
+  ];
 
   // Finished games: anonymise recap snapshots for every seat this account held.
   const seats = (
@@ -211,7 +219,7 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
   statements.push(
     db
       .prepare(
-        "UPDATE player_reports SET target_account = NULL, target_name = ?, content = '', note = '', resolution = NULL WHERE target_account = ?",
+        "UPDATE player_reports SET target_account = NULL, target_seat = NULL, target_name = ?, content = '', note = '', resolution = NULL WHERE target_account = ?",
       )
       .bind(FORMER_PLAYER, account),
     db

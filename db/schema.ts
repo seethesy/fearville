@@ -452,8 +452,12 @@ export const tutorialProgress = sqliteTable(
 );
 
 // Player reports for the admin moderation queue. `content` is a
-// snapshot of the reported text (chat message, handle or rating comment) at
-// report time. kind: player | chat | rating. status: open | dismissed | actioned
+// snapshot of the reported text (chat message, handle, rating comment, or one
+// Online Play message) at report time. kind: player | chat | rating | square
+// (a Village Square message) | house (one message delivered in a Discovery
+// house, the only copy of house text the server ever keeps) | conduct (a
+// written report about a seat at an Online Play table, with no content).
+// status: open | dismissed | actioned
 export const playerReports = sqliteTable(
   'player_reports',
   {
@@ -479,10 +483,27 @@ export const playerReports = sqliteTable(
     resolvedBy: text('resolved_by'),
     resolvedAt: integer('resolved_at'),
     resolution: text('resolution'),
+    // Online Play reports. The reported seat (code:player), kept because a
+    // guest has no account.
+    targetSeat: text('target_seat'),
+    // The game's conversation the report belongs to (`Game.online.transcript`).
+    transcript: text('transcript'),
+    // When the reported message was said.
+    messageAt: integer('message_at'),
+    // A house message: the reporter's visit its copy was delivered on.
+    visit: text('visit'),
   },
   (t) => [
     index('idx_player_reports_status').on(t.status, t.created),
     index('idx_player_reports_target').on(t.targetAccount),
+    // One report per reporter and Online Play message. Rows of other kinds
+    // have no transcript, and SQLite never treats two NULLs as equal.
+    uniqueIndex('idx_player_reports_once').on(
+      t.reporterSeat,
+      t.transcript,
+      t.messageId,
+      t.messageAt,
+    ),
   ],
 );
 // Immutable audit/text history. Triggers are in the SQL migration.

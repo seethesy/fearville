@@ -18,6 +18,7 @@ export function TextFeed({
   error = '',
   empty,
   older,
+  report,
 }: {
   /** Names the log for screen readers. */
   label: string;
@@ -35,6 +36,11 @@ export function TextFeed({
   empty: string;
   /** Present while earlier messages remain to be read. */
   older?: { busy: boolean; error: string; load: () => void };
+  /**
+   * Present where the reader may report a message: every message that is
+   * not their own offers Report, or says that it was reported.
+   */
+  report?: { open: (message: TextMessage) => void; done: ReadonlySet<string> };
 }) {
   const feed = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
@@ -98,6 +104,21 @@ export function TextFeed({
                   minute: '2-digit',
                 })}
           </time>
+          {report &&
+            m.from !== me &&
+            (report.done.has(m.id) ? (
+              <small className="message-reported">Reported</small>
+            ) : (
+              <button
+                type="button"
+                className="quiet-link message-report"
+                aria-haspopup="dialog"
+                aria-label={`Report this message from ${nameOf(m.from)}`}
+                onClick={() => report.open(m)}
+              >
+                Report
+              </button>
+            ))}
         </article>
       ))}
     </div>

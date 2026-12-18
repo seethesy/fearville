@@ -1,7 +1,8 @@
 'use client';
-// Report a player, chat message or rating comment, with an
-// optional Block action. Reports go to the moderation queue.
-import { useState } from 'react';
+// Report a player, chat message, rating comment, one Online Play message
+// or a seat's conduct, with an optional Block action. Reports go to the
+// moderation queue.
+import { useState, type ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -12,11 +13,20 @@ import {
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
 import { BubblePicker } from '@/components/bubble-picker';
+import type { TextDelivery } from '@/lib/game/online/text';
 
 export type ReportTarget =
   | { kind: 'player'; handle: string }
   | { kind: 'chat'; messageId: string }
-  | { kind: 'rating'; ref: string };
+  | { kind: 'rating'; ref: string }
+  /** One Village Square message of the game in progress. */
+  | { kind: 'square'; transcript: string; messageId: string }
+  /** One Village Square message of a finished game. */
+  | { kind: 'square'; game: string; messageId: string }
+  /** One house message: the `text` frame this reader received. */
+  | { kind: 'house'; frame: TextDelivery }
+  /** A seat's conduct at an Online Play table; no message goes with it. */
+  | { kind: 'conduct'; player: string };
 
 const REASONS: [string, string][] = [
   ['harassment', 'Harassment or bullying'],
@@ -33,12 +43,29 @@ export function ReportDialog({
   title,
   target,
   onBlock,
+  quote,
+  warning,
+  ready = true,
+  onSent,
+  className,
+  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   target: ReportTarget;
   onBlock?: () => Promise<void>;
+  /** The one message the report is about, shown as it was read. */
+  quote?: { name: string; text: string };
+  /** What sending keeps, said before the button that sends. */
+  warning?: string;
+  /** False while something the report needs is still to be chosen. */
+  ready?: boolean;
+  /** The report was accepted (also when it had been made before). */
+  onSent?: () => void;
+  className?: string;
+  /** More to choose, above the reason. */
+  children?: ReactNode;
 }) {
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -63,11 +90,14 @@ export function ReportDialog({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...target, reason, note }),
       });
-      const data = (await r.json()) as { error?: string };
+      const data = (await r.json()) as { error?: string; already?: boolean };
       if (!r.ok) throw Error(data.error || 'Unable to send the report.');
       setDone(
-        'Thanks. Your report was sent and will be reviewed within 24 hours.',
+        data.already
+          ? 'You already reported this message. It is waiting for review.'
+          : 'Thanks. Your report was sent and will be reviewed within 24 hours.',
       );
+      onSent?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to send the report.');
     } finally {
@@ -89,7 +119,7 @@ export function ReportDialog({
   }
   return (
     <AlertDialog open={open} onOpenChange={change}>
-      <AlertDialogContent>
+      <AlertDialogContent className={className}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -101,6 +131,13 @@ export function ReportDialog({
           <output>{done}</output>
         ) : (
           <>
+            {quote && (
+              <article className="chat-bubble incoming report-quote">
+                <small>{quote.name}</small>
+                <p>{quote.text}</p>
+              </article>
+            )}
+            {children}
             {/* A bubble picker instead of a dropdown. */}
             <BubblePicker
               label="Reason"
@@ -118,6 +155,7 @@ export function ReportDialog({
                 onChange={(e) => setNote(e.target.value)}
               />
             </label>
+            {warning && <p className="report-warning">{warning}</p>}
           </>
         )}
         {error && (
@@ -141,7 +179,7 @@ export function ReportDialog({
           {!done && (
             <button
               className="danger"
-              disabled={busy || !reason}
+              disabled={busy || !reason || !ready}
               onClick={() => void submit()}
             >
               Send report

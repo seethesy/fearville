@@ -790,7 +790,7 @@ void test('the house pane shows a conversation only on the visit’s own connect
   assert.match(guest.words.send, /this house/);
   assert.equal(
     guest.words.audience,
-    'Only the people in this house right now read this. Nothing is kept once you leave.',
+    'Only the people in this house right now read this. Nothing is kept once you leave, unless someone reports a message: that one message is kept for moderators.',
   );
   assert.match(guest.words.empty, /starts blank/);
   assert.equal(guest.status, undefined);
