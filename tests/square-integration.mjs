@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { newGame, newOnline, newPlayer } from '../lib/game/types.ts';
+import { TEXT_SEND_LIMIT } from '../lib/game/online/text.ts';
 import { startOnlineWorker } from './online-harness.mjs';
 import { dealRoles, startPicks } from './start-picks.mjs';
 
@@ -775,6 +776,24 @@ try {
   const goesOn = await say(sockets.dee, T, 'Still here');
   assert.equal(goesOn.ok, true, JSON.stringify(goesOn));
   await hears(sockets.host, goesOn.message.id);
+
+  // A seat's text has a limit of its own, apart from its actions. A flood
+  // is refused for that seat alone, and the seat still plays. The count
+  // starts again each minute, so the refusal comes within two limits.
+  let flooded;
+  for (let n = 0; n <= 2 * TEXT_SEND_LIMIT && !flooded; n++) {
+    const ack = await say(sockets.dee, T, `flood ${n}`);
+    if (!ack.ok) flooded = ack;
+  }
+  assert.equal(flooded?.status, 429, JSON.stringify(flooded));
+  const others = await say(sockets.host, T, 'Not Dee');
+  assert.equal(others.ok, true, JSON.stringify(others));
+  const plays = await sockets.dee.act({
+    action: 'chat',
+    to: 'host',
+    text: 'Dee still plays',
+  });
+  assert.equal(plays.ok, true, JSON.stringify(plays));
 
   console.log('Village Square integration passed.');
 } finally {

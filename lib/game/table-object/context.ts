@@ -35,6 +35,7 @@ export type TableContext = {
   d1PartsUnknown: GameTable['d1PartsUnknown'];
   background: GameTable['background'];
   limiter: GameTable['limiter'];
+  textLimiter: GameTable['textLimiter'];
   sentViews: GameTable['sentViews'];
   settleLater: GameTable['settleLater'];
   ctx: DurableObjectState;

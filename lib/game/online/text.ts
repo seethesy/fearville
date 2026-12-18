@@ -9,6 +9,11 @@ import { SQUARE } from './access.ts';
 
 /** The longest message a conversation takes. */
 export const TEXT_LIMIT = 1000;
+/**
+ * Messages one seat credential may send in a minute, in every conversation
+ * together. The table's object counts them in memory, apart from actions.
+ */
+export const TEXT_SEND_LIMIT = 60;
 /** Messages in one page of what was said before. */
 export const TEXT_PAGE = 50;
 

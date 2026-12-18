@@ -162,7 +162,9 @@ export async function recapSquarePage(
  * Square, for the batch that deletes the account. Rows that name the
  * account also go with it by foreign key; the others cover a seat that was
  * linked to the account after it spoke, at an open table and in a finished
- * game. They must run before the batch unlinks those seats.
+ * game. A table code is used again, and the Storyteller's seat has the same
+ * id at every table, so the open table's rows are only those said since it
+ * was created. They must run before the batch unlinks those seats.
  */
 export function deleteAuthorStatements(db: D1Database, account: string) {
   const square =
@@ -171,7 +173,7 @@ export function deleteAuthorStatements(db: D1Database, account: string) {
     db.prepare('DELETE FROM square_messages WHERE account=?').bind(account),
     db
       .prepare(
-        'DELETE FROM square_messages WHERE seq IN (SELECT m.seq FROM account_seats a JOIN square_messages m ON m.code=a.code AND m.seat=a.player WHERE a.account=?)',
+        'DELETE FROM square_messages WHERE seq IN (SELECT m.seq FROM account_seats a JOIN sessions s ON s.code=a.code JOIN square_messages m ON m.code=a.code AND m.seat=a.player AND m.at>=s.created WHERE a.account=?)',
       )
       .bind(account),
     db

@@ -38,6 +38,7 @@ import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
 import { houseTextDeliveredMethod } from './house-text.ts';
 import { HouseRelay } from '../online/house-text.ts';
+import { TEXT_SEND_LIMIT } from '../online/text.ts';
 import {
   publishMethod,
   broadcastMethod,
@@ -63,6 +64,7 @@ export class GameTable extends DurableObject {
   private d1PartsUnknown = false;
   private background = false;
   private limiter = new ActionLimiter(TABLE_ACTION_LIMIT);
+  private textLimiter = new ActionLimiter(TEXT_SEND_LIMIT);
   // The last view sent on each delta socket, as the client holds it.
   // Lost on hibernation, after which the next push is a full view.
   private sentViews = new WeakMap<

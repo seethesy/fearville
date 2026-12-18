@@ -615,6 +615,42 @@ void test('deleting an account removes what it wrote in every Square and leaves 
   assert.deepEqual(texts('done'), ['someone else']);
 });
 
+void test('deleting an account that runs an open table leaves the Storyteller text of an earlier table with the same code', async () => {
+  const { sqlite, db, account, game, texts } = fixture();
+  for (const id of ['deleted', 'earlier']) account(id);
+  const entry = { code: 'REUSE1', seat: 'host', account: null };
+  // An earlier table used the code; its recap still holds its transcript.
+  game('REUSE1:1', 'REUSE1', { square: 'earlier', host: 'earlier' });
+  await keepSquareText(db, {
+    ...entry,
+    transcript: 'earlier',
+    id: ID(901),
+    text: 'the earlier Storyteller',
+    at: 50,
+  });
+  // The same code now names a table the deleted account runs.
+  sqlite
+    .prepare(
+      "INSERT INTO sessions(code,state,version,created) VALUES ('REUSE1','{}',0,100)",
+    )
+    .run();
+  sqlite
+    .prepare(
+      "INSERT INTO account_seats(id,account,code,player,host) VALUES ('REUSE1:host','deleted','REUSE1','host',1)",
+    )
+    .run();
+  await keepSquareText(db, {
+    ...entry,
+    transcript: 'now',
+    id: ID(902),
+    text: 'mine, before signing in',
+    at: 150,
+  });
+  await deleteAccountData(db, 'deleted');
+  assert.deepEqual(texts('earlier'), ['the earlier Storyteller']);
+  assert.deepEqual(texts('now'), []);
+});
+
 void test('Square text is never game state: no message, recap, snapshot or view holds it, and game chat never enters the Square', () => {
   const g = newGame('ONLINE', 'Host');
   g.online = newOnline();
@@ -665,7 +701,11 @@ void test('Square text is never game state: no message, recap, snapshot or view 
     );
   assert.deepEqual(writers, ['lib/game/online/square-store.ts']);
   const store = readFileSync('lib/game/online/square-store.ts', 'utf8');
-  assert.doesNotMatch(store, /sessions|session_parts|session_snapshots/);
+  // Of a table's own row it asks one thing, when the table was created,
+  // and never the game stored there.
+  assert.doesNotMatch(store, /session_parts|session_snapshots/);
+  assert.doesNotMatch(store, /\bs\.(?!code\b|created\b)\w+|sessions\.\w+/);
+  assert.equal(store.match(/\bsessions\b/g)?.length, 1);
   assert.doesNotMatch(store, /player_reports|notebook/);
 });
 

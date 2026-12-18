@@ -1,5 +1,8 @@
 import { database } from '@/db';
 import { adminAllowlist } from '@/lib/admin/access';
+import { state } from '@/lib/flags/catalog';
+import { readFlags } from '@/lib/flags/flags';
+import { enforceKills } from '@/lib/flags/game';
 import { errorResponse } from '@/lib/http';
 import { requireThat } from '../engine';
 import { channelAccess, requireAccess } from '../online.ts';
@@ -36,6 +39,29 @@ async function tableNow(this: TableContext, code: string): Promise<Game> {
   if (!this.game) await this.queue.run(() => this.current(code));
   requireThat(this.meta?.code === code, 'Session not found.');
   return this.game!;
+}
+
+/**
+ * Online Play killed by its switch closes at this table before anything is
+ * said or read here, in any phase: a lobby and an ended table have no timer
+ * that would notice the switch. The usual refusal for a table without
+ * Online Play follows.
+ */
+async function closeIfKilled(this: TableContext, code: string): Promise<void> {
+  if (!this.game?.online || state(await readFlags(), 'online') !== 'kill')
+    return;
+  await this.queue.run(async () => {
+    const next = structuredClone(await this.current(code)),
+      now = Date.now();
+    if (!enforceKills(next, await readFlags(), now)) return;
+    // Like a socket action: the table and its sockets first, D1 after.
+    this.background = true;
+    try {
+      await this.commit(next, undefined, 'switches', now);
+    } finally {
+      this.background = false;
+    }
+  });
 }
 
 /**
@@ -94,6 +120,7 @@ async function say(
   const code = seat.code ?? this.meta?.code ?? this.parts.load()?.meta.code;
   requireThat(code, 'AUTH');
   await tableNow.call(this, code!);
+  await closeIfKilled.call(this, code!);
   // The seat as the table knows it now: a removed player, a revoked or
   // banned credential and an observer say nothing.
   await this.authenticate(seat.actor, code!);
@@ -119,7 +146,15 @@ async function say(
     at: now,
   });
   // A retry is the message it repeats: acknowledged again, passed on once.
-  if (fresh) await deliver.call(this, code!, request, message, socket);
+  // The message is kept by now, so a failure to pass it on never fails the
+  // sender: the others read it when they next catch up.
+  if (fresh)
+    try {
+      await deliver.call(this, code!, request, message, socket);
+    } catch (error) {
+      // Logged as any other fault of the table is; the sender gets its answer.
+      errorResponse(error, 'GameTable.text.deliver');
+    }
   return message;
 }
 
@@ -143,7 +178,8 @@ export async function textMethod(
   try {
     const seat = socket.deserializeAttachment() as SocketSeat;
     requireThat(seat.actor.credentialHash, 'AUTH');
-    this.limiter.count(seat.actor.credentialHash!);
+    // Its own count: text is not a table action and is far rarer than one.
+    this.textLimiter.count(seat.actor.credentialHash!);
     const request = parseTextSend(frame);
     // One at a time, so the order kept is the order passed on.
     const message = await this.texts.run(() =>
@@ -182,6 +218,7 @@ export async function textHistoryMethod(
 ): Promise<TextPage & { send: boolean; muted: boolean }> {
   const before = textCursor(request.before);
   await tableNow.call(this, code);
+  await closeIfKilled.call(this, code);
   await this.authenticate(actor, code);
   const facts = await this.tableFacts(code);
   // No connection stands behind an HTTP request.
