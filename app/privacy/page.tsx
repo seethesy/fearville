@@ -29,9 +29,12 @@ export default function Privacy() {
         <p>
           Player reports store the reason, an optional note and a snapshot of
           the reported handle, chat message or Storyteller comment for
-          moderation. On account deletion, report links and notes you submitted
-          are removed; reports about you lose your name and content snapshot.
-          Anonymous report metadata is retained for moderation.
+          moderation. At an Online Play table, messages inside a house are not
+          stored; if someone who received a house message reports it, that one
+          message is kept for moderators with the report. On account deletion,
+          report links and notes you submitted are removed; reports about you
+          lose your name and content snapshot. Anonymous report metadata is
+          retained for moderation.
         </p>
         <p>
           Data is used only to run Fearville and is stored with the app’s

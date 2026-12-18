@@ -9,15 +9,36 @@ import {
 
 /**
  * Tutorial popups appear on a first visit and cover the table. Skip each one
- * whenever it would block an action.
+ * whenever it would block an action. Tutorials queue, so skipping one can
+ * open the next in the same moment and the popup never leaves the page:
+ * skip until none is left, and don't wait for the first to be gone.
  */
 export async function skipTutorials(page: Page) {
   const tutorial = page
     .getByRole('dialog')
     .filter({ has: page.getByRole('button', { name: 'Skip', exact: true }) });
-  await page.addLocatorHandler(tutorial, async (dialog) => {
-    await dialog.getByRole('button', { name: 'Skip', exact: true }).click();
-  });
+  const skip = tutorial.getByRole('button', { name: 'Skip', exact: true });
+  await page.addLocatorHandler(
+    tutorial,
+    async () => {
+      for (let queued = 0; queued < 10; queued++) {
+        // A tutorial that closed by itself leaves nothing to press.
+        await skip
+          .first()
+          .click({ timeout: 2_000 })
+          .catch(() => undefined);
+        const gone = await tutorial
+          .first()
+          .waitFor({ state: 'hidden', timeout: 1_000 })
+          .then(
+            () => true,
+            () => false,
+          );
+        if (gone) return;
+      }
+    },
+    { noWaitAfter: true },
+  );
 }
 
 /**
@@ -93,15 +114,20 @@ export async function expectWithinWidth(locator: Locator) {
  * tables and refuse them). Lobby creation is limited to 5 a minute per client
  * address (`limited` reads `cf-connecting-ip`, which only Cloudflare sets in
  * production), so each lobby is created from its own address and a shard
- * never waits out the limit. Returns the lobby code.
+ * never waits out the limit. `online` makes it an Online Play table.
+ * Returns the lobby code.
  */
-export async function createLobby(page: Page, name: string) {
+export async function createLobby(
+  page: Page,
+  name: string,
+  options: { online?: boolean } = {},
+) {
   const demo = await page.request.post('/api/staging', {
     data: { action: 'demo' },
   });
   expect(demo.ok(), await demo.text()).toBe(true);
   const created = await page.request.post('/api/session', {
-    data: { action: 'create', name },
+    data: { action: 'create', name, ...options },
     headers: {
       'cf-connecting-ip': `lobby-spec-${Math.random().toString(36).slice(2)}`,
     },

@@ -263,8 +263,10 @@ void test('setup, player declarations, day controls and conditional death fields
 void test('command handlers and saved choice and death shapes cannot add unclassified fields', () => {
   const actions = new Set(rows.map((r) => r.task));
   const fields = new Set(rows.flatMap((r) => r.fields));
-  // Dynamic form keys and the shared death handler’s Celestials-only fields.
+  // Dynamic form keys, the shared death handler’s Celestials-only fields, and
+  // `comms`, which the table drops from a client's command and states itself.
   const exceptions: Record<string, string[]> = {
+    'table-object/actions': ['comms'],
     'engine/execute': ['key'],
     'engine/setup': ['team', 'key', "'charge_' + p.id"],
     'engine/status': ["'shown_' + p.id", "'acts_' + p.id", "'charge_' + p.id"],

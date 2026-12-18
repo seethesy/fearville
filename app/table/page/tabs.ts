@@ -35,6 +35,16 @@ export type TableTab = {
 
 type Viewer = Pick<GameView, 'phase' | 'host'> & {
   players: readonly unknown[];
+  /** Online Play is on at the table. */
+  online?: unknown;
+};
+
+const messages: TableTab = {
+  value: 'messages',
+  label: 'Messages',
+  icon: 'messages',
+  unread: true,
+  tutorial: 'tab-messages',
 };
 
 const recap: TableTab = {
@@ -60,6 +70,8 @@ export function tableTabs(game: Viewer): TableTab[] {
         icon: 'cosmetic',
         tutorial: 'tab-cosmetic',
       },
+      // An Online Play table talks in the Village Square before the game.
+      ...(game.online ? [messages] : []),
       recap,
     );
   else
@@ -80,13 +92,7 @@ export function tableTabs(game: Viewer): TableTab[] {
             count: game.players.length,
             tutorial: 'tab-notes',
           },
-      {
-        value: 'messages',
-        label: 'Messages',
-        icon: 'messages',
-        unread: true,
-        tutorial: 'tab-messages',
-      },
+      messages,
     );
   if (game.host) tabs.push(recap);
   tabs.push({

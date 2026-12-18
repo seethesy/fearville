@@ -212,6 +212,76 @@ try {
   );
   assert.ok((await req('/api/flags')).off.includes('rite'));
 
+  // Killing Online Play reaches a table that is still in its lobby, where
+  // no timer runs. One table learns of it when its Square is next read
+  // (the switch was written past the console, so nothing told the table);
+  // the other is told by the console and is asked nothing first.
+  const squares = [];
+  for (const name of ['First', 'Second']) {
+    const made = await req('/api/session', 'alice', {
+      action: 'create',
+      name,
+      online: true,
+    });
+    assert.equal(made.status, 200, JSON.stringify(made));
+    const view = await req('/api/game', undefined, undefined, made.cookie);
+    assert.equal(view.online?.place, 'square', JSON.stringify(view));
+    squares.push({ cookie: made.cookie, transcript: view.online.transcript });
+  }
+  const readSquare = (table) =>
+    req(
+      `/api/table/square?channel=square&transcript=${table.transcript}`,
+      undefined,
+      undefined,
+      table.cookie,
+    );
+  assert.equal((await readSquare(squares[0])).status, 200);
+  await db
+    .prepare(
+      "INSERT INTO feature_flags(key,environment,value,updated_by,updated_at) VALUES ('online','local','\"kill\"','admin',0)",
+    )
+    .run();
+  // Any console change drops the cached switches; this one tells no table.
+  assert.equal((await flip('guests', 'on')).status, 200);
+  const shut = await readSquare(squares[0]);
+  assert.ok(shut.status >= 400, JSON.stringify(shut));
+  const closed = await req(
+    '/api/game',
+    undefined,
+    undefined,
+    squares[0].cookie,
+  );
+  assert.equal(closed.online, null);
+  assert.ok(
+    closed.messages.some((m) => /Online Play was turned off/.test(m.text)),
+  );
+  const untold = await req(
+    '/api/game',
+    undefined,
+    undefined,
+    squares[1].cookie,
+  );
+  assert.equal(untold.online?.place, 'square');
+  const killOnline = await flip('online', 'kill');
+  assert.equal(killOnline.confirmationRequired, true);
+  assert.equal(
+    (await flip('online', 'kill', { confirmation: killOnline.confirmation }))
+      .status,
+    200,
+  );
+  const told = await req('/api/game', undefined, undefined, squares[1].cookie);
+  assert.equal(told.online, null);
+  assert.ok(
+    told.messages.some((m) => /Online Play was turned off/.test(m.text)),
+  );
+  // No new table gets Online Play while the switch is killed.
+  const refusedOnline = await req('/api/session', 'alice', {
+    action: 'create',
+    name: 'Third',
+    online: true,
+  });
+  assert.equal(refusedOnline.status, 400, JSON.stringify(refusedOnline));
+
   // Maintenance banner with paused new games.
   assert.equal(
     (
@@ -265,7 +335,7 @@ try {
   );
   assert.ok(audit.some((a) => a.target === 'local:maintenance'));
   console.log(
-    'Switches integration passed: admin-only edits, kill confirmation, audit, banner, guests, paused games and Rite enforcement.',
+    'Switches integration passed: admin-only edits, kill confirmation, audit, banner, guests, paused games, Rite enforcement and the Online Play kill in a lobby.',
   );
 } finally {
   await worker.dispose();

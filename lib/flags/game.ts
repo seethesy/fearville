@@ -14,6 +14,10 @@ import { SCRIPTS } from '../game/types/setup.ts';
 
 export const RITE_CLOSED =
   'The Night Rite was closed by the developers for this game. No reward will be given.';
+export const ONLINE_CLOSED =
+  'Online Play was turned off by the developers for this table. The game continues without it.';
+export const ONLINE_OFF =
+  'Online Play is unavailable right now. Create the table without it.';
 export const NEW_GAMES_OFF =
   'New games are paused for maintenance. Try again soon.';
 
@@ -114,11 +118,29 @@ export function applyStartFlags(g: Game, f: Flags, now: number) {
 }
 
 /**
+ * Turn Online Play off at a table, in any phase: every conversation closes
+ * and the table plays on as one that meets in person.
+ */
+export function closeOnline(g: Game, now: number, text = ONLINE_CLOSED) {
+  if (!g.online) return false;
+  delete g.online;
+  g.log.push({ id: uuid(), text, at: now, public: true });
+  tell(g, ['all'], text, now);
+  return true;
+}
+
+/**
  * Apply kill switches to a running game. Returns true when the game changed.
- * Killing the Rite closes it; killing one pattern withdraws that pattern's
- * unfinished vigils and the completion threshold counts the rest.
+ * Killing Online Play turns it off at the table. Killing the Rite closes it;
+ * killing one pattern withdraws that pattern's unfinished vigils and the
+ * completion threshold counts the rest.
  */
 export function enforceKills(g: Game, f: Flags, now: number) {
+  const online = state(f, 'online') === 'kill' && closeOnline(g, now);
+  return killRite(g, f, now) || online;
+}
+
+function killRite(g: Game, f: Flags, now: number) {
   const r = g.rite;
   if (
     !r?.config.enabled ||

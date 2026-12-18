@@ -1,7 +1,7 @@
 // Remote switches: catalog parsing and how switches act on games.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, newPlayer, type Game } from '../lib/game/types.ts';
+import { newGame, newOnline, newPlayer, type Game } from '../lib/game/types.ts';
 import { beginNight } from '../lib/game/engine.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../lib/rite/types.ts';
 import { configureRite, resolveRite } from '../lib/rite/engine.ts';
@@ -17,6 +17,7 @@ import {
   applyStartFlags,
   enforceKills,
   NEW_GAMES_OFF,
+  ONLINE_CLOSED,
   RITE_CLOSED,
 } from '../lib/flags/game.ts';
 
@@ -188,4 +189,30 @@ void test('killing every open pattern closes the Rite; dormant Rites re-plan', (
   );
   assert.ok(dormant.rite!.plans.every((p) => p.kind !== 'board'));
   assert.ok(dormant.rite!.config.enabled);
+});
+
+void test('Online Play: off leaves running tables alone; kill turns it off in any phase and tells the table', () => {
+  assert.equal(parseValue('online', 'kill'), 'kill');
+  assert.equal(
+    publicEnabled(publicFlags(flags({ online: 'off' })), 'online'),
+    false,
+  );
+  for (const phase of ['lobby', 'discovery', 'night', 'ended'] as const) {
+    const g = newGame('FLAG', 'Host');
+    g.online = newOnline();
+    g.phase = phase;
+    assert.equal(enforceKills(g, flags({ online: 'off' }), 1), false);
+    assert.ok(g.online);
+    assert.equal(enforceKills(g, flags({ online: 'kill' }), 2), true);
+    assert.equal(g.online, undefined);
+    assert.equal(g.log.at(-1)?.text, ONLINE_CLOSED);
+    assert.equal(g.log.at(-1)?.public, true);
+    assert.deepEqual(
+      g.messages.map((m) => [m.to, m.text]),
+      [['all', ONLINE_CLOSED]],
+    );
+    // Once: a table in person is never touched.
+    assert.equal(enforceKills(g, flags({ online: 'kill' }), 3), false);
+    assert.equal(g.messages.length, 1);
+  }
 });

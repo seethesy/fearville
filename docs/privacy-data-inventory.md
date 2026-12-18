@@ -27,7 +27,9 @@ hosting provider (Cloudflare Workers + D1) on Fearville's behalf.
 | Storyteller ratings given: stars and optional comment | `storyteller_ratings` | Storyteller feedback | Yes | Other user content | 14-day edit window, then kept | Stars kept anonymously, comment deleted |
 | Storyteller ratings received | `storyteller_ratings` | Storyteller stats | Yes | Other user content | While the account exists | Deleted |
 | Live table state: seat name, role, votes, night choices, private notes, chat | `sessions.state`, `session_parts`, `session_snapshots` | Run the game | Linked via saved seat while signed in | Gameplay content; Messages: Other in-app messages | Until the table is closed | Hosted tables deleted; player seats renamed "Former player", photos, notes and messages removed, including rewind snapshots |
-| Player reports: reason, optional note, reporter/target links, handle or message snapshot, resolution | `player_reports` | Moderate abuse | Yes while account/seat links exist | Other user content | Retained for moderation | Reporter links and notes removed; reports about the account lose name, content snapshot and resolution text; anonymous metadata retained |
+| Village Square messages at Online Play tables: the words, the author's seat and account link, time | `square_messages` | Public text chat for the table; participants reread it during the game and, when signed in, from the game's recap | Yes while the seat is linked to an account; a guest's by seat only | Other user content / Messages: Other in-app messages | With the table while the game is live, then as long as the game's participant recap; text of a game without a recap is deleted when the table closes | The account's messages are deleted in every game; other players' messages stay |
+| House messages at Online Play tables (private text inside a Discovery house) | Not stored, with one exception: a message that someone who received it reports (next row). The table passes each message to the people inside the house when it is sent; it stays on their screens until their visit ends | Private talk during Discovery | Not kept, so there is nothing to link, unless reported | Other user content / Messages: Other in-app messages (handled in transit only) | None: no table, log, snapshot, recap or notification holds the words. The table keeps a random signing key (no personal data) until it closes | Nothing to delete, apart from a reported message (next row) |
+| Player reports: reason, optional note, reporter/target links (account, and the seat as table code and seat id), handle or message snapshot, resolution. From an Online Play table: one Village Square message or one house message (its words, author seat, time and the reporter's visit id), or a conduct report with no content; the table's code and the game's transcript id | `player_reports` | Moderate abuse. Read by moderators only: never shown to a player or the Storyteller, and the reported player is not told | Yes while account/seat links exist | Other user content | Retained for moderation: kept until a moderator resolves it, after which the row stays and **Remove content** empties its snapshot. A reported house message exists nowhere else. One report per reporter and message | Reports the account made: its account and seat links and its note are removed; the reported message stays for moderators. Reports about the account, or about a seat it holds: name, seat, content snapshot (the reported house or Village Square message included), the reporter's note and the resolution text are removed. Anonymous metadata (kind, reason, table code, times) is retained |
 | Seat credentials (hashed) | `members.token_hash`, `account_seats` | Rejoin a seat | Yes | Identifiers: Device or other IDs | 30 days | Deleted |
 | Sign-in sessions (hashed) | `account_sessions` | Stay signed in | Yes | Identifiers | 30 days | Deleted |
 | Tutorial progress and What's new entries read (`whats-new:<date>`) | `tutorial_progress` | Show each tutorial once; unread dot on Help | Yes | Usage data: Product interaction | While the account exists | Deleted |
@@ -37,7 +39,12 @@ hosting provider (Cloudflare Workers + D1) on Fearville's behalf.
 | IP address (hashed with action and minute) | `rate_limits.key` | Abuse prevention | No | Not stored in a linkable form | About 2 minutes | n/a |
 
 Guests: a random seat credential (hashed) plus whatever they type at the table
-(name, notes, chat). Nothing is linked to an identity, and it expires with the seat.
+(name, notes, chat, Village Square messages). Nothing is linked to an identity.
+It expires with the seat, except Village Square messages of a recorded game,
+which stay under the seat's name in that game's recap for its participants,
+and a message of theirs that someone reported, which stays in the report
+under the seat's name and id until a moderator removes it. A guest's own
+reports keep the seat id as the reporter.
 
 ### Feedback forms
 

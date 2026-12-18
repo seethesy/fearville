@@ -31,7 +31,13 @@ export type Flags = {
 export type SwitchDef = {
   key: string;
   label: string;
-  group: 'Night Rite' | 'Scripts' | 'Accounts' | 'Notifications' | 'Shop';
+  group:
+    | 'Night Rite'
+    | 'Scripts'
+    | 'Online Play'
+    | 'Accounts'
+    | 'Notifications'
+    | 'Shop';
   /** Kill ends the running feature; otherwise off only affects new games/requests. */
   killable?: boolean;
   /** Defined ahead of the feature; enforcement lands with that feature. */
@@ -55,6 +61,8 @@ export const SWITCHES: SwitchDef[] = [
       group: 'Scripts' as const,
     }),
   ),
+  // Off: no new Online Play tables. Kill: running tables lose it too.
+  { key: 'online', label: 'Online Play', group: 'Online Play', killable: true },
   { key: 'signups', label: 'New sign-ups', group: 'Accounts' },
   { key: 'guests', label: 'Guest play', group: 'Accounts' },
   {
@@ -113,6 +121,7 @@ export const riteEnabled = (f: Flags) => enabled(f, 'rite');
 export const patternEnabled = (f: Flags, p: Pattern) =>
   riteEnabled(f) && enabled(f, 'rite.' + p);
 export const scriptEnabled = (f: Flags, s: string) => enabled(f, 'script.' + s);
+export const onlineEnabled = (f: Flags) => enabled(f, 'online');
 export const newGamesAllowed = (f: Flags) => !f.maintenance?.newGamesDisabled;
 
 const integer = (v: unknown) =>

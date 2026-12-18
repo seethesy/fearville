@@ -254,6 +254,103 @@ export type SessionRecap = {
   messages?: Message[];
   votes?: Record<string, string[]>;
   travelerWins?: string[]; // Travelers who met their own goal
+  /** The Village Square transcript of this game (Online Play tables). */
+  square?: string;
+};
+/** A Discovery house: a private conversation some seats are visiting. */
+export type House = {
+  id: string;
+  /** The seat that owns it and answers its door. Never the Storyteller. */
+  owner: string;
+  locked: boolean;
+  created: number;
+  /** The owner it passed on from, and when: what its occupants are told. */
+  handed?: { from: string; at: number };
+  /** Guests its owner sent to the Square. Only an invitation readmits one. */
+  removed?: string[];
+};
+/**
+ * An invitation into a house, or a knock at its door. It carries no text,
+ * waits 30 seconds for its answer and moves nobody by itself.
+ */
+export type HouseRequest = {
+  id: string;
+  kind: 'invite' | 'knock';
+  house: string;
+  /** The player invited in, or knocking. Never the Storyteller. */
+  player: string;
+  /** The owner who invited, or whose door it is. */
+  owner: string;
+  at: number;
+  expires: number;
+  /** A knock: the connection that knocked, which an approval admits. */
+  session?: string;
+  /** A knock: the knocker's visit when they knocked; empty in the Square. */
+  origin?: string;
+  /** A knock: its sender has moved since and must confirm before entering. */
+  moved?: boolean;
+};
+/** After a decline, the same request cannot be made again until `until`. */
+export type HouseCooldown = {
+  kind: HouseRequest['kind'];
+  house: string;
+  player: string;
+  until: number;
+};
+/** A seat's current visit to a house. A seat without one is in the Square. */
+export type HouseVisit = {
+  id: string;
+  house: string;
+  /** The one live connection the visit belongs to. */
+  session: string;
+  since: number;
+};
+/**
+ * A place held for a seat whose connection was lost. Its visit has ended;
+ * for 30 seconds the seat may come back to the same house on a new
+ * connection, and an owner's house stays theirs meanwhile.
+ */
+export type HouseReservation = {
+  house: string;
+  /** The connection that was lost. */
+  session: string;
+  at: number;
+  until: number;
+};
+/**
+ * Online Play: who can talk where. Set when the Storyteller creates the
+ * table; a table without it is played in person and has no channels.
+ * It holds who is where, never what was said.
+ */
+export type OnlineState = {
+  /** The Village Square transcript, from this lobby to the game's end. */
+  transcript: string;
+  /** Discovery only. */
+  houses: House[];
+  /** Seat id (`host` for the Storyteller) to its visit. Discovery only. */
+  visits: Record<string, HouseVisit>;
+  /** Seat id to the place held for it after a lost connection. Discovery only. */
+  reserved?: Record<string, HouseReservation>;
+  /** Invitations and knocks waiting for an answer. Discovery only. */
+  requests?: HouseRequest[];
+  /** Requests that were declined a moment ago. Discovery only. */
+  cooldowns?: HouseCooldown[];
+  /** Seats whose ordinary chat the Storyteller restricted, this game. */
+  restricted?: string[];
+  /** The Discovery whose 30-second warning was given. */
+  warned?: string;
+  /**
+   * The Storyteller called everyone to the Village Square: no house can be
+   * opened or entered until the Storyteller opens the houses again or
+   * Discovery ends. Discovery only.
+   */
+  recalled?: true;
+  /**
+   * Seat id to the owner of the house the Storyteller closed around that
+   * seat, so its view can say why it is in the Square. It lasts until the
+   * seat next moves. Discovery only.
+   */
+  closed?: Record<string, string>;
 };
 export type RoleSet = {
   /** The preset it came from (lib/game/hof/presets.ts); unset once edited. */
@@ -271,6 +368,7 @@ export type Game = {
   // only and Storyteller only: never in a player's view.
   roleSet?: RoleSet;
   rite?: import('../../rite/types.ts').RiteState;
+  online?: OnlineState;
   ranked?: boolean;
   progression?: import('../../social/progression.ts').ProgressionSnapshot;
   deferredNightTasks?: string[];
@@ -378,6 +476,9 @@ export type Control = {
   reason?: string;
 };
 export const uuid = () => crypto.randomUUID();
+export function newOnline(): OnlineState {
+  return { transcript: uuid(), houses: [], visits: {} };
+}
 export function newPlayer(name: string, seat: number): Player {
   return {
     id: uuid(),

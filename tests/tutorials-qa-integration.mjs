@@ -5,8 +5,6 @@
 // equivalent) receives a glimpse. Requires the local API server and local D1
 // (npm run test:integration).
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { writeFileSync, mkdirSync } from 'node:fs';
 import { hostFixtureFetch } from './host-fixture.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import { assembleGame } from '../lib/game/parts.ts';
@@ -15,6 +13,7 @@ import { ROLE_TIPS, roleTips } from '../lib/game/role-tips.ts';
 import { PATTERNS } from '../lib/rite/types.ts';
 import { generateBoard } from '../lib/rite/board.ts';
 import { generateLab } from '../lib/rite/lab.ts';
+import { d1 } from './local-d1.mjs';
 
 const base = process.env.CT_TEST_URL || 'http://localhost:3001';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
@@ -32,28 +31,7 @@ async function call(path, token = '', body, expected = 200) {
   return data;
 }
 function sql(query) {
-  mkdirSync('work', { recursive: true });
-  const file = 'work/tutorials-qa-fixture.sql';
-  writeFileSync(file, query);
-  const output = execFileSync(
-    process.execPath,
-    [
-      'node_modules/wrangler/bin/wrangler.js',
-      'd1',
-      'execute',
-      'site-creator-d1',
-      '--local',
-      '--persist-to',
-      process.env.CT_D1_PERSIST || '.wrangler/state',
-      '--config',
-      'wrangler.local.json',
-      '--file',
-      file,
-      '--json',
-    ],
-    { encoding: 'utf8' },
-  );
-  return JSON.parse(output)[0].results;
+  return d1(query)[0].results;
 }
 
 // Twelve players, four vigils of three (one per pattern).

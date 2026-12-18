@@ -7,6 +7,17 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-18',
+    points: [
+      'New: Online Play, for tables that are not in one room. Tick Online Play when you host a game and the table gets a Village Square: a text chat for everyone at the table, in the Messages tab. It is quiet at night.',
+      'During Discovery at an Online Play table, each player can open a house, lock or unlock its door, invite others in, or knock at a locked door, and talk there in private. Everyone can see who is in which house, and the Storyteller always enters in plain sight.',
+      'What is said in a house is not kept. You read only what is said while you are inside, and it is gone when you leave. Village Square text stays with the game’s recap for the signed-in players and Storyteller who took part.',
+      'If your connection drops while you are in a house, your place is held for 30 seconds.',
+      'You can report a message or a player’s conduct at an Online Play table. Reporting a house message keeps that one message for the moderators and nothing else.',
+      'The Storyteller can announce to the whole table, call everyone back to the Village Square, close a house, and restrict a player’s chat for the game.',
+    ],
+  },
+  {
     date: '2026-12-15',
     points: [
       'The four avatars have names: Theo, Edward, Gwendolyn and Silia.',

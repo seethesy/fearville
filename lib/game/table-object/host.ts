@@ -33,6 +33,12 @@ import {
   settleLaterMethod,
 } from './persistence.ts';
 import { actionMethod } from './actions.ts';
+import { liveSessions, sessionsEndedMethod } from './comms.ts';
+import { endSessions, settleOnline } from '../online.ts';
+import { textHistoryMethod } from './square.ts';
+import { reportMethod, type SeatReport } from './reports.ts';
+import { HouseRelay } from '../online/house-text.ts';
+import { TEXT_SEND_LIMIT } from '../online/text.ts';
 import {
   publishMethod,
   broadcastMethod,
@@ -42,6 +48,11 @@ import {
 export class GameTable extends DurableObject {
   private queue = new SerialQueue();
   private pushes = new SerialQueue();
+  // Conversation text is kept and passed on in its own order, beside the game.
+  private texts = new SerialQueue();
+  // House text is never kept. This holds only the ids each current visit
+  // has sent, to answer a retry without passing it on twice.
+  private houseRelay = new HouseRelay();
   private parts: ObjectParts;
   private game?: Game;
   private meta?: TableMeta;
@@ -53,6 +64,7 @@ export class GameTable extends DurableObject {
   private d1PartsUnknown = false;
   private background = false;
   private limiter = new ActionLimiter(TABLE_ACTION_LIMIT);
+  private textLimiter = new ActionLimiter(TEXT_SEND_LIMIT);
   // The last view sent on each delta socket, as the client holds it.
   // Lost on hibernation, after which the next push is a full view.
   private sentViews = new WeakMap<
@@ -139,8 +151,39 @@ export class GameTable extends DurableObject {
   private viewer(g: Game, actor: Actor, pov: unknown) {
     return povViewer(g, actor, pov);
   }
-  action(code: string, actor: Actor, c: Command, rite = false, socket = false) {
-    return actionMethod.call(this.context(), code, actor, c, rite, socket);
+  action(
+    code: string,
+    actor: Actor,
+    c: Command,
+    rite = false,
+    socket = false,
+    session?: string,
+  ) {
+    return actionMethod.call(
+      this.context(),
+      code,
+      actor,
+      c,
+      rite,
+      socket,
+      session,
+    );
+  }
+  /** One page of an Online Play conversation's text, for a seat over HTTP. */
+  textHistory(
+    code: string,
+    actor: Actor,
+    request: { channel?: unknown; transcript?: unknown; before?: unknown },
+  ) {
+    return textHistoryMethod.call(this.context(), code, actor, request);
+  }
+  /**
+   * Keep one report from an authenticated seat at an Online Play table:
+   * one Village Square message, one house message the table confirms it
+   * delivered to that seat, or a seat's conduct.
+   */
+  report(code: string, actor: Actor, request: SeatReport) {
+    return reportMethod.call(this.context(), code, actor, request);
   }
   /** Count an HTTP table action against its credential's limit. */
   limitAction(actor: Actor) {
@@ -251,6 +294,8 @@ export class GameTable extends DurableObject {
           c.action === 'leaveLobby' ? actor.id : c.player,
           now,
         );
+        // A seat that left the table holds no house and no place in one.
+        settleOnline(g, now);
       }
       await this.commit(g, actor, c.action, now, removed);
     });
@@ -271,7 +316,9 @@ export class GameTable extends DurableObject {
           due = nextDeadline(this.game!, this.meta!.timerThrough ?? 0);
         const next = structuredClone(this.game!);
         const killed = enforceKills(next, await readFlags(), now);
-        const changed = tick(next, now) || killed;
+        const ticked = tick(next, now);
+        const ended = endSessions(next, liveSessions(this.ctx), now);
+        const changed = ticked || killed || ended;
         this.meta!.timerThrough = now;
         if (changed || (due !== null && due <= now))
           await this.commit(next, undefined, 'alarm', now);
@@ -321,11 +368,13 @@ export class GameTable extends DurableObject {
       /* Dropped after commit: the receipt is replayed on reconnect. */
     }
   }
-  webSocketClose(socket: WebSocket) {
+  async webSocketClose(socket: WebSocket) {
     socket.close(1000, 'Connection closed.');
+    await sessionsEndedMethod.call(this.context(), socket);
   }
-  webSocketError(socket: WebSocket) {
+  async webSocketError(socket: WebSocket) {
     socket.close(1011, 'Reconnect to the table.');
+    await sessionsEndedMethod.call(this.context(), socket);
   }
   notify(code: string) {
     return this.queue.run(async () => {

@@ -15,6 +15,15 @@ type Report = {
   status: string;
   created: number;
   resolution: string | null;
+  target_seat: string | null;
+  message_at: number | null;
+};
+/** What a report is about, where its kind alone does not say. */
+const KIND_NOTES: Record<string, string> = {
+  square: 'One Village Square message.',
+  house:
+    'One private house message, confirmed by the table as delivered to the reporter. Nothing else from that house exists.',
+  conduct: 'A written conduct report. No message or recording is attached.',
 };
 export function ReportQueue() {
   const [reports, setReports] = useState<Report[] | null>(null);
@@ -150,6 +159,14 @@ export function ReportQueue() {
                 report.reporter_seat ??
                 'Former player'}
             </p>
+            {KIND_NOTES[report.kind] && (
+              <p>
+                {KIND_NOTES[report.kind]}
+                {report.target_seat && ` Reported seat: ${report.target_seat}.`}
+                {report.message_at !== null &&
+                  ` Said ${new Date(report.message_at).toLocaleString()}.`}
+              </p>
+            )}
             <blockquote
               style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
             >

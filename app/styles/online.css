@@ -1,0 +1,263 @@
+/* Online Play: the Messages tab's two conversations and the Village Square. */
+.online-tab-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.village-square > header h2 {
+  margin: 0 0 6px;
+}
+.village-square > header .hint {
+  margin: 0;
+}
+/* Text in a conversation: the message log and composer of the table's
+   Messages tab, inside a panel that already pads its content. */
+.village-square .conversation-feed,
+.square-transcript .conversation-feed {
+  padding: 16px 0;
+}
+.village-square .message-composer {
+  padding: 16px 0 0;
+}
+.village-square .chat-audience {
+  margin: 0 0 12px;
+}
+/* The line that stands where the composer would be. */
+.village-square .chat-status {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.village-square .conversation-feed:focus-visible,
+.square-transcript .conversation-feed:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+/* Report on a message: a 44px target under the words. Once reported, the
+   word Reported stands in its place. */
+.village-square .chat-bubble .message-report,
+.square-transcript .chat-bubble .message-report {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: 0;
+  color: inherit;
+}
+.chat-bubble .message-reported {
+  display: block;
+  margin-top: 6px;
+}
+/* The pane's last line: a written report about someone's conduct. */
+.square-conduct {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.square-conduct .quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* In the report dialog: the one message the report is about, which scrolls
+   inside itself when it is long, and what sending keeps, before the button
+   that sends. */
+.report-quote {
+  max-width: 100%;
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+.report-warning {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--primary);
+  background: var(--accent-soft);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+/* A finished game's Village Square under its recap. */
+.history-recap .square-transcript {
+  margin-top: 16px;
+}
+
+/* The Storyteller's announcement in a conversation's log: the width of the
+   log, outlined in the accent, so it reads as the table's and not as part
+   of the conversation. */
+.chat-bubble.announcement {
+  align-self: stretch;
+  max-width: 100%;
+  border: 1px solid var(--primary);
+  background: var(--accent-soft);
+}
+/* The Storyteller's controls over the table's conversations, between the
+   pane's header and the house directory. */
+.table-controls {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.table-controls h3 {
+  margin: 0;
+}
+.table-controls > .hint {
+  margin: 8px 0 0;
+}
+.table-controls > .error {
+  margin: 12px 0 0;
+}
+.table-controls > .house-occupants {
+  margin-top: 16px;
+}
+
+/* Discovery houses: the directory inside the Village Square pane. A rule
+   separates it from the pane's header; rows wrap and names break, so a
+   long name never pushes a row past a 320px screen. */
+.houses {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.houses-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.houses-head h3 {
+  margin: 0;
+}
+.houses > .hint {
+  margin: 8px 0 0;
+}
+.house-list,
+.house-occupants {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.house-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+/* The house the viewer is in: the current row, tinted with a 3px rule. */
+.house-room {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--shape-field);
+  background: var(--accent-soft);
+  min-width: 0;
+}
+.house-room .notice {
+  margin: 12px 0 0;
+}
+.house-room .hint {
+  margin: 12px 0 0;
+}
+.house-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.house-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.house-lock {
+  gap: 4px;
+  white-space: nowrap;
+}
+.house-lock svg {
+  width: 13px;
+  height: 13px;
+}
+.house-people {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.house-people strong {
+  color: var(--foreground);
+}
+.house-row .option-reason {
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+}
+.house-occupants {
+  margin-top: 10px;
+}
+.house-occupants li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 44px;
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+}
+.house-person {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.house-person small {
+  margin-left: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.house-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.houses > .muted {
+  margin: 16px 0 0;
+}
+/* The requests waiting for an answer, under the phase banner on every tab:
+   one row per request, its Answer button beside it. */
+.house-calls {
+  flex-direction: column;
+  align-items: stretch;
+}
+.house-call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.house-call strong {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A request's two answers carry their words beside the icon. */
+.house-answer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .houses-head > button,
+  .house-actions > button {
+    flex: 1 1 100%;
+  }
+}

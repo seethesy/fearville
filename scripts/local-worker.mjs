@@ -5,7 +5,7 @@
 //   buildWorker({ logDir });                        once
 //   const template = await migrateDatabase({ logDir });   once
 //   const worker = await startLocalWorker({ logDir, template });
-//   ... use worker.url, and worker.persist as CT_D1_PERSIST ...
+//   ... use worker.url, and worker.sql as CT_D1_URL ...
 //   await worker.stop();
 //
 // Each started worker gets its own port and its own D1 persist directory (a
@@ -133,14 +133,21 @@ export async function startLocalWorker({
     cpSync(template, persist, { recursive: true });
   } else persist = await migrateDatabase({ logDir, name });
 
-  // Start the compiled worker on a free port.
+  // Start the compiled worker on a free port, with its SQL endpoint on another.
   const port = await freePort();
+  let sqlPort = await freePort();
+  while (sqlPort === port) sqlPort = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const server = spawn(
     process.execPath,
     ['scripts/local-api-test-server.mjs'],
     {
-      env: { ...process.env, PORT: String(port), CT_D1_PERSIST: persist },
+      env: {
+        ...process.env,
+        PORT: String(port),
+        SQL_PORT: String(sqlPort),
+        CT_D1_PERSIST: persist,
+      },
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     },
   );
@@ -161,6 +168,13 @@ export async function startLocalWorker({
   for (;;) {
     try {
       await fetch(url + '/api/accounts', { signal: AbortSignal.timeout(2000) });
+      // The SQL endpoint opens after the worker itself.
+      const sql = await fetch(`http://127.0.0.1:${sqlPort}`, {
+        method: 'POST',
+        body: 'SELECT 1',
+        signal: AbortSignal.timeout(2000),
+      });
+      if (!sql.ok) throw new Error(await sql.text());
       break;
     } catch {
       if (server.exitCode !== null || Date.now() > deadline)
@@ -171,7 +185,9 @@ export async function startLocalWorker({
 
   return {
     url,
-    /** The D1 persist directory; suites that write D1 directly need it. */
+    /** Runs POSTed SQL on this worker's D1; suites use it as CT_D1_URL. */
+    sql: `http://127.0.0.1:${sqlPort}`,
+    /** The D1 persist directory. Nothing else may open it while this runs. */
     persist,
     log: () => log,
     /** Stop the server and wait for it to exit. */

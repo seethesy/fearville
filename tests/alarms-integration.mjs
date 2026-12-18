@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { hostFixtureFetch } from './host-fixture.mjs';
 import { waitFor } from './wait-for.mjs';
 import { assembleGame } from '../lib/game/parts.ts';
 import { configureRite, tickRite, beginRiteNight } from '../lib/rite/engine.ts';
+import { d1 } from './local-d1.mjs';
 const base = process.env.CT_TEST_URL || 'http://127.0.0.1:3001';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 async function call(path, token = '', body) {
@@ -21,27 +20,7 @@ async function call(path, token = '', body) {
   return data;
 }
 function sql(statement) {
-  mkdirSync('work', { recursive: true });
-  writeFileSync('work/alarm-fixture.sql', statement);
-  const result = execFileSync(
-    process.execPath,
-    [
-      'node_modules/wrangler/bin/wrangler.js',
-      'd1',
-      'execute',
-      'site-creator-d1',
-      '--local',
-      '--config',
-      'wrangler.local.json',
-      '--persist-to',
-      process.env.CT_D1_PERSIST || '.wrangler/state',
-      '--file',
-      'work/alarm-fixture.sql',
-      '--json',
-    ],
-    { encoding: 'utf8' },
-  );
-  return JSON.parse(result)[0].results;
+  return d1(statement)[0].results;
 }
 function raw(code) {
   const row = sql(

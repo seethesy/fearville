@@ -40,6 +40,41 @@ export type TableStorage = Pick<
   DurableObjectStorage,
   'sql' | 'transactionSync'
 >;
+/**
+ * The table's key for proving what it delivered in a house
+ * (`online/proof.ts`): random, made the first time one is needed and kept
+ * in a table of its own in the object's storage. It is not content and no
+ * part of the game, so no view, D1 row or reload of the game holds or
+ * changes it; it goes when the object's storage is deleted. Without `make`
+ * this only reads, and returns null when the table has never made one.
+ */
+export function proofKey(
+  storage: TableStorage,
+  make?: () => string,
+): string | null {
+  const known =
+    storage.sql
+      .exec(
+        'SELECT name FROM sqlite_master WHERE type=? AND name=?',
+        'table',
+        'proof_key',
+      )
+      .toArray().length > 0;
+  const kept = known
+    ? storage.sql
+        .exec<{ value: string }>('SELECT value FROM proof_key WHERE id=1')
+        .toArray()[0]
+    : undefined;
+  if (kept || !make) return kept?.value ?? null;
+  const value = make();
+  storage.transactionSync(() => {
+    storage.sql.exec(
+      'CREATE TABLE IF NOT EXISTS proof_key (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL)',
+    );
+    storage.sql.exec('INSERT INTO proof_key(id,value) VALUES (1,?)', value);
+  });
+  return value;
+}
 export class ObjectParts {
   private stored: StoredGame | null = null;
   private storage: TableStorage;

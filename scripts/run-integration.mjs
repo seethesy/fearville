@@ -8,7 +8,9 @@
 // The suites run in parallel lanes (3 by default, never more than there are
 // suites). Each lane has its own compiled Worker on its own port and its own
 // freshly migrated D1 persist directory, so no suite reads or writes another
-// lane's database. A free lane takes the longest remaining suite.
+// lane's database. Suites run fixture SQL through their lane's server
+// (CT_D1_URL, tests/local-d1.mjs), never on its database files. A free lane
+// takes the longest remaining suite.
 //
 // Prints `PASS name` / `FAIL name` plus the first ~30 lines of each failure,
 // and exits non-zero when any suite fails. Full output of failing suites, and
@@ -38,24 +40,23 @@ const started = Date.now();
 // lane; a suite missing here counts as 3 s and still runs.
 const expectedSeconds = {
   'hms-integration': 42,
-  'table-load-integration': 19,
+  'houses-integration': 34,
   'socket-integration': 19,
   integration: 17,
   'hof-integration': 16,
   'load-runner-integration': 15,
-  'alarms-integration': 13,
   'introductions-integration': 13,
+  'alarms-integration': 10,
   'nightmare-integration': 10,
-  'account-deletion-integration': 7,
+  'controls-integration': 10,
+  'online-reports-integration': 8,
+  'house-text-integration': 7,
   'd1-transfer-integration': 6,
-  'rite-integration': 6,
-  'progression-integration': 6,
-  'tutorials-qa-integration': 6,
-  'hub-integration': 5,
+  'table-load-integration': 6,
+  'square-integration': 5,
   'admin-integration': 4,
+  'progression-integration': 4,
   'rate-limits-integration': 4,
-  'reports-integration': 4,
-  'feedback-integration': 3,
 };
 
 const suites = readdirSync('tests')
@@ -92,7 +93,7 @@ function runSuite(name, worker) {
       env: {
         ...process.env,
         CT_TEST_URL: worker.url,
-        CT_D1_PERSIST: worker.persist,
+        CT_D1_URL: worker.sql,
         // A migrated, never-opened database for suites that need their own.
         CT_D1_MIGRATED: template,
       },

@@ -95,7 +95,14 @@ export function tableDisplay(state: TableState & { game: GameView }) {
   const tab =
     game.phase === 'lobby' &&
     !game.host &&
-    !['flow', 'cosmetic', 'recap', 'script'].includes(activeTab)
+    ![
+      'flow',
+      'cosmetic',
+      'recap',
+      'script',
+      // An Online Play lobby has Messages for the Village Square.
+      ...(game.online ? ['messages'] : []),
+    ].includes(activeTab)
       ? 'flow'
       : game.phase !== 'lobby' &&
           !game.host &&

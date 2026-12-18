@@ -9,6 +9,11 @@
 //   and messages; ratings the account gave keep only the star value (comment
 //   removed, rater moved to a one-off tombstone row) so Storyteller averages
 //   stay correct.
+// - Village Square text the account wrote at Online Play tables is deleted,
+//   at open tables and in finished games; what others said stays.
+// - Reports: one about the account (or a seat it holds) loses the reported
+//   words, including a reported house message, with the name, seat, note
+//   and resolution; one the account made loses its reporter links and note.
 import { DEFAULT_AVATAR, isPresetAvatar } from '../game/avatars.ts';
 import {
   SESSION_COLUMNS,
@@ -17,6 +22,8 @@ import {
   isPartConflict,
   type SessionRow,
 } from '../game/part-store.ts';
+import { deleteAuthorStatements } from '../game/online/square-store.ts';
+import { reportedSeatStatements } from '../game/online/reports.ts';
 
 export const FORMER_PLAYER = 'Former player';
 
@@ -92,7 +99,13 @@ function anonymiseJson(
 
 async function deleteAccountAttempt(db: D1Database, account: string) {
   const now = Date.now();
-  const statements: D1PreparedStatement[] = [];
+  // What the account said in any Village Square goes first, while its seats
+  // are still linked to it, and with it the words of reports about those
+  // seats.
+  const statements: D1PreparedStatement[] = [
+    ...deleteAuthorStatements(db, account),
+    ...reportedSeatStatements(db, account, FORMER_PLAYER),
+  ];
 
   // Finished games: anonymise recap snapshots for every seat this account held.
   const seats = (
@@ -206,12 +219,14 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
   statements.push(
     db
       .prepare(
-        "UPDATE player_reports SET target_account = NULL, target_name = ?, content = '', note = '', resolution = NULL WHERE target_account = ?",
+        "UPDATE player_reports SET target_account = NULL, target_seat = NULL, target_name = ?, content = '', note = '', resolution = NULL WHERE target_account = ?",
       )
       .bind(FORMER_PLAYER, account),
     db
       .prepare(
-        "UPDATE player_reports SET reporter_account = NULL, reporter_seat = NULL, note = '' WHERE reporter_account = ? OR reporter_seat IN (SELECT code || ':' || player FROM account_seats WHERE account = ?)",
+        // A table code is used again: a seat's reports are those made since
+        // its own table was created.
+        "UPDATE player_reports SET reporter_account = NULL, reporter_seat = NULL, note = '' WHERE reporter_account = ? OR EXISTS (SELECT 1 FROM account_seats a JOIN sessions s ON s.code = a.code WHERE a.account = ? AND a.code || ':' || a.player = player_reports.reporter_seat AND player_reports.created >= s.created)",
       )
       .bind(account, account),
     db

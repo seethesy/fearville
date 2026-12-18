@@ -1,6 +1,8 @@
 import { loadDecision } from '../store';
 import { errorResponse } from '@/lib/http';
 import { execute, tick, snapshot, requireThat } from '../engine';
+import { endSessions, isOnlineAction } from '../online.ts';
+import { commsContext, liveSessions } from './comms.ts';
 import { riteAction, tickRite } from '../../rite/engine';
 import { tableView } from '../visible-view';
 import { actionID, normalizeCommand, type ActionAck } from '../socket-protocol';
@@ -27,6 +29,7 @@ export function actionMethod(
   c: Command,
   rite = false,
   socket = false,
+  session?: string,
 ) {
   return this.queue.run(async () => {
     // Only socket actions reply before D1 is written.
@@ -46,6 +49,17 @@ export function actionMethod(
       verify: !socket,
     });
     c = normalizeCommand(c);
+    // The connection, mute and blocks behind an Online Play command are the
+    // table's to state, never the client's.
+    delete c.comms;
+    const online = !rite && isOnlineAction(c.action);
+    if (online)
+      c.comms = commsContext(
+        await this.tableFacts(code),
+        actor,
+        socket ? session : undefined,
+        Date.now(),
+      );
     // An opted-in socket client gets its view by push only, so the
     // ack carries no view. HTTP replies and Rite acks keep theirs.
     const viewByPush = socket && !rite && c.viewByPush === true;
@@ -59,7 +73,10 @@ export function actionMethod(
       const flags = await readFlags();
       const caughtUp = structuredClone(this.game!);
       const killed = enforceKills(caughtUp, flags, now);
-      if (tick(caughtUp, now) || killed)
+      const ticked = tick(caughtUp, now);
+      // A visit whose connection is gone ends before anything else happens.
+      const ended = endSessions(caughtUp, liveSessions(this.ctx), now);
+      if (ticked || killed || ended)
         await this.commit(caughtUp, actor, 'tick', now);
       const g = structuredClone(this.game!),
         version = this.meta!.version;
@@ -84,6 +101,8 @@ export function actionMethod(
           snapshot(g, 'Night Rite: ' + c.action, now);
         }
       } else if (
+        // Who is where changes all the time; it applies to the table as it is.
+        !online &&
         ![
           'vote',
           'chat',

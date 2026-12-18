@@ -9,6 +9,7 @@ const GAME_KEYS = new Set<string>(
     cursed: true,
     roleSet: true,
     rite: true,
+    online: true,
     ranked: true,
     progression: true,
     deferredNightTasks: true,

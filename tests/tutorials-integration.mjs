@@ -3,38 +3,16 @@
 // migrations applied, including 0004_tutorial_progress.
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { d1 } from './local-d1.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 const prefix = 'tutorials-' + randomBytes(4).toString('hex');
 const ids = ['a', 'b'].map((x) => prefix + '-' + x);
 const tokens = ids.map(() => randomBytes(32).toString('base64url'));
 const hash = (s) => createHash('sha256').update(s).digest('hex');
-const d1 = (file) =>
-  execFileSync(
-    process.execPath,
-    [
-      'node_modules/wrangler/bin/wrangler.js',
-      'd1',
-      'execute',
-      'site-creator-d1',
-      '--local',
-      '--persist-to',
-      process.env.CT_D1_PERSIST || '.wrangler/state',
-      '--config',
-      'wrangler.local.json',
-      '--file',
-      file,
-    ],
-    { stdio: 'pipe' },
-  );
-mkdirSync('work', { recursive: true });
-writeFileSync(
-  'work/tutorials-fixture.sql',
+d1(
   `INSERT INTO accounts(id,name,email,created) VALUES ${ids.map((id, i) => `('${id}','Tutorial ${i}','${id}@example.invalid',0)`).join(',')};
 INSERT INTO account_sessions(hash,account,expires) VALUES ${ids.map((id, i) => `('${hash(tokens[i])}','${id}',${Date.now() + 600000})`).join(',')};`,
 );
-d1('work/tutorials-fixture.sql');
 const [tA, tB] = tokens;
 async function call(account, body) {
   const response = await fetch(base + '/api/tutorials', {
@@ -123,9 +101,7 @@ try {
   console.log('Tutorial progress integration test passed.');
 } finally {
   // Account deletion cascades to tutorial progress.
-  writeFileSync(
-    'work/tutorials-cleanup.sql',
+  d1(
     `DELETE FROM accounts WHERE id IN (${ids.map((id) => `'${id}'`).join(',')});`,
   );
-  d1('work/tutorials-cleanup.sql');
 }

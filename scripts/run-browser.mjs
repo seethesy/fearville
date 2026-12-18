@@ -33,7 +33,7 @@ const code = await new Promise((resolve) => {
       env: {
         ...process.env,
         BROWSER_TEST_URL: worker.url,
-        CT_D1_PERSIST: worker.persist,
+        CT_D1_URL: worker.sql,
       },
       stdio: 'inherit',
     },

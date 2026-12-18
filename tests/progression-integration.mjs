@@ -1,9 +1,8 @@
 // Local-only D1 fixtures exercise the actual routes and atomic persistence.
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { writeFileSync, mkdirSync } from 'node:fs';
 import { dealRoles, startPicks } from './start-picks.mjs';
+import { d1 } from './local-d1.mjs';
 const base = process.env.CT_TEST_URL ?? 'http://localhost:3000';
 const prefix = 'progress-' + randomBytes(4).toString('hex');
 const ids = Array.from({ length: 7 }, (_, i) => `${prefix}-${i}`);
@@ -11,29 +10,8 @@ const handles = ids.map((_, i) => `xp_${prefix.slice(-8)}_${i}`);
 const accounts = ids.map(() => randomBytes(32).toString('base64url'));
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 const rooms = [];
-mkdirSync('work', { recursive: true });
 function sql(content) {
-  writeFileSync('work/progression-fixture.sql', content);
-  execFileSync(
-    process.execPath,
-    [
-      'node_modules/wrangler/bin/wrangler.js',
-      'd1',
-      'execute',
-      'site-creator-d1',
-      '--local',
-      '--persist-to',
-      process.env.CT_D1_PERSIST || '.wrangler/state',
-      '--config',
-      'wrangler.local.json',
-      '--file',
-      'work/progression-fixture.sql',
-    ],
-    {
-      stdio: 'pipe',
-      env: { ...process.env, WRANGLER_LOG_PATH: '.wrangler/logs' },
-    },
-  );
+  d1(content);
 }
 sql(`INSERT INTO accounts(id,name,email,created,handle) VALUES ${ids.map((id, i) => `('${id}','Progress ${i}','${id}@example.invalid',0,'${handles[i]}')`).join(',')};
 INSERT INTO account_sessions(hash,account,expires) VALUES ${ids.map((id, i) => `('${hash(accounts[i])}','${id}',${Date.now() + 600000})`).join(',')};`);

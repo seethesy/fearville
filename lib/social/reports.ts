@@ -7,29 +7,9 @@ import { requireThat } from '@/lib/game/engine';
 import { hash } from '@/lib/http';
 import type { Game } from '@/lib/game/types';
 import { accountByHandle, blockAccount } from './friends';
+import { noteOf, reasonOf } from './report-fields.ts';
 
-export const REPORT_REASONS = [
-  'harassment',
-  'hate',
-  'sexual',
-  'spam',
-  'cheating',
-  'other',
-] as const;
-export type ReportReason = (typeof REPORT_REASONS)[number];
-
-function reasonOf(value: unknown): ReportReason {
-  requireThat(
-    REPORT_REASONS.includes(value as ReportReason),
-    'Choose a reason for the report.',
-  );
-  return value as ReportReason;
-}
-function noteOf(value: unknown) {
-  const note = typeof value === 'string' ? value.trim() : '';
-  requireThat(note.length <= 500, 'Keep the note under 500 characters.');
-  return note;
-}
+export { REPORT_REASONS, type ReportReason } from './report-fields.ts';
 
 type Report = {
   kind: 'player' | 'chat' | 'rating';

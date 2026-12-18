@@ -17,6 +17,7 @@ type Report = {
   content: string;
   status: string;
   resolution: string | null;
+  transcript: string | null;
 };
 export async function reportQueue(status = 'open', offset = 0) {
   if (!['open', 'dismissed', 'actioned', 'all'].includes(status))
@@ -60,7 +61,11 @@ export async function reportPlan(
     report: report.id,
     status: report.status,
     kind: report.kind,
-    contentDigest: await hash(report.content),
+    // A reported house message exists in the report alone, so the audit
+    // holds no digest of it: nothing of its words outlasts the report.
+    ...(report.kind === 'house'
+      ? {}
+      : { contentDigest: await hash(report.content) }),
   };
   if (decision === 'warn' || decision === 'suspend') {
     if (!report.target_account)
@@ -131,7 +136,19 @@ export async function reportPlan(
         game.history = [];
         statements.push(...gameStatements(game, version));
       }
-    }
+    } else if (
+      report.kind === 'square' &&
+      report.transcript &&
+      report.message_id
+    )
+      // The Village Square stops showing the message: readers lose it on
+      // their next page. A house message has no source left to remove; the
+      // report's own copy goes with the statement below.
+      statements.push(
+        database()
+          .prepare('DELETE FROM square_messages WHERE transcript=? AND id=?')
+          .bind(report.transcript, report.message_id),
+      );
   }
   const status = decision === 'dismiss' ? 'dismissed' : 'actioned';
   const resolution = `${decision}: ${note}`;

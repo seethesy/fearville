@@ -55,6 +55,7 @@ Admin game changes use the split-part store and preserve concurrent-write guards
 
 - **on / off**: off affects new games and new requests only. A game captures switches when it starts: switched-off Rite puzzles leave its Rite (vigils are re-planned) and a switched-off script can't be started.
 - **kill** (Night Rite and each puzzle): off, and running games end it. Killing the Rite closes it with no reward and a message. Killing one puzzle withdraws its unfinished vigils and the remaining vigils decide the Rite. Kills need a confirmation; running tables in this environment are notified immediately.
+- **Online Play** (`online`): off refuses creating a table with Online Play (the checkbox disappears from **Host a game**); running Online Play tables continue. Kill also turns it off at every running table, in any phase, with a message to the table; those tables play on in person and do not get it back.
 - **Accounts**: `signups` off refuses new accounts (existing sign-ins work); `guests` off refuses joining a table without an account.
 - **Reserved** (push, shop, purchases): stored and audited now; the features that ship later enforce them.
 - **Maintenance banner**: text, severity, optional *pause new games* (refuses creating tables and starting games; running games continue).

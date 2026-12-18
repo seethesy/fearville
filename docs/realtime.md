@@ -24,6 +24,36 @@ guards catch a change that arrives without `notify`. Stale versions only
 reject dependent edits;
 ordinary simultaneous player commands need no conflict retries.
 
+Every accepted socket gets a `session` id of its own, kept in its
+attachment and sent in the server's `hello` frame. An Online Play house
+visit belongs to one such connection ([online-play.md](online-play.md)):
+the object passes the id, the account's mute and the table's blocks to
+Online Play commands itself (a client-sent `comms` field is dropped), and
+ends visits and knocks whose connection is gone when a socket closes and
+before each action and alarm. The seat's place in the house is then held
+for 30 seconds; the table's alarm wakes at that time to release it. A new
+socket of the seat returns to it with the `returnToHouse` command; a poll
+never does.
+
+Online Play text is a second kind of client frame on the same socket,
+`text`, answered with `textAck` and passed on to other sockets as `text`
+([online-play.md](online-play.md#village-square-text)). It is not an
+action: the object handles it on a queue of its own, outside the commit
+path, so it moves no version, writes no part, makes no projection and never
+delays a command. It counts on the same per-credential action limit and
+authenticates the seat against the seat cache. Village Square messages are
+rows in D1 `square_messages`, written before anyone is told; a failed write
+answers the sender alone. A message to a house is passed on to the sockets
+whose own connection is inside the house at that moment and is written
+nowhere: not to D1, the object's storage, a log or a push
+([online-play.md](online-play.md#house-text)). The object's memory holds
+only the ids and times of what each current visit sent, and its storage
+holds one random key per table (table `proof_key`, apart from the game's
+parts) that signs each delivered copy. The client's connection (`say` in
+`lib/game/socket-client.ts`) never replays a text and never reconnects
+because of one: a lost answer is a refusal, and the sender's retry carries
+the same id.
+
 D1 retains a compatibility projection for admin/account transactions, lobby
 indexes, recaps and existing social queries. Its core JSON is written only
 when changed, and only changed parts are copied. A durable projection intent
@@ -149,7 +179,13 @@ Friends, invites and presence polling is unchanged.
 
 Reconnect starts after socket close/error, browser visibility/online/focus,
 and native lifecycle resume. Retry delays grow from 250 ms to at most 5 s
-with jitter; resume and Retry replace even a socket that still reports OPEN.
+with jitter. Resume and Retry replace a socket that is not open at once. An
+open socket is first sent `{type:'ping', id}`: a `pong` within two seconds
+keeps it (replacing a live socket would end an Online Play house visit on
+every window switch), silence replaces it, since a backgrounded phone can
+report OPEN for a dead socket. Either way the view is fetched once. A tab
+that was inside a house asks for its place back on the new socket
+(`components/online/house-return.ts`).
 The client sends `hello` with `lastVersion`, receives a full authorized view
 and fresh `serverNow`, then resends pending actions in order using their
 original ids. Rejected stale actions remain visible in the initiating form

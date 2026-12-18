@@ -41,6 +41,7 @@ import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
 import { seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
+import { onlineView } from '../online.ts';
 export function view(
   g: Game,
   a: Actor,
@@ -59,6 +60,7 @@ export function view(
   return {
     code: g.code,
     rite: riteView(g, a, now),
+    online: onlineView(g, a, now),
     sandbox: !!g.sandbox,
     sandboxHost,
     // An admin watching a live table (read-only).
