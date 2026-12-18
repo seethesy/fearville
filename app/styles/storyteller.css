@@ -1,5 +1,6 @@
-/* The Storyteller's pages during a game: the Seats tab's table
-   (app/table/page/play-seats.tsx). */
+/* The Storyteller's pages: the in-play Seats tab's table
+   (app/table/page/play-seats.tsx) and the Controls tab's two cards, Timers
+   steppers and Decision history (app/table/page/controls.tsx). */
 
 /* Alive or Dead: the word after a softly glowing dot, green or red. Both
    read the same apart from the word and the dot's colour. */
@@ -270,4 +271,167 @@
 }
 .reduce-motion .seat-item-chevron {
   transition: none;
+}
+
+/* Controls: two cards of rows, side by side on a PC. Each row is one
+   button: an icon tile, the name, then a chevron, a state or, when it
+   cannot be used, a lock with the reason. */
+.control-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  max-width: 980px;
+}
+@media (max-width: 800px) {
+  .control-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.control-card {
+  padding: 2px 18px;
+}
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+}
+.control-row:last-child {
+  border-bottom: 0;
+}
+.control-row:disabled {
+  cursor: not-allowed;
+}
+.control-row:disabled .control-tile,
+.control-row:disabled .control-label {
+  opacity: 0.45;
+}
+.control-row:not(:disabled):hover .control-tile {
+  background: var(--accent-soft);
+}
+.control-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--secondary);
+}
+.control-tile[data-danger] {
+  background: #3a2422;
+  color: var(--destructive);
+}
+.control-tile svg {
+  width: 19px;
+  height: 19px;
+}
+.control-label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.control-state,
+.control-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  text-align: right;
+}
+.control-reason svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.control-chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted-foreground);
+}
+
+/* Timers: a row per timer, minus and plus around the time. */
+.timer-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+/* Floated, the legend lays out as a flex item beside its buttons. */
+.timer-field-label {
+  float: left;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-weight: 700;
+}
+.timer-step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--input);
+  border-radius: var(--shape-field);
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.timer-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.timer-step svg {
+  width: 18px;
+  height: 18px;
+}
+.timer-value {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Decision history: newest first, each with its revert button. */
+.decision-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.decision-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 50px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.decision-row time {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.decision-text {
+  flex: 1;
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+.decision-history h3 {
+  margin: 18px 0 4px;
 }

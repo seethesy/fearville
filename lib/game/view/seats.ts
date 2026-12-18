@@ -271,7 +271,7 @@ export function hostSeatControls(
       );
       add(
         'rewind',
-        'Revert to an earlier decision',
+        'Decision history',
         'Revert that decision and all later game changes. Information already read cannot be unseen.',
         [
           select(
@@ -294,8 +294,8 @@ export function hostSeatControls(
     if (g.phase !== 'lobby') {
       add(
         'overridePhase',
-        'Change phase manually',
-        'Preserves existing day counters and task completion. Use rewind to restore an earlier round.',
+        'Advance phase',
+        'Move the game to another phase by hand. Day counters and finished tasks stay; to restore an earlier round, use Decision history.',
         [
           select(
             'phase',
@@ -313,8 +313,8 @@ export function hostSeatControls(
       );
       add(
         'end',
-        'End game',
-        'Confirm a winning team after reviewing character effects.',
+        'Announce winners',
+        'This ends the game for every player. Confirm the winning team after reviewing character effects.',
         [
           select(
             'winner',

@@ -18,3 +18,20 @@ export function parseTimer(value: unknown): number {
   const m = /^(\d{1,3}):([0-5]\d)$/.exec(text);
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
 }
+
+/** The shortest and longest timer the table accepts, in seconds. */
+export const TIMER_MIN = 5;
+export const TIMER_MAX = 3600;
+/** Each minus or plus press in the Storyteller's Timers changes this much. */
+export const TIMER_STEP = 15;
+
+/**
+ * A timer one press shorter (`-1`) or longer (`1`), in 15-second steps and
+ * never outside the limits the table accepts.
+ */
+export function stepTimer(seconds: number, direction: -1 | 1): number {
+  return Math.min(
+    TIMER_MAX,
+    Math.max(TIMER_MIN, Math.round(seconds) + direction * TIMER_STEP),
+  );
+}

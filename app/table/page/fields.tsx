@@ -1,5 +1,12 @@
 'use client';
+import { Minus, Plus } from 'lucide-react';
 import { VoteChoices } from '@/components/vote-choices';
+import {
+  formatTimer,
+  stepTimer,
+  TIMER_MAX,
+  TIMER_MIN,
+} from '@/lib/game/timer-format';
 import type { Field } from '@/lib/game/types';
 import { BubblePicker } from '@/components/bubble-picker';
 import type { BubblePlayer } from '@/components/bubble-picker-model';
@@ -26,6 +33,8 @@ export function FieldInput({
   storyteller?: boolean;
 }) {
   if (field.type === 'hidden') return null;
+  if (field.type === 'timer')
+    return <TimerField field={field} value={value} onChange={onChange} />;
   if (field.key === 'yes' && field.label === 'Vote')
     return (
       <div className="field">
@@ -121,5 +130,46 @@ export function FieldInput({
       )}{' '}
       {field.hint && <span className="hint">{field.hint}</span>}
     </label>
+  );
+}
+
+/** A timer as min:sec between minus and plus, 15 seconds a press. */
+function TimerField({
+  field,
+  value,
+  onChange,
+}: {
+  field: Field;
+  value: string | number | boolean;
+  onChange: (value: number) => void;
+}) {
+  const seconds = Number(value) || 0;
+  const min = field.min ?? TIMER_MIN;
+  const max = field.max ?? TIMER_MAX;
+  return (
+    <fieldset className="timer-field">
+      <legend className="timer-field-label">{field.label}</legend>
+      <button
+        type="button"
+        className="timer-step"
+        aria-label={`Less time for ${field.label}`}
+        disabled={seconds <= min}
+        onClick={() => onChange(Math.max(min, stepTimer(seconds, -1)))}
+      >
+        <Minus aria-hidden="true" />
+      </button>
+      <output className="timer-value" aria-live="polite">
+        {formatTimer(seconds)}
+      </output>
+      <button
+        type="button"
+        className="timer-step"
+        aria-label={`More time for ${field.label}`}
+        disabled={seconds >= max}
+        onClick={() => onChange(Math.min(max, stepTimer(seconds, 1)))}
+      >
+        <Plus aria-hidden="true" />
+      </button>
+    </fieldset>
   );
 }

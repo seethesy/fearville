@@ -133,6 +133,10 @@ for (const [width, viewport] of [
 
       await openTab(page, 'Controls');
       await page.getByRole('button', { name: 'Undo last decision' }).click();
+      await page
+        .getByRole('alertdialog', { name: 'Undo last decision?' })
+        .getByRole('button', { name: 'Undo', exact: true })
+        .click();
       await openTab(page, 'Game');
       await expect(task(page, 'Judge')).toContainText('Up next');
       await expect(task(page, 'Judge')).not.toContainText('Complete');

@@ -1,8 +1,6 @@
 'use client';
 import AppLink from '@/components/app-link';
-import { NightRite } from '@/components/rite/night-rite';
 import { LobbyExit } from '@/components/hub/lobby-exit';
-import { GlossaryText } from '@/components/glossary-text';
 import { NightChoiceNotice } from '@/components/night-choice-notice';
 import { TableNightChoice } from '@/components/table-night-choice';
 import { NightIntroduction } from '@/components/night-introduction';
@@ -21,7 +19,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { TableMessages } from '@/components/table-messages';
-import { TableHistory } from '@/components/table-history';
 import { TableActions, TableOnline } from '@/hooks/use-table-actions';
 import { TableConnectionBanner } from '@/components/table-connection-banner';
 import { TableMembership } from '@/components/table-membership';
@@ -38,6 +35,7 @@ import { NavShell } from '@/components/nav-shell';
 import { Brand } from '@/components/hub/shell';
 import { TableFlow } from './flow.tsx';
 import { TableSeats } from './seats.tsx';
+import { StorytellerControls } from './controls.tsx';
 import { TableActionDialog } from './dialog.tsx';
 import { PhaseBanner } from './banner.tsx';
 export function TableScreen({
@@ -324,43 +322,16 @@ export function TableScreen({
                 </div>
               </TabsContent>
               {game.host && (
-                <TabsContent value="control" aria-label="Controls">
-                  <NightRite
-                    key={`${game.code}:${game.me}:setup`}
-                    game={game}
-                    mode="setup"
-                  />
-                  <div className="workspace-grid">
-                    <section className="panel" data-tutorial="host-controls">
-                      <h2>Storyteller controls</h2>
-                      <div className="control-list">
-                        {game.controls
-                          .filter((c) =>
-                            [
-                              'configure',
-                              'undo',
-                              'rewind',
-                              'end',
-                              'overridePhase',
-                            ].includes(c.action),
-                          )
-                          .map((c) => (
-                            <div key={c.action}>
-                              <p>
-                                <GlossaryText text={c.description} />
-                              </p>
-                              {button(c)}
-                            </div>
-                          ))}
-                      </div>
-                    </section>
-                    <TableHistory
-                      key={`${game.code}:${game.me}:${game.gameStartedAt}`}
-                      game={game}
-                      open={open}
-                    />
-                  </div>
-                </TabsContent>
+                <StorytellerControls
+                  {...{
+                    game,
+                    open,
+                    submit,
+                    controlPending,
+                    socket,
+                    setActiveTab,
+                  }}
+                />
               )}
               <LobbyExit game={game} />
               <TableActionDialog

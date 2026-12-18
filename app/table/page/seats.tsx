@@ -12,6 +12,7 @@ import { PendingLabel, type TableContext } from './display.tsx';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { publicEnabled } from '@/lib/flags/catalog';
 import { StorytellerSeats } from './play-seats.tsx';
+import { NightRite } from '@/components/rite/night-rite';
 export function TableSeats({
   game,
   refresh,
@@ -316,6 +317,12 @@ export function TableSeats({
               })}
             </div>
           </div>
+          {/* The Night Rite's setup: Controls' Night Rite row opens here. */}
+          <NightRite
+            key={`${game.code}:${game.me}:setup`}
+            game={game}
+            mode="setup"
+          />
         </>
       )}
     </TabsContent>

@@ -325,7 +325,16 @@ export type Option = {
 export type Field = {
   key: string;
   label: string;
-  type: 'text' | 'number' | 'select' | 'textarea' | 'checkbox' | 'hidden';
+  /** `timer` is the Storyteller's Timers stepper: seconds, changed by minus
+   * and plus. The client builds it from a timer's text field. */
+  type:
+    | 'text'
+    | 'number'
+    | 'select'
+    | 'textarea'
+    | 'checkbox'
+    | 'hidden'
+    | 'timer';
   value?: string | number | boolean;
   options?: Option[];
   required?: boolean;
@@ -339,6 +348,8 @@ export type Control = {
   description: string;
   fields: Field[];
   danger?: boolean;
+  /** The dialog's submit button, when it should not repeat the title. */
+  submitLabel?: string;
 };
 export const uuid = () => crypto.randomUUID();
 export function newPlayer(name: string, seat: number): Player {
