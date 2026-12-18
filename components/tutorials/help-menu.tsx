@@ -159,7 +159,7 @@ export function HelpMenu({
           {tipSession && (
             <section className="help-section">
               <h3>Role tips</h3>
-              <RoleTipsToggle session={tipSession} />
+              <RoleTipsToggle />
             </section>
           )}
           {tipSession && (
