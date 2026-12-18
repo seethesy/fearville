@@ -9,6 +9,7 @@ import { PATTERNS, type Pattern } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { PuzzlePlayer, type PuzzleResult } from './player';
 import { HowToPlayButton } from './how-to-play';
+import { useDeeperPage } from '@/hooks/use-page-motion';
 
 type Difficulty = StandalonePuzzle['difficulty'];
 type Progress = { solved: string[]; unassisted: string[] };
@@ -136,6 +137,13 @@ export function PuzzleArcade() {
   const title = useRef<HTMLHeadingElement>(null);
   const seedField = useRef<HTMLInputElement>(null);
   const cards = useRef(new Map<Pattern, HTMLButtonElement>());
+  const screen = useRef<HTMLDivElement>(null);
+  // A puzzle slides in over the choosing screen, and Back slides it out;
+  // the effect below moves focus and scroll.
+  useDeeperPage(!!view, () => screen.current?.closest('main') ?? null, {
+    focus: false,
+    scroll: false,
+  });
   // Where focus goes once the next screen has rendered.
   const focusNext = useRef<Pattern | 'title' | null>(null);
   const puzzleRef = useRef(puzzle);
@@ -322,7 +330,7 @@ export function PuzzleArcade() {
     const shown = matches(puzzle, view) ? puzzle : null;
     return (
       <HubShell active="Puzzles" className="puzzle-room-playing">
-        <div className="puzzle-arcade puzzle-play-screen">
+        <div className="puzzle-arcade puzzle-play-screen" ref={screen}>
           <header className="puzzle-play-top">
             <button
               type="button"
@@ -421,7 +429,7 @@ export function PuzzleArcade() {
   const solved = progress.solved.length;
   return (
     <HubShell active="Puzzles" title="Puzzle Room">
-      <div className="puzzle-arcade puzzle-chooser">
+      <div className="puzzle-arcade puzzle-chooser" ref={screen}>
         {fromTable && (
           <AppLink className="secondary puzzle-table-back" href="/table">
             <ArrowLeft aria-hidden="true" size={18} />

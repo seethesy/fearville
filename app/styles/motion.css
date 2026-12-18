@@ -32,3 +32,45 @@
   --motion-page-slide: 0ms;
   --motion-banner: 0ms;
 }
+
+/* Page changes (lib/page-motion.ts). Only the entering page moves: a tab
+   fades in, a deeper page slides in from the right, and Back brings the
+   shallower page in from the left. The shell never moves. A link between
+   documents marks <html> with data-page-enter before the first paint
+   (lib/first-paint.ts); a change inside a page marks the entering element
+   with data-page-motion. */
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes page-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-slide-back {
+  from {
+    opacity: 0.4;
+    transform: translateX(-25%);
+  }
+}
+[data-page-motion='fade'],
+html[data-page-enter='fade'] #main-content {
+  animation: page-fade-in var(--motion-page-fade) var(--ease-out) both;
+}
+[data-page-motion='slide-in'],
+html[data-page-enter='slide-in'] #main-content {
+  animation: page-slide-in var(--motion-page-slide) var(--ease-out) both;
+}
+[data-page-motion='slide-back'],
+html[data-page-enter='slide-back'] #main-content {
+  animation: page-slide-back var(--motion-page-slide) var(--ease-in-out) both;
+}
+/* A sliding page never makes the window scroll sideways. */
+.shell-body:has([data-page-motion^='slide']),
+html[data-page-enter^='slide'] .shell-body {
+  overflow-x: clip;
+}
+
