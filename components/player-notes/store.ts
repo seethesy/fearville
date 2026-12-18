@@ -31,11 +31,13 @@ export function announceNotes(key: string, notes: Notebook) {
 }
 
 /**
- * The player's latest notes: the device copy when there is one, else the
- * server's, updated as the Notes tab edits them.
+ * The player's latest notes, as the Notes tab shows them: the server's copy,
+ * or the device copy while it holds changes not yet saved (or the server has
+ * none), updated as the Notes tab edits them.
  */
 export function useNotebook(game: NotesGame): Notebook | null {
   const key = notesKey(game);
+  const onServer = !!game.notebook;
   const [latest, setLatest] = useState<{
     key: string;
     notes: Notebook;
@@ -43,7 +45,10 @@ export function useNotebook(game: NotesGame): Notebook | null {
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       try {
-        const saved = asNotebook(JSON.parse(localStorage.getItem(key) ?? 'null'));
+        if (onServer && !localStorage.getItem(key + ':pending')) return;
+        const saved = asNotebook(
+          JSON.parse(localStorage.getItem(key) ?? 'null'),
+        );
         if (saved) setLatest({ key, notes: saved });
       } catch {
         // No readable device copy: the server's copy stands.
@@ -59,6 +64,6 @@ export function useNotebook(game: NotesGame): Notebook | null {
       cancelAnimationFrame(frame);
       window.removeEventListener(CHANGED, changed);
     };
-  }, [key]);
+  }, [key, onServer]);
   return latest?.key === key ? latest.notes : (game.notebook ?? null);
 }

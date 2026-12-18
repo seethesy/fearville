@@ -5,12 +5,17 @@ import assert from 'node:assert/strict';
 import { newGame, newPlayer, scriptRoles } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import type { Notebook } from '../lib/game/types.ts';
 import {
   confidenceLabel,
   guessableRoles,
   markName,
   marksOf,
+  editFits,
+  NOTEBOOK_LIMIT,
+  NOTES_TEXT_LIMIT,
   notebookProblem,
+  notebookSize,
   PLAYER_NOTE_LIMIT,
   shortNights,
   toggleMark,
@@ -274,4 +279,38 @@ void test('notes that name a later night still save after the Storyteller rewind
       ),
     /That night has not happened yet\./,
   );
+});
+
+void test('text and player notes share one limit, and a full notebook can still shrink', () => {
+  // Full notes text plus twelve full player notes, and one more note sized
+  // to bring the notebook to its limit exactly.
+  const note = (length: number) => ({
+    role: '',
+    confidence: '',
+    note: 'x'.repeat(length),
+  });
+  const book = (last: number): Notebook => ({
+    text: 'x'.repeat(NOTES_TEXT_LIMIT),
+    roles: {},
+    players: {
+      ...Object.fromEntries(
+        Array.from({ length: 12 }, (_, i) => [
+          `p${i}`,
+          note(PLAYER_NOTE_LIMIT),
+        ]),
+      ),
+      last: note(last),
+    },
+  });
+  const room = NOTEBOOK_LIMIT - notebookSize(book(0));
+  const full = book(room);
+  assert.equal(notebookSize(full), NOTEBOOK_LIMIT);
+  assert.equal(notebookProblem(full, scope), null);
+  assert.equal(editFits(book(0), full), true);
+  // One more character is refused, here and by the server.
+  const over = book(room + 1);
+  assert.equal(editFits(full, over), false);
+  assert.equal(notebookProblem(over, scope), 'Notes are too long.');
+  // An edit that shrinks an over-full notebook is kept.
+  assert.equal(editFits(over, full), true);
 });

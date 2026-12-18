@@ -66,6 +66,17 @@ export const NOTES_TEXT_LIMIT = 12000;
 export const PLAYER_NOTE_LIMIT = 280;
 export const NOTEBOOK_LIMIT = 16000;
 
+/** The size a notebook counts against `NOTEBOOK_LIMIT`. */
+export const notebookSize = (book: Notebook) => JSON.stringify(book).length;
+
+/** Whether an edit can be kept: the notebook stays within its limit, or the
+ * edit makes an over-full notebook no larger. Text and player notes share
+ * the one limit. */
+export function editFits(before: Notebook, after: Notebook) {
+  const size = notebookSize(after);
+  return size <= NOTEBOOK_LIMIT || size <= notebookSize(before);
+}
+
 /** An empty notebook: every role possible, no guesses, no notes. */
 export const emptyNotebook = (): Notebook => ({
   roles: {},
@@ -89,10 +100,7 @@ export function notebookProblem(
   const b = book as Notebook | null;
   if (!b || typeof b !== 'object' || typeof b.text !== 'string')
     return 'Invalid notebook.';
-  if (
-    b.text.length > NOTES_TEXT_LIMIT ||
-    JSON.stringify(b).length > NOTEBOOK_LIMIT
-  )
+  if (b.text.length > NOTES_TEXT_LIMIT || notebookSize(b) > NOTEBOOK_LIMIT)
     return 'Notes are too long.';
   if (
     !b.roles ||

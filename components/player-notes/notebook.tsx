@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { scriptRoles } from '@/lib/game/types';
 import type { Notebook } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
-import { emptyNotebook, NOTES_TEXT_LIMIT } from '@/lib/game/notebook';
+import { editFits, emptyNotebook, NOTES_TEXT_LIMIT } from '@/lib/game/notebook';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RoleIcon } from '@/components/role-icon';
 import { NotesPlayers } from './players.tsx';
@@ -23,7 +23,9 @@ export function PlayerNotes({ game }: { game: GameView }) {
   const [notes, setNotes] = useState<Notebook>(game.notebook ?? emptyNotebook);
   const [initialNotebook] = useState(game.notebook);
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
+  // A save the server refused (with Retry), and a problem on this device.
+  const [saveError, setSaveError] = useState('');
+  const [notice, setNotice] = useState('');
   const [tab, setTab] = useState<NotesTab>('players');
   const queued = useRef(Promise.resolve());
   const pending = useRef<Notebook | null>(null);
@@ -53,9 +55,9 @@ export function PlayerNotes({ game }: { game: GameView }) {
               /* Server save succeeded. */
             }
           }
-          setError('');
+          setSaveError('');
         } catch (e) {
-          setError(
+          setSaveError(
             e instanceof Error
               ? e.message
               : 'Notes could not sync. Your device copy is saved.',
@@ -85,10 +87,10 @@ export function PlayerNotes({ game }: { game: GameView }) {
     const frame = requestAnimationFrame(() => {
       try {
         // The tab last opened in this game, on this device.
-        const last = sessionStorage.getItem(storageKey + ':tab');
+        const last = localStorage.getItem(storageKey + ':tab');
         if (TABS.includes(last as NotesTab)) setTab(last as NotesTab);
       } catch {
-        /* Session storage is optional. */
+        /* Remembering the tab is optional. */
       }
       try {
         const raw = localStorage.getItem(storageKey);
@@ -104,13 +106,17 @@ export function PlayerNotes({ game }: { game: GameView }) {
           }
         }
       } catch {
-        setError('Saved notes could not be loaded on this device.');
+        setNotice('Saved notes could not be loaded on this device.');
       }
       setReady(true);
     });
     return () => cancelAnimationFrame(frame);
   }, [storageKey, initialNotebook, save]);
   function update(next: Notebook) {
+    if (!editFits(notes, next)) {
+      setNotice('Your notes are full. Shorten some notes to add more.');
+      return;
+    }
     setNotes(next);
     announceNotes(storageKey, next);
     pending.current = next;
@@ -119,9 +125,9 @@ export function PlayerNotes({ game }: { game: GameView }) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
       localStorage.setItem(storageKey + ':pending', 'yes');
-      setError('');
+      setNotice('');
     } catch {
-      setError(
+      setNotice(
         'Notes cannot be saved on this device. Keep this page open to retain them.',
       );
     }
@@ -130,22 +136,31 @@ export function PlayerNotes({ game }: { game: GameView }) {
     const next = TABS.find((t) => t === value) ?? 'players';
     setTab(next);
     try {
-      sessionStorage.setItem(storageKey + ':tab', next);
+      localStorage.setItem(storageKey + ':tab', next);
     } catch {
-      /* Session storage is optional. */
+      /* Remembering the tab is optional. */
     }
   }
   const roles = scriptRoles(game.script);
   return (
     <div className="player-notebook">
-      {error && (
+      {(saveError || notice) && (
         <div className="notes-error">
-          <p role="alert" className="error">
-            {error}
-          </p>
-          <button className="secondary" onClick={() => save(notes)}>
-            Retry saving notes
-          </button>
+          {saveError && (
+            <p role="alert" className="error">
+              {saveError}
+            </p>
+          )}
+          {notice && (
+            <p role="alert" className="error">
+              {notice}
+            </p>
+          )}
+          {saveError && (
+            <button className="secondary" onClick={() => save(notes)}>
+              Retry saving notes
+            </button>
+          )}
         </div>
       )}
       <Tabs value={tab} onValueChange={choose} className="notes-tabs">

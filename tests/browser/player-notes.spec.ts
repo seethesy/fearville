@@ -345,15 +345,32 @@ for (const viewport of [PHONE, WIDE]) {
       );
       await openNotes(page);
       await notesTab(page, 'My notes').click();
-      await page
-        .getByRole('textbox', { name: 'Personal notes' })
-        .fill('Player 4 claimed Judge.');
+      const text = page.getByRole('textbox', { name: 'Personal notes' });
+      await text.fill('Player 4 claimed Judge.');
       const alert = page
         .getByRole('alert')
         .filter({ hasText: 'Notes could not sync.' });
       const retry = page.getByRole('button', { name: 'Retry saving notes' });
       await expect(alert).toBeVisible();
       await expect(retry).toBeVisible();
+      // Typing while saves keep failing leaves the error and Retry in place.
+      await page.evaluate(() => {
+        const box = document.querySelector('.notes-error');
+        const w = window as unknown as { errorGone?: boolean };
+        w.errorGone = false;
+        new MutationObserver(() => {
+          if (!box?.isConnected || !box.querySelector('button'))
+            w.errorGone = true;
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+      await text.press('End');
+      await text.pressSequentially(' Twice.');
+      await expect(text).toHaveValue('Player 4 claimed Judge. Twice.');
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { errorGone?: boolean }).errorGone,
+        ),
+      ).toBe(false);
       fail = false;
       await retry.click();
       await expect(alert).toBeHidden();
