@@ -163,13 +163,13 @@ for (const [label, viewport] of [
       await expect(entering(page)).toHaveCount(0);
       const running = await gameEnd(page).evaluate(
         (popup) =>
-          popup
-            .getAnimations({ subtree: true })
-            .filter(
-              (a) =>
-                a.playState === 'running' &&
-                !(a.effect?.getTiming().iterations === Infinity),
-            ).length,
+          popup.getAnimations({ subtree: true }).filter(
+            (a) =>
+              a.playState === 'running' &&
+              // The entrance's own animations; the dialog's open fade is
+              // the dialog component's, not this moment's.
+              (a as CSSAnimation).animationName?.startsWith('game-end-'),
+          ).length,
       );
       expect(running).toBe(0);
     });
