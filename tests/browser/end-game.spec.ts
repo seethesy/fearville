@@ -10,6 +10,7 @@ import {
   openFixture,
   openSizedFixture,
   PHONE,
+  seatRow,
   skipTutorials,
   viewAs,
   openTab,
@@ -221,9 +222,9 @@ for (const [width, viewport] of [
 
       // The Storyteller edits a seat while the vote runs.
       await openFixture(page, 'voting-no-rite');
-      await openTab(page, 'Seats');
+      const row = await seatRow(page, 'Player 12');
       const name = 'Edit seat 12 · Player 12';
-      await page.getByRole('button', { name, exact: true }).click();
+      await row.getByRole('button', { name, exact: true }).click();
       const edit = page.getByRole('dialog', { name });
       await expectFocusTrapped(edit, 45);
       await page.keyboard.press('Escape');

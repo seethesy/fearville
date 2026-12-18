@@ -24,6 +24,7 @@ import {
   openTab,
   skipTutorials,
   viewAs,
+  seatRow,
 } from './support';
 
 const count = (page: Page) => page.getByRole('region', { name: 'Vote count' });
@@ -62,17 +63,7 @@ async function expectOnFirstScreen(page: Page, locator: Locator) {
  * row opened to show its actions. Returns that row.
  */
 async function markDead(page: Page, seat: number, name: string) {
-  await openTab(page, 'Seats');
-  const row = page
-    .getByRole('tabpanel', { name: 'Seats' })
-    .locator('tbody tr, .seat-item')
-    .filter({ has: page.getByText(name, { exact: true }) });
-  const head = row.locator('.seat-item-head');
-  if (
-    (await head.count()) &&
-    (await head.getAttribute('aria-expanded')) !== 'true'
-  )
-    await head.click();
+  const row = await seatRow(page, name);
   const label = `Edit seat ${seat} · ${name}`;
   await row.getByRole('button', { name: label, exact: true }).click();
   const edit = page.getByRole('dialog', { name: label });

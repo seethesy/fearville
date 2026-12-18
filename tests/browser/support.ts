@@ -351,6 +351,25 @@ export async function openTab(page: Page, name: string) {
 }
 
 /**
+ * Open the Storyteller's in-play Seats tab and return a player's row: a
+ * table row on a PC, or a phone row opened to show its Message and Edit seat.
+ */
+export async function seatRow(page: Page, name: string) {
+  await openTab(page, 'Seats');
+  const row = page
+    .getByRole('tabpanel', { name: 'Seats' })
+    .locator('tbody tr, .seat-item')
+    .filter({ has: page.getByText(name, { exact: true }) });
+  const head = row.locator('.seat-item-head');
+  if (
+    (await head.count()) &&
+    (await head.getAttribute('aria-expanded')) !== 'true'
+  )
+    await head.click();
+  return row;
+}
+
+/**
  * Open a step of the Storyteller's Setup tab (the lobby's second tab): Roles,
  * Seats, Setup or Night Rite.
  */
