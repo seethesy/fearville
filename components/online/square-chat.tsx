@@ -1,0 +1,266 @@
+'use client';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { GameView } from '@/lib/game/view';
+import {
+  mergeText,
+  refreshText,
+  TEXT_LIMIT,
+  type TextMessage,
+  type TextPage,
+  type TextTransport,
+} from '@/lib/game/online/text';
+import { speakerName, type ChatWords } from './status.ts';
+import { TextFeed } from './text-feed.tsx';
+
+type Loaded = TextPage & { send: boolean; muted: boolean };
+
+/** One page of the conversation's history, as the table allows this seat. */
+async function loadPage(
+  channel: string,
+  transcript: string,
+  before?: number,
+  signal?: AbortSignal,
+): Promise<Loaded> {
+  const params = new URLSearchParams({
+    channel,
+    transcript,
+    ...(before ? { before: String(before) } : {}),
+  });
+  const response = await fetch('/api/table/square?' + params, {
+    cache: 'no-store',
+    signal,
+  });
+  const data = (await response.json()) as Loaded & { error?: string };
+  if (!response.ok)
+    throw Error(data.error || 'Could not load the conversation.');
+  return data;
+}
+
+/**
+ * One Online Play conversation as text: what was said, live and from the
+ * table's history, and a composer that says who will read the message.
+ * The table decides everything; this shows what it sends and what it
+ * answers. Give it a `key` that changes with the transcript.
+ */
+export function SquareChat({
+  game,
+  channel,
+  transcript,
+  keeps,
+  words,
+  status,
+  connected,
+  session,
+  active,
+  text,
+  onMuted,
+}: {
+  game: GameView;
+  /** The conversation: the Village Square, or a house. */
+  channel: string;
+  transcript: string;
+  /** The conversation keeps what was said, so there is history to load. */
+  keeps: boolean;
+  words: ChatWords;
+  /** Why this seat cannot speak here now. It stands in for the composer. */
+  status?: string;
+  connected: boolean;
+  /** The open connection's id: a new one means text may have been missed. */
+  session?: string;
+  /** The conversation is on screen. */
+  active: boolean;
+  text: TextTransport;
+  /** The table's word on the account's mute, which the view does not carry. */
+  onMuted?: (muted: boolean) => void;
+}) {
+  const [items, setItems] = useState<TextMessage[]>([]);
+  const [before, setBefore] = useState<number | null>(null);
+  // The connection the newest page was loaded for, and how that went.
+  const [newest, setNewest] = useState<{ key: string; error: string } | null>(
+    null,
+  );
+  const [older, setOlder] = useState({ busy: false, error: '' });
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  // A message sent and not yet answered keeps its id, so sending the same
+  // words again is the same message.
+  const unanswered = useRef<{ id: string; text: string } | null>(null);
+  const audience = useId();
+  // History waits until the conversation is first opened.
+  const [opened, setOpened] = useState(active);
+  if (active && !opened) setOpened(true);
+  // The last connection that was open: a new one means text may be missing.
+  const [link, setLink] = useState(session);
+  if (session && session !== link) setLink(session);
+  const wanted = keeps && opened ? (link ?? 'offline') : null;
+
+  // The newest page, when the conversation opens, on a return to it and on
+  // every new connection: whatever was said while this seat was away.
+  useEffect(() => {
+    if (wanted === null) return;
+    const controller = new AbortController();
+    void loadPage(channel, transcript, undefined, controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setItems((held) => refreshText(held, data.items));
+        setBefore(data.before);
+        setNewest({ key: wanted, error: '' });
+        onMuted?.(data.muted);
+        // A message whose answer was lost is in the page: it was sent.
+        const sent = unanswered.current;
+        if (sent && data.items.some((m) => m.id === sent.id)) {
+          unanswered.current = null;
+          setDraft((old) => (old.trim() === sent.text ? '' : old));
+          setError('');
+        }
+      })
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted)
+          setNewest({
+            key: wanted,
+            error:
+              e instanceof Error
+                ? e.message
+                : 'Could not load the conversation.',
+          });
+      });
+    return () => controller.abort();
+  }, [wanted, channel, transcript, onMuted]);
+
+  // What the table passes on while this connection hears the conversation.
+  useEffect(
+    () =>
+      text.listen((frame) => {
+        if (frame.channel === channel && frame.transcript === transcript)
+          setItems((held) => mergeText(held, [frame.message]));
+      }),
+    [text, channel, transcript],
+  );
+
+  async function loadOlder() {
+    if (before === null || older.busy) return;
+    setOlder({ busy: true, error: '' });
+    try {
+      const data = await loadPage(channel, transcript, before);
+      setItems((held) => mergeText(held, data.items));
+      setBefore(data.before);
+      setOlder({ busy: false, error: '' });
+    } catch (e) {
+      setOlder({
+        busy: false,
+        error:
+          e instanceof Error ? e.message : 'Could not load older messages.',
+      });
+    }
+  }
+
+  async function send() {
+    const said = draft.trim();
+    if (!said || sending || !connected) return;
+    setSending(true);
+    setError('');
+    const message =
+      unanswered.current?.text === said
+        ? unanswered.current
+        : { id: crypto.randomUUID(), text: said };
+    unanswered.current = message;
+    const ack = await text.say({
+      channel,
+      transcript,
+      id: message.id,
+      text: said,
+    });
+    setSending(false);
+    if (ack.ok && ack.message) {
+      const kept = ack.message;
+      unanswered.current = null;
+      setDraft('');
+      setItems((held) => mergeText(held, [kept]));
+      return;
+    }
+    setError(ack.error || 'Message was not sent. Try again.');
+    if (ack.muted) onMuted?.(true);
+  }
+
+  // A seat the viewer blocked is not shown, whatever arrived.
+  const shown = items.filter((m) => !game.blockedChatSenders?.includes(m.from));
+  return (
+    <>
+      {keeps && (
+        <TextFeed
+          label={words.log}
+          items={shown}
+          me={game.me}
+          nameOf={(seat) => speakerName(game.players, seat)}
+          live={active}
+          loading={wanted !== null && newest?.key !== wanted}
+          error={newest?.key === wanted ? newest.error : ''}
+          empty={words.empty}
+          older={
+            before === null
+              ? undefined
+              : { ...older, load: () => void loadOlder() }
+          }
+        />
+      )}
+      {status ? (
+        <p className="hint chat-status">
+          <output>{status}</output>
+        </p>
+      ) : (
+        <form
+          className="message-composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+        >
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <label className="field">
+            {words.label}
+            <textarea
+              rows={3}
+              maxLength={TEXT_LIMIT}
+              value={draft}
+              disabled={sending}
+              placeholder="Write a message…"
+              aria-describedby={audience}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  void send();
+                }
+              }}
+            />
+          </label>
+          <p className="hint chat-audience" id={audience}>
+            {words.audience}
+          </p>
+          <div className="composer-actions">
+            <small>
+              {connected
+                ? 'Enter to send · Shift+Enter for a new line'
+                : 'Reconnecting — your draft is kept.'}
+            </small>
+            <button
+              className="primary"
+              disabled={sending || !connected || !draft.trim()}
+            >
+              {sending ? 'Sending…' : words.send}
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}

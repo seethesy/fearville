@@ -39,6 +39,7 @@ export type TableContext = {
   settleLater: GameTable['settleLater'];
   ctx: DurableObjectState;
   queue: GameTable['queue'];
+  texts: GameTable['texts'];
   current: GameTable['current'];
   actionReply: GameTable['actionReply'];
   commit: GameTable['commit'];

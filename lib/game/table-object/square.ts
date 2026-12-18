@@ -1,0 +1,193 @@
+import { database } from '@/db';
+import { adminAllowlist } from '@/lib/admin/access';
+import { errorResponse } from '@/lib/http';
+import { requireThat } from '../engine';
+import { channelAccess, requireAccess } from '../online.ts';
+import { keepSquareText, squarePage } from '../online/square-store.ts';
+import {
+  keepsText,
+  parseTextSend,
+  textCursor,
+  textID,
+  type TextAck,
+  type TextDelivery,
+  type TextMessage,
+  type TextPage,
+  type TextRequest,
+} from '../online/text.ts';
+import type { Actor, Game } from '../types';
+import { commsContext } from './comms.ts';
+import type { SocketSeat, TableContext } from './context.ts';
+import { hiddenSenders, pushAllowed } from './seats.ts';
+
+// Text in an Online Play conversation, at the table object. It is not a
+// game action: it never joins the table's commit queue, changes no version
+// and writes nothing of the game to D1, so play never waits for it and a
+// failure here leaves every action working. Only the Village Square keeps
+// what was said, in its own D1 table.
+
+/**
+ * The table's game as it is now. A table that has just woken loads it
+ * through the commit queue, once; after that this never waits for play.
+ */
+async function tableNow(this: TableContext, code: string): Promise<Game> {
+  if (!this.game) await this.queue.run(() => this.current(code));
+  requireThat(this.meta?.code === code, 'Session not found.');
+  return this.game!;
+}
+
+/**
+ * Pass a message to every open connection whose seat hears the channel at
+ * this moment: not one in a house or at night for the Village Square, not
+ * one that blocked the author, never the connection that sent it.
+ */
+async function deliver(
+  this: TableContext,
+  code: string,
+  request: TextRequest,
+  message: TextMessage,
+  sender: WebSocket,
+): Promise<void> {
+  const game = this.game;
+  // The game moved on while the message was kept: nobody hears it live.
+  if (game?.online?.transcript !== request.transcript) return;
+  const facts = await this.tableFacts(code);
+  const now = Date.now(),
+    allowlist = adminAllowlist();
+  const frame = JSON.stringify({
+    type: 'text',
+    channel: request.channel,
+    transcript: request.transcript,
+    message,
+  } satisfies TextDelivery);
+  for (const socket of this.ctx.getWebSockets()) {
+    if (socket === sender) continue;
+    try {
+      const seat = socket.deserializeAttachment() as SocketSeat;
+      if (
+        !pushAllowed(facts.rows, seat.actor, now, allowlist) ||
+        hiddenSenders(facts.blocks, seat.actor.id).includes(message.from) ||
+        !channelAccess(
+          game,
+          seat.actor,
+          request.channel,
+          commsContext(facts, seat.actor, seat.session, now),
+        ).receive
+      )
+        continue;
+      socket.send(frame);
+    } catch {
+      /* A closing socket catches up when it reconnects. */
+    }
+  }
+}
+
+async function say(
+  this: TableContext,
+  socket: WebSocket,
+  seat: SocketSeat,
+  request: TextRequest,
+  refusal: { muted?: boolean },
+): Promise<TextMessage> {
+  const code = seat.code ?? this.meta?.code ?? this.parts.load()?.meta.code;
+  requireThat(code, 'AUTH');
+  await tableNow.call(this, code!);
+  // The seat as the table knows it now: a removed player, a revoked or
+  // banned credential and an observer say nothing.
+  await this.authenticate(seat.actor, code!);
+  const facts = await this.tableFacts(code!),
+    now = Date.now();
+  const context = commsContext(facts, seat.actor, seat.session, now);
+  refusal.muted = !!context.muted;
+  requireAccess(this.game!, seat.actor, request, 'send', context);
+  refusal.muted = false;
+  requireThat(
+    keepsText(request.channel),
+    'Text is not available in that conversation.',
+  );
+  // The author is the authenticated seat. Nothing the client sent names it.
+  const { message, fresh } = await keepSquareText(database(), {
+    transcript: request.transcript,
+    id: request.id,
+    code: code!,
+    seat: seat.actor.id,
+    account:
+      facts.rows.find((r) => r.token_hash === seat.actor.credentialHash)
+        ?.account_id ?? null,
+    text: request.text,
+    at: now,
+  });
+  // A retry is the message it repeats: acknowledged again, passed on once.
+  if (fresh) await deliver.call(this, code!, request, message, socket);
+  return message;
+}
+
+/**
+ * A `text` frame from a socket: authorize the seat, keep the message, answer
+ * the sender and pass it on. Failures answer the sender and nothing else.
+ */
+export async function textMethod(
+  this: TableContext,
+  socket: WebSocket,
+  frame: unknown,
+): Promise<void> {
+  const id = (frame as { id?: unknown } | null)?.id;
+  if (!textID(id)) {
+    socket.close(1008, 'Invalid table message.');
+    return;
+  }
+  const refusal: { muted?: boolean } = {};
+  let ack: TextAck;
+  try {
+    const seat = socket.deserializeAttachment() as SocketSeat;
+    requireThat(seat.actor.credentialHash, 'AUTH');
+    this.limiter.count(seat.actor.credentialHash!);
+    const request = parseTextSend(frame);
+    // One at a time, so the order kept is the order passed on.
+    const message = await this.texts.run(() =>
+      say.call(this, socket, seat, request, refusal),
+    );
+    ack = { type: 'textAck', id, ok: true, message };
+  } catch (error) {
+    const response = errorResponse(error, 'GameTable.text');
+    const body = (await response.json()) as { error: string };
+    ack = {
+      type: 'textAck',
+      id,
+      ok: false,
+      error: body.error,
+      status: response.status,
+      ...(refusal.muted ? { muted: true } : {}),
+    };
+  }
+  try {
+    socket.send(JSON.stringify(ack));
+  } catch {
+    /* The sender is gone; sending again with the same id repeats nothing. */
+  }
+}
+
+/**
+ * One page of what was said in a channel, for a seat's request over HTTP,
+ * with what the seat may do there now. A seat in a house, a request for an
+ * earlier game's transcript and a house channel get nothing.
+ */
+export async function textHistoryMethod(
+  this: TableContext,
+  code: string,
+  actor: Actor,
+  request: { channel?: unknown; transcript?: unknown; before?: unknown },
+): Promise<TextPage & { send: boolean; muted: boolean }> {
+  const before = textCursor(request.before);
+  await tableNow.call(this, code);
+  await this.authenticate(actor, code);
+  const facts = await this.tableFacts(code);
+  // No connection stands behind an HTTP request.
+  const context = commsContext(facts, actor, undefined, Date.now());
+  const access = requireAccess(this.game!, actor, request, 'history', context);
+  const page = await squarePage(database(), request.transcript as string, {
+    before,
+    filter: { seats: hiddenSenders(facts.blocks, actor.id) },
+  });
+  return { ...page, send: access.send, muted: !!context.muted };
+}

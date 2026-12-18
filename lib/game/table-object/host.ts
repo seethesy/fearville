@@ -35,6 +35,7 @@ import {
 import { actionMethod } from './actions.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
 import { endSessions } from '../online.ts';
+import { textHistoryMethod } from './square.ts';
 import {
   publishMethod,
   broadcastMethod,
@@ -44,6 +45,8 @@ import {
 export class GameTable extends DurableObject {
   private queue = new SerialQueue();
   private pushes = new SerialQueue();
+  // Conversation text is kept and passed on in its own order, beside the game.
+  private texts = new SerialQueue();
   private parts: ObjectParts;
   private game?: Game;
   private meta?: TableMeta;
@@ -158,6 +161,14 @@ export class GameTable extends DurableObject {
       socket,
       session,
     );
+  }
+  /** One page of an Online Play conversation's text, for a seat over HTTP. */
+  textHistory(
+    code: string,
+    actor: Actor,
+    request: { channel?: unknown; transcript?: unknown; before?: unknown },
+  ) {
+    return textHistoryMethod.call(this.context(), code, actor, request);
   }
   /** Count an HTTP table action against its credential's limit. */
   limitAction(actor: Actor) {

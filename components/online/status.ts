@@ -17,3 +17,53 @@ export function squareStatus(online: OnlineView): string {
     return 'Chat is muted for this account. You can still read the Village Square.';
   return 'The whole table talks here. Everything said in the Village Square is public to the table.';
 }
+
+/** The words that tell a seat who reads what it writes in a conversation. */
+export type ChatWords = {
+  /** Names the message log for screen readers. */
+  log: string;
+  /** The composer's label: where the message goes. */
+  label: string;
+  /** Who reads it, under the composer. */
+  audience: string;
+  /** The send button. */
+  send: string;
+  empty: string;
+};
+
+/** The Village Square is public, and its composer says so. */
+export const SQUARE_WORDS: ChatWords = {
+  log: 'Village Square messages',
+  label: 'Message the Village Square',
+  audience: 'Everyone at the table reads this.',
+  send: 'Send to everyone',
+  empty: 'Nothing has been said in the Village Square yet.',
+};
+
+/** How a seat is named beside what it said. */
+export function speakerName(
+  players: readonly { id: string; name: string }[],
+  seat: string,
+) {
+  return seat === 'host'
+    ? 'Storyteller'
+    : (players.find((p) => p.id === seat)?.name ?? 'Former player');
+}
+
+/**
+ * What the Village Square pane shows a seat: whether it reads the
+ * conversation, whether it gets the composer, and the status line. A seat
+ * that reads but cannot speak (night, a muted account, a restricted seat)
+ * finds the line where the composer would be. `muted` is the table's word
+ * on the account's mute, which the view does not carry.
+ */
+export function squarePane(online: OnlineView, muted: boolean) {
+  const seat = muted
+    ? { ...online, square: { ...online.square, send: false } }
+    : online;
+  return {
+    status: squareStatus(seat),
+    reading: seat.square.history,
+    speaking: seat.place === 'square' && seat.square.send,
+  };
+}
