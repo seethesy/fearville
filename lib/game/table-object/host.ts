@@ -34,7 +34,7 @@ import {
 } from './persistence.ts';
 import { actionMethod } from './actions.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
-import { endSessions } from '../online.ts';
+import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
 import {
   publishMethod,
@@ -279,6 +279,8 @@ export class GameTable extends DurableObject {
           c.action === 'leaveLobby' ? actor.id : c.player,
           now,
         );
+        // A seat that left the table holds no house and no place in one.
+        settleOnline(g, now);
       }
       await this.commit(g, actor, c.action, now, removed);
     });

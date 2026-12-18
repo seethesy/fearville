@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import { SQUARE } from '@/lib/game/online';
 import type { TextTransport } from '@/lib/game/online/text';
+import { Houses } from './houses.tsx';
 import { SquareChat } from './square-chat.tsx';
 import { SQUARE_WORDS, squarePane } from './status.ts';
 
@@ -41,6 +42,7 @@ export function VillageSquare({
           </p>
         )}
       </header>
+      <Houses game={game} session={session} connected={connected} />
       {reading && (
         <SquareChat
           key={online.transcript}

@@ -1,9 +1,33 @@
-import type { Actor, Command, Game } from '../types.ts';
-import type { CommsContext } from './access.ts';
+import {
+  uuid,
+  type Actor,
+  type Command,
+  type Game,
+  type House,
+} from '../types.ts';
+import {
+  channelAccess,
+  houseChannel,
+  houseOf,
+  participant,
+  type CommsContext,
+} from './access.ts';
+import {
+  addRequest,
+  blockedPair,
+  cooling,
+  declineRequest,
+  dropRequest,
+  openRequest,
+  place,
+  placeIn,
+  seated,
+} from './houses.ts';
 
 // Commands that change who is where in an Online Play table. They are not
 // game decisions: they take no rewind snapshot, never enter the decision
-// history or a recap, and apply to the table as it is now.
+// history or a recap, and apply to the table as it is now. A command that
+// fails changes nothing; `settleOnline` runs after one that succeeds.
 
 type Handler = (
   g: Game,
@@ -13,7 +37,318 @@ type Handler = (
   context: CommsContext,
 ) => string;
 
-const HANDLERS: Record<string, Handler> = {};
+function need(ok: unknown, message: string): asserts ok {
+  if (!ok) throw Error(message);
+}
+
+const CLOSED = 'That house has closed.';
+const NOT_OWNER = 'Only the owner, inside the house, can do that.';
+const SENT_AWAY =
+  'The owner sent you back to the Village Square. You need an invitation to return.';
+const NO_INVITATION = 'That invitation is no longer open.';
+const NO_KNOCK = 'That knock is no longer open.';
+const RELEASED = 'Your place is no longer held. You are in the Village Square.';
+
+const MUTED = 'Communication is muted for this account.';
+
+const nameOf = (g: Game, seat: string) =>
+  seat === 'host'
+    ? 'The Storyteller'
+    : (g.players.find((p) => p.id === seat)?.name ?? 'A player');
+
+/**
+ * A move needs the live connection it is made on: the visit will belong to
+ * it. A request over HTTP has none.
+ */
+function connection(context: CommsContext): string {
+  need(
+    context.session,
+    'Reconnect to the table to move between conversations.',
+  );
+  return context.session;
+}
+
+/** The house whose door the actor holds: its owner, inside, on this connection. */
+function ownHouse(g: Game, actor: Actor, context: CommsContext): House {
+  const house = houseOf(g, actor.id);
+  need(
+    house && channelAccess(g, actor, houseChannel(house.id), context).control,
+    NOT_OWNER,
+  );
+  return house;
+}
+
+/** Why the owner cannot invite this player now, or '' when they can. */
+export function inviteRefusal(
+  g: Game,
+  house: House,
+  player: string,
+  now: number,
+  context: CommsContext = {},
+): string {
+  if (!seated(g, player)) return 'That player is not at the table.';
+  if (player === house.owner) return 'This is your own house.';
+  if (placeIn(g, player) === house.id) return 'Already in your house.';
+  const request = openRequest(g, house.id, player, now);
+  if (request)
+    return request.kind === 'knock'
+      ? 'Knocking: answer their knock.'
+      : 'Invited: waiting for their answer.';
+  if (cooling(g, 'invite', house.id, player, now))
+    return 'Declined a moment ago. Wait a minute before asking again.';
+  if (blockedPair(context, house.owner, player))
+    return 'That invitation cannot be sent.';
+  return '';
+}
+
+const HANDLERS: Record<string, Handler> = {
+  // A player opens a house of their own. It starts locked and is theirs
+  // until they leave it.
+  enterOwnHouse(g, actor, _c, now, context) {
+    need(!actor.host, 'The Storyteller visits houses and never owns one.');
+    const session = connection(context);
+    const online = g.online!;
+    const visit = online.visits[actor.id];
+    let house = online.houses.find((h) => h.owner === actor.id);
+    need(
+      !(house && visit?.house === house.id && visit.session === session),
+      'You are already in your house.',
+    );
+    if (!house) {
+      house = { id: uuid(), owner: actor.id, locked: true, created: now };
+      online.houses.push(house);
+    }
+    place(g, actor.id, house, session, now);
+    return 'You are in your house. Its door is locked.';
+  },
+  // Walk into a house: an open one, the actor's own, or any for the
+  // Storyteller, who is listed inside from the same change that admits them.
+  enterHouse(g, actor, c, now, context) {
+    const session = connection(context);
+    const online = g.online!;
+    const house = online.houses.find((h) => h.id === c.house);
+    need(house, CLOSED);
+    const visit = online.visits[actor.id];
+    need(
+      !(visit?.house === house.id && visit.session === session),
+      'You are already in that house.',
+    );
+    // A held place opens the door only while its time lasts.
+    const hold = online.reserved?.[actor.id];
+    need(!(hold?.house === house.id && hold.until <= now), RELEASED);
+    if (!channelAccess(g, actor, houseChannel(house.id), context).join)
+      throw Error(
+        house.removed?.includes(actor.id)
+          ? SENT_AWAY
+          : 'That house is locked. Knock to ask its owner.',
+      );
+    place(g, actor.id, house, session, now);
+    return `You are in ${nameOf(g, house.owner)}’s house.`;
+  },
+  // Back to the Village Square, from any of the seat's live connections.
+  // It gives up a held place too.
+  leaveHouse(g, actor, _c, now, context) {
+    connection(context);
+    need(placeIn(g, actor.id), 'You are not in a house.');
+    place(g, actor.id, null, '', now);
+    return 'You are back in the Village Square.';
+  },
+  // Come back after a lost connection, on a new one: to the place held for
+  // the seat, or over the seat's own visit when the table has not yet
+  // noticed that its connection is gone. `was` names the connection the
+  // caller is coming back from; left out, any tab of the seat may ask. The
+  // lock does not matter. The new visit is another one: nothing carries over.
+  returnToHouse(g, actor, c, now, context) {
+    const session = connection(context);
+    const online = g.online!;
+    const hold = online.reserved?.[actor.id];
+    const from = hold
+      ? hold.until > now
+        ? hold
+        : undefined
+      : online.visits[actor.id];
+    need(from, RELEASED);
+    need(
+      from.session !== session,
+      hold
+        ? 'Reconnect to the table to return to the house.'
+        : 'You are already in that house.',
+    );
+    need(
+      c.was === undefined || c.was === from.session,
+      'Your place has moved to another connection.',
+    );
+    const house = online.houses.find((h) => h.id === from.house);
+    need(house, CLOSED);
+    place(g, actor.id, house, session, now);
+    return `You are back in ${nameOf(g, house.owner)}’s house.`;
+  },
+  // The owner locks or unlocks the door. Everyone inside stays.
+  lockHouse(g, actor, c, _now, context) {
+    const house = ownHouse(g, actor, context);
+    need(typeof c.locked === 'boolean', 'Choose locked or unlocked.');
+    house.locked = c.locked;
+    return c.locked ? 'The door is locked.' : 'The door is unlocked.';
+  },
+  // The owner invites one or several players. Nobody moves until they accept.
+  inviteToHouse(g, actor, c, now, context) {
+    const house = ownHouse(g, actor, context);
+    need(!context.muted, MUTED);
+    const players = Array.isArray(c.players)
+      ? [...new Set(c.players.filter((p) => typeof p === 'string'))]
+      : [];
+    need(players.length && players.length <= 20, 'Choose who to invite.');
+    const refusals = players.map((player) =>
+      inviteRefusal(g, house, player, now, context),
+    );
+    const invited = players.filter((_, i) => !refusals[i]);
+    need(
+      invited.length,
+      players.length === 1
+        ? refusals[0]
+        : 'None of those players can be invited right now.',
+    );
+    for (const player of invited)
+      addRequest(
+        g,
+        { kind: 'invite', house: house.id, player, owner: actor.id },
+        now,
+      );
+    return `Invited ${invited.map((p) => nameOf(g, p)).join(', ')}.`;
+  },
+  // The invited player accepts, and moves on the connection that answered,
+  // or declines and stays where they are.
+  answerInvite(g, actor, c, now, context) {
+    const online = g.online!;
+    const request = online.requests?.find(
+      (r) => r.id === c.request && r.kind === 'invite' && r.player === actor.id,
+    );
+    const house = online.houses.find((h) => h.id === request?.house);
+    need(
+      request &&
+        house &&
+        house.owner === request.owner &&
+        request.expires > now,
+      NO_INVITATION,
+    );
+    if (c.accept !== true) {
+      declineRequest(g, request, now);
+      return 'Invitation declined.';
+    }
+    const session = connection(context);
+    need(!blockedPair(context, request.owner, actor.id), NO_INVITATION);
+    dropRequest(g, request.id);
+    if (house.removed)
+      house.removed = house.removed.filter((seat) => seat !== actor.id);
+    place(g, actor.id, house, session, now);
+    return `You are in ${nameOf(g, house.owner)}’s house.`;
+  },
+  // Ask the owner of a locked house to be let in.
+  knockAtHouse(g, actor, c, now, context) {
+    need(!actor.host, 'The Storyteller can enter any house.');
+    const session = connection(context);
+    need(!context.muted, MUTED);
+    const online = g.online!;
+    const house = online.houses.find((h) => h.id === c.house);
+    need(house, CLOSED);
+    need(
+      placeIn(g, actor.id) !== house.id,
+      online.visits[actor.id]
+        ? 'You are already in that house.'
+        : 'Your place in that house is held. Continue there instead.',
+    );
+    need(house.owner !== actor.id, 'This is your own house.');
+    need(!house.removed?.includes(actor.id), SENT_AWAY);
+    need(house.locked, 'That house is unlocked. You can walk in.');
+    const request = openRequest(g, house.id, actor.id, now);
+    need(
+      !request,
+      request?.kind === 'invite'
+        ? 'You are invited to that house. Answer the invitation.'
+        : 'You already knocked. Wait for the answer.',
+    );
+    need(
+      !cooling(g, 'knock', house.id, actor.id, now),
+      'Your knock was declined. Wait a minute before knocking again.',
+    );
+    need(
+      !blockedPair(context, house.owner, actor.id),
+      'You cannot knock at that house.',
+    );
+    addRequest(
+      g,
+      {
+        kind: 'knock',
+        house: house.id,
+        player: actor.id,
+        owner: house.owner,
+        session,
+        origin: online.visits[actor.id]?.id ?? '',
+      },
+      now,
+    );
+    return `You knocked at ${nameOf(g, house.owner)}’s house.`;
+  },
+  // The owner lets a knocker in or turns them away. Someone who has moved
+  // since knocking is asked again instead of being pulled in.
+  answerKnock(g, actor, c, now, context) {
+    const house = ownHouse(g, actor, context);
+    const online = g.online!;
+    const request = online.requests?.find(
+      (r) => r.id === c.request && r.kind === 'knock' && r.house === house.id,
+    );
+    need(
+      request && request.owner === actor.id && request.expires > now,
+      NO_KNOCK,
+    );
+    const name = nameOf(g, request.player);
+    if (c.accept !== true) {
+      declineRequest(g, request, now);
+      return `${name} was turned away.`;
+    }
+    need(
+      seated(g, request.player) &&
+        !house.removed?.includes(request.player) &&
+        !blockedPair(context, actor.id, request.player),
+      NO_KNOCK,
+    );
+    const moved =
+      request.moved ||
+      (online.visits[request.player]?.id ?? '') !== request.origin;
+    dropRequest(g, request.id);
+    if (moved) {
+      addRequest(
+        g,
+        {
+          kind: 'invite',
+          house: house.id,
+          player: request.player,
+          owner: actor.id,
+        },
+        now,
+      );
+      return `${name} has moved since knocking and was asked to confirm.`;
+    }
+    place(g, request.player, house, request.session!, now);
+    return `${name} is in your house.`;
+  },
+  // The owner sends a guest to the Village Square. They need a new
+  // invitation to come back, also while the door is unlocked.
+  sendToSquare(g, actor, c, now, context) {
+    const house = ownHouse(g, actor, context);
+    const online = g.online!;
+    const guest = c.player;
+    need(typeof guest === 'string' && guest !== actor.id, 'Choose a guest.');
+    need(guest !== 'host', 'The Storyteller may visit any house.');
+    need(placeIn(g, guest) === house.id, 'That player is not in your house.');
+    place(g, guest, null, '', now);
+    house.removed = [...new Set([...(house.removed ?? []), guest])];
+    online.requests = online.requests?.filter(
+      (r) => !(r.house === house.id && r.player === guest),
+    );
+    return `${nameOf(g, guest)} is back in the Village Square.`;
+  },
+};
 
 export const isOnlineAction = (action: unknown): action is string =>
   typeof action === 'string' && Object.hasOwn(HANDLERS, action);
@@ -31,6 +366,10 @@ export function onlineCommand(
 ): string | undefined {
   if (!isOnlineAction(c.action)) return undefined;
   if (!g.online) throw Error('Online Play is off at this table.');
+  need(
+    g.phase === 'discovery' && participant(g, actor),
+    'Houses are open only during Discovery.',
+  );
   return HANDLERS[c.action](
     g,
     actor,

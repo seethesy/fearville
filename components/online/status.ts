@@ -6,7 +6,9 @@ import type { OnlineView } from '@/lib/game/online';
  */
 export function squareStatus(online: OnlineView): string {
   if (online.place === 'house')
-    return 'You are in a house. The Village Square is closed to you until you leave it.';
+    return online.reservation
+      ? 'Your place in a house is held. The Village Square stays closed to you until you leave the house or the 30 seconds pass.'
+      : 'You are in a house. The Village Square is closed to you until you leave it.';
   if (online.place === 'none')
     return online.square.history
       ? 'The Village Square is quiet for the night. What was said stays readable, and it opens again at dawn.'

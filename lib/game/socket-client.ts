@@ -15,6 +15,8 @@ import {
   type TextRequest,
 } from './online/text.ts';
 export const FALLBACK_POLL_MS = 30_000;
+/** How long an open socket has to answer a ping before it is replaced. */
+export const RESUME_PROBE_MS = 2000;
 export type ConnectionPhase =
   | 'connecting'
   | 'live'
@@ -86,6 +88,10 @@ export class TableConnection {
   private actionTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
   private offlineTimer?: ReturnType<typeof setTimeout>;
+  // The ping an open socket was asked to answer on resume.
+  private probe?: string;
+  private probes = 0;
+  private probeTimer?: ReturnType<typeof setTimeout>;
   constructor(options: ConnectionOptions) {
     this.options = options;
   }
@@ -178,6 +184,12 @@ export class TableConnection {
           this.flush();
           return;
         }
+        const pong = ack as unknown as { type?: string; id?: unknown };
+        if (pong.type === 'pong') {
+          // The socket answered: it is alive, and stays.
+          if (pong.id === this.probe) this.endProbe();
+          return;
+        }
         const hello = ack as unknown as { type?: string; session?: unknown };
         if (hello.type === 'hello') {
           if (typeof hello.session === 'string')
@@ -264,8 +276,14 @@ export class TableConnection {
       return null;
     }
   }
+  private endProbe() {
+    this.clearTimer(this.probeTimer);
+    this.probeTimer = undefined;
+    this.probe = undefined;
+  }
   private detach() {
     this.resyncing = false;
+    this.endProbe();
     this.clearTimer(this.handshakeTimer);
     this.clearTimer(this.actionTimer);
     this.inFlight = undefined;
@@ -305,10 +323,37 @@ export class TableConnection {
       reconnectDelay(this.failures++, this.options.random?.()),
     );
   }
+  /**
+   * The page came back (focus, visibility, a native resume) or Retry was
+   * pressed. A socket that is not open is replaced at once. An open one is
+   * asked to answer a ping first: a backgrounded phone can report OPEN for
+   * a dead socket, but replacing a live one would end whatever belongs to
+   * that connection, such as an Online Play house visit. No pong within
+   * `RESUME_PROBE_MS` replaces it. Either way the view is fetched once.
+   */
   resume() {
     if (this.stopped) return;
-    // A backgrounded phone can report OPEN for a dead socket. Replace it even
-    // when readyState still says open, and reuse its cookie/seat identity.
+    const socket = this.socket;
+    if (!this.open || !socket || socket.readyState !== 1) {
+      this.replace();
+      return;
+    }
+    if (this.probe) return;
+    void this.poll();
+    const id = `resume-${++this.probes}`;
+    try {
+      socket.send(JSON.stringify({ type: 'ping', id }));
+    } catch {
+      this.replace();
+      return;
+    }
+    this.probe = id;
+    this.probeTimer = this.setTimer(() => {
+      if (this.socket === socket && this.probe === id) this.replace();
+    }, RESUME_PROBE_MS);
+  }
+  /** Drop the socket and connect again, reusing the cookie/seat identity. */
+  private replace() {
     this.detach();
     this.open = false;
     this.options.status(false);

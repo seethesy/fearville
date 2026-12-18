@@ -35,3 +35,151 @@
 .history-recap .square-transcript {
   margin-top: 16px;
 }
+
+/* Discovery houses: the directory inside the Village Square pane. A rule
+   separates it from the pane's header; rows wrap and names break, so a
+   long name never pushes a row past a 320px screen. */
+.houses {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.houses-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.houses-head h3 {
+  margin: 0;
+}
+.houses > .hint {
+  margin: 8px 0 0;
+}
+.house-list,
+.house-occupants {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.house-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+/* The house the viewer is in: the current row, tinted with a 3px rule. */
+.house-room {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--shape-field);
+  background: var(--accent-soft);
+  min-width: 0;
+}
+.house-room .notice {
+  margin: 12px 0 0;
+}
+.house-room .hint {
+  margin: 12px 0 0;
+}
+.house-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.house-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.house-lock {
+  gap: 4px;
+  white-space: nowrap;
+}
+.house-lock svg {
+  width: 13px;
+  height: 13px;
+}
+.house-people {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.house-people strong {
+  color: var(--foreground);
+}
+.house-row .option-reason {
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+}
+.house-occupants {
+  margin-top: 10px;
+}
+.house-occupants li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 44px;
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+}
+.house-person {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.house-person small {
+  margin-left: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.house-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.houses > .muted {
+  margin: 16px 0 0;
+}
+/* The requests waiting for an answer, under the phase banner on every tab:
+   one row per request, its Answer button beside it. */
+.house-calls {
+  flex-direction: column;
+  align-items: stretch;
+}
+.house-call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.house-call strong {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A request's two answers carry their words beside the icon. */
+.house-answer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .houses-head > button,
+  .house-actions > button {
+    flex: 1 1 100%;
+  }
+}

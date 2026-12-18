@@ -22,4 +22,15 @@ export {
   discoveryWarning,
 } from './online/settle.ts';
 export { isOnlineAction, onlineCommand } from './online/commands.ts';
+export {
+  REQUEST_MS,
+  REQUEST_COOLDOWN_MS,
+  RESERVE_MS,
+} from './online/houses.ts';
 export { onlineView, type OnlineView } from './online/view.ts';
+export type {
+  DirectoryHouse,
+  DirectorySeat,
+  HouseDirectory,
+  HouseDoor,
+} from './online/directory.ts';
