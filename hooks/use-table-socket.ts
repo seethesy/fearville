@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   TableConnection,
   type ConnectionPhase,
@@ -9,6 +9,12 @@ import type { ViewEnvelope } from '@/lib/game/socket-protocol';
 import type { GameView } from '@/lib/game/view';
 import { tableActionFetch } from '@/lib/game/action-fetch';
 import type { Command } from '@/lib/game/types';
+import {
+  unsentText,
+  type TextDelivery,
+  type TextRequest,
+  type TextTransport,
+} from '@/lib/game/online/text';
 export function useTableSocket({
   code,
   me,
@@ -33,6 +39,20 @@ export function useTableSocket({
     lastVersion.current = version ?? 0;
   }, [version]);
   const active = useRef<TableConnection | null>(null);
+  // Online Play text: said over the open connection, heard by whoever
+  // listens. Neither changes when the connection is replaced.
+  const hearers = useRef(new Set<(frame: TextDelivery) => void>());
+  const text = useMemo<TextTransport>(
+    () => ({
+      say: (request: TextRequest) =>
+        active.current?.say(request) ?? Promise.resolve(unsentText(request.id)),
+      listen: (listener) => {
+        hearers.current.add(listener);
+        return () => void hearers.current.delete(listener);
+      },
+    }),
+    [],
+  );
   const actionFetch = useCallback(async (input: string, init: RequestInit) => {
     if (
       typeof init.body !== 'string' ||
@@ -78,6 +98,9 @@ export function useTableSocket({
       status: setConnected,
       phase: setPhase,
       session: setSession,
+      text: (frame) => {
+        for (const hear of hearers.current) hear(frame);
+      },
       version: () => lastVersion.current,
       connect: () => {
         const url = new URL('/api/table/socket', location.href);
@@ -120,6 +143,7 @@ export function useTableSocket({
     connected,
     phase,
     session,
+    text,
     retry: () => active.current?.resume(),
     fetch: actionFetch,
   };

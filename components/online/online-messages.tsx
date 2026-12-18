@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { GameView } from '@/lib/game/view';
+import type { TextTransport } from '@/lib/game/online/text';
 import { VillageSquare } from './village-square.tsx';
 
 /**
@@ -14,6 +15,7 @@ export function OnlineMessages({
   session,
   connected,
   active,
+  text,
   children,
 }: {
   game: GameView;
@@ -22,6 +24,8 @@ export function OnlineMessages({
   connected: boolean;
   /** The Messages tab is on screen. */
   active: boolean;
+  /** Says and hears conversation text over the table's connection. */
+  text: TextTransport;
   children: (active: boolean) => ReactNode;
 }) {
   const [tab, setTab] = useState<'square' | 'private'>('square');
@@ -48,6 +52,7 @@ export function OnlineMessages({
           session={session}
           connected={connected}
           active={active && tab === 'square'}
+          text={text}
         />
       </TabsContent>
       <TabsContent value="private" keepMounted>

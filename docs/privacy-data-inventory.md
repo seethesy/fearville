@@ -27,6 +27,7 @@ hosting provider (Cloudflare Workers + D1) on Fearville's behalf.
 | Storyteller ratings given: stars and optional comment | `storyteller_ratings` | Storyteller feedback | Yes | Other user content | 14-day edit window, then kept | Stars kept anonymously, comment deleted |
 | Storyteller ratings received | `storyteller_ratings` | Storyteller stats | Yes | Other user content | While the account exists | Deleted |
 | Live table state: seat name, role, votes, night choices, private notes, chat | `sessions.state`, `session_parts`, `session_snapshots` | Run the game | Linked via saved seat while signed in | Gameplay content; Messages: Other in-app messages | Until the table is closed | Hosted tables deleted; player seats renamed "Former player", photos, notes and messages removed, including rewind snapshots |
+| Village Square messages at Online Play tables: the words, the author's seat and account link, time | `square_messages` | Public text chat for the table; participants reread it during the game and, when signed in, from the game's recap | Yes while the seat is linked to an account; a guest's by seat only | Other user content / Messages: Other in-app messages | With the table while the game is live, then as long as the game's participant recap; text of a game without a recap is deleted when the table closes | The account's messages are deleted in every game; other players' messages stay |
 | Player reports: reason, optional note, reporter/target links, handle or message snapshot, resolution | `player_reports` | Moderate abuse | Yes while account/seat links exist | Other user content | Retained for moderation | Reporter links and notes removed; reports about the account lose name, content snapshot and resolution text; anonymous metadata retained |
 | Seat credentials (hashed) | `members.token_hash`, `account_seats` | Rejoin a seat | Yes | Identifiers: Device or other IDs | 30 days | Deleted |
 | Sign-in sessions (hashed) | `account_sessions` | Stay signed in | Yes | Identifiers | 30 days | Deleted |
@@ -37,7 +38,9 @@ hosting provider (Cloudflare Workers + D1) on Fearville's behalf.
 | IP address (hashed with action and minute) | `rate_limits.key` | Abuse prevention | No | Not stored in a linkable form | About 2 minutes | n/a |
 
 Guests: a random seat credential (hashed) plus whatever they type at the table
-(name, notes, chat). Nothing is linked to an identity, and it expires with the seat.
+(name, notes, chat, Village Square messages). Nothing is linked to an identity.
+It expires with the seat, except Village Square messages of a recorded game,
+which stay under the seat's name in that game's recap for its participants.
 
 ### Feedback forms
 

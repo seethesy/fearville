@@ -14,6 +14,7 @@ import type { Actor, Command, Game } from '../types';
 import { type TableContext, type SocketSeat } from './context.ts';
 import { hiddenSenders, pushAllowed } from './seats.ts';
 import { diffView } from '../view-delta';
+import { textMethod } from './square.ts';
 export function publishMethod(
   this: TableContext,
   cause?: string,
@@ -271,6 +272,12 @@ export async function webSocketMessageMethod(
           hash: await hash(viewContent(data)),
         });
       });
+      return;
+    }
+    if (frame.type === 'text') {
+      // Conversation text is not an action: it runs beside the table's
+      // queue, and this connection's next action does not wait for it.
+      this.ctx.waitUntil(textMethod.call(this, socket, frame));
       return;
     }
     requireThat(

@@ -7,6 +7,13 @@ import {
 import { applyDelta } from './view-delta.ts';
 import type { GameView } from './view.ts';
 import type { Command } from './types.ts';
+import {
+  parseTextFrame,
+  unsentText,
+  type TextAck,
+  type TextDelivery,
+  type TextRequest,
+} from './online/text.ts';
 export const FALLBACK_POLL_MS = 30_000;
 export type ConnectionPhase =
   | 'connecting'
@@ -36,6 +43,8 @@ export type ConnectionOptions = {
    * gone. Every connection gets a new one.
    */
   session?: (session: string | undefined) => void;
+  /** Text the table passed on from an Online Play conversation. */
+  text?: (frame: TextDelivery) => void;
   version?: () => number;
   random?: () => number;
   setTimer?: typeof setTimeout;
@@ -67,6 +76,9 @@ export class TableConnection {
   private polling = false;
   private recovering = false;
   private pending = new Map<string, PendingAction>();
+  // Text sent and not yet answered. It is never replayed: an unanswered
+  // message is refused, and its sender says it again with the same id.
+  private said = new Map<string, (ack?: TextAck) => void>();
   private inFlight?: string;
   private pollTimer?: ReturnType<typeof setTimeout>;
   private retryTimer?: ReturnType<typeof setTimeout>;
@@ -172,6 +184,12 @@ export class TableConnection {
             this.options.session?.(hello.session);
           return;
         }
+        const text = parseTextFrame(ack);
+        if (text) {
+          if (text.type === 'textAck') this.said.get(text.id)?.(text);
+          else this.options.text?.(text);
+          return;
+        }
       } catch {
         /* malformed frames never settle an action */
       }
@@ -251,6 +269,7 @@ export class TableConnection {
     this.clearTimer(this.handshakeTimer);
     this.clearTimer(this.actionTimer);
     this.inFlight = undefined;
+    for (const refuse of this.said.values()) refuse();
     const socket = this.socket;
     this.socket = undefined;
     if (socket) this.options.session?.(undefined);
@@ -310,6 +329,31 @@ export class TableConnection {
     for (const pending of this.pending.values())
       pending.reject(Error('Table connection closed.'));
     this.pending.clear();
+  }
+  /**
+   * Say something in an Online Play conversation. Text never waits behind
+   * an action and never reconnects the table: without an open connection,
+   * or with no answer in ten seconds, it resolves as refused.
+   */
+  say(request: TextRequest): Promise<TextAck> {
+    const socket = this.socket;
+    if (this.stopped || !this.open || socket?.readyState !== 1)
+      return Promise.resolve(unsentText(request.id));
+    this.said.get(request.id)?.();
+    return new Promise((resolve) => {
+      const settle = (ack = unsentText(request.id)) => {
+        this.clearTimer(timer);
+        if (this.said.get(request.id) === settle) this.said.delete(request.id);
+        resolve(ack);
+      };
+      const timer = this.setTimer(() => settle(), 10000);
+      this.said.set(request.id, settle);
+      try {
+        socket.send(JSON.stringify({ type: 'text', ...request }));
+      } catch {
+        settle();
+      }
+    });
   }
   send(command: Command, id: string): Promise<ActionAck> | null {
     if (this.stopped || !this.options.code) return null;

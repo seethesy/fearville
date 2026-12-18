@@ -8,3 +8,30 @@
 .village-square > header .hint {
   margin: 0;
 }
+/* Text in a conversation: the message log and composer of the table's
+   Messages tab, inside a panel that already pads its content. */
+.village-square .conversation-feed,
+.square-transcript .conversation-feed {
+  padding: 16px 0;
+}
+.village-square .message-composer {
+  padding: 16px 0 0;
+}
+.village-square .chat-audience {
+  margin: 0 0 12px;
+}
+/* The line that stands where the composer would be. */
+.village-square .chat-status {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.village-square .conversation-feed:focus-visible,
+.square-transcript .conversation-feed:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+/* A finished game's Village Square under its recap. */
+.history-recap .square-transcript {
+  margin-top: 16px;
+}

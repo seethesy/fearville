@@ -32,6 +32,19 @@ Online Play commands itself (a client-sent `comms` field is dropped), and
 ends visits whose connection is gone when a socket closes and before each
 action and alarm.
 
+Online Play text is a second kind of client frame on the same socket,
+`text`, answered with `textAck` and passed on to other sockets as `text`
+([online-play.md](online-play.md#village-square-text)). It is not an
+action: the object handles it on a queue of its own, outside the commit
+path, so it moves no version, writes no part, makes no projection and never
+delays a command. It counts on the same per-credential action limit and
+authenticates the seat against the seat cache. Village Square messages are
+rows in D1 `square_messages`, written before anyone is told; a failed write
+answers the sender alone. The client's connection (`say` in
+`lib/game/socket-client.ts`) never replays a text and never reconnects
+because of one: a lost answer is a refusal, and the sender's retry carries
+the same id.
+
 D1 retains a compatibility projection for admin/account transactions, lobby
 indexes, recaps and existing social queries. Its core JSON is written only
 when changed, and only changed parts are copied. A durable projection intent

@@ -9,6 +9,8 @@
 //   and messages; ratings the account gave keep only the star value (comment
 //   removed, rater moved to a one-off tombstone row) so Storyteller averages
 //   stay correct.
+// - Village Square text the account wrote at Online Play tables is deleted,
+//   at open tables and in finished games; what others said stays.
 import { DEFAULT_AVATAR, isPresetAvatar } from '../game/avatars.ts';
 import {
   SESSION_COLUMNS,
@@ -17,6 +19,7 @@ import {
   isPartConflict,
   type SessionRow,
 } from '../game/part-store.ts';
+import { deleteAuthorStatements } from '../game/online/square-store.ts';
 
 export const FORMER_PLAYER = 'Former player';
 
@@ -92,7 +95,9 @@ function anonymiseJson(
 
 async function deleteAccountAttempt(db: D1Database, account: string) {
   const now = Date.now();
-  const statements: D1PreparedStatement[] = [];
+  // What the account said in any Village Square goes first, while its seats
+  // are still linked to it.
+  const statements: D1PreparedStatement[] = deleteAuthorStatements(db, account);
 
   // Finished games: anonymise recap snapshots for every seat this account held.
   const seats = (

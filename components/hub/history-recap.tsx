@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { SessionRecaps } from '@/components/session-recap';
+import { SquareTranscript } from '@/components/online/square-transcript';
 import type { GameView } from '@/lib/game/view';
 export function HistoryRecap({ id }: { id: string }) {
   const [recap, setRecap] = useState<Pick<
@@ -48,6 +49,10 @@ export function HistoryRecap({ id }: { id: string }) {
         </p>
       )}
       {open && recap && <SessionRecaps game={recap} expanded />}
+      {/* An Online Play game: what the table said in public, beside it. */}
+      {open && recap?.recaps[0]?.square && (
+        <SquareTranscript game={id} players={recap.recaps[0].players} />
+      )}
     </div>
   );
 }

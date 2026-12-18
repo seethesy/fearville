@@ -311,6 +311,7 @@ export const games = sqliteTable(
   (t) => [
     index('idx_games_host').on(t.hostAccount),
     index('idx_games_ended').on(t.ended),
+    index('idx_games_code').on(t.code),
   ],
 );
 
@@ -343,6 +344,38 @@ export const gamePlayers = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.game, t.player] }),
     index('idx_game_players_account').on(t.account),
+  ],
+);
+
+// What was said in the Village Square of an Online Play table: one row per
+// public message, apart from the game's own state. `transcript` names one
+// game's conversation (`Game.online.transcript`, a finished game's
+// `recap.square`), from its lobby to its end. `seat` and `account` are the
+// author; names are read from the game or its recap. Rows last as long as the
+// participant recap: the triggers in 0023_square_messages.sql remove a
+// transcript that no recap holds when its table is deleted, and a deleted
+// recap's transcript once its table is gone.
+export const squareMessages = sqliteTable(
+  'square_messages',
+  {
+    // The server's order: a message with a higher `seq` was kept later.
+    seq: integer('seq').primaryKey({ autoIncrement: true }),
+    transcript: text('transcript').notNull(),
+    // The sender's own id for the message; a retry repeats it.
+    id: text('id').notNull(),
+    code: text('code').notNull(),
+    seat: text('seat').notNull(),
+    account: text('account').references(() => accounts.id, {
+      onDelete: 'cascade',
+    }),
+    text: text('text').notNull(),
+    at: integer('at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('idx_square_messages_id').on(t.transcript, t.id),
+    index('idx_square_messages_transcript').on(t.transcript, t.seq),
+    index('idx_square_messages_code').on(t.code),
+    index('idx_square_messages_account').on(t.account),
   ],
 );
 

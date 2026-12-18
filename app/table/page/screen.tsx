@@ -340,6 +340,7 @@ export function TableScreen({
                     session={socket.session}
                     connected={socket.connected}
                     active={activeTab === 'messages'}
+                    text={socket.text}
                   >
                     {messages}
                   </OnlineMessages>

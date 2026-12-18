@@ -132,7 +132,13 @@ A table plays in person unless its Storyteller ticks **Online Play** under **Hos
 
 - **Who.** The Storyteller and every seated player, living or dead, guests included. A dead player keeps the same place in every conversation after their last vote. Nobody outside the table can read or join anything.
 - **One conversation at a time.** A seat is in the Village Square or in one house, never both, and a house visit belongs to the one tab or device that entered it.
+- **Village Square text.** Everyone in the Village Square writes to the whole table: the composer says "Everyone at the table reads this." and its button is **Send to everyone**. Enter sends, Shift+Enter starts a new line, and a message holds up to 1,000 characters. Each message shows its author's seat name (the Storyteller as "Storyteller") and the time. A message that was sent twice because the connection dropped appears once. At night, and for a seat the Storyteller restricted or an account muted from chat, a status line stands where the composer would be and the text stays readable.
+- **Catching up.** Opening the tab, reconnecting and returning from a house load what was said in the meantime, in order; **Load older messages** pages back to the start of the game. A seat inside a house gets no Village Square text until it returns.
+- **Each game its own.** A new game at the same table starts an empty Village Square. A signed-in Storyteller or player can reopen a finished game's Village Square under that game's recap in their game history, as long as the recap exists; a guest reads it only while the game is on the table. Text of a game that was never recorded goes when the table closes.
+- **Blocks and deletion.** Messages from a player you blocked never reach you: live, when catching up, or after the game. Deleting an account removes everything it wrote in any Village Square and leaves other players' messages.
+- **Kept apart.** Village Square text is not part of the game record: recaps, rewinds, the log and notifications never hold it, and messages with the Storyteller, notes and role messages never appear in it.
 - **Unchanged.** Votes, night choices and phase changes never depend on a conversation working.
+- **API.** `GET /api/table/square?transcript=&before=` (seat credential, the current game) and `GET /api/social/recap/square?id=&before=` (signed-in participant, a finished game) return pages of 50; sending uses the table socket.
 
 Details: [online-play.md](online-play.md).
 
