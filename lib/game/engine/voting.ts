@@ -14,6 +14,14 @@ export function candidate(g: Game) {
     tied: top.length > 1,
   };
 }
+/**
+ * Yes votes a nominee needs to qualify for execution: half the living
+ * players, rounded up. The tally applies it when voting closes, so a death
+ * during the vote changes it.
+ */
+export function voteThreshold(g: Game) {
+  return Math.ceil(g.players.filter((p) => p.alive).length / 2);
+}
 export function eligibleVoters(g: Game) {
   return g.players.filter(
     (p) => p.id !== g.active?.target && !p.departed && (p.alive || p.ghost),
@@ -47,7 +55,7 @@ export function tally(g: Game, at: number) {
   succubusVote(g, b, at);
   b.invalid = [];
   b.spentGhosts = [];
-  b.threshold = Math.ceil(g.players.filter((p) => p.alive).length / 2);
+  b.threshold = voteThreshold(g);
   const valid = new Set(
     g.players
       .filter(

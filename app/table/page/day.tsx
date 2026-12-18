@@ -5,9 +5,10 @@ import { RoleAbility, RoleName } from '@/components/role-text';
 import { RoleTipsPanel } from '@/components/role-tips';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { TabsContent } from '@/components/ui/tabs';
-import type { Control } from '@/lib/game/types';
 import { type TableContext } from './display.tsx';
 import { DayBallots } from './ballots.tsx';
+import { PlayerVote } from './vote.tsx';
+import { votesToExecute } from './tally.ts';
 
 type PlayerGameProps = Pick<
   TableContext,
@@ -20,6 +21,8 @@ type PlayerGameProps = Pick<
   | 'revealed'
   | 'flash'
   | 'predictions'
+  | 'submit'
+  | 'controlPending'
 > & { rite: ReactNode };
 
 /** The task a player's focus card names for each phase without a nominee. */
@@ -61,6 +64,8 @@ export function PlayerGame({
   revealed,
   flash,
   predictions,
+  submit,
+  controlPending,
   rite,
 }: PlayerGameProps) {
   const character = (
@@ -89,7 +94,17 @@ export function PlayerGame({
     <TabsContent value="flow">
       <div className="workspace-grid flow-dashboard">
         <DayFocus
-          {...{ game, refresh, core, name, button, flash, predictions }}
+          {...{
+            game,
+            refresh,
+            core,
+            name,
+            button,
+            flash,
+            predictions,
+            submit,
+            controlPending,
+          }}
         />
         {character}
         {rite}
@@ -107,10 +122,9 @@ function DayFocus({
   button,
   flash,
   predictions,
-}: Pick<
-  PlayerGameProps,
-  'game' | 'refresh' | 'core' | 'name' | 'button' | 'flash' | 'predictions'
->) {
+  submit,
+  controlPending,
+}: Omit<PlayerGameProps, 'setRevealed' | 'revealed' | 'rite'>) {
   const active = game.active;
   const voting = !!active && game.phase === 'voting';
   const vote = voting ? core.find((c) => c.action === 'vote') : undefined;
@@ -155,7 +169,7 @@ function DayFocus({
         </p>
       )}
       {voting && (
-        <LiveVotes game={game} name={name} vote={vote} button={button} />
+        <PlayerVote {...{ game, name, vote, submit, controlPending }} />
       )}
       {buttons.length > 0 && (
         <div className="actions" data-tutorial="flow-actions">
@@ -190,72 +204,11 @@ function NomineeHeading({
             : `${name(active.target)} is nominated`}
         </h2>
         <p className="nominee-line">
-          Nominated by {name(active.by)} · {active.threshold}{' '}
-          {active.threshold === 1 ? 'vote' : 'votes'} to execute
+          Nominated by {name(active.by)}
+          {game.phase !== 'voting' && ` · ${votesToExecute(active.threshold)}`}
         </p>
       </div>
     </div>
-  );
-}
-
-/** Each eligible player's answer, with this player's vote beside its status. */
-function LiveVotes({
-  game,
-  name,
-  vote,
-  button,
-}: Pick<PlayerGameProps, 'game' | 'name' | 'button'> & {
-  vote: Control | undefined;
-}) {
-  const active = game.active!;
-  return (
-    <>
-      <div className="ballot-callout ballot-status">
-        <p>
-          {!active.eligible.includes(game.me)
-            ? 'You do not vote on this nomination.'
-            : !active.myVoteSubmitted
-              ? 'Your vote has not been submitted.'
-              : active.myVote === null
-                ? 'Your vote: ABSTAIN'
-                : active.myVote
-                  ? 'Your vote: YES'
-                  : 'Your vote: NO'}
-        </p>
-        {vote &&
-          (active.myVoteSubmitted
-            ? button({ ...vote, title: 'Change your vote' })
-            : button(vote, true))}
-      </div>
-      <section className="public-votes" aria-label="Live votes">
-        <h3>
-          Live votes ·{' '}
-          {
-            active.eligible.filter((id) => Object.hasOwn(active.votes, id))
-              .length
-          }
-          /{active.eligible.length} answered
-        </h3>
-        {game.players.map((p) => (
-          <div className="membership-row" key={p.id}>
-            <span>{name(p.id)}</span>
-            <strong>
-              {p.id === active.target
-                ? 'Nominee'
-                : !active.eligible.includes(p.id)
-                  ? 'Not voting'
-                  : active.votes[p.id] === true
-                    ? 'Yes'
-                    : active.votes[p.id] === false
-                      ? 'No'
-                      : active.votes[p.id] === null
-                        ? 'Abstained'
-                        : 'Waiting'}
-            </strong>
-          </div>
-        ))}
-      </section>
-    </>
   );
 }
 

@@ -1,7 +1,6 @@
 'use client';
 import { NightRite } from '@/components/rite/night-rite';
 import { ShareInvite } from '@/components/share-invite';
-import { StorytellerVote } from '@/components/storyteller-vote';
 import { TableSeating } from '@/components/table-seating';
 import { TabsContent } from '@/components/ui/tabs';
 import { InviteFriends } from '@/components/social/invite-friends';
@@ -12,6 +11,7 @@ import { PlayerLobby } from './lobby.tsx';
 import { StorytellerNight } from './night-tasks.tsx';
 import { PlayerGame } from './day.tsx';
 import { DayBallots } from './ballots.tsx';
+import { StorytellerBallot } from './vote.tsx';
 export function TableFlow({
   game,
   refresh,
@@ -25,6 +25,8 @@ export function TableFlow({
   revealed,
   flash,
   predictions,
+  submit,
+  controlPending,
 }: Pick<
   TableContext,
   | 'game'
@@ -39,6 +41,8 @@ export function TableFlow({
   | 'revealed'
   | 'flash'
   | 'predictions'
+  | 'submit'
+  | 'controlPending'
 >) {
   const rite = <NightRite key={`${game.code}:${game.me}:play`} game={game} />;
   // A player's lobby leads with the table; their Night Rite vigil follows.
@@ -68,6 +72,8 @@ export function TableFlow({
           revealed,
           flash,
           predictions,
+          submit,
+          controlPending,
           rite,
         }}
       />
@@ -84,9 +90,12 @@ export function TableFlow({
         rite={rite}
       />
     );
+  const voting = !!game.active && game.phase === 'voting';
+  // The vote grid sets any player's vote, so the Storyteller's own vote
+  // dialog is not offered beside it.
+  const [primary, ...others] = core.filter((c) => c.action !== 'vote');
   return (
     <TabsContent value="flow">
-      {game.phase !== 'lobby' && rite}
       {game.phase === 'lobby' && (
         <div data-tutorial="seating">
           <TableSeating game={game} refresh={refresh} />
@@ -159,74 +168,26 @@ export function TableFlow({
                           : 'Thank you for playing.'}
               </h2>
               <p className="muted">
-                {game.active
-                  ? `Nominated by ${name(game.active.by)}. ${game.active.threshold} yes votes needed to qualify for execution.`
-                  : game.phase === 'discovery'
-                    ? 'Speak with other players and compare what you know.'
-                    : game.phase === 'discussion'
-                      ? 'Share information and suspicions with the whole group.'
-                      : game.phase === 'nomination'
-                        ? 'Each living player may nominate once today.'
-                        : game.phase === 'dayReview'
-                          ? 'The Storyteller confirms the execution and any character effects before the next night.'
-                          : ''}
+                {voting
+                  ? `Nominated by ${name(game.active!.by)}.`
+                  : game.active
+                    ? `Nominated by ${name(game.active.by)}. ${game.active.threshold} yes votes needed to qualify for execution.`
+                    : game.phase === 'discovery'
+                      ? 'Speak with other players and compare what you know.'
+                      : game.phase === 'discussion'
+                        ? 'Share information and suspicions with the whole group.'
+                        : game.phase === 'nomination'
+                          ? 'Each living player may nominate once today.'
+                          : game.phase === 'dayReview'
+                            ? 'The Storyteller confirms the execution and any character effects before the next night.'
+                            : ''}
               </p>
-              {game.active && (
+              {game.active && game.phase === 'defense' && (
                 <div className="ballot-callout ballot-status">
-                  <p>
-                    {game.phase === 'defense'
-                      ? 'Defense is in progress.'
-                      : 'Votes are visible to everyone.'}
-                  </p>
+                  <p>Defense is in progress.</p>
                 </div>
               )}
-              {game.active && game.phase === 'voting' && (
-                <section className="public-votes" aria-label="Live votes">
-                  <h3>
-                    Live votes ·{' '}
-                    {
-                      game.active.eligible.filter((id) =>
-                        Object.hasOwn(game.active!.votes, id),
-                      ).length
-                    }
-                    /{game.active.eligible.length} answered
-                  </h3>
-                  <p className="muted">
-                    Voting ends as soon as all eligible players answer. The
-                    nominee does not vote. After voting, nominations resume with
-                    30 extra seconds.
-                  </p>
-                  {game.players.map((p) => (
-                    <div className="membership-row" key={p.id}>
-                      <span>{p.name}</span>
-                      <strong>
-                        {p.id === game.active!.target
-                          ? 'Nominee'
-                          : !game.active!.eligible.includes(p.id)
-                            ? 'Not voting'
-                            : game.active!.votes[p.id] === true
-                              ? 'Yes'
-                              : game.active!.votes[p.id] === false
-                                ? 'No'
-                                : game.active!.votes[p.id] === null
-                                  ? 'Abstained'
-                                  : 'Waiting'}
-                      </strong>
-                      {game.active!.eligible.includes(p.id) && (
-                        <StorytellerVote
-                          player={p.id}
-                          name={p.name}
-                          ballot={game.active!.id}
-                          vote={game.active!.votes[p.id]}
-                          version={game.version}
-                          completed={false}
-                          refresh={refresh}
-                        />
-                      )}
-                    </div>
-                  ))}
-                </section>
-              )}
+              {voting && <StorytellerBallot game={game} refresh={refresh} />}
               <DayBallots game={game} name={name} refresh={refresh} />
             </>
           )}
@@ -235,11 +196,25 @@ export function TableFlow({
               {h}
             </p>
           ))}
-          <div className="actions" data-tutorial="flow-actions">
-            {core.map((c, i) => button(c, i === 0))}
-          </div>
+          {voting ? (
+            // While a vote runs the phase's next step stands apart from the
+            // rest; the grid above records each player's vote.
+            <div className="actions vote-actions" data-tutorial="flow-actions">
+              {primary && button(primary, true)}
+              {others.length > 0 && (
+                <div className="secondary-actions">
+                  {others.map((c) => button(c))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="actions" data-tutorial="flow-actions">
+              {core.map((c, i) => button(c, i === 0))}
+            </div>
+          )}
         </section>
       </div>
+      {game.phase !== 'lobby' && rite}
     </TabsContent>
   );
 }
