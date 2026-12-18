@@ -1,5 +1,6 @@
 // A player's day screen on phones and desktop: revealing their
-// character, and the table title with no stray "0" beside it.
+// character, the table title with no stray "0" beside it and the sandbox
+// toolbar.
 import { expect, test } from '@playwright/test';
 import {
   DESKTOP,
@@ -73,5 +74,28 @@ for (const [label, viewport] of [
       await expect(title).toHaveText('Nominations');
       await expect(page.getByRole('timer')).toHaveCount(0);
       expect(await banner.innerText()).not.toMatch(/(^|\s)0(\s|$)/);
+    });
+
+    test('the sandbox toolbar shows the point of view and no connection timings', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await closeNightPopups(page);
+      await openFixture(page, 'discovery');
+      const toolbar = page.getByRole('region', {
+        name: 'Sandbox point of view',
+      });
+      await expect(toolbar.getByText('Storyteller view')).toBeVisible();
+      await expect(
+        toolbar.getByText('Sandbox · timers disabled'),
+      ).toBeVisible();
+      await expect(
+        toolbar
+          .getByRole('combobox', { name: 'Point of view' })
+          .or(toolbar.getByRole('radiogroup', { name: 'Point of view' })),
+      ).toBeVisible();
+      await expect(toolbar).not.toContainText(
+        /Live socket|HTTP fallback|RTT|Push since send/,
+      );
     });
   });
