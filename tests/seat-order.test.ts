@@ -183,6 +183,17 @@ void test('the host view offers moveSeat in the lobby only, and the move applies
   assert.ok(!view(g, host, 1, 1).controls.some((c) => c.action === 'moveSeat'));
 });
 
+void test('with a player waiting, the seat field reaches the seat after the last', () => {
+  const g = lobby();
+  g.players[4].seat = 0;
+  const control = view(g, host, 1, 1).controls.find(
+    (c) => c.action === 'moveSeat',
+  );
+  assert.equal(control?.fields.find((f) => f.key === 'seat')?.max, 5);
+  move(g, 'Eve', 5);
+  assert.deepEqual(order(g), ['Ann', 'Ben', 'Cal', 'Dee', 'Eve']);
+});
+
 void test('a player without a seat keeps their role and blocks the deal by name', () => {
   const g = lobby();
   g.players[2].role = 'judge';

@@ -96,7 +96,12 @@ export function hostPhaseControls(
               'Seat',
               1,
               1,
-              Math.max(1, g.players.filter((p) => p.seat > 0).length),
+              // A waiting player can also take the seat after the last.
+              Math.max(
+                1,
+                g.players.filter((p) => p.seat > 0).length +
+                  (g.players.some((p) => !(p.seat > 0)) ? 1 : 0),
+              ),
             ),
           ],
         );
