@@ -5,16 +5,22 @@ import {
   expectNoSidewaysScroll,
   expectWithinWidth,
   openFixture,
+  openSetupStep,
+  openTab,
   PHONE,
   skipTutorials,
 } from './support';
 
-/** The 12-seat Horrors lobby with characters dealt, one an Executioner. */
+/**
+ * The 12-seat Horrors lobby with characters dealt, one an Executioner: the
+ * setup picks from the Setup tab's Setup step.
+ */
 async function openDealDialog(page: Page) {
   await skipTutorials(page);
   await openFixture(page, 'deal-roles');
-  await page.getByRole('button', { name: 'Deal roles & begin night' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Deal roles & begin night' });
+  await openSetupStep(page, 'Setup');
+  await page.getByRole('button', { name: 'Choose setup picks' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save setup picks' });
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -112,7 +118,7 @@ test('Seats “Assign character” opens the role popover grouped by team', asyn
 }) => {
   await skipTutorials(page);
   await openFixture(page, 'deal-roles');
-  await page.getByRole('tab', { name: /^Seats/ }).click();
+  await openSetupStep(page, 'Seats');
   const trigger = page
     .getByRole('button', { name: /^Assign character to / })
     .first();
@@ -161,7 +167,7 @@ const focusInfo = (page: Page) =>
     };
   });
 
-test('the Storyteller fills the whole Deal roles dialog by keyboard and deals', async ({
+test('the Storyteller fills every setup pick by keyboard, saves them and starts the first night', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -189,8 +195,8 @@ test('the Storyteller fills the whole Deal roles dialog by keyboard and deals', 
   };
 
   await page.keyboard.press('Tab');
-  let dealt = false;
-  for (let step = 0; step < 400 && !dealt; step++) {
+  let saved = false;
+  for (let step = 0; step < 400 && !saved; step++) {
     const f = await focusInfo(page);
     if (
       f?.trigger &&
@@ -209,25 +215,31 @@ test('the Storyteller fills the whole Deal roles dialog by keyboard and deals', 
       await page.keyboard.press('Space');
       if (/curse \(/.test(f.label)) placed++;
     } else if (
-      f?.name === 'Confirm' &&
+      f?.name === 'Save setup picks' &&
       !(await stillToChoose()) &&
       placed >= curses
     ) {
       await expect(
-        dialog.getByRole('button', { name: 'Confirm' }),
+        dialog.getByRole('button', { name: 'Save setup picks' }),
       ).toBeEnabled();
       await page.keyboard.press('Enter');
-      dealt = true;
+      saved = true;
       break;
     }
     await page.keyboard.press('Tab');
   }
-  expect(dealt, 'reached an enabled Confirm button').toBe(true);
+  expect(saved, 'reached an enabled Save setup picks button').toBe(true);
   await expect(dialog).toBeHidden();
-  // The game started: the lobby's Deal button is gone.
-  await expect(
-    page.getByRole('button', { name: 'Deal roles & begin night' }),
-  ).toHaveCount(0);
+  // Nothing is left to do: the first night starts from the Lobby tab.
+  await openTab(page, 'Lobby');
+  const start = page.getByRole('button', {
+    name: 'Start the first night',
+    exact: true,
+  });
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(start).toHaveCount(0);
+  await expect(page.getByRole('tab').first()).toHaveAccessibleName('Game');
 });
 
 test.describe('phone', () => {

@@ -18,6 +18,7 @@ export {
   missingPicksText,
   startPickValues,
   hofSetupIssues,
+  hofSetupChecks,
   curseIssues,
   hofApplyCurses,
   hofCharacterText,

@@ -8,6 +8,7 @@ export type TabIcon =
   | 'game'
   | 'cosmetic'
   | 'seats'
+  | 'setup'
   | 'notes'
   | 'messages'
   | 'recap'
@@ -63,13 +64,22 @@ export function tableTabs(game: Viewer): TableTab[] {
     );
   else
     tabs.push(
-      {
-        value: 'seats',
-        label: game.host ? 'Seats' : 'Notes',
-        icon: game.host ? 'seats' : 'notes',
-        count: game.players.length,
-        tutorial: 'tab-notes',
-      },
+      // The Storyteller's Seats tab runs the setup steps until the game
+      // starts.
+      lobby && game.host
+        ? {
+            value: 'seats',
+            label: 'Setup',
+            icon: 'setup',
+            tutorial: 'tab-notes',
+          }
+        : {
+            value: 'seats',
+            label: game.host ? 'Seats' : 'Notes',
+            icon: game.host ? 'seats' : 'notes',
+            count: game.players.length,
+            tutorial: 'tab-notes',
+          },
       {
         value: 'messages',
         label: 'Messages',

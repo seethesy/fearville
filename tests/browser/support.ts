@@ -266,3 +266,16 @@ export async function openTab(page: Page, name: string) {
     .click();
   await expect(more).toHaveAttribute('data-current', 'true');
 }
+
+/**
+ * Open a step of the Storyteller's Setup tab (the lobby's second tab): Roles,
+ * Seats, Setup or Night Rite.
+ */
+export async function openSetupStep(page: Page, name: string) {
+  await openTab(page, 'Setup');
+  const step = page
+    .getByRole('navigation', { name: 'Setup steps' })
+    .getByRole('button', { name: new RegExp(`^${name},`) });
+  await step.click();
+  await expect(step).toHaveAttribute('aria-current', 'step');
+}

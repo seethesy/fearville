@@ -1,7 +1,8 @@
 'use client';
-// Team strength in the Deal roles dialog (the `start` control). Roles
-// come from the Storyteller's own view of the seats; curses come from the
-// dialog's unsubmitted `curse_<id>` picks, so the bars move as they change.
+// Team strength in the setup picks dialog (the `saveSetup` and `start`
+// controls). Roles come from the Storyteller's own view of the seats; curses
+// come from the dialog's unsubmitted `curse_<id>` picks, so the bars move as
+// they change.
 import { TeamStrength } from '@/components/team-strength';
 import { CURSES } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';

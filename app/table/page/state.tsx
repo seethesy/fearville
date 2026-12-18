@@ -5,7 +5,7 @@ import { useKeepAwake, useKeepAwakeSetting } from '@/hooks/use-keep-awake';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { newestView } from '@/lib/game/live';
 import type { GameView } from '@/lib/game/view';
-import type { Control } from '@/lib/game/types';
+import type { Control, SetupStep } from '@/lib/game/types';
 import { useTableSocket } from '@/hooks/use-table-socket';
 import { type Values } from './fields.tsx';
 import {
@@ -38,6 +38,8 @@ export function useTableState() {
     [revealed, setRevealed] = useState(false),
     [chatPlayer, setChatPlayer] = useState('all'),
     [activeTab, setActiveTab] = useState('flow'),
+    // The open step of the Storyteller's Setup tab (the lobby's Seats tab).
+    [setupStep, setSetupStep] = useState<SetupStep>('roles'),
     [compact, setCompact] = useState(false),
     [sandboxPov, setSandboxPov] = useState('host'),
     [selectedRole, setSelectedRole] = useState(''),
@@ -332,6 +334,11 @@ export function useTableState() {
       setPendingKey(key, null);
     }
   }
+  /** Opens a step of the Setup tab from anywhere in the table. */
+  const openSetupStep = useCallback((step: SetupStep) => {
+    setSetupStep(step);
+    setActiveTab('seats');
+  }, []);
   async function assignSeatRole(player: string, nextRole: string) {
     const key = pendingKey('assignRole', { player }, true);
     if (
@@ -392,6 +399,9 @@ export function useTableState() {
     flash,
     activeTab,
     setActiveTab,
+    setupStep,
+    setSetupStep,
+    openSetupStep,
     selected,
     settingsOpen,
     online,

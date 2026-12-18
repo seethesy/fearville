@@ -16,16 +16,15 @@ const step = (id: string, title: string) => {
 };
 
 void test('the Storyteller tour describes Standard/Plus and setup picks', () => {
-  const script = step('tour.lobby', 'Script and player count');
+  const script = step('tour.lobby', 'Roles');
   assert.match(script, /Standard for 5–10 players and Plus for 8–20/);
   assert.match(script, /switch to Plus/);
-  const assign = step('tour.lobby', 'Assign characters');
-  assert.match(
-    assign,
-    /role preset.*Shuffle onto seats.*setup picks stay empty/,
-  );
+  assert.match(script, /role preset/);
+  assert.match(step('tour.lobby', 'Seats'), /Shuffle onto seats/);
+  const picks = step('tour.lobby', 'Setup picks');
+  assert.match(picks, /setup picks stay empty/);
   // tests/tutorials.test.ts forbids character and team names in tutorials.
-  assert.match(assign, /curses, targets, wards and masks/);
+  assert.match(picks, /curses, targets, wards and masks/);
   assert.match(step('tour.lobby', 'Night Rite and vigils'), /off until/);
 });
 

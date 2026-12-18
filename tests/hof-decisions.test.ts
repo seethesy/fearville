@@ -266,7 +266,7 @@ void test('command handlers and saved choice and death shapes cannot add unclass
   // Dynamic form keys and the shared death handler’s Celestials-only fields.
   const exceptions: Record<string, string[]> = {
     'engine/execute': ['key'],
-    'engine/setup': ['team', 'key'],
+    'engine/setup': ['team', 'key', "'charge_' + p.id"],
     'engine/status': ["'shown_' + p.id", "'acts_' + p.id", "'charge_' + p.id"],
     'hof/setup': [
       "'curse_' + k.id",

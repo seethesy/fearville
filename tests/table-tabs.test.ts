@@ -22,7 +22,7 @@ const labels = (tabs: TableTab[]) => tabs.map((tab) => tab.label);
 void test('the Storyteller has six tabs and a player has four, in sidebar order', () => {
   assert.deepEqual(labels(tabsFor(viewers[0])), [
     'Lobby',
-    'Seats',
+    'Setup',
     'Messages',
     'Session Recap',
     'Rules',
@@ -63,6 +63,16 @@ void test('no two tabs of a viewer share an icon and each tab keeps its own', ()
       assert.equal(icon('control'), 'controls', viewer.name);
     }
   }
+});
+
+void test('the Storyteller’s second tab is Setup in the lobby and Seats once the game starts', () => {
+  const second = (viewer: (typeof viewers)[number]) => tabsFor(viewer)[1];
+  assert.equal(second(viewers[0]).label, 'Setup');
+  assert.equal(second(viewers[0]).value, 'seats');
+  assert.equal(second(viewers[0]).icon, 'setup');
+  assert.equal(second(viewers[1]).label, 'Seats');
+  assert.equal(second(viewers[1]).value, 'seats');
+  assert.equal(second(viewers[1]).icon, 'seats');
 });
 
 void test('the first tab is Lobby before the game and Game once it starts', () => {

@@ -113,12 +113,12 @@ Observed in code:
   checkbox (`choosable(option, override)`); a **hard** rule (a `requireThat`
   check, or an impossible pick) never is. The engine refuses a pick with
   `checkPick(verdict, c)`, so the error says exactly what the option said.
-  The rules live in one place each: Deal roles picks in
+  The rules live in one place each: setup picks in
   `lib/game/hof/picks.ts` (hard: a curse or the Sinful Villager on a
   non-Villager, two curses on one player, an Executioner or Guardian naming
   themself, a Fractured second role in play; soft: the Horror as a target or
   ward, a cursed Sinful Villager), checked by `hofCheckPicks` before `start`
-  applies anything. Picks that depend on other picks in the same form (one
+  or `saveSetup` applies anything. Picks that depend on other picks in the same form (one
   curse per player, an uncursed Sinful Villager) are re-checked as the form
   changes by `eligibleField` (`lib/game/choices.ts`) with the same
   `pickConflict`. The override never skips a required pick:

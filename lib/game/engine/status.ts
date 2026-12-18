@@ -234,7 +234,7 @@ export function statusCommand(
         ),
         'Assign characters from this script.',
       );
-      // A pick the Deal roles dialog greys out is refused with the
+      // A pick the setup picks form greys out is refused with the
       // same reason, before anything is applied.
       if (isHof(g) || isMoon(g)) hofCheckPicks(g, c);
       const goodRoles = scriptRoles(g.script).filter((r) =>

@@ -2,7 +2,7 @@
 // named as blocking the start; Shuffle fills every vigil only when
 // pressed, and every seat can still be moved afterward.
 import { expect, test, type Locator } from '@playwright/test';
-import { openFixture, skipTutorials, openTab } from './support';
+import { openFixture, skipTutorials, openSetupStep } from './support';
 
 test('Shuffle fills every vigil and the Storyteller can still move a seat', async ({
   page,
@@ -10,8 +10,8 @@ test('Shuffle fills every vigil and the Storyteller can still move a seat', asyn
   await skipTutorials(page);
   // Twelve Sandbox seats in the lobby, Night Rite on with all four patterns.
   await openFixture(page, 'lobby');
-  await openTab(page, 'Controls');
-  const rite = page.getByRole('region', { name: 'Night Rite' });
+  await openSetupStep(page, 'Night Rite');
+  const rite = page.getByRole('region', { name: 'Night Rite', exact: true });
   // Each seat's vigil is a bubble picker (radiogroup).
   const seats = rite.getByRole('radiogroup', { name: /’s vigil$/ });
   const seat = (n: number) =>
@@ -59,7 +59,7 @@ test('Shuffle fills every vigil and the Storyteller can still move a seat', asyn
   await expect(rite.getByText('Night Rite setup saved.')).toBeVisible();
   // The swap was saved: it survives a reload.
   await page.reload();
-  await openTab(page, 'Controls');
+  await openSetupStep(page, 'Night Rite');
   await expect(
     seat(1).getByRole('radio', { name: second, exact: true }),
   ).toBeChecked();

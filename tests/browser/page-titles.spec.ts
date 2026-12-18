@@ -156,7 +156,9 @@ test('The table shows its titles alone in the lobby, at night and by day', async
     await expectPlainTitles(page, `lobby at ${size.width}`);
     // The step instructions a Storyteller acts on are still there.
     await expect(page.getByText(/^To change the seat order/)).toBeVisible();
-    await expect(page.getByText(/^Choose a role preset below/)).toBeVisible();
+    await expect(
+      page.getByText('Fix the marked steps to start.'),
+    ).toBeVisible();
   }
 
   await openFixture(page, 'night-2-no-rite');

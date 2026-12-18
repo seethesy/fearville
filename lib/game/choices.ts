@@ -28,7 +28,7 @@ export function eligibleField(
       );
   }
   if (
-    ['configure', 'start'].includes(control.action) &&
+    ['configure', 'start', 'saveSetup'].includes(control.action) &&
     field.key.startsWith('bluff')
   )
     options = options.filter(
@@ -38,11 +38,11 @@ export function eligibleField(
           (key) => key !== field.key && values[key] === o.value,
         ),
     );
-  // Picks that depend on other picks in the Deal roles dialog (one
-  // curse per player, an uncursed Sinful Villager) are greyed out with the
-  // reason the start command would give.
+  // Picks that depend on other picks in the setup picks form (one curse per
+  // player, an uncursed Sinful Villager) are greyed out with the reason the
+  // start command would give.
   if (
-    control.action === 'start' &&
+    ['start', 'saveSetup'].includes(control.action) &&
     (field.key.startsWith('curse_') || field.key === 'redHerring')
   )
     options = options.map((o) =>

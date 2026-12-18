@@ -82,7 +82,7 @@ export function RolePresets({
           </p>
           {game.customRoleDistribution && (
             <p className="muted">
-              Presets use the standard role distribution. Restore it in Seats to
+              Presets use the standard role distribution. Restore it above to
               choose one.
             </p>
           )}

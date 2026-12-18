@@ -58,7 +58,7 @@ export function RolePicker({
       <p>
         {hms
           ? 'Tap characters to include them, then deal them randomly to players. You can still edit individual assignments afterward.'
-          : 'Tap characters and curses to build the role set, or start from a preset in Session setup. Save it, then place each role on a seat or press Shuffle onto seats.'}
+          : 'Tap characters and curses to build the role set, or start from a preset above. Save it, then place each role on a seat in the Seats step.'}
       </p>
       <p>
         <strong>

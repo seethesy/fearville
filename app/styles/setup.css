@@ -1,0 +1,159 @@
+/* The Storyteller's setup (app/table/page/setup-tab.tsx): a step bar of
+   Roles, Seats, Setup and Night Rite, each step's panels and its next bar;
+   and the Lobby tab's Ready to start? panel (app/table/page/host-lobby.tsx). */
+.setup-tab {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin-bottom: 32px;
+}
+.setup-steps ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.setup-steps button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-weight: 700;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.setup-steps button:hover {
+  background: var(--popover);
+}
+.setup-steps button[aria-current='step'] {
+  border-color: var(--primary);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.setup-step-mark {
+  display: inline-flex;
+}
+.setup-step-mark svg {
+  width: 16px;
+  height: 16px;
+  color: #86c17f;
+}
+.setup-steps button[data-marked] .setup-step-mark svg {
+  color: #f0c886;
+}
+.setup-step {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.setup-step[hidden] {
+  display: none;
+}
+.setup-step > .panel {
+  margin: 0;
+}
+.setup-next {
+  display: grid;
+  gap: 8px;
+}
+.setup-next .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.setup-next .primary svg {
+  width: 18px;
+  height: 18px;
+}
+.setup-left ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+@media (max-width: 799px) {
+  /* Phones: the step number over the name, so four steps fit one row. */
+  .setup-steps button {
+    flex-direction: column;
+    gap: 0;
+    min-height: 50px;
+    padding: 4px 2px;
+    font-size: 0.78rem;
+  }
+  .setup-step-number {
+    display: none;
+  }
+}
+
+/* Ready to start? on the Lobby tab. */
+.lobby-ready h2 {
+  margin-top: 0;
+}
+.ready-rows {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.ready-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ready-row:last-child {
+  border-bottom: 0;
+}
+.ready-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: #86c17f;
+}
+.ready-row[data-marked] .ready-mark {
+  color: #f0c886;
+}
+.ready-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ready-left {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.ready-row .secondary,
+.ready-edit {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+}
+.ready-edit {
+  border: 1px solid transparent;
+  border-radius: var(--shape-button);
+  background: transparent;
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.ready-edit:hover {
+  border-color: var(--input);
+}
+.lobby-ready .actions .primary {
+  width: 100%;
+}

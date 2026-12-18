@@ -1,5 +1,5 @@
-// Which players and roles the Storyteller may pick in the Deal roles
-// dialog, and why not. The view greys out ineligible options with these
+// Which players and roles the Storyteller may pick in the setup picks form,
+// and why not. The view greys out ineligible options with these
 // reasons (lib/game/view/host.ts), the dialog re-checks picks that depend on
 // other picks in the same form (pickConflict, via lib/game/choices.ts), and
 // the start command rejects a pick with the same text (hofCheckPicks in

@@ -15,6 +15,7 @@ import {
 import {
   tasks,
   setupIssues,
+  setupChecks,
   winHints,
   candidate,
   nameOf,
@@ -366,6 +367,9 @@ export function view(
       !a.host && g.phase !== 'lobby' && me ? characterView(g, me) : null,
     tasks: a.host && g.phase === 'night' ? tasks(g) : [],
     issues: a.host && g.phase === 'lobby' ? setupIssues(g) : [],
+    // The same requirements, each with the setup step that fixes it, so the
+    // Storyteller's Setup tab can mark its steps. Storyteller only.
+    setupChecks: a.host && g.phase === 'lobby' ? setupChecks(g) : [],
     // Win conditions mean nothing before the deal.
     hints: a.host && g.phase !== 'lobby' ? winHints(g) : [],
     active: g.active

@@ -17,7 +17,8 @@ export const HOST_TOUR: Tutorial[] = [
     audience: 'host',
     platforms: ['web'],
     tab: 'flow',
-    // The chapter visits Seats, so that section's popup is not needed after.
+    // The chapter visits Setup (the Seats tab before the first night), so
+    // that section's popup is not needed after.
     covers: ['section.host-seats'],
     steps: [
       {
@@ -26,24 +27,31 @@ export const HOST_TOUR: Tutorial[] = [
         illustration: 'welcome',
       },
       {
-        title: 'Script and player count',
-        body: 'In Seats, choose the script and the role distribution for this many players. A script can come in two versions: Standard for 5–10 players and Plus for 8–20, and a Standard table with more than 10 seats is told to switch to Plus. Standard counts follow the player count; custom counts are shown to everyone at the table.',
-        target: 'host-setup',
+        title: 'Roles',
+        body: 'Setup runs in four steps; open any at any time, and a marked step has something left to do. In Roles, choose the script (Standard for 5–10 players and Plus for 8–20; a larger Standard table is told to switch to Plus), the role distribution, and a role preset or your own role set.',
+        target: 'setup-roles',
         tab: 'seats',
         illustration: 'script',
       },
       {
-        title: 'Assign characters',
-        body: 'Start from a role preset or build your own role set, then place each role on a seat, or press Shuffle onto seats and adjust any seat. The setup picks stay empty: before you start, choose every one yourself, such as curses, targets, wards and masks. Characters stay hidden until you begin the game.',
-        target: 'host-assign',
+        title: 'Seats',
+        body: 'In Seats, place each role of the role set on a seat, or press Shuffle onto seats and adjust any seat. Characters stay hidden until the first night starts.',
+        target: 'setup-seats',
+        tab: 'seats',
+        illustration: 'character',
+      },
+      {
+        title: 'Setup picks',
+        body: 'In Setup, the setup picks stay empty until you choose every one yourself, such as curses, targets, wards and masks. Save them as often as you like.',
+        target: 'setup-picks',
         tab: 'seats',
         illustration: 'character',
       },
       {
         title: 'Night Rite and vigils',
-        body: 'In Controls, choose whether to run the Night Rite (it is off until you turn it on), which patterns it uses and the night it opens. Place every seat in a vigil yourself, or press Shuffle vigils and move seats afterward. The game can’t start until every seat is placed.',
-        target: 'rite-setup',
-        tab: 'control',
+        body: 'In Night Rite, choose whether to run it (it is off until you turn it on), which patterns it uses and the night it opens. Place every seat in a vigil yourself, or press Shuffle vigils and move seats afterward. The game can’t start until every seat is placed.',
+        target: 'setup-rite',
+        tab: 'seats',
         illustration: 'night',
       },
       {
@@ -55,7 +63,7 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Start the game',
-        body: 'Setup checks list anything still missing. When they pass, begin the game here and everyone moves to the first night together.',
+        body: 'Ready to start? lists each setup step with anything still missing, and Fix opens that step. When nothing is marked, press Start the first night and everyone moves to it together.',
         target: 'flow-actions',
         tab: 'flow',
         illustration: 'day-night',
@@ -144,7 +152,7 @@ export const HOST_SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Seats',
-        body: 'Seats lists every player with their character, whether they are alive and their remaining votes. Only you see the characters here. In the lobby this is also where you set the script and assign characters.',
+        body: 'Before the first night this tab is Setup: the roles, seats, setup picks and Night Rite steps. Once the game starts it is Seats: every player with their character, whether they are alive and their remaining votes. Only you see the characters here.',
         illustration: 'seat',
       },
     ],

@@ -157,12 +157,6 @@
 .players-invite .actions {
   margin: 0;
 }
-.lobby-setup {
-  min-height: 0;
-}
-.lobby-setup .hint {
-  margin-top: 8px;
-}
 /* The seated count beside the table code in the Storyteller's lobby banner:
    a chip whose tap target reaches 44px. */
 .phase-seated {

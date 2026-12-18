@@ -1,8 +1,14 @@
 // With 9 seated players in Standard, the Storyteller sees three role
 // presets with their verdicts. Choosing "Fear and fire" shows its role set
-// with no seat assigned; Shuffle onto seats then places every role.
+// with no seat assigned; Shuffle onto seats then places every role. The
+// presets are in the Setup tab's Roles step and Shuffle in its Seats step.
 import { expect, test, type Page } from '@playwright/test';
-import { PHONE, expectNoSidewaysScroll, skipTutorials } from './support';
+import {
+  PHONE,
+  expectNoSidewaysScroll,
+  openSetupStep,
+  skipTutorials,
+} from './support';
 
 const FEAR_AND_FIRE = [
   'Detective',
@@ -24,6 +30,7 @@ async function openNineSeatLobby(page: Page) {
   });
   expect(response.ok(), await response.text()).toBe(true);
   await page.goto('/table');
+  await openSetupStep(page, 'Roles');
 }
 
 for (const [label, viewport] of [
@@ -67,10 +74,12 @@ for (const [label, viewport] of [
       await expect(set).toContainText('0 of 9 roles on seats');
       await expect(set).toContainText('Curses to place: Fractured');
 
+      await openSetupStep(page, 'Seats');
       await page
         .getByRole('button', { name: 'Shuffle onto seats' })
         .first()
         .click();
+      await openSetupStep(page, 'Roles');
       await expect(set).toContainText('9 of 9 roles on seats');
       await expect(set.getByText('Not on a seat')).toHaveCount(0);
       for (let i = 0; i < 9; i++)

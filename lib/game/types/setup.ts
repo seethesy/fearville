@@ -112,6 +112,14 @@ export function cursedCount(g: Game): number {
   const villagers = setupCounts(g)?.townsfolk ?? 0;
   return Math.min(g.cursed ?? standard ?? 0, villagers);
 }
+/**
+ * The Storyteller's setup steps, in order: the role set, roles on seats, the
+ * setup picks (curses, masks, targets) and the Night Rite.
+ */
+export const SETUP_STEPS = ['roles', 'seats', 'setup', 'rite'] as const;
+export type SetupStep = (typeof SETUP_STEPS)[number];
+/** One unmet setup requirement and the step where it is fixed. */
+export type SetupCheck = { step: SetupStep; text: string };
 // Listed in the order the lobby offers them. Each script has a Standard
 // version and a Plus version: all of Standard plus the Plus-only roles.
 export const SCRIPTS = {

@@ -1,13 +1,14 @@
 // The Storyteller switches a Horrors lobby between Standard and
 // Plus, at phone (390×844) and desktop width. A Standard lobby with more than
-// 10 seats (an old saved lobby) can't be dealt: the
-// Deal roles dialog says to switch to Plus, and switching lets it go on.
+// 10 seats (an old saved lobby) can't start: the Setup tab's Roles step is
+// marked and says to switch to Plus, and switching lets it go on.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
   expectNoSidewaysScroll,
   expectWithinWidth,
+  openSetupStep,
   openSizedFixture,
   skipTutorials,
 } from './support';
@@ -15,11 +16,14 @@ import {
 const STANDARD = 'Horrors of Fearville';
 const PLUS = 'Horrors of Fearville Plus';
 
-/** The lobby's "Selected script" line shows this script. */
+/** The Roles step's heading names this script. */
 const expectScript = (page: Page, name: string) =>
   expect(
-    page.getByRole('paragraph').filter({ hasText: /^Selected script:/ }),
-  ).toHaveText(new RegExp(`^Selected script:\\s*${name}$`));
+    page
+      .getByRole('region', { name: 'Roles step' })
+      .getByRole('heading', { level: 2 })
+      .first(),
+  ).toHaveText(name);
 
 /** Change the role script through its dialog's bubble picker. */
 async function changeScript(page: Page, option: string) {
@@ -45,6 +49,7 @@ test('the Storyteller switches Standard and Plus; a Standard table over 10 seats
   // Phone: a 9-seat Standard lobby switches to Plus.
   await page.setViewportSize(PHONE);
   await openSizedFixture(page, 'lobby', { seats: 9, script: 'horrors' });
+  await openSetupStep(page, 'Roles');
   await expectScript(page, STANDARD);
   await changeScript(page, `${PLUS} (8–20)`);
   await expectScript(page, PLUS);
@@ -55,43 +60,29 @@ test('the Storyteller switches Standard and Plus; a Standard table over 10 seats
   await changeScript(page, `${STANDARD} (5–10)`);
   await expectScript(page, STANDARD);
 
-  // A Standard lobby with 12 seats.
+  // A Standard lobby with 12 seats: Start is disabled and the Roles step
+  // says to switch to Plus.
   await openSizedFixture(page, 'lobby-oversized', {});
-  await expectScript(page, STANDARD);
-  await page.getByRole('button', { name: 'Deal roles & begin night' }).click();
-  const deal = page.getByRole('dialog', { name: 'Deal roles & begin night' });
-  await expect(deal).toBeVisible();
-  // The table still needs its Horror masks before the dialog sends anything.
+  const start = page.getByRole('button', {
+    name: 'Start the first night',
+    exact: true,
+  });
+  await expect(start).toBeDisabled();
+  const switchText = `${STANDARD} seats up to 10 players. Switch to ${PLUS} to play with 12.`;
   await expect(
-    deal.getByText(/^Still to choose: .*Horror mask 1/),
-  ).toBeVisible();
-  for (const n of [1, 2, 3]) {
-    await deal
-      .getByRole('button', { name: `Horror mask ${n}: Choose…` })
-      .click();
-    const masks = deal.getByRole('radiogroup', { name: `Horror mask ${n}` });
-    await masks.getByRole('radio', { disabled: false }).first().click();
-    await expect(masks).toBeHidden();
-  }
-  await expect(deal.locator('.missing-picks')).toHaveCount(0);
-  const confirm = deal.getByRole('button', { name: 'Confirm' });
-  await expect(confirm).toBeEnabled();
-  await confirm.click();
-  const message = deal.getByRole('alert').filter({ hasText: 'Switch to' });
-  await expect(message).toHaveText(
-    `${STANDARD} seats up to 10 players. Switch to ${PLUS} to play with 12.`,
-  );
+    page.getByRole('region', { name: 'Ready to start?' }),
+  ).toContainText(switchText);
+  await openSetupStep(page, 'Roles');
+  await expectScript(page, STANDARD);
+  const roles = page.getByRole('region', { name: 'Roles step' });
+  const message = roles.getByText(switchText);
+  await expect(message).toBeVisible();
   await expectWithinWidth(message);
   // Phone: the message fits too.
   await page.setViewportSize(PHONE);
-  // The dialog re-centres after the resize.
-  await expect
-    .poll(() => message.evaluate((el) => el.getBoundingClientRect().left))
-    .toBeGreaterThanOrEqual(0);
   await expectWithinWidth(message);
   await expectNoSidewaysScroll(page);
-  await page.keyboard.press('Escape');
-  await expect(deal).toBeHidden();
+  await page.setViewportSize(DESKTOP);
 
   // Switching to Plus seats all 12: the role presets for 12 appear.
   await changeScript(page, `${PLUS} (8–20)`);
