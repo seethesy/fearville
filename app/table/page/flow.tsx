@@ -1,16 +1,12 @@
 'use client';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { NightRite } from '@/components/rite/night-rite';
-import { ShareInvite } from '@/components/share-invite';
 import { StorytellerVote } from '@/components/storyteller-vote';
-import { TableSeating } from '@/components/table-seating';
 import { TabsContent } from '@/components/ui/tabs';
-import { InviteFriends } from '@/components/social/invite-friends';
 import { RoleTipsPanel } from '@/components/role-tips';
-import { RolePresets } from '@/components/role-presets';
-import { GlossaryText } from '@/components/glossary-text';
 import { type TableContext } from './display.tsx';
 import { PlayerLobby } from './lobby.tsx';
+import { HostLobby } from './host-lobby.tsx';
 export function TableFlow({
   game,
   refresh,
@@ -65,6 +61,13 @@ export function TableFlow({
         {rite}
       </TabsContent>
     );
+  // The Storyteller's lobby leads with the players and their seats.
+  if (game.host && game.phase === 'lobby')
+    return (
+      <TabsContent value="flow">
+        <HostLobby {...{ game, refresh, core, setActiveTab, button, flash }} />
+      </TabsContent>
+    );
   return (
     <TabsContent value="flow">
       {game.phase !== 'lobby' && rite}
@@ -76,11 +79,6 @@ export function TableFlow({
           session={`${game.code}:${game.me}`}
         />
       )}
-      {game.phase === 'lobby' && (
-        <div data-tutorial="seating">
-          <TableSeating game={game} refresh={refresh} />
-        </div>
-      )}
       <div className="workspace-grid flow-dashboard">
         {(game.host ||
           game.phase !== 'night' ||
@@ -90,57 +88,7 @@ export function TableFlow({
             className={'panel flow-panel' + (flash ? ' rite-flash' : '')}
             data-tutorial="flow-panel"
           >
-            {game.phase === 'lobby' ? (
-              <>
-                <h2>Invite your players.</h2>
-                <p className="muted">
-                  {'Share the code ' +
-                    game.code +
-                    (game.script === 'holyMoonStars'
-                      ? '. Players join on their own devices. Randomly assign roles below, or choose each character manually in Seats.'
-                      : '. Players join on their own devices. Choose a role preset below, or build the role set in Seats, then place each role on a seat.')}
-                </p>
-                <p data-tutorial="script">
-                  <strong>Selected script:</strong> {game.scriptName}
-                </p>
-                <p>
-                  <strong>Storyteller:</strong> {game.hostName}
-                </p>
-                <div className="code-display" data-tutorial="session-code">
-                  {game.code}
-                </div>
-                {game.host && !game.sandboxHost && (
-                  <ShareInvite code={game.code} />
-                )}
-                <RolePresets
-                  game={game}
-                  refresh={refresh}
-                  onEdit={() => setActiveTab('seats')}
-                />
-                {game.host && (
-                  <div className="checklist">
-                    <button
-                      className="secondary"
-                      onClick={() => setActiveTab('seats')}
-                    >
-                      Manually assign roles
-                    </button>
-                    {game.issues.length ? (
-                      game.issues.map((s) => (
-                        <p key={s}>
-                          <GlossaryText text={s} />
-                        </p>
-                      ))
-                    ) : (
-                      <p>All setup checks passed. Ready to deal.</p>
-                    )}
-                  </div>
-                )}
-                <div data-tutorial="invite-friends">
-                  <InviteFriends code={game.code} />
-                </div>
-              </>
-            ) : game.phase === 'night' ? (
+            {game.phase === 'night' ? (
               game.host ? (
                 <>
                   <h2>

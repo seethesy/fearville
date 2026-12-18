@@ -180,7 +180,9 @@ export function TableScreen({
                 phase={socket.phase}
                 retry={socket.retry}
               />
-              <PhaseBanner {...{ game, timer, clock, button }} />
+              <PhaseBanner
+                {...{ game, timer, clock, button, refresh, tab, setActiveTab }}
+              />
               <GameEndPopup
                 game={game}
                 refresh={refresh}

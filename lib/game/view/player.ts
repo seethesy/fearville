@@ -366,7 +366,8 @@ export function view(
       !a.host && g.phase !== 'lobby' && me ? characterView(g, me) : null,
     tasks: a.host && g.phase === 'night' ? tasks(g) : [],
     issues: a.host && g.phase === 'lobby' ? setupIssues(g) : [],
-    hints: a.host ? winHints(g) : [],
+    // Win conditions mean nothing before the deal.
+    hints: a.host && g.phase !== 'lobby' ? winHints(g) : [],
     active: g.active
       ? {
           id: g.active.id,

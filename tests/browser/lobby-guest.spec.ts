@@ -97,10 +97,12 @@ test('a guest joins with a code and name, claims a seat, changes seat and leaves
     await expect(rosterEntry(guest, 'Lobby Guest')).toContainText(
       'No seat yet',
     );
-    // The Storyteller's lobby lists the guest as still choosing a seat.
+    // The Storyteller's lobby lists the guest under "No seat yet".
     await expect(
-      page.getByText(/Choosing a seat:.*Lobby Guest/).first(),
-    ).toBeVisible();
+      page
+        .getByRole('region', { name: 'Players', exact: true })
+        .getByRole('region', { name: 'No seat yet' }),
+    ).toContainText('Lobby Guest');
   } finally {
     await second.close();
   }

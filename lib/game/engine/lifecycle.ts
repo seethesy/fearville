@@ -22,6 +22,7 @@ import {
   riteDeadlines,
   riteSetupIssues,
 } from '../../rite/engine.ts';
+import { unseatedText } from '../seat-order.ts';
 import { log, nameOf } from './shared.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
 export function snapshot(g: Game, text: string, at: number) {
@@ -134,9 +135,8 @@ export function nightChoiceTask(g: Game, player?: string) {
   };
 }
 export function setupIssues(g: Game) {
-  const seats = g.players.some((p) => p.seat < 1)
-    ? ['Every player must claim a seat before roles are dealt.']
-    : [];
+  const unseated = unseatedText(g.players);
+  const seats = unseated ? [unseated] : [];
   return [...seats, ...hmsSetupIssues(g), ...riteSetupIssues(g)];
 }
 export function winHints(g: Game) {

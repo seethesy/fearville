@@ -21,6 +21,7 @@ import {
   missingPicksText,
 } from '../hof.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
+import { unseatedText } from '../seat-order.ts';
 import {
   requireThat,
   person,
@@ -215,7 +216,7 @@ export function statusCommand(
       riteSetupCheck(g);
       requireThat(
         g.players.every((p) => p.seat > 0),
-        'Every player must claim a seat before roles are dealt.',
+        unseatedText(g.players),
       );
       requireThat(g.phase === 'lobby', 'The game has already started.');
       requireThat(

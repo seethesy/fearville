@@ -21,6 +21,7 @@ import {
   validateChoice,
 } from '../hms.ts';
 import { savedGame } from '../saved-state.ts';
+import { moveToSeat, seatsForMove } from '../seat-order.ts';
 import { requireThat, person, clean, message, nameOf, log } from './shared.ts';
 import { tasks, nightChoiceTask } from './lifecycle.ts';
 export function executeSeatCommand(
@@ -52,6 +53,27 @@ export function executeSeatCommand(
     }
     g.history = [];
     return message;
+  }
+  // The Storyteller changes the seat order: the player ends in the seat
+  // asked for and the others shift so the seats stay 1 to n. Roles, curses
+  // and picks belong to players, so they move with them.
+  if (c.action === 'moveSeat') {
+    requireThat(g.phase === 'lobby', 'Seats can only be changed in the lobby.');
+    requireThat(actor.host, 'Only the Storyteller can do that.');
+    const player = person(g, c.player);
+    const seat = Number(c.seat);
+    const last = seatsForMove(g.players, player);
+    requireThat(
+      Number.isInteger(seat) && seat >= 1 && seat <= last,
+      `Choose a seat from 1 to ${last}.`,
+    );
+    const seated = player.seat > 0;
+    moveToSeat(g.players, player, seat);
+    // Like a player's own seat change, this clears rewind points.
+    g.history = [];
+    return seated
+      ? `Moved ${player.name} to seat ${seat}.`
+      : `Seated ${player.name} in seat ${seat}.`;
   }
   if (c.action === 'mvpVote') {
     const current = g.phase === 'ended' ? recapOf(g, now) : null;
