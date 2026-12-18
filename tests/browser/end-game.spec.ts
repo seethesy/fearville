@@ -1,22 +1,92 @@
 // The end of the game with the Night Rite off, at phone and desktop
 // width. `ended-no-rite`: good won and the Guardian (a Traveler) also won;
 // `voting-no-rite`: Day 1 voting with half the table still to vote.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   DESKTOP,
   expectFocusTrapped,
+  expectNoSidewaysScroll,
+  expectTapHeight,
   openFixture,
+  openSizedFixture,
   PHONE,
   skipTutorials,
   viewAs,
   openTab,
 } from './support';
 
-// One sentence, never "also win wins".
+// The popup's short verdict, with the Traveler result on its own line.
+const VERDICT = 'Good wins.';
+const TRAVELER = /^The Traveler Player \d+ \(Guardian\) also wins\.$/;
+// Session Recap keeps one sentence, never "also win wins".
 const WINNER = /^Good wins and the Traveler Player \d+ \(Guardian\) also wins$/;
 
-/** The game-end popup, named by its winner sentence. */
-const gameEnd = (page: Page) => page.getByRole('dialog', { name: /wins$/ });
+/** The game-end popup, named by its verdict. */
+const gameEnd = (page: Page) => page.getByRole('dialog', { name: /wins\.$/ });
+
+/** Text in the verdict, the MVP prompt and the MVP cards below 4.5:1. */
+function lowContrast(popup: Locator) {
+  return popup.evaluate((root) => {
+    // rgb() holds 0-255 channels; color(srgb …), from color-mix(), holds 0-1.
+    const parse = (value: string) => {
+      const n = value.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0];
+      const scale = value.startsWith('color(') ? 255 : 1;
+      return { rgb: n.slice(0, 3).map((v) => v * scale), a: n[3] ?? 1 };
+    };
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const backdrop = (el: Element) => {
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const colour = parse(getComputedStyle(node).backgroundColor);
+        if (colour.a >= 0.99) return colour.rgb;
+      }
+      return [0, 0, 0];
+    };
+    const low: string[] = [];
+    const scopes = root.querySelectorAll(
+      '.game-end-verdict, .mvp-prompt, .mvp-list',
+    );
+    for (const scope of scopes) {
+      const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!node.textContent?.trim() || !el || el.closest('.sr-only'))
+          continue;
+        const [light, dark] = [
+          luminance(parse(getComputedStyle(el).color).rgb),
+          luminance(backdrop(el)),
+        ].sort((a, b) => b - a);
+        const ratio = (light + 0.05) / (dark + 0.05);
+        if (ratio < 4.5) low.push(`${ratio.toFixed(2)} ${node.textContent}`);
+      }
+    }
+    return low;
+  });
+}
+
+/** Every avatar, hats and hoods included, lies inside its card. */
+function clippedAvatars(popup: Locator) {
+  return popup.locator('.mvp-candidate').evaluateAll((cards) =>
+    cards.flatMap((card) => {
+      const box = card.getBoundingClientRect();
+      return [...card.querySelectorAll('.portrait-stage, .portrait-stage img')]
+        .map((art) => art.getBoundingClientRect())
+        .filter(
+          (r) =>
+            r.top < box.top ||
+            r.left < box.left ||
+            r.right > box.right ||
+            r.bottom > box.bottom,
+        )
+        .map(() => card.textContent ?? '');
+    }),
+  );
+}
 
 /** Session Recap lists the finished game with its winner. */
 async function expectRecap(page: Page) {
@@ -46,7 +116,10 @@ for (const [width, viewport] of [
       await openFixture(page, 'ended-no-rite');
 
       const popup = gameEnd(page);
-      await expect(popup.getByRole('heading', { level: 2 })).toHaveText(WINNER);
+      await expect(popup.getByRole('heading', { level: 2 })).toHaveText(
+        VERDICT,
+      );
+      await expect(popup.getByText(TRAVELER)).toBeVisible();
       // MVP voting: the Storyteller has three votes.
       await expect(popup).toContainText('3 of 3 votes remaining.');
       const mvp = popup.getByRole('button', { name: /^Player 2 / });
@@ -66,7 +139,10 @@ for (const [width, viewport] of [
 
       // A player is back in the lobby too, after their own popup.
       await viewAs(page, 'Player 3');
-      await expect(popup.getByRole('heading', { level: 2 })).toHaveText(WINNER);
+      await expect(popup.getByRole('heading', { level: 2 })).toHaveText(
+        VERDICT,
+      );
+      await expect(popup.getByText(TRAVELER)).toBeVisible();
       await expect(popup).toContainText('1 of 1 votes remaining.');
       await expect(
         popup.getByRole('button', { name: /^Player 3 · you / }),
@@ -80,6 +156,60 @@ for (const [width, viewport] of [
         page.getByRole('heading', { level: 1, name: 'Lobby' }),
       ).toBeVisible();
       await expectRecap(page);
+    });
+
+    test('at 20 seats the verdict, the votes left and the Return buttons stay in view while the MVP cards scroll, with whole avatars and readable text', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await openSizedFixture(page, 'ended-no-rite', { seats: 20 });
+      const popup = gameEnd(page);
+      const cards = popup.getByRole('button', { name: /^Player \d+/ });
+      await expect(cards).toHaveCount(20);
+
+      for (const fixed of [
+        popup.getByRole('heading', { level: 2, name: VERDICT }),
+        // Twenty seats deal two Travelers, so the line may be plural.
+        popup.getByText(/^The Travelers? .+ also wins?\.$/),
+        popup.getByText('3 of 3 votes remaining.'),
+        popup.getByRole('button', { name: 'Return home' }),
+        popup.getByRole('button', { name: 'Return to lobby' }),
+      ])
+        await expect(fixed).toBeInViewport({ ratio: 1 });
+      await expectNoSidewaysScroll(page);
+
+      // Four cards to a row; the team is a word as well as a colour.
+      const tops = await cards.evaluateAll((all) =>
+        all.slice(0, 5).map((card) => card.getBoundingClientRect().top),
+      );
+      expect(new Set(tops.slice(0, 4)).size).toBe(1);
+      expect(tops[4]).toBeGreaterThan(tops[0]);
+      await expect(
+        popup.locator('.mvp-team', { hasText: 'Good' }),
+      ).not.toHaveCount(0);
+      await expect(
+        popup.locator('.mvp-team', { hasText: 'Evil' }),
+      ).not.toHaveCount(0);
+      await expect(
+        popup.locator('.mvp-team', { hasText: 'Traveler' }),
+      ).not.toHaveCount(0);
+
+      expect(await clippedAvatars(popup)).toEqual([]);
+      expect(await lowContrast(popup)).toEqual([]);
+
+      // The last card scrolls into view inside the popup, takes a vote and
+      // leaves the buttons where they were.
+      const last = cards.last();
+      await expectTapHeight(last);
+      await last.click();
+      await expect(last).toHaveAttribute('aria-pressed', 'true');
+      await expect(popup.getByText('2 of 3 votes remaining.')).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(
+        popup.getByRole('button', { name: 'Return to lobby' }),
+      ).toBeInViewport({ ratio: 1 });
+      expect(await clippedAvatars(popup)).toEqual([]);
     });
 
     test('keyboard focus stays inside the game-end popup and the vote dialog', async ({
