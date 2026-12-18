@@ -1,11 +1,13 @@
 // A player's Notes tab: Players, Roles and My notes tabs; a guess picked from
 // a role list (a bottom sheet on a phone, a centred dialog on a PC) with
-// Maybe or Confirmed; ruled out roles left out of the list; and a failed
-// save that shows its error with a retry.
+// Maybe or Confirmed; ruled out roles left out of the list; Cursed and
+// Feared marks on chosen nights; and a failed save that shows its error with
+// a retry.
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
 import {
   PHONE,
   boxOf,
+  closeNightPopups,
   expectNoSidewaysScroll,
   expectWithinWidth,
   openFixture,
@@ -16,10 +18,12 @@ import {
 
 const WIDE = { width: 1440, height: 900 };
 
-/** Day 1 of the Horrors Sandbox, seen as Player 1, on the Notes tab. */
-async function openNotes(page: Page) {
+/** Day 1 (or another fixture) of the Horrors Sandbox, seen as Player 1, on
+ * the Notes tab. */
+async function openNotes(page: Page, fixture = 'discussion') {
   await skipTutorials(page);
-  await openFixture(page, 'discussion');
+  await closeNightPopups(page);
+  await openFixture(page, fixture);
   await viewAs(page, 'Player 1');
   await openTab(page, 'Notes');
   await expect(page.getByRole('tablist', { name: 'Notes' })).toBeVisible();
@@ -34,14 +38,18 @@ const notesTab = (page: Page, name: string) =>
 const row = (page: Page, name: string) =>
   page.locator('.notes-player-row').filter({ hasText: name });
 
+type SavedNote = {
+  confidence: string;
+  marks?: { cursed?: number[]; feared?: number[] };
+};
 type SeatView = {
   players: { id: string; name: string }[];
-  notebook: { players: Record<string, { confidence: string }> } | null;
+  notebook: { players: Record<string, SavedNote> } | null;
 };
 
-/** Player 1's saved confidence in their guess for `name`, read from the
- * server through the Sandbox point of view. */
-async function savedConfidence(page: Page, name: string) {
+/** Player 1's saved note about `name`, read from the server through the
+ * Sandbox point of view. */
+async function savedNote(page: Page, name: string) {
   const table = (await (
     await page.request.get('/api/game')
   ).json()) as SeatView;
@@ -49,8 +57,11 @@ async function savedConfidence(page: Page, name: string) {
   const seat = (await (
     await page.request.get(`/api/game?pov=${id('Player 1')}`)
   ).json()) as SeatView;
-  return seat.notebook?.players[id(name)]?.confidence ?? '';
+  return seat.notebook?.players[id(name)];
 }
+
+const savedConfidence = async (page: Page, name: string) =>
+  (await savedNote(page, name))?.confidence ?? '';
 
 for (const viewport of [PHONE, WIDE]) {
   const phone = viewport === PHONE;
@@ -208,6 +219,88 @@ for (const viewport of [PHONE, WIDE]) {
         dialog.getByRole('radio', { name: role, exact: true }),
       ).toHaveCount(0);
       await expect(dialog).toContainText('1 ruled out role is hidden.');
+    });
+
+    test('Cursed and Feared mark a player on chosen nights, shown on the closed row', async ({
+      page,
+    }) => {
+      // Night 2: the night picker offers Night 1 and Night 2.
+      await openNotes(page, 'night-2-no-rite');
+      const player = row(page, 'Player 2');
+      await player.click();
+      const cursed = page.getByRole('button', { name: 'Cursed', exact: true });
+      const feared = page.getByRole('button', { name: 'Feared', exact: true });
+      await expect(cursed).toBeVisible();
+      await expect(feared).toBeVisible();
+
+      await cursed.click();
+      const cursedOn = page.getByRole('group', { name: 'Cursed on' });
+      await expect(cursedOn.getByRole('checkbox')).toHaveText([
+        'Night 1',
+        'Night 2',
+      ]);
+      await cursedOn.getByRole('checkbox', { name: 'Night 1' }).click();
+      await cursedOn.getByRole('checkbox', { name: 'Night 2' }).click();
+      const cursedMarked = page.getByRole('button', {
+        name: 'Cursed on nights 1 and 2',
+        exact: true,
+      });
+      await expect(cursedMarked).toBeVisible();
+
+      await feared.click();
+      const fearedOn = page.getByRole('group', { name: 'Feared on' });
+      await fearedOn.getByRole('checkbox', { name: 'Night 1' }).click();
+      await fearedOn.getByRole('checkbox', { name: 'Night 2' }).click();
+      // A night is cleared by picking it again.
+      await fearedOn.getByRole('checkbox', { name: 'Night 1' }).click();
+      await expect(
+        fearedOn.getByRole('checkbox', { name: 'Night 1' }),
+      ).not.toBeChecked();
+      const fearedMarked = page.getByRole('button', {
+        name: 'Feared on night 2',
+        exact: true,
+      });
+      await expect(fearedMarked).toBeVisible();
+
+      // The mark buttons stay inside the screen (they wrap when both carry
+      // nights on a phone).
+      await expectWithinWidth(cursedMarked);
+      await expectWithinWidth(fearedMarked);
+      await expectNoSidewaysScroll(page);
+
+      // The closed row: words on a phone, an icon and the nights on a PC,
+      // the full wording for screen readers either way.
+      await player.click();
+      await expect(player).toHaveAttribute('aria-expanded', 'false');
+      await expect(player).toContainText('Cursed on nights 1 and 2');
+      await expect(player).toContainText('Feared on night 2');
+      const words = player.locator('.notes-mark-text');
+      const icons = player.locator('.notes-mark-icon');
+      if (phone) {
+        await expect(words.first()).toBeVisible();
+        await expect(words.first()).toHaveText(/Cursed N1, N2/);
+        await expect(icons.first()).toBeHidden();
+      } else {
+        await expect(icons.first()).toBeVisible();
+        await expect(icons.first()).toHaveText('N1, N2');
+        await expect(words.first()).toBeHidden();
+      }
+      // Nothing in the closed row is cut off.
+      const status = player.locator('.notes-player-name small');
+      expect(
+        await status.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      ).toBe(true);
+
+      // Saved to the server and shown again after a reload.
+      await expect
+        .poll(async () => (await savedNote(page, 'Player 2'))?.marks)
+        .toEqual({ cursed: [1, 2], feared: [2] });
+      await page.reload();
+      await viewAs(page, 'Player 1');
+      await openTab(page, 'Notes');
+      await expect(row(page, 'Player 2')).toContainText(
+        'Cursed on nights 1 and 2',
+      );
     });
 
     test('a failed save shows its error and Retry saving notes until a save succeeds', async ({

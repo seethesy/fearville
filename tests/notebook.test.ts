@@ -8,11 +8,17 @@ import { view } from '../lib/game/view.ts';
 import {
   confidenceLabel,
   guessableRoles,
+  markName,
+  marksOf,
   notebookProblem,
   PLAYER_NOTE_LIMIT,
+  shortNights,
+  toggleMark,
 } from '../lib/game/notebook.ts';
 
 const host = { id: 'host', host: true };
+// Players a, b and c at the table; two nights played.
+const scope = { players: ['a', 'b', 'c'], nights: 2 };
 const actor = (id: string) => ({ id, host: false });
 
 function started() {
@@ -37,39 +43,47 @@ void test('a notebook saved before player notes still passes, and a note about a
     roles: { monster: 2 },
     players: { a: { role: 'judge', confidence: 'suspected' } },
   };
-  assert.equal(notebookProblem(old), null);
+  assert.equal(notebookProblem(old, scope), null);
   assert.equal(
-    notebookProblem({
-      ...old,
-      players: { a: { role: 'judge', confidence: 'confirmed', note: 'Quiet' } },
-    }),
+    notebookProblem(
+      {
+        ...old,
+        players: {
+          a: { role: 'judge', confidence: 'confirmed', note: 'Quiet' },
+        },
+      },
+      scope,
+    ),
     null,
   );
   assert.equal(
-    notebookProblem({
-      ...old,
-      players: {
-        a: {
-          role: '',
-          confidence: '',
-          note: 'x'.repeat(PLAYER_NOTE_LIMIT + 1),
+    notebookProblem(
+      {
+        ...old,
+        players: {
+          a: {
+            role: '',
+            confidence: '',
+            note: 'x'.repeat(PLAYER_NOTE_LIMIT + 1),
+          },
         },
       },
-    }),
+      scope,
+    ),
     'Invalid player notes.',
   );
   assert.equal(
-    notebookProblem({
-      ...old,
-      players: { a: { role: 'judge', confidence: 'sure' } },
-    }),
+    notebookProblem(
+      { ...old, players: { a: { role: 'judge', confidence: 'sure' } } },
+      scope,
+    ),
     'Invalid player notes.',
   );
   assert.equal(
-    notebookProblem({ ...old, text: 'x'.repeat(12001) }),
+    notebookProblem({ ...old, text: 'x'.repeat(12001) }, scope),
     'Notes are too long.',
   );
-  assert.equal(notebookProblem({ text: '' }), 'Invalid notebook.');
+  assert.equal(notebookProblem({ text: '' }, scope), 'Invalid notebook.');
 });
 
 void test('the role list leaves out ruled out roles, counts them and keeps the current guess', () => {
@@ -109,4 +123,106 @@ void test('a note about a player saves to the server and only its owner sees it 
   assert.deepEqual(view(g, actor(me), 1, 3000).notebook, notebook);
   for (const who of [host, actor(other)])
     assert.ok(!JSON.stringify(view(g, who, 1, 3000)).includes('Claimed Judge'));
+});
+
+void test('marks name nights from 1 to the last night played and players at the table', () => {
+  const book = (marks: unknown, id = 'b') => ({
+    text: '',
+    roles: {},
+    players: { [id]: { role: '', confidence: '', marks } },
+  });
+  assert.equal(
+    notebookProblem(book({ cursed: [1, 2], feared: [2] }), scope),
+    null,
+  );
+  assert.equal(
+    notebookProblem(book({ cursed: [3] }), scope),
+    'That night has not happened yet.',
+  );
+  assert.equal(
+    notebookProblem(book({ feared: [0] }), scope),
+    'That night has not happened yet.',
+  );
+  assert.equal(
+    notebookProblem(book({ cursed: [1, 1] }), scope),
+    'That night has not happened yet.',
+  );
+  assert.equal(
+    notebookProblem(book({ cursed: [1] }, 'stranger'), scope),
+    'That player is not at this table.',
+  );
+  assert.equal(
+    notebookProblem(book({ hexed: [1] }), scope),
+    'Invalid player notes.',
+  );
+});
+
+void test('a night toggles on and off one mark and leaves the others', () => {
+  let marks = toggleMark(undefined, 'cursed', 2);
+  marks = toggleMark(marks, 'cursed', 1);
+  marks = toggleMark(marks, 'feared', 2);
+  assert.deepEqual(marks, { cursed: [1, 2], feared: [2] });
+  marks = toggleMark(marks, 'cursed', 2);
+  assert.deepEqual(marks, { cursed: [1], feared: [2] });
+  assert.deepEqual(
+    marksOf(marks).map((m) => [m.label, shortNights(m.nights)]),
+    [
+      ['Cursed', 'N1'],
+      ['Feared', 'N2'],
+    ],
+  );
+  marks = toggleMark(toggleMark(marks, 'cursed', 1), 'feared', 2);
+  assert.equal(marks, undefined);
+  assert.equal(markName('Cursed', [1]), 'Cursed on night 1');
+  assert.equal(markName('Feared', [1, 2, 3]), 'Feared on nights 1, 2 and 3');
+});
+
+void test('marks save with the notebook, reload for the owner and stay out of every other view', () => {
+  const g = started();
+  const [me, other, third] = g.players.map((p) => p.id);
+  g.night = 2;
+  const notebook = {
+    text: '',
+    roles: {},
+    players: {
+      [other]: {
+        role: '',
+        confidence: '',
+        marks: { cursed: [1, 2], feared: [2] },
+      },
+    },
+  };
+  execute(
+    g,
+    actor(me),
+    { action: 'saveNotebook', started: 1000, notebook },
+    2000,
+  );
+  assert.deepEqual(view(g, actor(me), 1, 3000).notebook?.players[other].marks, {
+    cursed: [1, 2],
+    feared: [2],
+  });
+  for (const who of [host, actor(other), actor(third)]) {
+    const seen = view(g, who, 1, 3000);
+    assert.equal(seen.notebook?.players?.[other]?.marks, undefined);
+  }
+  assert.throws(
+    () =>
+      execute(
+        g,
+        actor(me),
+        {
+          action: 'saveNotebook',
+          started: 1000,
+          notebook: {
+            ...notebook,
+            players: {
+              [other]: { role: '', confidence: '', marks: { cursed: [3] } },
+            },
+          },
+        },
+        4000,
+      ),
+    /That night has not happened yet\./,
+  );
 });

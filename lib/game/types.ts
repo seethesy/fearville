@@ -55,6 +55,7 @@ export {
   type HmsState,
   type Notebook,
   type PlayerNote,
+  type NoteMarks,
   type Decision,
   type SessionRecap,
   type Game,

@@ -21,7 +21,7 @@ import {
 } from '../hms.ts';
 import { savedGame } from '../saved-state.ts';
 import { requireThat, person, clean, message, nameOf, log } from './shared.ts';
-import { notebookProblem } from '../notebook.ts';
+import { lastMarkedNight, notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask } from './lifecycle.ts';
 export function executeSeatCommand(
   g: Game,
@@ -87,16 +87,28 @@ export function executeSeatCommand(
   }
   if (c.action === 'saveNotebook') {
     requireThat(!actor.host, 'Only players have notebooks.');
-    const problem = notebookProblem(c.notebook);
-    requireThat(!problem, problem ?? '');
     const book = c.notebook as import('../types.ts').Notebook;
-    if (c.started === g.gameStartedAt && g.gameStartedAt !== undefined)
+    if (c.started === g.gameStartedAt && g.gameStartedAt !== undefined) {
+      const problem = notebookProblem(book, {
+        players: g.players.map((p) => p.id),
+        nights: g.night,
+      });
+      requireThat(!problem, problem ?? '');
       (g.notebooks ??= {})[actor.id] = structuredClone(book);
-    else {
-      const archived = g.recaps
-        ?.find((r) => r.started !== undefined && r.started === c.started)
-        ?.players.find((p) => p.id === actor.id);
+    } else {
+      const recap = g.recaps?.find(
+        (r) => r.started !== undefined && r.started === c.started,
+      );
+      const archived = recap?.players.find((p) => p.id === actor.id);
       requireThat(archived, 'This notebook belongs to a different game.');
+      const problem = notebookProblem(book, {
+        players: recap!.players.map((p) => p.id),
+        nights: Math.max(
+          lastMarkedNight(archived.notebook),
+          ...recap!.decisions.map((d) => d.night ?? 0),
+        ),
+      });
+      requireThat(!problem, problem ?? '');
       archived.notebook = structuredClone(book);
     }
     return 'Notes saved.';

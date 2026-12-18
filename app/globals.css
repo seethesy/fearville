@@ -2964,6 +2964,8 @@ h3,
   border-radius: var(--shape-button);
 }
 .notes-tab-list [data-slot='tabs-trigger'] {
+  /* The table's own tabs are vertical on a PC; these stay a centred row. */
+  justify-content: center;
   height: auto;
   min-height: 44px;
   min-width: 0;
@@ -3038,6 +3040,8 @@ h3,
 .notes-player-name small {
   color: var(--muted-foreground);
   font-size: 0.8rem;
+  /* Marks follow the life status and wrap rather than hide. */
+  white-space: normal;
 }
 .notes-guess {
   flex: 0 1 auto;
@@ -3142,6 +3146,93 @@ h3,
   white-space: nowrap;
   background: var(--secondary);
   border-color: var(--input);
+}
+/* Cursed and Feared marks: the curse purple and a pale red, with the
+   nights always written beside the colour. */
+.notes-mark {
+  font-weight: 700;
+}
+.notes-mark-text > span {
+  white-space: nowrap;
+}
+.notes-mark[data-mark='cursed'],
+.notes-mark-button[data-mark='cursed'] {
+  color: #c7b3ee;
+}
+.notes-mark[data-mark='feared'],
+.notes-mark-button[data-mark='feared'] {
+  color: #f0958a;
+}
+.notes-mark-icon {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  vertical-align: -2px;
+}
+.notes-mark-icon svg {
+  width: 13px;
+  height: 13px;
+}
+@media (min-width: 801px) {
+  .notes-mark-text {
+    display: none;
+  }
+  .notes-mark-icon {
+    display: inline-flex;
+  }
+}
+.notes-mark-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.notes-mark-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  background: var(--secondary);
+  border: 1px solid var(--input);
+  border-radius: var(--shape-field);
+}
+.notes-mark-button[data-mark='cursed'] {
+  border-color: #ad93dc;
+}
+.notes-mark-button[data-mark='feared'] {
+  border-color: #e0675a;
+}
+.notes-mark-button[aria-expanded='true'] {
+  border-color: var(--primary);
+}
+.notes-mark-button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.notes-mark-button[aria-expanded='true'] > svg:last-child {
+  rotate: 180deg;
+}
+.notes-mark-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-nights {
+  padding: 10px 12px;
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--shape-field);
+}
+.notes-nights .bubble-field {
+  margin-bottom: 0;
 }
 .notes-player-note {
   width: 100%;
