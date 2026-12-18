@@ -64,7 +64,9 @@ for (const [label, viewport] of [
       await expect(
         page.getByRole('heading', { name: 'Player 5 is nominated' }),
       ).toBeVisible();
-      await expect(page.getByText('Defense is in progress.')).toBeVisible();
+      await expect(
+        page.getByText('Listen to their defense. Voting opens when it ends.'),
+      ).toBeVisible();
 
       // The Storyteller runs the vote, and nominations reopen.
       await viewAs(page, 'Storyteller');

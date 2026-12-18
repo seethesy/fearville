@@ -4,6 +4,7 @@ import {
   parseWinner,
   travelerSuffix,
   winnerSentence,
+  winnerVerdict,
 } from '../lib/game/winner.ts';
 import { buildFixture } from '../lib/staging/fixtures.ts';
 
@@ -86,5 +87,56 @@ void test('the QAENDT fixture reads as one sentence', () => {
   assert.match(
     winnerSentence(g.winner),
     /^Good wins and the Traveler .+ \(Guardian\) also wins$/,
+  );
+});
+
+// The game-end popup: a short headline, then the Traveler result on its own
+// line.
+void test('the verdict is a short headline with the Traveler result under it', () => {
+  assert.deepEqual(winnerVerdict(label('Good', null)), {
+    side: 'good',
+    headline: 'Good wins.',
+    detail: null,
+  });
+  assert.deepEqual(
+    winnerVerdict(label('Evil', [{ name: 'Player 7', role: 'Guardian' }])),
+    {
+      side: 'evil',
+      headline: 'Evil wins.',
+      detail: 'The Traveler Player 7 (Guardian) also wins.',
+    },
+  );
+  assert.equal(
+    winnerVerdict(
+      label('Good', [
+        { name: 'P1', role: 'Researcher' },
+        { name: 'Smith, Jo', role: 'Executioner' },
+      ]),
+    ).detail,
+    'The Travelers P1 (Researcher) and Smith, Jo (Executioner) also win.',
+  );
+  assert.equal(winnerVerdict(label('Good', [])).detail, 'No Traveler wins.');
+  assert.equal(
+    winnerVerdict('Good · Travelers: Sam also win').detail,
+    'Also winning: Sam.',
+  );
+});
+
+void test('the verdict keeps other notes and endings readable', () => {
+  assert.deepEqual(winnerVerdict('Good · The Storyteller was executed'), {
+    side: 'good',
+    headline: 'Good wins.',
+    detail: 'The Storyteller was executed.',
+  });
+  assert.deepEqual(winnerVerdict('Canceled by administration'), {
+    side: null,
+    headline: 'Canceled by administration.',
+    detail: null,
+  });
+  assert.equal(winnerVerdict('').headline, 'The game is over.');
+  // The one-sentence form used elsewhere is unchanged.
+  assert.equal(
+    winnerSentence(label('Good', [{ name: 'Player 7', role: 'Guardian' }])),
+    'Good wins and the Traveler Player 7 (Guardian) also wins',
   );
 });

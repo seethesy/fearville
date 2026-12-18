@@ -661,7 +661,7 @@ void test('accounts see each tutorial once on any device; guests see them again 
 
 void test('role tips: the list is on the Game Flow screen and the toggle is in Help and Settings', () => {
   const page = readFileSync(
-    new URL('../app/table/page/flow.tsx', import.meta.url),
+    new URL('../app/table/page/day.tsx', import.meta.url),
     'utf8',
   );
   assert.match(page, /<RoleTipsPanel[\s\S]*?tips=\{game\.character\.tips\}/);
@@ -681,6 +681,28 @@ void test('role tips: the list is on the Game Flow screen and the toggle is in H
   assert.match(tips, /aria-label="Role tips"/);
   assert.match(tips, /type="checkbox"[\s\S]*?Show role tips/);
   assert.match(tips, /useState\(true\)/);
+});
+
+void test('role tips: the panel has one button that switches the saved tips setting', () => {
+  const tips = readFileSync(
+    new URL('../components/role-tips.tsx', import.meta.url),
+    'utf8',
+  );
+  const panel = tips.slice(tips.indexOf('export function RoleTipsPanel'));
+  // One button, no checkbox, labelled for what it does next.
+  assert.doesNotMatch(panel, /type="checkbox"/);
+  assert.equal(panel.match(/<button/g)?.length, 1);
+  assert.match(panel, /enabled \? 'Hide tips' : 'Show tips'/);
+  assert.match(panel, /aria-expanded=\{enabled\}/);
+  assert.match(panel, /hidden=\{!enabled\}/);
+  // Disabled only while a save is in flight.
+  assert.match(panel, /disabled=\{busy\}/);
+  assert.match(panel, /onClick=\{\(\) => void setEnabled\(!enabled\)\}/);
+  // The panel, Settings and Help read one setting: the account preference,
+  // or one device-wide key for guests, with no per-table open flag.
+  assert.equal(tips.match(/= useRoleTipsSetting\(\);/g)?.length, 2);
+  assert.doesNotMatch(tips, /role-tips-open/);
+  assert.match(tips, /const guestKey = '[^']+';/);
 });
 
 // ---------------------------------------------------------------------------

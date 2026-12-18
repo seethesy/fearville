@@ -140,17 +140,6 @@ export function TableScreen({
                         ? 'Observing a live table · read-only'
                         : 'Sandbox · timers disabled'}
                     </p>
-                    <p className="hint">
-                      {socket.connected ? 'Live socket' : 'HTTP fallback'}
-                      {' · '}Action RTT:{' '}
-                      {socket.rtt === undefined
-                        ? '—'
-                        : `${Math.round(socket.rtt)} ms`}
-                      {' · '}Push since send:{' '}
-                      {socket.push === undefined
-                        ? '—'
-                        : `${Math.round(socket.push)} ms`}
-                    </p>
                   </div>
                   <BubblePicker
                     label="Point of view"

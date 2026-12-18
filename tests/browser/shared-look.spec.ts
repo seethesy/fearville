@@ -108,16 +108,15 @@ test('A Night Rite vigil and the Puzzle Room use the hub look around the board',
     reference.push(await hubLook(page));
   }
 
-  // The Puzzle Room: the chooser, then a puzzle in play.
+  // The Puzzle Room: the choosing screen, then a puzzle in play.
+  const escape = page.getByRole('button', { name: /^Escape Fearville/ });
   for (const [i, size] of SIZES.entries()) {
     await page.setViewportSize(size);
     await page.goto('/puzzles');
-    await expect(
-      page.getByRole('button', { name: 'Start puzzle' }),
-    ).toBeVisible();
+    await expect(escape).toBeVisible();
     await expectSameLook(page, reference[i], `Puzzle Room at ${size.width}`);
   }
-  await page.getByRole('button', { name: 'Start puzzle' }).click();
+  await escape.click();
   const board = page.locator('.escape-board');
   await expect(board).toBeVisible();
   for (const [i, size] of SIZES.entries()) {

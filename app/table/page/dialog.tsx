@@ -1,9 +1,10 @@
 'use client';
+import { useState } from 'react';
 import { GlossaryText } from '@/components/glossary-text';
 import { eligibleField } from '@/lib/game/choices';
 import { choosable } from '@/lib/game/eligibility';
 import { Check, LoaderCircle, X } from 'lucide-react';
-import { role } from '@/lib/game/types';
+import { role, type Control } from '@/lib/game/types';
 import { voteChoice } from '@/lib/game/view/fields';
 import {
   Dialog,
@@ -12,9 +13,18 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { FieldInput } from './fields.tsx';
 import { DealStrength } from './deal-strength.tsx';
 import { PendingLabel, type TableContext } from './display.tsx';
+import { controlValues } from './pending.ts';
 export function TableActionDialog({
   selected,
   controlPending,
@@ -70,6 +80,25 @@ export function TableActionDialog({
     ? controlPending(actionControl, effectiveValues)
     : 'idle';
   const sending = pending === 'sending';
+  // An opened night task can also be skipped: a quieter control under
+  // Resolve that asks first, so a mis-tap never skips a task.
+  const skip =
+    actionControl?.action === 'night'
+      ? game.controls.find(
+          (c) =>
+            c.action === 'nightSkip' &&
+            c.fields.some(
+              (f) => f.key === 'task' && f.value === effectiveValues.task,
+            ),
+        )
+      : undefined;
+  const skipPending = skip ? controlPending(skip) : 'idle';
+  // The confirmation belongs to the dialog it was asked from, so it never
+  // reopens on a later task.
+  const [skipFor, setSkipFor] = useState<Control | null>(null);
+  const skipping = !!selected && skipFor === selected;
+  const taskName =
+    game.tasks.find((t) => t.key === effectiveValues.task)?.name ?? '';
   return (
     <Dialog
       open={!!selected}
@@ -359,7 +388,64 @@ export function TableActionDialog({
               )}
             </button>
           )}
+          {skip && (
+            <div className="night-skip">
+              <button
+                type="button"
+                className={
+                  'secondary' +
+                  (skipPending === 'sending' ? ' action-pending' : '')
+                }
+                aria-busy={skipPending === 'sending' || undefined}
+                disabled={
+                  skipPending !== 'idle' || sending || !socket.connected
+                }
+                onClick={() => setSkipFor(selected)}
+              >
+                {skipPending === 'sending' ? <PendingLabel /> : skip.title}
+              </button>
+            </div>
+          )}
         </form>
+        {skip && (
+          <AlertDialog
+            open={skipping}
+            onOpenChange={(open) => {
+              if (!open) setSkipFor(null);
+            }}
+          >
+            <AlertDialogContent className="action-dialog">
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {taskName ? `Skip ${taskName}?` : 'Skip this task?'}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {skip.description}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setSkipFor(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={!socket.connected}
+                  onClick={() => {
+                    setSkipFor(null);
+                    void submit(skip, controlValues(skip));
+                  }}
+                >
+                  Skip task
+                </button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </DialogContent>
     </Dialog>
   );

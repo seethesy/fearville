@@ -1,4 +1,5 @@
 import {
+  role,
   scriptRoles,
   fitsTable,
   SCRIPTS,
@@ -10,13 +11,14 @@ import {
   playerRange,
   dayStep,
   type Game,
+  type Player,
   type Actor,
   type Field,
   type Control,
   type Option,
 } from '../types.ts';
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
-import { pendingDeath } from '../hms.ts';
+import { pendingDeath, choiceSpec, ST, type Task } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
 import {
   isHof,
@@ -42,6 +44,42 @@ import {
   overrideFields,
   optional as none,
 } from './fields.ts';
+
+// The seated players a night task is about, in seat order: the player who
+// acts, the Haunts or the Horror an introduction wakes, the Plague's target,
+// or the players whose night deaths wait to be resolved.
+export function taskConcerns(g: Game, t: Task): string[] {
+  const seated = g.players
+    .filter((p) => !p.departed)
+    .sort((a, b) => a.seat - b.seat);
+  const ids = (keep: (p: Player) => boolean) =>
+    seated.filter(keep).map((p) => p.id);
+  const team = (p: Player) => role(p.role)?.team;
+  if (t.player && t.player !== ST) return ids((p) => p.id === t.player);
+  if (t.key === 'minioninfo') return ids((p) => team(p) === 'minion');
+  if (t.key === 'demoninfo') return ids((p) => team(p) === 'demon');
+  if (t.key === 'plague') return ids((p) => p.id === g.hms?.infected?.target);
+  if (t.key === 'deaths')
+    return ids((p) =>
+      (g.hms?.deathQueue ?? []).some((d) => d.night && d.player === p.id),
+    );
+  return [];
+}
+
+// Tonight's tasks for the Storyteller's night order. Each names the players
+// it concerns, and whether its player is asked for a night choice, so the
+// current step can say whose choice it waits for.
+export function nightOrder(g: Game) {
+  return tasks(g).map((t) => ({
+    ...t,
+    concerns: taskConcerns(g, t),
+    asksChoice:
+      !t.done &&
+      (g.nightChoiceTasks ?? []).some((c) => c.key === t.key) &&
+      !!choiceSpec(g, t),
+  }));
+}
+
 export function hostPhaseControls(
   g: Game,
   a: Actor,

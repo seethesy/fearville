@@ -304,14 +304,6 @@ h3 {
   color: #bbb;
   letter-spacing: 0.16em;
 }
-.entry-grid {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 100px;
-  align-items: center;
-  min-height: 75vh;
-  padding: 65px 0;
-}
 .intro h1 {
   font-family: Georgia, serif;
   font-weight: 400;
@@ -477,11 +469,6 @@ footer {
 @media (max-width: 800px) {
   .entry {
     padding: 22px;
-  }
-  .entry-grid {
-    grid-template-columns: 1fr;
-    gap: 32px;
-    padding: 40px 0;
   }
   .intro h1 {
     font-size: 3.4rem;
@@ -673,38 +660,162 @@ footer {
   margin-top: 28px;
 }
 .night-list {
+  /* The Storyteller's night order: a timeline whose rail runs through each
+     task's marker. Done tasks carry a check and the word Done, the current
+     step is a tinted block with a 3px rule, and the rest follow plainly. */
   list-style: none;
   padding: 0;
-  margin: 28px 0;
+  margin: 16px 0 0;
+  max-width: 44rem;
 }
-.night-list li {
+.night-list > li {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 15px 12px;
-  border-bottom: 1px solid var(--border);
-  font-size: 1rem;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 44px;
+  padding: 10px 0;
 }
-.night-list li > span {
-  font-size: 0.8rem;
-  width: 25px;
-  color: #bcb8b1;
+.night-list > li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: var(--border);
 }
-.night-list li small {
-  margin-left: auto;
-  font-size: 0.75rem;
-  color: #aaa;
+.night-list > li:first-child::before {
+  top: 22px;
 }
-.night-list .current {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  border-left: 3px solid var(--primary);
+.night-list > li:last-child::before {
+  bottom: auto;
+  height: 22px;
 }
-.night-list .current > span,
-.night-list .current small {
-  color: var(--accent-text);
+.night-list > li:only-child::before {
+  display: none;
+}
+.night-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--input);
+  border-radius: 50%;
+  background: var(--card);
+}
+.night-marker svg {
+  width: 14px;
+  height: 14px;
 }
 .night-list .completed {
-  color: #aba8a3;
+  color: var(--muted-foreground);
+}
+.night-list .completed .night-marker {
+  border-color: var(--muted-foreground);
+  background: var(--secondary);
+}
+.night-name {
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+}
+.night-list li small {
+  padding-top: 3px;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.night-list .current .night-marker {
+  margin-top: 14px;
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.night-list > .current:first-child::before {
+  top: 36px;
+}
+.night-list > .current:last-child::before {
+  height: 36px;
+}
+.night-step {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px 16px;
+  border-left: 3px solid var(--primary);
+  border-radius: 0 var(--shape-field) var(--shape-field) 0;
+  background: var(--accent-soft);
+}
+.night-step h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+.night-step p {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+}
+.night-concerns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.night-concerns li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.night-concerns .portrait-stage {
+  width: 40px;
+  height: 40px;
+}
+.night-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.night-step-actions .primary {
+  flex: 1 1 8rem;
+}
+.night-step-actions button {
+  max-width: 100%;
+  white-space: normal;
+}
+/* Earlier done tasks fold behind this, beside the rail. */
+.night-earlier {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 8px 0 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.night-earlier svg {
+  width: 16px;
+  height: 16px;
+}
+.night-earlier[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.night-earlier:hover {
+  color: var(--foreground);
+}
+/* Skip, inside an opened night task: set apart under Resolve. */
+.night-skip {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
 .seat-mini-list {
   margin: 26px 0;
@@ -924,6 +1035,240 @@ footer {
 .ballot-status p {
   flex: 1 1 12rem;
   margin: 0;
+}
+/* A player's vote: the yes count against the votes needed, their own Yes,
+   No and Abstain, then everyone eligible grouped by answer. */
+.player-vote {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.vote-tally {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--shape-field);
+  background: var(--muted);
+}
+.vote-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.vote-count strong {
+  margin-right: 4px;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.vote-needed {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.vote-meter {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--border);
+}
+.vote-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #69d49a;
+  transition: width 0.2s ease;
+}
+.vote-meter-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-meter-fill {
+    transition: none;
+  }
+}
+.vote-mine {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+.player-vote .confirmation-actions {
+  margin-top: 0;
+}
+.vote-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.vote-buttons svg {
+  width: 22px;
+  height: 22px;
+}
+.player-vote [aria-pressed='true'] {
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 0 0 5px #f0c886;
+}
+.vote-abstain {
+  width: 100%;
+}
+.player-vote .hint {
+  margin: 0;
+}
+.vote-groups {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.vote-group {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.vote-group-label,
+.vote-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.vote-group-label {
+  margin: 0;
+  padding-top: 3px;
+}
+.vote-abstain svg,
+.vote-group-label svg,
+.vote-count-chip svg {
+  width: 16px;
+  height: 16px;
+}
+[data-answer='yes'] > svg,
+.vote-group[data-answer='yes'] .vote-group-label svg {
+  color: #69d49a;
+}
+[data-answer='no'] > svg,
+.vote-group[data-answer='no'] .vote-group-label svg {
+  color: #ff8c8c;
+}
+.vote-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vote-group li {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--secondary);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .vote-group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+/* The Storyteller's vote grid: a count bar held at the top of the screen
+   (clear of a phone's status bar, and away from the floating bar at the
+   bottom) while the rows scroll, then one row per player. While a vote runs
+   the phase's next step sits on its own above the other actions. On a wide
+   screen the rows stay narrow enough to read a name with its control. */
+.storyteller-ballot {
+  max-width: 720px;
+  margin-top: 16px;
+}
+.vote-count-bar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.vote-count-chip {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+.vote-count-needed {
+  border-color: var(--primary);
+  color: var(--accent-text);
+}
+.vote-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vote-grid-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 52px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.vote-grid-name {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.vote-grid-name,
+.vote-grid-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vote-grid-name small,
+.vote-grid-status {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.vote-grid .storyteller-vote {
+  display: grid;
+  flex: none;
+  justify-items: end;
+}
+.vote-grid .storyteller-vote .error {
+  margin: 6px 0 0;
+}
+.vote-actions {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 .alignment {
   text-transform: uppercase;
@@ -1381,8 +1726,61 @@ h3,
 .character-panel h2 {
   overflow-wrap: anywhere;
 }
-.character-panel .seat-mini-list {
-  margin: 20px 0;
+/* A player's day: the focus card holds the current task and its main
+   action; the character row and the Night Rite vigil follow it. */
+.day-focus > .muted {
+  margin-bottom: 0;
+}
+.day-focus .actions {
+  margin-top: 20px;
+}
+.day-focus .ballot-status {
+  margin-bottom: 0;
+}
+.nominee-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.nominee-heading .portrait-stage {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.nominee-heading > div {
+  min-width: 0;
+}
+.nominee-heading h2 {
+  margin: 0;
+}
+.nominee-line {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.day-focus .nominee-heading + .muted {
+  margin-top: 12px;
+}
+/* The character stays hidden behind one button; role tips sit under it. */
+.player-table .character-panel {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+.character-peek {
+  width: 100%;
+  justify-content: flex-start;
+}
+.character-peek svg {
+  width: 16px;
+  height: 16px;
+}
+.character-reveal h2 {
+  margin: 4px 0;
+}
+.character-reveal p:last-child {
+  margin-bottom: 0;
 }
 .seat-mini-list > div > div {
   min-width: 0;
@@ -1423,6 +1821,10 @@ h3,
   grid-column: 2;
   grid-row: 1 / span 2;
 }
+.player-table .flow-dashboard > .night-rite {
+  grid-column: 1;
+  margin: 0;
+}
 .player-table .recent-messages {
   grid-column: 1;
 }
@@ -1440,7 +1842,8 @@ h3,
   }
   .player-table .flow-panel,
   .player-table .character-panel,
-  .player-table .recent-messages {
+  .player-table .recent-messages,
+  .player-table .flow-dashboard > .night-rite {
     grid-column: auto;
     grid-row: auto;
   }
@@ -1495,8 +1898,8 @@ h3,
     width: 100%;
     padding: 22px;
   }
-  .player-table .character-panel {
-    order: -1;
+  .player-table .flow-dashboard > .character-panel {
+    padding: 16px;
   }
   .flow-panel h2 {
     font-size: 1.65rem;
@@ -1900,18 +2303,12 @@ h3,
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .player-table .character-panel {
-    order: 0;
-  }
   .actions {
     flex-wrap: wrap;
   }
   .actions button {
     max-width: 100%;
     white-space: normal;
-  }
-  .night-list li {
-    flex-wrap: wrap;
   }
 }
 
@@ -2431,10 +2828,10 @@ h3,
   margin: 16px 0;
   color: var(--accent-text);
 }
-/* On phones, Storyteller vote rows put the name and status on one
-   line and the Yes/No/Abstain choices on their own wrapping line. */
+/* On phones, the Storyteller's corrections to a finished vote put the
+   name and status on one line and the Yes/No/Abstain choices on their own
+   wrapping line. */
 @media (max-width: 600px) {
-  .public-votes .membership-row,
   .ballot-vote-row {
     display: flex;
     flex-wrap: wrap;
@@ -2444,14 +2841,12 @@ h3,
     overflow-wrap: normal;
     word-break: normal;
   }
-  .public-votes .membership-row > span:first-child,
   .ballot-vote-row > span:first-child {
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .public-votes .membership-row > strong,
   .ballot-vote-row > span:nth-child(2) {
     flex: none;
   }
@@ -2495,7 +2890,6 @@ h3,
   margin-bottom: 1rem;
 }
 
-.public-votes select,
 .ballot-vote-details select {
   min-height: 44px;
   font-size: 16px;
@@ -2707,6 +3101,43 @@ h3,
 .vote-choice[aria-pressed='true'] {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+/* One row of Y, N, A for the Storyteller's vote grid. */
+.vote-choices.is-compact {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 44px);
+  flex-wrap: nowrap;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.vote-choices.is-compact .vote-choice {
+  min-width: 44px;
+  padding: 0;
+  border: 1px solid var(--input);
+  border-radius: 0;
+  font-weight: 800;
+}
+.vote-choices.is-compact .vote-choice + .vote-choice {
+  border-left: 0;
+}
+.vote-choices.is-compact .vote-choice:first-child {
+  border-radius: var(--shape-field) 0 0 var(--shape-field);
+}
+.vote-choices.is-compact .vote-choice:last-child {
+  border-radius: 0 var(--shape-field) var(--shape-field) 0;
+}
+.vote-choices.is-compact .vote-choice[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.vote-choices.is-compact .vote-choice[aria-pressed='true']:not(:focus-visible) {
+  outline: 0;
+}
+.vote-choices.is-compact .vote-null[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--foreground);
 }
 .vote-true[aria-pressed='true'],
 .confirm-role[aria-pressed='true'],
@@ -3633,71 +4064,178 @@ h3,
   gap: 3px;
   color: #f5bb53;
 }
+/* Game-end popup: a short verdict, the MVP grid in team colours (a
+   finished game may show every seat's team) and the Return buttons. The
+   verdict, the votes left and the buttons stay in view; the grid and the
+   rating prompts scroll between them. */
 .mvp-dialog {
-  width: min(600px, calc(100vw - 24px));
-  max-width: 600px;
   display: flex;
   flex-direction: column;
+  gap: 12px;
   max-height: 90dvh;
 }
-.mvp-list {
+.game-end-verdict {
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.game-end-emblem {
+  color: var(--accent-text);
+}
+.game-end-verdict h2 {
+  margin: 2px 0 0;
+  font-size: 2.4rem;
+  font-weight: 400;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.game-end-detail {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.game-end-length {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.mvp-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.mvp-prompt strong {
+  color: var(--foreground);
+  font-size: 0.95rem;
+}
+.mvp-remaining {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.mvp-rules {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+}
+/* Room on every side for the cards' focus outline. */
+.game-end-body {
+  flex: 1 1 auto;
+  min-height: 120px;
+  margin: -8px;
+  padding: 8px;
   overflow-y: auto;
-  min-height: 0;
+  overscroll-behavior: contain;
+}
+.mvp-list {
   display: grid;
-  grid-auto-rows: max-content;
-  gap: 9px;
-  padding: 2px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .mvp-candidate {
+  --team: var(--input);
+  --team-text: var(--muted-foreground);
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #d8cbbb;
-  border-radius: 14px;
-  text-align: left;
-  background: #fff7ec;
-  color: #26211e;
+  gap: 1px;
+  min-width: 0;
+  /* The top padding keeps hats and hoods, which rise above the arch,
+     inside the card. */
+  padding: 18px 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--team) 45%, var(--border));
+  border-radius: var(--shape-button);
+  background: color-mix(in srgb, var(--team) 9%, var(--card));
+  color: var(--foreground);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  text-align: center;
+}
+.mvp-candidate[data-tone='good'] {
+  --team: #86c17f;
+  --team-text: #cbe5c3;
+}
+.mvp-candidate[data-tone='traveler'] {
+  --team: #dcae4f;
+  --team-text: #f0dcae;
+}
+.mvp-candidate[data-tone='evil'] {
+  --team: #e0675a;
+  --team-text: #eac2b9;
 }
 .mvp-candidate:disabled {
   opacity: 1;
   cursor: default;
 }
-.mvp-candidate:enabled:hover,
-.mvp-candidate[aria-pressed='true'] {
-  border-color: #f79d36;
-  box-shadow: inset 0 0 0 1px #f79d36;
+.mvp-candidate:enabled:hover {
+  border-color: var(--team);
 }
-.mvp-identity {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
+.mvp-candidate[aria-pressed='true'] {
+  border-color: #f0c886;
+  box-shadow: inset 0 0 0 1px #f0c886;
+}
+.mvp-candidate .portrait-stage {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+}
+.mvp-name,
+.mvp-role,
+.mvp-team {
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
-.mvp-identity small {
-  font-size: 0.84rem;
+.mvp-name {
   font-weight: 700;
 }
-.mvp-status {
-  margin-left: auto;
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  font-size: 0.8rem;
+.mvp-role {
+  color: var(--team-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  hyphens: auto;
 }
-.mvp-status svg {
-  color: #aa690a;
+.mvp-team {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+/* The team colour as a dot beside the team word. */
+.mvp-candidate:not([data-tone='neutral']) .mvp-team::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--team);
+  vertical-align: 1px;
+}
+.mvp-crown {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  color: #f0c886;
+}
+.recap-rewards {
+  margin: 14px 0 0;
 }
 .mvp-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-}
-.mvp-actions button {
-  border-radius: 10px;
-  min-height: 46px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 .recap-player-dialog {
   width: min(720px, calc(100vw - 24px));
@@ -3719,26 +4257,31 @@ h3,
   min-width: 0;
 }
 @media (max-width: 480px) {
-  .mvp-dialog .recap-heading {
-    align-items: flex-start;
+  .mvp-dialog {
+    padding: 14px;
   }
-  .mvp-dialog .recap-heading h2 {
-    font-size: 1.25rem;
-  }
-  .mvp-candidate {
-    gap: 8px;
-    padding: 9px;
-  }
-  .mvp-candidate .portrait-stage {
-    width: 46px;
-    height: 46px;
+  .game-end-verdict h2 {
+    font-size: 2rem;
   }
   .mvp-actions {
-    gap: 7px;
+    gap: 8px;
   }
   .mvp-actions button {
-    padding: 10px 5px;
-    font-size: 0.85rem;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 359px) {
+  .mvp-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 640px) {
+  .mvp-candidate {
+    padding-top: 22px;
+  }
+  .mvp-candidate .portrait-stage {
+    width: 56px;
+    height: 56px;
   }
 }
 .sphinx-glimpse {
@@ -4076,8 +4619,10 @@ button.glossary-trigger:focus-visible {
     transition: none;
   }
 }
-.role-tips-panel {
-  margin-block: 1rem;
+.role-tips {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.9375rem;
 }
 .role-tips-header {
   display: flex;
@@ -4086,12 +4631,12 @@ button.glossary-trigger:focus-visible {
   flex-wrap: wrap;
   gap: 0.75rem;
 }
-.role-tips-panel ul,
+.role-tips ul,
 .role-tips-group ul {
   padding-left: 1.35rem;
   margin: 0.9rem 0 0;
 }
-.role-tips-panel li,
+.role-tips li,
 .role-tips-group li {
   margin-block: 0.45rem;
   line-height: 1.5;

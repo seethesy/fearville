@@ -1,4 +1,5 @@
 'use client';
+import type { ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
@@ -66,7 +67,9 @@ export function tableDisplay(state: TableState & { game: GameView }) {
 
   // The tapped control shows a pressed look and a spinner until its
   // ack; only controls that would conflict with it are disabled meanwhile.
-  const button = (c: Control, primary = false) => {
+  // A label replaces the control's title on the button only: the dialog it
+  // opens keeps the title.
+  const button = (c: Control, primary = false, label?: ReactNode) => {
     const pending = controlPending(c);
     return (
       <button
@@ -84,7 +87,7 @@ export function tableDisplay(state: TableState & { game: GameView }) {
             ['night', 'nightSkip', 'dawn'].includes(c.action))
         }
       >
-        {pending === 'sending' ? <PendingLabel /> : c.title}
+        {pending === 'sending' ? <PendingLabel /> : (label ?? c.title)}
       </button>
     );
   };
