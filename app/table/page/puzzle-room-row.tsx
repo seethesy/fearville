@@ -7,7 +7,10 @@ import AppLink from '@/components/app-link';
  */
 export function PuzzleRoomRow() {
   return (
-    <nav className="panel control-card puzzle-room-row" aria-label="Puzzles">
+    <section
+      className="panel control-card puzzle-room-row"
+      aria-label="Puzzles"
+    >
       <AppLink className="control-row" href="/puzzles?from=table">
         <span className="control-tile">
           <Puzzle aria-hidden="true" />
@@ -15,6 +18,6 @@ export function PuzzleRoomRow() {
         <span className="control-label">Puzzle Room</span>
         <ChevronRight className="control-chevron" aria-hidden="true" />
       </AppLink>
-    </nav>
+    </section>
   );
 }
