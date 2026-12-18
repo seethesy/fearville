@@ -37,7 +37,10 @@ never state their own access.
 | `app/api/table/square/route.ts`                   | `GET /api/table/square`: a seat's page of the current game's Village Square                                                 |
 | `app/api/social/recap/square/route.ts`            | `GET /api/social/recap/square`: an account's page of a finished game's Village Square                                       |
 | `lib/game/socket-client.ts`, `hooks/use-table-socket.ts` | `say` and the `text` listener on the table connection (`TextTransport`)                                             |
-| `components/online/square-chat.tsx`, `text-feed.tsx` | The conversation in the Village Square pane: the feed, catch-up, the composer or the status line                        |
+| `lib/game/online/house-text.ts`                   | House text as decisions over who is where: the visit a message goes out on, who hears it, the ids a table remembers in memory |
+| `lib/game/online/proof.ts`                        | The proof on each delivered copy of a house message, and `verifyDelivery`                                                   |
+| `lib/game/table-object/house-text.ts`             | The table object's part of house text: pass a message to the connections inside, prove each copy, keep nothing              |
+| `components/online/square-chat.tsx`, `text-feed.tsx` | The conversation in the Village Square pane, for the Square or for the house the seat is in: the feed, catch-up, the composer or the status line |
 | `components/online/square-transcript.tsx`         | The Village Square of a finished game, read-only, under its recap in game history                                           |
 | `components/online/houses.tsx`, `house-requests.tsx`, `house-actions.ts` | The house directory in the Village Square pane, the requests to answer on every tab, and the hook that sends house commands |
 | `components/online/house-return.ts`               | `useHouseReturn`: the tab that was inside returns by itself on its next connection                                          |
@@ -48,6 +51,8 @@ never state their own access.
 | `tests/houses.test.ts`                            | Houses as interleavings of commands: a table of 20, refused and simultaneous moves, requests, blocks, removal, succession, held places around their 30 seconds |
 | `tests/house-return.test.ts`                      | A tab's decisions after a lost connection: asking once per new connection, a refresh, a place that was not kept             |
 | `tests/houses-integration.mjs`                    | The same over real table sockets at a table of 20, with the alarm that expires a request and a held place                   |
+| `tests/house-text.test.ts`                        | House text as interleavings: what each tab holds, late packets, blocks, retries, an undo, the proof against tampering        |
+| `tests/house-text-integration.mjs`                | The same over real table sockets, with searches of every view, frame, D1 table, table storage file and log line             |
 
 ## Behavior and invariants
 
@@ -149,9 +154,9 @@ is said in the Village Square is kept in D1 `square_messages`, one row per
 message under the game's `transcript` id: the author's seat, the author's
 account when the seat has one, the words (at most 1,000 characters), the
 time, and `seq`, the server's order. No name is kept: a reader names the
-seat from the game or from the recap's players. A house keeps nothing, so
-text for a `house:` channel has nowhere to go and is refused after the
-access check (`keepsText`).
+seat from the game or from the recap's players. A house keeps nothing:
+text for a `house:` channel is passed on and never stored
+([House text](#house-text)); `keepsText` says which channels are kept.
 
 **Saying.** A connection sends `{ type: 'text', id, channel, transcript,
 text }` on the table socket. The table object handles it outside the commit
@@ -172,7 +177,8 @@ table's version does not move. For each frame it:
    blocked the author. The sender's other tabs get it like anyone else.
 
 A frame whose `id` is not a UUID closes the socket, like any invalid table
-frame.
+frame. Steps 4 to 6 are the Village Square's; for a house the table keeps
+no row and chooses the readers differently ([House text](#house-text)).
 
 **One copy.** `id` is the sender's own id for the message and stays the same
 on every retry. The same id from the same seat with the same words is the
@@ -360,6 +366,102 @@ is no way to listen that the directory does not show. A visit gives no
 history and no owner's rights, and the Storyteller neither owns a house,
 knocks, nor inherits one.
 
+### House text
+
+What is said in a house is read by the people inside at that moment, on
+the connections their visits belong to, and by nobody else, ever. The
+Storyteller is one of those people only while visiting.
+
+**Nothing is kept.** A house message is never written to D1, to the table
+object's storage, to the game, a view, a recap, a rewind snapshot, a
+receipt, a log line, an error report or a push. It exists in the frames
+the table sends when it is said and in the memory of the tabs that got
+them. There is no history for a house and no catch-up: `history` is false
+there for every seat, so a read of a `house:` channel fails.
+
+**Saying.** The frame is the Village Square's, with the house as its
+channel and the sender's visit: `{ type: 'text', id, channel:
+'house:<id>', transcript, text, visit }`. After the same limit,
+authentication and `requireAccess(..., 'send', context)` as any text
+(`context.session` is the socket's own connection, so another tab of the
+seat, a held place and HTTP cannot speak), the table:
+
+1. checks that `visit` is the seat's current visit (`sendingVisit`). A
+   frame written in an earlier visit, a late packet or a retry queued
+   before the seat left and came back is refused, so nothing written for
+   one audience lands in another;
+2. gives the message its time. `seq` is that time, and each message's is
+   later than the one before, so every reader has the same order;
+3. picks the readers at that moment: every other open connection with
+   `receive` on the house for its own connection id, whose seat has not
+   blocked the author (`hearingVisit`). A reader who blocked the author
+   gets nothing and the author is not told. The Village Square, another
+   house, a seat's other tab, a held place and a Storyteller who is not
+   inside get no text, preview, count, id or other sign that something
+   was said;
+4. sends each reader `{ type: 'text', channel, transcript, message }`
+   where `message` also carries the reader's own `visit` and a `proof`.
+   A reader whose visit ended while the proofs were made gets no late
+   copy;
+5. answers the sender with the same `textAck` as the Square's, without
+   `visit` or `proof`.
+
+The table's version does not move and nothing is written.
+
+**Who still has a message.** Each reader has what was delivered during its
+current visit and nothing else. A visit ends when the seat leaves, moves,
+is sent to the Square, loses its connection, or the house closes or
+Discovery ends; entering again, returning to a held place and taking a
+visit over on a new connection are new visits, which start blank. A new
+owner (succession) ends nobody's visit, so those who stayed keep what
+they read; the sender's leaving takes nothing from them. When the last
+reader leaves, no copy is left anywhere.
+
+**Retries.** In memory only, the table remembers the ids each current
+visit has sent (`HouseRelay`: ids and times, never words). The same id
+again on the same visit is answered again, with the words the retry
+itself carries, and passed on to nobody. An id another visit to the
+house has sent is refused. The memory goes when a visit ends and when
+the table sleeps; a retry is then a message of now, with the words it
+carries now, to those inside now. No id ever brings back earlier words,
+because the table has none. A reader holds each id once, under its first
+author (`mergeText`), so neither a repeated message nor another seat's
+reuse of an id shows twice or replaces what was read.
+
+**The proof.** A reader who reports a message is the only one who still
+has it. Each copy therefore carries an HMAC-SHA-256 over the transcript,
+the house's channel, the message's id, order, author, time and words, and
+the reader's seat and visit (`lib/game/online/proof.ts`). The key is
+random, made the first time the table needs one and kept in a table of
+its own (`proof_key`) in the table object's storage: it is not content,
+is in no view and no D1 row, survives a reload of the game and goes when
+the object's storage is deleted. `GameTable.houseTextDelivered(frame,
+seat)` answers whether this table delivered that `text` frame to that
+seat (`verifyDelivery`): any changed field, another seat as reader and
+another table's key give false. It reads the frame and the key; the
+table keeps nothing per message. A table that slept, or whose game was
+reloaded, still confirms its copies; one whose storage was deleted
+confirms none.
+
+**On the screen.** While the seat is in a house on this connection, the
+house's conversation stands under the directory in the Square's place
+(`components/online/village-square.tsx`, `housePane` in `status.ts`). It
+is the same component as the Square's (`SquareChat`), keyed by the visit
+id and holding the messages, the draft and a send without its answer in
+React state alone: no `sessionStorage`, `localStorage` or cache. A new
+key is a blank conversation, so leaving, entering again, a reconnect, a
+return to a held place, the house closing, the end of Discovery, an undo
+and the Online Play kill switch each drop what was read and the draft. A
+tab whose connection is down, the seat's other tabs and a seat whose
+place is only held show no conversation. The tab takes only copies made
+for its own visit (`hearsText`), sends its visit with every message, and
+never sends again by itself. Putting the page away (a navigation, the
+browser's back-forward cache) empties the conversation first.
+
+**The game's own conversations.** Messages with the Storyteller,
+announcements and the Medium's night channel reach a seat in a house as
+at any table, and never enter a house.
+
 ### Commands
 
 | Command          | Who                         | Result                                                        |
@@ -428,8 +530,16 @@ said.
 - A transport that delivers what is said in a house asks
   `channelAccess(...).receive` for the socket's own connection: a held
   place, another tab and a poll get nothing.
+- Anything that ends what a seat hears in a house (a recall, a closed
+  house) does it by ending the visit: the conversation on the screen is
+  keyed by the visit id and goes with it.
+- A report of one house message hands the reader's own `text` frame to
+  `GameTable.houseTextDelivered(frame, seat)`; only what that confirms may
+  be stored as evidence. Nothing else may keep a house message.
 - `npm run test:unit -- tests/online-access.test.ts tests/houses.test.ts
-  tests/house-return.test.ts tests/square-text.test.ts`; the integration
-  suites run with the others in CI. One suite alone: `npx vinext build`,
-  then `node --experimental-strip-types tests/square-integration.mjs` (or
-  `tests/houses-integration.mjs`, `tests/online-integration.mjs`).
+  tests/house-return.test.ts tests/square-text.test.ts
+  tests/house-text.test.ts`; the integration suites run with the others in
+  CI. One suite alone: `npx vinext build`, then
+  `node --experimental-strip-types tests/square-integration.mjs` (or
+  `tests/houses-integration.mjs`, `tests/house-text-integration.mjs`,
+  `tests/online-integration.mjs`).

@@ -43,7 +43,13 @@ path, so it moves no version, writes no part, makes no projection and never
 delays a command. It counts on the same per-credential action limit and
 authenticates the seat against the seat cache. Village Square messages are
 rows in D1 `square_messages`, written before anyone is told; a failed write
-answers the sender alone. The client's connection (`say` in
+answers the sender alone. A message to a house is passed on to the sockets
+whose own connection is inside the house at that moment and is written
+nowhere: not to D1, the object's storage, a log or a push
+([online-play.md](online-play.md#house-text)). The object's memory holds
+only the ids and times of what each current visit sent, and its storage
+holds one random key per table (table `proof_key`, apart from the game's
+parts) that signs each delivered copy. The client's connection (`say` in
 `lib/game/socket-client.ts`) never replays a text and never reconnects
 because of one: a lost answer is a refusal, and the sender's retry carries
 the same id.

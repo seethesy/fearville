@@ -18,13 +18,15 @@ import {
 import type { Actor, Game } from '../types';
 import { commsContext } from './comms.ts';
 import type { SocketSeat, TableContext } from './context.ts';
+import { relayHouseText } from './house-text.ts';
 import { hiddenSenders, pushAllowed } from './seats.ts';
 
 // Text in an Online Play conversation, at the table object. It is not a
 // game action: it never joins the table's commit queue, changes no version
 // and writes nothing of the game to D1, so play never waits for it and a
 // failure here leaves every action working. Only the Village Square keeps
-// what was said, in its own D1 table.
+// what was said, in its own D1 table; a house's text is only passed on
+// (`house-text.ts`).
 
 /**
  * The table's game as it is now. A table that has just woken loads it
@@ -101,10 +103,9 @@ async function say(
   refusal.muted = !!context.muted;
   requireAccess(this.game!, seat.actor, request, 'send', context);
   refusal.muted = false;
-  requireThat(
-    keepsText(request.channel),
-    'Text is not available in that conversation.',
-  );
+  // A house keeps nothing: what is said there is passed on and not kept.
+  if (!keepsText(request.channel))
+    return relayHouseText.call(this, socket, seat, request, facts, now);
   // The author is the authenticated seat. Nothing the client sent names it.
   const { message, fresh } = await keepSquareText(database(), {
     transcript: request.transcript,
@@ -123,8 +124,9 @@ async function say(
 }
 
 /**
- * A `text` frame from a socket: authorize the seat, keep the message, answer
- * the sender and pass it on. Failures answer the sender and nothing else.
+ * A `text` frame from a socket: authorize the seat, keep the message (the
+ * Village Square) or only pass it on (a house), and answer the sender.
+ * Failures answer the sender and nothing else.
  */
 export async function textMethod(
   this: TableContext,
