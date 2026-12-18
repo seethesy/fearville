@@ -141,7 +141,7 @@
 .ready-row .secondary,
 .ready-edit {
   flex: none;
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 0 14px;
 }
 .ready-edit {
