@@ -1,21 +1,25 @@
 'use client';
+/* oxlint-disable next/no-img-element -- Local supplied logo, shared with favicon. */
 import { UiText, useText } from '@/components/ui-text';
 import AppLink from '@/components/app-link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   ArrowRight,
-  Ghost,
-  Users,
-  Moon,
-  Swords,
-  WandSparkles,
   BookOpen,
+  ChevronRight,
+  FlaskConical,
   Puzzle,
+  WandSparkles,
 } from 'lucide-react';
 import { AccountPanel } from '@/components/account-panel';
 import { useAccount, accountAction } from '@/components/hub/account-context';
 import { Brand, HubShell } from '@/components/hub/shell';
-import { RulesBrowser } from '@/components/hub/rules-browser';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 function inviteCode() {
   const join =
@@ -29,12 +33,23 @@ function subscribeInvite(changed: () => void) {
   return () => window.removeEventListener('popstate', changed);
 }
 
+/** The table this device is seated at, from `/api/session`. */
+type SeatedTable = {
+  code: string;
+  host: boolean;
+  observer?: boolean;
+  name: string;
+  hostName?: string;
+  phase: string;
+};
+
+/** Where an error shows: beside the action that failed. */
+type ErrorPlace = 'join' | 'run' | 'tables';
+
 export default function Home() {
   const text = useText();
   const { state, error: accountError } = useAccount();
-  const [guest, setGuest] = useState(false),
-    [custom, setCustom] = useState(false),
-    [entryTab, setEntryTab] = useState('join');
+  const [signIn, setSignIn] = useState(false);
   const [name, setName] = useState('');
   const sharedCode = useSyncExternalStore(
     subscribeInvite,
@@ -44,24 +59,23 @@ export default function Home() {
   const [enteredCode, setCode] = useState<string>();
   const code = enteredCode ?? sharedCode;
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  const [session, setSession] = useState<{
-    code: string;
-    phase: string;
-  } | null>(null);
+    [joining, setJoining] = useState(false),
+    [error, setError] = useState(''),
+    [errorAt, setErrorAt] = useState<ErrorPlace>('join');
+  const [session, setSession] = useState<SeatedTable | null>(null);
   useEffect(() => {
     const load = () => {
       void fetch('/api/session', { cache: 'no-store' })
         .then(async (r) => {
-          if (r.ok) setSession(await r.json());
-          else if (r.status === 401) setSession(null);
+          if (r.ok) setSession((await r.json()) as SeatedTable);
+          // No seat, or its table was closed.
+          else if (r.status < 500) setSession(null);
         })
         .catch(() => {});
     };
     load();
     window.addEventListener('pageshow', load);
     const timer = setTimeout(() => {
-      setGuest(sessionStorage.getItem('fearville-guest') === 'true');
       const reason = new URLSearchParams(location.search).get('error');
       if (reason) setError(reason);
     }, 0);
@@ -70,8 +84,15 @@ export default function Home() {
       window.removeEventListener('pageshow', load);
     };
   }, []);
-  async function enter(action: string) {
+  function fail(place: ErrorPlace, e: unknown, fallback: string) {
+    setErrorAt(place);
+    setError(e instanceof Error ? e.message : fallback);
+    setBusy(false);
+    setJoining(false);
+  }
+  async function enter(action: 'join' | 'create' | 'createSandbox') {
     setBusy(true);
+    setJoining(action === 'join');
     setError('');
     try {
       const r = await fetch('/api/session', {
@@ -87,11 +108,57 @@ export default function Home() {
       if (!r.ok) throw Error(d.error || 'Could not connect.');
       location.assign('/table');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Connection failed.');
-      setBusy(false);
+      fail(action === 'join' ? 'join' : 'run', e, 'Connection failed.');
+    }
+  }
+  async function resume(seat: string) {
+    setBusy(true);
+    setError('');
+    try {
+      await accountAction({ action: 'resume', seat });
+      location.assign('/table');
+    } catch (e) {
+      fail('tables', e, 'Could not resume.');
     }
   }
   const signedIn = !!state?.account;
+  // Guests give a code and a name; accounts join under their profile name,
+  // with the code and Join on one row. Go on a guest's code field moves on
+  // to the name.
+  const codeField = (
+    <input
+      id="join-code"
+      className="code-input"
+      value={code}
+      onChange={(e) => {
+        setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase());
+        setError('');
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || signedIn || name.trim()) return;
+        e.preventDefault();
+        e.currentTarget.form
+          ?.querySelector<HTMLInputElement>('input[name="name"]')
+          ?.focus();
+      }}
+      placeholder="000000"
+      maxLength={6}
+      minLength={6}
+      inputMode="numeric"
+      enterKeyHint={signedIn ? 'go' : 'next'}
+      autoComplete="off"
+      required
+    />
+  );
+  const joinButton = (
+    <button
+      className={signedIn ? 'primary' : 'primary full'}
+      disabled={busy || code.length !== 6 || (!signedIn && !name.trim())}
+    >
+      {joining ? 'Joining…' : 'Join game'}
+      <ArrowRight size={18} />
+    </button>
+  );
   const join = (
     <form
       className="join-form"
@@ -100,10 +167,24 @@ export default function Home() {
         void enter('join');
       }}
     >
+      <div className="field">
+        <label htmlFor="join-code">
+          <UiText id="lobby.code" />
+        </label>
+        {signedIn ? (
+          <div className="join-row">
+            {codeField}
+            {joinButton}
+          </div>
+        ) : (
+          codeField
+        )}
+      </div>
       {!signedIn && (
         <label className="field">
           <UiText id="lobby.name" />
           <input
+            name="name"
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -111,63 +192,54 @@ export default function Home() {
             }}
             maxLength={32}
             placeholder="What should we call you?"
+            enterKeyHint="go"
             autoComplete="off"
             required
           />
         </label>
       )}
-      <label className="field">
-        <UiText id="lobby.code" />
-        <input
-          className="code-input"
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase());
-            setError('');
-          }}
-          placeholder="000000"
-          maxLength={6}
-          minLength={6}
-          inputMode="numeric"
-          autoComplete="off"
-          required
-        />
-      </label>
-      <button
-        className="primary full"
-        disabled={busy || code.length !== 6 || (!signedIn && !name.trim())}
-      >
-        {busy ? 'Joining…' : 'Join game'}
-        <ArrowRight size={18} />
-      </button>
+      {!signedIn && joinButton}
       <p className="hint">
         <UiText id="lobby.codeHint" />
       </p>
     </form>
   );
-  const saved = session && (
-    <div className="resume-banner">
+  // The table this device is seated at, while it is open and not over: a
+  // closed table answers no seat, and an ended one is left out.
+  const running = session && session.phase !== 'ended' ? session : null;
+  const saved = running && (
+    <section className="resume-banner" aria-label="Your table">
       <div>
-        <strong>Your table is waiting</strong>
+        <strong>
+          {running.host
+            ? 'Your table'
+            : running.hostName
+              ? running.hostName + '’s table'
+              : 'Table ' + running.code}
+        </strong>
         <small>
-          {session.phase === 'lobby' ? 'Lobby' : 'Game in progress'}
+          {running.phase === 'lobby' ? 'Lobby' : 'Game in progress'} ·{' '}
+          {running.observer
+            ? 'Observer'
+            : running.host
+              ? 'Storyteller'
+              : 'Player'}{' '}
+          · {running.code}
         </small>
       </div>
       <AppLink className="primary" href="/table">
-        {session.phase === 'lobby' ? 'Rejoin lobby' : 'Return to game'}
+        {running.phase === 'lobby' ? 'Rejoin lobby' : 'Return to game'}
         <ArrowRight size={16} />
       </AppLink>
-    </div>
+    </section>
   );
-  const status = (
-    <>
-      {(error || accountError) && (
-        <p className="error" role="alert">
-          {error || accountError}
-        </p>
-      )}
-    </>
-  );
+  const status = (place: ErrorPlace) =>
+    errorAt === place &&
+    (error || accountError) && (
+      <p className="error" role="alert">
+        {error || accountError}
+      </p>
+    );
   if (!state && !accountError)
     return (
       <div className="hub hub-loading">
@@ -177,299 +249,159 @@ export default function Home() {
     );
   if (signedIn)
     return (
-      <HubShell active="Play" title={text('home.choose')}>
+      <HubShell active="Play" title={text('nav.play')}>
         {saved}
         <div className="play-layout">
-          <section className="panel play-card">
-            <div className="mode-stack">
-              {[
-                { name: 'Standard', Icon: PlayIcon },
-                { name: 'Quickplay', Icon: Swords },
-                { name: 'Rated', Icon: Users },
-              ].map(({ name: mode, Icon }) => (
-                <button className="mode-button" key={mode} disabled>
-                  <Icon size={24} />
-                  <span>{mode}</span>
-                  <small>
-                    <UiText id="home.soon" />
-                  </small>
-                </button>
-              ))}
-              <button
-                className="mode-button mode-custom"
-                aria-expanded={custom}
-                onClick={() => setCustom(!custom)}
-              >
-                <WandSparkles size={24} />
-                <span>
-                  <UiText id="home.custom" />
-                </span>
-                <ArrowRight size={20} />
-              </button>
-              <AppLink
-                className="mode-button mode-custom mode-link"
-                href="/puzzles"
-              >
-                <Puzzle size={24} aria-hidden="true" />
-                <span>
-                  <UiText id="home.puzzles" />
-                  <small>
-                    <UiText id="home.puzzlesHint" />
-                  </small>
-                </span>
-                <ArrowRight size={20} aria-hidden="true" />
-              </AppLink>
-            </div>
-            {custom && (
-              <div className="custom-options">
-                <p>Storytell a private game or practice in the sandbox.</p>
-                <button
-                  className="primary full"
-                  disabled={busy}
-                  onClick={() => void enter('create')}
-                >
-                  <UiText id="home.create" />
-                </button>
-                <button
-                  className="secondary full"
-                  disabled={busy}
-                  onClick={() => void enter('createSandbox')}
-                >
-                  <UiText id="home.sandbox" />
-                </button>
-                <p className="hint">
-                  Sandbox includes practice players and no timers.
-                </p>
-              </div>
-            )}
-            <div className="join-below">
-              <h2>Have a code? Join below!</h2>
-              {join}
-            </div>
-            {status}
+          <section className="panel" aria-labelledby="join-title">
+            <h2 id="join-title">Join a game</h2>
+            {join}
+            {status('join')}
           </section>
-          <aside className="play-aside">
-            <section className="panel">
-              <Moon className="accent-icon" size={30} />
-              <h2>A familiar face.</h2>
-              <p className="muted">
-                You will join as{' '}
+          <section className="panel home-actions" aria-labelledby="run-title">
+            <h2 id="run-title">Run a table</h2>
+            <button
+              type="button"
+              className="home-action"
+              disabled={busy}
+              onClick={() => void enter('create')}
+            >
+              <WandSparkles size={20} aria-hidden="true" />
+              <span>
                 <strong>
-                  {state.profile?.lobbyName || state.account?.name}
+                  <UiText id="home.create" />
                 </strong>
-                , with your saved avatar and death animation.
-              </p>
-              <AppLink href="/account" className="quiet-link">
-                Edit your profile →
-              </AppLink>
-            </section>
-            <section className="panel">
-              <h2>Saved lobbies</h2>
-              {state.seats.length ? (
-                state.seats.map((seat) => (
-                  <div className="saved-game" key={seat.id}>
-                    <div>
-                      <strong>{seat.code}</strong>
-                      <small>
-                        {seat.host ? 'Storyteller' : seat.hostName + '’s table'}{' '}
-                        · {seat.phase}
-                      </small>
-                    </div>
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={async () => {
-                        setBusy(true);
-                        try {
-                          await accountAction({
-                            action: 'resume',
-                            seat: seat.id,
-                          });
-                          location.assign('/table');
-                        } catch (e) {
-                          setError(
-                            e instanceof Error
-                              ? e.message
-                              : 'Could not resume.',
-                          );
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      Rejoin
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <p className="muted">
-                  Your lobbies appear here after you create or join one.
-                </p>
-              )}
-            </section>
-            <AppLink className="learn-link" href="/rules">
-              <BookOpen size={20} /> Brush up on the rules{' '}
-              <ArrowRight size={16} />
-            </AppLink>
-          </aside>
+                <small>Storytell a private table</small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="home-action"
+              disabled={busy}
+              onClick={() => void enter('createSandbox')}
+            >
+              <FlaskConical size={20} aria-hidden="true" />
+              <span>
+                <strong>
+                  <UiText id="home.sandbox" />
+                </strong>
+                <small>Play every seat yourself</small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+            {status('run')}
+          </section>
         </div>
+        <section className="panel section-gap" aria-labelledby="tables-title">
+          <h2 id="tables-title">Your tables</h2>
+          {state.seats.length ? (
+            state.seats.map((seat) => (
+              <div className="saved-game" key={seat.id}>
+                <div>
+                  <strong>{seat.code}</strong>
+                  <small>
+                    {seat.host ? 'Storyteller' : seat.hostName + '’s table'} ·{' '}
+                    {seat.phase}
+                  </small>
+                </div>
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => void resume(seat.id)}
+                >
+                  Rejoin
+                </button>
+              </div>
+            ))
+          ) : (
+            <p className="muted">
+              Your lobbies appear here after you create or join one.
+            </p>
+          )}
+          {status('tables')}
+        </section>
       </HubShell>
     );
+  // The guest home is one screen: join first, then the other ways in.
   return (
-    <div className={'hub public-home ' + (guest ? 'guest-selected' : '')}>
+    <div className="hub public-home">
+      <AppLink className="skip-link" href="#main-content">
+        Skip to content
+      </AppLink>
       <header className="public-header">
         <Brand />
-        <AppLink className="quiet-link" href="#signin">
+        <button
+          type="button"
+          className="secondary"
+          aria-haspopup="dialog"
+          onClick={() => setSignIn(true)}
+        >
           Sign in
-        </AppLink>
+        </button>
       </header>
-      <nav className="public-nav" aria-label="Explore Fearville">
-        <AppLink href="#play">Play</AppLink>
-        <AppLink href="/puzzles">Puzzle room</AppLink>
-        <AppLink href="#about">What is Fearville?</AppLink>
-        <AppLink href="#rules">Rules</AppLink>
-        <AppLink href="#scripts">Scripts</AppLink>
-      </nav>
-      <main>
-        <section id="play" className="public-play">
-          <div className="public-heading">
-            <h1>
-              <UiText id="home.welcome" />
-            </h1>
-          </div>
-          <section id="signin" className="signin-section">
-            <AccountPanel compact />
+      <main id="main-content" className="entry-grid">
+        <div className="entry-intro">
+          <img src="/fearville-logo.png" alt="" width="112" height="112" />
+          <p>A social deduction game you play in person, one phone each.</p>
+        </div>
+        <div className="entry-column">
+          {saved}
+          <section className="panel entry-panel" aria-labelledby="join-title">
+            <h1 id="join-title">Join a game</h1>
+            {join}
+            {status('join')}
+          </section>
+          <section className="panel home-actions" aria-label="More ways in">
             <button
-              className="secondary guest-button"
-              onClick={() => {
-                setGuest(true);
-                sessionStorage.setItem('fearville-guest', 'true');
-              }}
+              type="button"
+              className="home-action"
+              aria-haspopup="dialog"
+              onClick={() => setSignIn(true)}
             >
-              <UiText id="home.guest" />
-              <ArrowRight size={18} />
+              <WandSparkles size={20} aria-hidden="true" />
+              <span>
+                <strong>
+                  <UiText id="home.create" />
+                </strong>
+                <small>Sign in to run your own table</small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
             </button>
+            <AppLink className="home-action" href="/puzzles">
+              <Puzzle size={20} aria-hidden="true" />
+              <span>
+                <strong>
+                  <UiText id="home.puzzles" />
+                </strong>
+                <small>
+                  <UiText id="home.puzzlesHint" />
+                </small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </AppLink>
+            <AppLink className="home-action" href="/rules">
+              <BookOpen size={20} aria-hidden="true" />
+              <span>
+                <strong>How to play</strong>
+                <small>The game in two minutes</small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </AppLink>
           </section>
-          <section className="panel public-entry" aria-label="Enter a game">
-            {saved}
-            <fieldset className="entry-switch" aria-label="Choose how to play">
-              <button
-                className={entryTab === 'join' ? 'active' : ''}
-                onClick={() => setEntryTab('join')}
-              >
-                Join a game
-              </button>
-              <button
-                className={
-                  entryTab === 'host' ? 'active guest-host' : 'guest-host'
-                }
-                onClick={() => setEntryTab('host')}
-              >
-                Storytell
-              </button>
-            </fieldset>
-            {entryTab === 'join' ? (
-              <>
-                <h2>There is a seat for you.</h2>
-                {join}
-              </>
-            ) : (
-              <div className="host-signin">
-                <Ghost size={36} />
-                <h2>Bring the town together.</h2>
-                <p>
-                  Sign in above to create a lobby or open the sandbox. Your
-                  account keeps your games and Storyteller record together.
-                </p>
-                <AppLink className="primary full" href="#signin">
-                  Sign in to storytell
-                </AppLink>
-              </div>
-            )}
-            {status}
-          </section>
-        </section>
-        <section id="about" className="public-section">
-          <h2>What is Fearville?</h2>
-          <p className="section-lead">
-            A social deduction game for 5–20 players and one Storyteller. A
-            hidden Horror haunts your town. Talk, deceive, and piece together
-            clues before evil takes over.
-          </p>
-          <div className="about-grid">
-            <article>
-              <Users />
-              <h3>Gather your people</h3>
-              <p>
-                Play together, each with a phone or browser. A neutral
-                Storyteller guides the game and handles secret information.
-              </p>
-            </article>
-            <article>
-              <Moon />
-              <h3>Survive the night</h3>
-              <p>
-                Discover your secret role. Use your ability, question your
-                neighbors, and decide whose story you believe.
-              </p>
-            </article>
-            <article>
-              <Ghost />
-              <h3>Stay in the story</h3>
-              <p>
-                Death does not end your game. Keep talking, save your final
-                vote, and win alongside your team.
-              </p>
-            </article>
-          </div>
-        </section>
-        <section id="rules" className="public-section">
-          <h2>The rules of the town.</h2>
-          <div className="about-grid">
-            <article>
-              <h3>01 / Day & night</h3>
-              <p>
-                During the day, share information and deceive. At night, act
-                privately when the Storyteller prompts you.
-              </p>
-            </article>
-            <article>
-              <h3>02 / Nominate & vote</h3>
-              <p>
-                Living players can nominate once each day. An execution needs at
-                least half the living players to vote, with the highest
-                qualifying tally. Ties mean no execution.
-              </p>
-            </article>
-            <article>
-              <h3>03 / Find the Horror</h3>
-              <p>
-                Good wins by killing the Horror. Evil usually wins with only two
-                players alive. Specific abilities can change the outcome.
-              </p>
-            </article>
-          </div>
-          <AppLink className="secondary" href="/rules">
-            Read the complete rulebook
-            <BookOpen size={18} />
-          </AppLink>
-        </section>
-        <section id="scripts" className="public-section">
-          <h2>Choose a script.</h2>
-          <p className="muted">
-            Each script brings its own cast and combinations. Explore every role
-            below.
-          </p>
-          <RulesBrowser rolesOnly />
-        </section>
+        </div>
       </main>
-      <footer className="hub-footer">
-        <Brand />
+      <footer className="shell-footer">
         <AppLink href="/privacy">Privacy</AppLink>
-        <AppLink href="/rules">Rulebook</AppLink>
+        <AppLink href="/terms">Terms</AppLink>
       </footer>
+      <Dialog open={signIn} onOpenChange={setSignIn}>
+        <DialogContent className="signin-dialog">
+          <DialogHeader>
+            <DialogTitle>Sign in</DialogTitle>
+          </DialogHeader>
+          <AccountPanel compact />
+        </DialogContent>
+      </Dialog>
     </div>
   );
-}
-function PlayIcon({ size }: { size: number }) {
-  return <Ghost size={size} />;
 }

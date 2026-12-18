@@ -1,5 +1,5 @@
 // The Puzzle Room at phone and desktop width. Each test starts one
-// of the four puzzles, checks the board comes into view, makes one
+// of the four puzzles from its card, checks the board is in view, makes one
 // legal move and checks the board changed. At 390 px the board and its tools
 // fit without sideways scrolling; the Sphinx street scrolls inside its own
 // region and shows its east edge cue instead.
@@ -22,23 +22,24 @@ type Puzzle = {
   move: (play: Locator) => Promise<void>;
 };
 
-// Start a puzzle from the Puzzle Room's setup form (`/puzzles`). Standalone
-// puzzles need no account. Returns the current puzzle region.
+// Start a puzzle from its card on the Puzzle Room's choosing screen
+// (`/puzzles`). Standalone puzzles need no account. Returns the current
+// puzzle region.
 async function startPuzzle(page: Page, name: string) {
   await ownRateLimit(page);
   await page.goto('/puzzles');
-  await page
-    .getByRole('group', { name: 'Choose your puzzle' })
-    .getByRole('radio', { name: new RegExp('^' + name) })
-    .check();
-  await page.getByRole('button', { name: 'Start puzzle' }).click();
+  await tapCard(page, name);
   return page.getByRole('region', { name: 'Current puzzle' });
 }
 
-// The new puzzle's heading scrolls to the top and takes focus, so
-// its board starts on screen.
-async function expectBoardInView(play: Locator, puzzle: Puzzle) {
-  const heading = play.getByRole('heading', { level: 2, name: puzzle.name });
+async function tapCard(page: Page, name: string) {
+  await page.getByRole('button', { name: new RegExp('^' + name) }).click();
+}
+
+// The playing screen opens at the top with focus on the puzzle's heading,
+// so its board starts on screen.
+async function expectBoardInView(page: Page, play: Locator, puzzle: Puzzle) {
+  const heading = page.getByRole('heading', { level: 1, name: puzzle.name });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
   await expect(puzzle.board(play)).toBeInViewport();
@@ -285,10 +286,12 @@ for (const puzzle of PUZZLES)
 
     await expectNoSidewaysScroll(page);
     await expectWithinWidth(
-      play.getByRole('heading', { level: 2, name: puzzle.name }),
+      page.getByRole('heading', { level: 1, name: puzzle.name }),
     );
-    for (const tool of ['Undo', 'Reset puzzle', 'Reveal a hint'])
-      await expectWithinWidth(play.getByRole('button', { name: tool }));
+    for (const tool of ['Undo', 'Reset', 'Hint'])
+      await expectWithinWidth(
+        play.getByRole('button', { name: tool, exact: true }),
+      );
     if (puzzle.name === 'The Sphinx’s Riddles') {
       // The street is wider than the phone and scrolls in its own region,
       // with the east edge cue showing there is more.
@@ -304,24 +307,25 @@ for (const puzzle of PUZZLES)
       await expectWithinWidth(cue);
     } else await expectWithinWidth(puzzle.board(play));
 
-    // Desktop: a new puzzle of the same kind starts in view.
+    // Desktop: back to choosing, and the same card starts a new puzzle of
+    // that kind in view.
     await page.setViewportSize(DESKTOP);
-    await page.getByRole('button', { name: 'New puzzle' }).click();
+    await page.getByRole('button', { name: 'Back to Puzzle Room' }).click();
+    await tapCard(page, puzzle.name);
     await expect(metric(play, puzzle.count)).toHaveText('0');
-    await expectBoardInView(play, puzzle);
+    await expectBoardInView(page, play, puzzle);
     await expectNoSidewaysScroll(page);
     await expectWithinWidth(puzzle.board(play));
   });
 
-// On the first start the arcade reveals the puzzle only after its
-// section has rendered, so the first puzzle started on a phone
-// comes into view too, not just "New puzzle".
-test('Puzzle Room: the first puzzle started on a phone comes into view', async ({
+// Each puzzle started on a phone opens with its heading focused and its
+// board in view.
+test('Puzzle Room: each puzzle started on a phone comes into view', async ({
   page,
 }) => {
   await page.setViewportSize(PHONE);
   for (const puzzle of PUZZLES) {
     const play = await startPuzzle(page, puzzle.name);
-    await expectBoardInView(play, puzzle);
+    await expectBoardInView(page, play, puzzle);
   }
 });

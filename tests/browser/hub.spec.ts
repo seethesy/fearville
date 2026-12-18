@@ -6,50 +6,7 @@ import {
   PHONE,
   expectNoSidewaysScroll,
   expectWithinWidth,
-  skipTutorials,
 } from './support';
-
-test('Home: Play Fearville lists its modes and opens a table', async ({
-  page,
-}) => {
-  await skipTutorials(page);
-  // The signed-in home shows Play Fearville. The staging demo account signs
-  // in without a provider.
-  const demo = await page.request.post('/api/staging', {
-    data: { action: 'demo' },
-  });
-  expect(demo.ok(), await demo.text()).toBe(true);
-
-  const custom = page.getByRole('button', { name: /^Custom/ });
-  for (const size of [DESKTOP, PHONE]) {
-    await page.setViewportSize(size);
-    await page.goto('/');
-    await expect(
-      page.getByRole('heading', { name: 'Choose your game.' }),
-    ).toBeVisible();
-    // Standard, Quickplay and Rated are listed as coming soon.
-    for (const mode of ['Standard', 'Quickplay', 'Rated']) {
-      const button = page.getByRole('button', { name: new RegExp(`^${mode}`) });
-      await expect(button).toBeDisabled();
-      await expect(button).toContainText('Coming soon');
-      await expectWithinWidth(button);
-    }
-    await expect(custom).toBeEnabled();
-    await expectWithinWidth(custom);
-    await expectNoSidewaysScroll(page);
-  }
-
-  // Custom opens the private game choices; Create a lobby opens the table.
-  await custom.click();
-  await expect(custom).toHaveAttribute('aria-expanded', 'true');
-  await expect(
-    page.getByRole('button', { name: 'Open sandbox' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Create a lobby' }).click();
-  await page.waitForURL('**/table');
-  await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
-  await expectNoSidewaysScroll(page);
-});
 
 test('Rules: a Rules tab, then one tab per script with Plus roles badged', async ({
   page,
