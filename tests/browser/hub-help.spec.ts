@@ -50,8 +50,6 @@ test('Help: lists the tours for a player and the Storyteller, replays one and cl
     const player = await second.newPage();
     await skipTutorials(player);
     await player.goto('/?join=' + code);
-    // On a phone the join form shows once the guest choice is made.
-    await player.getByRole('button', { name: 'Continue as guest' }).click();
     await player
       .getByRole('textbox', { name: 'Lobby name' })
       .fill('Help Player');

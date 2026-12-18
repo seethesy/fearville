@@ -241,3 +241,32 @@ test('A guest sees the same five destinations and no player in the sidebar', asy
     await expectHelpAndSettings(page, `guest at ${size.width}`);
   }
 });
+
+test('A puzzle in play has the whole phone; a PC keeps the sidebar', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  await ownRateLimit(page);
+  await page.setViewportSize(PHONE);
+  await page.goto('/puzzles?pattern=board&difficulty=easy&seed=browser-1');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Escape Fearville' }),
+  ).toBeVisible();
+  // The one exception to the floating bar: Back leaves the puzzle instead.
+  await expect(nav(page)).toBeHidden();
+  await expect(page.locator('nav:not(main nav)')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Back to Puzzle Room' }).click();
+  await expectDestinations(page, 'Puzzles', 'back from a puzzle');
+  await expect(nav(page)).toBeVisible();
+
+  await page.setViewportSize(WIDE);
+  await page.goto('/puzzles?pattern=board&difficulty=easy&seed=browser-1');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Escape Fearville' }),
+  ).toBeVisible();
+  await expect(nav(page)).toBeVisible();
+  await expect(
+    nav(page).locator('[aria-current="page"]'),
+    'a puzzle in play is in Puzzles',
+  ).toHaveText(['Puzzles']);
+});

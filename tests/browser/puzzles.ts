@@ -6,6 +6,14 @@ export const DESKTOP = { width: 1440, height: 900 };
 
 export type PuzzlePattern = 'board' | 'lab' | 'grid' | 'ritual';
 
+/** Each puzzle's name: its card on the choosing screen and its `h1` in play. */
+export const PUZZLE_NAMES: Record<PuzzlePattern, string> = {
+  board: 'Escape Fearville',
+  grid: 'The Sphinx’s Riddles',
+  ritual: 'Ritual of Divination',
+  lab: 'Alchemist’s Laboratory',
+};
+
 /**
  * `/api/puzzles` allows 20 generations a minute per client address
  * (`limited` reads `cf-connecting-ip`, which only Cloudflare sets in
@@ -18,10 +26,19 @@ export async function ownRateLimit(page: Page) {
   });
 }
 
+/** The playing screen's heading and tools, once its puzzle has loaded. */
+export async function expectPlaying(page: Page, pattern: PuzzlePattern) {
+  await expect(
+    page.getByRole('heading', { level: 1, name: PUZZLE_NAMES[pattern] }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Hint', exact: true }),
+  ).toBeVisible();
+}
+
 /**
  * Open a Puzzle Room puzzle from its replay URL (the same seed always gives
- * the same puzzle) and wait until the arcade has scrolled its heading to the
- * top.
+ * the same puzzle): the playing screen opens on it.
  */
 export async function openPuzzle(
   page: Page,
@@ -33,16 +50,15 @@ export async function openPuzzle(
   await page.goto(
     `/puzzles?pattern=${pattern}&difficulty=${difficulty}&seed=${seed}`,
   );
-  await expect(
-    page.getByRole('button', { name: 'Reveal a hint' }),
-  ).toBeVisible();
-  await expect
-    .poll(() =>
-      page
-        .locator('.puzzle-play-heading')
-        .evaluate((el) => Math.round(el.getBoundingClientRect().top)),
-    )
-    .toBeLessThan(40);
+  await expectPlaying(page, pattern);
+}
+
+/** Tap a puzzle's card on the choosing screen; its playing screen opens. */
+export async function startFromCard(page: Page, pattern: PuzzlePattern) {
+  await page
+    .getByRole('button', { name: new RegExp('^' + PUZZLE_NAMES[pattern]) })
+    .click();
+  await expectPlaying(page, pattern);
 }
 
 /** The element's box in viewport coordinates. */

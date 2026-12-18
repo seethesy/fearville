@@ -1,5 +1,6 @@
-// The Puzzle Room player puts the puzzle first on phones and keeps
-// Undo, Reset and Hint above the floating bottom navigation.
+// The Puzzle Room's playing screen puts the puzzle first on phones: its own
+// top row, compact metrics, the board, and Undo, Reset and Hint as a row on
+// the bottom edge that stays there while a long puzzle scrolls.
 import { expect, test } from '@playwright/test';
 import { box, DESKTOP, openPuzzle, PHONE, type PuzzlePattern } from './puzzles';
 
@@ -9,118 +10,77 @@ test.describe('phone', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
 
   for (const pattern of PATTERNS)
-    test(`${pattern}: tools sit above the bottom navigation on the first screen`, async ({
+    test(`${pattern}: the tools stay on the bottom edge while the page scrolls`, async ({
       page,
     }) => {
       await openPuzzle(page, pattern);
-      const nav = await box(page.locator('.shell-nav'));
-      for (const name of ['Undo', 'Reset puzzle', 'Reveal a hint']) {
+      for (const name of ['Undo', 'Reset', 'Hint']) {
         const tool = await box(page.getByRole('button', { name, exact: true }));
-        expect(tool.top, name).toBeGreaterThanOrEqual(0);
-        expect(tool.bottom, name).toBeLessThanOrEqual(nav.top);
+        expect(tool.top, name).toBeGreaterThanOrEqual(PHONE.height / 2);
+        expect(tool.bottom, name).toBeLessThanOrEqual(PHONE.height);
       }
-      await page.getByRole('button', { name: 'Reveal a hint' }).click();
-      await expect(page.locator('.puzzle-hint')).toBeVisible();
-      // Scrolled further down, the toolbar still clears the navigation.
+      await page.getByRole('button', { name: 'Hint', exact: true }).click();
+      const hint = page.locator('.puzzle-hint');
+      await expect(hint).toBeVisible();
+      // The hint shows above the tools, not under them.
+      const tools = await box(page.locator('.puzzle-tools'));
+      expect((await box(hint)).bottom).toBeLessThanOrEqual(tools.top);
+      // Scrolled further down, the toolbar stays on screen. The Sphinx's
+      // clues and the Ritual's sections run past the first screen.
+      const scrolls = await page.evaluate(
+        () => document.scrollingElement!.scrollHeight > window.innerHeight + 1,
+      );
+      if (pattern === 'grid' || pattern === 'ritual')
+        expect(scrolls).toBe(true);
       await page.mouse.wheel(0, 400);
+      if (scrolls)
+        await expect
+          .poll(() => page.evaluate(() => window.scrollY))
+          .toBeGreaterThan(0);
       await expect
         .poll(async () => {
-          const tools = await box(page.locator('.puzzle-tools'));
-          return tools.bottom <= nav.top && tools.top >= 0;
+          const now = await box(page.locator('.puzzle-tools'));
+          return now.bottom <= PHONE.height && now.top >= 0;
         })
         .toBe(true);
     });
 
-  test('the board and the first shelf are fully visible after Start', async ({
-    page,
-  }) => {
-    await openPuzzle(page, 'board');
-    const board = await box(page.locator('.escape-frame'));
-    const tools = await box(page.locator('.puzzle-tools'));
-    expect(board.top).toBeGreaterThanOrEqual(0);
-    expect(board.bottom).toBeLessThanOrEqual(tools.top);
-    // Collapsed rules leave at most about 160px above the board.
-    await page.reload();
-    await openPuzzle(page, 'board');
-    await expect(
-      page.getByRole('button', { name: 'How to play' }),
-    ).toHaveAttribute('aria-expanded', 'false');
-    const heading = await box(page.locator('.puzzle-play-heading'));
-    const surface = await box(page.locator('.escape-frame'));
-    expect(surface.top - heading.top).toBeLessThanOrEqual(170);
-
-    await openPuzzle(page, 'lab');
-    const vial = await box(page.locator('.vial').first());
-    const labTools = await box(page.locator('.puzzle-tools'));
-    expect(vial.top).toBeGreaterThanOrEqual(0);
-    expect(vial.bottom).toBeLessThanOrEqual(labTools.top);
-  });
-
-  test('rules collapse after the first view and the metrics stay labelled', async ({
-    page,
-  }) => {
+  test('the metrics form one labelled row', async ({ page }) => {
     await openPuzzle(page, 'grid');
-    const toggle = page.getByRole('button', { name: 'How to play' });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(
-      page.getByText(/Use every character and activity/),
-    ).toBeVisible();
-    await page.reload();
-    await openPuzzle(page, 'grid');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(
-      page.getByText(/Use every character and activity/),
-    ).toBeHidden();
-    await toggle.click();
-    await expect(
-      page.getByText(/Use every character and activity/),
-    ).toBeVisible();
     for (const term of ['Changes', 'Checks', 'Hints', 'Placed'])
       await expect(
         page.getByRole('term').filter({ hasText: term }),
       ).toBeVisible();
     const metrics = await box(page.locator('.puzzle-metrics'));
-    expect(metrics.height).toBeLessThan(60);
-  });
-
-  test('Copy replay link copies the replay URL', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    expect(metrics.height).toBeLessThan(40);
     await openPuzzle(page, 'board');
-    await page.getByRole('button', { name: 'Copy replay link' }).click();
-    await expect(page.getByText(/Replay link copied/)).toBeVisible();
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toBe(page.url());
-    expect(new URL(copied).searchParams.get('seed')).toBe('browser-1');
+    for (const term of ['Moves', 'Best possible', 'Hints'])
+      await expect(
+        page.getByRole('term').filter({ hasText: term }),
+      ).toBeVisible();
   });
 });
 
 test.describe('desktop', () => {
   test.use({ viewport: DESKTOP, reducedMotion: 'reduce' });
 
-  test('heading, seed line and rules show as before', async ({
+  test('wide boards keep the full width with the tools above them', async ({
     page,
-    context,
   }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await openPuzzle(page, 'board');
-    await expect(
-      page.getByText('Seed browser-1 · Edition', { exact: false }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'How to play' }),
-    ).toBeHidden();
-    await expect(
-      page.getByText(/Clear a path for the red carriage/),
-    ).toBeVisible();
-    const copy = page.getByRole('button', { name: 'Copy replay link' });
-    await expect(copy).toContainText('Copy replay link');
-    await copy.click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      page.url(),
-    );
-    // The toolbar is not sticky on desktop: it follows the board.
-    const board = await box(page.locator('.escape-frame'));
-    const tools = await box(page.locator('.puzzle-tools'));
-    expect(tools.top).toBeGreaterThan(board.bottom);
+    for (const pattern of ['lab', 'grid', 'ritual'] as const) {
+      await openPuzzle(page, pattern);
+      await expect(
+        page.getByRole('region', { name: 'How to play' }),
+      ).toBeVisible();
+      const tools = await box(page.locator('.puzzle-tools'));
+      const board = await box(page.locator('.puzzle-board'));
+      expect(tools.bottom, pattern).toBeLessThanOrEqual(board.top);
+      expect(tools.bottom, pattern).toBeLessThan(DESKTOP.height / 2);
+    }
+    // The laboratory keeps its landscape shelves, whole on the first screen.
+    await openPuzzle(page, 'lab', 'browser-1', 'hard');
+    const shelves = await box(page.locator('.lab-shelves'));
+    expect(shelves.width).toBeGreaterThan(shelves.height);
+    expect(shelves.bottom).toBeLessThanOrEqual(DESKTOP.height);
   });
 });
