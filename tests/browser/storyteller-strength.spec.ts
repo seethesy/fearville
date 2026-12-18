@@ -1,7 +1,8 @@
 // The Storyteller sees Good, Evil and Traveler strength bars and a
 // balance verdict in the Deal roles dialog, and placing a curse lowers Good.
+// A Divine Celestials table shows role pips and the Good and Evil bars too.
 import { expect, test, type Page } from '@playwright/test';
-import { openFixture, skipTutorials } from './support';
+import { openFixture, openTab, skipTutorials } from './support';
 
 /**
  * On the 12-seat Horrors Plus lobby fixture, choose the Courthouse preset
@@ -93,5 +94,113 @@ for (const [label, viewport] of [
       const box = await strength.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+    });
+  });
+
+for (const [label, viewport] of [
+  ['desktop', { width: 1280, height: 900 }],
+  ['phone', { width: 390, height: 844 }],
+] as const)
+  test.describe(`Divine Celestials ${label}`, () => {
+    test.use({ viewport });
+
+    test('the role picker and Deal roles show strength and balance', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      const opened = await page.request.post('/api/staging', {
+        data: {
+          action: 'open',
+          fixture: 'lobby',
+          script: 'holyMoonStars',
+          seats: 9,
+        },
+      });
+      expect(opened.ok(), await opened.text()).toBe(true);
+      await page.goto('/table');
+      await openTab(page, 'Seats');
+
+      // Seats: each character carries pips; the balance has Good and Evil
+      // and no Travelers (the script has none).
+      const picker = page
+        .locator('section')
+        .filter({
+          has: page.getByRole('heading', {
+            name: 'Choose this game’s characters',
+          }),
+        })
+        .first();
+      await expect(picker).toBeVisible();
+      await expect(picker.getByText('Halo strength 4 of 5')).toBeAttached();
+      await expect(
+        picker.getByText('Grim Reaper strength 4 of 5'),
+      ).toBeAttached();
+      const balance = picker.getByRole('region', {
+        name: 'Team strength (Storyteller only)',
+      });
+      await expect(balance).toBeVisible();
+      await expect(
+        balance.getByRole('region', { name: 'Good', exact: true }),
+      ).toBeVisible();
+      await expect(
+        balance.getByRole('region', { name: 'Evil', exact: true }),
+      ).toBeVisible();
+      await expect(
+        balance.getByRole('region', { name: 'Travelers', exact: true }),
+      ).toHaveCount(0);
+
+      // Rules: every role card and curse carries its pips for the Storyteller.
+      await openTab(page, 'Rules');
+      const rules = page.getByRole('tabpanel', { name: 'Rules & roles' });
+      await expect(rules.getByText('Halo strength 4 of 5')).toBeAttached();
+      await expect(
+        rules.getByText('Drunk curse strength 3 of 5'),
+      ).toBeAttached();
+      await openTab(page, 'Seats');
+
+      // Deal roles: the bars and verdict for the seated roles.
+      await page
+        .getByRole('button', { name: 'Randomly assign roles' })
+        .first()
+        .click();
+      // A role on every seat; the setup checklist on the Lobby tab then asks
+      // for the curses.
+      await expect(
+        page.getByRole('button', { name: /^Assign character to / }).first(),
+      ).not.toHaveText(/Choose/);
+      await openTab(page, 'Lobby');
+      await expect(
+        page
+          .getByText(/Place exactly \d curses? on different Villagers/)
+          .first(),
+      ).toBeVisible();
+      await page
+        .getByRole('button', { name: 'Deal roles & begin night' })
+        .first()
+        .click();
+      const deal = page.getByRole('dialog', {
+        name: 'Deal roles & begin night',
+      });
+      await expect(deal).toBeVisible();
+      const strength = deal.getByRole('region', {
+        name: 'Team strength (Storyteller only)',
+      });
+      await expect(strength).toBeVisible();
+      await expect(strength.getByRole('status')).toContainText(
+        /Balanced|Favours Good|Favours Evil/,
+      );
+      await expect(
+        strength.getByRole('meter', { name: 'Good strength' }),
+      ).toBeAttached();
+      await expect(
+        strength.getByRole('meter', { name: 'Evil strength' }),
+      ).toBeAttached();
+      await expect(
+        strength.getByRole('region', { name: 'Travelers', exact: true }),
+      ).toHaveCount(0);
+      const overflow = await deal.evaluate(
+        (el) => el.scrollWidth - el.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
     });
   });

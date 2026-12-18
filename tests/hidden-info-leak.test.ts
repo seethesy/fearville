@@ -594,13 +594,25 @@ function strengthLeaks(value: unknown): string[] {
 
 void test('no player view carries role strength, ratings, totals or the verdict', () => {
   const leaks: string[] = [];
+  const checked = new Set<string>();
   for (const s of ALL)
     for (const v of viewers(s.g)) {
       if (v.actor.host) continue;
+      checked.add(`${s.script} ${s.g.phase}`);
       for (const path of strengthLeaks(render(s.g, v.actor)))
         leaks.push(`${s.name}: ${v.label} sees ${path}`);
     }
   assert.equal(leaks.length, 0, report(leaks));
+  // Every script has ratings, so every version's lobby (where the
+  // Storyteller sees them) and a game in play are checked.
+  for (const script of [
+    'horrors',
+    'horrorsPlus',
+    'holyMoonStars',
+    'celestialsPlus',
+  ])
+    for (const phase of ['lobby', 'night', 'voting'])
+      assert.ok(checked.has(`${script} ${phase}`), `${script} ${phase}`);
 });
 
 void test('the strength check flags a subcategory rating or total in a view', () => {
@@ -636,6 +648,16 @@ void test('the strength check flags a subcategory rating or total in a view', ()
   assert.deepEqual(strengthLeaks({ subcategoryRatings: [] }), [
     'subcategoryRatings',
   ]);
+  // A Divine Celestials role's ratings and totals are caught the same way.
+  const reaper = strengthLeaks({ seat: roleRating('grimreaper')!.ratings });
+  assert.ok(reaper.includes('seat.killing'), reaper.join(' '));
+  const dc = teamStrength({
+    roles: ['halo', 'grimreaper'],
+    curses: [],
+    script: 'celestialsPlus',
+    players: 9,
+  })!;
+  assert.ok(strengthLeaks({ dc }).includes('dc.subtotals'));
 });
 
 // The Storyteller's role set (a preset's roles and curses, not yet

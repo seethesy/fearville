@@ -1,13 +1,15 @@
-// Horrors of Fearville role and team strength (lib/game/hof/strength.ts).
+// Role and team strength for both scripts (lib/game/hof/strength.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CELESTIALS_RATINGS,
   CURSE_RATINGS,
   EVIL_SUBCATEGORIES,
   GOOD_SUBCATEGORIES,
   ROLE_RATINGS,
   SUBCATEGORY_LABELS,
   hasStrength,
+  ratingsFor,
   roleRating,
   strengthOf,
   subcategoriesOf,
@@ -19,9 +21,13 @@ import {
 } from '../lib/game/hof/strength.ts';
 import {
   CURSES,
+  DC_COUNTS,
+  HMS_RETIRED_ROLES,
+  HMS_ROLES,
   HOF_ROLES,
   HOF_RETIRED_ROLES,
   role,
+  type RoleDef,
 } from '../lib/game/types.ts';
 
 const GROUP_TEAM = {
@@ -50,13 +56,27 @@ void test('every Horrors role and curse has a strength and a category', () => {
 });
 
 void test('ratings agree with the roster on team and version where the role exists', () => {
-  for (const [id, r] of Object.entries(ROLE_RATINGS)) {
+  const tables: [Record<string, unknown>, RoleDef[], RoleDef[]][] = [
+    [ROLE_RATINGS, HOF_ROLES, HOF_RETIRED_ROLES],
+    [CELESTIALS_RATINGS, HMS_ROLES, HMS_RETIRED_ROLES],
+  ];
+  for (const [table, roster, retired] of tables)
+    for (const id of Object.keys(table)) {
+      assert.ok(
+        roster.some((x) => x.id === id),
+        `rated role ${id} is not in its script's roster`,
+      );
+      assert.ok(
+        !retired.some((x) => x.id === id),
+        `${id} is retired but rated`,
+      );
+    }
+  for (const [id, r] of [
+    ...Object.entries(ROLE_RATINGS),
+    ...Object.entries(CELESTIALS_RATINGS),
+  ]) {
     const def = role(id);
     assert.ok(def, `rated role ${id} is not in the roster`);
-    assert.ok(
-      !HOF_RETIRED_ROLES.some((x) => x.id === id),
-      `${id} is retired but rated`,
-    );
     assert.equal(def.team, GROUP_TEAM[r.group], id);
     assert.equal(!!def.plus, r.plus, `${id} version`);
     assert.equal(
@@ -264,7 +284,8 @@ void test('strengthOf reads a role or a curse for pips', () => {
   );
   assert.equal(strengthOf('fractured')?.team, 'curse');
   assert.equal(strengthOf('drifter')?.category, 'Neutral');
-  assert.equal(strengthOf('astrologist'), undefined);
+  assert.equal(strengthOf('astrologist')?.team, 'good');
+  assert.equal(strengthOf('mystic'), undefined, 'retired');
   assert.equal(strengthOf('toString'), undefined);
 });
 
@@ -337,7 +358,16 @@ void test('typical values follow the count table and the version pool', () => {
   const p11 = typicalStrength('horrorsPlus', 11)!;
   assert.ok(Math.abs(p11.evil - ((16 / 5) * 2 + 4) / 3) < 1e-9);
   assert.equal(typicalStrength('horrors', 4), null);
-  assert.equal(typicalStrength('holyMoonStars', 9), null);
+  // Divine Celestials reads its own count table and pools: 9 players seat
+  // 7 Villagers (1 cursed), 1 Haunt and 1 Horror; Standard Villagers 34/12.
+  assert.deepEqual(DC_COUNTS[9], [7, 1, 1, 1]);
+  const d9 = typicalStrength('holyMoonStars', 9)!;
+  assert.ok(Math.abs(d9.good - (34 / 12 - 2.2 / 7)) < 1e-9);
+  assert.equal(d9.evil, (3 + 3.5) / 2);
+  // Plus, 20 players: 5 Haunts (pool 19/7) and 1 Horror (pool 17/5).
+  const d20 = typicalStrength('celestialsPlus', 20)!;
+  assert.ok(Math.abs(d20.evil - ((19 / 7) * 5 + 17 / 5) / 6) < 1e-9);
+  assert.equal(typicalStrength('holyMoonStars', 4), null);
 });
 
 // Cross-check against the refinement's reference maths (check.js) on a few
@@ -499,17 +529,91 @@ void test('verdict, subcategories, Travelers and unrated roles', () => {
   );
 });
 
-void test('Holy Moon and Stars has no strength', () => {
-  assert.equal(hasStrength('holyMoonStars'), false);
-  assert.equal(hasStrength('horrors'), true);
-  assert.equal(hasStrength(undefined), true);
-  assert.equal(
-    teamStrength({
-      roles: ['astrologist', 'grimreaper'],
-      curses: [],
-      script: 'holyMoonStars',
-      players: 9,
-    }),
-    null,
+void test('every Divine Celestials Villager, Haunt and Horror is rated in both versions', () => {
+  const missing = HMS_ROLES.filter((r) => !roleRating(r.id)).map((r) => r.id);
+  assert.deepEqual(missing, [], 'Divine Celestials roles without a rating');
+  assertSubcategories(HMS_ROLES);
+  assert.ok(!HMS_ROLES.some((r) => r.team === 'traveler'), 'no Travelers');
+  for (const [id, r] of Object.entries(CELESTIALS_RATINGS)) {
+    assert.ok(Number.isInteger(r.strength), id);
+    assert.ok(r.strength >= 1 && r.strength <= 5, id);
+    assert.ok(r.category, id);
+  }
+  assert.equal(ratingsFor('holyMoonStars'), CELESTIALS_RATINGS);
+  assert.equal(ratingsFor('celestialsPlus'), CELESTIALS_RATINGS);
+  assert.equal(ratingsFor('horrorsPlus'), ROLE_RATINGS);
+  assert.equal(ratingsFor(undefined), ROLE_RATINGS);
+});
+
+void test('both scripts have strength in both versions', () => {
+  for (const script of [
+    'horrors',
+    'horrorsPlus',
+    'holyMoonStars',
+    'celestialsPlus',
+    undefined,
+  ])
+    assert.equal(hasStrength(script), true, String(script));
+});
+
+void test('team strength totals a Divine Celestials role set', () => {
+  const r = teamStrength({
+    roles: [
+      'halo',
+      'eclipse',
+      'astronaut',
+      'insomniac',
+      'quasar',
+      'polestar',
+      'comet',
+      'sunspot',
+      'grimreaper',
+    ],
+    curses: ['drunk'],
+    script: 'holyMoonStars',
+    players: 9,
+  })!;
+  assert.ok(r, 'Divine Celestials has a result');
+  // Good: (4 + 4 + 2 + 3 + 3 + 2 + 3) / 7 − 3 / 7.
+  assert.ok(Math.abs(r.good.value! - (21 - 3) / 7) < 1e-9);
+  assert.equal(r.evil.value, 3.5);
+  assert.ok(r.good.typical !== null && r.evil.typical !== null);
+  assert.ok(r.verdict);
+  assert.deepEqual(r.unrated, []);
+  const totals = (list: { key: string; total: number }[]) =>
+    Object.fromEntries(list.map((t) => [t.key, t.total]));
+  assert.deepEqual(totals(r.subtotals.good), {
+    knowledge: 2,
+    investigation: 4 + 3 + 3 + 2,
+    defense: 4 + 2,
+    utility: 1 + 2,
+  });
+  assert.deepEqual(totals(r.subtotals.evil), {
+    killing: 4,
+    disruption: 3,
+    deception: 2,
+    utility: 0,
+  });
+  assert.equal(r.subtotals.curses, 3);
+  // No Travelers; Plus-only categories stay out of a Standard table's bars.
+  assert.equal(r.travelers.value, null);
+  assert.deepEqual(
+    r.good.categories.map((c) => c.category),
+    ['Information', 'Protection', 'Support'],
   );
+  // Each script rates only its own roles.
+  const crossed = teamStrength({
+    roles: ['halo', 'detective'],
+    curses: [],
+    script: 'celestialsPlus',
+    players: 9,
+  })!;
+  assert.deepEqual(crossed.unrated, ['detective']);
+  const back = teamStrength({
+    roles: ['detective', 'halo'],
+    curses: [],
+    script: 'horrors',
+    players: 9,
+  })!;
+  assert.deepEqual(back.unrated, ['halo']);
 });

@@ -2,7 +2,7 @@
 // balance verdict, for the Storyteller only. Self-contained (it takes ids,
 // not a game) so the lobby redesign can move it. Computed on the
 // client from static ratings, so it follows picks before they are submitted.
-import { curseDef, role } from '@/lib/game/types';
+import { curseDef, isCelestialsScript, role } from '@/lib/game/types';
 import {
   teamStrength,
   type SubcategoryBar,
@@ -103,8 +103,9 @@ export function TeamStrength({
   curses: string[];
 }) {
   const r = teamStrength({ roles, curses, script, players });
-  // Holy Moon and Stars has no ratings yet.
   if (!r) return null;
+  // Divine Celestials has no Travelers.
+  const travelers = !isCelestialsScript(script);
   const goodGap =
     r.good.value !== null && r.good.typical !== null
       ? r.good.value - r.good.typical
@@ -172,34 +173,36 @@ export function TeamStrength({
             ))}
           </ul>
         </section>
-        <section className="team-strength-team" aria-label="Travelers">
-          <h4>
-            Travelers <small>{r.travelers.lean ?? 'None in play'}</small>
-          </h4>
-          <Meter
-            label="Travelers"
-            value={r.travelers.value}
-            typical={null}
-            team="traveler"
-          />
-          <ul>
-            {r.travelers.roles.map((t) => (
-              <li key={t.id} className="team-strength-sub">
-                <span className="name">{nameOf(t.id)}</span>
-                <StrengthPips
-                  strength={t.strength}
-                  team="traveler"
-                  label={`${nameOf(t.id)} strength`}
-                />
-                <span className="value" aria-hidden="true">
-                  {t.strength}
-                </span>
-                <small className="who">{t.lean}</small>
-              </li>
-            ))}
-          </ul>
-          <p className="muted">Travelers stay out of the verdict.</p>
-        </section>
+        {travelers && (
+          <section className="team-strength-team" aria-label="Travelers">
+            <h4>
+              Travelers <small>{r.travelers.lean ?? 'None in play'}</small>
+            </h4>
+            <Meter
+              label="Travelers"
+              value={r.travelers.value}
+              typical={null}
+              team="traveler"
+            />
+            <ul>
+              {r.travelers.roles.map((t) => (
+                <li key={t.id} className="team-strength-sub">
+                  <span className="name">{nameOf(t.id)}</span>
+                  <StrengthPips
+                    strength={t.strength}
+                    team="traveler"
+                    label={`${nameOf(t.id)} strength`}
+                  />
+                  <span className="value" aria-hidden="true">
+                    {t.strength}
+                  </span>
+                  <small className="who">{t.lean}</small>
+                </li>
+              ))}
+            </ul>
+            <p className="muted">Travelers stay out of the verdict.</p>
+          </section>
+        )}
       </div>
       {r.unrated.length > 0 && (
         <p className="muted">

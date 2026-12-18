@@ -1,6 +1,7 @@
-// Role and team strength, for the Storyteller only. Every rated role and
-// curse carries a strength from 1 to 5 (its overall power) and a category.
-// Ratings are team-relative: 3 is a typical role for its team.
+// Role and team strength, for the Storyteller only. Every role of both
+// scripts (Horrors of Fearville and Divine Celestials, Standard and Plus) and
+// every curse carries a strength from 1 to 5 (its overall power) and a
+// category. Ratings are team-relative: 3 is a typical role for its team.
 //
 // Every Villager also carries a 0–5 rating in each of Good's four
 // subcategories (Knowledge, Investigation, Defense, Utility), and every Haunt
@@ -14,13 +15,16 @@
 // totals, and the verdict are Storyteller-only: never put them in a player's
 // view, a push payload or a log (tests/hidden-info-leak.test.ts).
 //
-// Holy Moon and Stars has no ratings yet: `hasStrength` is false for it and
-// `teamStrength` returns null.
-//
 // Tune the ratings here after playtests; the presets check
 // themselves against these numbers.
 import { type Curse } from '../types/roles.ts';
-import { HOF_COUNTS, isHorrorsScript } from '../types/setup.ts';
+import {
+  DC_COUNTS,
+  HOF_COUNTS,
+  isCelestialsScript,
+  isHorrorsScript,
+  isPlusScript,
+} from '../types/setup.ts';
 
 /** Strength on the 1–5 scale. */
 export type Strength = 1 | 2 | 3 | 4 | 5;
@@ -136,7 +140,7 @@ const traveler = (
   plus,
 });
 /** [Killing, Disruption, Deception, Utility] */
-const evil =
+const evilRole =
   (group: 'haunt' | 'horror') =>
   (
     strength: Strength,
@@ -151,8 +155,8 @@ const evil =
     plus,
     ratings: keyed(EVIL_SUBCATEGORIES, ratings),
   });
-const haunt = evil('haunt');
-const horror = evil('horror');
+const haunt = evilRole('haunt');
+const horror = evilRole('horror');
 
 /**
  * Every Horrors of Fearville role, keyed by role id (`hoflibrarian`,
@@ -201,6 +205,55 @@ export const ROLE_RATINGS: Readonly<Record<string, RoleRating>> = {
   ghoul: horror(5, 'Killing', [5, 0, 0, 0], true),
 };
 
+/**
+ * Every Divine Celestials role (script ids `holyMoonStars` and
+ * `celestialsPlus`), keyed by role id (the Plus Constellation is `asterism`).
+ * Same scale, subcategories and order as `ROLE_RATINGS`. The script has no
+ * Travelers.
+ */
+export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
+  // Villagers, Standard
+  astrologist: villager(2, 'Information', [0, 2, 0, 0]),
+  astronaut: villager(2, 'Information', [2, 0, 0, 0]),
+  stargazer: villager(3, 'Information', [0, 3, 0, 0]),
+  insomniac: villager(3, 'Information', [0, 3, 0, 0]),
+  medium: villager(2, 'Support', [0, 0, 0, 2]),
+  quasar: villager(3, 'Information', [0, 3, 0, 0]),
+  oracle: villager(3, 'Information', [0, 3, 0, 0]),
+  halo: villager(4, 'Information', [0, 4, 0, 0]),
+  comet: villager(3, 'Information', [0, 2, 0, 2]),
+  guardianangel: villager(3, 'Protection', [1, 0, 3, 0]),
+  eclipse: villager(4, 'Protection', [0, 0, 4, 0]),
+  polestar: villager(2, 'Protection', [0, 0, 2, 1]),
+  // Villagers, Plus only
+  prophet: villager(3, 'Information', [4, 0, 0, 0], true),
+  gravedigger: villager(3, 'Support', [0, 0, 0, 3], true),
+  priest: villager(3, 'Protection', [0, 0, 3, 1], true),
+  celestial: villager(3, 'Protection', [0, 0, 3, 0], true),
+  asterism: villager(3, 'Information', [3, 0, 0, 0], true),
+  nova: villager(2, 'Protection', [0, 0, 2, 0], true),
+  // Haunts
+  sunspot: haunt(3, 'Disruption', [0, 3, 0, 0]),
+  blackhole: haunt(3, 'Disruption', [0, 3, 1, 0]),
+  illomen: haunt(3, 'Disruption', [0, 3, 0, 1]),
+  astrophage: haunt(3, 'Vote control', [0, 1, 0, 3]),
+  necromancer: haunt(3, 'Disruption', [0, 0, 0, 3], true),
+  nightmare: haunt(2, 'Disruption', [0, 2, 0, 2], true),
+  redgiant: haunt(2, 'Disruption', [0, 2, 0, 0], true),
+  // Horrors
+  grimreaper: horror(4, 'Killing', [4, 0, 2, 0]),
+  miasma: horror(3, 'Killing', [3, 2, 1, 0]),
+  werewolf: horror(3, 'Killing', [4, 0, 1, 0], true),
+  dreameater: horror(3, 'Killing', [3, 1, 0, 0], true),
+  supernova: horror(4, 'Killing', [4, 0, 0, 0], true),
+};
+
+/** The rating table of a script's family. An unset script is Horrors. */
+export const ratingsFor = (
+  script?: string,
+): Readonly<Record<string, RoleRating>> =>
+  isCelestialsScript(script) ? CELESTIALS_RATINGS : ROLE_RATINGS;
+
 /** Every curse. A curse weakens Good: it is a Curses subcategory of Good. */
 export const CURSE_RATINGS: Readonly<Record<Curse, CurseRating>> = {
   drunk: { strength: 3, category: 'Curse', team: 'curse' },
@@ -226,8 +279,18 @@ export const EVIL_CATEGORIES = [
 /** Within this distance of zero, the lean reads "Balanced". */
 export const BALANCE_MARGIN = 0.3;
 
+/** A role's rating in either script (role ids are unique across scripts). */
 export const roleRating = (id: string): RoleRating | undefined =>
-  Object.hasOwn(ROLE_RATINGS, id) ? ROLE_RATINGS[id] : undefined;
+  Object.hasOwn(ROLE_RATINGS, id)
+    ? ROLE_RATINGS[id]
+    : Object.hasOwn(CELESTIALS_RATINGS, id)
+      ? CELESTIALS_RATINGS[id]
+      : undefined;
+/** A role's rating in a script's own table; undefined for another script's role. */
+const ratingIn = (script: string | undefined, id: string) => {
+  const table = ratingsFor(script);
+  return Object.hasOwn(table, id) ? table[id] : undefined;
+};
 export const curseRating = (id: string): CurseRating | undefined =>
   Object.hasOwn(CURSE_RATINGS, id) ? CURSE_RATINGS[id as Curse] : undefined;
 /**
@@ -268,17 +331,31 @@ export function subcategoryRatings(id: string): RatedSubcategory[] {
   }));
 }
 
-/** Ratings exist for both Horrors of Fearville versions, not Holy Moon and Stars. */
-export const hasStrength = (script?: string) => isHorrorsScript(script);
-const isPlus = (script?: string) => script === 'horrorsPlus';
+/** Ratings exist for every version of both scripts. */
+export const hasStrength = (script?: string) =>
+  isHorrorsScript(script) || isCelestialsScript(script);
 
 const average = (values: number[]) =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
 /** Rated roles available in a version: Standard roles only, or all for Plus. */
 const pool = (script: string | undefined, group: RatedGroup) =>
-  Object.values(ROLE_RATINGS)
-    .filter((r) => r.group === group && (isPlus(script) || !r.plus))
+  Object.values(ratingsFor(script))
+    .filter((r) => r.group === group && (isPlusScript(script) || !r.plus))
     .map((r) => r.strength);
+
+/** A count table row, either script. Divine Celestials has no Travelers. */
+function standardCounts(script: string | undefined, players: number) {
+  if (isCelestialsScript(script)) {
+    const row = DC_COUNTS[players];
+    return row
+      ? { villagers: row[0], cursed: row[1], haunts: row[2], horrors: row[3] }
+      : null;
+  }
+  const row = HOF_COUNTS[players];
+  return row
+    ? { villagers: row[0], cursed: row[1], haunts: row[3], horrors: row[4] }
+    : null;
+}
 
 export type TypicalStrength = {
   /** Typical Good: the Villager pool's average minus the expected curse loss. */
@@ -287,8 +364,8 @@ export type TypicalStrength = {
   evil: number;
 };
 /**
- * Each team's typical value for a version and player count, from the standard
- * count table (HOF_COUNTS). Null outside the table or for Holy Moon and Stars.
+ * Each team's typical value for a version and player count, from the script's
+ * standard count table (HOF_COUNTS, DC_COUNTS). Null outside the table.
  *
  * typical Good = avg(Villager pool) − avg(curse strength) × curses ÷ Villagers
  * typical Evil = (avg(Haunt pool) × Haunts + avg(Horror pool) × Horrors) ÷ (Haunts + Horrors)
@@ -298,9 +375,9 @@ export function typicalStrength(
   players: number,
 ): TypicalStrength | null {
   if (!hasStrength(script)) return null;
-  const counts = HOF_COUNTS[players];
+  const counts = standardCounts(script, players);
   if (!counts) return null;
-  const [villagers, cursed, , haunts, horrors] = counts;
+  const { villagers, cursed, haunts, horrors } = counts;
   const curseAverage = average(
     Object.values(CURSE_RATINGS).map((c) => c.strength),
   );
@@ -335,7 +412,7 @@ export type TeamStrengthInput = {
   roles: string[];
   /** Curse ids placed or chosen. */
   curses: string[];
-  /** `horrors` (Standard) or `horrorsPlus`; Holy Moon and Stars returns null. */
+  /** The table's script (`horrors`, `horrorsPlus`, `holyMoonStars`, `celestialsPlus`). */
   script: string | undefined;
   /** Table size, for the typical values. */
   players: number;
@@ -367,7 +444,7 @@ export type TeamStrengthResult = {
   /** (Good − typical Good) − (Evil − typical Evil); null if either side is missing. */
   lean: number | null;
   verdict: Verdict | null;
-  /** Ids that have no rating (Holy Moon and Stars or retired roles). */
+  /** Ids that have no rating in the script (retired roles, another script's roles). */
   unrated: string[];
   /** What the role set is strong at, for the balance card. */
   subtotals: SubcategoryTotals;
@@ -437,10 +514,10 @@ export function teamStrength({
 }: TeamStrengthInput): TeamStrengthResult | null {
   if (!hasStrength(script)) return null;
   const rated = roles.flatMap((id) => {
-    const r = roleRating(id);
+    const r = ratingIn(script, id);
     return r ? [{ id, ...r }] : [];
   });
-  const unrated = roles.filter((id) => id && !roleRating(id));
+  const unrated = roles.filter((id) => id && !ratingIn(script, id));
   const villagers = rated.filter((r) => r.group === 'villager');
   const evil = rated.filter((r) => r.team === 'evil');
   const travelers = rated.filter((r) => r.group === 'traveler');
@@ -460,8 +537,8 @@ export function teamStrength({
       .filter(
         (name) =>
           list.some((r) => r.category === name) ||
-          Object.values(ROLE_RATINGS).some(
-            (r) => r.category === name && (isPlus(script) || !r.plus),
+          Object.values(ratingsFor(script)).some(
+            (r) => r.category === name && (isPlusScript(script) || !r.plus),
           ),
       )
       .map((category) => {
