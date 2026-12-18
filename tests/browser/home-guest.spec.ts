@@ -64,7 +64,7 @@ for (const [label, viewport] of [
       ).toBeLessThanOrEqual(0);
       await expectNoSidewaysScroll(page);
 
-      // The removed sections and every link to them are gone.
+      // No introduction, rules or script sections, and no links to them.
       for (const heading of [
         'What is Fearville?',
         'The rules of the town.',
