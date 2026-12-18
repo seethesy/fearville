@@ -1,9 +1,16 @@
 'use client';
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Moon, Sun } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import { TableDawn } from '@/components/table-dawn';
+import { PlayerAvatar } from '@/components/player-avatar';
 import { useMoment, useReducedMotion } from '@/hooks/use-motion';
 import {
   MOTION,
@@ -12,8 +19,12 @@ import {
   motionSwitchedOff,
 } from '@/lib/motion';
 import {
+  deathLength,
+  deathMoment,
   newestCorrection,
+  strokeAt,
   titleMoment,
+  type DeathMoment,
   type TitleMoment,
 } from './moment-keys.ts';
 
@@ -84,21 +95,41 @@ function useSkipKey(skip: () => void) {
 }
 
 /**
- * The table's phase-change moments, in order on each device: the title
- * card (nightfall or dawn), then the screen the phase shows (the dawn
- * dialog). Each plays once per event; a device that loads into a phase, a
- * reconnect and a rewind show the end state.
+ * The table's phase-change moments, in order on each device: at dawn the
+ * title card, then the death announcement, then the screen the phase shows
+ * (the dawn dialog); after an execution its announcement, then the
+ * nightfall card if the night has begun. Each plays once per event; a
+ * device that loads into a phase, a reconnect and a rewind show the end
+ * state.
  */
 export function TableMoments({ game }: { game: GameView }) {
   const rewound = useRewound(game);
   const reduced = useReducedMotion();
   const title = titleMoment(game);
+  const death = deathMoment(game);
   const card = usePhaseMoment(title?.key ?? null, rewound);
-  const busy = !!card.playing || card.starting;
+  const announcement = usePhaseMoment(death?.key ?? null, rewound);
+  // An execution happened before the night it leads into; dawn's card
+  // comes before the deaths it announces.
+  const deathFirst = death?.kind === 'execution';
+  const showCard = !!card.playing && !(deathFirst && announcement.playing);
+  const showDeath = !!announcement.playing && !(card.playing && !deathFirst);
+  const busy =
+    !!card.playing ||
+    card.starting ||
+    !!announcement.playing ||
+    announcement.starting;
   return (
     <>
-      {card.playing && title && (
+      {showCard && title && (
         <TitleCard moment={title} reduced={reduced} onEnd={card.end} />
+      )}
+      {showDeath && death && (
+        <DeathAnnouncement
+          moment={death}
+          reduced={reduced}
+          onEnd={announcement.end}
+        />
       )}
       <TableDawn game={game} held={busy} />
     </>
@@ -149,6 +180,143 @@ function TitleCard({
       <span className="title-card-line">{night ? 'Night falls' : 'Dawn'}</span>
       <span className="title-card-name">
         {night ? `Night ${moment.number}` : `Day ${moment.number}`}
+      </span>
+    </div>,
+    document.body,
+  );
+}
+
+/** A portrait of this player on screen outside the moments, if any. */
+function seatAvatar(id: string) {
+  for (const node of document.querySelectorAll<HTMLElement>(
+    `[data-avatar-of="${CSS.escape(id)}"]`,
+  )) {
+    if (node.closest('.moment-overlay')) continue;
+    const box = node.getBoundingClientRect();
+    if (
+      box.width > 0 &&
+      box.bottom > 0 &&
+      box.right > 0 &&
+      box.top < window.innerHeight &&
+      box.left < window.innerWidth
+    )
+      return box;
+  }
+  return null;
+}
+
+/**
+ * A public death: each dead player's portrait and name move from their
+ * seat (or rise in) to the centre, and two strokes cross the portrait out,
+ * one death after another in the announcement's order. It names only what
+ * the announcement makes public. A tap or Escape ends it; under Reduce
+ * motion the portraits show crossed out at once, without movement.
+ */
+function DeathAnnouncement({
+  moment,
+  reduced,
+  onEnd,
+}: {
+  moment: DeathMoment;
+  reduced: boolean;
+  onEnd: () => void;
+}) {
+  const count = moment.players.length;
+  const length = deathLength(count);
+  const slots = useRef<(HTMLSpanElement | null)[]>([]);
+  useEffect(() => {
+    const done = setTimeout(onEnd, length);
+    return () => clearTimeout(done);
+  }, [length, onEnd]);
+  useSkipKey(onEnd);
+  // Each portrait starts where its seat shows it, before the first paint.
+  useLayoutEffect(() => {
+    if (reduced) return;
+    moment.players.forEach((player, i) => {
+      const slot = slots.current[i];
+      const from = seatAvatar(player.id);
+      if (!slot || !from) return;
+      const to = slot.getBoundingClientRect();
+      const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      slot.style.setProperty(
+        '--from',
+        `translate(${dx}px, ${dy}px) scale(${from.width / to.width})`,
+      );
+    });
+  }, [moment, reduced]);
+  const dawn = moment.kind === 'dawn';
+  const names = moment.players.map((p) => p.name);
+  const list =
+    names.length > 1
+      ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+      : names[0];
+  return createPortal(
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    <div
+      className="moment-overlay moment-death"
+      data-testid="death-announcement"
+      data-count={Math.min(count, 3)}
+      data-still={reduced || undefined}
+      onClick={onEnd}
+      style={
+        {
+          '--moment-length': `${length}ms`,
+          '--last-stroke': `${strokeAt(count - 1)}ms`,
+        } as CSSProperties
+      }
+    >
+      <span className="moment-death-scrim" />
+      <output className="sr-only">
+        {dawn
+          ? `Dawn · Night ${moment.number}. ${list} died during the night.`
+          : `${list} was executed.`}
+      </output>
+      <span className="moment-death-line" aria-hidden="true">
+        {dawn ? `Dawn · Night ${moment.number}` : `Day ${moment.number}`}
+      </span>
+      <span className="moment-death-row" aria-hidden="true">
+        {moment.players.map((player, i) => (
+          <span
+            className="moment-death-player"
+            key={player.id}
+            style={
+              {
+                '--enter': `${i * 140}ms`,
+                '--stroke': `${strokeAt(i)}ms`,
+              } as CSSProperties
+            }
+          >
+            <span
+              className="moment-death-portrait"
+              ref={(node) => {
+                slots.current[i] = node;
+              }}
+            >
+              <span className="moment-death-fly">
+                <span className="moment-death-alive">
+                  <PlayerAvatar avatar={player.avatar} id={player.id} />
+                </span>
+                <span className="moment-death-dead">
+                  <PlayerAvatar avatar={player.avatar} id={player.id} dead />
+                </span>
+                <span className="moment-death-stroke is-first">
+                  <i />
+                </span>
+                <span className="moment-death-stroke is-second">
+                  <i />
+                </span>
+              </span>
+            </span>
+            <span className="moment-death-name">{player.name}</span>
+          </span>
+        ))}
+      </span>
+      <span className="moment-death-caption" aria-hidden="true">
+        {dawn ? 'Died during the night.' : 'Executed.'}
+      </span>
+      <span className="moment-death-skip" aria-hidden="true">
+        Tap to continue
       </span>
     </div>,
     document.body,

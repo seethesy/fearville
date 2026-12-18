@@ -42,7 +42,7 @@ export function PlayerAvatar({
     parsePreset(photo ? undefined : value) ?? parsePreset(defaultAvatar(id))!;
   if (photo)
     return (
-      <span className="portrait-stage" aria-hidden="true">
+      <span className="portrait-stage" aria-hidden="true" data-avatar-of={id}>
         <span
           className={`player-avatar ${dead ? 'is-dead' : ''}`}
           style={{ color: preset.color.rim }}
@@ -58,7 +58,7 @@ export function PlayerAvatar({
       </span>
     );
   return (
-    <span className="portrait-stage" aria-hidden="true">
+    <span className="portrait-stage" aria-hidden="true" data-avatar-of={id}>
       <span
         className={`player-avatar is-preset avatar-pattern-${preset.color.pattern} ${dead ? 'is-dead' : ''}`}
         style={jewelStyle(preset.color)}

@@ -143,3 +143,195 @@
     transform: rotate(-80deg) scale(0.5);
   }
 }
+
+/* Death announcement: Crossed out. --moment-length is the whole
+   announcement (MOTION.death, plus MOTION.deathExtra per further death);
+   each player's --stroke is when their first stroke lands; --from is
+   where their seat shows their portrait. The still state (Reduce motion,
+   [data-still]) is the end: portraits centred and crossed out. */
+.moment-death {
+  --moment-exit: calc(var(--moment-length) - 600ms);
+  --moment-avatar: min(44vw, 216px);
+  gap: 16px;
+}
+.moment-death[data-count='2'] {
+  --moment-avatar: min(34vw, 176px);
+}
+.moment-death[data-count='3'] {
+  --moment-avatar: min(26vw, 128px);
+}
+.moment-death[data-still] *,
+.moment-death[data-still] *::before,
+.moment-death[data-still] *::after {
+  animation: none !important;
+}
+.moment-death > .moment-death-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(11 11 13 / 0.95);
+  animation:
+    moment-fade-in 280ms linear both,
+    moment-fade-out 400ms linear calc(var(--moment-exit) + 140ms) forwards;
+}
+.moment-death-line {
+  color: var(--accent-text);
+  font-size: 1rem;
+  animation:
+    moment-rise-8 300ms var(--ease-out) 320ms both,
+    moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+.moment-death-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px 30px;
+  max-width: 100%;
+}
+.moment-death-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+}
+.moment-death-portrait {
+  position: relative;
+  display: block;
+  width: var(--moment-avatar);
+  height: var(--moment-avatar);
+  margin-top: calc(var(--moment-avatar) * 0.26);
+  --from: translateY(40px) scale(0.6);
+}
+.moment-death-fly {
+  position: absolute;
+  inset: 0;
+  display: block;
+  animation:
+    moment-death-fly-in 640ms var(--ease-in-out) var(--enter) both,
+    moment-death-fly-out 520ms var(--ease-in-out) var(--moment-exit) forwards;
+}
+.moment-death-fly > span {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.moment-death-fly .portrait-stage {
+  width: 100%;
+  height: 100%;
+}
+.moment-death-fly .player-avatar {
+  transition: none;
+}
+.moment-death-alive {
+  opacity: 0;
+  animation: moment-death-out 420ms linear calc(var(--stroke) + 200ms) backwards;
+}
+.moment-death-dead {
+  animation: moment-fade-in 420ms linear calc(var(--stroke) + 200ms) both;
+}
+.moment-death-dead .player-avatar.is-dead {
+  opacity: 1;
+}
+.moment-death-fly > .moment-death-stroke {
+  pointer-events: none;
+  animation: moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+.moment-death-stroke.is-first {
+  transform: rotate(45deg);
+}
+.moment-death-stroke.is-second {
+  transform: rotate(-45deg);
+}
+.moment-death-stroke > i {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  top: calc(50% - 6px);
+  height: 12px;
+  border-radius: 12px;
+  background: var(--foreground);
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 3px 12px #000c;
+}
+.moment-death-stroke.is-first > i {
+  transform-origin: left center;
+  animation: moment-death-stroke 210ms var(--ease-in-out) var(--stroke) both;
+}
+.moment-death-stroke.is-second > i {
+  transform-origin: right center;
+  animation: moment-death-stroke 210ms var(--ease-in-out)
+    calc(var(--stroke) + 180ms) both;
+}
+.moment-death-name {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 5vw, 2.6rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  animation:
+    moment-rise-8 300ms var(--ease-out) calc(var(--enter) + 520ms) both,
+    moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+.moment-death[data-count='3'] .moment-death-name {
+  font-size: 1.5rem;
+}
+.moment-death-caption {
+  color: var(--muted-foreground);
+  font-size: 1.125rem;
+  animation:
+    moment-rise-8 320ms var(--ease-out) calc(var(--last-stroke) + 560ms) both,
+    moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+.moment-death > .moment-death-skip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  animation:
+    moment-fade-in 300ms linear 1000ms both,
+    moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+@keyframes moment-rise-8 {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes moment-death-fly-in {
+  0% {
+    opacity: 0;
+    transform: var(--from);
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes moment-death-fly-out {
+  to {
+    opacity: 0;
+    transform: var(--from);
+  }
+}
+@keyframes moment-death-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes moment-death-stroke {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

@@ -1,4 +1,5 @@
 import type { GameView } from '@/lib/game/view';
+import { MOTION } from '../../../lib/motion.ts';
 
 // The table's phase-change moments: which event each one belongs to, and
 // how long it lasts. Every key names one public event of one game, so a
@@ -57,6 +58,57 @@ export function titleMoment(game: MomentGame): TitleMoment | null {
       number: game.day,
     };
   return null;
+}
+
+/** One public death announcement, with the dead in the order announced. */
+export type DeathMoment = {
+  key: string;
+  kind: 'dawn' | 'execution';
+  /** The night (dawn) or the day (execution) it belongs to. */
+  number: number;
+  players: { id: string; name: string; avatar?: string }[];
+};
+
+/**
+ * The death announcement the table shows now: an execution once its death
+ * is public (until the next dawn replaces it), otherwise the dawn's night
+ * deaths. Both use only what every seat's view already holds.
+ */
+export function deathMoment(game: MomentGame): DeathMoment | null {
+  if (game.execution && ['dayReview', 'night'].includes(game.phase)) {
+    const executed = game.players.find((p) => p.id === game.execution);
+    if (executed && !executed.publicAlive)
+      return {
+        key: `death:${gameOf(game)}:execution:${game.day}:${executed.id}`,
+        kind: 'execution',
+        number: game.day,
+        players: [
+          { id: executed.id, name: executed.name, avatar: executed.avatar },
+        ],
+      };
+  }
+  const dawn = game.dawnAnnouncement;
+  if (!dawn?.names.length || !DAY_PHASES.includes(game.phase)) return null;
+  return {
+    key: `death:${dawn.id}`,
+    kind: 'dawn',
+    number: dawn.night,
+    players: dawn.names.map((name, i) => {
+      const id = dawn.playerIds?.[i] ?? name;
+      const player = game.players.find((p) => p.id === id);
+      return { id, name, avatar: player?.avatar };
+    }),
+  };
+}
+
+/** How long a death announcement of `count` deaths lasts, in ms. */
+export function deathLength(count: number) {
+  return MOTION.death + Math.max(0, count - 1) * MOTION.deathExtra;
+}
+
+/** When the `index`th death's first stroke lands, in ms from the start. */
+export function strokeAt(index: number) {
+  return MOTION.deathStroke + index * MOTION.deathExtra;
 }
 
 /**
