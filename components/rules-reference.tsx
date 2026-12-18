@@ -352,9 +352,7 @@ function ScriptReference({
               <h4>
                 {c.name} · {c.hidden ? 'hidden' : 'shown'}
               </h4>
-              {strength && script === 'horrors' && (
-                <RoleStrength id={c.id} script="horrors" curse />
-              )}
+              {strength && <RoleStrength id={c.id} script={script} curse />}
               <p>{c.description}</p>
             </article>
           ))}
