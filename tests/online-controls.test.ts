@@ -704,9 +704,8 @@ void test('a restricted player still makes their night choice', () => {
     (r, i) => ({ ...newPlayer('Player ' + (i + 1), i + 1), role: r, shown: r }),
   );
   const chooser = g.players[0];
-  // Restricted in the lobby, before the game: the controls work there too.
-  control(g, { action: 'restrictChat', player: chooser.id }, 1);
   beginNight(g, 2);
+  control(g, { action: 'restrictChat', player: chooser.id }, 2);
   assert.equal(access(g, chooser.id, SQUARE).send, false);
   const task = nightChoiceTask(g, chooser.id)!;
   execute(
@@ -817,10 +816,17 @@ void test('a control names the game it was made in and the house it closes: one 
       /belongs to an earlier game/,
     );
   assert.equal(g.online!.restricted, undefined);
+  // In the lobby a player who leaves and joins again is a new seat, so a
+  // restriction there would hold nobody: it is refused, with what to do.
+  g.phase = 'lobby';
+  assert.throws(
+    () => control(g, { action: 'restrictChat', player: 'p1' }, 43),
+    /once the game has started/,
+  );
+  assert.equal(g.online!.restricted, undefined);
   // Outside Discovery there are no houses to recall or close; a player's
-  // chat is restricted and restored in every phase.
+  // chat is restricted and restored in every phase of a game.
   for (const phase of [
-    'lobby',
     'night',
     'discussion',
     'nomination',

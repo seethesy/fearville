@@ -56,6 +56,9 @@ const RELEASED = 'Your place is no longer held. You are in the Village Square.';
 
 const MUTED = 'Communication is muted for this account.';
 const DISCOVERY_ONLY = 'Houses are open only during Discovery.';
+/** Why a player's chat cannot be restricted before the game starts. */
+export const RESTRICT_IN_GAME =
+  'Chat can be restricted once the game has started. In the lobby, remove the player from the table instead.';
 const RECALLED =
   'The Storyteller has called everyone to the Village Square. Houses stay closed until the Storyteller opens them again.';
 const STORYTELLER_ONLY = 'Only the Storyteller can do that.';
@@ -400,6 +403,9 @@ const CONTROLS: Record<string, Handler> = {
   // actions, votes and night choices are not conversation text and stay.
   restrictChat(g, _actor, c) {
     const online = g.online!;
+    // In the lobby a player who leaves and joins again is a new seat, so a
+    // restriction there would hold nobody. It is a tool for a game in play.
+    need(g.phase !== 'lobby', RESTRICT_IN_GAME);
     need(
       typeof c.player === 'string' && seated(g, c.player),
       'Choose a player at the table.',

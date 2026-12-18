@@ -20,7 +20,11 @@ export {
   onlineDeadlines,
   discoveryWarning,
 } from './online/settle.ts';
-export { isOnlineAction, onlineCommand } from './online/commands.ts';
+export {
+  isOnlineAction,
+  onlineCommand,
+  RESTRICT_IN_GAME,
+} from './online/commands.ts';
 export {
   REQUEST_MS,
   REQUEST_COOLDOWN_MS,

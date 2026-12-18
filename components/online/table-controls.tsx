@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { RESTRICT_IN_GAME } from '@/lib/game/online';
 import type { GameView } from '@/lib/game/view';
 import { useHouseAction } from './house-actions.ts';
 import { ActionButton } from './houses.tsx';
@@ -52,6 +53,9 @@ export function TableControls({
   const discovery = !!online.directory;
   const recalled = !!online.directory?.recalled;
   const rows = chatRows(game.players, control.restricted);
+  // A restriction holds a seat for the game in play; the lobby has none.
+  const lobby = game.phase === 'lobby';
+  const lobbyReason = title + '-lobby';
   const open = (next: typeof dialog) => {
     clearError();
     setDone('');
@@ -303,7 +307,10 @@ export function TableControls({
                   <ActionButton
                     className="row-action"
                     pending={pending === 'chat:' + p.id}
-                    disabled={busy}
+                    disabled={busy || (lobby && !p.restricted)}
+                    aria-describedby={
+                      lobby && !p.restricted ? lobbyReason : undefined
+                    }
                     aria-label={
                       p.restricted
                         ? `Lift the chat restriction on ${p.name}`
@@ -318,6 +325,11 @@ export function TableControls({
             </ul>
           ) : (
             <p className="muted">No players are at the table.</p>
+          )}
+          {lobby && rows.length > 0 && (
+            <p id={lobbyReason} className="option-reason">
+              {RESTRICT_IN_GAME}
+            </p>
           )}
           {error && (
             <p className="error" role="alert">
