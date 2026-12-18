@@ -3990,6 +3990,9 @@ h3,
   padding: 12px 0 16px;
   border-top: 1px solid var(--border);
 }
+.night-character .role-tips {
+  padding-bottom: 12px;
+}
 .night-character .character-reveal h2 {
   overflow-wrap: anywhere;
 }
