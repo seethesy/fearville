@@ -14,7 +14,7 @@ import {
 } from '../hms.ts';
 import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
-import { finishVotingIfReady, candidate } from './voting.ts';
+import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
 import { winnerSentence } from '../winner.ts';
 import { pardonedToday, pardonPending } from '../hof.ts';
 export function voteCommand(
@@ -59,7 +59,7 @@ export function voteCommand(
         by: by.id,
         target: target.id,
         votes: {},
-        threshold: Math.ceil(g.players.filter((p) => p.alive).length / 2),
+        threshold: voteThreshold(g),
       };
       setPhase(g, 'defense', now);
       return `${by.name} nominates ${target.name}. Start Defense.`;

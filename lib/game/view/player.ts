@@ -19,6 +19,7 @@ import {
   candidate,
   nameOf,
   eligibleVoters,
+  voteThreshold,
   nightChoiceTask,
   alignment,
   healthy,
@@ -373,7 +374,8 @@ export function view(
           id: g.active.id,
           by: g.active.by,
           target: g.active.target,
-          threshold: g.active.threshold,
+          // The tally's own threshold, so it follows deaths during the vote.
+          threshold: voteThreshold(g),
           myVote: g.active.votes[a.id] ?? null,
           myVoteSubmitted: Object.hasOwn(g.active.votes, a.id),
           votes: g.active.votes,

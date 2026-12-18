@@ -10,6 +10,7 @@ export function StorytellerVote({
   version,
   completed,
   refresh,
+  compact = false,
 }: {
   player: string;
   name: string;
@@ -18,6 +19,8 @@ export function StorytellerVote({
   version: number;
   completed: boolean;
   refresh: () => Promise<void>;
+  /** The vote grid's one-row Y, N, A control. */
+  compact?: boolean;
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
@@ -29,6 +32,7 @@ export function StorytellerVote({
     <div className="storyteller-vote" aria-busy={sending !== null || undefined}>
       <VoteChoices
         label={`Change vote for ${name}`}
+        compact={compact}
         disabled={busy}
         value={sending ?? (vote === undefined ? '' : String(vote))}
         onChange={async (yes) => {

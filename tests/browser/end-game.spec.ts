@@ -212,20 +212,21 @@ for (const [width, viewport] of [
       expect(await clippedAvatars(popup)).toEqual([]);
     });
 
-    test('keyboard focus stays inside the game-end popup and the vote dialog', async ({
+    test('keyboard focus stays inside the game-end popup and a table action dialog', async ({
       page,
     }) => {
       await skipTutorials(page);
       await openFixture(page, 'ended-no-rite');
       await expectFocusTrapped(gameEnd(page), 45);
 
-      // Player 12 has not voted yet (the fixture's first five voters have).
+      // The Storyteller edits a seat while the vote runs.
       await openFixture(page, 'voting-no-rite');
-      await viewAs(page, 'Player 12');
-      await page.getByRole('button', { name: 'Cast your vote' }).click();
-      const vote = page.getByRole('dialog', { name: 'Cast your vote' });
-      await expectFocusTrapped(vote, 45);
+      await openTab(page, 'Seats');
+      const name = 'Edit seat 12 · Player 12';
+      await page.getByRole('button', { name, exact: true }).click();
+      const edit = page.getByRole('dialog', { name });
+      await expectFocusTrapped(edit, 45);
       await page.keyboard.press('Escape');
-      await expect(vote).toBeHidden();
+      await expect(edit).toBeHidden();
     });
   });

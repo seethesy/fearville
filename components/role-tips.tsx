@@ -95,12 +95,13 @@ export function RoleTipsPanel({
   roleId?: string;
 }) {
   // The button switches the saved tips setting, the same one as the
-  // "Show role tips" checkbox in Settings and Help.
+  // "Show role tips" checkbox in Settings and Help. The tips sit inline in
+  // the panel around them, so with the setting off only the button remains.
   const { enabled, setEnabled, busy, error } = useRoleTipsSetting();
   const id = useId();
   if (!tips.length) return null;
   return (
-    <section className="panel role-tips-panel" aria-label="Role tips">
+    <section className="role-tips" aria-label="Role tips">
       <div className="role-tips-header">
         <button
           type="button"
