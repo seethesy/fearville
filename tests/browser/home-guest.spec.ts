@@ -157,11 +157,18 @@ test('a guest joins with a code and a name, and an unknown code is refused besid
   await page.waitForURL('**/table');
   await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
 
-  // Back home, the resume banner returns the guest to the table.
+  // Back home, the resume banner names the table and returns the guest to
+  // their seat.
   for (const size of [PHONE, DESKTOP]) {
     await page.setViewportSize(size);
     await page.goto('/');
-    const back = page.getByRole('link', { name: /^Rejoin lobby/ });
+    const banner = page.getByRole('region', {
+      name: 'Your table',
+      exact: true,
+    });
+    await expect(banner).toContainText('’s table');
+    await expect(banner).toContainText(`Lobby · Player · ${code}`);
+    const back = banner.getByRole('link', { name: /^Rejoin lobby/ });
     await expect(back).toBeVisible();
     expect(await bottomOf(page, back)).toBeLessThanOrEqual(size.height);
   }

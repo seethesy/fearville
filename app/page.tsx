@@ -5,14 +5,11 @@ import AppLink from '@/components/app-link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   ArrowRight,
-  ChevronRight,
-  Ghost,
-  Users,
-  Moon,
-  Swords,
-  WandSparkles,
   BookOpen,
+  ChevronRight,
+  FlaskConical,
   Puzzle,
+  WandSparkles,
 } from 'lucide-react';
 import { AccountPanel } from '@/components/account-panel';
 import { useAccount, accountAction } from '@/components/hub/account-context';
@@ -36,11 +33,23 @@ function subscribeInvite(changed: () => void) {
   return () => window.removeEventListener('popstate', changed);
 }
 
+/** The table this device is seated at, from `/api/session`. */
+type SeatedTable = {
+  code: string;
+  host: boolean;
+  observer?: boolean;
+  name: string;
+  hostName?: string;
+  phase: string;
+};
+
+/** Where an error shows: beside the action that failed. */
+type ErrorPlace = 'join' | 'run' | 'tables';
+
 export default function Home() {
   const text = useText();
   const { state, error: accountError } = useAccount();
-  const [custom, setCustom] = useState(false),
-    [signIn, setSignIn] = useState(false);
+  const [signIn, setSignIn] = useState(false);
   const [name, setName] = useState('');
   const sharedCode = useSyncExternalStore(
     subscribeInvite,
@@ -50,17 +59,17 @@ export default function Home() {
   const [enteredCode, setCode] = useState<string>();
   const code = enteredCode ?? sharedCode;
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  const [session, setSession] = useState<{
-    code: string;
-    phase: string;
-  } | null>(null);
+    [joining, setJoining] = useState(false),
+    [error, setError] = useState(''),
+    [errorAt, setErrorAt] = useState<ErrorPlace>('join');
+  const [session, setSession] = useState<SeatedTable | null>(null);
   useEffect(() => {
     const load = () => {
       void fetch('/api/session', { cache: 'no-store' })
         .then(async (r) => {
-          if (r.ok) setSession(await r.json());
-          else if (r.status === 401) setSession(null);
+          if (r.ok) setSession((await r.json()) as SeatedTable);
+          // No seat, or its table was closed.
+          else if (r.status < 500) setSession(null);
         })
         .catch(() => {});
     };
@@ -75,8 +84,15 @@ export default function Home() {
       window.removeEventListener('pageshow', load);
     };
   }, []);
-  async function enter(action: string) {
+  function fail(place: ErrorPlace, e: unknown, fallback: string) {
+    setErrorAt(place);
+    setError(e instanceof Error ? e.message : fallback);
+    setBusy(false);
+    setJoining(false);
+  }
+  async function enter(action: 'join' | 'create' | 'createSandbox') {
     setBusy(true);
+    setJoining(action === 'join');
     setError('');
     try {
       const r = await fetch('/api/session', {
@@ -92,13 +108,57 @@ export default function Home() {
       if (!r.ok) throw Error(d.error || 'Could not connect.');
       location.assign('/table');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Connection failed.');
-      setBusy(false);
+      fail(action === 'join' ? 'join' : 'run', e, 'Connection failed.');
+    }
+  }
+  async function resume(seat: string) {
+    setBusy(true);
+    setError('');
+    try {
+      await accountAction({ action: 'resume', seat });
+      location.assign('/table');
+    } catch (e) {
+      fail('tables', e, 'Could not resume.');
     }
   }
   const signedIn = !!state?.account;
-  // Guests give a code and a name; accounts join under their profile name.
-  // Go on the code field moves a guest on to the name.
+  // Guests give a code and a name; accounts join under their profile name,
+  // with the code and Join on one row. Go on a guest's code field moves on
+  // to the name.
+  const codeField = (
+    <input
+      id="join-code"
+      className="code-input"
+      value={code}
+      onChange={(e) => {
+        setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase());
+        setError('');
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || signedIn || name.trim()) return;
+        e.preventDefault();
+        e.currentTarget.form
+          ?.querySelector<HTMLInputElement>('input[name="name"]')
+          ?.focus();
+      }}
+      placeholder="000000"
+      maxLength={6}
+      minLength={6}
+      inputMode="numeric"
+      enterKeyHint={signedIn ? 'go' : 'next'}
+      autoComplete="off"
+      required
+    />
+  );
+  const joinButton = (
+    <button
+      className={signedIn ? 'primary' : 'primary full'}
+      disabled={busy || code.length !== 6 || (!signedIn && !name.trim())}
+    >
+      {joining ? 'Joining…' : 'Join game'}
+      <ArrowRight size={18} />
+    </button>
+  );
   const join = (
     <form
       className="join-form"
@@ -107,31 +167,19 @@ export default function Home() {
         void enter('join');
       }}
     >
-      <label className="field">
-        <UiText id="lobby.code" />
-        <input
-          className="code-input"
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase());
-            setError('');
-          }}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' || signedIn || name.trim()) return;
-            e.preventDefault();
-            e.currentTarget.form
-              ?.querySelector<HTMLInputElement>('input[name="name"]')
-              ?.focus();
-          }}
-          placeholder="000000"
-          maxLength={6}
-          minLength={6}
-          inputMode="numeric"
-          enterKeyHint={signedIn ? 'go' : 'next'}
-          autoComplete="off"
-          required
-        />
-      </label>
+      <div className="field">
+        <label htmlFor="join-code">
+          <UiText id="lobby.code" />
+        </label>
+        {signedIn ? (
+          <div className="join-row">
+            {codeField}
+            {joinButton}
+          </div>
+        ) : (
+          codeField
+        )}
+      </div>
       {!signedIn && (
         <label className="field">
           <UiText id="lobby.name" />
@@ -150,41 +198,48 @@ export default function Home() {
           />
         </label>
       )}
-      <button
-        className="primary full"
-        disabled={busy || code.length !== 6 || (!signedIn && !name.trim())}
-      >
-        {busy ? 'Joining…' : 'Join game'}
-        <ArrowRight size={18} />
-      </button>
+      {!signedIn && joinButton}
       <p className="hint">
         <UiText id="lobby.codeHint" />
       </p>
     </form>
   );
-  const saved = session && (
-    <div className="resume-banner">
+  // The table this device is seated at, while it is open and not over: a
+  // closed table answers no seat, and an ended one is left out.
+  const running = session && session.phase !== 'ended' ? session : null;
+  const saved = running && (
+    <section className="resume-banner" aria-label="Your table">
       <div>
-        <strong>Your table is waiting</strong>
+        <strong>
+          {running.host
+            ? 'Your table'
+            : running.hostName
+              ? running.hostName + '’s table'
+              : 'Table ' + running.code}
+        </strong>
         <small>
-          {session.phase === 'lobby' ? 'Lobby' : 'Game in progress'}
+          {running.phase === 'lobby' ? 'Lobby' : 'Game in progress'} ·{' '}
+          {running.observer
+            ? 'Observer'
+            : running.host
+              ? 'Storyteller'
+              : 'Player'}{' '}
+          · {running.code}
         </small>
       </div>
       <AppLink className="primary" href="/table">
-        {session.phase === 'lobby' ? 'Rejoin lobby' : 'Return to game'}
+        {running.phase === 'lobby' ? 'Rejoin lobby' : 'Return to game'}
         <ArrowRight size={16} />
       </AppLink>
-    </div>
+    </section>
   );
-  const status = (
-    <>
-      {(error || accountError) && (
-        <p className="error" role="alert">
-          {error || accountError}
-        </p>
-      )}
-    </>
-  );
+  const status = (place: ErrorPlace) =>
+    errorAt === place &&
+    (error || accountError) && (
+      <p className="error" role="alert">
+        {error || accountError}
+      </p>
+    );
   if (!state && !accountError)
     return (
       <div className="hub hub-loading">
@@ -194,141 +249,73 @@ export default function Home() {
     );
   if (signedIn)
     return (
-      <HubShell active="Play" title={text('home.choose')}>
+      <HubShell active="Play" title={text('nav.play')}>
         {saved}
         <div className="play-layout">
-          <section className="panel play-card">
-            <div className="mode-stack">
-              {[
-                { name: 'Standard', Icon: PlayIcon },
-                { name: 'Quickplay', Icon: Swords },
-                { name: 'Rated', Icon: Users },
-              ].map(({ name: mode, Icon }) => (
-                <button className="mode-button" key={mode} disabled>
-                  <Icon size={24} />
-                  <span>{mode}</span>
-                  <small>
-                    <UiText id="home.soon" />
-                  </small>
-                </button>
-              ))}
-              <button
-                className="mode-button mode-custom"
-                aria-expanded={custom}
-                onClick={() => setCustom(!custom)}
-              >
-                <WandSparkles size={24} />
-                <span>
-                  <UiText id="home.custom" />
-                </span>
-                <ArrowRight size={20} />
-              </button>
-              <AppLink
-                className="mode-button mode-custom mode-link"
-                href="/puzzles"
-              >
-                <Puzzle size={24} aria-hidden="true" />
-                <span>
-                  <UiText id="home.puzzles" />
-                  <small>
-                    <UiText id="home.puzzlesHint" />
-                  </small>
-                </span>
-                <ArrowRight size={20} aria-hidden="true" />
-              </AppLink>
-            </div>
-            {custom && (
-              <div className="custom-options">
-                <p>Storytell a private game or practice in the sandbox.</p>
-                <button
-                  className="primary full"
-                  disabled={busy}
-                  onClick={() => void enter('create')}
-                >
-                  <UiText id="home.create" />
-                </button>
-                <button
-                  className="secondary full"
-                  disabled={busy}
-                  onClick={() => void enter('createSandbox')}
-                >
-                  <UiText id="home.sandbox" />
-                </button>
-                <p className="hint">
-                  Sandbox includes practice players and no timers.
-                </p>
-              </div>
-            )}
-            <div className="join-below">
-              <h2>Have a code? Join below!</h2>
-              {join}
-            </div>
-            {status}
+          <section className="panel" aria-labelledby="join-title">
+            <h2 id="join-title">Join a game</h2>
+            {join}
+            {status('join')}
           </section>
-          <aside className="play-aside">
-            <section className="panel">
-              <Moon className="accent-icon" size={30} />
-              <h2>A familiar face.</h2>
-              <p className="muted">
-                You will join as{' '}
-                <strong>
-                  {state.profile?.lobbyName || state.account?.name}
-                </strong>
-                , with your saved avatar and death animation.
-              </p>
-              <AppLink href="/account" className="quiet-link">
-                Edit your profile →
-              </AppLink>
-            </section>
-            <section className="panel">
-              <h2>Saved lobbies</h2>
-              {state.seats.length ? (
-                state.seats.map((seat) => (
-                  <div className="saved-game" key={seat.id}>
-                    <div>
-                      <strong>{seat.code}</strong>
-                      <small>
-                        {seat.host ? 'Storyteller' : seat.hostName + '’s table'}{' '}
-                        · {seat.phase}
-                      </small>
-                    </div>
-                    <button
-                      className="secondary"
-                      disabled={busy}
-                      onClick={async () => {
-                        setBusy(true);
-                        try {
-                          await accountAction({
-                            action: 'resume',
-                            seat: seat.id,
-                          });
-                          location.assign('/table');
-                        } catch (e) {
-                          setError(
-                            e instanceof Error
-                              ? e.message
-                              : 'Could not resume.',
-                          );
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      Rejoin
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <p className="muted">
-                  Your lobbies appear here after you create or join one.
-                </p>
-              )}
-            </section>
-            <AppLink className="learn-link" href="/rules">
-              <BookOpen size={20} /> Brush up on the rules{' '}
-              <ArrowRight size={16} />
-            </AppLink>
-          </aside>
+          <section className="panel home-actions" aria-labelledby="run-title">
+            <h2 id="run-title">Run a table</h2>
+            <button
+              type="button"
+              className="home-action"
+              disabled={busy}
+              onClick={() => void enter('create')}
+            >
+              <WandSparkles size={20} aria-hidden="true" />
+              <span>
+                <strong>Host a game</strong>
+                <small>Storytell a private table</small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="home-action"
+              disabled={busy}
+              onClick={() => void enter('createSandbox')}
+            >
+              <FlaskConical size={20} aria-hidden="true" />
+              <span>
+                <strong>Practice in the sandbox</strong>
+                <small>Play every seat yourself</small>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+            {status('run')}
+          </section>
         </div>
+        <section className="panel section-gap" aria-labelledby="tables-title">
+          <h2 id="tables-title">Your tables</h2>
+          {state.seats.length ? (
+            state.seats.map((seat) => (
+              <div className="saved-game" key={seat.id}>
+                <div>
+                  <strong>{seat.code}</strong>
+                  <small>
+                    {seat.host ? 'Storyteller' : seat.hostName + '’s table'} ·{' '}
+                    {seat.phase}
+                  </small>
+                </div>
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => void resume(seat.id)}
+                >
+                  Rejoin
+                </button>
+              </div>
+            ))
+          ) : (
+            <p className="muted">
+              Your lobbies appear here after you create or join one.
+            </p>
+          )}
+          {status('tables')}
+        </section>
       </HubShell>
     );
   // The guest home is one screen: join first, then the other ways in.
@@ -358,7 +345,7 @@ export default function Home() {
           <section className="panel entry-panel" aria-labelledby="join-title">
             <h1 id="join-title">Join a game</h1>
             {join}
-            {status}
+            {status('join')}
           </section>
           <section className="panel home-actions" aria-label="More ways in">
             <button
@@ -411,7 +398,4 @@ export default function Home() {
       </Dialog>
     </div>
   );
-}
-function PlayIcon({ size }: { size: number }) {
-  return <Ghost size={size} />;
 }

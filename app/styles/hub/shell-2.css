@@ -2,10 +2,6 @@
   cursor: pointer;
   padding: 8px 0;
 }
-.accent-icon {
-  color: #eda15f;
-  margin-bottom: 18px;
-}
 .account-tabs {
   display: flex;
   gap: 8px;
@@ -91,6 +87,8 @@
    and a chevron. */
 .home-actions {
   display: grid;
+}
+.entry-column .home-actions {
   padding: 4px 22px;
 }
 .hub .home-action {

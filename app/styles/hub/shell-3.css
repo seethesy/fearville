@@ -31,7 +31,7 @@
     font-size: 2.25rem;
     margin-bottom: 16px;
   }
-  .home-actions {
+  .entry-column .home-actions {
     padding: 4px 18px;
   }
   .public-home .shell-footer {
@@ -71,26 +71,15 @@
     grid-template-columns: 1fr;
     gap: 24px;
   }
-  .play-aside {
-    gap: 20px;
+  .play-layout {
+    gap: 16px;
   }
-  .play-aside > :first-child {
-    display: none;
-  }
-  .mode-button {
-    min-height: 66px;
-    padding: 18px;
+  .resume-banner {
+    padding: 14px 16px;
+    margin-bottom: 16px;
   }
   .hub .reference-role-grid {
     grid-template-columns: 1fr;
-  }
-  .resume-banner {
-    align-items: start;
-    flex-direction: column;
-    padding: 18px;
-  }
-  .resume-banner .primary {
-    width: 100%;
   }
   .profile-identity {
     gap: 18px;

@@ -133,81 +133,26 @@ h2,
 .skip-link:focus {
   top: 12px;
 }
+/* The signed-in home: Join a game and Run a table side by side, stacked on
+   a phone. */
 .play-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  gap: 28px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
   align-items: start;
 }
-.play-aside {
-  display: grid;
-  gap: 24px;
-}
-.mode-stack {
-  display: grid;
-  gap: 12px;
-  margin-top: 20px;
-}
-.mode-button {
+.join-row {
   display: flex;
-  gap: 16px;
-  align-items: center;
-  width: 100%;
-  min-height: 72px;
-  border: 1px solid var(--input);
-  background: var(--secondary);
-  border-radius: var(--shape-button);
-  padding: 20px;
-  text-align: left;
+  gap: 10px;
 }
-.mode-button span {
+.join-row .code-input {
   flex: 1;
-  font-size: 1.1rem;
-  font-weight: 700;
 }
-.mode-button small {
-  font-size: 0.68rem;
+.join-row .primary {
+  flex: none;
 }
-.hub .mode-custom {
-  background: var(--accent-soft);
-  border-color: var(--primary);
-  color: #ffaf73;
-}
-.hub .mode-custom:hover {
-  background: #4c3021;
-}
-/* A mode that navigates is a link styled as a mode button. */
-.hub a.mode-link {
-  text-decoration: none;
-}
-.mode-link span small {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #f3c8a5;
-}
-.custom-options {
-  display: grid;
-  gap: 14px;
-  padding: 20px 0 4px;
-}
-.join-below {
-  margin-top: 34px;
-  padding-top: 28px;
-  border-top: 1px solid var(--border);
-}
-.join-below h2 {
-  font-size: 1rem;
-  text-align: center;
-}
-.learn-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  color: #e6b58c;
-  font-size: 0.86rem;
+.home-actions > h2 {
+  margin: 0 0 6px;
 }
 .resume-banner {
   display: flex;
@@ -219,6 +164,10 @@ h2,
   background: #2c2c27;
   border: 1px solid #65634a;
   border-radius: 12px;
+}
+.resume-banner .primary {
+  flex: none;
+  white-space: nowrap;
 }
 .resume-banner small,
 .saved-game small {
