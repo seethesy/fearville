@@ -21,6 +21,7 @@ import {
   houseChannel,
   onlineView,
   requireAccess,
+  RESERVE_MS,
   SQUARE,
   type ChannelAccess,
 } from '../lib/game/online.ts';
@@ -457,7 +458,7 @@ void test('a timed Discovery warns the whole table once, 30 seconds before it en
   assert.equal(nextDeadline(plain, 0), 300_000);
 });
 
-void test('a visit ends with its connection, and a house with its last player', () => {
+void test('a visit ends with its connection, its place is held for 30 seconds, and a house ends with its last player', () => {
   const g = table();
   withHouse(g);
   g.online!.visits.ben = {
@@ -476,18 +477,45 @@ void test('a visit ends with its connection, and a house with its last player', 
     endSessions(g, new Set(['s-ada', 's-ben', 's-host']), 20),
     false,
   );
-  // Ada's connection is gone: her visit ends, the house stays for Ben.
+  // Ada's connection is gone: her visit ends at once, on every connection,
+  // and her place and her house are held for her.
   assert.equal(endSessions(g, new Set(['s-ben', 's-host']), 21), true);
   assert.deepEqual(Object.keys(g.online!.visits).sort(), ['ben', 'host']);
+  assert.deepEqual(g.online!.reserved, {
+    ada: { house: 'h1', session: 's-ada', at: 21, until: 21 + RESERVE_MS },
+  });
+  assert.equal(g.online!.houses[0].owner, 'ada');
+  for (const session of ['s-ada', 's-ada-2', undefined]) {
+    const access = channelAccess(g, seat('ada'), houseChannel('h1'), {
+      session,
+    });
+    assert.deepEqual(
+      [access.receive, access.send, access.history, access.control],
+      [false, false, false, false],
+    );
+    assert.deepEqual(channelAccess(g, seat('ada'), SQUARE, { session }), NONE);
+  }
+  // The same loss noticed again holds nothing longer.
+  assert.equal(endSessions(g, new Set(['s-ben', 's-host']), 30), false);
+  assert.equal(nextDeadline(g), 21 + RESERVE_MS);
+  // Her 30 seconds pass: the house is Ben's.
+  assert.equal(tick(g, 21 + RESERVE_MS - 1), false);
+  assert.equal(tick(g, 21 + RESERVE_MS), true);
+  assert.equal(g.online!.reserved, undefined);
+  assert.equal(g.online!.houses[0].owner, 'ben');
+  // Ben's goes too: the Storyteller alone does not keep a house open
+  // once his time is up.
+  const gone = 21 + RESERVE_MS + 5;
+  assert.equal(endSessions(g, new Set(['s-host']), gone), true);
   assert.equal(g.online!.houses.length, 1);
-  // Ben's goes too: the Storyteller alone does not keep a house open.
-  assert.equal(endSessions(g, new Set(['s-host']), 22), true);
+  tick(g, gone + RESERVE_MS);
   assert.deepEqual(g.online!.visits, {});
   assert.deepEqual(g.online!.houses, []);
+  assert.equal(g.online!.reserved, undefined);
   // A player removed from the table is out of the house at once.
   withHouse(g);
   g.players[0].departed = true;
-  execute(g, host, { action: 'extend', seconds: 30 }, 23);
+  execute(g, host, { action: 'extend', seconds: 30 }, gone + RESERVE_MS + 1);
   assert.deepEqual(g.online!.visits, {});
   assert.deepEqual(g.online!.houses, []);
 });

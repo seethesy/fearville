@@ -39,8 +39,9 @@ export function commsContext(
 
 /**
  * A connection closed, or the table woke without the connections it had:
- * end every visit and knock whose connection is gone. Never throws; the
- * next action or alarm settles whatever this could not.
+ * end every visit and knock whose connection is gone, and hold each
+ * visit's place for its return. Never throws; the next action or alarm
+ * settles whatever this could not.
  */
 export function sessionsEndedMethod(
   this: TableContext,

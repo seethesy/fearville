@@ -1,6 +1,6 @@
 // Discovery houses: the directory, locks, invitations, knocks, removal,
-// owner succession and the Storyteller's visible entry, as interleavings of
-// commands on one table.
+// owner succession, the Storyteller's visible entry and the place held for
+// a lost connection, as interleavings of commands on one table.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -20,6 +20,7 @@ import {
   onlineView,
   REQUEST_COOLDOWN_MS,
   REQUEST_MS,
+  RESERVE_MS,
   SQUARE,
   type CommsContext,
 } from '../lib/game/online.ts';
@@ -85,13 +86,35 @@ const hears = (g: Game, who: string, house: string) =>
 function check(g: Game, at: number) {
   const online = g.online!;
   const all = seats(g);
+  const held = online.reserved ?? {};
   for (const house of online.houses) {
     assert.notEqual(house.owner, 'host', 'the Storyteller owns no house');
     assert.equal(
-      online.visits[house.owner]?.house,
+      (online.visits[house.owner] ?? held[house.owner])?.house,
       house.id,
-      'a house has its owner inside',
+      'a house has its owner inside, or their place held',
     );
+  }
+  assert.notDeepEqual(online.reserved, {}, 'no empty list of held places');
+  for (const [seat, hold] of Object.entries(held)) {
+    assert.ok(all.includes(seat), 'only seats at the table have a place held');
+    assert.ok(
+      online.houses.some((h) => h.id === hold.house),
+      'a held place is in an open house',
+    );
+    assert.equal(online.visits[seat], undefined, 'inside or held, never both');
+    assert.ok(hold.until > at, 'a held place has not run out');
+    assert.equal(hold.until - hold.at, RESERVE_MS, 'held for 30 seconds');
+    // A held seat hears nothing and reads nothing, on any connection.
+    for (const session of [hold.session, 's-' + seat, undefined])
+      for (const channel of [houseChannel(hold.house), SQUARE]) {
+        const access = channelAccess(g, actor(seat), channel, { session });
+        assert.deepEqual(
+          [access.receive, access.send, access.history, access.control],
+          [false, false, false, false],
+          `${seat} held, in ${channel}`,
+        );
+      }
   }
   assert.equal(
     new Set(online.houses.map((h) => h.owner)).size,
@@ -131,17 +154,25 @@ function check(g: Game, at: number) {
     );
   }
   // Whoever hears a house is listed inside it, for everyone: nobody
-  // listens unseen, the Storyteller included.
+  // listens unseen, the Storyteller included. A seat whose place is held
+  // is listed as disconnected.
   const seen = directory(g, all.at(-1)!, at);
   for (const house of online.houses)
-    for (const seat of all)
+    for (const seat of all) {
+      const listed = seen.houses
+        .find((h) => h.id === house.id)!
+        .occupants.find((o) => o.id === seat);
       assert.equal(
         hears(g, seat, house.id),
-        seen.houses
-          .find((h) => h.id === house.id)!
-          .occupants.some((o) => o.id === seat),
+        !!listed?.connected,
         `${seat} in ${house.id}`,
       );
+      assert.equal(
+        !!listed && !listed.connected,
+        held[seat]?.house === house.id,
+        `${seat} held in ${house.id}`,
+      );
+    }
 }
 
 /** The state is exactly as it was: a refused command changed nothing. */
@@ -1485,8 +1516,8 @@ void test('with three guests, each departure hands the house to whoever has been
 });
 
 void test('ownership passes however the owner goes, and arrivals at the same moment go by seat order', () => {
-  // Leaving for another house, losing the connection and being removed
-  // from the table all pass the house on the same way.
+  // Leaving for another house, a lost connection that stays lost and being
+  // removed from the table all pass the house on the same way.
   for (const departure of ['move', 'connection', 'removed', 'own house']) {
     const g = table();
     send(g, 'p1', { action: 'enterOwnHouse' }, 10);
@@ -1497,11 +1528,14 @@ void test('ownership passes however the owner goes, and arrivals at the same mom
     // p3 and p2 arrive at the same moment: the lower seat goes first.
     send(g, 'p3', { action: 'enterHouse', house }, 12);
     send(g, 'p2', { action: 'enterHouse', house }, 12);
+    let at = 13;
     if (departure === 'move')
       send(g, 'p1', { action: 'enterHouse', house: houseOf(g, 'p6').id }, 13);
-    else if (departure === 'connection')
+    else if (departure === 'connection') {
       endSessions(g, new Set(['s-p2', 's-p3', 's-p6']), 13);
-    else if (departure === 'removed') {
+      at = 13 + RESERVE_MS;
+      tick(g, at);
+    } else if (departure === 'removed') {
       g.players[0].departed = true;
       send(g, 'host', { action: 'extend', seconds: 30 }, 13);
     } else {
@@ -1515,7 +1549,7 @@ void test('ownership passes however the owner goes, and arrivals at the same mom
     assert.equal(passed.owner, 'p2', departure);
     assert.equal(passed.locked, false);
     assert.equal(visit(g, 'p3')!.house, house);
-    check(g, 13);
+    check(g, at);
   }
 });
 
@@ -1582,7 +1616,20 @@ void test('the Storyteller enters through any lock, in plain sight, with no door
   endSessions(g, new Set(['s-p1', 's-p2']), 16);
   assert.deepEqual(inside(g, 'p1'), ['p1', 'p2']);
   assert.equal(houseOf(g, 'p1').owner, 'p1');
+  // Their place is held like anyone's, in plain sight, and hears nothing.
+  assert.deepEqual(directory(g, 'p3', 16).houses[0].occupants.at(-1), {
+    id: 'host',
+    name: 'Storyteller',
+    storyteller: true,
+    connected: false,
+  });
   check(g, 16);
+  // It never keeps a house open: the players go, and the house with them.
+  send(g, 'p2', { action: 'leaveHouse' }, 17);
+  send(g, 'p1', { action: 'leaveHouse' }, 18);
+  assert.deepEqual(g.online!.houses, []);
+  assert.equal(g.online!.reserved, undefined);
+  check(g, 18);
 });
 
 void test('leaving Discovery clears the directory and every request, for every seat', () => {
@@ -1778,4 +1825,800 @@ void test('the directory holds who is where and nothing that was said', () => {
     assert.equal('directory' in onlineView(g, nobody, 15)!, false);
   delete g.online;
   assert.equal(view(g, actor('p1'), 1, 15).online, null);
+});
+
+/** Player 1's locked house with the guests invited in, in that order. */
+function gathered(guests = ['p2', 'p3'], count = 6) {
+  const g = table(count);
+  send(g, 'p1', { action: 'enterOwnHouse' }, 10);
+  send(g, 'p1', { action: 'inviteToHouse', players: guests }, 11);
+  guests.forEach((guest, i) =>
+    send(
+      g,
+      guest,
+      {
+        action: 'answerInvite',
+        request: request(g, guest, 'p1')!.id,
+        accept: true,
+      },
+      12 + i,
+    ),
+  );
+  return g;
+}
+/** The table notices that the connections of these seats' visits are gone. */
+const lose = (g: Game, at: number, ...gone: string[]) =>
+  endSessions(
+    g,
+    new Set(
+      Object.entries(g.online!.visits)
+        .filter(([seat]) => !gone.includes(seat))
+        .map(([, visit]) => visit.session),
+    ),
+    at,
+  );
+/** A seat asks for its place back, on a connection, naming the one it lost. */
+const back = (
+  g: Game,
+  who: string,
+  at: number,
+  session: string | undefined,
+  was?: string,
+) =>
+  send(g, who, { action: 'returnToHouse', ...(was && { was }) }, at, {
+    session,
+  });
+const LOST = 100_000;
+const END = LOST + RESERVE_MS;
+
+void test('a lost connection ends the visit at once and holds the place, and the house, for 30 seconds', () => {
+  const g = gathered();
+  const house = houseOf(g, 'p1').id;
+  const before = structuredClone(g.online!.visits);
+  assert.equal(lose(g, LOST, 'p1'), true);
+  // The owner's visit is over, and their place is held.
+  assert.equal(visit(g, 'p1'), undefined);
+  assert.deepEqual(g.online!.reserved, {
+    p1: { house, session: 's-p1', at: LOST, until: END },
+  });
+  // The house is still theirs, locked as it was, and handed to nobody.
+  assert.deepEqual(g.online!.houses, [
+    { id: house, owner: 'p1', locked: true, created: 10 },
+  ]);
+  // For the guests nothing ended: the same visits, still heard.
+  assert.deepEqual(g.online!.visits, { p2: before.p2, p3: before.p3 });
+  for (const guest of ['p2', 'p3']) assert.equal(hears(g, guest, house), true);
+  // Everyone sees the owner listed, disconnected.
+  for (const viewer of ['p2', 'p3', 'p5', 'host'])
+    assert.deepEqual(directory(g, viewer, LOST).houses[0].occupants, [
+      { id: 'p1', name: 'Player 1', storyteller: false, connected: false },
+      { id: 'p2', name: 'Player 2', storyteller: false, connected: true },
+      { id: 'p3', name: 'Player 3', storyteller: false, connected: true },
+    ]);
+  assert.equal(directory(g, 'p2', LOST).houses[0].door, 'inside');
+  assert.deepEqual(
+    directory(g, 'p5', LOST).square.map((s) => s.id),
+    ['host', 'p4', 'p5', 'p6'],
+  );
+  // The owner's own view: a held place, the connection it was on and when
+  // it ends. The Square is shut for them too. Nobody else's view has it.
+  const own = view(g, actor('p1'), 1, LOST).online!;
+  assert.equal(own.place, 'house');
+  assert.equal(own.visit, null);
+  assert.deepEqual(own.reservation, { house, session: 's-p1', until: END });
+  assert.deepEqual(own.square, { send: false, history: false });
+  assert.equal(own.directory!.houses[0].door, 'held');
+  for (const viewer of ['p2', 'p5', 'host']) {
+    const seen = view(g, actor(viewer), 1, LOST).online!;
+    assert.equal('reservation' in seen, false);
+    assert.doesNotMatch(JSON.stringify(seen), /s-p1|reservation|until/);
+  }
+  // The state names seats, houses, connections and times. Nothing else.
+  assert.deepEqual(Object.keys(g.online!).sort(), [
+    'houses',
+    'reserved',
+    'transcript',
+    'visits',
+  ]);
+  // Nobody holds the door meanwhile: no guest, and no other tab of the owner.
+  refused(
+    g,
+    () => send(g, 'p2', { action: 'lockHouse', locked: false }, LOST + 1),
+    /Only the owner/,
+  );
+  for (const command of [
+    { action: 'lockHouse', locked: false },
+    { action: 'inviteToHouse', players: ['p4'] },
+    { action: 'sendToSquare', player: 'p2' },
+  ])
+    refused(
+      g,
+      () => send(g, 'p1', command, LOST + 1, { session: 'p1-tab' }),
+      /Only the owner/,
+    );
+  // A guest can leave; the other stays.
+  send(g, 'p3', { action: 'leaveHouse' }, LOST + 2);
+  assert.deepEqual(inside(g, 'p1'), ['p2']);
+  assert.equal(hears(g, 'p2', house), true);
+  check(g, LOST + 2);
+  assert.equal(nextDeadline(g, LOST + 2), END);
+
+  // At 29 seconds the owner returns on a new connection.
+  const at = LOST + 29_000;
+  assert.equal(tick(g, at), false);
+  assert.match(back(g, 'p1', at, 'p1-new', 's-p1'), /back in Player 1’s house/);
+  const again = visit(g, 'p1')!;
+  assert.notEqual(again.id, before.p1.id);
+  assert.deepEqual(
+    { house: again.house, session: again.session, since: again.since },
+    { house, session: 'p1-new', since: at },
+  );
+  assert.equal(g.online!.reserved, undefined);
+  // The house is theirs and locked, the door is in their hand on the new
+  // connection, and nothing waits from the gap: a house keeps no history.
+  assert.deepEqual(
+    channelAccess(g, actor('p1'), houseChannel(house), { session: 'p1-new' }),
+    { join: true, receive: true, send: true, history: false, control: true },
+  );
+  assert.deepEqual(g.online!.houses, [
+    { id: house, owner: 'p1', locked: true, created: 10 },
+  ]);
+  assert.equal(directory(g, 'p1', at).houses[0].guests!.length, 5);
+  // The lost connection is no way back: it hears nothing and holds no door.
+  for (const session of ['s-p1', undefined]) {
+    const old = channelAccess(g, actor('p1'), houseChannel(house), { session });
+    assert.deepEqual(
+      [old.receive, old.send, old.control],
+      [false, false, false],
+    );
+  }
+  refused(
+    g,
+    () =>
+      send(g, 'p1', { action: 'lockHouse', locked: false }, at + 1, {
+        session: 's-p1',
+      }),
+    /Only the owner/,
+  );
+  send(g, 'p1', { action: 'lockHouse', locked: false }, at + 1, {
+    session: 'p1-new',
+  });
+  assert.equal(houseOf(g, 'p1').locked, false);
+  check(g, at + 1);
+  // The 30 seconds running out afterwards evict nobody.
+  assert.equal(nextDeadline(g, at + 1), null);
+  assert.equal(tick(g, END), false);
+  assert.equal(tick(g, END + 60_000), false);
+  assert.equal(visit(g, 'p1')!.id, again.id);
+  assert.equal(houseOf(g, 'p1').id, house);
+  check(g, END + 60_000);
+});
+
+void test('at 30 seconds the held place is gone: the house passes on or closes, and a late return finds the Village Square', () => {
+  const g = gathered();
+  const house = houseOf(g, 'p1').id;
+  lose(g, LOST, 'p1');
+  assert.equal(nextDeadline(g, LOST), END);
+  assert.equal(tick(g, END - 1), false);
+  assert.equal(houseOf(g, 'p1').id, house);
+  // Asked for at the very moment it ends, the place is already gone, also
+  // before the clock has taken it away.
+  refused(g, () => back(g, 'p1', END, 'p1-new', 's-p1'), /no longer held/);
+  refused(
+    g,
+    () =>
+      send(g, 'p1', { action: 'enterHouse', house }, END, {
+        session: 'p1-new',
+      }),
+    /no longer held/,
+  );
+  // The clock takes it: the house passes to whoever has been inside
+  // longest, with its lock and its other guests.
+  assert.equal(tick(g, END), true);
+  assert.equal(g.online!.reserved, undefined);
+  assert.deepEqual(g.online!.houses, [
+    {
+      id: house,
+      owner: 'p2',
+      locked: true,
+      created: 10,
+      handed: { from: 'p1', at: END },
+    },
+  ]);
+  assert.deepEqual(inside(g, 'p2'), ['p2', 'p3']);
+  check(g, END);
+  assert.equal(tick(g, END + 1), false);
+  // The late owner is in the Village Square, and cannot take the house back.
+  const late = view(g, actor('p1'), 1, END + 1).online!;
+  assert.equal(late.place, 'square');
+  assert.equal('reservation' in late, false);
+  assert.equal(late.directory!.houses[0].door, 'knock');
+  assert.ok(late.directory!.square.some((s) => s.id === 'p1'));
+  refused(g, () => back(g, 'p1', END + 1, 'p1-new', 's-p1'), /no longer held/);
+  refused(g, () => back(g, 'p1', END + 1, 'p1-new'), /no longer held/);
+  refused(
+    g,
+    () =>
+      send(g, 'p1', { action: 'enterHouse', house }, END + 1, {
+        session: 'p1-new',
+      }),
+    /locked/,
+  );
+  // Let in by the new owner, they are a guest; a house of their own is
+  // another house.
+  send(g, 'p1', { action: 'knockAtHouse', house }, END + 2, {
+    session: 'p1-new',
+  });
+  send(
+    g,
+    'p2',
+    {
+      action: 'answerKnock',
+      request: request(g, 'p1', 'p2')!.id,
+      accept: true,
+    },
+    END + 3,
+  );
+  assert.equal(houseOf(g, 'p2').id, house);
+  assert.deepEqual(inside(g, 'p2'), ['p1', 'p2', 'p3']);
+  send(g, 'p1', { action: 'enterOwnHouse' }, END + 4, { session: 'p1-new' });
+  assert.notEqual(houseOf(g, 'p1').id, house);
+  assert.equal(houseOf(g, 'p2').id, house);
+  check(g, END + 4);
+
+  // An owner alone: at 30 seconds the house closes.
+  const alone = table();
+  send(alone, 'p1', { action: 'enterOwnHouse' }, 10);
+  lose(alone, LOST, 'p1');
+  assert.equal(alone.online!.houses.length, 1);
+  assert.equal(tick(alone, END), true);
+  assert.deepEqual(alone.online!.houses, []);
+  assert.equal(alone.online!.reserved, undefined);
+  refused(
+    alone,
+    () => back(alone, 'p1', END, 'p1-new', 's-p1'),
+    /no longer held/,
+  );
+  assert.equal(view(alone, actor('p1'), 1, END).online!.place, 'square');
+  check(alone, END);
+
+  // A guest's place ends the same way, and never takes the house with it.
+  const guest = gathered();
+  lose(guest, LOST, 'p3');
+  assert.equal(tick(guest, END), true);
+  assert.equal(guest.online!.reserved, undefined);
+  assert.deepEqual(inside(guest, 'p1'), ['p1', 'p2']);
+  refused(
+    guest,
+    () => back(guest, 'p3', END, 'p3-new', 's-p3'),
+    /no longer held/,
+  );
+  assert.equal(directory(guest, 'p3', END).houses[0].door, 'knock');
+  check(guest, END);
+});
+
+void test('a place comes back only on a new live connection of its own seat, never over a poll or the lost connection', () => {
+  const g = gathered();
+  const house = houseOf(g, 'p1').id;
+  const first = visit(g, 'p2')!.id;
+  lose(g, LOST, 'p2');
+  // The guest's other tab, open all along, and a poll show the held place
+  // and hear nothing of the house or the Square.
+  for (const session of ['p2-tab', undefined]) {
+    assert.deepEqual(
+      channelAccess(g, actor('p2'), houseChannel(house), { session }),
+      {
+        join: true,
+        receive: false,
+        send: false,
+        history: false,
+        control: false,
+      },
+    );
+    assert.equal(
+      channelAccess(g, actor('p2'), SQUARE, { session }).receive,
+      false,
+    );
+  }
+  // The place is still the guest's: the owner cannot invite them as if
+  // they had left, and they have no need to knock.
+  assert.equal(
+    directory(g, 'p1', LOST).houses[0].guests!.find((x) => x.id === 'p2')!
+      .reason,
+    'Already in your house.',
+  );
+  refused(
+    g,
+    () => send(g, 'p1', { action: 'inviteToHouse', players: ['p2'] }, LOST + 1),
+    /Already in your house/,
+  );
+  refused(
+    g,
+    () =>
+      send(g, 'p2', { action: 'knockAtHouse', house }, LOST + 1, {
+        session: 'p2-tab',
+      }),
+    /place in that house is held/,
+  );
+  // A poll returns nobody, and neither does the connection that was lost.
+  refused(g, () => back(g, 'p2', LOST + 1, undefined, 's-p2'), /Reconnect/);
+  refused(g, () => back(g, 'p2', LOST + 1, undefined), /Reconnect/);
+  refused(g, () => back(g, 'p2', LOST + 1, 's-p2', 's-p2'), /Reconnect/);
+  refused(g, () => back(g, 'p2', LOST + 1, 's-p2'), /Reconnect/);
+  // A return that names another connection than the lost one is not it.
+  refused(
+    g,
+    () => back(g, 'p2', LOST + 1, 'p2-new', 'p2-older'),
+    /moved to another connection/,
+  );
+  // Nobody returns to a place that is not theirs, whatever they name.
+  refused(g, () => back(g, 'p4', LOST + 1, 's-p4', 's-p2'), /no longer held/);
+  refused(
+    g,
+    () => back(g, 'host', LOST + 1, 's-host', 's-p2'),
+    /no longer held/,
+  );
+  // Inside on this very connection there is nothing to return to.
+  refused(g, () => back(g, 'p3', LOST + 1, 's-p3'), /already in that house/);
+  check(g, LOST + 1);
+
+  // The other tab may take the place when its player says so. The house is
+  // locked; the place is theirs all the same.
+  assert.equal(houseOf(g, 'p1').locked, true);
+  back(g, 'p2', LOST + 2, 'p2-tab');
+  assert.notEqual(visit(g, 'p2')!.id, first);
+  assert.equal(visit(g, 'p2')!.session, 'p2-tab');
+  assert.equal(visit(g, 'p2')!.since, LOST + 2);
+  assert.equal(g.online!.reserved, undefined);
+  // The tab that lost its connection reconnects too late for that: its
+  // place has moved, and stays where it is.
+  refused(
+    g,
+    () => back(g, 'p2', LOST + 3, 'p2-new', 's-p2'),
+    /moved to another connection/,
+  );
+  assert.equal(hears(g, 'p2', house), true);
+  assert.equal(
+    channelAccess(g, actor('p2'), houseChannel(house), { session: 'p2-new' })
+      .receive,
+    false,
+  );
+  check(g, LOST + 3);
+
+  // A connection can be gone before the table has noticed. Its tab comes
+  // back on a new one and takes its own visit over; the old connection,
+  // should it still be open somewhere, hears nothing from then on.
+  const third = visit(g, 'p3')!.id;
+  back(g, 'p3', LOST + 4, 'p3-new', 's-p3');
+  assert.notEqual(visit(g, 'p3')!.id, third);
+  assert.equal(visit(g, 'p3')!.session, 'p3-new');
+  for (const session of ['s-p3', undefined])
+    assert.equal(
+      channelAccess(g, actor('p3'), houseChannel(house), { session }).receive,
+      false,
+    );
+  // The table noticing the old one gone afterwards changes nothing.
+  assert.equal(
+    endSessions(g, new Set(['s-p1', 'p2-tab', 'p3-new']), LOST + 5),
+    false,
+  );
+  // A held place also opens the door for a plain walk back in.
+  lose(g, LOST + 6, 'p3');
+  send(g, 'p3', { action: 'enterHouse', house }, LOST + 7, {
+    session: 'p3-again',
+  });
+  assert.equal(visit(g, 'p3')!.session, 'p3-again');
+  assert.equal(g.online!.reserved, undefined);
+  check(g, LOST + 7);
+
+  // A muted account returns like any other: moving is not speaking.
+  lose(g, LOST + 8, 'p3');
+  send(g, 'p3', { action: 'returnToHouse', was: 'p3-again' }, LOST + 9, {
+    session: 'p3-last',
+    muted: true,
+  });
+  assert.equal(visit(g, 'p3')!.session, 'p3-last');
+  check(g, LOST + 9);
+});
+
+void test('leaving, being sent away, removal from the table, the house closing, a phase change and an undo each end a held place', () => {
+  const start = () => {
+    const g = gathered();
+    g.deadline = 900_000;
+    g.remaining = 800;
+    lose(g, LOST, 'p2');
+    assert.equal(g.online!.reserved!.p2.until, END);
+    return g;
+  };
+  const at = LOST + 10;
+  const ways: [string, (g: Game) => void][] = [
+    [
+      'leaving from another tab',
+      (g) =>
+        void send(g, 'p2', { action: 'leaveHouse' }, at, { session: 'tab' }),
+    ],
+    [
+      'opening a house of their own',
+      (g) =>
+        void send(g, 'p2', { action: 'enterOwnHouse' }, at, { session: 'tab' }),
+    ],
+    [
+      'the owner sending them away',
+      (g) => void send(g, 'p1', { action: 'sendToSquare', player: 'p2' }, at),
+    ],
+    [
+      'removal from the table',
+      (g) => {
+        g.players[1].departed = true;
+        execute(g, host, { action: 'extend', seconds: 30 }, at);
+      },
+    ],
+    [
+      'the house closing',
+      (g) => {
+        send(g, 'p3', { action: 'leaveHouse' }, at - 1);
+        send(g, 'p1', { action: 'leaveHouse' }, at);
+      },
+    ],
+    [
+      'the Storyteller moving on',
+      (g) => void execute(g, host, { action: 'advance' }, at),
+    ],
+    ['the timer', (g) => void tick(g, 900_000)],
+    [
+      'the game ending',
+      (g) => void execute(g, host, { action: 'end', winner: 'good' }, at),
+    ],
+    [
+      'an undo',
+      (g) => {
+        execute(g, host, { action: 'extend', seconds: 30 }, at - 1);
+        execute(g, host, { action: 'undo' }, at);
+      },
+    ],
+  ];
+  for (const [name, end] of ways) {
+    const g = start();
+    const house = houseOf(g, 'p1').id;
+    end(g);
+    const now = Math.max(at, name === 'the timer' ? 900_000 : 0);
+    assert.equal(g.online!.reserved, undefined, name);
+    const where = structuredClone(visit(g, 'p2'));
+    assert.notEqual(where?.house, house, name);
+    // The place does not come back: not by a return, not by walking in.
+    assert.throws(
+      () => back(g, 'p2', now + 1, 'p2-new', 's-p2'),
+      /no longer held|moved to another connection|Discovery|seat is no longer/,
+      name,
+    );
+    assert.deepEqual(visit(g, 'p2'), where, name);
+    if (g.phase === 'discovery' && g.online!.houses.some((h) => h.id === house))
+      assert.throws(
+        () =>
+          send(g, 'p2', { action: 'enterHouse', house }, now + 1, {
+            session: 'p2-new',
+          }),
+        /locked|sent you back|Discovery|seat is no longer/,
+        name,
+      );
+    // No wake is left for it, and no rewind point ever held it.
+    assert.notEqual(nextDeadline(g, now), END, name);
+    for (const entry of g.history)
+      assert.doesNotMatch(entry.before, /"reserved"|s-p2/, name);
+    if (g.phase === 'discovery') check(g, now + 1);
+    else {
+      // Outside Discovery nobody has live access to a house, on any
+      // connection, and no directory lists one.
+      for (const seat of seats(g))
+        for (const session of ['s-' + seat, 'p2-new', undefined])
+          assert.equal(
+            channelAccess(g, actor(seat), houseChannel(house), { session })
+              .receive,
+            false,
+            name,
+          );
+      assert.equal('directory' in onlineView(g, actor('p2'), now + 1)!, false);
+    }
+  }
+  // A finished game's recap holds none of it.
+  const ended = start();
+  execute(ended, host, { action: 'end', winner: 'good' }, at);
+  assert.doesNotMatch(JSON.stringify(ended.recaps), /reserved|s-p2/);
+});
+
+void test('a lost connection racing a departure, a closure, a removal, a phase change or a table wake leaves one owner and no place held for good', () => {
+  // The guest who has been inside longest loses the connection, then the
+  // owner leaves: the house goes to someone inside, never to a held place.
+  let g = gathered(['p2', 'p3', 'p4']);
+  let house = houseOf(g, 'p1').id;
+  lose(g, LOST, 'p2');
+  send(g, 'p1', { action: 'leaveHouse' }, LOST + 1);
+  assert.equal(houseOf(g, 'p3').id, house);
+  assert.equal(g.online!.reserved!.p2.house, house);
+  check(g, LOST + 1);
+  // The held guest returns to the same house, locked, as a guest of its
+  // new owner, behind those who stayed.
+  back(g, 'p2', LOST + 2, 'p2-new', 's-p2');
+  assert.equal(houseOf(g, 'p3').locked, true);
+  assert.deepEqual(inside(g, 'p3'), ['p2', 'p3', 'p4']);
+  send(g, 'p3', { action: 'leaveHouse' }, LOST + 3);
+  assert.equal(houseOf(g, 'p4').id, house);
+  check(g, LOST + 3);
+
+  // The other way round: the owner leaves, the heir's connection is lost.
+  // The house waits for the heir, then passes on once more.
+  g = gathered(['p2', 'p3']);
+  house = houseOf(g, 'p1').id;
+  send(g, 'p1', { action: 'leaveHouse' }, LOST);
+  lose(g, LOST + 1, 'p2');
+  assert.equal(houseOf(g, 'p2').id, house);
+  check(g, LOST + 1);
+  assert.equal(tick(g, LOST + 1 + RESERVE_MS), true);
+  assert.equal(houseOf(g, 'p3').id, house);
+  assert.equal(houseOf(g, 'p3').handed!.from, 'p2');
+  refused(
+    g,
+    () => back(g, 'p2', LOST + 2 + RESERVE_MS, 'p2-new', 's-p2'),
+    /no longer held/,
+  );
+  check(g, LOST + 1 + RESERVE_MS);
+
+  // An owner whose connection is lost leaves from another tab, is removed
+  // from the table, or opens... the same house again: no wait in either.
+  for (const way of ['leaves', 'removed', 'returns']) {
+    g = gathered(['p2', 'p3']);
+    house = houseOf(g, 'p1').id;
+    lose(g, LOST, 'p1');
+    if (way === 'leaves')
+      send(g, 'p1', { action: 'leaveHouse' }, LOST + 1, { session: 'tab' });
+    else if (way === 'removed') {
+      g.players[0].departed = true;
+      execute(g, host, { action: 'extend', seconds: 30 }, LOST + 1);
+    } else
+      send(g, 'p1', { action: 'enterOwnHouse' }, LOST + 1, { session: 'tab' });
+    assert.equal(g.online!.reserved, undefined, way);
+    assert.equal(g.online!.houses.length, 1, way);
+    assert.equal(g.online!.houses[0].id, house, way);
+    assert.equal(g.online!.houses[0].owner, way === 'returns' ? 'p1' : 'p2');
+    check(g, LOST + 1);
+    // The clock at 30 seconds has nothing left to do.
+    assert.equal(tick(g, END), false, way);
+    check(g, END);
+  }
+
+  // The last guest inside leaves an owner whose place is held: the house
+  // waits for its owner, with nobody in it, and closes at 30 seconds.
+  g = gathered(['p2']);
+  house = houseOf(g, 'p1').id;
+  lose(g, LOST, 'p1');
+  send(g, 'p2', { action: 'leaveHouse' }, LOST + 1);
+  assert.equal(houseOf(g, 'p1').id, house);
+  assert.deepEqual(inside(g, 'p1'), []);
+  check(g, LOST + 1);
+  assert.equal(tick(g, END), true);
+  assert.deepEqual(g.online!.houses, []);
+  assert.equal(g.online!.reserved, undefined);
+
+  // Owner and guest lose their connections; the owner gives the house up
+  // from another tab. Nobody is inside: it closes, the guest's place too.
+  g = gathered(['p2']);
+  lose(g, LOST, 'p1', 'p2');
+  assert.deepEqual(Object.keys(g.online!.reserved!).sort(), ['p1', 'p2']);
+  check(g, LOST);
+  send(g, 'p1', { action: 'leaveHouse' }, LOST + 1, { session: 'tab' });
+  assert.deepEqual(g.online!.houses, []);
+  assert.equal(g.online!.reserved, undefined);
+  refused(g, () => back(g, 'p2', LOST + 2, 'p2-new', 's-p2'), /no longer held/);
+
+  // Discovery ends while a place is held, and the connection's end is
+  // noticed only afterwards: nothing is held, and night gives no access.
+  g = gathered(['p2']);
+  house = houseOf(g, 'p1').id;
+  lose(g, LOST, 'p1');
+  execute(g, host, { action: 'advance' }, LOST + 1);
+  assert.notEqual(g.phase, 'discovery');
+  assert.equal(endSessions(g, new Set(), LOST + 2), false);
+  assert.equal(g.online!.reserved, undefined);
+  g.phase = 'night';
+  tick(g, LOST + 3);
+  for (const seat of ['p1', 'p2', 'host'])
+    for (const session of ['s-' + seat, 'new', undefined]) {
+      assert.equal(
+        channelAccess(g, actor(seat), houseChannel(house), { session }).join,
+        false,
+      );
+      assert.equal(
+        channelAccess(g, actor(seat), SQUARE, { session }).receive,
+        false,
+      );
+    }
+  assert.throws(() => back(g, 'p1', LOST + 4, 'p1-new', 's-p1'), /Discovery/);
+  assert.deepEqual(g.online!.visits, {});
+  assert.equal(nextDeadline(g, LOST + 4) === END, false);
+  // A place left over in a state that reaches night is dropped, not used.
+  g.online!.houses = [{ id: 'h', owner: 'p1', locked: true, created: 1 }];
+  g.online!.reserved = {
+    p1: { house: 'h', session: 's-p1', at: LOST, until: END },
+  };
+  assert.equal(
+    channelAccess(g, actor('p1'), houseChannel('h'), { session: 'new' }).join,
+    false,
+  );
+  assert.equal(tick(g, LOST + 5), true);
+  assert.equal(g.online!.reserved, undefined);
+  assert.deepEqual(g.online!.houses, []);
+});
+
+void test('a table that wakes without its connections holds every place once, and each seat returns for itself', () => {
+  const g = gathered(['p2', 'p3', 'p4']);
+  send(g, 'p5', { action: 'enterOwnHouse' }, 20);
+  send(g, 'host', { action: 'enterHouse', house: houseOf(g, 'p5').id }, 21);
+  const first = houseOf(g, 'p1').id,
+    second = houseOf(g, 'p5').id;
+  const before = structuredClone(g.online!.visits);
+  // The table wakes with no socket left: every visit ends, every place and
+  // both houses are held.
+  assert.equal(endSessions(g, new Set(), LOST), true);
+  assert.deepEqual(g.online!.visits, {});
+  assert.deepEqual(Object.keys(g.online!.reserved!).sort(), [
+    'host',
+    'p1',
+    'p2',
+    'p3',
+    'p4',
+    'p5',
+  ]);
+  assert.deepEqual(
+    g.online!.houses.map((h) => [h.id, h.owner]),
+    [
+      [first, 'p1'],
+      [second, 'p5'],
+    ],
+  );
+  check(g, LOST);
+  // Waking again, or the clock passing, holds nothing longer.
+  assert.equal(endSessions(g, new Set(), LOST + 10_000), false);
+  assert.equal(tick(g, LOST + 10_000), false);
+  assert.ok(
+    Object.values(g.online!.reserved!).every((hold) => hold.until === END),
+  );
+  assert.equal(nextDeadline(g, LOST + 10_000), END);
+  // A guest is back before the owner: a guest still, in the owner's house.
+  back(g, 'p3', LOST + 11_000, 'p3-new', 's-p3');
+  assert.equal(houseOf(g, 'p1').id, first);
+  assert.equal(
+    channelAccess(g, actor('p3'), houseChannel(first), { session: 'p3-new' })
+      .control,
+    false,
+  );
+  // The owner, the Storyteller and another guest follow, each for itself.
+  back(g, 'p1', LOST + 12_000, 'p1-new', 's-p1');
+  back(g, 'host', LOST + 13_000, 'host-new', 's-host');
+  back(g, 'p4', LOST + 29_999, 'p4-new', 's-p4');
+  check(g, LOST + 29_999);
+  for (const seat of ['p1', 'p3', 'p4', 'host'])
+    assert.notEqual(visit(g, seat)!.id, before[seat].id);
+  assert.equal(
+    channelAccess(g, actor('p1'), houseChannel(first), { session: 'p1-new' })
+      .control,
+    true,
+  );
+  // At 30 seconds the places nobody came back to are gone: one guest's,
+  // and the second house with its owner, the visiting Storyteller with it.
+  assert.equal(tick(g, END), true);
+  assert.equal(g.online!.reserved, undefined);
+  assert.deepEqual(
+    g.online!.houses.map((h) => [h.id, h.owner]),
+    [[first, 'p1']],
+  );
+  assert.deepEqual(inside(g, 'p1'), ['p1', 'p3', 'p4']);
+  assert.equal(visit(g, 'host'), undefined);
+  for (const late of ['p2', 'p5'])
+    refused(
+      g,
+      () => back(g, late, END, late + '-new', 's-' + late),
+      /no longer held/,
+    );
+  check(g, END);
+  assert.equal(nextDeadline(g, END), null);
+});
+
+void test('at a table of 20, connections drop and return around the deadline with one owner per house throughout', () => {
+  const g = table(20);
+  let t = 1000;
+  const session: Record<string, string> = {};
+  const on = (who: string) => session[who] ?? 's-' + who;
+  const step = (who: string, command: Command) => {
+    send(g, who, command, ++t, { session: on(who) });
+    check(g, t);
+  };
+  // Four houses of five: owners p1, p6, p11 and p16, each with four guests.
+  const owners = ['p1', 'p6', 'p11', 'p16'];
+  for (const [i, owner] of owners.entries()) {
+    step(owner, { action: 'enterOwnHouse' });
+    step(owner, { action: 'lockHouse', locked: false });
+    for (let n = 1; n <= 4; n++)
+      step(`p${i * 5 + 1 + n}`, {
+        action: 'enterHouse',
+        house: houseOf(g, owner).id,
+      });
+  }
+  step('host', { action: 'enterHouse', house: houseOf(g, 'p1').id });
+  const ids = Object.fromEntries(owners.map((o) => [o, houseOf(g, o).id]));
+  // Every odd seat, p16 and the Storyteller lose their connections at once.
+  const gone = [
+    'host',
+    'p16',
+    ...g.players.filter((_, i) => i % 2 === 0).map((p) => p.id),
+  ];
+  const lost = ++t;
+  assert.equal(lose(g, lost, ...gone), true);
+  check(g, lost);
+  assert.equal(Object.keys(g.online!.reserved!).length, 12);
+  assert.deepEqual(
+    g.online!.houses.map((h) => h.owner),
+    owners,
+  );
+  // While they are away: p6 leaves their house (p8 has been inside longest
+  // of those still connected), a connected guest moves house, and p16's
+  // house loses every connected guest.
+  step('p6', { action: 'leaveHouse' });
+  assert.equal(houseOf(g, 'p8').id, ids.p6);
+  step('p2', { action: 'enterHouse', house: ids.p11 });
+  step('p18', { action: 'leaveHouse' });
+  step('p20', { action: 'leaveHouse' });
+  assert.equal(houseOf(g, 'p16').id, ids.p16);
+  // Some return in time, each on its own new connection.
+  for (const who of ['p1', 'p3', 'p7', 'p13', 'p17', 'host']) {
+    session[who] = who + '-new';
+    send(g, who, { action: 'returnToHouse', was: 's-' + who }, ++t, {
+      session: on(who),
+    });
+    check(g, t);
+  }
+  assert.equal(houseOf(g, 'p1').id, ids.p1);
+  assert.equal(houseOf(g, 'p8').id, ids.p6);
+  // p17 is back in a house whose owner is still away: a guest, no door.
+  assert.equal(houseOf(g, 'p16').id, ids.p16);
+  assert.equal(
+    channelAccess(g, actor('p17'), houseChannel(ids.p16), {
+      session: 'p17-new',
+    }).control,
+    false,
+  );
+  // One millisecond before the end nothing has moved.
+  assert.equal(tick(g, lost + RESERVE_MS - 1), false);
+  check(g, lost + RESERVE_MS - 1);
+  // At the end: p11's house goes to its longest connected guest, p16's to
+  // the guest who came back, and the places of p5, p9, p15 and p19 are gone.
+  assert.equal(tick(g, lost + RESERVE_MS), true);
+  check(g, lost + RESERVE_MS);
+  assert.equal(g.online!.reserved, undefined);
+  assert.deepEqual(
+    g.online!.houses.map((h) => [h.id, h.owner]),
+    [
+      [ids.p1, 'p1'],
+      [ids.p6, 'p8'],
+      [ids.p11, 'p12'],
+      [ids.p16, 'p17'],
+    ],
+  );
+  t = lost + RESERVE_MS;
+  // The late ones are in the Square; coming back, they displace nobody.
+  for (const late of ['p5', 'p9', 'p11', 'p15', 'p16', 'p19']) {
+    refused(
+      g,
+      () =>
+        send(g, late, { action: 'returnToHouse', was: 's-' + late }, t + 1, {
+          session: late + '-new',
+        }),
+      /no longer held/,
+    );
+    assert.ok(directory(g, late, t + 1).square.some((s) => s.id === late));
+  }
+  session.p16 = 'p16-new';
+  step('p16', { action: 'enterHouse', house: ids.p16 });
+  assert.equal(houseOf(g, 'p17').id, ids.p16);
+  step('p16', { action: 'enterOwnHouse' });
+  assert.equal(new Set(g.online!.houses.map((h) => h.owner)).size, 5);
 });

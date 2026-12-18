@@ -1,5 +1,5 @@
 import type { Game } from '../types.ts';
-import { settleHouses } from './houses.ts';
+import { RESERVE_MS, settleHouses } from './houses.ts';
 
 // The rules that hold after every change to an Online Play table, whatever
 // made it: a command, a timer, a Storyteller override, an undo or a rewind.
@@ -17,13 +17,14 @@ const timeLeft = (g: Game, now: number) =>
   g.deadline !== null ? g.deadline - now : g.remaining * 1000;
 
 /**
- * End every house and visit, with the requests waiting at their doors:
- * each seat's conversation is the Square.
+ * End every house and visit, with the places held for lost connections and
+ * the requests waiting at the doors: each seat's conversation is the Square.
  */
 export function closeHouses(g: Game) {
   if (!g.online) return;
   g.online.houses = [];
   g.online.visits = {};
+  delete g.online.reserved;
   delete g.online.requests;
   delete g.online.cooldowns;
 }
@@ -43,11 +44,12 @@ export function settleOnline(g: Game, now: number) {
   const online = g.online;
   if (!online) return;
   // Houses exist only in Discovery. Leaving it, by any route, ends them
-  // and every request with them.
+  // with every held place and request.
   if (g.phase !== 'discovery') {
     if (
       online.houses.length ||
       Object.keys(online.visits).length ||
+      online.reserved ||
       online.requests ||
       online.cooldowns
     )
@@ -58,10 +60,12 @@ export function settleOnline(g: Game, now: number) {
 }
 
 /**
- * End the visits whose live connection is gone, and the knocks sent over
- * one: an approval could only admit a connection that is no longer there.
- * `live` holds the sessions of the table's open sockets. Returns whether
- * anything changed.
+ * A connection is gone. Each visit that belonged to one ends at once: the
+ * seat hears nothing more. Its place is held for 30 seconds, an owner's
+ * house with it, for a return on a new connection. A knock sent over a
+ * lost connection ends too: an approval could only admit a connection that
+ * is no longer there. `live` holds the sessions of the table's open
+ * sockets. Returns whether anything changed.
  */
 export function endSessions(
   g: Game,
@@ -77,7 +81,15 @@ export function endSessions(
     (r) => r.kind === 'knock' && !live.has(r.session ?? ''),
   );
   if (!lost.length && !knocks.length) return false;
-  for (const [seat] of lost) delete online.visits[seat];
+  for (const [seat, visit] of lost) {
+    delete online.visits[seat];
+    (online.reserved ??= {})[seat] = {
+      house: visit.house,
+      session: visit.session,
+      at: now,
+      until: now + RESERVE_MS,
+    };
+  }
   if (knocks.length)
     online.requests = online.requests!.filter((r) => !knocks.includes(r));
   settleOnline(g, now);
@@ -106,8 +118,8 @@ export function tickOnline(g: Game, now: number): boolean {
 
 /**
  * The times the table must wake for Online Play: the Discovery warning,
- * and each request's expiry and cooldown's end, so every seat's view
- * changes when they pass.
+ * the end of each held place, and each request's expiry and cooldown's
+ * end, so every seat's view changes when they pass.
  */
 export function onlineDeadlines(g: Game): number[] {
   const online = g.online;
@@ -116,6 +128,7 @@ export function onlineDeadlines(g: Game): number[] {
     ...(g.deadline !== null && online.warned !== discoveryKey(g)
       ? [g.deadline - DISCOVERY_WARNING_MS]
       : []),
+    ...Object.values(online.reserved ?? {}).map((hold) => hold.until),
     ...(online.requests ?? []).map((r) => r.expires),
     ...(online.cooldowns ?? []).map((c) => c.until),
   ];

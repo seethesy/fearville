@@ -11,6 +11,7 @@ import {
 import type { GameView } from '@/lib/game/view';
 import type { HouseDirectory } from '@/lib/game/online';
 import { nameList, useHouseAction } from './house-actions.ts';
+import { useHouseReturn } from './house-return.ts';
 
 type Invitation = HouseDirectory['invitations'][number];
 type Knock = HouseDirectory['knocks'][number];
@@ -215,17 +216,22 @@ function KnockDialog({
 /**
  * The requests waiting for this seat's answer during Discovery, on every
  * tab of the table: invitations into a house, and knocks at the seat's own
- * door. Each opens a dialog with the details and the two answers.
+ * door. Each opens a dialog with the details and the two answers. It also
+ * brings this tab back to its house after a lost connection, and says so
+ * when the place was not kept. `session` is the open connection's id.
  */
 export function HouseRequests({
   game,
+  session,
   connected,
 }: {
   game: GameView;
+  session?: string;
   connected: boolean;
 }) {
   const [answering, setAnswering] = useState('');
   const [note, setNote] = useState('');
+  const place = useHouseReturn(game, session);
   const directory = game.online?.directory;
   if (!directory) return null;
   const { invitations, knocks, houses } = directory;
@@ -270,6 +276,17 @@ export function HouseRequests({
         <div className="notice" aria-live="polite">
           <span>{note}</span>
           <button onClick={() => setNote('')} aria-label="Dismiss update">
+            Dismiss
+          </button>
+        </div>
+      )}
+      {place.lost && (
+        <div className="notice" aria-live="polite">
+          <span>
+            Your place in the house was not kept while you were disconnected.
+            You are in the Village Square.
+          </span>
+          <button onClick={place.dismiss} aria-label="Dismiss update">
             Dismiss
           </button>
         </div>

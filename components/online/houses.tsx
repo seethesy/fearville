@@ -29,7 +29,7 @@ import { InvitationDialog } from './house-requests.tsx';
 
 /** What a door offers the viewer, and why it offers nothing. */
 const DOORS: Record<
-  Exclude<HouseDoor, 'inside' | 'invited'>,
+  Exclude<HouseDoor, 'inside' | 'held' | 'invited'>,
   { label: string; action?: 'enterHouse' | 'knockAtHouse'; reason?: string }
 > = {
   enter: { label: 'Enter', action: 'enterHouse' },
@@ -185,7 +185,9 @@ function InviteDialog({
  * The house directory of an Online Play table during Discovery, inside the
  * Village Square pane: where the viewer is, with Leave; their own house's
  * door if they hold it; every other house with Enter or Knock; and who is
- * in the Square. `session` is the open connection, which a visit belongs to.
+ * in the Square. `session` is the open connection, which a visit belongs to:
+ * a place held after a lost connection, or a visit on another tab, shows
+ * **Continue here** instead of the house's controls.
  */
 export function Houses({
   game,
@@ -205,11 +207,17 @@ export function Houses({
   const online = game.online;
   const directory = online?.directory;
   if (!online || !directory) return null;
-  const here = directory.houses.find((h) => h.door === 'inside');
+  const here = directory.houses.find(
+    (h) => h.door === 'inside' || h.door === 'held',
+  );
   const others = directory.houses.filter((h) => h !== here);
   // A visit belongs to one connection: this one, or another of the seat's.
   const live = !!online.visit && online.visit.session === session;
+  // The seat's connection to the house was lost: its place is held.
+  const held = here?.door === 'held';
   const owner = here?.owner.id === game.me;
+  const away =
+    here && !owner && here.occupants.find((o) => o.id === here.owner.id);
   const busy = !!pending || !connected;
   const place = here ? (owner ? 'your house' : here.name) : '';
   const handedKey = here?.handed ? `${here.id}:${here.owner.id}` : '';
@@ -233,9 +241,11 @@ export function Houses({
             ? 'You are in the Village Square.'
             : live
               ? `You are in ${place}.`
-              : session
-                ? `You are in ${place} on another tab or device. Nothing said there reaches this one.`
-                : `Reconnecting to ${place}…`}
+              : !session
+                ? `Reconnecting to ${place}… After a lost connection your place is held for 30 seconds.`
+                : held
+                  ? `Your connection to ${place} was lost. Your place is held for 30 seconds, and nothing said there reaches you until you return.`
+                  : `You are in ${place} on another tab or device. Nothing said there reaches this one.`}
           {game.host &&
             ' You can enter any house, locked or not. Everyone inside sees you there.'}
         </output>
@@ -296,7 +306,12 @@ export function Houses({
                 pending={pending === 'here'}
                 disabled={busy}
                 onClick={() =>
-                  void run({ action: 'enterHouse', house: here.id }, 'here')
+                  void run(
+                    held
+                      ? { action: 'returnToHouse' }
+                      : { action: 'enterHouse', house: here.id },
+                    'here',
+                  )
                 }
               >
                 Continue here
@@ -341,13 +356,22 @@ export function Houses({
               longest, or closes if no player is.
             </p>
           )}
+          {away && !away.connected && (
+            <p className="hint">
+              {away.name} lost their connection. The house is held for them for
+              30 seconds. If they are not back by then, it passes to the player
+              who has been inside longest.
+            </p>
+          )}
         </div>
       )}
       {others.length > 0 ? (
         <ul className="house-list">
           {others.map((house) => {
             const door =
-              house.door === 'inside' || house.door === 'invited'
+              house.door === 'inside' ||
+              house.door === 'held' ||
+              house.door === 'invited'
                 ? null
                 : DOORS[house.door];
             const reason = reasons + house.id;

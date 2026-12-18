@@ -1,8 +1,9 @@
 // Discovery houses against a local Worker, over real table sockets at a
 // table of 20: the directory every seat is pushed, moves that belong to
 // one connection, invitations, knocks, blocks, removal, succession, the
-// Storyteller's visible entry, requests the table's alarm expires, and
-// what leaving Discovery clears.
+// Storyteller's visible entry, requests the table's alarm expires, the
+// place held for 30 seconds after a lost connection, and what leaving
+// Discovery clears.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { newGame, newOnline, newPlayer } from '../lib/game/types.ts';
@@ -206,7 +207,8 @@ try {
     s.p1.act({ action: 'answerKnock', request: knock, accept: true }),
     s.p1.act({ action: 'answerKnock', request: knock, accept: true }),
   ]);
-  assert.deepEqual(answers.map((a) => a.ok).sort(), [false, true]);
+  assert.equal(answers.filter((a) => a.ok).length, 1);
+  assert.equal(answers.length, 2);
   await all(
     (o) => o.directory.houses[0].occupants.length === 3,
     'Player 5 is inside',
@@ -406,18 +408,203 @@ try {
   assert.equal(s.host.latest().online.place, 'square');
   assert.equal(s.host.latest().online.visit, null);
 
-  // A visit ends with its connection: Player 8's socket closes and the
-  // directory shows them gone from the house.
+  // A lost connection ends the visit at once and holds the place for 30
+  // seconds. Three of them follow, on real sockets.
+  const reconnect = async (seat) => {
+    everyone.splice(everyone.indexOf(s[seat]), 1);
+    s[seat] = await t.connect(game.code, tokens[seat]);
+    everyone.push(s[seat]);
+    return s[seat];
+  };
+  const listed = (online, owner, seat) =>
+    owned(online, owner)?.occupants.find((o) => o.id === seat);
+
+  // First, an owner who will not be back in time. Player 1's new house
+  // gets two guests, then Player 1's socket closes. The 30 seconds run
+  // while the next two cases play out, and end further down.
+  const third = house(s.p20, 'p1');
+  await ok(s.p1, { action: 'inviteToHouse', players: ['p3', 'p10'] });
+  for (const guest of ['p3', 'p10']) {
+    const invited = await when(
+      s[guest],
+      (o) => o.directory.invitations.length === 1,
+      `${guest} is invited`,
+    );
+    await ok(s[guest], {
+      action: 'answerInvite',
+      request: invited.online.directory.invitations[0].id,
+      accept: true,
+    });
+  }
+  await when(
+    s.p20,
+    (o) => names(owned(o, 'p1')).join() === 'p1,p3,p10',
+    'both guests are inside',
+  );
+  const away = s.p1.session;
+  s.p1.close();
+  const awayAt = Date.now();
+  everyone.splice(everyone.indexOf(s.p1), 1);
+  await all(
+    (o) => listed(o, 'p1', 'p1')?.connected === false,
+    'Player 1 is shown disconnected in a house that is still theirs',
+  );
+  // Player 1 reconnects at once, as another tab would, and does not ask
+  // for the place: the view shows it held and nothing else changes.
+  s.p1 = await t.connect(game.code, tokens.p1);
+  everyone.push(s.p1);
+  const waiting = s.p1.latest().online;
+  assert.equal(waiting.place, 'house');
+  assert.equal(waiting.visit, null);
+  assert.equal(waiting.reservation.house, third.id);
+  assert.equal(waiting.reservation.session, away);
+  assert.ok(Math.abs(waiting.reservation.until - awayAt - 30_000) < 2_000);
+  assert.equal(owned(waiting, 'p1').door, 'held');
+  assert.deepEqual(waiting.square, { send: false, history: false });
+
+  // Second, a guest who comes back. Player 8 has another tab open; the
+  // socket the visit is on closes.
+  const spare = await t.connect(game.code, tokens.p8);
+  const gone = s.p8.session;
+  const before = {
+    p8: s.p8.latest().online.visit.id,
+    p6: s.p6.latest().online.visit.id,
+  };
+  assert.deepEqual(names(house(s.p20, 'p6')), ['p6', 'p8']);
   s.p8.close();
   everyone.splice(everyone.indexOf(s.p8), 1);
-  assert.deepEqual(names(house(s.p20, 'p6')), ['p6', 'p8']);
   await all(
-    (o) => !names(owned(o, 'p6')).includes('p8'),
-    'Player 8 left with their connection',
+    (o) => listed(o, 'p6', 'p8')?.connected === false,
+    'Player 8 is shown disconnected, still listed in the house',
   );
-  s.p8 = await t.connect(game.code, tokens.p8);
-  everyone.push(s.p8);
-  assert.equal(s.p8.latest().online.visit, null);
+  // The owner's visit is the same visit: nothing ended for the others.
+  assert.equal(s.p6.latest().online.visit.id, before.p6);
+  assert.equal(listed(s.p20.latest().online, 'p6', 'p6').connected, true);
+  // The other tab and a poll see the held place. Neither is in the house,
+  // and neither is in the Square.
+  const held = (
+    await when(
+      spare,
+      (o) => !!o.reservation,
+      'the other tab sees the held place',
+    )
+  ).online;
+  for (const online of [held, (await t.view(tokens.p8)).online]) {
+    assert.equal(online.visit, null);
+    assert.equal(online.place, 'house');
+    assert.equal(online.reservation.session, gone);
+    assert.equal(online.reservation.house, second.id);
+    assert.deepEqual(online.square, { send: false, history: false });
+    assert.equal(owned(online, 'p6').door, 'held');
+  }
+  // Nobody else's view names the place held or the connection it was on.
+  const stranger = JSON.stringify((await t.view(tokens.p20)).online);
+  assert.equal(stranger.includes(gone), false);
+  assert.doesNotMatch(stranger, /reservation/);
+  // A poll restores nothing, whatever it claims; neither does naming the
+  // wrong connection, or being someone else.
+  for (const command of [
+    { action: 'returnToHouse', was: gone },
+    { action: 'returnToHouse' },
+    { action: 'returnToHouse', was: gone, comms: { session: randomUUID() } },
+  ]) {
+    const http = await t.act(tokens.p8, command);
+    assert.equal(http.status, 400, JSON.stringify(http.data));
+    assert.match(http.data.error, /Reconnect/);
+  }
+  await refused(
+    spare,
+    { action: 'returnToHouse', was: spare.session },
+    /another connection/,
+  );
+  await refused(
+    s.p12,
+    { action: 'returnToHouse', was: gone },
+    /no longer held/,
+  );
+  assert.equal((await t.view(tokens.p8)).online.reservation.session, gone);
+  // A new socket, naming the lost one, is back inside: another visit, on
+  // the new connection, through the lock.
+  await reconnect('p8');
+  assert.equal(s.p8.latest().online.reservation.session, gone);
+  assert.equal(house(s.p8, 'p6').locked, true);
+  const returned = await ok(s.p8, { action: 'returnToHouse', was: gone });
+  assert.match(returned.summary, /back in Player 6’s house/);
+  await all(
+    (o) => listed(o, 'p6', 'p8')?.connected === true,
+    'Player 8 is shown connected again',
+  );
+  const again = (
+    await when(
+      s.p8,
+      (o) => o.visit?.session === s.p8.session,
+      'the visit is on the new connection',
+    )
+  ).online;
+  assert.notEqual(again.visit.id, before.p8);
+  assert.equal(again.reservation, undefined);
+  assert.equal(s.p6.latest().online.visit.id, before.p6);
+  // The other tab sees the visit on a connection that is not its own.
+  const other = (
+    await when(spare, (o) => !!o.visit, 'the other tab sees the new visit')
+  ).online;
+  assert.equal(other.visit.session, s.p8.session);
+  assert.equal(other.reservation, undefined);
+  spare.close();
+
+  // Third, an owner. Player 6 connects again while the old socket is
+  // still open, as after a network change the table has not noticed: the
+  // new connection takes the visit over, and the old one holds no door.
+  const stale = s.p6;
+  everyone.splice(everyone.indexOf(stale), 1);
+  s.p6 = await t.connect(game.code, tokens.p6);
+  everyone.push(s.p6);
+  await ok(s.p6, { action: 'returnToHouse', was: stale.session });
+  await when(
+    s.p6,
+    (o) => o.visit?.session === s.p6.session,
+    'the owner is inside on the new connection',
+  );
+  assert.notEqual(s.p6.latest().online.visit.id, before.p6);
+  await refused(
+    stale,
+    { action: 'lockHouse', locked: false },
+    /Only the owner/,
+  );
+  await refused(
+    stale,
+    { action: 'returnToHouse', was: stale.session },
+    /another connection/,
+  );
+  await ok(s.p6, { action: 'lockHouse', locked: false });
+  await ok(s.p6, { action: 'lockHouse', locked: true });
+  stale.close();
+  // Then that socket closes too. The house is held for its owner: the
+  // guest stays inside, sees the owner absent, and holds no door.
+  const lost = s.p6.session;
+  const guest = s.p8.latest().online.visit.id;
+  s.p6.close();
+  everyone.splice(everyone.indexOf(s.p6), 1);
+  await all(
+    (o) => listed(o, 'p6', 'p6')?.connected === false,
+    'Player 6 is shown disconnected, the house still theirs',
+  );
+  assert.equal(house(s.p8, 'p6').id, second.id);
+  assert.equal(house(s.p8, 'p6').door, 'inside');
+  assert.equal(s.p8.latest().online.visit.id, guest);
+  await refused(s.p8, { action: 'lockHouse', locked: false }, /Only the owner/);
+  // The owner is back in time, with the door in hand on the new socket.
+  s.p6 = await t.connect(game.code, tokens.p6);
+  everyone.push(s.p6);
+  await ok(s.p6, { action: 'returnToHouse', was: lost });
+  await all(
+    (o) => listed(o, 'p6', 'p6')?.connected === true,
+    'Player 6 is shown connected again',
+  );
+  assert.equal(house(s.p20, 'p6').handed, undefined);
+  assert.equal(s.p8.latest().online.visit.id, guest);
+  await ok(s.p6, { action: 'lockHouse', locked: false });
+  await ok(s.p6, { action: 'lockHouse', locked: true });
 
   // The unanswered knock: gone for the owner and the knocker once 30
   // seconds have passed, without anyone acting.
@@ -440,6 +627,38 @@ try {
   );
   assert.equal(s.p11.latest().online.place, 'square');
 
+  // Player 1's 30 seconds end without a return: the table's alarm takes
+  // the held place away and the house passes to whoever has been inside
+  // longest, with nobody acting.
+  await all(
+    (o) =>
+      o.directory.houses.some((h) => h.id === third.id && h.owner.id === 'p3'),
+    'the house passed to Player 3 when the held place ran out',
+  );
+  assert.ok(Date.now() - awayAt >= 29_000, 'not before 30 seconds');
+  assert.ok(Date.now() >= waiting.reservation.until - 1000);
+  const passedOn = house(s.p10, 'p3');
+  assert.equal(passedOn.locked, true);
+  assert.deepEqual(passedOn.handed, { id: 'p1', name: 'Player 1' });
+  assert.deepEqual(names(passedOn), ['p3', 'p10']);
+  // The late owner is in the Village Square and cannot take it back.
+  const late = (
+    await when(s.p1, (o) => o.place === 'square', 'Player 1 is in the Square')
+  ).online;
+  assert.equal(late.reservation, undefined);
+  assert.equal(late.visit, null);
+  assert.equal(late.square.send, true);
+  assert.equal(owned(late, 'p3').door, 'knock');
+  await refused(s.p1, { action: 'returnToHouse', was: away }, /no longer held/);
+  await refused(s.p1, { action: 'returnToHouse' }, /no longer held/);
+  await refused(s.p1, { action: 'enterHouse', house: third.id }, /locked/);
+  await ok(s.p1, { action: 'enterOwnHouse' });
+  await all(
+    (o) => !!owned(o, 'p1') && owned(o, 'p3')?.id === third.id,
+    'Player 1 has a new house; the old one is Player 3’s',
+  );
+  assert.notEqual(house(s.p20, 'p1').id, third.id);
+
   // The whole table gathers in one house, the Storyteller with them.
   await ok(s.p1, { action: 'lockHouse', locked: false });
   await all((o) => owned(o, 'p1')?.locked === false, 'unlocked');
@@ -453,16 +672,52 @@ try {
       o.directory.square.length === 0,
     'the whole table is in one house',
   );
+  // The owner's socket closes and, while the house is held for them, the
+  // Storyteller removes them from the table. The held place ends with the
+  // seat: the house passes on at once, not at 30 seconds, to the player
+  // who has been inside longest.
+  s.p1.close();
+  everyone.splice(everyone.indexOf(s.p1), 1);
+  await all(
+    (o) => listed(o, 'p1', 'p1')?.connected === false,
+    'Player 1 is shown disconnected, the house still theirs',
+  );
+  const removedAt = Date.now();
+  const removal = await t.call('/api/session', {
+    token: tokens.host,
+    body: { action: 'remove', player: 'p1' },
+  });
+  assert.equal(removal.status, 200, JSON.stringify(removal.data));
+  await all(
+    (o) =>
+      o.directory.houses.length === 1 &&
+      o.directory.houses[0].id === hall &&
+      o.directory.houses[0].owner.id === 'p2' &&
+      o.directory.houses[0].occupants.length === 20 &&
+      !names(o.directory.houses[0]).includes('p1'),
+    'the house passed to Player 2 when Player 1 was removed',
+  );
+  assert.ok(Date.now() - removedAt < 15_000, 'at once, not at 30 seconds');
+
   // Requests left at a door when Discovery ends.
   await ok(s.p20, { action: 'leaveHouse' });
-  await ok(s.p1, { action: 'lockHouse', locked: true });
+  await ok(s.p2, { action: 'lockHouse', locked: true });
   await ok(s.p20, { action: 'knockAtHouse', house: hall });
   await ok(s.p19, { action: 'leaveHouse' });
-  await ok(s.p1, { action: 'inviteToHouse', players: ['p19'] });
+  await ok(s.p2, { action: 'inviteToHouse', players: ['p19'] });
   const pending = await when(
     s.p19,
     (o) => o.directory.invitations.length === 1,
     'an invitation waits',
+  );
+
+  // A place is held when Discovery ends: Player 18's socket closes.
+  const dropped = s.p18.session;
+  s.p18.close();
+  everyone.splice(everyone.indexOf(s.p18), 1);
+  await all(
+    (o) => listed(o, 'p2', 'p18')?.connected === false,
+    'Player 18 is shown disconnected',
   );
 
   // Nothing in any outsider's view says more than who is where: no
@@ -499,6 +754,12 @@ try {
   );
   await refused(s.p2, { action: 'enterHouse', house: hall }, /Discovery/);
   await refused(s.p2, { action: 'enterOwnHouse' }, /Discovery/);
+  // The held place ended with Discovery: back on a new socket, Player 18
+  // is in the Square like everyone, and has nothing to return to.
+  s.p18 = await t.connect(game.code, tokens.p18);
+  assert.equal(s.p18.latest().online.place, 'square');
+  assert.equal(s.p18.latest().online.reservation, undefined);
+  await refused(s.p18, { action: 'returnToHouse', was: dropped }, /Discovery/);
   // The stored table keeps Online Play on and holds nobody anywhere.
   const stored = await t.db
     .prepare('SELECT state FROM sessions WHERE code=?')

@@ -9,6 +9,8 @@ import type { CommsContext } from './access.ts';
 export const REQUEST_MS = 30_000;
 /** How long after a decline the same request cannot be made again. */
 export const REQUEST_COOLDOWN_MS = 60_000;
+/** How long a seat's place is held after its connection is lost. */
+export const RESERVE_MS = 30_000;
 
 /** A player still at the table. The Storyteller is not one. */
 export const seated = (g: Game, seat: string) =>
@@ -23,10 +25,17 @@ export const blockedPair = (context: CommsContext, a: string, b: string) =>
   );
 
 /**
+ * The house a seat's place is in: the one it is visiting, or the one held
+ * for it after its connection was lost.
+ */
+export const placeIn = (g: Game, seat: string): string | undefined =>
+  g.online!.visits[seat]?.house ?? g.online!.reserved?.[seat]?.house;
+
+/**
  * Put a seat in a house on one connection, or back in the Village Square
- * (`null`). Where it was ends first, and the new visit is another one: a new
- * id, its own connection, nothing carried over. A knock the seat sent before
- * moving now needs its confirmation.
+ * (`null`). Where it was ends first, a held place included, and the new
+ * visit is another one: a new id, its own connection, nothing carried over.
+ * A knock the seat sent before moving now needs its confirmation.
  */
 export function place(
   g: Game,
@@ -37,6 +46,7 @@ export function place(
 ) {
   const online = g.online!;
   delete online.visits[seat];
+  if (online.reserved) delete online.reserved[seat];
   for (const request of online.requests ?? [])
     if (request.kind === 'knock' && request.player === seat)
       request.moved = true;
@@ -102,23 +112,35 @@ export function declineRequest(g: Game, request: HouseRequest, now: number) {
 
 /**
  * What holds for houses after every change during Discovery:
- * - a seat that left the table, or whose house is gone, visits nothing;
- * - a house has one owner, who is inside it. When the owner is gone it
- *   passes to the player who has been inside longest (never the
- *   Storyteller), keeping its lock and the others' visits; with no player
- *   left it closes, a visiting Storyteller included;
+ * - a seat that left the table, or whose house is gone, visits nothing and
+ *   has no place held;
+ * - a held place lasts until its time is up, and never beside a visit;
+ * - a house has one owner, whose place is in it: inside, or held after a
+ *   lost connection. When the owner is gone it passes to the player who has
+ *   been inside longest (never the Storyteller, never a held place),
+ *   keeping its lock and the others' visits; with no player inside it
+ *   closes, a visiting Storyteller and every held place included;
  * - a request stands only for an open house, made with its current owner,
  *   for a player at the table who is not inside yet, and until it expires.
  */
 export function settleHouses(g: Game, now: number) {
   const online = g.online!;
   const open = (id: string) => online.houses.some((h) => h.id === id);
+  const here = (seat: string) => seat === 'host' || seated(g, seat);
   for (const [seat, visit] of Object.entries(online.visits))
-    if (!(seat === 'host' || seated(g, seat)) || !open(visit.house))
-      delete online.visits[seat];
+    if (!here(seat) || !open(visit.house)) delete online.visits[seat];
+  const reserved = online.reserved ?? {};
+  for (const [seat, hold] of Object.entries(reserved))
+    if (
+      !here(seat) ||
+      !open(hold.house) ||
+      hold.until <= now ||
+      online.visits[seat]
+    )
+      delete reserved[seat];
   const seatOf = (seat: string) => g.players.findIndex((p) => p.id === seat);
   online.houses = online.houses.filter((house) => {
-    if (online.visits[house.owner]?.house === house.id) return true;
+    if (placeIn(g, house.owner) === house.id) return true;
     const [heir] = Object.entries(online.visits)
       .filter(([seat, visit]) => seat !== 'host' && visit.house === house.id)
       .sort(([a, x], [b, y]) => x.since - y.since || seatOf(a) - seatOf(b));
@@ -129,6 +151,10 @@ export function settleHouses(g: Game, now: number) {
   });
   for (const [seat, visit] of Object.entries(online.visits))
     if (!open(visit.house)) delete online.visits[seat];
+  for (const [seat, hold] of Object.entries(reserved))
+    if (!open(hold.house)) delete reserved[seat];
+  if (Object.keys(reserved).length) online.reserved = reserved;
+  else delete online.reserved;
   const requests = (online.requests ?? []).filter((r) => {
     const house = online.houses.find((h) => h.id === r.house);
     return (

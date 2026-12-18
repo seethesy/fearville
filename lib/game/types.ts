@@ -64,6 +64,7 @@ export {
   type SessionRecap,
   type House,
   type HouseVisit,
+  type HouseReservation,
   type HouseRequest,
   type HouseCooldown,
   type OnlineState,

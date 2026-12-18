@@ -188,7 +188,11 @@ export function TableScreen({
                 {...{ game, timer, clock, button, refresh, tab, setActiveTab }}
               />
               <DiscoveryWarning game={game} />
-              <HouseRequests game={game} connected={socket.connected} />
+              <HouseRequests
+                game={game}
+                session={socket.session}
+                connected={socket.connected}
+              />
               <GameEndPopup
                 game={game}
                 refresh={refresh}

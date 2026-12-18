@@ -1,6 +1,6 @@
 import type { Actor, Game } from '../types.ts';
 import { inviteRefusal } from './commands.ts';
-import { cooling } from './houses.ts';
+import { cooling, placeIn } from './houses.ts';
 
 // The house directory of one seat's view during Discovery: who is in the
 // Village Square and in which house, each door's state for the viewer, and
@@ -10,13 +10,15 @@ import { cooling } from './houses.ts';
 export type DirectorySeat = { id: string; name: string };
 
 /**
- * What the viewer can do at a house's door: they are `inside`; they may
- * `enter`; the door is locked and they may `knock`; they `knocked` and wait;
- * they are `invited` and must answer; a decline makes them `wait`; or the
- * owner sent them away and they are `barred` until invited.
+ * What the viewer can do at a house's door: they are `inside`; their place
+ * is `held` after a lost connection and they may return; they may `enter`;
+ * the door is locked and they may `knock`; they `knocked` and wait; they
+ * are `invited` and must answer; a decline makes them `wait`; or the owner
+ * sent them away and they are `barred` until invited.
  */
 export type HouseDoor =
   | 'inside'
+  | 'held'
   | 'enter'
   | 'knock'
   | 'knocked'
@@ -30,14 +32,20 @@ export type DirectoryHouse = {
   name: string;
   owner: DirectorySeat;
   locked: boolean;
-  /** Everyone inside, the owner first, then by arrival. */
+  /**
+   * Everyone whose place is in the house: the owner first, then those
+   * inside by arrival, then those whose connection was lost.
+   */
   occupants: (DirectorySeat & {
     storyteller: boolean;
-    /** The seat's connection to the house is live. */
+    /**
+     * The seat is inside on a live connection. False while its place is
+     * held after a lost connection: it hears nothing until it returns.
+     */
     connected: boolean;
   })[];
   door: HouseDoor;
-  /** For someone inside: the owner the house passed on from. */
+  /** For someone inside or held: the owner the house passed on from. */
   handed?: DirectorySeat;
   /**
    * For the owner inside: every other player, with why they cannot be
@@ -73,45 +81,54 @@ export function houseDirectory(g: Game, a: Actor, now: number): HouseDirectory {
   const players = g.players.filter((p) => !p.departed).map((p) => p.id);
   const everyone = ['host', ...players];
   const requests = (online.requests ?? []).filter((r) => r.expires > now);
+  /** When a seat came in, or when its connection was lost. */
+  const arrived = (id: string) =>
+    online.visits[id]?.since ?? online.reserved?.[id]?.at ?? 0;
   const houses = online.houses.map((house): DirectoryHouse => {
     const inside = online.visits[a.id]?.house === house.id;
+    const held = online.reserved?.[a.id]?.house === house.id;
     const request = requests.find(
       (r) => r.house === house.id && r.player === a.id,
     );
     const door: HouseDoor = inside
       ? 'inside'
-      : a.host || house.owner === a.id
-        ? 'enter'
-        : request?.kind === 'invite'
-          ? 'invited'
-          : house.removed?.includes(a.id)
-            ? 'barred'
-            : !house.locked
-              ? 'enter'
-              : request
-                ? 'knocked'
-                : cooling(g, 'knock', house.id, a.id, now)
-                  ? 'wait'
-                  : 'knock';
+      : held
+        ? 'held'
+        : a.host || house.owner === a.id
+          ? 'enter'
+          : request?.kind === 'invite'
+            ? 'invited'
+            : house.removed?.includes(a.id)
+              ? 'barred'
+              : !house.locked
+                ? 'enter'
+                : request
+                  ? 'knocked'
+                  : cooling(g, 'knock', house.id, a.id, now)
+                    ? 'wait'
+                    : 'knock';
     return {
       id: house.id,
       name: `${seat(house.owner).name}’s house`,
       owner: seat(house.owner),
       locked: house.locked,
       occupants: everyone
-        .filter((id) => online.visits[id]?.house === house.id)
+        .filter((id) => placeIn(g, id) === house.id)
         .sort(
           (x, y) =>
             Number(y === house.owner) - Number(x === house.owner) ||
-            online.visits[x].since - online.visits[y].since,
+            Number(!!online.visits[y]) - Number(!!online.visits[x]) ||
+            arrived(x) - arrived(y),
         )
         .map((id) => ({
           ...seat(id),
           storyteller: id === 'host',
-          connected: true,
+          connected: !!online.visits[id],
         })),
       door,
-      ...(inside && house.handed ? { handed: seat(house.handed.from) } : {}),
+      ...((inside || held) && house.handed
+        ? { handed: seat(house.handed.from) }
+        : {}),
       ...(inside && house.owner === a.id
         ? {
             guests: players
@@ -125,7 +142,7 @@ export function houseDirectory(g: Game, a: Actor, now: number): HouseDirectory {
     };
   });
   return {
-    square: everyone.filter((id) => !online.visits[id]).map(seat),
+    square: everyone.filter((id) => !placeIn(g, id)).map(seat),
     houses,
     invitations: requests
       .filter((r) => r.kind === 'invite' && r.player === a.id)

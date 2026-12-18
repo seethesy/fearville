@@ -30,7 +30,10 @@ visit belongs to one such connection ([online-play.md](online-play.md)):
 the object passes the id, the account's mute and the table's blocks to
 Online Play commands itself (a client-sent `comms` field is dropped), and
 ends visits and knocks whose connection is gone when a socket closes and
-before each action and alarm.
+before each action and alarm. The seat's place in the house is then held
+for 30 seconds; the table's alarm wakes at that time to release it. A new
+socket of the seat returns to it with the `returnToHouse` command; a poll
+never does.
 
 D1 retains a compatibility projection for admin/account transactions, lobby
 indexes, recaps and existing social queries. Its core JSON is written only
@@ -161,7 +164,9 @@ with jitter. Resume and Retry replace a socket that is not open at once. An
 open socket is first sent `{type:'ping', id}`: a `pong` within two seconds
 keeps it (replacing a live socket would end an Online Play house visit on
 every window switch), silence replaces it, since a backgrounded phone can
-report OPEN for a dead socket. Either way the view is fetched once.
+report OPEN for a dead socket. Either way the view is fetched once. A tab
+that was inside a house asks for its place back on the new socket
+(`components/online/house-return.ts`).
 The client sends `hello` with `lastVersion`, receives a full authorized view
 and fresh `serverNow`, then resends pending actions in order using their
 original ids. Rejected stale actions remain visible in the initiating form

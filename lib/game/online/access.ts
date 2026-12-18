@@ -73,10 +73,11 @@ export function houseOf(g: Game, seat: string): House | undefined {
 
 /**
  * Where a seat's one conversation is: a house it is visiting, the Village
- * Square while that is open, or nowhere (night, or no Online Play).
+ * Square while that is open, or nowhere (night, no Online Play, or a place
+ * held in a house after a lost connection).
  */
 export function placeOf(g: Game, actor: Actor): 'square' | House | null {
-  if (!participant(g, actor)) return null;
+  if (!participant(g, actor) || g.online!.reserved?.[actor.id]) return null;
   return houseOf(g, actor.id) ?? (squareOpen(g.phase) ? 'square' : null);
 }
 
@@ -98,8 +99,9 @@ export function channelAccess(
     if (g.phase === 'night') return { ...NONE, history: true };
     if (!squareOpen(g.phase)) return NONE;
     // A seat has one conversation: inside a house the Square is shut,
-    // with no delivery, posting or history until the seat returns.
-    if (online.visits[actor.id]) return NONE;
+    // with no delivery, posting or history until the seat returns. A
+    // place held after a lost connection is still a place in the house.
+    if (online.visits[actor.id] || online.reserved?.[actor.id]) return NONE;
     return {
       join: true,
       receive: true,
@@ -119,8 +121,10 @@ export function channelAccess(
   return {
     // The Storyteller may enter through any lock, always visibly. A guest
     // the owner sent away needs an invitation, also while the door is open.
+    // A seat whose place is held after a lost connection may come back.
     join:
       inside ||
+      online.reserved?.[actor.id]?.house === house.id ||
       actor.host ||
       house.owner === actor.id ||
       (!house.locked && !house.removed?.includes(actor.id)),

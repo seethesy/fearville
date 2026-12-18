@@ -20,6 +20,7 @@ import {
   dropRequest,
   openRequest,
   place,
+  placeIn,
   seated,
 } from './houses.ts';
 
@@ -46,6 +47,7 @@ const SENT_AWAY =
   'The owner sent you back to the Village Square. You need an invitation to return.';
 const NO_INVITATION = 'That invitation is no longer open.';
 const NO_KNOCK = 'That knock is no longer open.';
+const RELEASED = 'Your place is no longer held. You are in the Village Square.';
 
 const MUTED = 'Communication is muted for this account.';
 
@@ -86,8 +88,7 @@ export function inviteRefusal(
 ): string {
   if (!seated(g, player)) return 'That player is not at the table.';
   if (player === house.owner) return 'This is your own house.';
-  if (g.online!.visits[player]?.house === house.id)
-    return 'Already in your house.';
+  if (placeIn(g, player) === house.id) return 'Already in your house.';
   const request = openRequest(g, house.id, player, now);
   if (request)
     return request.kind === 'knock'
@@ -132,6 +133,9 @@ const HANDLERS: Record<string, Handler> = {
       !(visit?.house === house.id && visit.session === session),
       'You are already in that house.',
     );
+    // A held place opens the door only while its time lasts.
+    const hold = online.reserved?.[actor.id];
+    need(!(hold?.house === house.id && hold.until <= now), RELEASED);
     if (!channelAccess(g, actor, houseChannel(house.id), context).join)
       throw Error(
         house.removed?.includes(actor.id)
@@ -142,11 +146,42 @@ const HANDLERS: Record<string, Handler> = {
     return `You are in ${nameOf(g, house.owner)}’s house.`;
   },
   // Back to the Village Square, from any of the seat's live connections.
+  // It gives up a held place too.
   leaveHouse(g, actor, _c, now, context) {
     connection(context);
-    need(g.online!.visits[actor.id], 'You are not in a house.');
+    need(placeIn(g, actor.id), 'You are not in a house.');
     place(g, actor.id, null, '', now);
     return 'You are back in the Village Square.';
+  },
+  // Come back after a lost connection, on a new one: to the place held for
+  // the seat, or over the seat's own visit when the table has not yet
+  // noticed that its connection is gone. `was` names the connection the
+  // caller is coming back from; left out, any tab of the seat may ask. The
+  // lock does not matter. The new visit is another one: nothing carries over.
+  returnToHouse(g, actor, c, now, context) {
+    const session = connection(context);
+    const online = g.online!;
+    const hold = online.reserved?.[actor.id];
+    const from = hold
+      ? hold.until > now
+        ? hold
+        : undefined
+      : online.visits[actor.id];
+    need(from, RELEASED);
+    need(
+      from.session !== session,
+      hold
+        ? 'Reconnect to the table to return to the house.'
+        : 'You are already in that house.',
+    );
+    need(
+      c.was === undefined || c.was === from.session,
+      'Your place has moved to another connection.',
+    );
+    const house = online.houses.find((h) => h.id === from.house);
+    need(house, CLOSED);
+    place(g, actor.id, house, session, now);
+    return `You are back in ${nameOf(g, house.owner)}’s house.`;
   },
   // The owner locks or unlocks the door. Everyone inside stays.
   lockHouse(g, actor, c, _now, context) {
@@ -217,8 +252,10 @@ const HANDLERS: Record<string, Handler> = {
     const house = online.houses.find((h) => h.id === c.house);
     need(house, CLOSED);
     need(
-      online.visits[actor.id]?.house !== house.id,
-      'You are already in that house.',
+      placeIn(g, actor.id) !== house.id,
+      online.visits[actor.id]
+        ? 'You are already in that house.'
+        : 'Your place in that house is held. Continue there instead.',
     );
     need(house.owner !== actor.id, 'This is your own house.');
     need(!house.removed?.includes(actor.id), SENT_AWAY);
@@ -303,10 +340,7 @@ const HANDLERS: Record<string, Handler> = {
     const guest = c.player;
     need(typeof guest === 'string' && guest !== actor.id, 'Choose a guest.');
     need(guest !== 'host', 'The Storyteller may visit any house.');
-    need(
-      online.visits[guest]?.house === house.id,
-      'That player is not in your house.',
-    );
+    need(placeIn(g, guest) === house.id, 'That player is not in your house.');
     place(g, guest, null, '', now);
     house.removed = [...new Set([...(house.removed ?? []), guest])];
     online.requests = online.requests?.filter(

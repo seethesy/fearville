@@ -306,6 +306,18 @@ export type HouseVisit = {
   since: number;
 };
 /**
+ * A place held for a seat whose connection was lost. Its visit has ended;
+ * for 30 seconds the seat may come back to the same house on a new
+ * connection, and an owner's house stays theirs meanwhile.
+ */
+export type HouseReservation = {
+  house: string;
+  /** The connection that was lost. */
+  session: string;
+  at: number;
+  until: number;
+};
+/**
  * Online Play: who can talk where. Set when the Storyteller creates the
  * table; a table without it is played in person and has no channels.
  * It holds who is where, never what was said.
@@ -317,6 +329,8 @@ export type OnlineState = {
   houses: House[];
   /** Seat id (`host` for the Storyteller) to its visit. Discovery only. */
   visits: Record<string, HouseVisit>;
+  /** Seat id to the place held for it after a lost connection. Discovery only. */
+  reserved?: Record<string, HouseReservation>;
   /** Invitations and knocks waiting for an answer. Discovery only. */
   requests?: HouseRequest[];
   /** Requests that were declined a moment ago. Discovery only. */
