@@ -1,7 +1,7 @@
 'use client';
-import { useId, type ReactNode } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
-import { RoleAbility, RoleName } from '@/components/role-text';
+import { useRef, type ReactNode } from 'react';
+import { Eye } from 'lucide-react';
+import { RoleRevealCard } from '@/components/role-reveal-card';
 import { RoleTipsPanel } from '@/components/role-tips';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { TabsContent } from '@/components/ui/tabs';
@@ -194,7 +194,7 @@ function NomineeHeading({
 }
 
 /**
- * The player's character, hidden until they reveal it, with their role tips
+ * The player's character, hidden until they reveal it as a card, with their role tips
  * inline under it while the Show tips setting is on.
  */
 function CharacterPanel({
@@ -202,7 +202,7 @@ function CharacterPanel({
   revealed,
   setRevealed,
 }: Pick<PlayerGameProps, 'game' | 'revealed' | 'setRevealed'>) {
-  const id = useId();
+  const peek = useRef<HTMLButtonElement>(null);
   if (!game.character) return null;
   const character = game.character;
   return (
@@ -211,26 +211,20 @@ function CharacterPanel({
         type="button"
         className="secondary character-peek"
         data-tutorial="character-reveal"
+        ref={peek}
+        aria-haspopup="dialog"
         aria-expanded={revealed}
-        aria-controls={id}
-        onClick={() => setRevealed(!revealed)}
+        onClick={() => setRevealed(true)}
       >
-        {revealed ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-        {revealed ? 'Hide character' : 'Reveal my character'}
+        <Eye aria-hidden="true" />
+        Reveal my character
       </button>
-      <div id={id} className="character-reveal" hidden={!revealed}>
-        {revealed && (
-          <>
-            <h2>
-              <RoleName id={character.id ?? ''} fallback={character.name} />
-            </h2>
-            <p className="alignment">{character.alignment} team</p>
-            <p>
-              <RoleAbility id={character.id} fallback={character.description} />
-            </p>
-          </>
-        )}
-      </div>
+      <RoleRevealCard
+        character={character}
+        open={revealed}
+        onClose={() => setRevealed(false)}
+        trigger={peek}
+      />
       <RoleTipsPanel
         tips={game.character.tips}
         script={game.script}
