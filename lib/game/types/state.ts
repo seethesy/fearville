@@ -21,6 +21,18 @@ export const phaseName: Record<Phase, string> = {
   dayReview: 'Execution review',
   ended: 'Game ended',
 };
+/**
+ * The Storyteller's step that moves each day phase forward, as the day
+ * card's button names it: `advance` until the day's review, then `finishDay`.
+ */
+export const dayStep: Partial<Record<Phase, string>> = {
+  discovery: 'Start discussion',
+  discussion: 'Open nominations',
+  nomination: 'Close nominations',
+  defense: 'Open voting',
+  voting: 'Close voting',
+  dayReview: 'Start the night',
+};
 export type Player = {
   avatar?: string;
   deathEffect?: import('../cosmetics').DeathEffectId;
@@ -350,6 +362,8 @@ export type Control = {
   danger?: boolean;
   /** The dialog's submit button, when it should not repeat the title. */
   submitLabel?: string;
+  /** Why the control cannot be used yet. It shows disabled, with this beside it. */
+  reason?: string;
 };
 export const uuid = () => crypto.randomUUID();
 export function newPlayer(name: string, seat: number): Player {

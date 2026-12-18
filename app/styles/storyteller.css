@@ -593,3 +593,56 @@
     padding: 8px 12px 8px 4px;
   }
 }
+
+/* The Storyteller's day page: the next action's card, then the phase. */
+.day-board {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.day-board-main {
+  min-width: 0;
+}
+.day-board-main > :first-child {
+  margin-top: 0;
+}
+.next-action {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-top: 3px solid var(--primary);
+}
+.next-action h2 {
+  margin: 0;
+}
+.next-action .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.next-action .primary svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.next-action-reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.next-action-reason svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 800px) {
+  .day-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

@@ -7,6 +7,8 @@ import { RoleTipsPanel } from '@/components/role-tips';
 import { type TableContext } from './display.tsx';
 import { PlayerLobby } from './lobby.tsx';
 import { HostLobby } from './host-lobby.tsx';
+import { NextActionCard } from './day-card.tsx';
+import { dayNextAction } from './next-action.ts';
 export function TableFlow({
   game,
   refresh,
@@ -20,6 +22,9 @@ export function TableFlow({
   revealed,
   flash,
   predictions,
+  open,
+  socket,
+  controlPending,
 }: Pick<
   TableContext,
   | 'game'
@@ -34,6 +39,9 @@ export function TableFlow({
   | 'revealed'
   | 'flash'
   | 'predictions'
+  | 'open'
+  | 'socket'
+  | 'controlPending'
 >) {
   // A player's vote control sits beside their vote status instead of
   // below the live vote list, so it stays on screen on phones.
@@ -41,7 +49,14 @@ export function TableFlow({
     !game.host && game.phase === 'voting' && game.active
       ? core.find((c) => c.action === 'vote')
       : undefined;
-  const actions = voteControl ? core.filter((c) => c !== voteControl) : core;
+  // By day the Storyteller's next action leads the page in its own card;
+  // the phase's other controls follow in the flow panel as secondary.
+  const day = game.host ? dayNextAction(game.phase, core) : null;
+  const actions = day
+    ? day.rest
+    : voteControl
+      ? core.filter((c) => c !== voteControl)
+      : core;
   // This player's own nomination, shown as made until its ack.
   const nominating = predictions.find(
     (p) => p.action === 'nominate' && p.me === game.me,
@@ -68,8 +83,8 @@ export function TableFlow({
         <HostLobby {...{ game, refresh, core, setActiveTab, button, flash }} />
       </TabsContent>
     );
-  return (
-    <TabsContent value="flow">
+  const page = (
+    <>
       {game.phase !== 'lobby' && rite}
       {game.character && (
         <RoleTipsPanel
@@ -307,7 +322,7 @@ export function TableFlow({
               </p>
             ))}
             <div className="actions" data-tutorial="flow-actions">
-              {actions.map((c, i) => button(c, i === 0))}
+              {actions.map((c, i) => button(c, !day && i === 0))}
             </div>
           </section>
         )}
@@ -340,6 +355,21 @@ export function TableFlow({
           </section>
         )}
       </div>
+    </>
+  );
+  return (
+    <TabsContent value="flow">
+      {day ? (
+        <div className="day-board">
+          <NextActionCard
+            next={day.next}
+            {...{ open, socket, controlPending }}
+          />
+          <div className="day-board-main">{page}</div>
+        </div>
+      ) : (
+        page
+      )}
     </TabsContent>
   );
 }

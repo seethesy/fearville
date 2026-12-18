@@ -167,7 +167,7 @@ test.describe('phone', () => {
 
     // The Storyteller closes the vote: the yes counts and spends the token.
     await viewAs(page, 'Storyteller');
-    await page.getByRole('button', { name: 'Advance phase' }).click();
+    await page.getByRole('button', { name: 'Close voting' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Nominations',
     );

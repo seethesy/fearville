@@ -44,10 +44,12 @@ test('a one-tap action shows Sending… until its ack, and a rejection shows the
     });
   });
 
-  // Sandbox Discovery: the Storyteller's Advance phase is a one-tap control.
+  // Sandbox Discovery: the day card's next action, which advances the
+  // phase, is a one-tap control.
   await openFixture(page, 'discovery');
   const title = page.getByRole('heading', { level: 1 });
-  const advance = page.getByRole('button', { name: 'Advance phase' });
+  const advance = page.locator('section.next-action').getByRole('button');
+  await expect(advance).toHaveAccessibleName('Start discussion');
   await expect(advance).toBeEnabled();
   const before = (await title.textContent()) ?? '';
 

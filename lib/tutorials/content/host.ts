@@ -86,7 +86,7 @@ export const HOST_TOUR: Tutorial[] = [
     steps: [
       {
         title: 'Your next task',
-        body: 'At night this panel walks you through the night order one task at a time. By day it runs discussion, nominations and votes. The buttons for the next step are always here.',
+        body: 'At night this panel walks you through the night order one task at a time. By day a card names the next step, such as Open nominations or Start the night, and this panel runs discussion, nominations and votes below it.',
         target: 'flow-panel',
         tab: 'flow',
         illustration: 'flow',
