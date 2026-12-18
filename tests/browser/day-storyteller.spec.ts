@@ -109,7 +109,7 @@ test.describe('small phone', () => {
     ).toBeVisible();
     await expect(page.getByText('Player 2 leads the vote')).toBeVisible();
     await expect(() => expectTabsApart(page)).toPass({ timeout: 10_000 });
-    const confirm = page.getByRole('button', { name: 'Confirm day outcome' });
+    const confirm = page.getByRole('button', { name: 'Start the night' });
     await confirm.click();
     const resolve = page.getByRole('button', {
       name: 'Resolve death · Player 2',

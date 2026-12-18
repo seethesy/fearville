@@ -1,6 +1,7 @@
 import {
   scriptRoles,
   role,
+  curseDef,
   phaseName,
   type Game,
   type Actor,
@@ -20,6 +21,53 @@ import {
   check,
   num,
 } from './fields.ts';
+/** One state the Storyteller tracks for a seat; `curse` marks a curse. */
+export type SeatStatus = { label: string; curse?: true };
+/**
+ * Every state the Storyteller tracks for a player, for the in-play Seats
+ * tab: the curse first, then fear, protection, the other script states, the
+ * ability, setup picks that name them, their dead vote and today's
+ * nominations. Storyteller view only.
+ */
+export function seatStatuses(g: Game, p: Player): SeatStatus[] {
+  const name = (id: string) => g.players.find((q) => q.id === id)?.name ?? id;
+  const out: SeatStatus[] = [];
+  if (p.curse)
+    out.push({
+      label:
+        `${curseDef(p.curse)?.name ?? p.curse} curse` +
+        (p.curse === 'fractured' && p.fractured
+          ? ` · also ${role(p.fractured)?.name ?? p.fractured}`
+          : ''),
+      curse: true,
+    });
+  const add = (on: unknown, label: string) => {
+    if (on) out.push({ label });
+  };
+  // Divine Celestials keeps its fear in the poisoned flag.
+  add(p.feared || p.poisoned, 'Feared');
+  add(p.protected, 'Protected');
+  add(p.drunk && p.role !== 'drunk' && p.curse !== 'drunk', 'Drunk');
+  add(p.marked, 'Marked');
+  add(g.hms?.nightmare?.bound === p.id, 'Haunted');
+  if (p.extraLife)
+    add(true, p.extraLife === 1 ? 'Extra life' : `${p.extraLife} extra lives`);
+  add(p.used, 'Ability used');
+  add(
+    p.charge,
+    `${p.role === 'executioner' ? 'Target' : 'Ward'}: ${name(p.charge ?? '')}`,
+  );
+  add(isMoon(g) && p.acts, `Acts as ${role(p.acts ?? '')?.name ?? p.acts}`);
+  add(
+    g.redHerring && g.redHerring === p.id,
+    isHof(g) ? 'Sinful Villager' : 'Red herring',
+  );
+  if (!p.alive) add(true, p.ghost ? 'Dead vote available' : 'Dead vote spent');
+  add(g.nominees.includes(p.id), 'Nominated today');
+  add(g.nominators.includes(p.id), 'Nomination used');
+  add(p.departed, 'Left the table');
+  return out;
+}
 /** Roles for a seat's "Assign character" picker, with whose each one is. */
 export function seatRoleOptions(
   g: Game,
@@ -223,7 +271,7 @@ export function hostSeatControls(
       );
       add(
         'rewind',
-        'Revert to an earlier decision',
+        'Decision history',
         'Revert that decision and all later game changes. Information already read cannot be unseen.',
         [
           select(
@@ -246,8 +294,8 @@ export function hostSeatControls(
     if (g.phase !== 'lobby') {
       add(
         'overridePhase',
-        'Change phase manually',
-        'Preserves existing day counters and task completion. Use rewind to restore an earlier round.',
+        'Advance phase',
+        'Move the game to another phase by hand. Day counters and finished tasks stay; to restore an earlier round, use Decision history.',
         [
           select(
             'phase',
@@ -265,8 +313,8 @@ export function hostSeatControls(
       );
       add(
         'end',
-        'End game',
-        'Confirm a winning team after reviewing character effects.',
+        'Announce winners',
+        'This ends the game for every player. Confirm the winning team after reviewing character effects.',
         [
           select(
             'winner',

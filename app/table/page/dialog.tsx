@@ -352,7 +352,11 @@ export function TableActionDialog({
                 (selected?.action === 'night' && !confirmation)
               }
             >
-              {sending ? <PendingLabel /> : selected?.title || 'Apply'}
+              {sending ? (
+                <PendingLabel />
+              ) : (
+                selected?.submitLabel || selected?.title || 'Apply'
+              )}
             </button>
           )}
         </form>

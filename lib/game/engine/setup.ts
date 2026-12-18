@@ -1,4 +1,4 @@
-import { parseTimer } from '../timer-format.ts';
+import { parseTimer, TIMER_MAX, TIMER_MIN } from '../timer-format.ts';
 import { assignAvatars } from '../avatars.ts';
 import {
   role,
@@ -347,8 +347,8 @@ export function setupCommand(
                 : undefined),
           );
           requireThat(
-            Number.isInteger(n) && n >= 5 && n <= 3600,
-            'Each timer must be 5–3600 seconds.',
+            Number.isInteger(n) && n >= TIMER_MIN && n <= TIMER_MAX,
+            `Each timer must be ${TIMER_MIN}–${TIMER_MAX} seconds.`,
           );
           g.timers[key] = n;
         }

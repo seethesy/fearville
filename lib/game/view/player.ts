@@ -38,6 +38,7 @@ import { isHof, sphinxGlimpse, fracturedRoles, isWoken } from '../hof.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
+import { seatStatuses } from './seats.ts';
 export function view(
   g: Game,
   a: Actor,
@@ -358,6 +359,8 @@ export function view(
               feared: !!p.feared,
               curse: p.curse ?? null,
               fractured: p.fractured ?? null,
+              // Every state the in-play Seats tab lists for this seat.
+              statuses: seatStatuses(g, p),
             }
           : {}),
         nominated: g.nominees.includes(p.id),

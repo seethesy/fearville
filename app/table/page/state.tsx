@@ -36,7 +36,7 @@ export function useTableState() {
     [notice, setNotice] = useState(''),
     [settingsOpen, setSettingsOpen] = useState(false),
     [revealed, setRevealed] = useState(false),
-    [chatPlayer, setChatPlayer] = useState('all'),
+    [chatPlayer, setChatPlayer] = useState(''),
     [activeTab, setActiveTab] = useState('flow'),
     // The open step of the Storyteller's Setup tab (the lobby's Seats tab).
     [setupStep, setSetupStep] = useState<SetupStep>('roles'),

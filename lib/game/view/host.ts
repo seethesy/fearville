@@ -8,6 +8,7 @@ import {
   TEAM_ORDER,
   TEAM_NAMES,
   playerRange,
+  dayStep,
   type Game,
   type Actor,
   type Field,
@@ -17,7 +18,13 @@ import {
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { isHof, bluffsNeeded, pardonedToday, CHARGED } from '../hof.ts';
+import {
+  isHof,
+  bluffsNeeded,
+  pardonedToday,
+  pardonPending,
+  CHARGED,
+} from '../hof.ts';
 import { withVerdict } from '../eligibility.ts';
 import {
   curseVerdict,
@@ -382,7 +389,7 @@ export function hostPhaseControls(
       ]);
       add(
         'advance',
-        'Advance phase',
+        dayStep[g.phase] ?? 'Advance phase',
         'End this phase now and advance the game.',
         [],
         true,
@@ -396,15 +403,15 @@ export function hostPhaseControls(
     )
       add(
         'advance',
-        'Advance phase',
+        dayStep[g.phase] ?? 'Advance phase',
         'Sandbox timers are disabled. Advance whenever you are ready.',
         [],
         true,
       );
-    if (g.phase === 'dayReview')
+    if (g.phase === 'dayReview') {
       add(
         'finishDay',
-        'Confirm day outcome',
+        dayStep.dayReview!,
         (g.execution
           ? `Executed today: ${nameOf(g, g.execution)}.`
           : pardonedToday(g)
@@ -415,5 +422,9 @@ export function hostPhaseControls(
           ' Confirm to apply the automatic result.',
         [],
       );
+      if (pardonPending(g))
+        result[result.length - 1].reason =
+          'Resolve the Magistrate’s pardon first.';
+    }
   }
 }

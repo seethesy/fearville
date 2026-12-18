@@ -94,7 +94,7 @@ export const HOST_TOUR: Tutorial[] = [
     steps: [
       {
         title: 'Your next task',
-        body: 'At night this panel walks you through the night order one task at a time. By day it runs discussion, nominations and votes. The buttons for the next step are always here.',
+        body: 'At night this panel walks you through the night order one task at a time. By day a card names the next step, such as Open nominations or Start the night, and this panel runs discussion, nominations and votes below it.',
         target: 'flow-panel',
         tab: 'flow',
         illustration: 'flow',
@@ -118,8 +118,8 @@ export const HOST_TOUR: Tutorial[] = [
         illustration: 'night',
       },
       {
-        title: 'Undo and rewind',
-        body: 'Made a mistake? Controls can undo your last ruling, rewind to an earlier point, change the phase or end the game. Every ruling is listed in the decision history.',
+        title: 'Undo and Decision history',
+        body: 'Made a mistake? In Controls, Undo last decision takes back your last ruling after you confirm, and Decision history lists every ruling so you can revert to an earlier one. Advance phase moves the game on by hand, and Announce winners ends it.',
         target: 'host-controls',
         tab: 'control',
         illustration: 'recap',
@@ -152,7 +152,7 @@ export const HOST_SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Seats',
-        body: 'Before the first night this tab is Setup: the roles, seats, setup picks and Night Rite steps. Once the game starts it is Seats: every player with their character, whether they are alive and their remaining votes. Only you see the characters here.',
+        body: 'Before the first night this tab is Setup: the roles, seats, setup picks and Night Rite steps. Once the game starts it is Seats: every player with their character, whether they are alive, every status they carry and their vigil. Only you see the characters here.',
         illustration: 'seat',
       },
     ],
@@ -164,12 +164,12 @@ export const HOST_SECTIONS: Tutorial[] = [
     tab: 'control',
     platforms: ['web'],
     title: 'Controls',
-    summary: 'Night Rite setup, undo, rewind and ending the game.',
+    summary: 'Setup, timers, undo, decision history and ending the game.',
     audience: 'host',
     steps: [
       {
-        title: 'Storyteller controls',
-        body: 'Set up the Night Rite before it opens, undo your last ruling, rewind, change the phase or end the game. Every ruling is recorded in the decision history.',
+        title: 'Controls',
+        body: 'In the lobby, Script setup and Night Rite open their setup steps. Timers sets each phase’s length in 15-second steps. During the game, Undo last decision takes back your last ruling, Decision history reverts to an earlier one, Advance phase moves the game on by hand and Announce winners ends it.',
         target: 'host-controls',
         illustration: 'settings',
       },
