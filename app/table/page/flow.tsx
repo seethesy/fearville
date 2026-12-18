@@ -20,6 +20,10 @@ export function TableFlow({
   revealed,
   flash,
   predictions,
+  openSetupStep,
+  submit,
+  controlPending,
+  socket,
 }: Pick<
   TableContext,
   | 'game'
@@ -34,6 +38,10 @@ export function TableFlow({
   | 'revealed'
   | 'flash'
   | 'predictions'
+  | 'openSetupStep'
+  | 'submit'
+  | 'controlPending'
+  | 'socket'
 >) {
   // A player's vote control sits beside their vote status instead of
   // below the live vote list, so it stays on screen on phones.
@@ -65,7 +73,19 @@ export function TableFlow({
   if (game.host && game.phase === 'lobby')
     return (
       <TabsContent value="flow">
-        <HostLobby {...{ game, refresh, core, setActiveTab, button, flash }} />
+        <HostLobby
+          {...{
+            game,
+            refresh,
+            core,
+            button,
+            flash,
+            submit,
+            controlPending,
+            socket,
+            openSetupStep,
+          }}
+        />
       </TabsContent>
     );
   return (

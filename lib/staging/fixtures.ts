@@ -240,7 +240,7 @@ class Driver {
       redeal: true,
     });
   }
-  // Horrors of Fearville has no random role set. The fixture
+  // A Horrors of Fearville fixture deals a fixed role set: it
   // chooses the first preset for its size (or a roster-order role set) and
   // presses Shuffle onto seats; Holy Moon and Stars keeps its random deal.
   deal() {

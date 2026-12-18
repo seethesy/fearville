@@ -23,7 +23,14 @@ import {
 } from '../types.ts';
 import { assignRandomRoles, shuffleRoleSet } from '../assignment.ts';
 import { presetById, presetsFor } from '../hof/presets.ts';
-import { checkHofRetired } from '../hof.ts';
+import {
+  CHARGED,
+  checkHofRetired,
+  hofApplyCurses,
+  hofCheckPicks,
+  isHof,
+} from '../hof.ts';
+import { isMoon } from '../hms.ts';
 import { renumberSeats } from '../seat-order.ts';
 import { requireThat, clean, log, person } from './shared.ts';
 export function setupCommand(
@@ -296,6 +303,34 @@ export function setupCommand(
       return previousOwner
         ? `Assigned ${role(nextRole)?.name} to ${p.name} and ${previousRole ? 'swapped' : 'cleared'} ${previousOwner.name}'s character.`
         : `Assigned ${role(nextRole)?.name} to ${p.name}.`;
+    }
+
+    // The setup picks the start form also carries (Horror masks, curses,
+    // the Fractured second role, the Sinful Villager, targets and wards),
+    // saved in the lobby without starting. Each named pick is checked as the
+    // start command checks it; a pick sent empty is cleared. Picks still
+    // missing stay listed in the setup checks.
+    case 'saveSetup': {
+      requireThat(g.phase === 'lobby', 'Make setup picks in the lobby.');
+      if (isHof(g) || isMoon(g)) hofCheckPicks(g, c);
+      const maskKeys = ['bluff1', 'bluff2', 'bluff3'];
+      if (maskKeys.some((key) => key in c)) {
+        const masks = maskKeys.map((key) => clean(c[key])).filter(Boolean);
+        checkHofRetired(g, masks);
+        g.bluffs = masks;
+      }
+      if ('redHerring' in c) g.redHerring = clean(c.redHerring);
+      for (const p of g.players)
+        if (CHARGED.includes(p.role) && 'charge_' + p.id in c) {
+          const id = clean(c['charge_' + p.id]);
+          if (id) p.charge = id;
+          else delete p.charge;
+        }
+      hofApplyCurses(g, c);
+      if ('fracturedRole' in c && !clean(c.fracturedRole))
+        for (const p of g.players) delete p.fractured;
+      log(g, 'Saved the setup picks.', now);
+      return 'Setup picks saved.';
     }
 
     case 'configure': {

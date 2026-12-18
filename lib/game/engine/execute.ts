@@ -52,6 +52,7 @@ export function executeCommand(
     'setRoleSet',
     'shuffleRoles',
     'configure',
+    'saveSetup',
     'edit',
     'start',
     'pause',

@@ -1,7 +1,8 @@
 // Fixed Horrors of Fearville role sets for staging fixtures, tests
 // and load scripts. Test data only: the Storyteller is never offered these.
-// The product has no random role set; a table gets its roles from a preset or
-// the Storyteller's own role set, placed by hand or by "Shuffle onto seats".
+// Fixtures use fixed sets, not the Storyteller's Randomize, so a fixture
+// deals the same table every time; the roles are placed by "Shuffle onto
+// seats".
 import { presetsFor } from '../game/hof/presets.ts';
 import {
   TEAM_ORDER,

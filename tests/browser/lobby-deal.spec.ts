@@ -1,19 +1,23 @@
-// Horrors of Fearville has no random deal. The
-// Storyteller chooses a role preset and presses Shuffle onto seats; that
-// places roles only. Every setup pick (the curse, the Executioner's target,
-// the Detective's Sinful Villager, the Horror masks) stays empty, and Deal
-// stays refused with "Still to choose: …" naming what is missing until the
-// Storyteller has chosen each one with the bubble pickers. Then the game
-// starts and a player's screen moves to Night 1. Phone (390×844), then
-// desktop width.
-import { expect, test, type Locator } from '@playwright/test';
+// Horrors of Fearville has no random deal. The Storyteller chooses a role
+// preset in the Setup tab's Roles step and presses Shuffle onto seats in its
+// Seats step; that places roles only. Every setup pick (the curse, the
+// Executioner's target, the Detective's Sinful Villager, the Horror masks)
+// stays empty: the setup picks list what is still to choose, save what is
+// chosen, and the Setup step and Start the first night stay marked and
+// disabled until the Storyteller has chosen each one with the bubble pickers.
+// Then the first night starts from the Lobby tab and a player's screen moves
+// to Night 1. Phone (390×844), then desktop width.
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
   closeNightPopups,
+  chooseFromDropdown,
   expectNoSidewaysScroll,
   expectWithinWidth,
+  openSetupStep,
   openSizedFixture,
+  openTab,
   skipTutorials,
   viewAs,
 } from './support';
@@ -72,95 +76,120 @@ async function chooseRole(dialog: Locator, label: string, chosen: string[]) {
   ).toBeVisible();
 }
 
-test('after a preset is shuffled onto seats the setup picks stay empty; Deal names what is missing until each is chosen, then the game starts', async ({
+const stepButton = (page: Page, name: string) =>
+  page
+    .getByRole('navigation', { name: 'Setup steps' })
+    .getByRole('button', { name: new RegExp(`^${name},`) });
+
+/** Open the setup picks dialog from the Setup step. */
+async function openPicks(page: Page) {
+  await openSetupStep(page, 'Setup');
+  await page.getByRole('button', { name: 'Choose setup picks' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save setup picks' });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+test('after a preset is shuffled onto seats the setup picks stay empty; the Setup step names what is missing until each is chosen, then the first night starts', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await skipTutorials(page);
   await page.setViewportSize(PHONE);
   // A 9-seat Standard lobby: "Fear and fire" has a Detective, an
   // Executioner and one curse (Fractured).
   await openSizedFixture(page, 'lobby', { seats: 9, script: 'horrors' });
-  const presets = page.getByRole('region', {
-    name: 'Role presets (Storyteller only)',
-  });
-  const fire = presets
-    .getByRole('group', { name: 'Role presets' })
-    .getByRole('button', { name: /^Fear and fire/ });
-  await fire.click();
-  await expect(fire).toHaveAttribute('aria-pressed', 'true');
-  // There is no random deal in Horrors of Fearville.
+  await openSetupStep(page, 'Roles');
+  await chooseFromDropdown(page, 'Preset', 'Fear and fire');
+  // Horrors of Fearville has no random deal onto seats.
   await expect(
     page.getByRole('button', { name: 'Randomly assign roles' }),
   ).toHaveCount(0);
-  const set = presets.getByRole('region', { name: 'Role set' });
+  await openSetupStep(page, 'Seats');
   await page
     .getByRole('button', { name: 'Shuffle onto seats' })
     .first()
     .click();
-  await expect(set).toContainText('9 of 9 roles on seats');
+  await expect(stepButton(page, 'Seats')).toHaveAccessibleName('Seats, done');
+  await expect(
+    page
+      .getByRole('region', { name: 'Seats step' })
+      .getByRole('region', { name: 'Role set' }),
+  ).toContainText('9 of 9 roles on seats');
 
-  await page.getByRole('button', { name: 'Deal roles & begin night' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Deal roles & begin night' });
-  await expect(dialog).toBeVisible();
+  let dialog = await openPicks(page);
   await expectWithinWidth(dialog);
   await expectNoSidewaysScroll(page);
 
   // Every pick is empty: Shuffle placed roles and nothing else.
-  const curse = dialog.getByRole('radiogroup', { name: CURSE });
-  const sinful = dialog.getByRole('radiogroup', { name: SINFUL });
-  const target = dialog.getByRole('radiogroup', { name: TARGET });
-  for (const picker of [curse, sinful, target]) await expectNoPlayer(picker);
+  let curse = dialog.getByRole('radiogroup', { name: CURSE });
+  const sinful = () => dialog.getByRole('radiogroup', { name: SINFUL });
+  const target = () => dialog.getByRole('radiogroup', { name: TARGET });
+  for (const picker of [curse, sinful(), target()])
+    await expectNoPlayer(picker);
   for (const label of [SECOND_ROLE, ...MASKS])
     await expect(
       dialog.getByRole('button', { name: `${label}: Choose…`, exact: true }),
     ).toBeVisible();
 
-  // Deal is refused and says what is missing.
-  const missing = dialog.locator('.missing-picks');
-  const confirm = dialog.getByRole('button', { name: 'Confirm' });
-  await expect(missing).toHaveText(/^Still to choose: /);
+  // The dialog says what is missing.
+  const missing = () => dialog.locator('.missing-picks');
+  await expect(missing()).toHaveText(/^Still to choose: /);
   for (const text of [
     'Fractured curse (',
     'Detective’s Sinful Villager',
     'Executioner’s target',
     ...MASKS,
   ])
-    await expect(missing).toContainText(text);
-  await expect(confirm).toBeDisabled();
+    await expect(missing()).toContainText(text);
 
-  // Phone: the curse and the Fractured player's second role.
+  // Phone: the curse and the Fractured player's second role, saved.
   await choosePlayer(curse);
-  await expect(missing).not.toContainText('Fractured curse');
+  await expect(missing()).not.toContainText('Fractured curse');
   const roles: string[] = [];
   await chooseRole(dialog, SECOND_ROLE, roles);
-  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Save setup picks' }).click();
+  await expect(dialog).toBeHidden();
+  // The rest are still to choose: the step stays marked, Start disabled.
+  await expect(stepButton(page, 'Setup')).toHaveAccessibleName(
+    'Setup, something left to do',
+  );
+  await openTab(page, 'Lobby');
+  const start = page.getByRole('button', {
+    name: 'Start the first night',
+    exact: true,
+  });
+  await expect(start).toBeDisabled();
 
-  // Desktop: the rest, one at a time. Deal stays refused until the last.
+  // Desktop: the saved picks come back; the rest, one at a time.
   await page.setViewportSize(DESKTOP);
-  await choosePlayer(sinful);
-  await expect(missing).not.toContainText('Sinful Villager');
-  await expect(confirm).toBeDisabled();
-  await choosePlayer(target);
-  await expect(missing).not.toContainText('Executioner’s target');
-  await expect(confirm).toBeDisabled();
+  dialog = await openPicks(page);
+  curse = dialog.getByRole('radiogroup', { name: CURSE });
+  await expect(
+    curse
+      .getByRole('radio', { checked: true })
+      .filter({ hasNotText: /^None$/ }),
+  ).toHaveCount(1);
+  await choosePlayer(sinful());
+  await expect(missing()).not.toContainText('Sinful Villager');
+  await choosePlayer(target());
+  await expect(missing()).not.toContainText('Executioner’s target');
   for (const [i, label] of MASKS.entries()) {
     await chooseRole(dialog, label, roles);
-    if (i < MASKS.length - 1) {
-      await expect(missing).not.toContainText(label);
-      await expect(confirm).toBeDisabled();
-    }
+    if (i < MASKS.length - 1) await expect(missing()).not.toContainText(label);
   }
-  await expect(missing).toHaveCount(0);
-  await expect(confirm).toBeEnabled();
-  await confirm.click();
-
-  // The game starts: the dialog closes and the lobby's Deal button is gone.
+  await expect(missing()).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Save setup picks' }).click();
   await expect(dialog).toBeHidden();
-  await expect(
-    page.getByRole('button', { name: 'Deal roles & begin night' }),
-  ).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Lobby' })).toHaveCount(0);
+  await expect(stepButton(page, 'Setup')).toHaveAccessibleName('Setup, done');
+
+  // Nothing is marked: Start the first night starts the game.
+  await openTab(page, 'Lobby');
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(start).toHaveCount(0);
+  await expect(page.getByRole('tab').nth(0)).toHaveAccessibleName('Game');
+  await expect(page.getByRole('tab').nth(1)).toHaveAccessibleName(/^Seats\b/);
 
   // A player's screen moves from the lobby to Night 1.
   await closeNightPopups(page);

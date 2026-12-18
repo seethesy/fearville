@@ -20,11 +20,13 @@
 // The same picker replaces every dropdown outside the admin pages.
 // `kind="plain"` lists any value/label options (settings, filters); `values`
 // makes a multi-pick, where the group is role="group" and each bubble a
-// role="checkbox" (onChange gets the toggled value).
+// role="checkbox" (onChange gets the toggled value). `dropdown` opens a plain
+// pick from a button, as the role popover does: only the Storyteller's script
+// and preset pickers in the Roles step use it.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronDown, Check, Ban } from 'lucide-react';
 import { curseDef, role } from '@/lib/game/types';
-import type { Option } from '@/lib/game/types';
+import { cn } from '@/lib/utils';
 import { useLiveText } from './text-context';
 import { RoleStrength } from './strength-pips';
 import {
@@ -36,12 +38,13 @@ import {
   type Bubble,
   type BubblePlayer,
   type PickKind,
+  type PickOption,
 } from './bubble-picker-model';
 
 export type BubblePickerProps = {
   /** The field label; also the radiogroup's accessible name. */
   label: string;
-  options: readonly Option[];
+  options: readonly PickOption[];
   value: string;
   /** Called with the picked value (in a multi-pick, the toggled value). */
   onChange: (value: string) => void;
@@ -63,6 +66,8 @@ export type BubblePickerProps = {
   /** Hide the visible label (the caller shows its own). */
   hideLabel?: boolean;
   disabled?: boolean;
+  /** Open a plain pick from a button, floating under it (a dropdown). */
+  dropdown?: boolean;
 };
 
 export function BubblePicker({
@@ -80,6 +85,7 @@ export function BubblePicker({
   placeholder = 'Choose…',
   hideLabel = false,
   disabled = false,
+  dropdown = false,
 }: BubblePickerProps) {
   const id = useId();
   const labelId = id + '-label';
@@ -92,7 +98,7 @@ export function BubblePicker({
     storyteller,
     kind,
   });
-  const popover = picked === 'role' && !values;
+  const popover = (picked === 'role' || dropdown) && !values;
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -139,7 +145,10 @@ export function BubblePicker({
   );
 
   return (
-    <div className="field bubble-field" ref={wrapper}>
+    <div
+      className={cn('field bubble-field', dropdown && 'bubble-dropdown')}
+      ref={wrapper}
+    >
       <span id={labelId} className={hideLabel ? 'sr-only' : 'bubble-label'}>
         {label}
       </span>

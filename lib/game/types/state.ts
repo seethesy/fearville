@@ -236,7 +236,7 @@ export type RoleSet = {
   preset?: string;
   /** Role ids, at most one per seat. */
   roles: string[];
-  /** Curse ids to place on Villagers in the Deal roles dialog. */
+  /** Curse ids to place on Villagers in the Setup step. */
   curses: string[];
 };
 export type Game = {

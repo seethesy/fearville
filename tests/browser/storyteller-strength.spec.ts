@@ -1,17 +1,25 @@
 // The Storyteller sees Good, Evil and Traveler strength bars and a
-// balance verdict in the Deal roles dialog, and placing a curse lowers Good.
+// balance verdict in the setup picks dialog, and placing a curse lowers Good.
 // A Divine Celestials table shows role pips and the Good and Evil bars too.
 import { expect, test, type Page } from '@playwright/test';
-import { openFixture, openTab, skipTutorials } from './support';
+import {
+  chooseFromDropdown,
+  openFixture,
+  openSetupStep,
+  openTab,
+  skipTutorials,
+} from './support';
 
 /**
- * On the 12-seat Horrors Plus lobby fixture, choose the Courthouse preset
- *, shuffle it onto the seats and open Deal roles.
+ * On the 12-seat Horrors Plus lobby fixture, choose the Courthouse preset,
+ * shuffle it onto the seats and open the setup picks.
  */
 async function openDealDialog(page: Page) {
   await skipTutorials(page);
   await openFixture(page, 'lobby');
-  await page.getByRole('button', { name: /^Courthouse/ }).click();
+  await openSetupStep(page, 'Roles');
+  await chooseFromDropdown(page, 'Preset', 'Courthouse');
+  await openSetupStep(page, 'Seats');
   await expect(
     page.getByRole('region', { name: 'Role set' }).getByRole('heading'),
   ).toHaveText('Role set: Courthouse');
@@ -19,16 +27,16 @@ async function openDealDialog(page: Page) {
     .getByRole('button', { name: 'Shuffle onto seats' })
     .first()
     .click();
-  // A control without fields applies at once; the setup checklist then asks
-  // for the curses.
+  // A control without fields applies at once; the Setup step then asks for
+  // the curses.
+  await openSetupStep(page, 'Setup');
   await expect(
-    page.getByText(/Place exactly \d curses? on different Villagers/).first(),
+    page
+      .getByRole('region', { name: 'Setup step' })
+      .getByText(/Place exactly \d curses? on different Villagers/),
   ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Deal roles & begin night' })
-    .first()
-    .click();
-  const deal = page.getByRole('dialog', { name: 'Deal roles & begin night' });
+  await page.getByRole('button', { name: 'Choose setup picks' }).click();
+  const deal = page.getByRole('dialog', { name: 'Save setup picks' });
   await expect(deal).toBeVisible();
   return deal;
 }
@@ -45,7 +53,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('Deal roles shows team strength and a curse lowers Good', async ({
+    test('the setup picks show team strength and a curse lowers Good', async ({
       page,
     }) => {
       const deal = await openDealDialog(page);
@@ -104,7 +112,7 @@ for (const [label, viewport] of [
   test.describe(`Divine Celestials ${label}`, () => {
     test.use({ viewport });
 
-    test('the role picker and Deal roles show strength and balance', async ({
+    test('the role picker and the setup picks show strength and balance', async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -118,10 +126,10 @@ for (const [label, viewport] of [
       });
       expect(opened.ok(), await opened.text()).toBe(true);
       await page.goto('/table');
-      await openTab(page, 'Seats');
+      await openSetupStep(page, 'Roles');
 
-      // Seats: each character carries pips; the balance has Good and Evil
-      // and no Travelers (the script has none).
+      // Roles: each character carries pips; the balance card has Good and
+      // Evil and no Travelers (the script has none).
       const picker = page
         .locator('section')
         .filter({
@@ -131,23 +139,19 @@ for (const [label, viewport] of [
         })
         .first();
       await expect(picker).toBeVisible();
-      await expect(picker.getByText('Halo strength 4 of 5')).toBeAttached();
       await expect(
-        picker.getByText('Grim Reaper strength 4 of 5'),
-      ).toBeAttached();
+        picker.getByRole('button', { name: 'Halo', exact: true }),
+      ).toHaveAccessibleDescription('Strength 4 of 5');
+      await expect(
+        picker.getByRole('button', { name: 'Grim Reaper', exact: true }),
+      ).toHaveAccessibleDescription('Strength 4 of 5');
       const balance = picker.getByRole('region', {
-        name: 'Team strength (Storyteller only)',
+        name: 'Balance (Storyteller only)',
       });
       await expect(balance).toBeVisible();
-      await expect(
-        balance.getByRole('region', { name: 'Good', exact: true }),
-      ).toBeVisible();
-      await expect(
-        balance.getByRole('region', { name: 'Evil', exact: true }),
-      ).toBeVisible();
-      await expect(
-        balance.getByRole('region', { name: 'Travelers', exact: true }),
-      ).toHaveCount(0);
+      await expect(balance.getByText('Good', { exact: true })).toBeVisible();
+      await expect(balance.getByText('Evil', { exact: true })).toBeVisible();
+      await expect(balance.getByText(/^Travelers/)).toHaveCount(0);
 
       // Rules: every role card and curse carries its pips for the Storyteller.
       await openTab(page, 'Rules');
@@ -156,31 +160,26 @@ for (const [label, viewport] of [
       await expect(
         rules.getByText('Drunk curse strength 3 of 5'),
       ).toBeAttached();
-      await openTab(page, 'Seats');
+      await openSetupStep(page, 'Roles');
 
-      // Deal roles: the bars and verdict for the seated roles.
+      // The setup picks: the bars and verdict for the seated roles.
       await page
         .getByRole('button', { name: 'Randomly assign roles' })
         .first()
         .click();
-      // A role on every seat; the setup checklist on the Lobby tab then asks
-      // for the curses.
+      // A role on every seat; the Setup step then asks for the curses.
+      await openSetupStep(page, 'Seats');
       await expect(
         page.getByRole('button', { name: /^Assign character to / }).first(),
       ).not.toHaveText(/Choose/);
-      await openTab(page, 'Lobby');
+      await openSetupStep(page, 'Setup');
       await expect(
         page
-          .getByText(/Place exactly \d curses? on different Villagers/)
-          .first(),
+          .getByRole('region', { name: 'Setup step' })
+          .getByText(/Place exactly \d curses? on different Villagers/),
       ).toBeVisible();
-      await page
-        .getByRole('button', { name: 'Deal roles & begin night' })
-        .first()
-        .click();
-      const deal = page.getByRole('dialog', {
-        name: 'Deal roles & begin night',
-      });
+      await page.getByRole('button', { name: 'Choose setup picks' }).click();
+      const deal = page.getByRole('dialog', { name: 'Save setup picks' });
       await expect(deal).toBeVisible();
       const strength = deal.getByRole('region', {
         name: 'Team strength (Storyteller only)',

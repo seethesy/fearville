@@ -15,6 +15,7 @@ export {
   tasks,
   nightChoiceTask,
   setupIssues,
+  setupChecks,
   winHints,
   death,
   tick,

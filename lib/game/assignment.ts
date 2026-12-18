@@ -36,9 +36,10 @@ function seededShuffle(g: Game) {
 }
 
 // "Randomly assign roles". Divine Celestials (both versions) keeps its random
-// deal (it has no presets yet). In Horrors of Fearville no action makes up a
-// role set: the Storyteller chooses a preset or a role set, then places each
-// role or presses "Shuffle onto seats" (shuffleRoleSet). An explicit `roles`
+// deal (it has no presets yet). In Horrors of Fearville no server action
+// makes up a role set: the Storyteller chooses a preset, their own role set
+// or the browser's Randomize, then places each role or presses "Shuffle onto
+// seats" (shuffleRoleSet). An explicit `roles`
 // list (sent by older clients) is still shuffled onto the seats.
 export function assignRandomRoles(g: Game, requested?: unknown): string {
   const configured = setupCounts(g);

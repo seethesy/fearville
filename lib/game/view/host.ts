@@ -296,9 +296,22 @@ export function hostPhaseControls(
           'Shuffle onto seats',
           'Place each role of the role set on one seat at random. Nothing else changes: you still choose curses, masks and targets, and you can change any seat afterward.',
         );
+      // The setup picks without starting: the Setup tab's Setup step.
+      add(
+        'saveSetup',
+        'Save setup picks',
+        (cursedCount(g)
+          ? `Place ${cursedCount(g)} curse${cursedCount(g) === 1 ? '' : 's'} on different Villagers below. `
+          : '') +
+          'Choose each pick yourself: nothing is filled in for you. Save as often as you like; the first night can start once every required pick is made.',
+        [
+          ...setupFields.filter((f) => f.key !== 'confirmSetup'),
+          ...overrideFields,
+        ],
+      );
       add(
         'start',
-        'Deal roles & begin night',
+        'Start the first night',
         (cursedCount(g)
           ? `Place ${cursedCount(g)} curse${cursedCount(g) === 1 ? '' : 's'} on different Villagers below. `
           : '') +

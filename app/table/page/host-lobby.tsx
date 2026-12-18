@@ -1,42 +1,102 @@
 'use client';
 import { useId } from 'react';
+import { CircleCheck, Moon, TriangleAlert } from 'lucide-react';
 import { GlossaryText } from '@/components/glossary-text';
-import { RolePresets } from '@/components/role-presets';
 import { ShareInvite } from '@/components/share-invite';
 import { InviteFriends } from '@/components/social/invite-friends';
 import { TablePlayers } from '@/components/table-players';
 import { seatedText, unseatedText } from '@/lib/game/seat-order';
-import { type TableContext } from './display.tsx';
+import { PATTERNS } from '@/lib/rite/types';
+import { cn } from '@/lib/utils';
+import { PendingLabel, type TableContext } from './display.tsx';
+import { checksByStep, summary, type SetupStep } from './setup-steps.ts';
 
 // Sandbox seat controls: secondary actions in the Players card.
 const DUMMY_ACTIONS = ['addDummy', 'removeDummy'];
+// Controls that live in the Setup tab's steps, or in this tab's own rows.
+const STEP_ACTIONS = [
+  'setScript',
+  'setRoleDistribution',
+  'resetRoleDistribution',
+  'randomAssign',
+  'shuffleRoles',
+  'saveSetup',
+  'start',
+];
+/** The start command alone: the setup picks are saved in the Setup step. */
+const START = { confirmSetup: true };
 
 /**
  * The Storyteller's Lobby tab. It leads with the players: who has joined,
  * where they sit and who still needs a seat, with the seat order, removing a
- * player, the invite and the Sandbox's dummy seats. The session setup and the
- * deal follow; the deal stays disabled, naming them, while anyone has no
- * seat.
+ * player, the invite and the Sandbox's dummy seats. "Ready to start?" follows:
+ * one row per setup step, marked while the server reports something left to
+ * do there, each opening its step, and the start of the first night, disabled
+ * while any row is marked or anyone has no seat.
  */
 export function HostLobby({
   game,
-  refresh,
   core,
-  setActiveTab,
+  refresh,
   button,
   flash,
+  submit,
+  controlPending,
+  socket,
+  openSetupStep,
 }: Pick<
   TableContext,
-  'game' | 'refresh' | 'core' | 'setActiveTab' | 'button' | 'flash'
+  | 'game'
+  | 'refresh'
+  | 'core'
+  | 'button'
+  | 'flash'
+  | 'submit'
+  | 'controlPending'
+  | 'socket'
+  | 'openSetupStep'
 >) {
   const titleId = useId();
+  const readyId = useId();
   const reasonId = useId();
   const addDummy = core.find((c) => c.action === 'addDummy');
   const start = core.find((c) => c.action === 'start');
-  const setup = core.filter(
-    (c) => c !== start && !DUMMY_ACTIONS.includes(c.action),
+  const save = core.find((c) => c.action === 'saveSetup');
+  const other = core.filter(
+    (c) =>
+      !STEP_ACTIONS.includes(c.action) && !DUMMY_ACTIONS.includes(c.action),
   );
   const unseated = unseatedText(game.players);
+  const by = checksByStep(game.setupChecks);
+  const rite = game.rite?.host ? game.rite : null;
+  // A table with no pick to make (no curses, masks or targets) has no row
+  // for them.
+  const decisions =
+    by.setup.length > 0 ||
+    !!save?.fields.some((f) => f.type !== 'hidden' && f.key !== 'override');
+  const rows: { step: SetupStep; title: string; left: string[] }[] = [
+    { step: 'roles', title: 'Roles and curses chosen', left: by.roles },
+    {
+      step: 'seats',
+      title: 'Roles and curses placed on seats',
+      // Players without a seat have their own row below.
+      left: by.seats.filter((text) => text !== unseated),
+    },
+    ...(decisions
+      ? [
+          {
+            step: 'setup' as const,
+            title: 'Setup decisions made',
+            left: by.setup,
+          },
+        ]
+      : []),
+    ...(rite?.enabled
+      ? [{ step: 'rite' as const, title: 'Everyone in a vigil', left: by.rite }]
+      : []),
+  ];
+  const blocked = !!unseated || (game.setupChecks ?? []).length > 0;
+  const pending = start ? controlPending(start, START) : 'idle';
   return (
     <div className="host-lobby">
       <section
@@ -67,61 +127,98 @@ export function HostLobby({
         </div>
       </section>
       <section
-        className={
-          'panel flow-panel lobby-setup' + (flash ? ' rite-flash' : '')
-        }
+        className={cn('panel flow-panel lobby-ready', flash && 'rite-flash')}
+        aria-labelledby={readyId}
         data-tutorial="flow-panel"
       >
-        <h2>Session setup</h2>
-        <p className="muted">
-          {game.script === 'holyMoonStars'
-            ? 'Randomly assign roles below, or choose each character manually in Seats.'
-            : 'Choose a role preset below, or build the role set in Seats, then place each role on a seat.'}
-        </p>
-        <p data-tutorial="script">
-          <strong>Selected script:</strong> {game.scriptName}
-        </p>
-        <p>
-          <strong>Storyteller:</strong> {game.hostName}
-        </p>
-        <RolePresets
-          game={game}
-          refresh={refresh}
-          onEdit={() => setActiveTab('seats')}
-        />
-        <div className="checklist">
-          <button className="secondary" onClick={() => setActiveTab('seats')}>
-            Manually assign roles
-          </button>
-          {game.issues.length ? (
-            game.issues.map((s) => (
-              <p key={s}>
-                <GlossaryText text={s} />
-              </p>
-            ))
-          ) : (
-            <p>All setup checks passed. Ready to deal.</p>
-          )}
-        </div>
-        <div className="actions" data-tutorial="flow-actions">
-          {setup.map((c) => button(c))}
-          {start &&
-            (unseated ? (
+        <h2 id={readyId}>Ready to start?</h2>
+        <ul className="ready-rows">
+          {rows.map(({ step, title, left }) => (
+            <li
+              key={step}
+              className="ready-row"
+              data-marked={left.length > 0 || undefined}
+            >
+              {left.length ? (
+                <TriangleAlert className="ready-mark" aria-hidden="true" />
+              ) : (
+                <CircleCheck className="ready-mark" aria-hidden="true" />
+              )}
+              <span className="ready-text">
+                <strong>{title}</strong>
+                <span className="sr-only">
+                  {left.length ? ': something left to do.' : ': done.'}
+                </span>
+                {left.length > 0 && (
+                  <span className="ready-left">
+                    <GlossaryText text={summary(left)} />
+                  </span>
+                )}
+              </span>
               <button
                 type="button"
-                className="primary"
-                disabled
-                aria-describedby={reasonId}
+                className={left.length ? 'secondary' : 'ready-edit'}
+                onClick={() => openSetupStep(step)}
               >
-                {start.title}
+                {left.length ? 'Fix' : 'Edit'}
+                <span className="sr-only"> {title.toLowerCase()}</span>
               </button>
-            ) : (
-              button(start, true)
-            ))}
-        </div>
-        {start && unseated && (
+            </li>
+          ))}
+          {unseated && (
+            <li className="ready-row" data-marked>
+              <TriangleAlert className="ready-mark" aria-hidden="true" />
+              <span className="ready-text">
+                <strong>Everyone seated</strong>
+                <span className="ready-left">{unseated}</span>
+              </span>
+            </li>
+          )}
+          {rite && (
+            <li className="ready-row">
+              <Moon className="ready-mark" aria-hidden="true" />
+              <span className="ready-text">
+                <strong>Night Rite</strong>
+                <span className="ready-left">
+                  {rite.enabled
+                    ? 'On · ' +
+                      rite.config.patterns.map((p) => PATTERNS[p]).join(', ')
+                    : 'Off'}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="ready-edit"
+                onClick={() => openSetupStep('rite')}
+              >
+                Edit<span className="sr-only"> the Night Rite</span>
+              </button>
+            </li>
+          )}
+        </ul>
+        {other.length > 0 && (
+          <div className="actions">{other.map((c) => button(c))}</div>
+        )}
+        {start && (
+          <div className="actions" data-tutorial="flow-actions">
+            <button
+              type="button"
+              className={cn(
+                'primary',
+                pending === 'sending' && 'action-pending',
+              )}
+              disabled={blocked || !socket.connected || pending !== 'idle'}
+              aria-describedby={blocked ? reasonId : undefined}
+              aria-busy={pending === 'sending' || undefined}
+              onClick={() => void submit(start, START)}
+            >
+              {pending === 'sending' ? <PendingLabel /> : start.title}
+            </button>
+          </div>
+        )}
+        {start && blocked && (
           <p className="hint" id={reasonId}>
-            {unseated}
+            Fix the marked steps to start.
           </p>
         )}
       </section>

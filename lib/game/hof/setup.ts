@@ -23,7 +23,7 @@ import {
   CURSES,
   HOF_RETIRED_ROLES,
   SCRIPTS,
-  playerRange,
+  sizeText,
   scriptRoles,
   dealShortage,
   isPlusScript,
@@ -36,6 +36,8 @@ import {
   type Player,
   type Command,
   type Team,
+  type SetupCheck,
+  type SetupStep,
 } from '../types.ts';
 import { nameOf, message, requireThat, alignment } from '../engine.ts';
 import { hms, team } from '../hms.ts';
@@ -109,25 +111,36 @@ export const countText = (
     .join(', ')
     .replace(/, ([^,]*)$/, ' and $1') +
   '.';
-export function hofSetupIssues(g: Game) {
-  const issues: string[] = [];
+/**
+ * Every unmet setup requirement of either script, each with the setup step
+ * where the Storyteller fixes it.
+ */
+export function hofSetupChecks(g: Game): SetupCheck[] {
+  const checks: SetupCheck[] = [];
+  const add = (step: SetupStep, text: string) => checks.push({ step, text });
   const expected = setupCounts(g);
   if (!expected)
     return [
-      `${SCRIPTS[g.script ?? 'horrors']} requires ${playerRange(g.script)} players.`,
+      {
+        step: 'roles',
+        // An oversized Standard table is told to switch to Plus.
+        text: sizeText(g),
+      },
     ];
   const shortage = dealShortage(g);
-  if (shortage) issues.push(shortage);
+  if (shortage) add('roles', shortage);
   const ids = g.players.map((p) => p.role);
   if (g.players.some((p) => !isScriptRole(g, p.role)))
-    issues.push(
+    add(
+      'seats',
       `Assign a ${SCRIPTS[g.script ?? 'horrors']} character to every seat.`,
     );
   // Standard tables use only Standard roles.
   if (!isPlusScript(g.script))
     for (const p of g.players)
       if (role(p.role)?.plus)
-        issues.push(
+        add(
+          'seats',
           `${p.name}’s ${role(p.role)!.name} is a ${SCRIPTS[plusScript(g.script)]} role. Choose a Standard character or switch to Plus.`,
         );
   if (
@@ -135,7 +148,9 @@ export function hofSetupIssues(g: Game) {
       (t) => ids.filter((id) => team(id) === t).length !== expected[t],
     )
   )
-    issues.push(
+    add(
+      // A role set with the right counts only needs placing on seats.
+      roleSetFits(g, expected) ? 'seats' : 'roles',
       countText(
         expected,
         cursedCount(g),
@@ -146,34 +161,36 @@ export function hofSetupIssues(g: Game) {
       ),
     );
   if (new Set(ids).size !== ids.length)
-    issues.push('Characters must be unique at setup.');
+    add('seats', 'Characters must be unique at setup.');
   // Restricted roles need a minimum player count.
   for (const p of g.players) {
     const min = role(p.role)?.minPlayers;
     if (min && g.players.length < min)
-      issues.push(
+      add(
+        'seats',
         `The ${role(p.role)!.name} needs ${min} or more players. Choose another character for ${p.name}.`,
       );
   }
   for (const p of g.players) {
     if (p.shown && p.shown !== p.role)
-      issues.push(`${p.name} should be shown their own character.`);
+      add('seats', `${p.name} should be shown their own character.`);
     // The Storyteller always chooses these; nothing fills them in.
     if (CHARGED.includes(p.role)) {
       const kind = p.role === 'executioner' ? 'target' : 'ward';
       const who = `${p.name} (${role(p.role)!.name})`;
       const charge = g.players.find((q) => q.id === p.charge);
-      if (!charge) issues.push(`Choose a ${kind} for ${who}.`);
+      if (!charge) add('setup', `Choose a ${kind} for ${who}.`);
       else if (p.role === 'guardianangel') {
         if (charge.id === p.id || team(charge.role) !== 'townsfolk')
-          issues.push(`${who} needs another Villager as their ward.`);
+          add('setup', `${who} needs another Villager as their ward.`);
       } else if (charge.id === p.id || team(charge.role) === 'demon')
-        issues.push(
+        add(
+          'setup',
           `${who} needs a ${kind} who is not the Horror or themself.`,
         );
     }
   }
-  issues.push(...curseIssues(g));
+  for (const text of curseIssues(g)) add('setup', text);
   const issue = bluffIssue(
     g,
     scriptRoles(g.script)
@@ -184,8 +201,19 @@ export function hofSetupIssues(g: Game) {
       )
       .map((r) => r.id),
   );
-  if (issue) issues.push(issue);
-  return issues;
+  if (issue) add('setup', issue);
+  return checks;
+}
+export const hofSetupIssues = (g: Game) => hofSetupChecks(g).map((c) => c.text);
+// A Horrors role set whose teams have the table's counts.
+function roleSetFits(g: Game, expected: Record<Team, number>) {
+  const set = isHof(g) ? g.roleSet?.roles : undefined;
+  return (
+    !!set &&
+    TEAM_ORDER.every(
+      (t) => set.filter((id) => team(id) === t).length === expected[t],
+    )
+  );
 }
 // Curses: exactly the Cursed column's number, each on a different
 // Villager, plus the Detective's Sinful Villager when a Detective is in play.

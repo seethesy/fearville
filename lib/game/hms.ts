@@ -36,7 +36,11 @@ export {
   nightChoiceWindowDeadline,
   validateChoice,
 } from './hms/choices.ts';
-export { hmsSetupIssues, applyStartState } from './hms/setup.ts';
+export {
+  hmsSetupIssues,
+  hmsSetupChecks,
+  applyStartState,
+} from './hms/setup.ts';
 export {
   hmsBeginNight,
   visit,

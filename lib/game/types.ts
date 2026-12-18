@@ -39,6 +39,9 @@ export {
   tableFullText,
   dealShortage,
   sizeText,
+  SETUP_STEPS,
+  type SetupStep,
+  type SetupCheck,
 } from './types/setup.ts';
 export { HOF_FIRST, HOF_OTHER, HMS_FIRST, HMS_OTHER } from './types/night.ts';
 export {

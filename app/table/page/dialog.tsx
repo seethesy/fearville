@@ -53,15 +53,17 @@ export function TableActionDialog({
   | 'error'
   | 'checkConfirmation'
 >) {
-  // Dealing needs every required setup pick, override or not.
+  // Dealing needs every required setup pick, override or not. Saving the
+  // picks lists those still empty but saves the rest.
   const missingPicks =
-    actionControl?.action === 'start'
+    actionControl?.action === 'start' || actionControl?.action === 'saveSetup'
       ? actionControl.fields
           .filter(
             (f) => f.type === 'select' && f.required && !effectiveValues[f.key],
           )
           .map((f) => f.label)
       : [];
+  const blocked = actionControl?.action === 'start' && missingPicks.length > 0;
   // Apply shows the pending state of this dialog's own action. A
   // conflicting action already in flight disables it until that one's ack.
   const pending = actionControl
@@ -260,7 +262,8 @@ export function TableActionDialog({
               )}
             </div>
           )}
-          {actionControl?.action === 'start' && (
+          {(actionControl?.action === 'start' ||
+            actionControl?.action === 'saveSetup') && (
             <DealStrength game={game} values={effectiveValues} />
           )}
           {actionControl?.fields.map((f) => (
@@ -329,11 +332,7 @@ export function TableActionDialog({
                 }
                 aria-label={sending ? 'Sending…' : 'Confirm'}
                 aria-busy={sending || undefined}
-                disabled={
-                  pending !== 'idle' ||
-                  !socket.connected ||
-                  missingPicks.length > 0
-                }
+                disabled={pending !== 'idle' || !socket.connected || blocked}
               >
                 {sending ? (
                   <LoaderCircle className="action-spinner" aria-hidden="true" />
@@ -349,7 +348,7 @@ export function TableActionDialog({
               disabled={
                 pending !== 'idle' ||
                 !socket.connected ||
-                missingPicks.length > 0 ||
+                blocked ||
                 (selected?.action === 'night' && !confirmation)
               }
             >

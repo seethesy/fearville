@@ -63,8 +63,10 @@ Observed in code:
   fields, the Fractured second role) and the Detective's Sinful Villager
   (`g.redHerring`). Holy Moon and Stars' `randomAssign` deals roles to
   seats at random but leaves these empty and lists them as still to choose;
-  Horrors of Fearville has no random role set (see Role presets below), and
-  its Shuffle onto seats fills none of them either. The start form shows
+  in Horrors of Fearville the server never makes up a role set (a preset,
+  the Storyteller's own set or the browser's Randomize, which chooses only
+  the roles and curses in the game), and its Shuffle onto seats fills none
+  of them either. The start form shows
   them blank and `start` refuses until each is made (`hofSetupIssues`,
   `bluffIssue`, `curseIssues`). New roles follow the same rule. The same goes
   for Holy Moon and Stars hidden Villagers: the start form's
@@ -87,7 +89,9 @@ Observed in code:
   Standard 8–10 and Plus 8–12; `presetsFor(script, players)`). A preset is
   a role list plus the curses to place; it never names a player.
   `choosePreset` (standard counts only) and `setRoleSet` (the Storyteller's
-  edited list, up to one role per seat, plus distinct curses) store
+  edited list, up to one role per seat, plus distinct curses; also what the
+  Roles step's Randomize sends, a set drawn in the browser by
+  `randomRoleSet` in `lib/game/random-role-set.ts`) store
   `g.roleSet = { preset?, roles, curses }` and clear any seat whose role is
   not in the set. `shuffleRoles` ("Shuffle onto seats",
   `shuffleRoleSet` in `lib/game/assignment.ts`) needs a full set that fits
@@ -113,12 +117,12 @@ Observed in code:
   checkbox (`choosable(option, override)`); a **hard** rule (a `requireThat`
   check, or an impossible pick) never is. The engine refuses a pick with
   `checkPick(verdict, c)`, so the error says exactly what the option said.
-  The rules live in one place each: Deal roles picks in
+  The rules live in one place each: setup picks in
   `lib/game/hof/picks.ts` (hard: a curse or the Sinful Villager on a
   non-Villager, two curses on one player, an Executioner or Guardian naming
   themself, a Fractured second role in play; soft: the Horror as a target or
   ward, a cursed Sinful Villager), checked by `hofCheckPicks` before `start`
-  applies anything. Picks that depend on other picks in the same form (one
+  or `saveSetup` applies anything. Picks that depend on other picks in the same form (one
   curse per player, an uncursed Sinful Villager) are re-checked as the form
   changes by `eligibleField` (`lib/game/choices.ts`) with the same
   `pickConflict`. The override never skips a required pick:

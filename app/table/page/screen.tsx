@@ -38,6 +38,7 @@ import { NavShell } from '@/components/nav-shell';
 import { Brand } from '@/components/hub/shell';
 import { TableFlow } from './flow.tsx';
 import { TableSeats } from './seats.tsx';
+import { SetupTab } from './setup-tab.tsx';
 import { TableActionDialog } from './dialog.tsx';
 import { PhaseBanner } from './banner.tsx';
 export function TableScreen({
@@ -83,6 +84,9 @@ export function TableScreen({
   setChatPlayer,
   chatPlayer,
   activeTab,
+  setupStep,
+  setSetupStep,
+  openSetupStep,
   riteGuides,
   actionControl,
   submit,
@@ -274,25 +278,42 @@ export function TableScreen({
                   revealed,
                   flash,
                   predictions,
-                }}
-              />
-              <TableSeats
-                {...{
-                  game,
-                  refresh,
-                  button,
-                  roleError,
-                  selectedRole,
-                  setSelectedRole,
-                  dropSeat,
-                  setDropSeat,
-                  assignSeatRole,
-                  actionPending,
+                  openSetupStep,
+                  submit,
+                  controlPending,
                   socket,
-                  setChatPlayer,
-                  setActiveTab,
                 }}
               />
+              {game.host && game.phase === 'lobby' ? (
+                <TabsContent value="seats" keepMounted aria-label="Setup">
+                  <SetupTab
+                    {...{
+                      game,
+                      refresh,
+                      button,
+                      open,
+                      controlPending,
+                      roleError,
+                      selectedRole,
+                      setSelectedRole,
+                      dropSeat,
+                      setDropSeat,
+                      assignSeatRole,
+                      actionPending,
+                      socket,
+                      setChatPlayer,
+                      setActiveTab,
+                      setupStep,
+                      setSetupStep,
+                      submit,
+                    }}
+                  />
+                </TabsContent>
+              ) : (
+                <TableSeats
+                  {...{ game, button, setChatPlayer, setActiveTab }}
+                />
+              )}
               <TabsContent
                 value="messages"
                 keepMounted
@@ -323,11 +344,14 @@ export function TableScreen({
               </TabsContent>
               {game.host && (
                 <TabsContent value="control" aria-label="Controls">
-                  <NightRite
-                    key={`${game.code}:${game.me}:setup`}
-                    game={game}
-                    mode="setup"
-                  />
+                  {/* In the lobby the Night Rite is set in the Setup tab. */}
+                  {game.phase !== 'lobby' && (
+                    <NightRite
+                      key={`${game.code}:${game.me}:setup`}
+                      game={game}
+                      mode="setup"
+                    />
+                  )}
                   <div className="workspace-grid">
                     <section className="panel" data-tutorial="host-controls">
                       <h2>Storyteller controls</h2>
