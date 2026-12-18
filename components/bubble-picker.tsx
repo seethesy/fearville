@@ -216,6 +216,38 @@ function BubbleGroup({
   const active = flat.find((b) => b.value === (hovered ?? focused));
 
   const container = useRef<HTMLDivElement>(null);
+  // The card hangs below the bubbles, so in a scrolled dialog it adds to the
+  // scroll height. A press elsewhere (the dialog's submit) moves focus on
+  // mouse down; dropping the card then would shrink the dialog and shift the
+  // content under the pointer before the click lands. While a card shows, a
+  // press defers its removal until the press ends.
+  const pressing = useRef(false);
+  const shown = !!active;
+  useEffect(() => {
+    if (!shown) return;
+    const down = () => (pressing.current = true);
+    const up = () => (pressing.current = false);
+    document.addEventListener('mousedown', down, true);
+    document.addEventListener('mouseup', up, true);
+    return () => {
+      pressing.current = false;
+      document.removeEventListener('mousedown', down, true);
+      document.removeEventListener('mouseup', up, true);
+    };
+  }, [shown]);
+  const dropFocusCard = () => {
+    if (!pressing.current) {
+      setFocused(null);
+      return;
+    }
+    // The click follows mouseup in the same task; clear after it.
+    const later = () =>
+      setTimeout(() => {
+        if (!container.current?.contains(document.activeElement))
+          setFocused(null);
+      });
+    document.addEventListener('mouseup', later, { once: true, capture: true });
+  };
   // When the popover opens, focus its Tab stop (the checked bubble or first).
   useEffect(() => {
     if (focusOnMount)
@@ -256,7 +288,7 @@ function BubbleGroup({
       onMouseLeave={() => setHovered(null)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node))
-          setFocused(null);
+          dropFocusCard();
       }}
     >
       {groups.map((g) => (

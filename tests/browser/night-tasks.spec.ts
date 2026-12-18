@@ -445,6 +445,9 @@ for (const [width, viewport] of [
         .getByRole('radio', { name: /^Player \d+$/ })
         .first()
         .click();
+      // On a phone the picked player's card makes the dialog scroll; Resolve
+      // still takes one press from the bottom of it.
+      await death.evaluate((el) => (el.scrollTop = el.scrollHeight));
       await death
         .getByRole('button', { name: `Resolve death · ${victim}` })
         .click();
