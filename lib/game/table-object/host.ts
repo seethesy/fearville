@@ -36,6 +36,8 @@ import { actionMethod } from './actions.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
+import { houseTextDeliveredMethod } from './house-text.ts';
+import { HouseRelay } from '../online/house-text.ts';
 import {
   publishMethod,
   broadcastMethod,
@@ -47,6 +49,9 @@ export class GameTable extends DurableObject {
   private pushes = new SerialQueue();
   // Conversation text is kept and passed on in its own order, beside the game.
   private texts = new SerialQueue();
+  // House text is never kept. This holds only the ids each current visit
+  // has sent, to answer a retry without passing it on twice.
+  private houseRelay = new HouseRelay();
   private parts: ObjectParts;
   private game?: Game;
   private meta?: TableMeta;
@@ -169,6 +174,13 @@ export class GameTable extends DurableObject {
     request: { channel?: unknown; transcript?: unknown; before?: unknown },
   ) {
     return textHistoryMethod.call(this.context(), code, actor, request);
+  }
+  /**
+   * Whether this table delivered a house message to the seat `reader`:
+   * `delivered` is the `text` frame that reader received, with its proof.
+   */
+  houseTextDelivered(delivered: unknown, reader: string) {
+    return houseTextDeliveredMethod.call(this.context(), delivered, reader);
   }
   /** Count an HTTP table action against its credential's limit. */
   limitAction(actor: Actor) {

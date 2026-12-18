@@ -40,6 +40,7 @@ export type TableContext = {
   ctx: DurableObjectState;
   queue: GameTable['queue'];
   texts: GameTable['texts'];
+  houseRelay: GameTable['houseRelay'];
   current: GameTable['current'];
   actionReply: GameTable['actionReply'];
   commit: GameTable['commit'];

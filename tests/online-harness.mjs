@@ -9,7 +9,8 @@ import { Miniflare } from 'miniflare';
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 
-export async function startOnlineWorker(name) {
+/** `options` are added to the local Worker's own (Miniflare) options. */
+export async function startOnlineWorker(name, options = {}) {
   const root = path.resolve('dist/server');
   const files = fs
     .readdirSync(root, { recursive: true })
@@ -27,6 +28,7 @@ export async function startOnlineWorker(name) {
     compatibilityFlags: ['nodejs_compat'],
     d1Databases: { DB: name },
     durableObjects: { GAME_TABLE: { className: 'GameTable', useSQLite: true } },
+    ...options,
   });
   await worker.ready;
   const db = await worker.getD1Database('DB');

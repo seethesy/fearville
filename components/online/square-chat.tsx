@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import {
+  hearsText,
   mergeText,
   refreshText,
   TEXT_LIMIT,
@@ -40,13 +41,16 @@ async function loadPage(
  * One Online Play conversation as text: what was said, live and from the
  * table's history, and a composer that says who will read the message.
  * The table decides everything; this shows what it sends and what it
- * answers. Give it a `key` that changes with the transcript.
+ * answers. Messages, the draft and a send without its answer live in this
+ * component's state alone, so its `key` decides what a reader still has:
+ * the transcript for the Village Square, the visit for a house.
  */
 export function SquareChat({
   game,
   channel,
   transcript,
   keeps,
+  visit,
   words,
   status,
   connected,
@@ -61,6 +65,11 @@ export function SquareChat({
   transcript: string;
   /** The conversation keeps what was said, so there is history to load. */
   keeps: boolean;
+  /**
+   * In a house: this seat's visit. Messages are sent in its name, and only
+   * copies the table made for it are shown.
+   */
+  visit?: string;
   words: ChatWords;
   /** Why this seat cannot speak here now. It stands in for the composer. */
   status?: string;
@@ -132,10 +141,10 @@ export function SquareChat({
   useEffect(
     () =>
       text.listen((frame) => {
-        if (frame.channel === channel && frame.transcript === transcript)
+        if (hearsText(frame, { channel, transcript, visit }))
           setItems((held) => mergeText(held, [frame.message]));
       }),
-    [text, channel, transcript],
+    [text, channel, transcript, visit],
   );
 
   async function loadOlder() {
@@ -170,6 +179,7 @@ export function SquareChat({
       transcript,
       id: message.id,
       text: said,
+      ...(visit ? { visit } : {}),
     });
     setSending(false);
     if (ack.ok && ack.message) {
@@ -187,23 +197,21 @@ export function SquareChat({
   const shown = items.filter((m) => !game.blockedChatSenders?.includes(m.from));
   return (
     <>
-      {keeps && (
-        <TextFeed
-          label={words.log}
-          items={shown}
-          me={game.me}
-          nameOf={(seat) => speakerName(game.players, seat)}
-          live={active}
-          loading={wanted !== null && newest?.key !== wanted}
-          error={newest?.key === wanted ? newest.error : ''}
-          empty={words.empty}
-          older={
-            before === null
-              ? undefined
-              : { ...older, load: () => void loadOlder() }
-          }
-        />
-      )}
+      <TextFeed
+        label={words.log}
+        items={shown}
+        me={game.me}
+        nameOf={(seat) => speakerName(game.players, seat)}
+        live={active}
+        loading={wanted !== null && newest?.key !== wanted}
+        error={newest?.key === wanted ? newest.error : ''}
+        empty={words.empty}
+        older={
+          before === null
+            ? undefined
+            : { ...older, load: () => void loadOlder() }
+        }
+      />
       {status ? (
         <p className="hint chat-status">
           <output>{status}</output>

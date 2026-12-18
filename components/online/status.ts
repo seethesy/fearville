@@ -42,6 +42,50 @@ export const SQUARE_WORDS: ChatWords = {
   empty: 'Nothing has been said in the Village Square yet.',
 };
 
+/** A house is private to those inside now, and its composer says so. */
+export function houseWords(place: string): ChatWords {
+  return {
+    log: `Messages in ${place}`,
+    label: `Message ${place}`,
+    audience:
+      'Only the people in this house right now read this. Nothing is kept once you leave.',
+    send: 'Send to this house',
+    empty:
+      'Nothing has been said since you came in. A visit starts blank: nothing from before it is shown.',
+  };
+}
+
+/**
+ * The house conversation a tab shows, or null when it shows none. A visit
+ * belongs to one connection (`session`), so the seat's other tabs, a tab
+ * whose connection is down and a seat whose place is only held show no
+ * conversation. `visit` is the conversation's key: another visit, also to
+ * the same house, is another conversation, which starts blank with no
+ * draft. `muted` is the table's word on the account's mute.
+ */
+export function housePane(
+  online: OnlineView,
+  me: string,
+  session: string | undefined,
+  muted: boolean,
+) {
+  const visit = online.visit;
+  if (!visit || !session || visit.session !== session) return null;
+  const house = online.directory?.houses.find((h) => h.id === visit.house);
+  if (!house) return null;
+  return {
+    visit: visit.id,
+    house: house.id,
+    words: houseWords(house.owner.id === me ? 'your house' : house.name),
+    /** Why this seat reads the house and cannot speak in it. */
+    status: online.restricted
+      ? 'The Storyteller has restricted your chat for this game. You can still read what is said in this house.'
+      : muted
+        ? 'Chat is muted for this account. You can still read what is said in this house.'
+        : undefined,
+  };
+}
+
 /** How a seat is named beside what it said. */
 export function speakerName(
   players: readonly { id: string; name: string }[],

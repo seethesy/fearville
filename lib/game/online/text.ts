@@ -4,7 +4,8 @@ import { SQUARE } from './access.ts';
 // that names its channel and the game's transcript; the table answers the
 // sender with a `textAck` and passes the message, as another `text` frame,
 // to every connection that hears the channel. Text is never a game command:
-// it changes nothing but the conversation.
+// it changes nothing but the conversation. The Village Square keeps what
+// was said; a house only passes it on.
 
 /** The longest message a conversation takes. */
 export const TEXT_LIMIT = 1000;
@@ -15,11 +16,21 @@ export const TEXT_PAGE = 50;
 export type TextMessage = {
   /** The sender's own id for it, the same on every retry. */
   id: string;
-  /** The server's order within the transcript; higher was said later. */
+  /** The server's order within the conversation; higher was said later. */
   seq: number;
   from: string;
   text: string;
   at: number;
+  /**
+   * In a house, on a copy the table passed on: the reader's own visit the
+   * copy was made for. A copy for another visit is not for this reader.
+   */
+  visit?: string;
+  /**
+   * In a house, on a copy the table passed on: the table's proof that it
+   * delivered exactly this message to this reader on this visit.
+   */
+  proof?: string;
 };
 
 /** What a seat asks to say. The seat itself is never part of it. */
@@ -28,6 +39,11 @@ export type TextRequest = {
   transcript: string;
   id: string;
   text: string;
+  /**
+   * In a house: the sender's visit the message was written in. The table
+   * refuses it once the seat's visit is another one.
+   */
+  visit?: string;
 };
 /** Client to table. */
 export type TextSend = { type: 'text' } & TextRequest;
@@ -84,7 +100,8 @@ export const textID = (value: unknown): value is string =>
 
 /**
  * Read a `text` frame a client sent. Anything the client adds beyond the
- * channel, transcript, id and words (a sender, a time, an order) is dropped.
+ * channel, transcript, id, words and the visit it wrote them in (a sender,
+ * a time, an order) is dropped.
  */
 export function parseTextSend(frame: unknown): TextRequest {
   const value = (frame ?? {}) as Record<string, unknown>;
@@ -100,6 +117,9 @@ export function parseTextSend(frame: unknown): TextRequest {
     transcript: value.transcript,
     id: value.id,
     text,
+    ...(typeof value.visit === 'string' && value.visit.length <= 64
+      ? { visit: value.visit }
+      : {}),
   };
 }
 
@@ -111,7 +131,9 @@ function isMessage(value: unknown): value is TextMessage {
     Number.isSafeInteger(m.seq) &&
     typeof m.from === 'string' &&
     typeof m.text === 'string' &&
-    Number.isFinite(m.at)
+    Number.isFinite(m.at) &&
+    (m.visit === undefined || typeof m.visit === 'string') &&
+    (m.proof === undefined || typeof m.proof === 'string')
   );
 }
 
@@ -144,16 +166,36 @@ export function textCursor(value: unknown): number | undefined {
 }
 
 /**
+ * Whether a delivery is for the conversation a reader has open. In a
+ * house the reader names its visit: a copy made for an earlier visit of
+ * the same seat, arriving late, is not for this one.
+ */
+export function hearsText(
+  frame: TextDelivery,
+  open: { channel: string; transcript: string; visit?: string },
+): boolean {
+  return (
+    frame.channel === open.channel &&
+    frame.transcript === open.transcript &&
+    (open.visit === undefined || frame.message.visit === open.visit)
+  );
+}
+
+/**
  * What a reader holds after more arrives: each message once, in the
  * server's order. A retry, a page that overlaps and a live copy of a
- * message already read add nothing.
+ * message already read add nothing, and an id stays with its first
+ * author: another seat cannot replace a message by reusing its id.
  */
 export function mergeText(
   held: readonly TextMessage[],
   more: readonly TextMessage[],
 ): TextMessage[] {
   const byID = new Map(held.map((m) => [m.id, m]));
-  for (const m of more) byID.set(m.id, m);
+  for (const m of more) {
+    const first = byID.get(m.id);
+    if (!first || first.from === m.from) byID.set(m.id, m);
+  }
   return [...byID.values()].sort((a, b) => a.seq - b.seq);
 }
 
