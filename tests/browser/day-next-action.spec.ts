@@ -174,8 +174,9 @@ for (const [label, size] of [
         await expect(step(page)).toHaveClass(/\bprimary\b/);
 
         // AC5: every control the phase offers on this tab is on the page.
+        // The vote grid stands in for the Storyteller's own vote dialog.
         const controls = table.view.controls!.filter(
-          (c) => !ELSEWHERE.includes(c.action),
+          (c) => !ELSEWHERE.includes(c.action) && c.action !== 'vote',
         );
         expect(controls.length, fixture).toBeGreaterThan(1);
         for (const c of controls)
