@@ -31,7 +31,7 @@ function lobby(count = 7) {
   return g;
 }
 // Horrors of Fearville tables get a role set (a preset or the
-// Storyteller's own), then Shuffle onto seats places it.
+// Storyteller's own), then the Storyteller places each role on a seat.
 const standardCountsOf = (g: ReturnType<typeof lobby>) =>
   view(g, host, 1, 1).standardCounts!;
 function withRoleSet(g = lobby()) {
@@ -46,20 +46,19 @@ function withRoleSet(g = lobby()) {
   );
   return g;
 }
-void test('preview and commit shuffle identically; a new shuffle rotates the seed', () => {
+void test('roles are never placed at random: shuffleRoles is refused and not offered', () => {
   const g = withRoleSet();
-  const original = structuredClone(g);
-  const preview = structuredClone(g);
-  const description = execute(preview, host, { action: 'shuffleRoles' }, 100);
-  assert.deepEqual(g, original);
-  assert.equal(execute(g, host, { action: 'shuffleRoles' }, 101), description);
-  assert.deepEqual(g.players, preview.players);
-  assert.notEqual(g.assignmentSeed, original.assignmentSeed);
-  execute(g, host, { action: 'undo' }, 102);
-  assert.deepEqual(g.players, original.players);
-  assert.equal(g.assignmentSeed, original.assignmentSeed);
+  const before = structuredClone(g);
+  assert.ok(
+    !view(g, host, 1, 100).controls.some((c) => c.action === 'shuffleRoles'),
+  );
+  assert.throws(
+    () => execute(g, host, { action: 'shuffleRoles' }, 100),
+    /never placed at random\. Place each role on a seat in the Seats step/,
+  );
+  assert.deepEqual(g.players, before.players);
 });
-void test('manual assignment works before and after a shuffle without revealing roles', () => {
+void test('manual assignment works before and after placing the role set without revealing roles', () => {
   const g = lobby();
   const p = g.players[0];
   const edit = {
@@ -88,14 +87,20 @@ void test('manual assignment works before and after a shuffle without revealing 
     ),
   );
   assert.ok(
-    view(g, host, 1, 103).controls.some((c) => c.action === 'shuffleRoles'),
+    !view(g, host, 1, 103).controls.some((c) => c.action === 'shuffleRoles'),
   );
 });
-void test('only the Storyteller may shuffle, only in a supported lobby', () => {
+void test('only the Storyteller sets and places roles, only in a supported lobby', () => {
   const g = withRoleSet();
-  for (const action of ['shuffleRoles', 'setRoleSet', 'choosePreset'])
+  for (const action of ['setRoleSet', 'choosePreset', 'assignRole'])
     assert.throws(
-      () => execute(g, { id: g.players[0].id, host: false }, { action }, 100),
+      () =>
+        execute(
+          g,
+          { id: g.players[0].id, host: false },
+          { action, player: g.players[0].id, role: 'doctor' },
+          100,
+        ),
       /Storyteller/,
     );
   // No action makes up a Horrors of Fearville role set.
@@ -109,27 +114,27 @@ void test('only the Storyteller may shuffle, only in a supported lobby', () => {
     ),
   );
   // Standard Horrors of Fearville deals 5–10.
-  for (const count of [0, 4, 11]) {
-    const small = lobby(count);
-    small.roleSet = { roles: ['doctor'], curses: [] };
-    assert.throws(
-      () => execute(small, host, { action: 'shuffleRoles' }, 100),
-      /5–10/,
+  for (const [count, text] of [
+    [4, /5–10/],
+    [11, /Switch to Horrors of Fearville Plus/],
+  ] as const) {
+    const checks = view(lobby(count), host, 1, 1).setupChecks ?? [];
+    assert.ok(
+      checks.some((c) => c.step === 'roles' && text.test(c.text)),
+      `${count} players`,
     );
   }
-  execute(g, host, { action: 'shuffleRoles' }, 100);
+  dealRoles(g, 100);
   execute(g, host, { ...storytellerPicks(g), action: 'start' }, 101);
   assert.throws(
-    () => execute(g, host, { action: 'shuffleRoles' }, 102),
+    () =>
+      execute(
+        g,
+        host,
+        { action: 'assignRole', player: g.players[0].id, role: 'doctor' },
+        102,
+      ),
     /lobby/,
-  );
-});
-void test('older lobbies without a saved seed still have stable previews', () => {
-  const g = withRoleSet();
-  delete g.assignmentSeed;
-  assert.equal(
-    execute(structuredClone(g), host, { action: 'shuffleRoles' }, 100),
-    execute(structuredClone(g), host, { action: 'shuffleRoles' }, 101),
   );
 });
 void test('a deal leaves every Storyteller pick empty in both scripts', () => {
@@ -147,7 +152,7 @@ void test('a deal leaves every Storyteller pick empty in both scripts', () => {
           minion: 1,
           demon: 1,
         };
-      // Holy Moon and Stars deals at random; Horrors shuffles a fixed role
+      // Holy Moon and Stars deals at random; Horrors places a fixed role
       // set. Neither fills in a pick.
       const summary = dealRoles(g, 100, k);
       assert.deepEqual(g.bluffs, [], script);

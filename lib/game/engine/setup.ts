@@ -21,7 +21,7 @@ import {
   type Command,
   type Player,
 } from '../types.ts';
-import { assignRandomRoles, shuffleRoleSet } from '../assignment.ts';
+import { assignRandomRoles } from '../assignment.ts';
 import { presetById, presetsFor } from '../hof/presets.ts';
 import {
   CHARGED,
@@ -166,7 +166,8 @@ export function setupCommand(
 
     // Horrors of Fearville role presets and the role set. A preset
     // or an edited role set names roles and curses only; the Storyteller
-    // places each role on a seat (assignRole) or presses Shuffle onto seats.
+    // places each role on a seat (assignRole) and each curse on a Villager
+    // (saveSetup).
     case 'choosePreset': {
       requireThat(g.phase === 'lobby', 'Choose a preset in the lobby.');
       requireThat(
@@ -193,7 +194,7 @@ export function setupCommand(
       const cleared = clearSeatsOutside(g, g.roleSet.roles);
       log(g, `Chose the ${preset.name} role preset.`, now);
       return (
-        `Role set: ${preset.name}. Place each role on a seat, or press Shuffle onto seats.` +
+        `Role set: ${preset.name}. Place each role on a seat in the Seats step.` +
         (cleared
           ? ` Cleared ${cleared} seat${cleared === 1 ? '' : 's'} not in the set.`
           : '')
@@ -247,17 +248,11 @@ export function setupCommand(
       );
     }
 
-    case 'shuffleRoles': {
-      requireThat(g.phase === 'lobby', 'Shuffle roles in the lobby.');
-      requireThat(
-        g.script !== 'holyMoonStars',
-        'Holy Moon and Stars deals with Randomly assign roles.',
+    // Roles never go on seats at random: the Storyteller places each one.
+    case 'shuffleRoles':
+      throw Error(
+        'Roles are never placed at random. Place each role on a seat in the Seats step.',
       );
-      const summary = shuffleRoleSet(g);
-      g.assignmentSeed = uuid();
-      log(g, 'Shuffled the role set onto seats.', now);
-      return summary;
-    }
 
     case 'assignRole': {
       requireThat(g.phase === 'lobby', 'Assign characters in the lobby.');

@@ -13,7 +13,7 @@ import {
 } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { execute } from '../lib/game/engine.ts';
-import { dealCommands } from '../lib/staging/role-set.ts';
+import { dealCommands, placeCommands } from '../lib/staging/role-set.ts';
 
 // Curses in the order tests place them: the ones that change least first.
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
@@ -22,7 +22,7 @@ const host = { id: 'host', host: true };
 
 // Horrors of Fearville tables get no random deal. Tests give a table
 // a fixed role set (the first preset for its size, or the roster-order set;
-// `offset` rotates the roster) and press Shuffle onto seats, as the
+// `offset` rotates the roster) and place it in seat order, as the
 // Storyteller does. Holy Moon and Stars still uses Randomly assign roles.
 // Returns the last command's summary.
 export function dealRoles(g: Game, now: number, offset = 0) {
@@ -33,9 +33,19 @@ export function dealRoles(g: Game, now: number, offset = 0) {
       players: g.players,
       roleDistribution: g.roleDistribution ?? null,
       customRoleDistribution: !!g.roleDistribution,
+      cursedCount: cursedCount(g),
     },
     offset,
   ))
+    summary = execute(g, host, c, now);
+  return summary;
+}
+
+// Places the saved role set's roles on the seats in seat order, as the
+// Storyteller does one role at a time. Returns the last summary.
+export function placeRoleSet(g: Game, now: number) {
+  let summary = '';
+  for (const c of placeCommands(g.players, g.roleSet?.roles ?? []))
     summary = execute(g, host, c, now);
   return summary;
 }

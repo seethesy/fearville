@@ -1,10 +1,10 @@
 // Fixed Horrors of Fearville role sets for staging fixtures, tests
 // and load scripts. Test data only: the Storyteller is never offered these.
-// Fixtures use fixed sets, not the Storyteller's Randomize, so a fixture
-// deals the same table every time; the roles are placed by "Shuffle onto
-// seats".
+// Fixtures use fixed sets, not the Storyteller's Randomize, and place them in
+// seat order, so a fixture deals the same table every time.
 import { presetsFor } from '../game/hof/presets.ts';
 import {
+  CURSES,
   TEAM_ORDER,
   isCelestialsScript,
   scriptRoles,
@@ -14,14 +14,19 @@ import {
 
 export type FixedRoleSet = { roles: string[]; curses: string[] };
 
+// Curses in the order a roster set takes them: the ones that change least
+// first.
+const ROSTER_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
+
 /**
  * The first roles of each team in roster order, rotated by `offset` so tests
- * can walk the whole roster. Curses are left to the start form.
+ * can walk the whole roster, and the first `cursed` curses of ROSTER_CURSES.
  */
 export function rosterRoleSet(
   script: string | undefined,
   counts: Record<Team, number>,
   offset = 0,
+  cursed = 0,
 ): FixedRoleSet {
   const roles = TEAM_ORDER.flatMap((team) => {
     const ids = scriptRoles(script)
@@ -30,21 +35,29 @@ export function rosterRoleSet(
     const k = ids.length ? offset % ids.length : 0;
     return [...ids.slice(k), ...ids.slice(0, k)].slice(0, counts[team]);
   });
-  return { roles, curses: [] };
+  return {
+    roles,
+    curses: ROSTER_CURSES.filter((id) => CURSES.some((k) => k.id === id)).slice(
+      0,
+      cursed,
+    ),
+  };
 }
 
 /**
  * The Storyteller commands that give a Horrors table a fixed role set and
- * shuffle it onto the seats: choose the first preset (standard counts), or
- * save the roster-order role set, then press Shuffle onto seats. Divine
- * Celestials (both versions) keeps "Randomly assign roles".
+ * place it on the seats: choose the first preset (standard counts), or save
+ * the roster-order role set, then place each role of the set on a seat in
+ * seat order. Divine Celestials (both versions) keeps "Randomly assign roles".
  */
 export function dealCommands(
   table: {
     script?: string;
-    players: unknown[];
+    players: readonly { id: string; seat: number }[];
     roleDistribution?: Record<Team, number> | null;
     customRoleDistribution?: boolean;
+    /** Curses to place (the view's `cursedCount`). */
+    cursedCount?: number | null;
   },
   offset = 0,
 ): { action: string; [key: string]: unknown }[] {
@@ -54,14 +67,28 @@ export function dealCommands(
     !table.customRoleDistribution && !offset
       ? presetsFor(table.script, n)[0]
       : undefined;
-  if (preset)
-    return [
-      { action: 'choosePreset', preset: preset.id },
-      { action: 'shuffleRoles' },
-    ];
   const counts =
     table.roleDistribution ?? standardCounts(table.script, n) ?? null;
-  if (!counts) throw Error(`No role set fits ${n} players.`);
-  const set = rosterRoleSet(table.script, counts, offset);
-  return [{ action: 'setRoleSet', ...set }, { action: 'shuffleRoles' }];
+  if (!preset && !counts) throw Error(`No role set fits ${n} players.`);
+  const set =
+    preset ??
+    rosterRoleSet(table.script, counts!, offset, table.cursedCount ?? 0);
+  return [
+    preset
+      ? { action: 'choosePreset', preset: preset.id }
+      : { action: 'setRoleSet', ...set },
+    ...placeCommands(table.players, set.roles),
+  ];
+}
+
+/** One `assignRole` per role, on the players in seat order. */
+export function placeCommands(
+  players: readonly { id: string; seat: number }[],
+  roles: readonly string[],
+) {
+  return players
+    .slice()
+    .sort((a, b) => (a.seat || Infinity) - (b.seat || Infinity))
+    .slice(0, roles.length)
+    .map((p, i) => ({ action: 'assignRole', player: p.id, role: roles[i] }));
 }

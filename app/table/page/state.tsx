@@ -42,8 +42,6 @@ export function useTableState() {
     [setupStep, setSetupStep] = useState<SetupStep>('roles'),
     [compact, setCompact] = useState(false),
     [sandboxPov, setSandboxPov] = useState('host'),
-    [selectedRole, setSelectedRole] = useState(''),
-    [dropSeat, setDropSeat] = useState(''),
     [roleError, setRoleError] = useState('');
   // The rendered view: the server's, plus this player's own vote or
   // nomination while it waits for its ack.
@@ -372,14 +370,12 @@ export function useTableState() {
       if (data.game) applyGame(data.game);
       else await untilVersion(data.version);
       setNotice(data.summary ?? 'Character assigned.');
-      setSelectedRole('');
     } catch (e) {
       setRoleError(
         e instanceof Error ? e.message : 'Could not assign the character.',
       );
       await refresh();
     } finally {
-      setDropSeat('');
       setPendingKey(key, null);
     }
   }
@@ -417,10 +413,6 @@ export function useTableState() {
     setRevealed,
     revealed,
     roleError,
-    selectedRole,
-    setSelectedRole,
-    dropSeat,
-    setDropSeat,
     setChatPlayer,
     chatPlayer,
     actionControl,

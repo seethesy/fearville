@@ -11,7 +11,7 @@ const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 
 // Horrors of Fearville has no random role set. Integration tests
 // give the table a fixed role set (the first preset for its size, or the
-// roster-order set) and press Shuffle onto seats, as the Storyteller does.
+// roster-order set) and place it in seat order, as the Storyteller does.
 // `act(command)` posts one command; Divine Celestials gets randomAssign.
 export async function dealRoles(game, act) {
   for (const command of dealCommands(game)) await act(command);

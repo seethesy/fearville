@@ -20,7 +20,7 @@ import {
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
-import { startForm, storytellerPicks } from './setup-picks.ts';
+import { placeRoleSet, startForm, storytellerPicks } from './setup-picks.ts';
 
 const COLUMNS: Team[] = ['townsfolk', 'traveler', 'minion', 'demon'];
 
@@ -126,8 +126,12 @@ void test('choosing Fear and fire sets the role set and curse, and no seat', () 
   assert.equal(g.redHerring, '');
   const v = view(g, host, 1, 1);
   assert.equal(v.roleSet?.preset, FEAR_AND_FIRE);
-  assert.ok(v.controls.some((c) => c.action === 'shuffleRoles'));
-  assert.ok(!v.controls.some((c) => c.action === 'randomAssign'));
+  // Nothing places the set at random.
+  assert.ok(
+    !v.controls.some((c) =>
+      ['shuffleRoles', 'randomAssign'].includes(c.action),
+    ),
+  );
   // Players never see the role set.
   const player = view(g, { id: g.players[0].id, host: false }, 1, 1);
   assert.equal(player.roleSet, null);
@@ -182,22 +186,25 @@ void test('choosePreset accepts only a preset for this version and table size', 
   assert.ok(hms.players.every((p) => p.role));
 });
 
-void test('Shuffle onto seats places each chosen role on one seat and nothing else', () => {
+void test('placing the role set puts each chosen role on one seat and nothing else', () => {
   const g = lobby('horrors', 9);
   execute(g, host, { action: 'choosePreset', preset: FEAR_AND_FIRE }, 1);
   g.bluffs = ['watchman', 'hoflibrarian', 'carpenter'];
   g.redHerring = g.players[2].id;
   const before = structuredClone(g);
-  execute(g, host, { action: 'shuffleRoles' }, 2);
+  placeRoleSet(g, 2);
   assert.deepEqual(
     g.players.map((p) => p.role).sort(),
     [...g.roleSet!.roles].sort(),
   );
   for (const p of g.players) assert.equal(p.shown, p.role);
-  // Only seat roles (and the deal seed and the Storyteller's log) change.
+  // Only seat roles (and the Storyteller's log) change; a placed role
+  // starts unimpaired.
   const strip = (x: typeof g) => ({
     ...x,
-    players: x.players.map(({ role: _r, shown: _s, ...rest }) => rest),
+    players: x.players.map(
+      ({ role: _r, shown: _s, drunk: _d, feared: _f, ...rest }) => rest,
+    ),
     assignmentSeed: undefined,
     log: [],
     history: [],
@@ -218,36 +225,59 @@ void test('Shuffle onto seats places each chosen role on one seat and nothing el
   assert.equal(g.roleSet!.preset, undefined);
 });
 
-void test('Shuffle onto seats needs a full role set that fits the table', () => {
+void test('Roles stays marked until the set fits; Seats until every role and curse is placed', () => {
   const g = lobby('horrors', 9);
-  assert.throws(
-    () => execute(g, host, { action: 'shuffleRoles' }, 1),
-    /Choose a role preset or a role set/,
-  );
+  const marked = () =>
+    new Set((view(g, host, 1, 1).setupChecks ?? []).map((c) => c.step));
+  assert.ok(marked().has('roles'));
   execute(
     g,
     host,
     { action: 'setRoleSet', roles: ['doctor', 'monster'], curses: [] },
     2,
   );
-  assert.throws(
-    () => execute(g, host, { action: 'shuffleRoles' }, 3),
-    /2 roles for 9 players/,
+  assert.ok(marked().has('roles'));
+  execute(g, host, { action: 'choosePreset', preset: FEAR_AND_FIRE }, 3);
+  assert.ok(!marked().has('roles'));
+  assert.ok(marked().has('seats'));
+  placeRoleSet(g, 4);
+  // The Fractured curse is still to place, on a Villager.
+  const seats = () =>
+    (view(g, host, 1, 1).setupChecks ?? [])
+      .filter((c) => c.step === 'seats')
+      .map((c) => c.text);
+  assert.deepEqual(seats(), [
+    'Place exactly 1 curse on different Villagers (0 placed).',
+  ]);
+  const villager = g.players.find((p) => role(p.role)?.team === 'townsfolk')!;
+  execute(
+    g,
+    host,
+    { action: 'saveSetup', curse_fractured: villager.id, fracturedRole: '' },
+    5,
   );
-  const nine = [...presetById(FEAR_AND_FIRE)!.roles];
-  nine[8] = 'wraith';
-  nine[7] = 'monster';
-  execute(g, host, { action: 'setRoleSet', roles: nine, curses: [] }, 4);
-  assert.throws(
-    () => execute(g, host, { action: 'shuffleRoles' }, 5),
-    /The role set needs/,
+  assert.deepEqual(seats(), []);
+  assert.ok(!marked().has('seats'));
+  // A role set without the Cursed count's curses marks Roles.
+  execute(
+    g,
+    host,
+    { action: 'setRoleSet', roles: g.roleSet!.roles, curses: [] },
+    6,
+  );
+  assert.ok(
+    (view(g, host, 1, 1).setupChecks ?? []).some(
+      (c) =>
+        c.step === 'roles' &&
+        c.text === 'Choose 1 curse for the role set (0 chosen).',
+    ),
   );
 });
 
 void test('setRoleSet edits the set; seats outside it are cleared; a script change drops it', () => {
   const g = lobby('horrors', 9);
   execute(g, host, { action: 'choosePreset', preset: FEAR_AND_FIRE }, 1);
-  execute(g, host, { action: 'shuffleRoles' }, 2);
+  placeRoleSet(g, 2);
   const preset = presetById(FEAR_AND_FIRE)!;
   // Same roles and curses, another order: still the preset.
   execute(
@@ -292,7 +322,7 @@ void test('the Deal roles dialog lists only the role set’s curses, each requir
     { action: 'choosePreset', preset: 'horrors-10-fear-and-fire' },
     1,
   );
-  execute(g, host, { action: 'shuffleRoles' }, 2);
+  placeRoleSet(g, 2);
   const curses = startForm(g).fields.filter((f) => f.key.startsWith('curse_'));
   assert.deepEqual(
     curses.map((f) => [f.key, f.required, f.value]),
@@ -318,7 +348,7 @@ void test('the Deal roles dialog lists only the role set’s curses, each requir
   );
 });
 
-void test('choose a preset, shuffle, change one seat, then deal with the setup checks', () => {
+void test('choose a preset, place it, change one seat, then deal with the setup checks', () => {
   const g = lobby('horrorsPlus', 12);
   execute(
     g,
@@ -326,7 +356,7 @@ void test('choose a preset, shuffle, change one seat, then deal with the setup c
     { action: 'choosePreset', preset: 'horrorsPlus-12-courthouse' },
     1,
   );
-  execute(g, host, { action: 'shuffleRoles' }, 2);
+  placeRoleSet(g, 2);
   const mayor = g.players.find((p) => p.role === 'mayor')!;
   execute(
     g,

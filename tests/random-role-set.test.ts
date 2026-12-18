@@ -21,7 +21,7 @@ import {
 } from '../lib/game/types.ts';
 import { execute, setupChecks } from '../lib/game/engine.ts';
 import { randomRoleSet } from '../lib/game/random-role-set.ts';
-import { storytellerPicks } from './setup-picks.ts';
+import { placeRoleSet, storytellerPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
 const SCRIPTS = ['horrors', 'horrorsPlus'] as const;
@@ -105,7 +105,7 @@ for (const script of SCRIPTS)
           at,
         );
         // Placed on seats and with the setup picks made, nothing is left.
-        execute(g, host, { action: 'shuffleRoles' }, 2);
+        placeRoleSet(g, 2);
         execute(g, host, { action: 'saveSetup', ...picks(g) }, 3);
         assert.deepEqual(
           setupChecks(g).map((c) => c.text),
@@ -128,7 +128,7 @@ void test('Randomize never puts a role on a seat or a curse on a player', () => 
     );
     // Placed and cursed seats keep what they had, or lose a role that left
     // the set; nobody gets a role or a curse they did not have.
-    execute(g, host, { action: 'shuffleRoles' }, 2);
+    placeRoleSet(g, 2);
     execute(g, host, { action: 'saveSetup', ...picks(g) }, 3);
     for (let run = 0; run < RUNS; run++) {
       const before = g.players.map((p) => ({ role: p.role, curse: p.curse }));

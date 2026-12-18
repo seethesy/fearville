@@ -19,7 +19,6 @@ const STEP_ACTIONS = [
   'setRoleDistribution',
   'resetRoleDistribution',
   'randomAssign',
-  'shuffleRoles',
   'saveSetup',
   'start',
 ];

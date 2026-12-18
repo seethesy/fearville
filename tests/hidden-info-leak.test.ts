@@ -22,6 +22,7 @@ import {
 import { view } from '../lib/game/view.ts';
 import { roleRating, teamStrength } from '../lib/game/hof/strength.ts';
 import { execute } from '../lib/game/engine.ts';
+import { placeCommands } from '../lib/staging/role-set.ts';
 import { povViewer } from '../lib/game/pov.ts';
 import {
   OBSERVER_ID,
@@ -685,6 +686,51 @@ void test('the role set reaches only the Storyteller', () => {
     for (const v of viewers(chosen)) {
       const before = JSON.stringify(view(same, v.actor, 1, NOW));
       const after = JSON.stringify(view(chosen, v.actor, 1, NOW));
+      if (v.actor.host) assert.notEqual(before, after, v.label);
+      else assert.equal(after, before, `${script}: ${v.label}`);
+    }
+  }
+});
+
+// Placing the role set's roles and curses on seats in the lobby is the
+// Storyteller's alone: until the first night starts no player's view (their
+// own seat's included) changes when a role or curse lands on a seat.
+void test('roles and curses placed in the lobby reach no player before the first night', () => {
+  for (const script of ['horrors', 'horrorsPlus'] as const) {
+    const g = buildFixture('lobby', NOW, { script, seats: 9 });
+    execute(
+      g,
+      HOST,
+      {
+        action: 'choosePreset',
+        preset: `${script}-9-${script === 'horrors' ? 'fear-and-fire' : 'haunted'}`,
+      },
+      NOW,
+    );
+    const placed = structuredClone(g);
+    for (const c of placeCommands(placed.players, placed.roleSet!.roles))
+      execute(placed, HOST, c, NOW);
+    const villager = placed.players.find(
+      (p) => role(p.role)?.team === 'townsfolk',
+    )!;
+    execute(
+      placed,
+      HOST,
+      {
+        action: 'saveSetup',
+        ['curse_' + placed.roleSet!.curses[0]]: villager.id,
+        fracturedRole: '',
+      },
+      NOW,
+    );
+    assert.ok(placed.players.every((p) => p.role));
+    assert.ok(villager.curse);
+    placed.log = g.log;
+    placed.history = g.history;
+    placed.decisions = g.decisions;
+    for (const v of viewers(placed)) {
+      const before = JSON.stringify(view(g, v.actor, 1, NOW));
+      const after = JSON.stringify(view(placed, v.actor, 1, NOW));
       if (v.actor.host) assert.notEqual(before, after, v.label);
       else assert.equal(after, before, `${script}: ${v.label}`);
     }

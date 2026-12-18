@@ -1,14 +1,15 @@
 // With 9 seated players in Standard, the Storyteller's Preset dropdown in
 // the Setup tab's Roles step lists three role presets with their verdicts.
 // Choosing "Fear and fire" fills the role set (its roles and its curse) with
-// no seat assigned; Shuffle onto seats in the Seats step then places every
-// role, and the Seats step lists each role of the set with its seat.
+// no seat assigned: the Seats step's To place holds each one until the
+// Storyteller places it.
 import { expect, test, type Page } from '@playwright/test';
 import {
   PHONE,
   expectNoSidewaysScroll,
   expectWithinWidth,
   openSetupStep,
+  placeRoleSet,
   skipTutorials,
 } from './support';
 
@@ -73,31 +74,24 @@ for (const [label, viewport] of [
         picker.getByRole('heading', { name: 'Villagers · 6 / 6' }),
       ).toBeVisible();
 
-      // No seat has a role yet; the Seats step lists the set.
+      // No seat has a role yet; the Seats step's To place holds the set.
       await openSetupStep(page, 'Seats');
       const set = page
         .getByRole('region', { name: 'Seats step' })
-        .getByRole('region', { name: 'Role set' });
-      await expect(set.getByRole('heading')).toHaveText(
-        'Role set: Fear and fire',
-      );
-      const items = set.getByRole('listitem');
-      await expect(items).toHaveCount(9);
-      for (const [i, name] of FEAR_AND_FIRE.entries()) {
-        await expect(items.nth(i)).toContainText(name);
-        await expect(items.nth(i)).toContainText('Not on a seat');
-      }
-      await expect(set).toContainText('0 of 9 roles on seats');
-      await expect(set).toContainText('Curses to place: Fractured');
+        .getByRole('region', { name: 'To place' });
+      for (const name of FEAR_AND_FIRE)
+        await expect(
+          set.getByRole('button', { name: `${name}, not placed` }),
+        ).toBeVisible();
+      await expect(
+        set.getByRole('button', { name: 'Fractured curse, not placed' }),
+      ).toBeVisible();
+      await expect(set).toContainText('0 of 9 roles');
 
-      await page
-        .getByRole('button', { name: 'Shuffle onto seats' })
-        .first()
-        .click();
-      await expect(set).toContainText('9 of 9 roles on seats');
-      await expect(set.getByText('Not on a seat')).toHaveCount(0);
-      for (let i = 0; i < 9; i++)
-        await expect(items.nth(i)).toContainText(/Seat \d+ · /);
+      // Placing each one empties it.
+      await placeRoleSet(page);
+      await expect(set).toContainText('9 of 9 roles');
+      await expect(set.getByRole('button')).toHaveCount(0);
 
       await expectNoSidewaysScroll(page);
       await expectWithinWidth(set);

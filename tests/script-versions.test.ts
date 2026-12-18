@@ -203,10 +203,9 @@ void test('Plus deals and starts every table size from 8 to 18; Plus refuses bel
     );
   }
   const small = table('horrorsPlus', 7);
-  small.roleSet = { roles: ['doctor'], curses: [] };
   assert.throws(
-    () => execute(small, host, { action: 'shuffleRoles' }, 1),
-    /Join 8–20 players/,
+    () => execute(small, host, { action: 'start', override: true }, 1),
+    /8–20/,
   );
 });
 

@@ -36,11 +36,10 @@ function seededShuffle(g: Game) {
 }
 
 // "Randomly assign roles". Divine Celestials (both versions) keeps its random
-// deal (it has no presets yet). In Horrors of Fearville no server action
-// makes up a role set: the Storyteller chooses a preset, their own role set
-// or the browser's Randomize, then places each role or presses "Shuffle onto
-// seats" (shuffleRoleSet). An explicit `roles`
-// list (sent by older clients) is still shuffled onto the seats.
+// deal (it has no role set yet). In Horrors of Fearville no server action
+// makes up a role set or places one: the Storyteller chooses a preset, their
+// own role set or the browser's Randomize, then places each role. An explicit
+// `roles` list (sent by older clients) is still shuffled onto the seats.
 export function assignRandomRoles(g: Game, requested?: unknown): string {
   const configured = setupCounts(g);
   if (
@@ -55,62 +54,9 @@ export function assignRandomRoles(g: Game, requested?: unknown): string {
   if (isCelestialsScript(g.script)) return assignHof(g, requested, shuffle);
   if (requested === undefined)
     throw Error(
-      'Choose a role preset or a role set, then place the roles on seats or press Shuffle onto seats.',
+      'Choose a role preset or a role set, then place each role on a seat in the Seats step.',
     );
   return assignHof(g, requested, shuffle);
-}
-
-// Horrors of Fearville "Shuffle onto seats": places each role of
-// the saved role set on one seat at random, and nothing else. Seats whose
-// role changes lose that role's setup state (curse, target, Fractured second
-// role), as when the Storyteller assigns a role by hand. Horror masks, the
-// Sinful Villager and the curses to place are untouched.
-export function shuffleRoleSet(g: Game): string {
-  const set = g.roleSet;
-  if (!set?.roles.length)
-    throw Error('Choose a role preset or a role set before shuffling.');
-  const expected = setupCounts(g);
-  if (!expected)
-    throw Error(
-      `Join ${playerRange(g.script)} players before assigning roles.`,
-    );
-  if (set.roles.length !== g.players.length)
-    throw Error(
-      `The role set has ${set.roles.length} role${set.roles.length === 1 ? '' : 's'} for ${g.players.length} players. Choose a preset for this table or edit the role set in Seats.`,
-    );
-  const team = (id: string) => role(id)?.team;
-  if (
-    TEAM_ORDER.some(
-      (t) => set.roles.filter((id) => team(id) === t).length !== expected[t],
-    )
-  )
-    throw Error(
-      'The role set needs ' +
-        TEAM_ORDER.filter((t) =>
-          scriptRoles(g.script).some((r) => r.team === t),
-        )
-          .map((t) => `${expected[t]} ${TEAM_NAMES[t]}`)
-          .join(', ') +
-        '. Edit the role set in Seats.',
-    );
-  const deal = seededShuffle(g)(set.roles);
-  const ordered = g.players.slice().sort((a, b) => a.seat - b.seat);
-  ordered.forEach((p, i) => {
-    if (p.role === deal[i]) return;
-    p.role = deal[i];
-    p.shown = p.role;
-    delete p.acts;
-    delete p.charge;
-    delete p.curse;
-    delete p.fractured;
-  });
-  return (
-    'Shuffle the role set onto seats (characters remain private until the game starts):\n' +
-    ordered
-      .map((p) => `${p.seat}. ${p.name}: ${role(p.role)!.name}`)
-      .join('\n') +
-    '\nYou can change any seat in Seats before starting.'
-  );
 }
 
 // Setup picks a random deal leaves empty for the Storyteller (see "Storyteller

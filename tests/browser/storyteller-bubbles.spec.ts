@@ -113,37 +113,20 @@ test('a role bubble’s card shows its team, description and strength', async ({
   await expect(trigger).toBeFocused();
 });
 
-test('Seats “Assign character” opens the role popover grouped by team', async ({
+test('Seats places roles with chips: no select and no role popover', async ({
   page,
 }) => {
   await skipTutorials(page);
   await openFixture(page, 'deal-roles');
   await openSetupStep(page, 'Seats');
-  const trigger = page
-    .getByRole('button', { name: /^Assign character to / })
-    .first();
-  await expect(trigger).toBeVisible();
-  await expect(page.locator('.seat-role-assignment select')).toHaveCount(0);
-  await trigger.click();
-  const roles = page.getByRole('radiogroup', { name: 'Assign character' });
-  await expect(roles).toBeVisible();
-  for (const team of ['Villagers', 'Travelers', 'Haunts', 'Horrors'])
-    await expect(roles.getByRole('group', { name: team })).toBeVisible();
-  // The seat's current role is the checked bubble.
-  await expect(roles.getByRole('radio', { checked: true })).toHaveCount(1);
-  // Choosing a role assigns it and closes the popover.
-  const pick = roles
-    .getByRole('group', { name: 'Villagers' })
-    .getByRole('radio', { checked: false })
-    .first();
-  const role = (await pick.getAttribute('aria-label'))!;
-  await pick.click();
-  await expect(roles).toBeHidden();
+  const step = page.getByRole('region', { name: 'Seats step' });
+  await expect(step.locator('select')).toHaveCount(0);
   await expect(
-    page.getByRole('button', {
-      name: new RegExp(`^Assign character to .*: ${role}$`),
-    }),
-  ).toHaveCount(1);
+    step.getByRole('button', { name: /^Assign character to / }),
+  ).toHaveCount(0);
+  await expect(
+    step.getByRole('button', { name: /, on Player 1$/ }).first(),
+  ).toBeVisible();
 });
 
 /** Text of the focused element's picker, for the keyboard walk below. */

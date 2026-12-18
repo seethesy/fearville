@@ -7,34 +7,27 @@ import {
   openFixture,
   openSetupStep,
   openTab,
+  placeRoleSet,
   skipTutorials,
 } from './support';
 
 /**
  * On the 12-seat Horrors Plus lobby fixture, choose the Courthouse preset,
- * shuffle it onto the seats and open the setup picks.
+ * place its roles on the seats and open the setup picks.
  */
 async function openDealDialog(page: Page) {
   await skipTutorials(page);
   await openFixture(page, 'lobby');
   await openSetupStep(page, 'Roles');
   await chooseFromDropdown(page, 'Preset', 'Courthouse');
-  await openSetupStep(page, 'Seats');
-  await expect(
-    page.getByRole('region', { name: 'Role set' }).getByRole('heading'),
-  ).toHaveText('Role set: Courthouse');
-  await page
-    .getByRole('button', { name: 'Shuffle onto seats' })
-    .first()
-    .click();
-  // A control without fields applies at once; the Setup step then asks for
-  // the curses.
-  await openSetupStep(page, 'Setup');
+  await placeRoleSet(page, { curses: false });
+  // The curses are still to place.
   await expect(
     page
-      .getByRole('region', { name: 'Setup step' })
+      .getByRole('region', { name: 'Seats step' })
       .getByText(/Place exactly \d curses? on different Villagers/),
   ).toBeVisible();
+  await openSetupStep(page, 'Setup');
   await page.getByRole('button', { name: 'Choose setup picks' }).click();
   const deal = page.getByRole('dialog', { name: 'Save setup picks' });
   await expect(deal).toBeVisible();
@@ -167,17 +160,17 @@ for (const [label, viewport] of [
         .getByRole('button', { name: 'Randomly assign roles' })
         .first()
         .click();
-      // A role on every seat; the Setup step then asks for the curses.
+      // A role on every seat; the Seats step then asks for the curses.
       await openSetupStep(page, 'Seats');
       await expect(
         page.getByRole('button', { name: /^Assign character to / }).first(),
       ).not.toHaveText(/Choose/);
-      await openSetupStep(page, 'Setup');
       await expect(
         page
-          .getByRole('region', { name: 'Setup step' })
+          .getByRole('region', { name: 'Seats step' })
           .getByText(/Place exactly \d curses? on different Villagers/),
       ).toBeVisible();
+      await openSetupStep(page, 'Setup');
       await page.getByRole('button', { name: 'Choose setup picks' }).click();
       const deal = page.getByRole('dialog', { name: 'Save setup picks' });
       await expect(deal).toBeVisible();

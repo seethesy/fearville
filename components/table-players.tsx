@@ -6,6 +6,7 @@ import {
   useState,
   type DragEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
 import { GripVertical, LoaderCircle } from 'lucide-react';
 import { PlayerAvatar } from './player-avatar';
@@ -35,6 +36,15 @@ export type TablePlayersMode = 'manage' | 'order' | 'view';
 // Drag data of a seat handle; other drop targets (role placement) ignore it.
 const SEAT_DRAG = 'application/x-fearville-seat';
 
+type RowDragEvent = DragEvent<HTMLLIElement>;
+/** A row's own drop target for other drag data (the Seats step's roles). */
+export type RowDrop = {
+  className?: string;
+  onDragOver?: (event: RowDragEvent) => void;
+  onDragLeave?: (event: RowDragEvent) => void;
+  onDrop?: (event: RowDragEvent) => void;
+};
+
 /**
  * Everyone who has joined the lobby: the seated players in seat order, then
  * those with no seat yet. Outside `view`, the Storyteller changes the seat
@@ -48,10 +58,19 @@ export function TablePlayers({
   game,
   refresh,
   mode,
+  slot,
+  rowDrop,
+  hint,
 }: {
   game: GameView;
   refresh: () => Promise<void>;
   mode: TablePlayersMode;
+  /** Shown after each player's name (the Seats step's role and curse). */
+  slot?: (p: Player) => ReactNode;
+  /** Each row also takes these drops; seat numbers keep their own. */
+  rowDrop?: (p: Player) => RowDrop;
+  /** Replaces the seat-order hint (another pick is held). */
+  hint?: string;
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
@@ -199,6 +218,25 @@ export function TablePlayers({
           },
         }
       : {};
+  // The seat-order drop handlers and the caller's, on one row.
+  const rowTarget = (p: Player, seat: number) => {
+    const own: RowDrop = seat ? dropTarget(p, seat) : {};
+    const other = rowDrop?.(p) ?? {};
+    return {
+      onDragOver: (event: RowDragEvent) => {
+        own.onDragOver?.(event);
+        other.onDragOver?.(event);
+      },
+      onDragLeave: (event: RowDragEvent) => {
+        own.onDragLeave?.(event);
+        other.onDragLeave?.(event);
+      },
+      onDrop: (event: RowDragEvent) => {
+        own.onDrop?.(event);
+        other.onDrop?.(event);
+      },
+    };
+  };
 
   function keyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (event.key === 'Escape' && picked) {
@@ -232,11 +270,12 @@ export function TablePlayers({
 
   return (
     <div className="table-players">
-      {ordering && seated.length > 1 && (
+      {((ordering && seated.length > 1) || hint) && (
         <p className="hint" id={hintId} aria-live="polite">
           {pickedPlayer
             ? `Choose a seat for ${pickedPlayer.name}, or tap their seat number again to cancel.`
-            : 'To change the seat order, tap a seat number and then another seat, drag it, or use the arrow keys.'}
+            : (hint ??
+              'To change the seat order, tap a seat number and then another seat, drag it, or use the arrow keys.')}
         </p>
       )}
       {game.players.length === 0 && (
@@ -254,9 +293,10 @@ export function TablePlayers({
                   'player-row' +
                   (p.id === picked ? ' is-picked' : '') +
                   (p.id === over ? ' is-over' : '') +
-                  (p.id === dragging ? ' is-dragging' : '')
+                  (p.id === dragging ? ' is-dragging' : '') +
+                  (rowDrop?.(p).className ? ' ' + rowDrop(p).className : '')
                 }
-                {...dropTarget(p, seat)}
+                {...rowTarget(p, seat)}
               >
                 {ordering ? (
                   <button
@@ -312,7 +352,10 @@ export function TablePlayers({
                     Move here
                   </button>
                 ) : (
-                  removeButton(p)
+                  <>
+                    {slot?.(p)}
+                    {removeButton(p)}
+                  </>
                 )}
               </li>
             );
@@ -324,7 +367,14 @@ export function TablePlayers({
           <h3 id={`${hintId}-w`}>No seat yet</h3>
           <ul className="players-list">
             {waiting.map((p) => (
-              <li key={p.id} className="player-row is-waiting">
+              <li
+                key={p.id}
+                className={
+                  'player-row is-waiting' +
+                  (rowDrop?.(p).className ? ' ' + rowDrop(p).className : '')
+                }
+                {...rowTarget(p, 0)}
+              >
                 {ordering ? (
                   <button
                     type="button"
@@ -355,6 +405,7 @@ export function TablePlayers({
                 )}
                 <PlayerAvatar avatar={p.avatar} id={p.id} />
                 {name(p)}
+                {slot?.(p)}
                 {removeButton(p)}
               </li>
             ))}

@@ -35,14 +35,14 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Seats',
-        body: 'In Seats, place each role of the role set on a seat, or press Shuffle onto seats and adjust any seat. Characters stay hidden until the first night starts.',
+        body: 'In Seats, place each role and curse of the role set on a seat: tap it and then a seat, or drag it onto one. Characters stay hidden until the first night starts.',
         target: 'setup-seats',
         tab: 'seats',
         illustration: 'character',
       },
       {
         title: 'Setup picks',
-        body: 'In Setup, the setup picks stay empty until you choose every one yourself, such as curses, targets, wards and masks. Save them as often as you like.',
+        body: 'In Setup, the setup picks stay empty until you choose every one yourself, such as targets, wards and masks. Save them as often as you like.',
         target: 'setup-picks',
         tab: 'seats',
         illustration: 'character',

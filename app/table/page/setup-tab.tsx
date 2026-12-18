@@ -8,10 +8,10 @@ import { useId } from 'react';
 import { ArrowRight, Check, TriangleAlert } from 'lucide-react';
 import { GlossaryText } from '@/components/glossary-text';
 import { RolePicker } from '@/components/role-picker';
-import { PresetPicker, RoleSetSummary } from '@/components/role-presets';
+import { PresetPicker } from '@/components/role-presets';
 import { RandomizeRoles } from '@/components/randomize-roles';
 import { BubblePicker } from '@/components/bubble-picker';
-import { RoleAssignmentPalette } from '@/components/role-assignment-palette';
+import { TablePlayers } from '@/components/table-players';
 import { NightRite } from '@/components/rite/night-rite';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { publicEnabled } from '@/lib/flags/catalog';
@@ -37,10 +37,6 @@ type SetupProps = Pick<
   | 'open'
   | 'controlPending'
   | 'roleError'
-  | 'selectedRole'
-  | 'setSelectedRole'
-  | 'dropSeat'
-  | 'setDropSeat'
   | 'assignSeatRole'
   | 'actionPending'
   | 'socket'
@@ -256,39 +252,62 @@ function ScriptPicker({ game, submit, controlPending, socket }: SetupProps) {
   );
 }
 
-/** Placing the roles on seats. */
+/**
+ * Placing the role set on seats: Horrors of Fearville places each role and
+ * curse by tap or drag. Divine Celestials deals in Roles and edits a seat's
+ * character here.
+ */
 function SeatsStep(props: SetupProps) {
-  const { game, button, roleError, selectedRole, setSelectedRole } = props;
+  const { game } = props;
+  if (isHorrorsScript(game.script)) return <LobbySeatGrid {...props} />;
+  return <CelestialsSeats {...props} />;
+}
+
+/** Divine Celestials: each seat's character, chosen from the script. */
+function CelestialsSeats({
+  game,
+  refresh,
+  roleError,
+  assignSeatRole,
+  actionPending,
+  socket,
+}: SetupProps) {
+  const seatRoleOptions = (player: string) =>
+    game.controls
+      .find((c) => c.action === 'assignRole' && c.fields[0]?.value === player)
+      ?.fields.find((f) => f.key === 'role')?.options ?? [];
   return (
-    <>
-      <section className="panel" data-tutorial="host-assign">
-        <h2>Assign the town’s characters.</h2>
-        <p className="muted">
-          {game.script === 'holyMoonStars'
-            ? 'Edit each seat to choose its character, or deal at random in Roles and adjust any seat. Roles are revealed only when the first night starts.'
-            : 'Place each role of the role set on a seat, or press Shuffle onto seats and adjust any seat. Roles are revealed only when the first night starts.'}
-        </p>
-        <div className="actions">
-          {game.controls
-            .filter((c) => c.action === 'shuffleRoles')
-            .map((c) => button(c, true))}
-        </div>
-      </section>
-      <RoleSetSummary game={game} />
+    <section className="panel" aria-label="Seats">
       {roleError && (
         <p className="error" role="alert">
           {roleError}
         </p>
       )}
-      <div className="role-assignment-layout">
-        <RoleAssignmentPalette
-          game={game}
-          selected={selectedRole}
-          onSelect={setSelectedRole}
-        />
-        <LobbySeatGrid {...props} />
-      </div>
-    </>
+      <TablePlayers
+        game={game}
+        refresh={refresh}
+        mode="order"
+        slot={(p) => (
+          <BubblePicker
+            label="Assign character"
+            triggerLabel={`Assign character to ${p.name}`}
+            kind="role"
+            options={seatRoleOptions(p.id)}
+            value={p.role ?? ''}
+            onChange={(v) => {
+              if (v !== p.role) void assignSeatRole(p.id, v);
+            }}
+            players={game.players}
+            script={game.script}
+            storyteller
+            disabled={
+              actionPending('assignRole', { player: p.id }) !== 'idle' ||
+              !socket.connected
+            }
+          />
+        )}
+      />
+    </section>
   );
 }
 

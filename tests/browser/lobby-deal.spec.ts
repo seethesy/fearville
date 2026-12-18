@@ -1,6 +1,6 @@
 // Horrors of Fearville has no random deal. The Storyteller chooses a role
-// preset in the Setup tab's Roles step and presses Shuffle onto seats in its
-// Seats step; that places roles only. Every setup pick (the curse, the
+// preset in the Setup tab's Roles step and places each role in its Seats
+// step; that places roles only. Every setup pick (the curse, the
 // Executioner's target, the Detective's Sinful Villager, the Horror masks)
 // stays empty: the setup picks list what is still to choose, save what is
 // chosen, and the Setup step and Start the first night stay marked and
@@ -18,6 +18,7 @@ import {
   openSetupStep,
   openSizedFixture,
   openTab,
+  placeRoleSet,
   skipTutorials,
   viewAs,
 } from './support';
@@ -105,23 +106,18 @@ test('after a preset is shuffled onto seats the setup picks stay empty; the Setu
   await expect(
     page.getByRole('button', { name: 'Randomly assign roles' }),
   ).toHaveCount(0);
-  await openSetupStep(page, 'Seats');
-  await page
-    .getByRole('button', { name: 'Shuffle onto seats' })
-    .first()
-    .click();
-  await expect(stepButton(page, 'Seats')).toHaveAccessibleName('Seats, done');
+  await placeRoleSet(page, { curses: false });
   await expect(
     page
       .getByRole('region', { name: 'Seats step' })
-      .getByRole('region', { name: 'Role set' }),
-  ).toContainText('9 of 9 roles on seats');
+      .getByRole('region', { name: 'To place' }),
+  ).toContainText('9 of 9 roles');
 
   let dialog = await openPicks(page);
   await expectWithinWidth(dialog);
   await expectNoSidewaysScroll(page);
 
-  // Every pick is empty: Shuffle placed roles and nothing else.
+  // Every pick is empty: placing the roles chose nothing else.
   let curse = dialog.getByRole('radiogroup', { name: CURSE });
   const sinful = () => dialog.getByRole('radiogroup', { name: SINFUL });
   const target = () => dialog.getByRole('radiogroup', { name: TARGET });

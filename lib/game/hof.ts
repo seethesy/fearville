@@ -19,7 +19,7 @@ export {
   startPickValues,
   hofSetupIssues,
   hofSetupChecks,
-  curseIssues,
+  curseChecks,
   hofApplyCurses,
   hofCharacterText,
   fracturedRoles,

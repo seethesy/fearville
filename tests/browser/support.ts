@@ -301,3 +301,24 @@ export async function chooseFromDropdown(
     .click();
   await expect(trigger).toHaveAccessibleName(`${label}: ${option}`);
 }
+
+/**
+ * In the Seats step, place every role (and, unless `curses` is false, every
+ * curse) still in To place, one at a time: tap its chip, then the first
+ * empty seat's Place button (a curse offers it on Villagers only). Opens the
+ * Seats step first.
+ */
+export async function placeRoleSet(page: Page, { curses = true } = {}) {
+  await openSetupStep(page, 'Seats');
+  const step = page.getByRole('region', { name: 'Seats step' });
+  const chips = step
+    .getByRole('region', { name: 'To place' })
+    .getByRole('button', {
+      name: curses ? /, not placed$/ : /(?<! curse), not placed$/,
+    });
+  for (let left = await chips.count(); left > 0; left--) {
+    await chips.first().click();
+    await step.locator('button.place-here').first().click();
+    await expect(chips).toHaveCount(left - 1);
+  }
+}
