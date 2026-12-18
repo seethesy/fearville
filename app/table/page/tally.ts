@@ -51,3 +51,35 @@ export function votesToExecute(threshold: number) {
 export function neededText(needed: number) {
   return needed === 0 ? 'Enough to execute' : `${needed} more needed`;
 }
+
+/**
+ * A finished vote's verdict: whether the yes count qualifies the nominee for
+ * execution, as a short stamp and a sentence.
+ */
+export function voteVerdict(count: number, threshold: number) {
+  const qualifies = count >= threshold;
+  return {
+    qualifies,
+    stamp: qualifies ? 'Qualifies' : 'Does not qualify',
+    line: qualifies
+      ? 'Qualifies for execution.'
+      : 'Does not qualify for execution.',
+  };
+}
+
+/**
+ * The Yes, No and Abstained counts of the first `shown` voters, in the order
+ * given: a finished vote's count as it is read out one answer at a time.
+ */
+export function countSoFar(
+  votes: Ballot['votes'],
+  voters: readonly string[],
+  shown: number,
+) {
+  const counts = { yes: 0, no: 0, abstain: 0 };
+  for (const id of voters.slice(0, Math.max(0, shown))) {
+    const answer = voteAnswer(votes, id);
+    if (answer !== 'waiting') counts[answer]++;
+  }
+  return counts;
+}
