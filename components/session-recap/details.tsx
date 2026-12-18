@@ -1,5 +1,6 @@
 'use client';
 import { ALL_ROLES } from '@/lib/game/types';
+import { confidenceLabel, markName, marksOf } from '@/lib/game/notebook';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs';
 import { type Recap, type RecapPlayer } from './shared.tsx';
 export function PlayerDetails({
@@ -74,8 +75,18 @@ export function PlayerDetails({
             {Object.entries(player.notebook.players).map(([id, value]) => (
               <p key={id}>
                 {name(id)}:{' '}
-                {ALL_ROLES.find((r) => r.id === value.role)?.name ?? 'Unknown'}{' '}
-                {value.confidence && `· ${value.confidence}`}
+                {ALL_ROLES.find((r) => r.id === value.role)?.name ?? 'No guess'}
+                {confidenceLabel(value.confidence) &&
+                  ` · ${confidenceLabel(value.confidence)}`}
+                {marksOf(value.marks).map((m) => (
+                  <span key={m.kind}>
+                    {' · '}
+                    {markName(m.label, m.nights)}
+                  </span>
+                ))}
+                {value.note && (
+                  <span className="preserve-lines"> · {value.note}</span>
+                )}
               </p>
             ))}
           </>

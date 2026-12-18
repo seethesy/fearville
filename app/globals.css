@@ -3360,57 +3360,354 @@ h3,
 }
 .player-notebook {
   display: grid;
-  gap: 20px;
+  gap: 16px;
+  max-width: 820px;
 }
 .player-notebook h3 {
   margin: 20px 0 12px;
 }
-.notebook-player {
+.notes-error {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  justify-items: start;
+  gap: 8px;
+}
+.notes-error .error {
+  margin: 0;
+}
+/* Players, Roles and My notes: one row of three equal tabs. */
+.notes-tabs {
   gap: 12px;
-  align-items: center;
-  padding: 16px 0;
+  min-width: 0;
+}
+.notes-tabs > [data-slot='tabs-content'] {
+  min-width: 0;
+  font-size: 1rem;
+}
+.notes-tab-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  height: auto;
+  padding: 4px;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--shape-button);
+}
+.notes-tab-list [data-slot='tabs-trigger'] {
+  /* The table's own tabs are vertical on a PC; these stay a centred row. */
+  justify-content: center;
+  height: auto;
+  min-height: 44px;
+  min-width: 0;
+  border-radius: var(--shape-field);
+  color: var(--muted-foreground);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.notes-tab-list [data-slot='tabs-trigger'][data-active] {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-color: var(--primary);
+}
+/* The Players list: one row per seat, opened in place. */
+.notes-players {
+  padding: 4px 20px;
+}
+.notes-player-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notes-player {
   border-bottom: 1px solid var(--border);
 }
-.notebook-player small {
-  display: block;
+.notes-player:last-child {
+  border-bottom: 0;
+}
+.notes-player-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.notes-seat-number {
+  flex: none;
+  width: 20px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.notes-avatar {
+  flex: none;
+  display: grid;
+  width: 36px;
+  height: 36px;
+}
+.notes-avatar .player-avatar,
+.notes-avatar .portrait-stage {
+  width: 100%;
+  height: 100%;
+}
+.notes-player-name {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.notes-player-name > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-player-name small {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  /* Marks follow the life status and wrap rather than hide. */
+  white-space: normal;
+}
+.notes-guess {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 42%;
+  min-height: 28px;
+  padding: 2px 10px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.notes-guess svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.notes-guess-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-guess[data-confidence='confirmed'] {
+  color: #a1f0be;
+  border-color: #69d49a;
+}
+.notes-guess[data-confidence='suspected'] {
+  color: #ffe396;
+  border-color: #e3bd50;
+}
+.notes-guess.is-you {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-color: var(--primary);
+}
+.notes-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
   color: var(--muted-foreground);
 }
-/* The role guess picker takes its own row, so its popover of roles
-   has the full width. */
-.notebook-player > .bubble-field {
-  grid-column: 1 / -1;
-  grid-row: 2;
+.notes-player-row[aria-expanded='true'] .notes-chevron {
+  rotate: 180deg;
+}
+.notes-player-editor {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 14px;
+}
+/* The role guess, Maybe and Confirmed always share one row: the role name
+   gives way first, ending in an ellipsis. */
+.notes-guess-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.notes-role-trigger {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  background: var(--secondary);
+  border: 1px solid var(--input);
+  border-radius: var(--shape-field);
+}
+.notes-role-trigger svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.notes-role-trigger[aria-expanded='true'] {
+  border-color: var(--primary);
+}
+.notes-role-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-guess-row .note-confidence {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.notes-guess-row .note-confidence button {
+  padding: 8px 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--secondary);
+  border-color: var(--input);
+}
+/* Cursed and Feared marks: the curse purple and a pale red, with the
+   nights always written beside the colour. */
+.notes-mark {
+  font-weight: 700;
+}
+.notes-mark-text > span {
+  white-space: nowrap;
+}
+.notes-mark[data-mark='cursed'],
+.notes-mark-button[data-mark='cursed'] {
+  color: #c7b3ee;
+}
+.notes-mark[data-mark='feared'],
+.notes-mark-button[data-mark='feared'] {
+  color: #f0958a;
+}
+.notes-mark-icon {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  vertical-align: -2px;
+}
+.notes-mark-icon svg {
+  width: 13px;
+  height: 13px;
+}
+@media (min-width: 801px) {
+  .notes-mark-text {
+    display: none;
+  }
+  .notes-mark-icon {
+    display: inline-flex;
+  }
+}
+.notes-mark-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.notes-mark-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  background: var(--secondary);
+  border: 1px solid var(--input);
+  border-radius: var(--shape-field);
+}
+.notes-mark-button[data-mark='cursed'] {
+  border-color: #ad93dc;
+}
+.notes-mark-button[data-mark='feared'] {
+  border-color: #e0675a;
+}
+.notes-mark-button[aria-expanded='true'] {
+  border-color: var(--primary);
+}
+.notes-mark-button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.notes-mark-button[aria-expanded='true'] > svg:last-child {
+  rotate: 180deg;
+}
+.notes-mark-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-nights {
+  padding: 10px 12px;
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--shape-field);
+}
+.notes-nights .bubble-field {
   margin-bottom: 0;
 }
-.notebook-player > .note-confidence {
-  grid-column: 2;
-  grid-row: 1;
+.notes-player-note {
+  width: 100%;
+  min-height: 48px;
+  resize: vertical;
 }
-.notes-circle {
-  min-width: 480px;
-  min-height: 460px;
+/* The role list: a centred dialog, and a sheet on the bottom edge of a
+   phone. */
+.notes-role-dialog {
+  gap: 14px;
+  width: min(620px, calc(100vw - 32px)) !important;
+  max-width: 620px !important;
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+  font-size: 1rem;
 }
-.notes-seat {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  width: 106px;
-  color: #f4ede5;
-  text-align: center;
-  cursor: default;
-  touch-action: auto;
+.notes-role-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding-right: 36px;
 }
-.notes-circle .notes-seat .portrait-stage {
-  width: 58px;
-  height: 58px;
+.notes-role-head h2 {
+  font-size: 1.5rem;
 }
-.notes-seat small {
-  color: #c8c1bd;
+.notes-hidden-count {
+  margin: 0;
+  font-size: 0.875rem;
 }
-.notes-seat.is-dead small {
-  color: #f2a4a4;
+@media (max-width: 800px) {
+  .notes-role-dialog {
+    top: auto !important;
+    bottom: 0;
+    left: 0 !important;
+    translate: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 16px 18px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+  }
+  .notes-players {
+    padding: 2px 14px;
+  }
 }
 .timer-urgent,
 .timer-urgent strong {
@@ -3428,6 +3725,295 @@ h3,
 .countdown {
   font-weight: 700;
   font-size: 1.25rem;
+}
+
+/* A player's night (app/table/page/night.tsx): the Tonight card first, then
+   the vigil or the Puzzle Room, then their own character. Two columns on a
+   PC. The compact rows name `.panel` too, to outrank the phone padding in
+   app/styles/hub/shell-3.css. */
+.night-screen {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+@media (min-width: 801px) {
+  .night-screen {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}
+.night-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.tonight-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border-top: 3px solid var(--primary);
+}
+.tonight-card[data-state='ended'],
+.tonight-card[data-state='closed'] {
+  border-top-color: var(--input);
+}
+.tonight-card[data-urgent] {
+  border-top-color: #ff6868;
+}
+.tonight-card h2,
+.tonight-card > p {
+  margin: 0;
+}
+/* The night choice's countdown: the time in words beside the title, then a
+   bar that shortens with it. */
+.choice-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.choice-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.choice-timer {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  text-align: right;
+}
+.choice-timer strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.choice-timer strong svg {
+  width: 20px;
+  height: 20px;
+}
+.choice-timer small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.choice-timer.timer-urgent small {
+  font-weight: 700;
+}
+.choice-timer[data-ended] strong {
+  color: var(--muted-foreground);
+}
+.choice-meter {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.choice-meter i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.2s ease;
+}
+.choice-meter[data-urgent] i {
+  background: #ff6868;
+}
+.choice-ended {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.choice-ended svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+}
+.tonight-card .bubble-field {
+  margin-bottom: 0;
+}
+.night-choice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.night-choice-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.night-choice-actions svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 800px) {
+  .night-choice-actions .primary {
+    flex: 1 1 100%;
+  }
+}
+.panel.vigil-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.vigil-scene {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--shape-field);
+  background: var(--secondary) var(--vigil-scene) center / cover;
+}
+.vigil-scene[data-pattern='board'] {
+  --vigil-scene: url('/rite/scenes/village-landscape.webp');
+}
+.vigil-scene[data-pattern='grid'] {
+  --vigil-scene: url('/rite/scenes/street-landscape.webp');
+}
+.vigil-scene[data-pattern='ritual'] {
+  --vigil-scene: url('/rite/scenes/gate-landscape.webp');
+}
+.vigil-scene[data-pattern='lab'] {
+  --vigil-scene: url('/rite/scenes/square-landscape.webp');
+}
+.vigil-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.vigil-text h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.vigil-text p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.vigil-members {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vigil-status[data-turn] {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.vigil-card > button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+@media (min-width: 801px) {
+  .panel.vigil-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0 0 16px;
+    overflow: hidden;
+  }
+  .vigil-scene {
+    width: 100%;
+    height: 96px;
+    border-radius: 0;
+  }
+  .vigil-text,
+  .vigil-card > button {
+    margin: 0 16px;
+  }
+  .vigil-text h2 {
+    font-size: 1.3rem;
+  }
+}
+.panel.puzzle-room-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.puzzle-room-row:hover {
+  border-color: var(--input);
+}
+.puzzle-room-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--shape-field);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.puzzle-room-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.puzzle-room-row strong {
+  flex: 1;
+}
+.puzzle-room-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--input);
+  border-radius: var(--shape-button);
+  background: var(--secondary);
+  font-weight: 600;
+}
+.panel.night-character {
+  display: grid;
+  padding: 4px 16px;
+}
+.night-character-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+}
+.night-character-row svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted-foreground);
+}
+.night-character-row strong {
+  flex: 1;
+}
+.night-character-row button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+.night-character .character-reveal {
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--border);
+}
+.night-character .role-tips {
+  padding-bottom: 12px;
+}
+.night-character .character-reveal h2 {
+  overflow-wrap: anywhere;
+}
+.vigil-screen {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.vigil-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+}
+.vigil-back svg {
+  width: 16px;
+  height: 16px;
+}
+.vigil-screen .night-choice-notice {
+  margin: 0;
 }
 
 /* Divine Celestials night choices */

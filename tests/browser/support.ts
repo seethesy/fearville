@@ -21,12 +21,12 @@ export async function skipTutorials(page: Page) {
 }
 
 /**
- * Private night popups (a role's glimpse, introduction or night choice) open
- * over the table when the Sandbox Storyteller views a seat. Close them.
+ * Private night popups (a role's glimpse or introduction) open over the table
+ * when the Sandbox Storyteller views a seat. Close them.
  */
 export async function closeNightPopups(page: Page) {
   const popup = page.getByRole('dialog', {
-    name: /^(The Gargoyle’s glimpse|Your team introduction|Your night choice)$/,
+    name: /^(The Gargoyle’s glimpse|Your team introduction)$/,
   });
   await page.addLocatorHandler(popup, async () => {
     await page.keyboard.press('Escape');
@@ -335,7 +335,10 @@ export async function expectFocusTrapped(dialog: Locator, presses = 30) {
  * holds three tabs and More, which lists the rest (Controls, Recap, Rules).
  */
 export async function openTab(page: Page, name: string) {
-  const tab = page.getByRole('tab', { name });
+  // The table's own tabs, not the tabs inside a tab (Notes has My notes).
+  const tab = page
+    .getByRole('tablist', { name: 'Game navigation' })
+    .getByRole('tab', { name });
   const more = page.getByRole('button', { name: 'More', exact: true });
   await expect(tab.or(more).first()).toBeVisible();
   if (await tab.isVisible()) {
@@ -348,4 +351,44 @@ export async function openTab(page: Page, name: string) {
     .getByRole('menuitemradio', { name: name.replace('Session ', '') })
     .click();
   await expect(more).toHaveAttribute('data-current', 'true');
+}
+
+/**
+ * Rewrite every view the page receives, by the socket or by the polling
+ * fallback, with `patch` (for what the Sandbox never does, such as running a
+ * timer). Call `page.unrouteAll({ behavior: 'ignoreErrors' })` before the
+ * test ends so a poll in flight does not read a disposed response.
+ */
+export async function patchViews(
+  page: Page,
+  patch: (view: Record<string, unknown>) => void,
+  /** Drop the socket's deltas, so the page only changes on whole views. */
+  { dropDeltas = false } = {},
+) {
+  await page.route('**/api/game?*', async (route: Route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const view = (await response.json()) as Record<string, unknown>;
+    patch(view);
+    await route.fulfill({ response, json: view });
+  });
+  await page.routeWebSocket(/\/api\/table\/socket/, (ws: WebSocketRoute) => {
+    const server = ws.connectToServer();
+    ws.onMessage((message) => server.send(message));
+    server.onMessage((message) => {
+      const frame = JSON.parse(String(message)) as {
+        type?: string;
+        data?: Record<string, unknown>;
+        serverNow?: number;
+      };
+      if (frame.type === 'view' && frame.data) {
+        frame.data.serverNow ??= frame.serverNow;
+        patch(frame.data);
+        ws.send(JSON.stringify(frame));
+        return;
+      }
+      if (dropDeltas && frame.type === 'delta') return;
+      ws.send(message);
+    });
+  });
 }

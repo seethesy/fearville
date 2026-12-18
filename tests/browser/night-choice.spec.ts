@@ -1,9 +1,10 @@
-// A player's night choice, and the other replaced dropdowns, are
-// bubble pickers. Player bubbles are one neutral colour (no team colours),
+// A player's night choice (in the Tonight card on their Game tab), and the
+// other replaced dropdowns, are bubble pickers. Player bubbles are one neutral colour (no team colours),
 // every picker works by keyboard and fits a 390×844 phone.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   PHONE,
+  closeNightPopups,
   expectNoSidewaysScroll,
   expectWithinWidth,
   openFixture,
@@ -48,22 +49,17 @@ async function pickByKeyboard(page: Page, group: Locator, key = 'Enter') {
 
 /**
  * Night 1 of the Horrors Sandbox: view each seat through the point of view
- * switcher until one has a night choice of one player. Other private night
- * popups (a glimpse, an introduction) are closed.
+ * switcher until one has a night choice of one player (or two) in its
+ * Tonight card. Private night popups (a glimpse, an introduction) are closed.
  */
 async function openPlayerChoice(page: Page, multi = false) {
   await skipTutorials(page);
-  const other = page.getByRole('dialog', {
-    name: /^(The Gargoyle’s glimpse|Your team introduction)$/,
-  });
-  await page.addLocatorHandler(other, async () => {
-    await page.keyboard.press('Escape');
-  });
+  await closeNightPopups(page);
   await openFixture(page, 'night-1');
   const pov = page.getByRole('radiogroup', { name: 'Point of view' });
   await expect(pov.getByRole('radio').first()).toBeVisible();
   const identity = page.locator('header.table-header .table-identity');
-  const dialog = page.getByRole('dialog', { name: 'Your night choice' });
+  const dialog = page.getByRole('region', { name: 'Tonight' });
   const choose = multi
     ? dialog.getByRole('group', { name: /^Choose \d players$/ })
     : dialog.getByRole('radiogroup', { name: 'Choose a player' });
@@ -75,14 +71,11 @@ async function openPlayerChoice(page: Page, multi = false) {
   for (const seat of seats) {
     await pov.getByRole('radio', { name: seat, exact: true }).click();
     await expect(identity).toHaveText(seat);
-    // Let the seat's view (and its night choice popup) arrive. A seat with
-    // no choice shows nothing to wait for, so allow it a moment.
-    await expect(page.locator('.phase-band h1')).toBeVisible();
+    await expect(dialog).toBeVisible();
+    // Let the seat's view arrive: a seat with no choice shows nothing to
+    // wait for, so allow it a moment.
     await page.waitForTimeout(300);
-    if (!(await dialog.isVisible())) continue;
     if (await choose.isVisible()) return { dialog, choose, seat };
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
   }
   throw Error(`no seat has a night choice of ${multi ? 'two' : 'one'} player`);
 }
@@ -91,7 +84,7 @@ test('a night choice shows the players as neutral bubbles, picked by keyboard', 
   page,
 }) => {
   const { dialog, choose, seat } = await openPlayerChoice(page);
-  // No dropdowns left in the dialog.
+  // No dropdowns left in the card.
   await expect(dialog.locator('select')).toHaveCount(0);
   await expect(dialog.getByRole('combobox')).toHaveCount(0);
 
@@ -133,16 +126,13 @@ test('a night choice shows the players as neutral bubbles, picked by keyboard', 
   await expect(
     choose.getByRole('radio', { name: picked, exact: true }),
   ).toHaveAttribute('data-tone', 'neutral');
-  const confirm = dialog.getByRole('button', { name: 'Confirm' });
+  const confirm = dialog.getByRole('button', { name: `Confirm ${picked}` });
   await confirm.focus();
   await page.keyboard.press('Enter');
-  await expect(dialog).toBeHidden();
-  await expect(
-    page.getByText('Choice sent. The Storyteller will confirm your action.'),
-  ).toBeVisible();
-
-  // Reopening shows the sent choice checked.
-  await page.getByRole('button', { name: 'View or change choice' }).click();
+  await expect(dialog.locator('output')).toHaveText(
+    'Sent. Waiting for Storyteller confirmation.',
+  );
+  // The sent choice stays checked.
   await expect(
     choose.getByRole('radio', { name: picked, exact: true }),
   ).toHaveAttribute('aria-checked', 'true');

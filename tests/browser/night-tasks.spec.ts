@@ -205,9 +205,9 @@ for (const [width, viewport] of [
       const monster = await nightTaskPlayer(page, 'Monster');
       const target = await nightTaskPlayer(page, 'Judge');
 
-      // The Monster's private prompt opens by itself.
+      // The Monster's private prompt is the Tonight card on the Game tab.
       await viewAs(page, monster);
-      const prompt = page.getByRole('dialog', { name: 'Your night choice' });
+      const prompt = page.getByRole('region', { name: 'Tonight' });
       await expect(prompt).toContainText('Choose a player to kill tonight.');
       await expect(
         prompt.getByRole('button', { name: 'Confirm' }),
@@ -217,12 +217,9 @@ for (const [width, viewport] of [
         'Ready. Confirm your choice below.',
       );
       await prompt.getByRole('button', { name: 'Confirm' }).click();
-      await expect(prompt).toBeHidden();
-      await expect(
-        page.getByText(
-          'Choice sent. The Storyteller will confirm your action.',
-        ),
-      ).toBeVisible();
+      await expect(prompt.getByRole('status')).toHaveText(
+        'Sent. Waiting for Storyteller confirmation.',
+      );
 
       // The Storyteller sees the answer and confirms it.
       await viewAs(page, 'Storyteller');
@@ -397,11 +394,9 @@ for (const [width, viewport] of [
       const witness = await nightTaskPlayer(page, 'Tracker');
       await resolveMonster(page, victim);
 
-      // Until dawn, players see no death. (The Tracker's own prompt is open.)
+      // Until dawn, players see no death.
       await viewAs(page, witness);
-      const prompt = page.getByRole('dialog', { name: 'Your night choice' });
-      await prompt.getByRole('button', { name: 'Cancel' }).click();
-      await expect(prompt).toBeHidden();
+      await expect(page.getByRole('region', { name: 'Tonight' })).toBeVisible();
       // The banner's head count.
       await expect(page.locator('.phase-banner')).toContainText(
         '12 players · 12 alive',

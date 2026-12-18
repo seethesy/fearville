@@ -37,14 +37,14 @@ void test('section guides mention the avatars and the rating every game uses', (
   assert.match(record, /Elo rating/);
 });
 
-void test('Using Fearville covers setup picks, Abstain, night prompts and saved seats', () => {
+void test('Using Fearville covers setup picks, Abstain, night choices and saved seats', () => {
   const section = usingFearville()
     .map((step) => `${step.title} ${step.body}`)
     .join(' ');
   assert.match(section, /choose every setup pick themselves/);
   assert.match(section, /Yes, No or Abstain/);
   assert.match(section, /the vote dialog starts on Abstain/);
-  assert.match(section, /private prompt opens on your screen/);
+  assert.match(section, /appears in the Tonight card on your Game tab/);
   assert.match(section, /iPhone app, the Storyteller asks in Messages/);
   assert.doesNotMatch(section, /Save your Sign in/);
   assert.doesNotMatch(section, /Submit Yes or No/);

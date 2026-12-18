@@ -8,6 +8,7 @@ import { RolePresets } from '@/components/role-presets';
 import { GlossaryText } from '@/components/glossary-text';
 import { type TableContext } from './display.tsx';
 import { PlayerLobby } from './lobby.tsx';
+import { PlayerNight, type Tonight } from './night.tsx';
 import { StorytellerNight } from './night-tasks.tsx';
 import { PlayerGame } from './day.tsx';
 import { DayBallots } from './ballots.tsx';
@@ -25,6 +26,8 @@ export function TableFlow({
   revealed,
   flash,
   predictions,
+  tonight,
+  serverTime,
   submit,
   controlPending,
 }: Pick<
@@ -43,7 +46,11 @@ export function TableFlow({
   | 'predictions'
   | 'submit'
   | 'controlPending'
->) {
+> & {
+  tonight: Tonight;
+  /** The server's time now. */
+  serverTime: number;
+}) {
   const rite = <NightRite key={`${game.code}:${game.me}:play`} game={game} />;
   // A player's lobby leads with the table; their Night Rite vigil follows.
   if (!game.host && game.phase === 'lobby')
@@ -57,6 +64,33 @@ export function TableFlow({
           button={button}
         />
         {rite}
+      </TabsContent>
+    );
+  // A player's night: the Tonight card, their vigil and their character.
+  if (!game.host && game.phase === 'night')
+    return (
+      <TabsContent value="flow">
+        <PlayerNight
+          game={game}
+          tonight={tonight}
+          now={serverTime}
+          refresh={refresh}
+          revealed={revealed}
+          setRevealed={setRevealed}
+          flash={flash}
+          hints={game.hints.map((h) => (
+            <p className="error" key={h}>
+              {h}
+            </p>
+          ))}
+          actions={
+            core.length > 0 && (
+              <div className="actions" data-tutorial="flow-actions">
+                {core.map((c, i) => button(c, i === 0))}
+              </div>
+            )
+          }
+        />
       </TabsContent>
     );
   if (!game.host)
