@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { boardSolved, slide, solveBoard } from '@/lib/rite/board';
@@ -13,6 +14,7 @@ import {
   SphinxPuzzle,
   DivinationPuzzle,
 } from './controls';
+import { HowToPlayText } from './how-to-play';
 
 type Position = {
   blocks: Block[];
@@ -32,29 +34,30 @@ const startPosition = (puzzle: StandalonePuzzle): Position => ({
   altar: structuredClone(puzzle.ritual?.altar ?? []),
 });
 
-export function PuzzlePlayer({
-  puzzle,
-  onComplete,
-}: {
+type PlayerProps = {
   puzzle: StandalonePuzzle;
   onComplete?: (result: PuzzleResult) => void;
-}) {
+  /** The next steps the Solved card offers under its summary. */
+  solvedActions?: ReactNode;
+};
+
+/**
+ * One puzzle in play: its metrics, How to play, the board, notices, and the
+ * tools (Undo, Reset, Hint), which a Solved card replaces once it is solved.
+ */
+export function PuzzlePlayer(props: PlayerProps) {
+  const { puzzle } = props;
   return (
     <PuzzleSession
       key={`${puzzle.pattern}:${puzzle.difficulty}:${puzzle.revision}:${puzzle.seed}`}
-      puzzle={puzzle}
-      onComplete={onComplete}
+      {...props}
     />
   );
 }
 
-function PuzzleSession({
-  puzzle,
-  onComplete,
-}: {
-  puzzle: StandalonePuzzle;
-  onComplete?: (result: PuzzleResult) => void;
-}) {
+function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
+  const solvedId = useId();
+  const solvedCard = useRef<HTMLElement>(null);
   const [position, setPosition] = useState(() => startPosition(puzzle));
   const [history, setHistory] = useState<Position[]>([]);
   const [moves, setMoves] = useState(0);
@@ -70,10 +73,19 @@ function PuzzleSession({
   const par = puzzle.board?.par ?? puzzle.lab?.par;
   const complete = (result: PuzzleResult) => {
     setSolved(true);
-    setNotice('Puzzle complete. Well played.');
+    setNotice('');
     setHint('');
     onComplete?.(result);
   };
+  // The Solved card takes the tools' place: bring it into view and move
+  // focus to its heading, so the result is read out.
+  useEffect(() => {
+    if (!solved) return;
+    const card = solvedCard.current;
+    if (!card) return;
+    card.scrollIntoView?.({ block: 'nearest' });
+    card.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  }, [solved]);
   const change = (next: Position, nudge = '') => {
     if (solved) return;
     let count = moves + 1;
@@ -192,20 +204,30 @@ function PuzzleSession({
     setHints(hints + 1);
     setNotice('');
   };
+  const changes = !!(puzzle.grid || puzzle.ritual);
+  const hintCount = hints
+    ? `${hints} ${hints === 1 ? 'hint' : 'hints'}`
+    : 'no hints';
+  const summary = changes
+    ? `${checks} ${checks === 1 ? 'check' : 'checks'}, ${hintCount}.`
+    : `${moves} ${moves === 1 ? 'move' : 'moves'}${moves === par ? ', the best possible' : ''}, ${hintCount}.`;
   return (
-    <div className={`puzzle-player ${solved ? 'puzzle-player-complete' : ''}`}>
+    <div
+      className={`puzzle-player ${solved ? 'puzzle-player-complete' : ''}`}
+      data-pattern={puzzle.pattern}
+    >
       <dl className="puzzle-metrics">
         <div>
-          <dt>{puzzle.grid || puzzle.ritual ? 'Changes' : 'Moves'}</dt>
+          <dt>{changes ? 'Changes' : 'Moves'}</dt>
           <dd>{moves}</dd>
         </div>
         {par !== undefined && (
           <div>
-            <dt>Optimal moves</dt>
+            <dt>Best possible</dt>
             <dd>{par}</dd>
           </div>
         )}
-        {(puzzle.grid || puzzle.ritual) && (
+        {changes && (
           <div>
             <dt>Checks</dt>
             <dd>{checks}</dd>
@@ -231,115 +253,126 @@ function PuzzleSession({
           </div>
         )}
       </dl>
-      {puzzle.board && (
-        <EscapePuzzle
-          key={reset}
-          blocks={position.blocks}
-          disabled={solved}
-          onMove={(block, x, y, nudge) => {
-            const blocks = slide(position.blocks, { block, x, y });
-            if (blocks) change({ ...position, blocks }, nudge ? block : '');
-            else
-              setNotice(
-                'That slide is blocked. Pieces must stay on the board and cannot pass through each other.',
-              );
-          }}
-        />
-      )}
-      {puzzle.lab && (
-        <LaboratoryPuzzle
-          key={reset}
-          vials={position.vials}
-          disabled={solved}
-          onPour={(from, to) => {
-            const vials = pour(position.vials, { from, to });
-            if (vials) change({ ...position, vials });
-            else
-              setNotice(
-                'That pour is not possible. Use an empty vial or a matching top substance with room remaining.',
-              );
-            return !!vials;
-          }}
-        />
-      )}
-      {puzzle.grid && (
-        <SphinxPuzzle
-          key={reset}
-          puzzle={puzzle.grid}
-          placements={position.placements}
-          disabled={solved}
-          onChange={(placements) => change({ ...position, placements })}
-          onCheck={check}
-        />
-      )}
-      {puzzle.ritual && (
-        <DivinationPuzzle
-          key={reset}
-          puzzle={puzzle.ritual}
-          altar={position.altar}
-          disabled={solved}
-          onChange={(altar) => change({ ...position, altar })}
-          onCheck={check}
-        />
-      )}
-      <div className="puzzle-tools">
-        <button
-          className="secondary"
-          disabled={solved || !history.length}
-          onClick={() => {
-            setPosition(history[history.length - 1]);
-            setHistory(history.slice(0, -1));
-            setNudging('');
-            setNotice('Last change undone.');
-            setHint('');
-          }}
-        >
-          Undo
-        </button>
-        <button
-          className="secondary"
-          onClick={() => {
-            setPosition(startPosition(puzzle));
-            setHistory([]);
-            setNudging('');
-            setMoves(0);
-            setChecks(0);
-            setSolved(false);
-            setHint('');
-            setNotice(
-              'Original puzzle restored. Hints remain counted for this attempt.',
-            );
-            setReset(reset + 1);
-          }}
-        >
-          Reset puzzle
-        </button>
-        <button className="secondary" disabled={solved} onClick={requestHint}>
-          Reveal a hint
-        </button>
-      </div>
-      <div aria-live="polite" aria-atomic="true">
-        {notice && (
-          <p className={solved ? 'puzzle-success' : 'puzzle-feedback'}>
-            {notice}
-          </p>
+      <HowToPlayText pattern={puzzle.pattern} />
+      <div className="puzzle-board">
+        {puzzle.board && (
+          <EscapePuzzle
+            key={reset}
+            blocks={position.blocks}
+            disabled={solved}
+            onMove={(block, x, y, nudge) => {
+              const blocks = slide(position.blocks, { block, x, y });
+              if (blocks) change({ ...position, blocks }, nudge ? block : '');
+              else
+                setNotice(
+                  'That slide is blocked. Pieces must stay on the board and cannot pass through each other.',
+                );
+            }}
+          />
         )}
-        {hint && (
-          <p className="puzzle-hint">
-            <strong>Hint {hints}:</strong> {hint}
-          </p>
+        {puzzle.lab && (
+          <LaboratoryPuzzle
+            key={reset}
+            vials={position.vials}
+            disabled={solved}
+            onPour={(from, to) => {
+              const vials = pour(position.vials, { from, to });
+              if (vials) change({ ...position, vials });
+              else
+                setNotice(
+                  'That pour is not possible. Use an empty vial or a matching top substance with room remaining.',
+                );
+              return !!vials;
+            }}
+          />
+        )}
+        {puzzle.grid && (
+          <SphinxPuzzle
+            key={reset}
+            puzzle={puzzle.grid}
+            placements={position.placements}
+            disabled={solved}
+            onChange={(placements) => change({ ...position, placements })}
+            onCheck={check}
+          />
+        )}
+        {puzzle.ritual && (
+          <DivinationPuzzle
+            key={reset}
+            puzzle={puzzle.ritual}
+            altar={position.altar}
+            disabled={solved}
+            onChange={(altar) => change({ ...position, altar })}
+            onCheck={check}
+          />
+        )}
+      </div>
+      {/* Notices and the tools travel together: on phones they rest on
+          the bottom edge, so a hint shows beside the tools that asked. */}
+      <div className="puzzle-dock">
+        <div className="puzzle-notes" aria-live="polite" aria-atomic="true">
+          {notice && <p className="puzzle-feedback">{notice}</p>}
+          {hint && (
+            <p className="puzzle-hint">
+              <strong>Hint {hints}:</strong> {hint}
+            </p>
+          )}
+        </div>
+        {!solved && (
+          <div className="puzzle-tools">
+            <button
+              type="button"
+              className="secondary"
+              disabled={!history.length}
+              onClick={() => {
+                setPosition(history[history.length - 1]);
+                setHistory(history.slice(0, -1));
+                setNudging('');
+                setNotice('Last change undone.');
+                setHint('');
+              }}
+            >
+              <Undo2 size={18} aria-hidden="true" />
+              Undo
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setPosition(startPosition(puzzle));
+                setHistory([]);
+                setNudging('');
+                setMoves(0);
+                setChecks(0);
+                setHint('');
+                setNotice(
+                  'Original puzzle restored. Hints remain counted for this attempt.',
+                );
+                setReset(reset + 1);
+              }}
+            >
+              <RotateCcw size={18} aria-hidden="true" />
+              Reset
+            </button>
+            <button type="button" className="secondary" onClick={requestHint}>
+              <Lightbulb size={18} aria-hidden="true" />
+              Hint
+            </button>
+          </div>
         )}
       </div>
       {solved && (
-        <div className="puzzle-finish">
-          <h3>{hints ? 'The mystery is solved.' : 'Solved without hints.'}</h3>
-          <p>
-            {par !== undefined
-              ? `${moves} moves · ${par} optimal${moves === par ? ' · A perfect route.' : ''}`
-              : `${checks} ${checks === 1 ? 'check' : 'checks'} · ${moves} ${moves === 1 ? 'change' : 'changes'}`}{' '}
-            · {hints} {hints === 1 ? 'hint' : 'hints'}
-          </p>
-        </div>
+        <section
+          className="puzzle-solved"
+          aria-labelledby={solvedId}
+          ref={solvedCard}
+        >
+          <h2 id={solvedId} tabIndex={-1}>
+            Solved
+          </h2>
+          <p>{summary}</p>
+          {solvedActions}
+        </section>
       )}
     </div>
   );

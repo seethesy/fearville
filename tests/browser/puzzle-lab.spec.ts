@@ -45,7 +45,7 @@ function illegalPour(shelves: number[][]) {
 
 /** The hint names the next legal pour: "Pour vial A into vial B." */
 async function hintedPour(page: Page) {
-  await page.getByRole('button', { name: 'Reveal a hint' }).click();
+  await page.getByRole('button', { name: 'Hint', exact: true }).click();
   const hint = (await page.locator('.puzzle-hint').textContent()) ?? '';
   const m = /Pour vial (\d+) into vial (\d+)/.exec(hint);
   expect(m, hint).toBeTruthy();
@@ -127,7 +127,7 @@ for (const [name, viewport, motion] of [
       await shelf.nth(from).click();
       await shelf.nth(to).click();
       await expect(metric(page, 'Moves')).toHaveText('1');
-      await expect(metric(page, 'Optimal moves')).not.toHaveText('');
+      await expect(metric(page, 'Best possible')).not.toHaveText('');
       await page.getByRole('button', { name: 'Undo' }).click();
       expect(await readShelves(page)).toEqual(before);
     });

@@ -131,8 +131,8 @@ for (const [name, viewport, touch] of [
       await expect.poll(shift).toBeGreaterThan(cell * 0.2);
       // ...and stops at the blocker or the edge instead of passing through.
       await drive.move(...(along(cell * 7) as [number, number]));
-      await expect.poll(shift).toBeLessThanOrEqual(room * cell + 1);
-      expect(await shift()).toBeGreaterThan(room * cell - 2);
+      await expect.poll(shift).toBeGreaterThan(room * cell - 2);
+      expect(await shift()).toBeLessThanOrEqual(room * cell + 1);
       // Released mid-cell it snaps to the nearest reachable cell.
       await drive.move(...(along(cell * 0.6) as [number, number]));
       await drive.up();

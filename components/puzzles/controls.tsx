@@ -24,7 +24,6 @@ import {
 import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
-import { HowToPlay } from './how-to-play';
 
 type Drag = {
   id: string;
@@ -88,13 +87,6 @@ export function EscapePuzzle({
   const range = piece && !offset ? reachable(blocks, piece) : null;
   return (
     <div className="escape-puzzle">
-      <HowToPlay pattern="board">
-        <p className="hint">
-          Clear a path for the red carriage to the gate. Pieces slide along
-          their length. Drag a piece, or tap it and use the arrows beside it
-          (taps on the same piece add up to one move). Arrow keys also work.
-        </p>
-      </HowToPlay>
       <EscapeFrame>
         <div className="escape-board" ref={board}>
           {blocks.map((block) => {
@@ -257,13 +249,6 @@ export function LaboratoryPuzzle({
   const number = (id: string) => vials.findIndex((vial) => vial.id === id) + 1;
   return (
     <div className="lab-puzzle">
-      <HowToPlay pattern="lab">
-        <p className="hint">
-          Separate the liquids until every vial contains only one substance or
-          is empty. Select a source, then a destination. Pour onto the same
-          substance or into an empty vial; each holds four units.
-        </p>
-      </HowToPlay>
       <LaboratoryShelves
         vials={vials}
         selected={from}
@@ -343,14 +328,6 @@ export function SphinxPuzzle({
   const pickName = pick ? TOKEN_NAMES[pick.kind][pick.value] : '';
   return (
     <div className="sphinx-puzzle">
-      <HowToPlay pattern="grid">
-        <p className="hint">
-          Use every character and activity exactly once. Tap a character or
-          activity, then tap a place to put it there; tap a placed token to
-          clear it. Places run west to east. Every clue is truthful; together
-          they identify one solution. Mark a clue when you have used it.
-        </p>
-      </HowToPlay>
       <div className="sphinx-layout">
         <div className="sphinx-main">
           {(['character', 'activity'] as const).map((kind) => (
@@ -530,13 +507,6 @@ export function DivinationPuzzle({
   };
   return (
     <div className="divination-puzzle puzzle-divination" data-view={view}>
-      <HowToPlay pattern="ritual">
-        <p className="hint">
-          Match each omen’s symbols with an entry in the grimoire to discover
-          its control and starting setting. Symbol order does not matter. Then
-          apply any inscription rules in order and set the altar.
-        </p>
-      </HowToPlay>
       <div className="puzzle-ritual-bar" ref={bar}>
         <fieldset className="ritual-tabs puzzle-ritual-tabs">
           <legend className="sr-only">Ritual sections</legend>

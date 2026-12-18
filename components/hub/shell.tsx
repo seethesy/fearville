@@ -67,10 +67,14 @@ export function SettingsAction() {
 export function HubShell({
   active,
   title,
+  className = '',
   children,
 }: {
   active: string;
-  title: string;
+  /** The page's `h1`. Leave it out when the page sets its own heading row. */
+  title?: string;
+  /** Extra classes on the shell, for a page that adapts it. */
+  className?: string;
   children: React.ReactNode;
 }) {
   const { state } = useAccount();
@@ -79,7 +83,7 @@ export function HubShell({
     !!state?.pending && state.pending.invites + state.pending.requests > 0;
   return (
     <NavShell
-      className="hub"
+      className={`hub ${className}`}
       brand={<Brand />}
       nav={
         <nav className="shell-nav" aria-label="Main navigation">
@@ -118,9 +122,11 @@ export function HubShell({
         </footer>
       }
     >
-      <div className="hub-title">
-        <h1>{title}</h1>
-      </div>
+      {title !== undefined && (
+        <div className="hub-title">
+          <h1>{title}</h1>
+        </div>
+      )}
       {children}
     </NavShell>
   );
