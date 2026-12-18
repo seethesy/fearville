@@ -306,6 +306,7 @@ export function TableScreen({
                   online={socket.connected}
                   refresh={refresh}
                   active={activeTab === 'messages'}
+                  compact={compact}
                 />
               </TabsContent>
               <TabsContent value="script" aria-label="Rules & roles">

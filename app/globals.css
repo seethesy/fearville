@@ -2402,40 +2402,6 @@ h3,
 .single-conversation {
   grid-template-columns: minmax(0, 1fr);
 }
-.conversation-list {
-  padding: 16px;
-  border-right: 1px solid var(--border);
-  max-height: 75dvh;
-  overflow-y: auto;
-}
-.conversation-list h2 {
-  margin-bottom: 16px;
-}
-.conversation-list button {
-  display: block;
-  width: 100%;
-  min-height: 64px;
-  text-align: left;
-  padding: 12px;
-  border-radius: 6px;
-  margin-bottom: 6px;
-}
-.conversation-list button.selected {
-  background: color-mix(in srgb, var(--primary) 15%, transparent);
-  outline: 1px solid var(--ring);
-}
-.conversation-list strong,
-.conversation-list span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.conversation-list span {
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
-  margin-top: 6px;
-}
 .conversation {
   min-width: 0;
 }
@@ -2548,22 +2514,6 @@ h3,
   .conversation-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .conversation-list {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-    padding: 12px;
-  }
-  .conversation-list h2 {
-    display: none;
-  }
-  .conversation-list button {
-    flex: 0 0 155px;
-    width: 155px;
-    margin: 0;
-  }
   .conversation header,
   .message-composer {
     padding: 16px;
@@ -2574,15 +2524,6 @@ h3,
   .chat-bubble {
     max-width: 95%;
   }
-}
-.unread-count {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 2px 6px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-radius: 12px;
-  font-size: 0.7rem;
 }
 .ballots > div {
   flex-wrap: wrap;
@@ -2825,27 +2766,6 @@ h3,
   font-size: 12px;
   font-weight: 800;
 }
-.conversation-row {
-  display: flex;
-  align-items: stretch;
-  gap: 3px;
-}
-.conversation-row > button:first-child {
-  flex: 1;
-  min-width: 0;
-}
-.conversation-list .pin-conversation {
-  width: 48px;
-  flex-shrink: 0;
-  padding: 0.3rem;
-  font-size: 0.72rem;
-  text-align: center;
-}
-.conversation-role {
-  display: block;
-  font-weight: 400;
-  color: #d8b678;
-}
 .night-choice-notice {
   position: sticky;
   top: 0;
@@ -2867,16 +2787,6 @@ h3,
   }
   .role-pick {
     padding: 0.7rem;
-  }
-}
-
-@media (max-width: 800px) {
-  .conversation-row {
-    flex: 0 0 215px;
-  }
-  .conversation-list .pin-conversation {
-    flex: 0 0 44px;
-    width: 44px;
   }
 }
 

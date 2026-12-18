@@ -1,6 +1,8 @@
 /* The Storyteller's pages: the in-play Seats tab's table
    (app/table/page/play-seats.tsx) and the Controls tab's two cards, Timers
-   steppers and Decision history (app/table/page/controls.tsx). */
+   steppers and Decision history (app/table/page/controls.tsx), and the
+   Messages tab's list of conversations and one thread
+   (components/table-messages.tsx). */
 
 /* Alive or Dead: the word after a softly glowing dot, green or red. Both
    read the same apart from the word and the dot's colour. */
@@ -434,4 +436,160 @@
 }
 .decision-history h3 {
   margin: 18px 0 4px;
+}
+
+/* Messages: the list of conversations, then one thread. Side by side on a
+   PC; on a phone the list, or one thread with Back. */
+.storyteller-messages {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .storyteller-messages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.thread-list {
+  padding: 6px 20px;
+}
+.thread-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.thread-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+}
+.thread-list li:last-child .thread-row {
+  border-bottom: 0;
+}
+.thread-row[aria-current='true'] {
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 6px 10px;
+  border-bottom-color: transparent;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.thread-row .portrait-stage,
+.thread-head .portrait-stage {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+.thread-everyone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.thread-everyone svg {
+  width: 19px;
+  height: 19px;
+}
+.thread-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.thread-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.thread-name strong,
+.thread-name small,
+.thread-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.thread-name small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.thread-preview {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.thread-preview[data-unread] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.thread-time {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.thread-row .message-badge {
+  flex: none;
+}
+.thread-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.conversation .thread-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+}
+.thread-title {
+  flex: 1;
+  min-width: 0;
+}
+.conversation .thread-title h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.thread-title p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.thread-back,
+.thread-pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--shape-field);
+  background: none;
+  color: var(--foreground);
+}
+.thread-pin[aria-pressed='true'] svg {
+  fill: currentColor;
+  color: var(--accent-text);
+}
+@media (max-width: 800px) {
+  .thread-list {
+    padding: 2px 16px;
+  }
+  .conversation .thread-head {
+    padding: 8px 12px 8px 4px;
+  }
 }
