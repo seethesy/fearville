@@ -115,6 +115,35 @@ const after = (await call('/api/game', token)).data;
 assert.equal(after.phase, 'lobby');
 assert.equal(after.players.length, 3);
 
+// A preview changes nothing and leaves no receipt: the real command sent
+// under the same request id runs, and only a retry of that is answered
+// from its receipt.
+const requestId = 'preview-then-real';
+const assign = (role, extra = {}) =>
+  call('/api/game', token, {
+    action: 'assignRole',
+    player: player.id,
+    role,
+    requestId,
+    version: after.version,
+    ...extra,
+  });
+const roleNow = async () =>
+  (await call('/api/game', token)).data.players.find((p) => p.id === player.id)
+    .role;
+const previewed = await assign('teacher', { preview: true });
+assert.equal(previewed.status, 200, JSON.stringify(previewed.data));
+assert.equal(previewed.data.game, undefined);
+assert.equal(await roleNow(), 'mortician');
+const refusedPreview = await assign('not-a-role', { preview: true });
+assert.equal(refusedPreview.status, 400, JSON.stringify(refusedPreview.data));
+const real = await assign('teacher');
+assert.equal(real.status, 200, JSON.stringify(real.data));
+assert.equal(await roleNow(), 'teacher');
+const retried = await assign('judge');
+assert.equal(retried.status, 200, JSON.stringify(retried.data));
+assert.equal(await roleNow(), 'teacher');
+
 console.log(
-  'PASS: safe stale actions, simultaneous player updates and unrelated seat edits apply to the latest table; setup and starting need the current table.',
+  'PASS: safe stale actions, simultaneous player updates and unrelated seat edits apply to the latest table; setup and starting need the current table; a preview leaves no receipt.',
 );

@@ -65,8 +65,13 @@ export function actionMethod(
     // ack carries no view. HTTP replies and Rite acks keep theirs.
     const viewByPush = socket && !rite && c.viewByPush === true;
     const id = actionID(c.requestId) ? c.requestId : undefined;
+    // A preview changes nothing, so it leaves no receipt and reads none:
+    // the real command may follow under the same id.
+    const preview = !!c.preview;
     const cached =
-      id && this.meta!.receipts?.[actor.id]?.find((ack) => ack.id === id);
+      id &&
+      !preview &&
+      this.meta!.receipts?.[actor.id]?.find((ack) => ack.id === id);
     if (cached)
       return this.actionReply(code, actor, c, rite, cached, viewByPush);
     try {
@@ -125,7 +130,7 @@ export function actionMethod(
       // returning to the lobby clears it. It is kept here and recorded only
       // once the command is known to be allowed and real.
       const finished =
-        c.action === 'returnLobby' && g.phase === 'ended' && !c.preview
+        c.action === 'returnLobby' && g.phase === 'ended' && !preview
           ? structuredClone(g)
           : undefined;
       if (c.action === 'undo' || c.action === 'rewind') {
@@ -169,17 +174,7 @@ export function actionMethod(
       if (c.action === 'configureRite' && g.rite)
         g.rite.generation = await readGeneration();
       if (c.action === 'start') await prepareProgression(g);
-      if (c.preview) {
-        if (id)
-          this.remember(actor.id, {
-            type: 'ack',
-            id,
-            ok: true,
-            summary,
-            version,
-          });
-        return { summary, version };
-      }
+      if (preview) return { summary, version };
       // Preparing bank puzzles here avoids generators and writes on GET.
       tickRite(g, now);
       await this.commit(
@@ -236,7 +231,7 @@ export function actionMethod(
     } catch (error) {
       // A persisted success survives projection/effect failures. Retrying
       // flushes those intents before returning the receipt, never executes twice.
-      if (!id) {
+      if (!id || preview) {
         if (
           error instanceof Error &&
           error.message === 'The table changed. Review this action again.'

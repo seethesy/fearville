@@ -35,6 +35,12 @@ export type TableMeta = {
     credentials?: { hash: string; communication: boolean }[];
     syncRanked: boolean;
     removed?: string;
+    /**
+     * History entries whose rewind snapshot the saved copy does not hold
+     * yet. Their text is in this object's storage, not in the game, so a
+     * table that was reloaded before the projection ran still writes them.
+     */
+    snapshots?: string[];
   };
   effects?: {
     before: Game['phase'];
@@ -81,6 +87,16 @@ export function proofKey(
     storage.sql.exec('INSERT INTO proof_key(id,value) VALUES (1,?)', value);
   });
   return value;
+}
+/**
+ * The history entries whose snapshot the saved copy still lacks: those a
+ * pending projection already owed and those this commit carries, less any
+ * a rewind has removed.
+ */
+export function pendingSnapshots(owed: readonly string[] = [], next: Game) {
+  const carried = next.history.filter((h) => h.before).map((h) => h.id);
+  const live = new Set(next.history.map((h) => h.id));
+  return [...new Set([...owed, ...carried])].filter((id) => live.has(id));
 }
 export class ObjectParts {
   private stored: StoredGame | null = null;
@@ -189,6 +205,12 @@ export class ObjectParts {
       );
     });
     this.stored = next;
+  }
+  /** Put the stored snapshot text back on these history entries. */
+  restore(g: Game, ids: readonly string[] = []) {
+    for (const entry of g.history)
+      if (!entry.before && ids.includes(entry.id))
+        entry.before = this.snapshot(entry.id);
   }
   snapshot(id: string) {
     if (!this.exists()) return '';
