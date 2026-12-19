@@ -9,7 +9,7 @@ import {
 } from '../types.ts';
 import { eligibleVoters } from '../engine.ts';
 import { hmsControls } from '../hms-view.ts';
-import { select, overrideFields, input, voteChoice } from './fields.ts';
+import { check, select, overrideFields, input, voteChoice } from './fields.ts';
 import { hostPhaseControls } from './host.ts';
 import { hostSeatControls } from './seats.ts';
 import { automaticLobbyIssue, organizes } from '../storyteller/table.ts';
@@ -195,8 +195,9 @@ type Add = (
   fields?: Field[],
   danger?: boolean,
 ) => void;
-// The organizer's own controls at a table the server runs. Each sends a
-// command with no arguments, so none can name a seat, a role or a choice.
+// The organizer's own controls at a table the server runs. None can name
+// a seat, a role or a choice: each sends a command with no arguments, but
+// for the cancellation, which names the stop it was offered for.
 function organizerControls(g: Game, a: Actor, result: Control[], add: Add) {
   if (!organizes(g, a)) return;
   if (g.phase === 'lobby') {
@@ -213,5 +214,17 @@ function organizerControls(g: Game, a: Actor, result: Control[], add: Add) {
       'directorRetry',
       'Try again',
       'The AI Storyteller stopped and could not go on. Ask it to check the game and carry on from where it stopped.',
+    );
+  const pause = g.director?.pause;
+  if (pause?.lapsed)
+    add(
+      'cancelRound',
+      'Cancel this round',
+      'The game cannot go on. Cancelling ends it for everyone now: nobody wins, no characters are revealed and nothing is recorded. Everyone keeps their seat for a new game. This cannot be undone.',
+      [
+        { key: 'pause', label: '', type: 'hidden', value: pause.id },
+        check('confirm', 'End this round for everyone with no result'),
+      ],
+      true,
     );
 }

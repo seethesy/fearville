@@ -109,12 +109,24 @@ export function returnToLobby(g: Game, now: number) {
   return 'Return everyone to the lobby. Seats and access are preserved for the next game.';
 }
 
+export const ROUND_ABANDONED =
+  'The game was stopped and could not go on. Nobody won. You are back in the lobby.';
+export const ROUND_CANCELLED =
+  'The organizer cancelled this round because it could not go on. Nobody won and nothing was recorded. You are back in the lobby.';
+export const CANCEL_STALE =
+  'This round cannot be cancelled now. Look at the table again.';
+export const CANCEL_UNCONFIRMED =
+  'Tick the box to confirm that the round ends for everyone with no result.';
+
 /**
- * Ends a game that cannot go on. Everyone returns to the lobby with their
- * seats, and nothing of the game is kept: no winner, no recap and nothing
- * for a result to be worked out from.
+ * Throws a round away. Everyone returns to the lobby with their seats and
+ * nothing of the round is kept: no winner, no recap, no role, choice,
+ * note or message, and nothing for a result to be worked out from. The
+ * recaps of earlier games and the session count stay exactly as they
+ * were. `text` is the one message the new lobby begins with; it says
+ * nothing of who or what the round was waiting for.
  */
-export function abandonGame(g: Game, now: number) {
+function discardRound(g: Game, now: number, text: string) {
   const recaps = g.recaps ?? [];
   const number = g.sessionNumber ?? recaps.length + 1;
   returnToLobby(g, now);
@@ -124,8 +136,14 @@ export function abandonGame(g: Game, now: number) {
     id: crypto.randomUUID(),
     from: 'host',
     to: 'all',
-    text: 'The game was stopped and could not go on. Nobody won. You are back in the lobby.',
+    text,
     at: now,
     kind: 'info',
   });
 }
+/** Ends a game that stood stopped for its whole bound. */
+export const abandonGame = (g: Game, now: number) =>
+  discardRound(g, now, ROUND_ABANDONED);
+/** Ends a round the organizer gave up once no retry was left. */
+export const cancelRound = (g: Game, now: number) =>
+  discardRound(g, now, ROUND_CANCELLED);

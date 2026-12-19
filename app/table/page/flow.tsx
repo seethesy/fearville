@@ -116,7 +116,7 @@ export function TableFlow({
           actions={
             core.length > 0 && (
               <div className="actions" data-tutorial="flow-actions">
-                {core.map((c, i) => button(c, i === 0))}
+                {core.map((c, i) => button(c, i === 0 && !c.danger))}
               </div>
             )
           }

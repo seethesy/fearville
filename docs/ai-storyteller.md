@@ -258,8 +258,8 @@ table.
   ([The table and its organizer](#the-table-and-its-organizer)) and adds
   only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `startAutomatic` in
   the lobby ([The deal](#the-deal)), `returnLobby` after a finished game,
-  and `directorRetry` after a stop the server may try again (see
-  [Stops](#stops)). Another seat asking for one is refused.
+  `directorRetry` after a stop the server may try again and `cancelRound`
+  once a stop has no retry left (see [Stops](#stops)). Another seat asking for one is refused.
 - **A Storyteller's credential** is refused outright. Every Storyteller
   command, rewind and edit is refused whoever sends it.
 - **An override** is refused whoever sends it.
@@ -358,19 +358,44 @@ code; it is never forced and never handed to a human Storyteller.
 
 - **Try again.** A pause of reason `integrity` sets `automatic.retry` in
   the organizer's view only. `directorRetry` (organizer only, no
-  arguments) clears the pause and the server takes its turn again from
-  the same obligation. If nothing changed it stops again, with a new
-  bound. The command reveals nothing: the organizer still sees no role,
-  no code and no reason.
+  arguments) clears the pause, marks the game `retried` and the server
+  takes its turn again from the same obligation. If nothing changed it
+  stops again, with a new bound. The command reveals nothing: the
+  organizer still sees no role, no code and no reason. The first step
+  that succeeds takes the `retried` mark off again.
 - **Sealed.** A pause of reason `sealed` cannot be tried again
   ([Restore and reload](#restore-and-reload)).
+- **No retry left.** `pause.lapsed` says the stop has nothing more to
+  wait for: every missing choice's window ran out
+  ([Missing choices](#missing-choices)), the server stopped again after
+  the organizer asked it to try again, or the game is sealed. It sets
+  `automatic.exit` in the organizer's view only, and nothing in any other.
+- **Cancelling the round.** While `pause.lapsed` is set the organizer's
+  controls hold `cancelRound`. The command carries the stop's id
+  (`pause`, a hidden field of that control, in no other view) and
+  `confirm: true` from the dialog's tick. It is refused unless that id is
+  the current stop's and the stop is still lapsed, so it is settled in
+  the table's queue against whatever came first: a reply, a reopened
+  window or a retry gives the stop a new id or ends it, and the
+  cancellation is stale; once the cancellation is committed the game is a
+  lobby, so a request for more time and a late answer are refused.
+  `cancelRound` (`lobby.ts`) throws the round away: everyone is back in
+  the lobby with their seat, with one message that names nobody. There is
+  no winner, no reveal, no recap, no MVP vote, no rating and nothing a
+  result is worked out from; the commit is not one the result sync acts
+  on (`effectful`). Recaps of earlier games, their votes and the session
+  count are untouched, and the table's own storage drops the server's
+  state with the mark. The next `startAutomatic` draws a new secret and
+  so a new round id.
 - **The bound.** A stop of any reason that has stood for
-  `ABANDON_AFTER_MS` (30 minutes from when it began; a reopened choice
-  window does not extend it) ends the game through `abandonGame`: the
-  table returns to an ordinary lobby with one neutral message, no winner,
-  no recap and no rating. `directorWake` asks for the alarm at that time,
-  so an abandoned table needs nobody to open it.
-- **Leaving sooner.** The organizer's `returnLobby` works during any stop.
+  `ABANDON_AFTER_MS` (24 hours from when it began; a reopened choice
+  window does not extend it) ends the same way through `abandonGame`,
+  with its own neutral message. `directorWake` asks for the alarm at that
+  time, so an abandoned table needs nobody to open it. A game that is not
+  stopped is never given up, however long it takes.
+- **Without the organizer.** If the organizer has left, nobody can retry
+  or cancel and no seat is offered either: the stop waits for the missing
+  seats, who can still answer or ask for more time, or for the bound.
 
 ### Missing choices
 
@@ -406,8 +431,8 @@ part in `director.ts`.
   only, never whose choice is missing. Any reply or new window clears it,
   so with several seats missing it needs all of their windows to have run
   out. After that turn the server asks for no wake until a person acts
-  or the stop's bound runs out ([Stops](#stops)). The flag announces that
-  leaving is possible; this build has no command that cancels a round.
+  or the stop's bound runs out. The organizer may then cancel the round
+  ([Stops](#stops)).
 
 A missing vote is not a missing choice: the ballot closes on its timer and
 counts it as an abstention, as at any table. A table people run is
@@ -438,6 +463,7 @@ decides after the timer, and `reopenChoice` is refused.
 | `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore       |
 | `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start              |
 | `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing       |
+| `tests/storyteller-cancel.test.ts`    | Cancelling a round: only once no retry is left, the race with more time, nothing left behind, the bound   |
 | `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
 | `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound |
 | `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event              |

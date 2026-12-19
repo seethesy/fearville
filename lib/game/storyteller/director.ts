@@ -46,7 +46,7 @@ export const FACT_LIMIT = 64;
  * began is abandoned: everyone returns to the lobby and nothing of it is
  * kept.
  */
-export const ABANDON_AFTER_MS = 30 * 60_000;
+export const ABANDON_AFTER_MS = 24 * 60 * 60_000;
 const LANTERNS = 'horrors-8-lanterns';
 
 /** Fixed, content-free words for why the server stopped. */
@@ -545,10 +545,19 @@ function paused(
   now: number,
 ): Turn {
   const game = structuredClone(g);
+  // A sealed game has no retry at all, and a stop that follows the
+  // organizer's request to try again has used the one it had.
+  const spent = reason === 'sealed' || !!game.director!.retried;
   game.director = {
     ...game.director!,
     // Fresh for every pause. The id carries no meaning and names nothing.
-    pause: { id: uuid(), reason, code, at: now },
+    pause: {
+      id: uuid(),
+      reason,
+      code,
+      at: now,
+      ...(spent && { lapsed: true }),
+    },
   };
   const base: DirectorState = d ?? emptyState(game);
   const { replaced: _replaced, ...kept } = base;
@@ -560,8 +569,9 @@ function paused(
 // gets one fresh private window; nothing is chosen for anyone.
 function asked(g: Game, d: DirectorState, keys: string[], now: number): Turn {
   const game = structuredClone(g);
+  const { retried: _retried, ...mark } = game.director!;
   game.director = {
-    ...game.director!,
+    ...mark,
     pause: { id: uuid(), reason: 'choice', code: 'choice-missing', at: now },
   };
   for (const key of keys) openChoiceWindow(game, key, now);
@@ -661,6 +671,11 @@ export function directorTurn(
         done.refused === 'duplicate' ? 'no-progress' : 'step-refused',
         now,
       );
+    // A step was taken, so an earlier request to try again has worked.
+    if (done.game.director?.retried) {
+      const { retried: _retried, ...mark } = done.game.director;
+      done.game.director = mark;
+    }
     return done;
   } catch {
     return paused(g, d, 'integrity', 'step-refused', now);

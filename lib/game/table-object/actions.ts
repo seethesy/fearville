@@ -139,6 +139,8 @@ export function actionMethod(
           'nightChoice',
           'reopenChoice',
           'directorRetry',
+          // Names the stop it answers, which changes with every reply.
+          'cancelRound',
           'mvpVote',
           'claimSeat',
           'leaveSeat',

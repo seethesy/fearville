@@ -10,6 +10,7 @@ import { DayBallots } from './ballots.tsx';
 import { PlayerVote } from './vote.tsx';
 import { useVoteResult, VoteResult } from './vote-result.tsx';
 import { votesToExecute } from './tally.ts';
+import { AiTablePause } from '@/components/ai-table-pause';
 
 type PlayerGameProps = Pick<
   TableContext,
@@ -160,6 +161,7 @@ function DayFocus({
         <>
           <h2>{title}</h2>
           {detail && <p className="muted">{detail}</p>}
+          <AiTablePause automatic={game.automatic} />
         </>
       )}
       {nominating?.action === 'nominate' && game.phase === 'nomination' && (

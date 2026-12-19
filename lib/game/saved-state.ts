@@ -131,6 +131,7 @@ const DIRECTOR_KEYS = new Set<string>(
     policy: true,
     round: true,
     pause: true,
+    retried: true,
   } satisfies Record<keyof NonNullable<Game['director']>, true>),
 );
 
@@ -144,11 +145,13 @@ function currentGame(game: Game, includeHistory = true): Game {
       policy?: unknown;
       round?: unknown;
       pause?: NonNullable<Game['director']>['pause'];
+      retried?: unknown;
     };
     current.director = {
       policy: typeof mark.policy === 'string' ? mark.policy : '',
       round: typeof mark.round === 'string' ? mark.round : '',
       ...(mark.pause && { pause: mark.pause }),
+      ...(mark.retried === true && { retried: true }),
     };
   }
   current.players = game.players.map((player) =>

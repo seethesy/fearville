@@ -990,6 +990,16 @@ void test('the organizer of a table the server runs sees their own seat’s view
           );
           assert.ok(!v.automatic?.exit && !v.automatic?.retry, s.name);
         }
+        // The stop's id reaches the organizer alone, and only inside the
+        // control that cancels the round.
+        const rest = {
+          ...v,
+          controls: v.controls.filter((c) => c.action !== 'cancelRound'),
+        };
+        assert.ok(
+          !JSON.stringify(organizing ? rest : v).includes('pause-sentinel'),
+          `${s.name}: seat ${p.seat} reads the stop’s id`,
+        );
       }
     }
   }

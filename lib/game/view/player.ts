@@ -71,7 +71,7 @@ function automaticView(
   return {
     waiting: !!pause,
     reopen: !a.host && !!choiceTask && choiceLapsed(g, choiceTask, now),
-    exit: organizer && pause?.reason === 'choice' && !!pause.lapsed,
+    exit: organizer && !!pause?.lapsed,
     retry: organizer && pause?.reason === 'integrity',
   };
 }

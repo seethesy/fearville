@@ -373,6 +373,11 @@ export type DirectorMark = {
   round: string;
   /** Set while the server has stopped and is waiting for people. */
   pause?: DirectorPause;
+  /**
+   * The organizer asked the server to try again and no step has succeeded
+   * since. A stop that follows has no further retry to wait for.
+   */
+  retried?: boolean;
 };
 /**
  * Why automatic play has stopped. `code` is a fixed word from a short list
@@ -395,7 +400,12 @@ export type DirectorPause = {
    * last one.
    */
   windows?: Record<string, ChoiceWindow>;
-  /** `choice` only: every window ran out with its choice still missing. */
+  /**
+   * No retry is left to wait for, so the organizer may cancel the round:
+   * every missing choice's window ran out (`choice`), the server stopped
+   * again after it was asked to try again (`integrity`), or the game
+   * cannot be continued at all (`sealed`).
+   */
   lapsed?: boolean;
 };
 /** One seat's renewed time to send a night choice it missed. */

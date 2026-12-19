@@ -33,6 +33,8 @@ import type { Game } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { FakeTable, SEED, type TableEvent } from './director-table.ts';
 import {
+  EVIL,
+  GOOD,
   outcome,
   play,
   replayByHand,
@@ -77,33 +79,6 @@ const told = (g: Game, n: number) =>
 const player = (g: Game, n: number) =>
   g.players.find((p) => p.id === seatId(n))!;
 
-// The first day ends in a tie, the Monster kills seat 1 on the second
-// night and is executed on the second day. The Drifter lives.
-const GOOD: PlayScript = {
-  nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1] } },
-  days: {
-    1: [
-      { by: 1, target: 2, yes: [1, 3, 5, 6] },
-      { by: 3, target: 6, yes: [1, 2, 3, 5], silent: [7, 8] },
-    ],
-    2: [{ by: 3, target: 8, yes: [2, 3, 4, 5] }],
-  },
-};
-// A Villager or the Drifter is executed every day and the Monster kills
-// every night, until two players are left at the fourth dawn.
-const EVIL: PlayScript = {
-  nights: {
-    1: { 5: [2, 4] },
-    2: { 8: [3], 5: [3, 8], 2: [3] },
-    3: { 8: [5], 5: [6, 7], 2: [5] },
-    4: { 8: [1], 2: [1] },
-  },
-  days: {
-    1: [{ by: 1, target: 4, yes: [1, 2, 3, 8] }],
-    2: [{ by: 1, target: 6, yes: [1, 2, 5, 8] }],
-    3: [{ by: 1, target: 7, yes: [1, 2, 8] }],
-  },
-};
 // Two matches whose secrets make the first clue of the game differ. In
 // each, the neutral pick for the Teacher is the clue the scorer ranks
 // second, so a queue that only ever took neutral picks would be caught.

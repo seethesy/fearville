@@ -5,6 +5,12 @@ import { riteAction } from '../../rite/engine.ts';
 import { requireThat, nameOf, clean } from './shared.ts';
 import { snapshot, beginNight, tasks } from './lifecycle.ts';
 import { executeSeatCommand } from './seats.ts';
+import {
+  CANCEL_STALE,
+  CANCEL_UNCONFIRMED,
+  cancelRound,
+  ROUND_CANCELLED,
+} from '../lobby.ts';
 import { setupCommand } from './setup.ts';
 import { statusCommand } from './status.ts';
 import { phaseCommand } from './phases.ts';
@@ -50,7 +56,22 @@ export function executeCommand(
       'There is nothing to try again.',
     );
     delete g.director.pause;
+    g.director.retried = true;
     return 'Trying again.';
+  }
+  // The organizer gives up a round that cannot go on. The command names
+  // the stop it was offered for: once that stop has changed in any way (a
+  // choice arrived, a seat asked for more time, the server went on) the
+  // request is stale and does nothing.
+  if (c.action === 'cancelRound') {
+    const pause = g.director?.pause;
+    requireThat(
+      pause?.lapsed && typeof c.pause === 'string' && c.pause === pause.id,
+      CANCEL_STALE,
+    );
+    requireThat(c.confirm === true, CANCEL_UNCONFIRMED);
+    cancelRound(g, now);
+    return ROUND_CANCELLED;
   }
   const online = onlineCommand(g, actor, c, now);
   if (online !== undefined) return online;
@@ -187,6 +208,7 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
       // Asking for more time, or for another try, is not a game decision.
       'reopenChoice',
       'directorRetry',
+      'cancelRound',
     ].includes(c.action) ||
     // Who met whom is not a game decision and never reaches a recap.
     isOnlineAction(c.action) ||
