@@ -36,10 +36,7 @@ void test('no page or component uses an eyebrow line, and the hub shell takes no
       withFileTypes: true,
     }).flatMap((entry) =>
       entry.isDirectory()
-        ? // `app/styles/globals/` is imported by nothing.
-          `${dir}/${entry.name}` === 'app/styles/globals'
-          ? []
-          : files(`${dir}/${entry.name}`)
+        ? files(`${dir}/${entry.name}`)
         : /\.(tsx|ts|css)$/.test(entry.name)
           ? [`${dir}/${entry.name}`]
           : [],

@@ -17,8 +17,10 @@ enum FearvilleURLPolicy {
                 .queryItems?.contains(where: { $0.name == "code" && !($0.value ?? "").isEmpty }) == true
     }
 
+    // Paths compare case-insensitively so /Privacy or /TERMS still open in the browser.
     static func browserOnly(_ url: URL) -> Bool {
-        ["/privacy", "/store"].contains { url.path == $0 || url.path.hasPrefix($0 + "/") }
+        let path = url.path.lowercased()
+        return ["/privacy", "/terms", "/store"].contains { path == $0 || path.hasPrefix($0 + "/") }
     }
 
     static func authCallback(_ url: URL) -> Bool {

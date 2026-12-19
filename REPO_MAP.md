@@ -35,7 +35,6 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | `.github/workflows/`                    | CI, deploy, rollback, staging seed, load test, iOS shell validation, weekly dependency audit. Actions are pinned to commit hashes (tag in a comment)      |
 | `package.json`, `vite.config.ts`        | Commands and dependencies; Worker build                                                                                                                   |
 | `wrangler.jsonc`, `wrangler.local.json` | Own-account environments; local D1 binding                                                                                                                |
-| `.openai/`                              | Earlier Sites hosting identity (unused; see [hosting history](docs/architecture.md#hosting-history))                                                      |
 | `docs/`                                 | Project documentation (indexed below)                                                                                                                     |
 
 ## Feature index
@@ -145,4 +144,4 @@ folder, so import from the entry.
 - `components/rite/night-rite.tsx` → `night-rite/`: shell, setup, pattern controls, host vigil. `components/rite/art.tsx` → `art/`: one module per pattern.
 - `components/session-recap.tsx` → `session-recap/`: shared formatting, finish popup, player details, history.
 - `components/player-notes.tsx` → `components/player-notes/`: the Notes tab and its saving (`notebook.tsx`), the Players list (`players.tsx`), the role guess list (`role-list.tsx`), the device copy and live updates to the night choice (`store.ts`). `lib/game/notebook.ts`: guess wording (Maybe, Confirmed) and the server's check of a saved notebook.
-- CSS: `app/globals.css` holds the global rules itself (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/styles/globals/` holds older copies that nothing imports, so edit `app/globals.css`; `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.
+- CSS: `app/globals.css` holds the global rules itself (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.

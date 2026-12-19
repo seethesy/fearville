@@ -11,8 +11,10 @@ on:
   # don't trigger workflows, but a dispatch does, so the new head gets checks.
   workflow_dispatch:
 
+# Keyed on the branch name, so the formatter's dispatch run shares the PR's
+# group and cancels the run on the commit it replaced.
 concurrency:
-  group: ci-${{ github.head_ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -48,18 +50,10 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"; echo "ui=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           base=$(git merge-base origin/main HEAD)
-          git diff --name-only --diff-filter=ACMR "$base" HEAD > changed.txt
-          # Browser smoke suite: only PRs that touch screens.
-          if grep -qE '^(app|components|hooks)/' changed.txt; then
-            echo "ui=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ui=false" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -qvE '^(docs/|Claude outputs/)|\.md$' changed.txt; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "code=false" >> "$GITHUB_OUTPUT"
-          fi
+          # Every change, deletions included, so a PR that only removes
+          # files still runs the checks. Paths are printed unquoted.
+          git -c core.quotePath=false diff --name-only "$base" HEAD > changed.txt
+          node scripts/ci-changes.mjs changed.txt
       - name: Auto-format changed files
         id: format
         if: github.event_name != 'push'
@@ -70,15 +64,17 @@ jobs:
         run: |
           # Dispatches on main have no PR changed-file list.
           [ -f changed.txt ] || { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          files=$(grep -E '\.(ts|tsx|js|mjs|cjs|jsx|json|css)$' changed.txt | grep -vE '^(package-lock\.json|Claude outputs/)' | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)
+          # Only paths that still exist (deleted files are skipped), one per
+          # line, so names with spaces reach oxfmt intact.
+          files=$(grep -E '\.(ts|tsx|js|mjs|cjs|jsx|json|css)$' changed.txt | grep -vE '^(package-lock\.json|Claude outputs/)' | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done || true)
           [ -z "$files" ] && { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
           npm ci --no-audit --no-fund --loglevel=error
           if [ "$SAME_REPO" != "true" ]; then
             # Forks: check only.
-            echo "$files" | xargs npx oxfmt --check
+            printf '%s\n' "$files" | xargs -d '\n' npx oxfmt --check
             echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          echo "$files" | xargs npx oxfmt > /dev/null
+          printf '%s\n' "$files" | xargs -d '\n' npx oxfmt > /dev/null
           if git diff --quiet || [ "$(git log -1 --format=%an)" = "github-actions[bot]" ]; then
             git checkout -- .
             echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0
@@ -92,10 +88,10 @@ jobs:
           echo "Formatted and pushed; CI re-runs on the new commit." >> "$GITHUB_STEP_SUMMARY"
 
   # Map links, paths and folder coverage (REPO_MAP.md), and no Linear keys in
-  # the tree. Runs on every PR, including docs-only ones that skip `check`.
-  # No install; a few seconds.
+  # the tree. Runs on every PR, including docs-only ones that skip `check`,
+  # and on the formatter's dispatch run. No install; a few seconds.
   repo-map:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

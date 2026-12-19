@@ -9,6 +9,21 @@ on:
 permissions:
   contents: read
 jobs:
+  # The shell's TypeScript config and Node scripts, on Linux (no Xcode needed).
+  # Root `npm run lint` lints the same files.
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Typecheck the shell config and scripts
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund --loglevel=error && npx tsc -p tsconfig.json
   simulator:
     runs-on: macos-latest
     timeout-minutes: 20
