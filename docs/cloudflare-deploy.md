@@ -6,7 +6,7 @@ Deployments run only through CI. This PR never deploys or changes DNS. The live 
 
 ## Resolve database IDs in CI
 
-CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are GitHub environment secrets. GitHub cannot reveal their values. Supply them to `node scripts/configure-cloudflare.mjs staging` (or production) in a job bound to that GitHub environment. The helper refreshes the selected binding from the Cloudflare API; optional D1_STAGING_DATABASE_NAME and D1_PRODUCTION_DATABASE_NAME override the default names. Missing databases fail explicitly; the helper never creates databases. Non-secret database names and IDs are saved as a seven-day CI artifact. Credentials and the secret-supplied account ID are excluded from that artifact. Keep the resolved account configuration in the CI checkout.
+CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are GitHub environment secrets. GitHub cannot reveal their values. Supply them to `node scripts/configure-cloudflare.mjs staging` (or production) in a job bound to that GitHub environment. The helper refreshes the selected binding from the Cloudflare API; optional D1_STAGING_DATABASE_NAME and D1_PRODUCTION_DATABASE_NAME override the default names. Production's `STAGING_DB` binding (remote switches only) always follows staging's database, including D1_STAGING_DATABASE_NAME when only production is configured (`scripts/cloudflare-bindings.mjs`). Missing databases fail explicitly; the helper never creates databases. Non-secret database names and IDs are saved as a seven-day CI artifact. Credentials and the secret-supplied account ID are excluded from that artifact. Keep the resolved account configuration in the CI checkout.
 
 ```sh
 npm ci

@@ -1,6 +1,7 @@
 // Read-only discovery; CI supplies Cloudflare credentials. Never creates or deploys.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { readConfig } from './wrangler-config.mjs';
+import { resolveBindings, wantedName } from './cloudflare-bindings.mjs';
 const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
 const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
 if (!account || !token)
@@ -61,35 +62,14 @@ console.log(
 const names = process.argv[2] ? [process.argv[2]] : ['staging', 'production'];
 if (names.some((name) => !['staging', 'production'].includes(name)))
   throw new Error('Expected staging or production.');
-for (const name of names) {
-  const binding = config.env[name].d1_databases[0];
-  const override =
-    process.env[`D1_${name.toUpperCase()}_DATABASE_NAME`] ||
-    binding.database_name;
-  const matches = data.result.filter((database) => database.name === override);
-  if (matches.length !== 1)
-    throw new Error(
-      `Expected one ${override} database. Provision it in Cloudflare first; this script is read-only.`,
-    );
-  binding.database_name = matches[0].name;
-  binding.database_id = matches[0].uuid;
-}
-// Production's STAGING_DB (remote switches only) mirrors staging's DB.
-const stagingBinding = config.env.staging.d1_databases[0];
-for (const binding of config.env.production.d1_databases)
-  if (binding.binding === 'STAGING_DB') {
-    binding.database_name = stagingBinding.database_name;
-    binding.database_id = stagingBinding.database_id;
-  }
+resolveBindings(config, data.result, names, process.env);
 config.account_id = account;
 writeFileSync('wrangler.jsonc', JSON.stringify(config, null, 2) + '\n');
 // Only public binding metadata is exported. Never include credentials or the
 // account ID supplied through GitHub secrets.
 const bindings = {};
 for (const name of ['staging', 'production']) {
-  const databaseName =
-    process.env[`D1_${name.toUpperCase()}_DATABASE_NAME`] ||
-    config.env[name].d1_databases[0].database_name;
+  const databaseName = wantedName(config, name, process.env);
   const database = data.result.find((item) => item.name === databaseName);
   if (database)
     bindings[name] = {
