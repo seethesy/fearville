@@ -9,18 +9,22 @@ override. The [Horrors decision matrix](horrors-decisions.md) says who owns
 each decision; this page maps where the automation lives.
 
 Human tables are unchanged. Nothing on this page runs unless a table was
-deliberately put in automatic play.
+deliberately put in automatic play. No page or API starts automatic play
+yet: `enableAutomatic` is called only by tests.
 
 ## Implementation map
 
-| Path                              | Responsibility                                                                                     |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `lib/game/storyteller/clues.ts`   | Truthful clue candidates for a working information role, their stable ids and digest, and previews |
-| `lib/game/storyteller/facts.ts`   | What players have been told, as structured facts, and the threads those facts open                 |
-| `lib/game/storyteller/score.ts`   | The versioned scoring policy, the neutral pick and the ranking of one task's candidates            |
-| `lib/game/storyteller/fixture.ts` | The eight-seat Lanterns example with made-up seat ids, for offline comparison and tests only       |
-| `lib/game/storyteller/lab.ts`     | Named replays of the example and the comparison report built from them                             |
-| `scripts/generate-clue-lab.mjs`   | Writes [the comparison report](storyteller-clue-lab.md) from the replays                           |
+| Path                                | Responsibility                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `lib/game/storyteller/clues.ts`     | Truthful clue candidates for a working information role, their stable ids and digest, and previews |
+| `lib/game/storyteller/facts.ts`     | What players have been told, as structured facts, and the threads those facts open                 |
+| `lib/game/storyteller/score.ts`     | The versioned scoring policy, the neutral pick and the ranking of one task's candidates            |
+| `lib/game/storyteller/effects.ts`   | The typed steps the server may apply, each through the engine code a Storyteller's command reaches |
+| `lib/game/storyteller/director.ts`  | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload   |
+| `lib/game/table-object/director.ts` | Runs the server's turns in the table's queue, one commit per step                                  |
+| `lib/game/storyteller/fixture.ts`   | The eight-seat Lanterns example with made-up seat ids, for offline comparison and tests only       |
+| `lib/game/storyteller/lab.ts`       | Named replays of the example and the comparison report built from them                             |
+| `scripts/generate-clue-lab.mjs`     | Writes [the comparison report](storyteller-clue-lab.md) from the replays                           |
 
 ## Clue candidates
 
@@ -115,9 +119,93 @@ changing the policy or a replay. A replay that needs a clue after a
 Detective's answer marks its second night as one on which information
 roles learn again, as they do after a finished Night Rite.
 
+## Automatic play
+
+A game the server runs carries a mark, `Game.director`: the pinned scoring
+policy, the round's id and, while the server has stopped, a pause. A game
+without the mark is run by people, so every save from before automatic
+play loads as a human table. `automaticIssue` lists what may be handed to
+the server: only the dealt eight-seat Lanterns game on its first night,
+never a ranked, Sandbox or Night Rite table.
+
+### Who may do what
+
+- **Players** keep their own commands (night choices, nominations, votes,
+  notes). The server reads a submitted choice field for field.
+- **The organizer** (the table's host credential) keeps only
+  `ORGANIZER_ACTIONS` in `engine/execute.ts`. Every other Storyteller
+  command, rewind and edit is refused.
+- **An override** is refused whoever sends it.
+- **The server** never logs in as the Storyteller. It applies one of the
+  typed steps in `effects.ts` (`night-task`, `death`, `dawn`, `day-end`),
+  each calling the engine function behind the matching command. A step can
+  carry no override, and anything that is not one of these steps cannot be
+  applied. No client command reaches this path.
+
+### The state beside the game
+
+`DirectorState` holds the secret seed, the epoch, the consent revision, the
+budget, the receipts and the delivered facts. It lives in the table
+object's metadata (`TableMeta.director`), is written in the same storage
+transaction as the game and exists nowhere else: it is in no view, no
+rewind snapshot and no saved copy outside the table object. Automatic
+games take no rewind snapshots at all.
+
+A receipt keeps six fields: an opaque id, the obligation key (round, night
+or day, task and occurrence), the policy, the revision it was committed
+as, the budget left and the kind of step. Options, scores, reasons and the
+revision a decision read are never stored. Receipts and facts are capped
+(`RECEIPT_LIMIT`, `FACT_LIMIT`). The budget for story-driven kills and
+impairment is zero.
+
+### One decision, once
+
+1. `obligation(g, now)` names the one thing the game is owed next, or says
+   to wait. During the night it waits for the whole choice window, then
+   takes the night tasks in order. A task outside the supported list, or
+   an impaired information role, stops the game instead of guessing.
+2. `propose` works out the step. A clue uses the pinned scorer over the
+   stored facts; if scoring throws, the neutral pick among the same legal
+   options stands in.
+3. `commitProposal` checks the proposal against the table as it now
+   stands: round, epoch, consent revision, policy, table revision, phase,
+   night and day, the obligation's key and the id of the player's choice it
+   read. Any difference refuses it and changes nothing. A key that already
+   has a receipt is refused as a duplicate.
+4. The step, the receipt, the budget and the delivered fact are returned
+   together and written by one `commit`. A fact is recorded only by the
+   step that delivered it.
+
+`directorTurn` does all four for the table object and turns any failure
+into a pause with a fixed code (`SafeCode`), never an error text. The
+table object calls it after each committed action and on the alarm
+(`directMethod`), at most `DIRECTOR_STEPS_PER_WAKE` steps per wake;
+`directorWake` tells `schedule` when the next turn is due.
+
+### Restore and reload
+
+- A woken table restores the state from its own storage and carries on at
+  the same obligation.
+- A marked game with no state, with a state of another version, or pinned
+  to a policy this build does not know is **sealed**: paused for good,
+  never continued on a guess and never handed to a human Storyteller.
+- When the game is reloaded from outside (an administrator's revision, or
+  a saved copy that refused the table's write), `directorAfterReload`
+  drops the receipts and facts of the revisions that were thrown away,
+  raises the epoch so earlier proposals are stale, and the next turn
+  pauses with `state-replaced`.
+- `withdrawConsent` forgets what players made public and raises the
+  consent revision. Receipts and applied steps are unchanged.
+
 ## Extension and verification
 
-| Test                              | Covers                                                                                                    |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `tests/storyteller-clues.test.ts` | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                      |
-| `tests/storyteller-score.test.ts` | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report |
+| Test                                 | Covers                                                                                                    |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `tests/storyteller-clues.test.ts`    | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                      |
+| `tests/storyteller-score.test.ts`    | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report |
+| `tests/storyteller-director.test.ts` | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore       |
+| `tests/director-table.ts`            | A unit-test table: the real queue, storage and server-turn method                                         |
+
+`tests/concurrency.test.ts`, `tests/saved-state.test.ts`,
+`tests/game-parts.test.ts` and `tests/hidden-info-leak.test.ts` each hold
+the automatic-play case for their subject.

@@ -7,6 +7,7 @@ import {
 import { savedGameValue } from './saved-state.ts';
 import type { Game } from './types.ts';
 import type { ActionAck } from './socket-protocol.ts';
+import type { DirectorState } from './storyteller/director.ts';
 
 export type TableMeta = {
   code: string;
@@ -15,6 +16,12 @@ export type TableMeta = {
   retainAt: number;
   timerThrough?: number;
   receipts?: Record<string, Omit<ActionAck, 'data' | 'serverNow'>[]>;
+  /**
+   * The server's own state for an automatic game. Written in the same
+   * transaction as the game, and nowhere else: it is not in the game, so
+   * no view, snapshot or saved copy outside this object holds it.
+   */
+  director?: DirectorState;
   projection?: {
     id: string;
     /** The D1 revision this projection replaces. */

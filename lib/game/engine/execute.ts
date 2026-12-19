@@ -9,6 +9,26 @@ import { statusCommand } from './status.ts';
 import { phaseCommand } from './phases.ts';
 import { voteCommand } from './ballots.ts';
 import { isOnlineAction, onlineCommand, settleOnline } from '../online.ts';
+/**
+ * What the table's organizer may still do while the server runs the game:
+ * ask the server to try again after it stopped, and take a finished group
+ * back to the lobby. Nothing here reads or changes a role, a choice or a
+ * result.
+ */
+export const ORGANIZER_ACTIONS: readonly string[] = [
+  'directorRetry',
+  'returnLobby',
+];
+// In automatic play nobody holds the Storyteller's tools. A player keeps
+// their own actions; the organizer keeps the short list above; a
+// Storyteller override is refused whoever sends it. The server's own steps
+// never come through here.
+function requireAutomaticPlay(g: Game, actor: Actor, c: Command) {
+  if (!g.director) return;
+  const refusal = 'The table runs itself in this game. That is not available.';
+  requireThat(c.override === undefined, refusal);
+  requireThat(!actor.host || ORGANIZER_ACTIONS.includes(c.action), refusal);
+}
 export function executeCommand(
   g: Game,
   actor: Actor,
@@ -19,6 +39,7 @@ export function executeCommand(
     actor.host || g.players.some((p) => p.id === actor.id && !p.departed),
     'This seat is no longer available.',
   );
+  requireAutomaticPlay(g, actor, c);
   const online = onlineCommand(g, actor, c, now);
   if (online !== undefined) return online;
   if (

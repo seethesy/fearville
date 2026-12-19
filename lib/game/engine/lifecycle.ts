@@ -28,6 +28,8 @@ import { log, nameOf } from './shared.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
 import { onlineDeadlines, tickOnline } from '../online.ts';
 export function snapshot(g: Game, text: string, at: number) {
+  // Automatic play has no rewind, so it keeps no snapshots.
+  if (g.director) return;
   const {
     history: _history,
     messages: _messages,

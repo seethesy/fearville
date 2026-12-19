@@ -3,6 +3,7 @@ import { adminAllowlist } from '@/lib/admin/access';
 import { readD1 } from '../store';
 import { requireThat, nextDeadline } from '../engine';
 import { ObjectParts } from '../object-storage';
+import { directorAfterReload, directorWake } from '../storyteller/director.ts';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
 import {
@@ -100,6 +101,12 @@ export async function importD1Method(
             ]),
           )
         : previous?.receipts,
+    // The server's steps on revisions that were thrown away go with them.
+    director: directorAfterReload(
+      loaded.game,
+      previous?.director,
+      reset ? discarded : undefined,
+    ),
     projection: ahead
       ? {
           id: crypto.randomUUID(),
@@ -179,6 +186,9 @@ export async function scheduleMethod(this: TableContext): Promise<void> {
       Math.min(
         this.meta.retainAt,
         nextDeadline(this.game!, this.meta.timerThrough ?? 0) ??
+          this.meta.retainAt,
+        // An automatic game's next server turn, when it is due on the clock.
+        directorWake(this.game!, this.meta.director, Date.now()) ??
           this.meta.retainAt,
         this.meta.projection || this.meta.effects
           ? Date.now() + 2000

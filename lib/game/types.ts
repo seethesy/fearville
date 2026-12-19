@@ -69,6 +69,8 @@ export {
   type HouseCooldown,
   type OnlineState,
   type Game,
+  type DirectorMark,
+  type DirectorPause,
   type RoleSet,
   type Actor,
   type Command,

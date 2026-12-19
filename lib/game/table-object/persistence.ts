@@ -4,6 +4,7 @@ import { inheritStored } from '../part-store';
 import { type ActionAck } from '../socket-protocol';
 import { syncResult, syncMvp, voidResult } from '../../social/results';
 import { type TableMeta } from '../object-storage';
+import type { DirectorState } from '../storyteller/director.ts';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
 type Projection = NonNullable<TableMeta['projection']>;
@@ -149,6 +150,7 @@ export async function commitMethod(
   removed?: string,
   cause?: string,
   receipt?: { seat: string; ack: ActionAck },
+  director?: DirectorState,
 ): Promise<void> {
   const before = this.game!;
   const syncRanked =
@@ -222,6 +224,10 @@ export async function commitMethod(
         }
       : oldMeta.effects,
   };
+  // The server's state changes only with the step it belongs to, in this
+  // one write. A game that is no longer automatic keeps none.
+  if (director) meta.director = director;
+  if (!next.director) delete meta.director;
   if (receipt)
     meta.receipts = {
       ...oldMeta.receipts,

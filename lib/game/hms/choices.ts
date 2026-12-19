@@ -289,6 +289,9 @@ export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
     : deadline;
 }
 export function afterNightChoice(g: Game, _t: Task, now: number) {
+  // Automatic play keeps the whole window open, so a fast last choice never
+  // cuts short what other seats are still being shown.
+  if (g.director) return;
   if (nightChoicesReady(g, now)) g.nightChoiceDeadline = now;
 }
 export function nightChoicesReady(g: Game, now: number) {

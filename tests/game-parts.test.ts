@@ -176,3 +176,17 @@ void test('old single-blob rows are complete on their own and ignore stale parts
   assert.equal(legacy, true);
   assert.deepEqual(back, roundTrip(game));
 });
+
+void test('the automatic mark travels with the game’s parts and nothing of the server’s state does', () => {
+  const g = newGame('MARKED', 'Host');
+  g.players = [newPlayer('Ada', 1)];
+  g.director = { policy: 'clue-utility-1', round: 'round-1' };
+  const split = splitGame(g);
+  assert.deepEqual(
+    assembleGame(split.core, split.parts).game.director,
+    g.director,
+  );
+  const text = split.core + [...split.parts.values()].join('');
+  for (const word of ['seed', 'receipts', 'budget', 'facts', 'epoch'])
+    assert.ok(!text.includes(`"${word}"`), word);
+});
