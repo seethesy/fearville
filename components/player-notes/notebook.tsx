@@ -30,14 +30,17 @@ export function PlayerNotes({ game }: { game: GameView }) {
   const queued = useRef(Promise.resolve());
   const pending = useRef<Notebook | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // `leaving` marks the save made as the page is hidden or goes away: it is
+  // posted with `keepalive`, which outlives the page, where a save over the
+  // table connection would be lost with it.
   const save = useCallback(
-    (next: Notebook) => {
+    (next: Notebook, leaving = false) => {
       queued.current = queued.current.then(async () => {
         try {
           const r = await actionFetch('/api/game', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            keepalive: true,
+            ...(leaving ? { keepalive: true } : {}),
             body: JSON.stringify({
               action: 'saveNotebook',
               started: game.gameStartedAt,
@@ -68,19 +71,21 @@ export function PlayerNotes({ game }: { game: GameView }) {
     [game.gameStartedAt, game.me, game.sandboxHost, storageKey, actionFetch],
   );
   useEffect(() => {
-    function flush() {
+    function flush(leaving: boolean) {
       if (timer.current) clearTimeout(timer.current);
-      if (pending.current) save(pending.current);
+      if (pending.current) save(pending.current, leaving);
     }
+    const leave = () => flush(true);
     function hidden() {
-      if (document.visibilityState === 'hidden') flush();
+      if (document.visibilityState === 'hidden') flush(true);
     }
-    window.addEventListener('pagehide', flush);
+    window.addEventListener('pagehide', leave);
     document.addEventListener('visibilitychange', hidden);
     return () => {
-      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('pagehide', leave);
       document.removeEventListener('visibilitychange', hidden);
-      flush();
+      // Closing Notes keeps the page and its connection.
+      flush(false);
     };
   }, [save]);
   useEffect(() => {
