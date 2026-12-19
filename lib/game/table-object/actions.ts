@@ -198,8 +198,9 @@ export function actionMethod(
       // The server takes its turns here, in the same place in the queue;
       // the reply then shows the table as those turns left it.
       // A failed turn never fails the action that was already applied: the
-      // alarm takes the turn again.
-      await this.direct(now).catch(() => false);
+      // alarm takes the turn again. A table people run skips this, so its
+      // reply leaves at the same point in the queue as it always has.
+      if (this.game!.director) await this.direct(now).catch(() => false);
       const shown = this.game!.director ? this.game! : g;
       if (viewByPush) return { summary, version: this.meta!.version };
       return rite
