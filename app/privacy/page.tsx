@@ -37,6 +37,13 @@ export default function Privacy() {
           retained for moderation.
         </p>
         <p>
+          Feedback and bug report forms store your answers with your account, or
+          with an anonymous random id on a guest device, plus the app version
+          and platform. Bug reports also keep public table details and
+          connection diagnostics, never roles, notes or chat. They are kept
+          until you delete your account.
+        </p>
+        <p>
           Data is used only to run Fearville and is stored with the app’s
           hosting provider. No advertising, no tracking across apps or websites,
           and no data is sold or shared for others’ purposes. Network addresses
@@ -64,11 +71,13 @@ export default function Privacy() {
           <AppLink href="/delete-account">fearville.app/delete-account</AppLink>
           . Deletion removes your email, name, sign-in links, username, profile,
           photo, settings, friends, invitations, saved seats, tutorial progress,
-          ratings you received and tables you host, and revokes Sign in with
-          Apple. Finished games keep your seat as an anonymous “Former player”
-          with your name, photo, notes and messages removed; star ratings you
-          gave stay in the Storyteller’s average without your comment.
-          Information other players already saw can’t be made unknown.
+          ratings you received, feedback you sent, your cosmetics and tables you
+          host, and revokes Sign in with Apple. Your trust wallet and its
+          history of trust earned and spent are kept without any link to you.
+          Finished games keep your seat as an anonymous “Former player” with
+          your name, photo, notes and messages removed; star ratings you gave
+          stay in the Storyteller’s average without your comment. Information
+          other players already saw can’t be made unknown.
         </p>
         <p>
           This is an in-person game companion. It is not affiliated with Google

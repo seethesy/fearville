@@ -21,10 +21,15 @@ struct URLPolicyTests {
             "https://fearville.app/api/accounts/exchange"
         ] { precondition(!invite(raw), raw) }
         precondition(!invite("https://fearville.app/table?code=ABCD", site: staging))
-        for path in ["/privacy", "/privacy/", "/store", "/store/trust"] {
-            precondition(FearvilleURLPolicy.browserOnly(URL(string: "https://fearville.app" + path)!))
+        for path in [
+            "/privacy", "/privacy/", "/Privacy", "/PRIVACY/", "/terms", "/terms/", "/Terms", "/TERMS",
+            "/store", "/store/trust", "/Store/Trust"
+        ] {
+            precondition(FearvilleURLPolicy.browserOnly(URL(string: "https://fearville.app" + path)!), path)
         }
-        precondition(!FearvilleURLPolicy.browserOnly(URL(string: "https://fearville.app/table")!))
+        for path in ["/table", "/privacyx", "/termsx", "/account/privacy", "/"] {
+            precondition(!FearvilleURLPolicy.browserOnly(URL(string: "https://fearville.app" + path)!), path)
+        }
         precondition(FearvilleURLPolicy.authCallback(URL(string: "fearville://signin?code=test")!))
         for raw in ["fearville://signin.evil?code=test", "https://signin?code=test", "fearville://signin/wrong", "fearville://user@signin?code=test"] {
             precondition(!FearvilleURLPolicy.authCallback(URL(string: raw)!))

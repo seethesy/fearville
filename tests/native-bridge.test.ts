@@ -4,6 +4,7 @@ import {
   bridgeVersion,
   capabilities,
   haptic,
+  hasCapability,
   isNativeShell,
   nativeCue,
   nativeKeepAwake,
@@ -14,9 +15,17 @@ import {
 } from '../lib/native/bridge.ts';
 
 const g = globalThis as Record<string, unknown>;
-const original = { window: g.window, navigator: g.navigator, document: g.document };
+const original = {
+  window: g.window,
+  navigator: g.navigator,
+  document: g.document,
+};
 function setGlobal(name: 'window' | 'navigator' | 'document', value: unknown) {
-  Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  Object.defineProperty(globalThis, name, {
+    value,
+    configurable: true,
+    writable: true,
+  });
 }
 function restore() {
   for (const [name, value] of Object.entries(original))
@@ -28,7 +37,10 @@ function fakeWindow(native?: unknown) {
   setGlobal('window', target);
   return target;
 }
-function fakeNative(caps: string[], impl: (method: string, args?: unknown) => unknown = () => undefined) {
+function fakeNative(
+  caps: string[],
+  impl: (method: string, args?: unknown) => unknown = () => undefined,
+) {
   const calls: [string, unknown][] = [];
   return {
     calls,
@@ -57,8 +69,13 @@ void test('desktop browser: no shell, every capability is a safe no-op', async (
   assert.doesNotThrow(() => haptic('tap'));
   assert.equal(nativeCue('phase', 0.5), false);
   assert.equal(await nativeKeepAwake(true), false);
-  assert.equal(await share({ title: 'T', url: 'https://fearville.app/?join=123456' }), 'unavailable');
-  const unsubscribe = onLifecycle(() => assert.fail('no events without a window'));
+  assert.equal(
+    await share({ title: 'T', url: 'https://fearville.app/?join=123456' }),
+    'unavailable',
+  );
+  const unsubscribe = onLifecycle(() =>
+    assert.fail('no events without a window'),
+  );
   assert.doesNotThrow(unsubscribe);
 });
 
@@ -76,8 +93,13 @@ void test('browser fallbacks: vibration, Web Share, clipboard, visibility and ne
   assert.equal(shared.length, 1);
 
   const copied: string[] = [];
-  setGlobal('navigator', { clipboard: { writeText: async (text: string) => copied.push(text) } });
-  assert.equal(await share({ title: 'T', url: 'https://fearville.app/?join=123456' }), 'copied');
+  setGlobal('navigator', {
+    clipboard: { writeText: async (text: string) => copied.push(text) },
+  });
+  assert.equal(
+    await share({ title: 'T', url: 'https://fearville.app/?join=123456' }),
+    'copied',
+  );
   assert.deepEqual(copied, ['https://fearville.app/?join=123456']);
 
   setGlobal('navigator', {
@@ -104,11 +126,14 @@ void test('browser fallbacks: vibration, Web Share, clipboard, visibility and ne
 });
 
 void test('in a shell, each wrapper calls only capabilities the shell declares', async () => {
-  const native = fakeNative(['haptics', 'audio', 'secureStorage', 'share', 'keepAwake', 'lifecycle'], (method) =>
-    method === 'secureStorage.get' ? 'stored-token' : undefined,
+  const native = fakeNative(
+    ['haptics', 'audio', 'secureStorage', 'share', 'keepAwake', 'lifecycle'],
+    (method) => (method === 'secureStorage.get' ? 'stored-token' : undefined),
   );
   const win = fakeWindow(native.host);
-  setGlobal('navigator', { vibrate: () => assert.fail('native haptics replace vibration') });
+  setGlobal('navigator', {
+    vibrate: () => assert.fail('native haptics replace vibration'),
+  });
   setGlobal('document', Object.assign(new EventTarget(), { hidden: false }));
   assert.equal(isNativeShell(), true);
   assert.equal(bridgeVersion(), 2);
@@ -130,9 +155,19 @@ void test('in a shell, each wrapper calls only capabilities the shell declares',
 
   const events: string[] = [];
   const stop = onLifecycle((e) => events.push(e));
-  win.dispatchEvent(new CustomEvent(NATIVE_EVENT, { detail: { type: 'lifecycle', state: 'resume' } }));
-  win.dispatchEvent(new CustomEvent(NATIVE_EVENT, { detail: { type: 'lifecycle', state: 'bogus' } }));
-  win.dispatchEvent(new CustomEvent(NATIVE_EVENT, { detail: { type: 'push', state: 'pause' } }));
+  win.dispatchEvent(
+    new CustomEvent(NATIVE_EVENT, {
+      detail: { type: 'lifecycle', state: 'resume' },
+    }),
+  );
+  win.dispatchEvent(
+    new CustomEvent(NATIVE_EVENT, {
+      detail: { type: 'lifecycle', state: 'bogus' },
+    }),
+  );
+  win.dispatchEvent(
+    new CustomEvent(NATIVE_EVENT, { detail: { type: 'push', state: 'pause' } }),
+  );
   stop();
   assert.deepEqual(events, ['resume']);
 });
@@ -143,17 +178,41 @@ void test('an older shell without a capability, or a failing call, falls back sa
   });
   fakeWindow(native.host);
   const copied: string[] = [];
-  setGlobal('navigator', { clipboard: { writeText: async (text: string) => copied.push(text) } });
-  assert.equal(nativeCue('error', 0.2), false, 'no audio capability: play web audio');
-  assert.equal(await nativeKeepAwake(true), false, 'no keepAwake capability: use Wake Lock');
+  setGlobal('navigator', {
+    clipboard: { writeText: async (text: string) => copied.push(text) },
+  });
+  assert.equal(
+    nativeCue('error', 0.2),
+    false,
+    'no audio capability: play web audio',
+  );
+  assert.equal(
+    await nativeKeepAwake(true),
+    false,
+    'no keepAwake capability: use Wake Lock',
+  );
   assert.equal(await secureStorage.get('account'), null);
   assert.equal(await share({ title: 'T', url: 'link' }), 'copied');
   assert.doesNotThrow(() => haptic('tap'));
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(native.calls.map(([m]) => m), ['haptics.play']);
+  assert.deepEqual(
+    native.calls.map(([m]) => m),
+    ['haptics.play'],
+  );
 
-  fakeWindow({ version: 1, capabilities: 'not-a-list', call: async () => undefined });
+  fakeWindow({
+    version: 1,
+    capabilities: 'not-a-list',
+    call: async () => undefined,
+  });
   assert.deepEqual(capabilities(), []);
   fakeWindow({ version: 1, capabilities: ['share'] });
   assert.equal(isNativeShell(), false, 'a host without call() is ignored');
+});
+
+void test('a shell that offers system sign-in declares the auth capability', () => {
+  fakeWindow(fakeNative(['auth', 'haptics']).host);
+  assert.equal(hasCapability('auth'), true);
+  fakeWindow(fakeNative(['haptics']).host);
+  assert.equal(hasCapability('auth'), false);
 });

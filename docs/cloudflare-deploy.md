@@ -15,7 +15,7 @@ CLOUDFLARE_ENV=staging npm run build
 npx wrangler deploy --env staging --dry-run
 ```
 
-PowerShell: `$env:CLOUDFLARE_ENV='staging'; npm run build`. Build each environment separately. The Cloudflare Vite plugin emits `dist/server/wrangler.json` for the selected environment and redirects Wrangler to it. Never reuse local or staging artifacts for production. `npm run dev` without CLOUDFLARE_ENV remains local. The Sites plugin is removed; `.openai/hosting.json` identifies the existing source only.
+PowerShell: `$env:CLOUDFLARE_ENV='staging'; npm run build`. Build each environment separately. The Cloudflare Vite plugin emits `dist/server/wrangler.json` for the selected environment and redirects Wrangler to it. Never reuse local or staging artifacts for production. `npm run dev` without CLOUDFLARE_ENV remains local.
 
 ## Migrations and secrets
 

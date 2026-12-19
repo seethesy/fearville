@@ -4,7 +4,7 @@ How Fearville's interface looks and behaves, and what it never does. Read the ro
 
 Each row names the file that owns the standard. Values quoted here are for orientation; the cited file wins for a value. The rules themselves (what to reuse, how a screen behaves, what is excluded) state intent: a screen that breaks one is a defect to fix, not a precedent to copy. For anything no row covers, follow the nearest comparable screen.
 
-Sources used throughout: tokens and base rules in `app/globals.css`; hub page layout in `app/styles/hub/`; pickers in `app/styles/bubble-picker.css`; Night Rite in `app/styles/rite/` and `app/styles/puzzles.css`; primitives in `components/ui/`; behaviour in [features.md](features.md). [REPO_MAP.md](../REPO_MAP.md) lists the components behind each feature. `app/styles/globals/` holds copies that nothing imports: never read styles from it or edit it.
+Sources used throughout: tokens and base rules in `app/globals.css`; hub page layout in `app/styles/hub/`; pickers in `app/styles/bubble-picker.css`; Night Rite in `app/styles/rite/` and `app/styles/puzzles.css`; primitives in `components/ui/`; behaviour in [features.md](features.md). [REPO_MAP.md](../REPO_MAP.md) lists the components behind each feature.
 
 ## Implementing frontend code
 

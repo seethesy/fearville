@@ -4,7 +4,7 @@ Own-account Cloudflare configuration and durable-data transfer: [Deploy](docs/cl
 
 A text-only, in-person game companion: a web app, shared Cloudflare Worker/D1 backend, and Capacitor iPhone shell. The shell loads the hosted web UI, so features use the same server-authoritative rules and action forms everywhere. There is no Android shell yet.
 
-Horrors of Fearville (default) and Divine Celestials support 5–18 players. The Storyteller runs the game; players use their phones at the table.
+Horrors of Fearville (default) and Divine Celestials each come in a Standard script for 5–10 players and a Plus script for 8–20. The Storyteller runs the game; players use their phones at the table.
 
 ## Quick start
 

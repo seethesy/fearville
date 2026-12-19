@@ -23,7 +23,8 @@ export type Capability =
   | 'lifecycle'
   | 'share'
   | 'keepAwake'
-  | 'push';
+  | 'push'
+  | 'auth';
 
 type NativeHost = {
   version: number;
