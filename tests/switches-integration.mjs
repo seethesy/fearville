@@ -108,12 +108,12 @@ try {
   await fixture('admin', 'admin');
   await fixture('alice');
 
-  // Defaults: everything on, no banner.
+  // Defaults: no banner, and everything on but the switches that start off.
   assert.deepEqual(
     (({ maintenance, off, builds }) => ({ maintenance, off, builds }))(
       await req('/api/flags'),
     ),
-    { maintenance: null, off: [], builds: {} },
+    { maintenance: null, off: ['ai'], builds: {} },
   );
   // Only the admin can read or edit switches.
   assert.equal((await req('/api/admin?view=switches', 'alice')).status, 403);
