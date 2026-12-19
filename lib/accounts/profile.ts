@@ -79,7 +79,8 @@ export async function saveRoleTipsPreference(
   account: string,
   enabled: unknown,
 ) {
-  if (typeof enabled !== 'boolean') throw new UserError('Choose a valid tips setting.');
+  if (typeof enabled !== 'boolean')
+    throw new UserError('Choose a valid tips setting.');
   const profile = await profileDefaults(account);
   return savePreferences(account, { ...profile.settings, showTips: enabled });
 }

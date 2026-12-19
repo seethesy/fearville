@@ -137,7 +137,9 @@ export function parseValue(key: string, value: unknown): unknown {
     if (value !== 'on' && value !== 'off' && value !== 'kill')
       throw new UserError('Use on, off or kill.');
     if (value === 'kill' && !def.killable)
-      throw new UserError(`${def.label} has no kill; turn it off for new games.`);
+      throw new UserError(
+        `${def.label} has no kill; turn it off for new games.`,
+      );
     return value;
   }
   if (key === 'maintenance') {

@@ -128,7 +128,8 @@ export function validateMarkdown(value: string) {
     if (!/^(https:\/\/|http:\/\/|\/(?!\/)|glossary:[a-z0-9-]+$)/.test(href))
       throw new UserError('Links must start with https://, / or glossary:.');
   for (const [, term] of value.matchAll(/\[\[([^\]]+)\]\]/g))
-    if (!glossaryId(term)) throw new UserError(`“${term}” is not a glossary term.`);
+    if (!glossaryId(term))
+      throw new UserError(`“${term}” is not a glossary term.`);
 }
 
 /** Glossary id for a term name or id, case-insensitive. */

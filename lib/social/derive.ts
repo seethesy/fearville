@@ -122,7 +122,8 @@ export function normalizeHandle(value: unknown): string {
     throw new UserError(
       'Handles are 3–20 characters: lowercase letters, numbers, and underscores.',
     );
-  if (RESERVED_HANDLES.has(handle)) throw new UserError('That handle is reserved.');
+  if (RESERVED_HANDLES.has(handle))
+    throw new UserError('That handle is reserved.');
   return handle;
 }
 

@@ -51,16 +51,20 @@ export async function callback(r: Request, provider: Provider) {
       throw new UserError('Invalid sign-in response.');
     const browser = readCookie(r, 'ct_oauth');
     if (!browser)
-      throw new UserError('Sign-in cookie missing. Start again in the same browser.');
+      throw new UserError(
+        'Sign-in cookie missing. Start again in the same browser.',
+      );
     const flow = await database()
       .prepare(
         'DELETE FROM oauth_flows WHERE hash=? AND provider=? AND browser=? AND launched=1 AND expires>? RETURNING provider,verifier,nonce,browser,account,member,native_challenge',
       )
       .bind(await hash(state), provider, await hash(browser), Date.now())
       .first<Flow>();
-    if (!flow) throw new UserError('This sign-in request expired or was already used.');
+    if (!flow)
+      throw new UserError('This sign-in request expired or was already used.');
     native = !!flow.native_challenge;
-    if (params.get('error')) throw new UserError('Sign-in was canceled or declined.');
+    if (params.get('error'))
+      throw new UserError('Sign-in was canceled or declined.');
     const code = params.get('code');
     if (!code) throw new UserError('No authorization code was returned.');
     const response = await fetch(
@@ -100,7 +104,9 @@ export async function callback(r: Request, provider: Provider) {
       identity.verified &&
       allowlisted(identity.email, adminAllowlist());
     if (elevated && flow.account)
-      throw new UserError('Sign out before signing in to the dedicated admin account.');
+      throw new UserError(
+        'Sign out before signing in to the dedicated admin account.',
+      );
     const identityKey = provider + ':' + identity.subject;
     const db = database();
     let existing = await db
@@ -151,7 +157,9 @@ export async function callback(r: Request, provider: Provider) {
     if (!existing) {
       // New accounts can be paused; existing sign-ins still work.
       if (!enabled(await readFlags(), 'signups'))
-        throw new UserError('New sign-ups are paused right now. Try again later.');
+        throw new UserError(
+          'New sign-ups are paused right now. Try again later.',
+        );
       await db.batch([
         db
           .prepare(
@@ -175,7 +183,8 @@ export async function callback(r: Request, provider: Provider) {
         .bind(identityKey)
         .first<{ account: string }>();
     }
-    if (!existing) throw new UserError('Could not create your account. Try again.');
+    if (!existing)
+      throw new UserError('Could not create your account. Try again.');
     if (flow.account && existing.account !== flow.account)
       throw new UserError('That provider belongs to another account.');
     if (refresh)
@@ -187,7 +196,8 @@ export async function callback(r: Request, provider: Provider) {
       .prepare('SELECT role,banned FROM accounts WHERE id=?')
       .bind(existing.account)
       .first<{ role: string; banned: string | null }>();
-    if (account?.banned !== null) throw new UserError('This account is banned.');
+    if (account?.banned !== null)
+      throw new UserError('This account is banned.');
     if (account?.role === 'admin' && !elevated)
       throw new UserError('Admin access requires allowlisted Google sign-in.');
     if (elevated) {

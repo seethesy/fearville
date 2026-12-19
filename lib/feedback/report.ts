@@ -45,7 +45,8 @@ export function responseFilters(params: URLSearchParams): Filters {
   const version = params.get('version');
   if (version) {
     const n = Number(version);
-    if (!Number.isSafeInteger(n) || n < 1) throw new UserError('Invalid version.');
+    if (!Number.isSafeInteger(n) || n < 1)
+      throw new UserError('Invalid version.');
     where.push('version=?');
     values.push(n);
   }
@@ -57,7 +58,8 @@ export function responseFilters(params: URLSearchParams): Filters {
   }
   const status = params.get('status');
   if (status) {
-    if (!TRIAGE.includes(status as Triage)) throw new UserError('Invalid status.');
+    if (!TRIAGE.includes(status as Triage))
+      throw new UserError('Invalid status.');
     where.push('status=?');
     values.push(status);
   }
@@ -69,7 +71,8 @@ export function responseFilters(params: URLSearchParams): Filters {
     const value = params.get(key);
     if (!value) continue;
     const at = Date.parse(value);
-    if (!Number.isFinite(at)) throw new UserError('Use an ISO date for filters.');
+    if (!Number.isFinite(at))
+      throw new UserError('Use an ISO date for filters.');
     where.push(`created${op}?`);
     values.push(at);
   }

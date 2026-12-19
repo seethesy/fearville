@@ -18,12 +18,12 @@ INSERT INTO account_sessions(hash,account,expires) VALUES ${ids.map((id, i) => `
 );
 const [A, B, C, D, E, F] = ids;
 const [tA, tB, tC, tD, tE, tF] = tokens;
-async function call(path, account = '', body, member = '') {
+async function call(path, account = '', body, member = '', ip = prefix) {
   const response = await fetch(base + path, {
     method: body ? 'POST' : 'GET',
     headers: {
       'Content-Type': 'application/json',
-      'cf-connecting-ip': prefix,
+      'cf-connecting-ip': ip,
       ...(account ? { 'X-Account-Authorization': 'Bearer ' + account } : {}),
       ...(member ? { Authorization: 'Bearer ' + member } : {}),
     },
@@ -139,7 +139,77 @@ await bad(
   400,
   'blocked profile hidden',
 );
+// Blocked by them and no such player answer alike.
+const nobody = 'st_zz' + suffix;
+assert.equal(
+  (
+    await bad(
+      social(tA, { action: 'request', handle: handles[3] }),
+      400,
+      'blocked request text',
+    )
+  ).error,
+  (
+    await bad(
+      social(tA, { action: 'request', handle: nobody }),
+      400,
+      'unknown handle request',
+    )
+  ).error,
+);
+for (const handle of [handles[3], nobody])
+  assert.equal(
+    (
+      await bad(
+        call('/api/social/history?handle=' + handle, tA),
+        404,
+        'history of ' + handle,
+      )
+    ).error,
+    'Player not found.',
+  );
 await ok(social(tD, { action: 'unblock', account: A }), 'D unblocks');
+// A muted account can still protect itself, not reach anyone. Its own
+// client address keeps these requests out of the suite's social limit.
+const muted = (body) => call('/api/social', tF, body, '', prefix + '-muted');
+d1(`UPDATE accounts SET muted_until=${Date.now() + 3600000} WHERE id='${F}'`);
+await ok(muted({ action: 'block', account: A }), 'muted F blocks');
+await ok(muted({ action: 'unblock', account: A }), 'muted F unblocks');
+await ok(
+  muted({
+    action: 'privacy',
+    privacy: {
+      stats: 'public',
+      history: 'public',
+      requests: 'everyone',
+      invites: 'friends',
+    },
+  }),
+  'muted F privacy',
+);
+for (const body of [
+  { action: 'dismiss', account: A },
+  { action: 'remove', account: A },
+  { action: 'declineInvite', invite: 'none' },
+  { action: 'revokeInvite', invite: 'none' },
+  { action: 'blockSeat', code: '000000', player: 'p1' },
+]) {
+  const r = await muted(body);
+  assert.notEqual(r.data.code, 'ACCOUNT_MUTED', body.action);
+}
+for (const body of [
+  { action: 'request', handle: handles[0] },
+  { action: 'handle', handle: 'st_muted' + suffix },
+  { action: 'invite', code: '000000', account: A },
+  { action: 'rate', game: 'none', stars: 5 },
+  { action: 'accept', account: A },
+  { action: 'acceptInvite', invite: 'none', name: 'F' },
+])
+  assert.equal(
+    (await bad(muted(body), 403, 'muted ' + body.action)).code,
+    'ACCOUNT_MUTED',
+  );
+d1(`UPDATE accounts SET muted_until=NULL WHERE id='${F}'`);
 assert.equal(
   (await ok(call('/api/social/profile?handle=' + handles[3], tA), 'profile'))
     .relation,

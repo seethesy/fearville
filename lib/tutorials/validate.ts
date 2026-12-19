@@ -11,7 +11,8 @@ export function parseItems(body: Record<string, unknown>): SeenItem[] {
   const raw: unknown[] = Array.isArray(body.items)
     ? body.items
     : [{ id: body.id, status: body.status }];
-  if (raw.length > 50) throw new UserError('Too many tutorials in one request.');
+  if (raw.length > 50)
+    throw new UserError('Too many tutorials in one request.');
   const items = new Map<string, SeenStatus>();
   for (const value of raw) {
     const item = value as { id?: unknown; status?: unknown };

@@ -27,7 +27,9 @@ export async function POST(r: Request) {
       .bind(await hash(body.code), expected, Date.now())
       .first<{ account: string; provider: string; verified_email: string }>();
     if (!row)
-      throw new UserError('This device sign-in code expired or was already used.');
+      throw new UserError(
+        'This device sign-in code expired or was already used.',
+      );
     const accountToken = await createAccountSession(
       row.account,
       row.provider,

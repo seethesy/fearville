@@ -141,7 +141,8 @@ export async function setFlag(admin: Admin, body: Record<string, unknown>) {
           Date.now(),
         )
         .first();
-      if (!valid) throw new UserError('Confirmation expired. Try the kill again.');
+      if (!valid)
+        throw new UserError('Confirmation expired. Try the kill again.');
       plan.statements.push(
         assertSQL(
           'EXISTS (SELECT 1 FROM admin_confirmations WHERE hash=? AND expires>?)',

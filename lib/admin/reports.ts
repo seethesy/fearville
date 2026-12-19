@@ -70,7 +70,9 @@ export async function reportPlan(
   };
   if (decision === 'warn' || decision === 'suspend') {
     if (!report.target_account)
-      throw new UserError('This report has no registered account to warn or suspend.');
+      throw new UserError(
+        'This report has no registered account to warn or suspend.',
+      );
     const target = await targetAccount(report.target_account);
     before.targetRevision = target.admin_revision;
     statements.push(

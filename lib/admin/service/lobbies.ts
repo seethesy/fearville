@@ -57,7 +57,8 @@ export async function lobbyPlan(name: string, args: Args): Promise<Plan> {
   if (name === 'lobby') return { statements: [], target: code, output: before };
   const extra: D1PreparedStatement[] = [];
   if (name === 'endgame') {
-    if (game.phase === 'ended') throw new UserError('This game has already ended.');
+    if (game.phase === 'ended')
+      throw new UserError('This game has already ended.');
     cancelGame(game, Date.now());
   } else if (name === 'storyteller') {
     const a = await targetAccount(String(args.account));
@@ -69,7 +70,8 @@ export async function lobbyPlan(name: string, args: Args): Promise<Plan> {
       )
       .bind(a.id, code)
       .first<{ player: string; host: number }>();
-    if (existing?.host) throw new UserError('This account is already Storyteller.');
+    if (existing?.host)
+      throw new UserError('This account is already Storyteller.');
     // Preserve the old host's recorded credit, but rotate all host credentials.
     // The incoming host resumes from Saved lobbies, obtaining a fresh token.
     if (existing) {

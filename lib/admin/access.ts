@@ -31,7 +31,11 @@ export async function requireUnmuted(id: string) {
     .bind(id)
     .first<{ muted_until: number | null }>();
   if (a?.muted_until && a.muted_until > Date.now())
-    throw new UserError('Communication is muted for this account.');
+    throw new UserError(
+      'Communication is muted for this account.',
+      403,
+      'ACCOUNT_MUTED',
+    );
 }
 export async function checkSeatAccount(
   code: string,

@@ -56,7 +56,8 @@ export async function submitFeedback(s: Submission, now: number) {
     throw new UserError('Choose a form.');
   // The version the client loaded is accepted even if a newer one went live.
   const form = await formById(s.form);
-  if (!form) throw new UserError('That form is no longer available. Reload it.');
+  if (!form)
+    throw new UserError('That form is no longer available. Reload it.');
   const answers: Record<string, Answer> = validateAnswers(form, s.answers);
   if (!Object.keys(answers).length) throw new UserError('Answer the form.');
   const subject = validSubject(form, s.subject);

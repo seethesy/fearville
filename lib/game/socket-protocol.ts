@@ -23,7 +23,8 @@ export function normalizeCommand(value: unknown): Command {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new UserError('Choose an action.');
   const command = { ...value } as Command;
-  if (typeof command.action !== 'string') throw new UserError('Choose an action.');
+  if (typeof command.action !== 'string')
+    throw new UserError('Choose an action.');
   if (
     ['vote', 'correctVote'].includes(command.action) &&
     typeof command.yes === 'string'

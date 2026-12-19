@@ -105,7 +105,9 @@ export function preparedPuzzle(
       entry.solution.length >= settings.minMoves,
   );
   if (!entries.length)
-    throw new UserError('No certified Laboratory puzzle matches these settings.');
+    throw new UserError(
+      'No certified Laboratory puzzle matches these settings.',
+    );
   const entry = entries[Math.floor(random() * entries.length)];
   const target =
     settings.minMoves +

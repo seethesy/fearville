@@ -44,7 +44,8 @@ export function normalizePreferences(value: unknown): Preferences {
     'keepAwake',
   ] as const) {
     if (source[key] === undefined) continue;
-    if (typeof source[key] !== 'boolean') throw new UserError('Choose valid settings.');
+    if (typeof source[key] !== 'boolean')
+      throw new UserError('Choose valid settings.');
     result[key] = source[key];
   }
   return result;

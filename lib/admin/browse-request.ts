@@ -32,7 +32,8 @@ export function browseRequest(body: unknown): BrowseRequest {
     const f = fixture(b.fixture);
     if (!f) throw new UserError('Unknown table state.');
     const script = fixtureScripts(f.id).find((s) => s === b.script);
-    if (!script) throw new UserError('That state is not available for this script.');
+    if (!script)
+      throw new UserError('That state is not available for this script.');
     const seats = Number(b.seats);
     if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS)
       throw new UserError(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
@@ -42,7 +43,8 @@ export function browseRequest(body: unknown): BrowseRequest {
     const code = (typeof b.code === 'string' ? b.code : '')
       .trim()
       .toUpperCase();
-    if (!/^[A-Z0-9]{4,8}$/.test(code)) throw new UserError('Enter a table code.');
+    if (!/^[A-Z0-9]{4,8}$/.test(code))
+      throw new UserError('Enter a table code.');
     return { op: 'observe', code };
   }
   throw new UserError('Unknown browse action.');

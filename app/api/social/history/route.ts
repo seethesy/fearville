@@ -1,5 +1,4 @@
-import { UserError } from '@/lib/http';
-import { json, errorResponse } from '@/lib/http';
+import { json, errorResponse, UserError } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { recentGames } from '@/lib/social/stats';
 import {
@@ -19,11 +18,14 @@ export async function GET(r: Request) {
     let account = me.id;
     if (handle) {
       const target = await accountByHandle(normalizeHandle(handle));
-      if (!target) return json({ error: 'Player not found.' }, 404);
       const relation =
-        target.id === me.id
+        target &&
+        (target.id === me.id
           ? 'self'
-          : relationStatus(me.id, await relations(me.id, target.id));
+          : relationStatus(me.id, await relations(me.id, target.id)));
+      // A block either way reads as no such player.
+      if (!target || !relation || relation === 'unavailable')
+        return json({ error: 'Player not found.' }, 404);
       if (!canView((await privacyFor(target.id)).history, relation))
         return json({ error: 'This match history is private.' }, 403);
       account = target.id;

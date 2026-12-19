@@ -2,6 +2,7 @@ import { hostFixtureFetch } from './host-fixture.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dealRoles, startPicks } from './start-picks.mjs';
+import { d1 } from './local-d1.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token = '', body) {
   const r = await hostFixtureFetch(base + path, {
@@ -79,6 +80,15 @@ await act(
 await act({ action: 'end', winner: 'good' });
 const recap = game.recaps.at(-1).id,
   ended = game.recaps.at(-1).ended;
+// The recorded recap, as account deletion leaves it: later MVP votes and
+// returns to the lobby change its votes and nothing else.
+const storedRecap = () =>
+  d1(`SELECT recap FROM games WHERE id='${recap}'`)[0].results[0]?.recap;
+for (let wait = 0; !storedRecap() && wait < 50; wait++)
+  await new Promise((done) => setTimeout(done, 100));
+d1(
+  `UPDATE games SET recap=json_set(recap,'$.players[0].name','Former player','$.messages',json('[]')) WHERE id='${recap}'`,
+);
 assert.ok(
   game.recaps[0].players
     .find((p) => p.id === ids[0])
@@ -129,6 +139,15 @@ assert.equal(game.recaps.length, 1);
 assert.equal(game.recaps[0].ended, ended);
 assert.equal(game.recaps[0].mvpCounts[ids[0]], 2);
 assert.ok(!('votes' in game.recaps[0]));
+const recorded = JSON.parse(storedRecap());
+assert.equal(recorded.players[0].name, 'Former player');
+assert.deepEqual(recorded.messages, []);
+assert.equal(
+  Object.values(recorded.votes)
+    .flat()
+    .filter((id) => id === ids[0]).length,
+  2,
+);
 await dealRoles(await ok('/api/game', host.token), act);
 await act({ action: 'start', ...startPicks(game) });
 assert.equal(game.recaps.length, 1);

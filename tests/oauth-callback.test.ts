@@ -26,7 +26,10 @@ const post = (body: BodyInit, headers: Record<string, string> = {}) =>
   });
 
 void test('a form body within the cap is read whole', async () => {
-  assert.equal(await boundedText(post('state=abc&code=xyz'), 64), 'state=abc&code=xyz');
+  assert.equal(
+    await boundedText(post('state=abc&code=xyz'), 64),
+    'state=abc&code=xyz',
+  );
   assert.equal(
     await boundedText(
       new Request('https://fearville.test/', { method: 'POST' }),
@@ -65,7 +68,10 @@ void test('an oversized body is refused with 413 by its length or its bytes', as
 void test('deliberate sign-in refusals keep their message, unlogged', async () => {
   const lines = await logs(() => {
     assert.equal(
-      callbackFailure(new UserError('Sign-in was canceled or declined.'), '/cb'),
+      callbackFailure(
+        new UserError('Sign-in was canceled or declined.'),
+        '/cb',
+      ),
       'Sign-in was canceled or declined.',
     );
     // A refusal from a Durable Object call keeps its name, not its class.

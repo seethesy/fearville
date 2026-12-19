@@ -51,10 +51,13 @@ export async function requireTextEditor(r: Request) {
 
 function summaryOf(value: unknown) {
   if (value === undefined || value === null || value === '') return null;
-  if (typeof value !== 'string') throw new UserError('Write the edit summary as text.');
+  if (typeof value !== 'string')
+    throw new UserError('Write the edit summary as text.');
   const s = value.trim().replace(/\s+/g, ' ');
   if (s.length > SUMMARY_MAX)
-    throw new UserError(`Keep the edit summary under ${SUMMARY_MAX} characters.`);
+    throw new UserError(
+      `Keep the edit summary under ${SUMMARY_MAX} characters.`,
+    );
   return s || null;
 }
 
@@ -200,7 +203,8 @@ export function revertText(editor: Editor, body: Record<string, unknown>) {
   return audited(editor, 'text revert', rawKey(body), body, async () => {
     const key = keyOf(body);
     const to = Number(body.to);
-    if (!Number.isSafeInteger(to) || to < 0) throw new UserError('Choose a version.');
+    if (!Number.isSafeInteger(to) || to < 0)
+      throw new UserError('Choose a version.');
     let value = textDefault(key);
     if (to > 0) {
       const row = await database()

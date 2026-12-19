@@ -85,7 +85,8 @@ export async function profileView(
     account.id === viewer
       ? 'self'
       : relationStatus(viewer, await relations(viewer, account.id));
-  if (relation === 'unavailable') throw new UserError('No player has that handle.');
+  if (relation === 'unavailable')
+    throw new UserError('No player has that handle.');
   const privacy = await privacyFor(account.id);
   const full = canView(privacy.stats, relation);
   const stats = full ? await statsFor(account.id) : null;

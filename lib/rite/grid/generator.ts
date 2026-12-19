@@ -152,7 +152,9 @@ export function makeRiddle(
   if (!Number.isInteger(size) || size < 8 || size > 16)
     throw new UserError('A Sphinx riddle needs between 8 and 16 clue cards.');
   if (solution && !validTriples(solution))
-    throw new UserError('The Sphinx solution must contain five distinct triples.');
+    throw new UserError(
+      'The Sphinx solution must contain five distinct triples.',
+    );
   const random = rng(seed);
   const sol =
     solution ??

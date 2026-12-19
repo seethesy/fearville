@@ -78,9 +78,11 @@ export function validateCosmetic(value: Record<string, unknown>) {
   )
     throw new UserError('Invalid preview.');
   for (const field of ['available', 'is_default'])
-    if (![0, 1].includes(value[field] as number)) throw new UserError('Invalid flag.');
+    if (![0, 1].includes(value[field] as number))
+      throw new UserError('Invalid flag.');
   for (const field of ['created', 'updated', 'sort_order'])
-    if (!Number.isSafeInteger(value[field])) throw new UserError('Invalid number.');
+    if (!Number.isSafeInteger(value[field]))
+      throw new UserError('Invalid number.');
   for (const field of ['starts', 'ends'])
     if (value[field] !== null && !Number.isSafeInteger(value[field]))
       throw new UserError('Invalid window.');

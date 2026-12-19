@@ -209,7 +209,8 @@ export function setFormActive(admin: Admin, body: Record<string, unknown>) {
             .prepare('UPDATE feedback_forms SET active=1 WHERE id=?')
             .bind(formId(context, version)),
         );
-      } else if (body.enabled !== false) throw new UserError('Choose on or off.');
+      } else if (body.enabled !== false)
+        throw new UserError('Choose on or off.');
       return commit(
         admin,
         version ? 'feedback enable' : 'feedback disable',

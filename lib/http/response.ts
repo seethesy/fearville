@@ -9,17 +9,20 @@ const UNAVAILABLE =
   'The session service is temporarily unavailable. Please try again.';
 /**
  * A deliberate, player-facing failure: its message goes to the client with
- * `status` (400 unless given). Every other `Error` is a server fault. The
- * class is recognised by `name`, which survives a Durable Object RPC call
- * along with `status`, so a refusal thrown inside the table object keeps its
- * meaning in the Worker that called it.
+ * `status` (400 unless given) and, when given, a machine-readable `code`.
+ * Every other `Error` is a server fault. The class is recognised by `name`,
+ * which survives a Durable Object RPC call along with `status` and `code`,
+ * so a refusal thrown inside the table object keeps its meaning in the
+ * Worker that called it.
  */
 export class UserError extends Error {
   status: number;
-  constructor(message: string, status = 400) {
+  code?: string;
+  constructor(message: string, status = 400, code?: string) {
     super(message);
     this.name = 'UserError';
     this.status = status;
+    if (code) this.code = code;
   }
 }
 
@@ -79,10 +82,7 @@ export function errorResponse(e: unknown, where?: Request | string) {
   const requestId = crypto.randomUUID();
   const serverError = (entry: Record<string, unknown>) => {
     console.error({ event: 'server_error', requestId, path, ...entry });
-    return json(
-      { error: SERVER_ERROR, code: 'SERVER_ERROR', requestId },
-      500,
-    );
+    return json({ error: SERVER_ERROR, code: 'SERVER_ERROR', requestId }, 500);
   };
   if (!(e instanceof Error)) return serverError({ name: typeof e });
   const message = e.message;
@@ -115,7 +115,14 @@ export function errorResponse(e: unknown, where?: Request | string) {
     return json({ error: INVALID_JSON, requestId }, 400);
   }
   if (isUserError(e))
-    return json({ error: message, requestId }, userStatus(e.status));
+    return json(
+      {
+        error: message,
+        ...(typeof e.code === 'string' ? { code: e.code } : {}),
+        requestId,
+      },
+      userStatus(e.status),
+    );
   return serverError({ name: e.name, message, stack: e.stack });
 }
 

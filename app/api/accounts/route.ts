@@ -146,9 +146,11 @@ export async function POST(r: Request) {
           .bind(a.id)
           .all<{ code: string }>()
       ).results;
-      await deleteAccountData(db, a.id);
+      const changed = await deleteAccountData(db, a.id);
       await Promise.allSettled(
-        lobbies.map(({ code }) => table(code).notify(code)),
+        [...new Set([...lobbies.map(({ code }) => code), ...changed])].map(
+          (code) => table(code).notify(code),
+        ),
       );
     } else throw new UserError('Unknown account action.');
     const headers = new Headers({

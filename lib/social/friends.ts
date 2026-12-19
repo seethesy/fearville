@@ -6,6 +6,9 @@ import { HANDLE_COOLDOWN } from '@/lib/accounts/preferences';
 import { isObjectionableHandle, OBJECTIONABLE_HANDLE } from './moderation';
 import { table } from '../game/table-client';
 
+/** No such handle, or its owner blocked you: the two read the same. */
+export const NO_PLAYER = 'No player has that handle.';
+
 export type PublicAccount = {
   id: string;
   name: string;
@@ -112,15 +115,16 @@ export async function sendRequest(
 ) {
   const handle = normalizeHandle(handleValue);
   const target = await accountByHandle(handle);
-  if (!target) throw new UserError('No player has that handle.');
+  if (!target) throw new UserError(NO_PLAYER);
   if (target.id === me) throw new UserError('That is your own handle.');
   const status = relationStatus(me, await relations(me, target.id));
   if (status === 'blocked')
     throw new UserError('Unblock this player before sending a request.');
-  if (status === 'unavailable')
-    throw new UserError('A friend request cannot be sent to this player.');
+  // Blocked by them reads exactly as no such player.
+  if (status === 'unavailable') throw new UserError(NO_PLAYER);
   if (status === 'friends') throw new UserError('You are already friends.');
-  if (status === 'requested') throw new UserError('Your request is already waiting.');
+  if (status === 'requested')
+    throw new UserError('Your request is already waiting.');
   if ((await privacyFor(target.id)).requests === 'nobody')
     throw new UserError('This player is not accepting friend requests.');
   const db = database();
@@ -131,7 +135,9 @@ export async function sendRequest(
     .bind(me)
     .first<{ n: number }>();
   if ((outgoing?.n || 0) >= 50)
-    throw new UserError('You have too many waiting requests. Cancel some first.');
+    throw new UserError(
+      'You have too many waiting requests. Cancel some first.',
+    );
   await db.batch([
     db
       .prepare(
@@ -158,6 +164,7 @@ export async function sendRequest(
       ),
   ]);
   const current = relationStatus(me, await relations(me, target.id));
+  if (current === 'unavailable') throw new UserError(NO_PLAYER);
   if (current !== 'friends' && current !== 'requested')
     throw new UserError('A friend request cannot be sent to this player.');
   return { account: target, status: current };
@@ -170,7 +177,8 @@ export async function acceptRequest(me: string, other: string, now: number) {
     )
     .bind(now, other, me)
     .run();
-  if (r.meta.changes !== 1) throw new UserError('That request is no longer waiting.');
+  if (r.meta.changes !== 1)
+    throw new UserError('That request is no longer waiting.');
 }
 
 // Declines an incoming request or cancels an outgoing one.

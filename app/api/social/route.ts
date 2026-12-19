@@ -1,6 +1,11 @@
-import { UserError } from '@/lib/http';
 import { requirePlayerAccount, requireUnmuted } from '@/lib/admin/access';
-import { json, errorResponse, checkOrigin, limited } from '@/lib/http';
+import {
+  json,
+  errorResponse,
+  checkOrigin,
+  limited,
+  UserError,
+} from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { memberCookie } from '@/lib/game/join';
 import {
@@ -22,6 +27,17 @@ import { rateStoryteller } from '@/lib/social/ratings';
 import { socialView } from '@/lib/social/view';
 import { setPrivacy } from '@/lib/social/privacy';
 import { blockSeat } from '@/lib/social/reports';
+
+// What reaches another player: a muted account can't. Blocking, removing,
+// declining and privacy only protect the account itself, so stay open.
+const OUTREACH = new Set([
+  'request',
+  'invite',
+  'rate',
+  'handle',
+  'accept',
+  'acceptInvite',
+]);
 
 const id = (value: unknown) =>
   typeof value === 'string' && value.length > 0 && value.length < 100
@@ -46,11 +62,11 @@ export async function POST(r: Request) {
     if (!a)
       return json({ error: 'Sign in to use friends and invitations.' }, 401);
     await requirePlayerAccount(a.id);
-    await requireUnmuted(a.id);
     await limited(r, 'social', 120);
     const raw = await r.text();
     if (raw.length > 8000) throw new UserError('Request is too large.');
     const body = JSON.parse(raw) as Record<string, unknown>;
+    if (OUTREACH.has(String(body.action))) await requireUnmuted(a.id);
     const now = Date.now();
     switch (body.action) {
       case 'privacy':
