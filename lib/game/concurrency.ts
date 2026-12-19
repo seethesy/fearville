@@ -36,6 +36,9 @@ const revisionHostActions = new Set([
   'end',
   'overridePhase',
 ]);
+// The organizer's start at a table the server runs is decided the same
+// way, on who is seated, and is held to the same revision rule.
+const revisionPlayerActions = new Set(['startAutomatic']);
 const playerActions = new Set([
   'claimSeat',
   'leaveSeat',
@@ -150,8 +153,9 @@ export function sawTableAsItStands(
 ): boolean {
   const seen = command.version;
   return (
-    actor.host &&
-    revisionHostActions.has(command.action) &&
+    (actor.host ? revisionHostActions : revisionPlayerActions).has(
+      command.action,
+    ) &&
     typeof seen === 'number' &&
     Number.isInteger(seen) &&
     seen >= revised &&

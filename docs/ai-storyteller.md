@@ -188,9 +188,11 @@ refused there.
   and `startAutomatic` (`start.ts`) checks the lobby as it stands
   (`automaticLobbyIssue`: the organizer still at the table, exactly eight
   real players on seats 1 to 8, the standard counts, no Sandbox, no Night
-  Rite). The command is never previewed and is judged against the table
-  version the organizer's client last saw, so a seat that changed in
-  between refuses it.
+  Rite). The command is never previewed. It carries the table revision
+  the organizer's client last saw and is refused when anything a start
+  is decided on changed since (`sawTableAsItStands`, `decidedOn`): a seat
+  taken, left or swapped refuses it, a chat message or a move in the
+  Village Square does not.
 - **A secret per start.** `matchSecret` draws 32 random bytes on the
   server for this start. No request carries it and no view, message or log
   holds it. It becomes the seed of [the state beside the game](#the-state-beside-the-game).

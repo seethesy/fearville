@@ -243,4 +243,20 @@ void test('a setup command from an older revision applies only while nothing it 
       true,
       action,
     );
+  // The organizer's start at a table the server runs is a player's
+  // command decided on the same thing, so it follows the same rule, and
+  // it is never applied to a table whose seats changed since it was sent.
+  const organizer = { id: 'p1', host: false };
+  const deal = { action: 'startAutomatic' };
+  assert.equal(
+    sawTableAsItStands(organizer, { ...deal, version: 6 }, 4, 7),
+    true,
+  );
+  assert.equal(
+    sawTableAsItStands(organizer, { ...deal, version: 3 }, 4, 7),
+    false,
+  );
+  assert.equal(sawTableAsItStands(organizer, deal, 4, 7), false);
+  assert.equal(sawTableAsItStands(host, { ...deal, version: 6 }, 4, 7), false);
+  assert.equal(canApplyLatest(organizer, { ...deal, version: 3 }), false);
 });
