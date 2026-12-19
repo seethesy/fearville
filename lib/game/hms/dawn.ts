@@ -153,7 +153,7 @@ export function hmsDawn(g: Game, now: number) {
   }
   // A Fractured player's role for tonight ends at dawn (both scripts).
   for (const p of g.players) delete p.fracturedTonight;
-  if (isHof(g)) hofDawn(g);
+  if (isHof(g)) hofDawn(g, now);
 }
 // The Gravedigger's private message on adopting an ability. An Amnesiac
 // never learns a role's name, so neither the adopted ability nor their own is

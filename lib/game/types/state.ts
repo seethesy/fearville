@@ -186,6 +186,7 @@ export type HmsState = {
   bodyDouble?: { player: string; target: string }; // tonight's working Body Double
   psychic?: Record<string, string>; // retired Psychic → role type visited last night (saved tables)
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
+  owedSince?: Record<string, number>; // Vengeful: when the owner could first declare (death by day, or the dawn after)
   vigilante?: { player: string; target: string }; // declaration awaiting ruling
   // retired Researcher declarations (saved tables)
   research?: Record<

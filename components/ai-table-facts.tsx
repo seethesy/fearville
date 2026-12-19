@@ -19,8 +19,11 @@ export function AiTableFacts({ notice }: { notice: AiTableNotice }) {
         <strong>Casual game.</strong> It changes nobody’s rating.
       </li>
       <li>
-        <strong>Exactly {notice.seats} players.</strong> A game starts only with
-        every one of the {notice.seats} seats taken.
+        <strong>
+          {notice.minSeats} to {notice.seats} players.
+        </strong>{' '}
+        A game starts once everyone at the table has a seat, from{' '}
+        {notice.minSeats} players up. The table closes at {notice.seats}.
       </li>
       <li>
         {notice.online ? (

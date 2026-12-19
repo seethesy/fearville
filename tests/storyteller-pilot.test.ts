@@ -560,12 +560,15 @@ function cluePicks(table: FakeTable, secret: string) {
 
 void test('with scored choices switched off a game is dealt and played on neutral picks, and a game under way changes to them for good', async () => {
   // Off before the start: the secret alone tells the legal deals apart.
-  const off = pilot({ secret: () => 'neutral-match' });
+  // This secret draws the eight-seat Lanterns setup, whose Teacher and
+  // Librarian give clue picks to compare.
+  const NEUTRAL = 'neutral-match-2';
+  const off = pilot({ secret: () => NEUTRAL });
   off.table.scored = false;
   let now = await start(off, 1_000);
   const plan = planDeal(
     lanternsLobby(1, undefined, accountOf(1)),
-    'neutral-match',
+    NEUTRAL,
     1_000,
     {
       connection: 0,
@@ -579,13 +582,13 @@ void test('with scored choices switched off a game is dealt and played on neutra
       .map((x) => x.role),
     plan.chosen.deal.roles,
   );
-  const pins = dealPins('neutral-match');
-  assert.equal(plan.chosen.deal.cursedSeat, pins.cursedSeat);
+  const pins = dealPins(NEUTRAL, 8)!;
+  assert.deepEqual(plan.chosen.deal.curses, pins.curses);
   assert.equal(plan.chosen.deal.sinfulSeat, pins.sinfulSeat);
   assert.equal(off.table.game.director?.policy, NEUTRAL_POLICY);
   now = await playOut(off, now, { execute: 'others' });
   assert.equal(off.table.game.phase, 'ended');
-  const neutral = cluePicks(off.table, 'neutral-match');
+  const neutral = cluePicks(off.table, NEUTRAL);
   assert.ok(neutral.length >= 2);
   for (const pick of neutral) assert.deepEqual(pick.taken, pick.neutral);
   assert.ok(

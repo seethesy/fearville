@@ -29,7 +29,7 @@ import {
   POLICY_VERSION,
   rankClues,
 } from '../lib/game/storyteller/score.ts';
-import type { Game } from '../lib/game/types.ts';
+import { role, type Game } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { FakeTable, SEED, type TableEvent } from './director-table.ts';
 import {
@@ -371,7 +371,7 @@ void test('a neutral pick depends on the match’s secret alone, not on the stor
   assert.equal(others.size, 2);
 });
 
-void test('an impaired Detective and Watchman get a neutral answer; other impaired roles stop the game', async () => {
+void test('an impaired Detective, Watchman and Librarian get a neutral answer of the right shape', async () => {
   const script: PlayScript = {
     nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1] } },
     days: {},
@@ -415,8 +415,9 @@ void test('an impaired Detective and Watchman get a neutral answer; other impair
   assert.ok(info === undefined || /^Seat [3-8]$/.test(String(info)));
   assert.match(told(watchman.game, 2).at(-1)!, /^Visitors to Seat 1 tonight: /);
 
-  // A clue for an impaired Librarian has no neutral rule: the server stops
-  // instead of making one up.
+  // An impaired Librarian is told a clue of the usual shape, two other seats
+  // and a Villager role, picked among every such clue by the secret alone,
+  // whether or not it is true. The record keeps it as unsound.
   const table = FakeTable.automatic();
   await table.act(
     seat(5),
@@ -431,11 +432,20 @@ void test('an impaired Detective and Watchman get a neutral answer; other impair
   );
   await table.edit((g) => (player(g, 1).feared = true), 20);
   await table.alarm(WINDOW);
-  assert.deepEqual(
-    [table.game.director?.pause?.reason, table.game.director?.pause?.code],
-    ['integrity', 'unsupported-task'],
+  assert.equal(table.game.director?.pause, undefined);
+  const clue = taskStep(table, 'hoflibrarian:s1', 1);
+  const { target, target2, reveal } = fieldsOf(clue) as Record<string, string>;
+  assert.ok(
+    target !== seatId(1) && target2 !== seatId(1) && target !== target2,
   );
-  assert.equal(told(table.game, 1).length, 0);
+  assert.equal(role(reveal)?.team, 'townsfolk');
+  assert.deepEqual(
+    table.record.facts
+      .filter((f) => f.ability === 'hoflibrarian')
+      .map((f) => f.sound),
+    [false],
+  );
+  assert.equal(told(table.game, 1).length, 1);
 });
 
 void test('fast choices, repeated alarms and resent commands skip no window and repeat nothing', async () => {

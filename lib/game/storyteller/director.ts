@@ -11,19 +11,33 @@ import {
   openChoiceWindow,
   pendingDeath,
   preventedBy,
+  seatNeighbors,
+  seats,
+  team,
   type Task,
 } from '../hms.ts';
-import { detectiveAnswer, isHof, monsterFearOptions } from '../hof.ts';
-import { presetById } from '../hof/presets.ts';
+import {
+  bluffsNeeded,
+  carpenterGap,
+  detectiveAnswer,
+  detectiveInPlay,
+  hunterTriggers,
+  isHof,
+  monsterFearOptions,
+} from '../hof.ts';
 import { abandonGame } from '../lobby.ts';
 import {
+  fitsTable,
+  HOF_RETIRED_ROLES,
+  scriptRoles,
   uuid,
   type DeathItem,
   type DirectorPause,
   type Game,
   type Phase,
+  type Player,
 } from '../types.ts';
-import { clueOptions, digestOf } from './clues.ts';
+import { clueOptions, digestOf, type ClueCandidate } from './clues.ts';
 import {
   applyStep,
   type Step,
@@ -37,6 +51,8 @@ import {
   POLICY_VERSION,
   rankClues,
 } from './score.ts';
+import { setupsFor } from './setups.ts';
+import { AUTOMATIC_SCRIPT } from './table.ts';
 
 /** The shape of the state kept beside the game. */
 export const DIRECTOR_VERSION = 1;
@@ -55,7 +71,6 @@ export const FACT_LIMIT = 64;
  * kept.
  */
 export const ABANDON_AFTER_MS = 24 * 60 * 60_000;
-const LANTERNS = 'horrors-8-lanterns';
 
 /** Fixed, content-free words for why the server stopped. */
 export type SafeCode =
@@ -149,32 +164,81 @@ export type Turn = { game: Game; director: DirectorState };
 
 // ---------------------------------------------------------------- starting
 
+/** The active roles of the script a table of `g`'s size may hold. */
+const standardRoles = (g: Game) =>
+  scriptRoles(AUTOMATIC_SCRIPT).filter(
+    (r) =>
+      fitsTable(r, g.players.length) &&
+      !HOF_RETIRED_ROLES.some((x) => x.id === r.id),
+  );
+
 /**
- * Why a game may not be run by the server, or '' when it may. Only the
- * eight-seat Lanterns deal on its first night is supported: the listed
- * roles, one Amnesiac, the Detective's uncursed Sinful Villager and three
- * masks, with no ranked play, Sandbox or Night Rite.
+ * Why a game may not be run by the server, or '' when it may. Only a dealt
+ * game on its first night that is exactly one of the listed setups for its
+ * size is supported: the setup's roles and curses, the Fractured second
+ * role an out-of-play Villager, the Detective's uncursed Sinful Villager
+ * exactly when a Detective is in play, the Executioner's target never the
+ * Horror and the masks the size needs, with no ranked play, Sandbox, Night
+ * Rite or custom counts.
  */
 export function automaticIssue(g: Game): string {
-  const preset = presetById(LANTERNS);
   const sorted = (ids: readonly string[]) => [...ids].sort().join(',');
-  if (!preset || !isHof(g) || g.script !== 'horrors') return 'script';
+  if (!isHof(g) || g.script !== AUTOMATIC_SCRIPT) return 'script';
   // Only a table made for the server to run, never one people run.
-  if (!g.automatic || g.sandbox || g.ranked || g.rite?.config.enabled)
+  if (
+    !g.automatic ||
+    g.sandbox ||
+    g.ranked ||
+    g.rite?.config.enabled ||
+    g.roleDistribution ||
+    g.cursed !== undefined
+  )
     return 'table-kind';
   if (g.phase !== 'night' || g.night !== 1 || g.done.length) return 'phase';
+  const players = g.players;
   if (
-    g.players.length !== preset.players ||
-    g.players.some((p) => p.departed || !p.alive)
+    !setupsFor(players.length).length ||
+    players.some((p) => p.departed || !p.alive)
   )
     return 'seats';
-  if (sorted(g.players.map((p) => p.role)) !== sorted(preset.roles))
-    return 'roles';
-  const cursed = g.players.filter((p) => p.curse);
-  if (cursed.length !== 1 || cursed[0].curse !== 'amnesiac') return 'curses';
-  const herring = g.players.find((p) => p.id === g.redHerring);
-  if (!herring || herring.curse) return 'sinful-villager';
-  if (g.bluffs.length !== 3) return 'masks';
+  const setup = setupsFor(players.length).find(
+    (s) => sorted(s.roles) === sorted(players.map((p) => p.role)),
+  );
+  if (!setup) return 'roles';
+  const cursed = players.filter((p) => p.curse);
+  if (
+    sorted(cursed.map((p) => p.curse!)) !== sorted(setup.curses) ||
+    cursed.some((p) => team(p.role) !== 'townsfolk')
+  )
+    return 'curses';
+  const villagers = standardRoles(g)
+    .filter((r) => r.team === 'townsfolk')
+    .map((r) => r.id);
+  const held = (id: string) => players.some((p) => p.role === id);
+  for (const p of cursed.filter((p) => p.curse === 'fractured'))
+    if (!p.fractured || !villagers.includes(p.fractured) || held(p.fractured))
+      return 'fractured-role';
+  const herring = players.find((p) => p.id === g.redHerring);
+  if (
+    detectiveInPlay(g)
+      ? !herring || herring.curse || team(herring.role) !== 'townsfolk'
+      : g.redHerring
+  )
+    return 'sinful-villager';
+  for (const p of players.filter((p) => p.role === 'executioner')) {
+    const charge = players.find((q) => q.id === p.charge);
+    if (!charge || charge.id === p.id || team(charge.role) === 'demon')
+      return 'target';
+  }
+  const seconds = cursed.map((p) => p.fractured ?? '');
+  if (
+    g.bluffs.length !== bluffsNeeded(g, villagers) ||
+    new Set(g.bluffs).size !== g.bluffs.length ||
+    g.bluffs.some(
+      (id) => !villagers.includes(id) || held(id) || seconds.includes(id),
+    )
+  )
+    return 'masks';
   return '';
 }
 
@@ -213,8 +277,20 @@ export function enableAutomatic(
 
 const INTRODUCTIONS = ['minioninfo', 'demoninfo'];
 const SCORED = ['hoflibrarian', 'teacher'];
-// Abilities whose result the engine computes from the player's choice.
-const ENGINE = ['carpenter', 'detective', 'watchman', 'monster', 'deaths'];
+/**
+ * Every night task of a Standard table: the introductions, the queued
+ * deaths, a Fractured player's role for the night and each active Standard
+ * role's own slot. Anything else, such as a Plus role on a saved game,
+ * stops the game instead of being guessed at.
+ */
+const SUPPORTED_TASKS: readonly string[] = [
+  ...INTRODUCTIONS,
+  'deaths',
+  'fractured',
+  ...scriptRoles(AUTOMATIC_SCRIPT)
+    .filter((r) => !HOF_RETIRED_ROLES.some((x) => x.id === r.id))
+    .map((r) => r.id),
+];
 const DAY: readonly Phase[] = [
   'discovery',
   'discussion',
@@ -238,6 +314,19 @@ export type Obligation =
   | { kind: 'ask'; tasks: string[] }
   /** The game cannot go on by a supported step. */
   | { kind: 'halt'; code: SafeCode };
+
+// When every Vengeful declaration still owed has had its window: one night
+// choice length from the moment its owner could first declare (their death
+// by day, or the dawn after their death at night). 0 with none owed.
+export function declarationsSettle(g: Game): number {
+  const s = g.hms;
+  if (!s?.hag) return 0;
+  const window = (g.timers.nightChoice ?? 60) * 1000;
+  const owed = Object.keys(s.hag).filter((id) =>
+    g.players.some((p) => p.id === id && p.curse === 'vengeful' && !p.departed),
+  );
+  return Math.max(0, ...owed.map((id) => (s.owedSince?.[id] ?? 0) + window));
+}
 
 // Night choices a seat still owes: asked for tonight, not yet answered.
 // A pass the player sent is an answer.
@@ -283,6 +372,11 @@ export function obligation(g: Game, now: number): Obligation {
     // to carry out the vote, then, with any execution settled, to end the
     // day.
     if (g.phase !== 'dayReview') return wait();
+    // A Vengeful declaration still owed keeps its window: the day does not
+    // end before its owner has had one night choice length to make it,
+    // counted from when they could first declare.
+    const settle = declarationsSettle(g);
+    if (now < settle) return wait(settle);
     return {
       kind: 'step',
       key: `${at}/day-end/${g.execution ? 2 : 1}`,
@@ -312,7 +406,7 @@ export function obligation(g: Game, now: number): Obligation {
     };
   const task = tasks(g).find((t) => !t.done);
   if (task) {
-    if (![...INTRODUCTIONS, ...SCORED, ...ENGINE].includes(task.role))
+    if (!SUPPORTED_TASKS.includes(task.role))
       return { kind: 'halt', code: 'unsupported-task' };
     return {
       kind: 'step',
@@ -353,7 +447,9 @@ const choiceRead = (g: Game, owed: Owed) =>
 
 // The step for one night task. A scored clue uses the game's policy. Under
 // the neutral policy, or if scoring fails, the neutral pick among the same
-// legal options stands in.
+// legal options stands in. An impaired role's answer is not bound to the
+// truth, so each has a neutral rule over the answers the engine accepts for
+// its field, fixed by the match's secret and this task, never by the story.
 function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
   const fields = choiceFields(g, task);
   const step = (extra: StepFields = {}): Step => ({
@@ -361,7 +457,18 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
     task: task.key,
     fields: { ...fields, ...extra },
   });
+  const pick = (ids: readonly string[]) => neutralPick(ids, d.seed, key);
+  const me = g.players.find((p) => p.id === task.player);
+  // Which of a Fractured player's two roles they have tonight: the neutral
+  // pick between the two. Their own choice for that role then opens.
+  if (task.role === 'fractured') {
+    if (!me?.fractured) return { halt: 'step-refused' };
+    return { step: step({ role: pick([me.role, me.fractured])! }) };
+  }
+  if (!me) return { step: step() };
+  const impaired = !healthy(me);
   if (SCORED.includes(task.role)) {
+    if (impaired) return impairedClue(g, d, me, task, key, step);
     const options = clueOptions(g, task.key);
     if (!options.candidates.length) return { halt: 'unsupported-task' };
     const neutral = () =>
@@ -389,26 +496,11 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
     if (!clue) return { halt: 'unsupported-task' };
     return { step: step(clue.fields), fact: clueFact(g, clue) };
   }
-  const me = g.players.find((p) => p.id === task.player);
-  const impaired = !!me && !healthy(me);
-  if (task.role === 'detective' && me) {
-    const [a, b] = [fields.target, fields.target2].map((id) =>
-      g.players.find((p) => p.id === id),
-    );
-    if (!a || !b) return { halt: 'step-refused' };
-    // An impaired answer is not bound to the truth. The neutral rule is a
-    // coin fixed by the match's secret and this task, not by the story.
-    const answer = impaired
-      ? (neutralPick(['No', 'Yes'], d.seed, key) as 'Yes' | 'No')
-      : detectiveAnswer(g, a, b);
-    return {
-      step: step(impaired ? { info: answer } : {}),
-      fact: detectiveFact(g, me, a, b, answer),
-    };
-  }
-  if (task.role === 'watchman' && me && impaired) {
-    // The neutral rule for an impaired lookout: what really happened, or
-    // one other living seat, picked the same way.
+  // A coin fixed by the secret and this task, for a Yes or No the truth
+  // does not bind.
+  const coin = () => pick(['No', 'Yes']) as 'Yes' | 'No';
+  // What really happened, or one other living seat, picked the same way.
+  const seatOrTruth = () => {
     const others = g.players
       .filter(
         (p) =>
@@ -418,34 +510,134 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
           p.id !== fields.target,
       )
       .map((p) => p.id);
-    const picked = neutralPick(['', ...others], d.seed, key);
-    const name = g.players.find((p) => p.id === picked)?.name;
-    return { step: step(name ? { info: name } : {}) };
+    const name = g.players.find((p) => p.id === pick(['', ...others]))?.name;
+    return step(name ? { info: name } : {});
+  };
+  switch (task.role) {
+    case 'detective': {
+      const [a, b] = [fields.target, fields.target2].map((id) =>
+        g.players.find((p) => p.id === id),
+      );
+      if (!a || !b) return { halt: 'step-refused' };
+      const answer = impaired ? coin() : detectiveAnswer(g, a, b);
+      return {
+        step: step(impaired ? { info: answer } : {}),
+        fact: detectiveFact(g, me, a, b, answer),
+      };
+    }
+    case 'judge':
+    case 'apothecary':
+      return { step: step(impaired ? { info: coin() } : {}) };
+    case 'watchman':
+    case 'tracker':
+      return { step: impaired ? seatOrTruth() : step() };
+    case 'mortician': {
+      // The recorded visits, or one role of the script by name.
+      if (!impaired || fields.pass) return { step: step() };
+      const names = standardRoles(g).map((r) => r.name);
+      const info = pick(['', ...names]);
+      return { step: step(info ? { info } : {}) };
+    }
+    case 'carpenter': {
+      // The engine's number, or any number of seats the table allows.
+      if (!impaired)
+        return carpenterGap(g) === null
+          ? { halt: 'unsupported-task' }
+          : { step: step() };
+      const gaps = Array.from(
+        { length: Math.floor(seats(g).length / 2) },
+        (_, i) => String(i + 1),
+      );
+      return { step: step({ info: pick(gaps)! }) };
+    }
+    // The engine turns an impaired save, fear or kill into one that fails.
+    case 'doctor':
+    case 'basilisk':
+    case 'monster':
+    case 'wraith':
+      return { step: step() };
   }
-  // The engine turns an impaired Monster's visit into a kill that fails.
   // Any other impaired ability has no neutral rule, so the server gives no
   // answer at all.
-  if (impaired && task.role !== 'monster') return { halt: 'unsupported-task' };
+  if (impaired) return { halt: 'unsupported-task' };
   return { step: step() };
 }
 
+// A clue for an impaired Librarian or Teacher: the neutral pick among every
+// clue the engine accepts in form, true or not. A Librarian's names two
+// other seats and a Villager role of the script; a Teacher's names a role
+// of the script. The fact it leaves is recorded as unsound.
+function impairedClue(
+  g: Game,
+  d: DirectorState,
+  me: Player,
+  task: Task,
+  key: string,
+  step: (extra: StepFields) => Step,
+): Planned {
+  const candidates: ClueCandidate[] = [];
+  const add = (seatIds: string[], id: string, fields: Record<string, string>) =>
+    candidates.push({
+      id: `${task.key}/${seatIds.join('+')}/${id}`,
+      task: task.key,
+      ability: task.role as ClueCandidate['ability'],
+      recipient: me.id,
+      proposition: { kind: 'oneOf', seats: seatIds, role: id },
+      fields,
+      impact: 'information',
+    });
+  if (task.role === 'teacher') {
+    const pair = seatNeighbors(g, me)
+      .map((q) => q.id)
+      .sort();
+    for (const r of standardRoles(g)) add(pair, r.id, { reveal: r.id });
+  } else {
+    const others = seats(g).filter((q) => q.id !== me.id);
+    const villagers = standardRoles(g).filter((r) => r.team === 'townsfolk');
+    for (const [i, a] of others.entries())
+      for (const b of others.slice(i + 1))
+        for (const r of villagers)
+          add([a.id, b.id].sort(), r.id, {
+            target: a.id,
+            target2: b.id,
+            reveal: r.id,
+          });
+  }
+  if (!candidates.length) return { halt: 'unsupported-task' };
+  const picked = neutralPick(
+    candidates.map((c) => c.id),
+    d.seed,
+    key,
+  );
+  const clue = candidates.find((c) => c.id === picked)!;
+  return { step: step(clue.fields), fact: clueFact(g, clue) };
+}
+
 // The step that settles a queued death. A Monster's kill that goes through
-// frightens one of the engine's living neighbors of the victim: which one
-// is a neutral pick, fixed by the match's secret and the night or day
-// alone. A death that is prevented selects nobody.
+// frightens one of the engine's living neighbors of the victim, and a
+// working Hunter's night death takes one living Haunt with them: each is a
+// neutral pick, fixed by the match's secret and the night or day alone. A
+// death that is prevented selects nobody.
 function planDeath(
   g: Game,
   d: DirectorState,
   death: DeathItem,
   key: string,
 ): Planned {
-  const tag = key.slice(0, key.indexOf('/death/')) + '/fear';
+  const at = key.slice(0, key.indexOf('/death/'));
   const victim = g.players.find((p) => p.id === death.player);
   const fields: StepFields = {};
   if (victim?.alive && !preventedBy(g, death)) {
     const near = monsterFearOptions(g, victim, death).map((p) => p.id);
-    const feared = near.length ? neutralPick(near, d.seed, tag) : null;
+    const feared = near.length ? neutralPick(near, d.seed, at + '/fear') : null;
     if (feared) fields.monsterFear = feared;
+    if (hunterTriggers(g, victim, death)) {
+      const haunts = g.players
+        .filter((q) => q.alive && !q.departed && team(q.role) === 'minion')
+        .map((q) => q.id);
+      const haunt = neutralPick(haunts, d.seed, at + '/hunter');
+      if (haunt) fields.hunterHaunt = haunt;
+    }
   }
   return { step: { kind: 'death', death: death.id, fields } };
 }

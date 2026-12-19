@@ -1,11 +1,11 @@
-// An eight-seat table the server runs, with what a real table has around
-// it: a database with every migration applied, accounts on some seats and
-// the result sync the table object runs after a commit. Every seat is a
-// device of its own: it reads its own view and sends only what that view
-// offers. Which seat the group nominates is the test's plan, as it is the
-// players' own business at a real table.
+// A table the server runs, five to ten seats (eight unless asked), with
+// what a real table has around it: a database with every migration
+// applied, accounts on some seats and the result sync the table object runs
+// after a commit. Every seat is a device of its own: it reads its own view
+// and sends only what that view offers. Which seat the group nominates is
+// the test's plan, as it is the players' own business at a real table.
 import { nextDeadline } from '../lib/game/engine.ts';
-import { lanternsLobby, seatId } from '../lib/game/storyteller/fixture.ts';
+import { seatId, standardLobby } from '../lib/game/storyteller/fixture.ts';
 import { role, type Actor, type Game } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import {
@@ -28,16 +28,30 @@ export type Pilot = ReturnType<typeof pilot>;
 type Row = Record<string, string | number | null>;
 
 /**
- * A full lobby at a table the server runs. Seats in `accounts` are signed
- * in (seat 1, the organizer, always is); the others are guests. `secret`
- * gives each start its match secret.
+ * A full lobby of `seats` people (eight unless asked) at a table the server
+ * runs. Seats in `accounts` are signed in (seat 1, the organizer, always
+ * is); the others are guests. `secret` gives each start its match secret.
  */
 export function pilot(
-  options: { secret?: (round: number) => string; accounts?: number[] } = {},
+  options: {
+    secret?: (round: number) => string;
+    accounts?: number[];
+    seats?: number;
+  } = {},
 ) {
   const { db, sqlite } = migratedD1();
-  const accounts = [...new Set([1, ...(options.accounts ?? [2, 3, 4, 5, 6])])];
-  const lobby = lanternsLobby(1, undefined, accountOf(1));
+  const seats = Array.from(
+    { length: options.seats ?? SEATS.length },
+    (_, i) => i + 1,
+  );
+  const accounts = [
+    ...new Set(
+      [1, ...(options.accounts ?? [2, 3, 4, 5, 6])].filter((n) =>
+        seats.includes(n),
+      ),
+    ),
+  ];
+  const lobby = standardLobby(seats.length, 1, undefined, accountOf(1));
   sqlite
     .prepare(
       'INSERT INTO sessions (code,state,version,created) VALUES (?,?,1,0)',
@@ -49,6 +63,8 @@ export function pilot(
     db,
     sqlite,
     code: lobby.code,
+    /** The seats at the table, 1 first. */
+    seats,
     /** Every result sync the table ran, by the commit that caused it. */
     settles: [] as string[],
     /** Signs seat `n` in: the seat belongs to that account from now on. */
@@ -153,13 +169,14 @@ const isMonster = (g: Game, id: string) =>
 /**
  * Plays the game on from `from` until it ends, stops or `until` says so,
  * and returns the clock. At night every open device answers its own
- * choice with the first players it is offered. By day the first seat
+ * choice with the first players it is offered. By day a seat owed a
+ * Vengeful declaration declares the first player offered, the first seat
  * whose device offers a nomination nominates the planned seat and every
  * device that is offered a vote votes yes. Everything else is the alarm.
  */
 export async function playOut(pilot: Pilot, from: number, plan: Plan) {
   let now = from;
-  const open = SEATS.filter((n) => !plan.away?.includes(n));
+  const open = pilot.seats.filter((n) => !plan.away?.includes(n));
   for (let i = 0; i < 800; i++) {
     const table = pilot.table;
     const g = table.game;
@@ -187,6 +204,20 @@ export async function playOut(pilot: Pilot, from: number, plan: Plan) {
       }
     // A stop that no open device can end is where the play stops.
     if (!sent && pilot.table.game.director?.pause) return now;
+    // A seat owed a Vengeful declaration makes it as soon as its device
+    // offers it, naming the first player offered.
+    if (g.phase !== 'night')
+      for (const n of open) {
+        const control = seen(table, n, now + 1_000).controls.find(
+          (c) => c.action === 'hagDeclare',
+        );
+        const target = control && optionsOf(control, 'target')[0];
+        if (!target) continue;
+        now += 1_000;
+        await table.act(seat(n), { action: 'hagDeclare', target }, now);
+        sent = true;
+        break;
+      }
     if (g.phase === 'nomination' && !g.nominees.length)
       for (const n of open) {
         const control = seen(table, n, now + 1_000).controls.find(

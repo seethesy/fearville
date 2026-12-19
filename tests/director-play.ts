@@ -9,7 +9,7 @@ import {
   nightChoiceTask,
   tick,
 } from '../lib/game/engine.ts';
-import { pendingDeath } from '../lib/game/hms.ts';
+import { nightChoiceDeadlineFor, pendingDeath } from '../lib/game/hms.ts';
 import { lanternsFixture, seatId } from '../lib/game/storyteller/fixture.ts';
 import type { Command, Game } from '../lib/game/types.ts';
 import { FakeTable, type TableEvent } from './director-table.ts';
@@ -110,8 +110,9 @@ export async function play(
       for (const [n, targets] of picks) {
         const task = nightChoiceTask(g, seatId(Number(n)));
         if (!task || g.nightChoices?.[task.key]) continue;
-        // Choices are open only while the window is.
-        if (now + 1_000 >= (g.nightChoiceDeadline ?? 0)) continue;
+        // Choices are open only while the window is: the night's, or the
+        // task's own when it opened later.
+        if (now + 1_000 >= nightChoiceDeadlineFor(g, task)) continue;
         now += 1_000;
         await act(
           table,
