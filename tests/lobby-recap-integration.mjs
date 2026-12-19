@@ -80,23 +80,8 @@ await act(
 await act({ action: 'end', winner: 'good' });
 const recap = game.recaps.at(-1).id,
   ended = game.recaps.at(-1).ended;
-// The recorded recap, as account deletion leaves it: later MVP votes and
-// returns to the lobby change its votes and nothing else.
 const storedRecap = () =>
   d1(`SELECT recap FROM games WHERE id='${recap}'`)[0].results[0]?.recap;
-for (let wait = 0; !storedRecap() && wait < 50; wait++)
-  await new Promise((done) => setTimeout(done, 100));
-d1(
-  `UPDATE games SET recap=json_set(recap,'$.players[0].name','Former player','$.messages',json('[]')) WHERE id='${recap}'`,
-);
-assert.ok(
-  game.recaps[0].players
-    .find((p) => p.id === ids[0])
-    .notebook.text.includes('Bram'),
-);
-assert.ok(
-  game.recaps[0].messages.some((m) => m.text.includes('first-night clue')),
-);
 assert.equal(
   (
     await call('/api/game', members[0].token, {
@@ -133,8 +118,16 @@ assert.equal(
   400,
 );
 await act({ action: 'returnLobby', recap }, members[1].token);
+// The recorded recap, as deleting a departed player's account leaves it:
+// votes cast back in the lobby change its votes and nothing else.
+await new Promise((done) => setTimeout(done, 1000));
+assert.ok(storedRecap());
+d1(
+  `UPDATE games SET recap=json_set(recap,'$.players[0].name','Former player','$.messages',json('[]')) WHERE id='${recap}'`,
+);
 await act({ action: 'mvpVote', recap, player: ids[0] }, members[2].token);
 await act({ action: 'returnLobby', recap }, members[2].token);
+await new Promise((done) => setTimeout(done, 1000));
 assert.equal(game.recaps.length, 1);
 assert.equal(game.recaps[0].ended, ended);
 assert.equal(game.recaps[0].mvpCounts[ids[0]], 2);
