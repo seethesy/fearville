@@ -13,18 +13,20 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 
 ## Implementation map
 
-| Path                                | Responsibility                                                                                     |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `lib/game/storyteller/clues.ts`     | Truthful clue candidates for a working information role, their stable ids and digest, and previews |
-| `lib/game/storyteller/facts.ts`     | What players have been told, as structured facts, and the threads those facts open                 |
-| `lib/game/storyteller/score.ts`     | The versioned scoring policy, the neutral pick and the ranking of one task's candidates            |
-| `lib/game/storyteller/effects.ts`   | The typed steps the server may apply, each through the engine code a Storyteller's command reaches |
-| `lib/game/storyteller/director.ts`  | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload   |
-| `lib/game/storyteller/table.ts`     | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks  |
-| `lib/game/table-object/director.ts` | Runs the server's turns in the table's queue, one commit per step                                  |
-| `lib/game/storyteller/fixture.ts`   | The eight-seat Lanterns example with made-up seat ids, for offline comparison and tests only       |
-| `lib/game/storyteller/lab.ts`       | Named replays of the example and the comparison report built from them                             |
-| `scripts/generate-clue-lab.mjs`     | Writes [the comparison report](storyteller-clue-lab.md) from the replays                           |
+| Path                                | Responsibility                                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `lib/game/storyteller/clues.ts`     | Truthful clue candidates for a working information role, their stable ids and digest, and previews   |
+| `lib/game/storyteller/facts.ts`     | What players have been told, as structured facts, and the threads those facts open                   |
+| `lib/game/storyteller/score.ts`     | The versioned scoring policy, the neutral pick and the ranking of one task's candidates              |
+| `lib/game/storyteller/effects.ts`   | The typed steps the server may apply, each through the engine code a Storyteller's command reaches   |
+| `lib/game/storyteller/director.ts`  | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload     |
+| `lib/game/storyteller/table.ts`     | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks    |
+| `lib/game/storyteller/deal.ts`      | The server's deal: the pins, the arrangements compared, their two clue scores and the dealt copy     |
+| `lib/game/storyteller/start.ts`     | The organizer's start: the lobby check, the match secret, the deal and the hand-over, all or nothing |
+| `lib/game/table-object/director.ts` | Runs the server's turns in the table's queue, one commit per step                                    |
+| `lib/game/storyteller/fixture.ts`   | The eight-seat Lanterns example with made-up seat ids, for offline comparison and tests only         |
+| `lib/game/storyteller/lab.ts`       | Named replays of the example and the comparison report built from them                               |
+| `scripts/generate-clue-lab.mjs`     | Writes [the comparison report](storyteller-clue-lab.md) from the replays                             |
 
 ## Clue candidates
 
@@ -173,6 +175,68 @@ it is run by a person and nothing here applies to it.
   `storyteller` command refuses these tables. Messages to the Storyteller
   are refused and the control is not offered, since nobody reads them.
 
+## The deal
+
+The organizer's `startAutomatic` deals and starts a game in one commit.
+It is the only way a game begins at a table the server runs: the
+Storyteller's `start`, the shuffle and every other setup command are
+refused there.
+
+- **In the table's queue, from the committed lobby.** The table object
+  handles the command itself (`actions.ts`): the `ai` switch must still be
+  on, the start switches are applied as for any start (`applyStartFlags`),
+  and `startAutomatic` (`start.ts`) checks the lobby as it stands
+  (`automaticLobbyIssue`: the organizer still at the table, exactly eight
+  real players on seats 1 to 8, the standard counts, no Sandbox, no Night
+  Rite). The command is never previewed and is judged against the table
+  version the organizer's client last saw, so a seat that changed in
+  between refuses it.
+- **A secret per start.** `matchSecret` draws 32 random bytes on the
+  server for this start. No request carries it and no view, message or log
+  holds it. It becomes the seed of [the state beside the game](#the-state-beside-the-game).
+- **Pins first, from the secret alone** (`dealPins`). Which Villager role
+  is Amnesiac and on which seat, which other Villager role is the
+  Detective's Sinful Villager and on which other seat, and the Horror's
+  three masks are each an even draw among everything the setup rules
+  allow. They are fixed before anything is compared and every arrangement
+  compared carries the same ones, so no score or weight can move the
+  curse, change the role it lands on or pick a target.
+- **A bounded comparison.** `dealCandidates` lists at most
+  `DEAL_CANDIDATES` (8) seeded arrangements of the other six roles. There
+  is no wider search: when none passes, the start fails (`DEAL_FAILED`)
+  and the organizer may ask again, which draws a new secret.
+- **Dealt by the setup rules, on a copy.** `applyDeal` sends each
+  candidate through the Storyteller's own commands (`choosePreset`,
+  `assignRole` for each seat, `start` with the curse, the Sinful Villager
+  and the masks) on a copy of the lobby, never with an override, and
+  `dealtAs` then checks the copy is exactly the Lanterns preset and the
+  deal. A refused candidate is dropped with its copy.
+- **Two coarse scores** (`dealFeatures`, weights in `DEAL_WEIGHTS`), both
+  read from the first night's legal clue lists ([Clue candidates](#clue-candidates)):
+  `connection` is 1 when a Teacher's clue and a Librarian's clue can name
+  the same role, `coverage` is 1 when a Teacher's clue can name a role no
+  Librarian's clue can. The best total wins and equal totals are told
+  apart by the secret. Neither score names a seat number, so turning or
+  mirroring the table changes nothing, and nothing reads a name, an
+  account, who organizes or anything about a player.
+- **Why so little is scored.** Every preference is something a player who
+  knows the policy could play on. Scoring where the evil seats are, or
+  which kinds of role sit together, made a neighbor's role up to twice as
+  likely or nearly impossible over many deals, and the distance between
+  the evil seats is the Carpenter's own clue. With these two scores every
+  role, the curse and the Sinful Villager land on each seat about one time
+  in eight and each pair sits each distance apart about one time in seven;
+  `tests/storyteller-deal.test.ts` counts both over many secrets and fails
+  on a pattern. Add a score only with that count still passing.
+- **All or nothing.** The chosen copy becomes a casual game
+  (`ranked: false`, no progression snapshot), is handed to automatic play
+  (`enableAutomatic`) and replaces the lobby in the same commit that
+  writes the server's state. Until then the lobby is untouched: no role,
+  pick or private message exists anywhere a seat could read it. Each seat
+  is then told its own character by the usual private message.
+- **Once.** A second `startAutomatic` finds a game already started and is
+  refused, so a deal is never redrawn or sent again.
+
 ## Automatic play
 
 A game the server runs carries a mark, `Game.director`: the pinned scoring
@@ -190,9 +254,10 @@ table.
   The server reads a submitted choice field for field.
 - **The organizer** is one of the players
   ([The table and its organizer](#the-table-and-its-organizer)) and adds
-  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `returnLobby` after a
-  finished game, and `directorRetry` after a stop the server may try
-  again (see [Stops](#stops)). Another seat asking for one is refused.
+  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `startAutomatic` in
+  the lobby ([The deal](#the-deal)), `returnLobby` after a finished game,
+  and `directorRetry` after a stop the server may try again (see
+  [Stops](#stops)). Another seat asking for one is refused.
 - **A Storyteller's credential** is refused outright. Every Storyteller
   command, rewind and edit is refused whoever sends it.
 - **An override** is refused whoever sends it.
@@ -364,15 +429,17 @@ decides after the timer, and `reopenChoice` is refused.
 
 ## Extension and verification
 
-| Test                                 | Covers                                                                                                    |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `tests/storyteller-clues.test.ts`    | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                      |
-| `tests/storyteller-score.test.ts`    | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report |
-| `tests/storyteller-director.test.ts` | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore       |
-| `tests/storyteller-choices.test.ts`  | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
-| `tests/storyteller-game.test.ts`     | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound |
-| `tests/director-table.ts`            | A unit-test table: the real queue, storage and server-turn method, with a log of every event              |
-| `tests/director-play.ts`             | Plays a scripted game at that table and replays its log by hand with Storyteller commands                 |
+| Test                                  | Covers                                                                                                    |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `tests/storyteller-clues.test.ts`     | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                      |
+| `tests/storyteller-score.test.ts`     | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report |
+| `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore       |
+| `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start              |
+| `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing       |
+| `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
+| `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound |
+| `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event              |
+| `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                 |
 
 `tests/concurrency.test.ts`, `tests/saved-state.test.ts`,
 `tests/game-parts.test.ts` and `tests/hidden-info-leak.test.ts` each hold

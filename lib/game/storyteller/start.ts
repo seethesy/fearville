@@ -1,0 +1,52 @@
+// Starting a game at a table the server runs. The organizer asks; the
+// server checks the lobby as it stands, deals on copies and hands the dealt
+// game to automatic play. Until all of that has succeeded the lobby is
+// untouched: no role, pick or message exists anywhere a seat could see it.
+import { requireThat } from '../engine.ts';
+import type { Actor, Game } from '../types.ts';
+import { planDeal, type Deal } from './deal.ts';
+import { enableAutomatic, type DirectorState } from './director.ts';
+import { automaticLobbyIssue, ORGANIZER_ONLY, organizes } from './table.ts';
+
+export const DEAL_FAILED =
+  'The AI Storyteller could not deal this table. Nothing was dealt. Start the game again.';
+export const STARTED =
+  'The AI Storyteller dealt every seat its character in private. The first night begins.';
+
+/** A new match secret: 32 random bytes, never sent to any client. */
+export function matchSecret() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+}
+
+/**
+ * Deals and starts the game in place and returns the state to keep beside
+ * it. `seed` is this match's secret, made by the server for this start and
+ * never taken from a request. Throws, leaving `g` exactly as it was, when
+ * the asker is not the organizer, the lobby is not startable as it stands
+ * now, or no deal passes the setup rules. `candidates` replaces the
+ * secret's own arrangements; only a check of that last case passes it.
+ */
+export function startAutomatic(
+  g: Game,
+  actor: Actor,
+  seed: string,
+  now: number,
+  candidates?: readonly Deal[],
+): DirectorState {
+  requireThat(organizes(g, actor), ORGANIZER_ONLY);
+  const issue = automaticLobbyIssue(g);
+  requireThat(!issue, issue);
+  const plan = planDeal(g, seed, now, undefined, candidates);
+  requireThat(plan, DEAL_FAILED);
+  const dealt = plan.dealt;
+  // A table the server runs plays casual games only.
+  dealt.ranked = false;
+  delete dealt.progression;
+  const director = enableAutomatic(dealt, seed);
+  for (const key of Object.keys(g))
+    delete (g as unknown as Record<string, unknown>)[key];
+  Object.assign(g, dealt);
+  return director;
+}

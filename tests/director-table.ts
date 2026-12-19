@@ -20,6 +20,11 @@ import {
 } from '../lib/game/storyteller/director.ts';
 import type { Step } from '../lib/game/storyteller/effects.ts';
 import { organizedLanterns } from '../lib/game/storyteller/fixture.ts';
+import {
+  matchSecret,
+  startAutomatic,
+  STARTED,
+} from '../lib/game/storyteller/start.ts';
 import { directMethod } from '../lib/game/table-object/director.ts';
 import type { TableContext } from '../lib/game/table-object/context.ts';
 import type { Actor, Command, Game } from '../lib/game/types.ts';
@@ -67,6 +72,8 @@ export class FakeTable {
   commits: string[] = [];
   /** Accepted commands, alarms and server steps, in order. */
   events: TableEvent[] = [];
+  /** The secret the next start is given: one per start, as at a real table. */
+  secret: () => string = matchSecret;
   constructor(storage = memoryStorage()) {
     this.storage = storage;
     this.parts = new ObjectParts(storage);
@@ -82,6 +89,19 @@ export class FakeTable {
       created: 0,
       retainAt: Number.MAX_SAFE_INTEGER,
       director,
+    };
+    table.parts.save(table.game, table.meta);
+    return table;
+  }
+  /** A lobby the server runs, as committed. */
+  static lobby(game: Game) {
+    const table = new FakeTable();
+    table.game = game;
+    table.meta = {
+      code: game.code,
+      version: 1,
+      created: 0,
+      retainAt: Number.MAX_SAFE_INTEGER,
     };
     table.parts.save(table.game, table.meta);
     return table;
@@ -139,8 +159,22 @@ export class FakeTable {
       const caughtUp = structuredClone(this.game);
       if (tick(caughtUp, now)) await this.commit(caughtUp, actor, 'tick', now);
       const g = structuredClone(this.game);
-      const summary = execute(g, actor, c, now);
-      await this.commit(g, actor, c.action, now);
+      // The table object starts a game itself, with a secret of its own.
+      const director =
+        c.action === 'startAutomatic'
+          ? startAutomatic(g, actor, this.secret(), now)
+          : undefined;
+      const summary = director ? STARTED : execute(g, actor, c, now);
+      await this.commit(
+        g,
+        actor,
+        c.action,
+        now,
+        undefined,
+        undefined,
+        undefined,
+        director,
+      );
       this.events.push({ kind: 'act', actor, command: c, now });
       await this.direct(now);
       return summary;

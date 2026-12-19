@@ -114,6 +114,7 @@ While the `ai` switch is on, the Play page offers **Play with the AI Storyteller
 - **What it plays.** Horrors of Fearville Standard with exactly eight players, as a casual game: no rating changes. No Sandbox, Night Rite, other script or custom role counts.
 - **Before joining.** Entering the table's code shows what the table is (AI Storyteller, casual, exactly eight players, Online Play or in person) and takes the seat only after **Join this table**. An invitation shows the same on the Friends page.
 - **At the table.** The lobby has exactly eight seats and says who starts the game and what is still missing. Messages shows what the AI Storyteller tells a player in private; nothing can be sent to it.
+- **Starting.** Once all eight seats are taken the organizer presses **Start the game**. The app deals the Lanterns set (the eight roles, the Amnesiac curse, the Detective's Sinful Villager and the Horror's three masks) and the first night begins. Every seat is told its own character in private and nobody, the organizer included, sees anyone else's. The deal is drawn from a secret the server makes for that game; it does not look at names, accounts, who organizes or anything a player did before, and it is made once: asking again changes nothing.
 
 ## Social system
 

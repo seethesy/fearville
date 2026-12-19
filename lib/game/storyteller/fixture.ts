@@ -3,8 +3,8 @@
 // Offline and test data only. No table is ever seated from it.
 import { execute, tasks } from '../engine.ts';
 import { presetById } from '../hof/presets.ts';
-import { newGame, newPlayer, type Game } from '../types.ts';
-import { AUTOMATIC_HOST_NAME } from './table.ts';
+import { AUTOMATIC_SEATS, newGame, newPlayer, type Game } from '../types.ts';
+import { AUTOMATIC_HOST_NAME, newAutomaticGame } from './table.ts';
 
 const HOST = { id: 'host', host: true };
 /** The Lanterns roles, in the example's seat order (seat 1 first). */
@@ -87,6 +87,25 @@ export function organizedLanterns(
   g.hostName = AUTOMATIC_HOST_NAME;
   g.automatic = { organizer, account: ORGANIZER_ACCOUNT };
   return g;
+}
+/**
+ * A full lobby at a table the server runs, before any deal: eight players
+ * on seats 1 to 8 with the ids `s1` to `s8`, made by the player on
+ * `organizer`'s seat. `name` gives each seat's display name.
+ */
+export function lanternsLobby(
+  organizer = 1,
+  name: (seat: number) => string = (seat) => 'Seat ' + seat,
+  account = ORGANIZER_ACCOUNT,
+): Game {
+  const { game, player } = newAutomaticGame('LANTRN', name(organizer), account);
+  player.id = seatId(organizer);
+  player.seat = organizer;
+  game.automatic = { organizer: player.id, account };
+  for (let seat = 1; seat <= AUTOMATIC_SEATS; seat++)
+    if (seat !== organizer)
+      game.players.push({ ...newPlayer(name(seat), seat), id: seatId(seat) });
+  return game;
 }
 function lanternsPreset() {
   const preset = presetById('horrors-8-lanterns');

@@ -28,6 +28,10 @@ import type { Pattern } from '../../rite/types';
 import { type TableContext } from './context.ts';
 import { readGeneration } from '../../rite/generation-store';
 import { ORGANIZER_ACTIONS, ORGANIZER_ONLY } from '../storyteller/table.ts';
+import { matchSecret, startAutomatic, STARTED } from '../storyteller/start.ts';
+import type { DirectorState } from '../storyteller/director.ts';
+import { automaticEnabled } from '../../flags/catalog';
+import { AUTOMATIC_OFF } from '../../flags/game';
 import { organizerCredential } from './seats.ts';
 export function actionMethod(
   this: TableContext,
@@ -181,9 +185,24 @@ export function actionMethod(
             'Some Night Rite puzzles are unavailable right now. Turn them off and save again.',
           );
       }
-      const summary = rite
-        ? riteAction(g, viewer, c, now)
-        : execute(g, viewer, c, now);
+      // The organizer starts a game at a table the server runs. The deal
+      // is worked out here, in the table's queue, from the lobby as it is
+      // committed now and a secret made for this start. It is never
+      // previewed, and the game and the server's state are written
+      // together, so no part of a deal exists unless all of it does.
+      const starting = !rite && c.action === 'startAutomatic';
+      let director: DirectorState | undefined;
+      if (starting) {
+        requireThat(!preview, 'A deal cannot be previewed.');
+        requireThat(automaticEnabled(flags), AUTOMATIC_OFF);
+        applyStartFlags(g, flags, now);
+        director = startAutomatic(g, viewer, matchSecret(), now);
+      }
+      const summary = starting
+        ? STARTED
+        : rite
+          ? riteAction(g, viewer, c, now)
+          : execute(g, viewer, c, now);
       requireThat(summary !== null, 'Choose a Rite action.');
       if (finished)
         await syncResult(
@@ -217,6 +236,7 @@ export function actionMethod(
               },
             }
           : undefined,
+        director,
       );
       // A committed action may be what an automatic game was waiting for.
       // The server takes its turns here, in the same place in the queue;

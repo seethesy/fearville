@@ -35,7 +35,7 @@ export function PlayerLobby({
   refresh: () => Promise<void>;
   openRules: () => void;
   actions: Control[];
-  button: (control: Control) => ReactNode;
+  button: (control: Control, primary?: boolean) => ReactNode;
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
@@ -45,11 +45,15 @@ export function PlayerLobby({
   const [error, setError] = useState('');
   const [inviting, setInviting] = useState(false);
   const invitePanel = useId();
+  const waitingId = useId();
   const busy = sending !== null || !online;
   const me = game.players.find((p) => p.id === game.me);
   // A table the AI Storyteller runs has exactly its own seats.
   const ai = game.storyteller;
   const { count, seated, waiting } = lobbySeats(game.players, ai?.seats);
+  // The organizer's start sits with their seat, apart from the other actions.
+  const start = actions.find((c) => c.action === 'startAutomatic');
+  const others = actions.filter((c) => c !== start);
 
   async function act(action: 'claimSeat' | 'leaveSeat', seat?: number) {
     setSending(seat ?? 'leave');
@@ -139,7 +143,7 @@ export function PlayerLobby({
           <h2 id="lobby-you-title">
             {me?.seat ? `Seat ${me.seat} · you` : 'Choose a seat'}
           </h2>
-          <p className="muted">
+          <p className="muted" id={waitingId}>
             {ai
               ? aiWaiting(ai, !!me?.seat)
               : me?.seat
@@ -156,6 +160,22 @@ export function PlayerLobby({
               {h}
             </p>
           ))}
+          {start && (
+            <div className="actions">
+              {start.reason ? (
+                <button
+                  type="button"
+                  className="primary"
+                  disabled
+                  aria-describedby={waitingId}
+                >
+                  {start.title}
+                </button>
+              ) : (
+                button(start, true)
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -194,7 +214,7 @@ export function PlayerLobby({
           <ScrollText size={16} aria-hidden />
           Browse this script’s roles
         </button>
-        {actions.map((c) => button(c))}
+        {others.map((c) => button(c))}
       </div>
       <div id={invitePanel} className="lobby-invite" hidden={!inviting}>
         <p className="muted">

@@ -12,7 +12,7 @@ import { hmsControls } from '../hms-view.ts';
 import { select, overrideFields, input, voteChoice } from './fields.ts';
 import { hostPhaseControls } from './host.ts';
 import { hostSeatControls } from './seats.ts';
-import { organizes } from '../storyteller/table.ts';
+import { automaticLobbyIssue, organizes } from '../storyteller/table.ts';
 export function controls(g: Game, a: Actor): Control[] {
   const SR = scriptRoles(g.script);
   const roleOptions = SR.map((r) => ({ value: r.id, label: r.name }));
@@ -199,6 +199,15 @@ type Add = (
 // command with no arguments, so none can name a seat, a role or a choice.
 function organizerControls(g: Game, a: Actor, result: Control[], add: Add) {
   if (!organizes(g, a)) return;
+  if (g.phase === 'lobby') {
+    add(
+      'startAutomatic',
+      'Start the game',
+      'The AI Storyteller deals every seat a private character and the first night begins. Nobody sees another seat’s character, and that includes you.',
+    );
+    const issue = automaticLobbyIssue(g);
+    if (issue) result[result.length - 1].reason = issue;
+  }
   if (g.director?.pause?.reason === 'integrity')
     add(
       'directorRetry',
