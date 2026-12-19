@@ -271,7 +271,7 @@ try {
   assert.equal(
     (await req('/api/social', 'bob', { action: 'request', handle: 'alice' }))
       .status,
-    400,
+    403,
   );
   await ok('unmute bob');
   assert.equal(
@@ -710,6 +710,7 @@ try {
   });
   assert.equal((await req('/api/admin', 'admin')).status, 403);
   await worker.setOptions(options);
+  db = await worker.getD1Database('DB');
   // Signing out ends the admin's view with the session.
   await db
     .prepare(

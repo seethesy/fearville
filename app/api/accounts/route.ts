@@ -43,10 +43,11 @@ export async function GET(r: Request) {
 export async function POST(r: Request) {
   try {
     checkOrigin(r);
-    const a = await accountAuth(r);
-    if (!a) return json({ error: 'Sign in to access your account.' }, 401);
+    // The signed-in account itself, also while an admin browses as another.
+    const own = await accountAuth(r, true);
+    if (!own) return json({ error: 'Sign in to access your account.' }, 401);
     // 60 account writes a minute per account.
-    await limitedBy(a.id, 'account-write', 60);
+    await limitedBy(own.id, 'account-write', 60);
     const raw = await r.text();
     if (raw.length > 24000) throw new UserError('Request is too large.');
     const body = JSON.parse(raw) as {
@@ -57,6 +58,10 @@ export async function POST(r: Request) {
       settings?: unknown;
       [key: string]: unknown;
     };
+    // Signing out ends a browsing admin's own session. Everything else acts
+    // as the account in view, which refuses writes while an admin browses.
+    const a = body.action === 'signout' ? own : await accountAuth(r);
+    if (!a) return json({ error: 'Sign in to access your account.' }, 401);
     if (body.action !== 'signout') await requirePlayerAccount(a.id);
     const db = database();
     if (body.action === 'profile') {
