@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import {
   uuid,
   type Actor,
@@ -43,7 +44,7 @@ type Handler = (
 ) => string;
 
 function need(ok: unknown, message: string): asserts ok {
-  if (!ok) throw Error(message);
+  if (!ok) throw new UserError(message);
 }
 
 const CLOSED = 'That house has closed.';
@@ -151,7 +152,7 @@ const HANDLERS: Record<string, Handler> = {
     const hold = online.reserved?.[actor.id];
     need(!(hold?.house === house.id && hold.until <= now), RELEASED);
     if (!channelAccess(g, actor, houseChannel(house.id), context).join)
-      throw Error(
+      throw new UserError(
         house.removed?.includes(actor.id)
           ? SENT_AWAY
           : 'That house is locked. Knock to ask its owner.',
@@ -441,7 +442,7 @@ export function onlineCommand(
   now: number,
 ): string | undefined {
   if (!isOnlineAction(c.action)) return undefined;
-  if (!g.online) throw Error('Online Play is off at this table.');
+  if (!g.online) throw new UserError('Online Play is off at this table.');
   const context = (c.comms as CommsContext | undefined) ?? {};
   if (Object.hasOwn(CONTROLS, c.action)) {
     // The seat's authority first, so nobody else learns anything from the

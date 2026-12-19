@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import type { Game } from './types.ts';
 
 // A live table is stored as one small `core` document (sessions.state) plus
@@ -61,7 +62,7 @@ const LABELS: Record<string, string> = {
 };
 function guard(key: string, text: string) {
   if (text.length * 3 > PART_LIMIT && encoder.encode(text).length > PART_LIMIT)
-    throw Error(
+    throw new UserError(
       `Session storage is full (${LABELS[key.split(':')[0]] ?? key} is too large). End this session and create another.`,
     );
   return text;

@@ -12,6 +12,7 @@
 //   { kind: 'conduct', player, reason, note? }
 //       a seat: another seat's conduct at an Online Play table, no content
 // reason: harassment | hate | sexual | spam | cheating | other
+import { UserError } from '@/lib/http';
 import { database } from '@/db';
 import { authenticatedRead, authMember } from '@/lib/game/store';
 import { json, errorResponse, checkOrigin, limited } from '@/lib/http';
@@ -32,7 +33,7 @@ export async function POST(r: Request) {
     checkOrigin(r);
     await limited(r, 'report', 10);
     const raw = await r.text();
-    if (raw.length > LARGEST) throw Error('Request is too large.');
+    if (raw.length > LARGEST) throw new UserError('Request is too large.');
     const body = JSON.parse(raw) as Record<string, unknown>;
     const now = Date.now();
     const account = await accountAuth(r);
@@ -104,7 +105,7 @@ export async function POST(r: Request) {
       return json(
         await reportRating(account.id, body.ref, body.reason, body.note, now),
       );
-    throw Error('Choose what to report.');
+    throw new UserError('Choose what to report.');
   } catch (e) {
     return errorResponse(e, r);
   }

@@ -6,6 +6,9 @@ export {
   errorResponse,
   checkOrigin,
   RATE_LIMITED,
+  SERVER_ERROR,
+  UserError,
+  requireThat,
 } from './http/response';
 export { cookieName, hash, readCookie, tokenOf } from './http/credentials';
 export { limited, limitedBy } from './http/rate-limit';

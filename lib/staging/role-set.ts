@@ -1,6 +1,7 @@
 // Fixed role sets for staging fixtures, tests and load scripts. Test data only: the Storyteller is never offered these.
 // Fixtures use fixed sets, not the Storyteller's Randomize, and place them in
 // seat order, so a fixture deals the same table every time.
+import { UserError } from '../http/response.ts';
 import { presetsFor } from '../game/hof/presets.ts';
 import {
   CURSES,
@@ -69,7 +70,7 @@ export function dealCommands(
       : undefined;
   const counts =
     table.roleDistribution ?? standardCounts(table.script, n) ?? null;
-  if (!preset && !counts) throw Error(`No role set fits ${n} players.`);
+  if (!preset && !counts) throw new UserError(`No role set fits ${n} players.`);
   const set =
     preset ??
     rosterRoleSet(table.script, counts!, offset, table.cursedCount ?? 0);

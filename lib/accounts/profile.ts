@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import {
   DEFAULT_AVATAR,
@@ -51,8 +52,8 @@ export async function saveProfile(
   const name =
     typeof value.lobbyName === 'string' ? value.lobbyName.trim() : '';
   if (!name || name.length > 32)
-    throw Error('Use a lobby name between 1 and 32 characters.');
-  if (!validAvatar(value.avatar)) throw Error('Choose a valid avatar.');
+    throw new UserError('Use a lobby name between 1 and 32 characters.');
+  if (!validAvatar(value.avatar)) throw new UserError('Choose a valid avatar.');
   // Death animations were removed. A `deathEffect` from an older
   // client is ignored and the stored column keeps its value.
   await database()
@@ -78,7 +79,7 @@ export async function saveRoleTipsPreference(
   account: string,
   enabled: unknown,
 ) {
-  if (typeof enabled !== 'boolean') throw Error('Choose a valid tips setting.');
+  if (typeof enabled !== 'boolean') throw new UserError('Choose a valid tips setting.');
   const profile = await profileDefaults(account);
   return savePreferences(account, { ...profile.settings, showTips: enabled });
 }

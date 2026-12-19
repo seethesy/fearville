@@ -1,4 +1,5 @@
 // D1 access for feedback forms and submissions.
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import { uuid } from '@/lib/game/types';
 import { isObjectionable } from '@/lib/social/moderation';
@@ -52,12 +53,12 @@ export type Submission = {
 
 export async function submitFeedback(s: Submission, now: number) {
   if (typeof s.form !== 'string' || s.form.length > 40)
-    throw Error('Choose a form.');
+    throw new UserError('Choose a form.');
   // The version the client loaded is accepted even if a newer one went live.
   const form = await formById(s.form);
-  if (!form) throw Error('That form is no longer available. Reload it.');
+  if (!form) throw new UserError('That form is no longer available. Reload it.');
   const answers: Record<string, Answer> = validateAnswers(form, s.answers);
-  if (!Object.keys(answers).length) throw Error('Answer the form.');
+  if (!Object.keys(answers).length) throw new UserError('Answer the form.');
   const subject = validSubject(form, s.subject);
   const text = Object.values(answers)
     .filter((a): a is string => typeof a === 'string')

@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { database } from '@/db';
 import { readD1, saveD1 } from '../store';
 import { inheritStored } from '../part-store';
@@ -64,7 +65,7 @@ export async function flushProjectionMethod(this: TableContext): Promise<void> {
         // A concurrent admin revocation wins. Never publish a rejected write.
         // importD1 pushes the reloaded table to every connected seat.
         await this.importD1(this.meta!.code, true);
-        throw Error(
+        throw new UserError(
           'The table was updated by administration. Refresh before continuing.',
         );
       }

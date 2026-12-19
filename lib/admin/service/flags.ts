@@ -1,6 +1,7 @@
 // View and edit remote switches from the admin console. Every
 // change is audited in the current environment's admin_audit; kills need a
 // confirmation like other destructive console commands.
+import { UserError } from '../../http/response.ts';
 import { hash } from '@/lib/http';
 import { table } from '@/lib/game/table-client';
 import { currentEnvironment } from '@/lib/runtime/environment';
@@ -25,6 +26,7 @@ import {
   auditStatement,
   commit,
   publicError,
+  rethrowPublic,
 } from './audit.ts';
 
 export async function flagsOverview() {
@@ -41,7 +43,7 @@ function environmentOf(value: unknown): RuntimeEnvironment {
   const allowed = editableEnvironments();
   const environment = (value ?? currentEnvironment()) as RuntimeEnvironment;
   if (!allowed.includes(environment))
-    throw Error('This console cannot edit that environment.');
+    throw new UserError('This console cannot edit that environment.');
   return environment;
 }
 
@@ -66,7 +68,7 @@ export async function setFlag(admin: Admin, body: Record<string, unknown>) {
   let environment: RuntimeEnvironment = currentEnvironment();
   const action = 'switch set';
   try {
-    if (!isFlagKey(key)) throw Error('Unknown switch.');
+    if (!isFlagKey(key)) throw new UserError('Unknown switch.');
     environment = environmentOf(body.environment);
     const value = parseValue(key, body.value);
     const before = (await flagRows(environment)).find((r) => r.key === key);
@@ -124,7 +126,7 @@ export async function setFlag(admin: Admin, body: Record<string, unknown>) {
         typeof body.confirmation !== 'string' ||
         body.confirmation.length > 100
       )
-        throw Error('Invalid confirmation. Try the kill again.');
+        throw new UserError('Invalid confirmation. Try the kill again.');
       const tokenHash = await hash(body.confirmation);
       const valid = await db()
         .prepare(
@@ -139,7 +141,7 @@ export async function setFlag(admin: Admin, body: Record<string, unknown>) {
           Date.now(),
         )
         .first();
-      if (!valid) throw Error('Confirmation expired. Try the kill again.');
+      if (!valid) throw new UserError('Confirmation expired. Try the kill again.');
       plan.statements.push(
         assertSQL(
           'EXISTS (SELECT 1 FROM admin_confirmations WHERE hash=? AND expires>?)',
@@ -178,6 +180,6 @@ export async function setFlag(admin: Admin, body: Record<string, unknown>) {
       undefined,
       { error: publicError(e) },
     ).run();
-    throw Error(publicError(e));
+    rethrowPublic(e);
   }
 }

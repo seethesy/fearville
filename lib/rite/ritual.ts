@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { rng, shuffle } from './random.ts';
 import type {
   Altar,
@@ -169,7 +170,7 @@ export function generateRitual(
   options?: RitualGenerationOptions,
 ): RitualState {
   if (members.length !== 3 || new Set(members).size !== 3)
-    throw Error('Divination needs exactly three players.');
+    throw new UserError('Divination needs exactly three players.');
   const random = rng(seed),
     sets = omenSets();
   const draw = shuffle(sets, random);

@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { uuid, type Command, type Game } from '../../game/types.ts';
 import {
   DEFAULT_CONFIG,
@@ -12,7 +13,7 @@ export const check: (ok: unknown, message: string) => asserts ok = (
   ok,
   message,
 ) => {
-  if (!ok) throw Error(message);
+  if (!ok) throw new UserError(message);
 };
 export function planVigils(
   ids: string[],

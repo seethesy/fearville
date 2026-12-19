@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import type { BoardGenerationOptions } from './board.ts';
 import type { LabGenerationOptions } from './lab.ts';
 import type { Pattern } from './types.ts';
@@ -79,18 +80,18 @@ export const TUNING_FIELDS: Record<
 };
 export function puzzleDifficulty(value: unknown): PuzzleDifficulty {
   if (!DIFFICULTIES.includes(value as PuzzleDifficulty))
-    throw Error('Choose easy, standard, or hard difficulty.');
+    throw new UserError('Choose easy, standard, or hard difficulty.');
   return value as PuzzleDifficulty;
 }
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw Error('Choose valid generation settings.');
+    throw new UserError('Choose valid generation settings.');
   return value as Record<string, unknown>;
 }
 export function generationSettings(value: unknown): GenerationSettings {
   const raw = record(value);
   if (raw.version !== 1)
-    throw Error('Unsupported generation settings version.');
+    throw new UserError('Unsupported generation settings version.');
   const profiles = record(raw.profiles);
   const result = structuredClone(DEFAULT_GENERATION);
   result.nightDifficulty = puzzleDifficulty(raw.nightDifficulty);
@@ -107,7 +108,7 @@ export function generationSettings(value: unknown): GenerationSettings {
           n > field.max ||
           (n - field.min) % (field.step ?? 1)
         )
-          throw Error(
+          throw new UserError(
             `${level}: ${field.label} must be between ${field.min} and ${field.max}${field.step ? ` in steps of ${field.step}` : ''}.`,
           );
         (result.profiles[level][pattern] as Record<string, number>)[field.key] =
@@ -119,18 +120,18 @@ export function generationSettings(value: unknown): GenerationSettings {
         result.profiles[level][kind].minMoves >
         result.profiles[level][kind].maxMoves
       )
-        throw Error(
+        throw new UserError(
           `${level}: minimum ${kind} moves must not exceed maximum moves.`,
         );
     const lab = result.profiles[level].lab;
     const supportedPar = lab.colors === 4 ? 9 : lab.colors === 7 ? 20 : 32;
     if (lab.maxMoves > supportedPar)
-      throw Error(
+      throw new UserError(
         `${level}: ${lab.colors} liquid colors support at most ${supportedPar} optimal pours. Increase the colors or lower the move range.`,
       );
     const ritual = result.profiles[level].ritual;
     if (ritual.linkedRules > Math.max(0, ritual.ruleDepth - 1))
-      throw Error(
+      throw new UserError(
         `${level}: linked controls need an earlier rule step; increase ordered rule steps.`,
       );
   }
@@ -139,7 +140,7 @@ export function generationSettings(value: unknown): GenerationSettings {
       next = result.profiles[DIFFICULTIES[i]];
     for (const kind of ['board', 'lab'] as const)
       if (next[kind].minMoves <= previous[kind].maxMoves)
-        throw Error(
+        throw new UserError(
           'Movement difficulty ranges must increase without overlapping.',
         );
     if (
@@ -148,7 +149,7 @@ export function generationSettings(value: unknown): GenerationSettings {
       next.ritual.ruleDepth < previous.ritual.ruleDepth ||
       next.lab.colors < previous.lab.colors
     )
-      throw Error(
+      throw new UserError(
         'Reasoning complexity and liquid colors must not decrease at higher difficulties.',
       );
   }

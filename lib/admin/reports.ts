@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import { read } from '@/lib/game/store';
 import { hash } from '@/lib/http';
@@ -21,9 +22,9 @@ type Report = {
 };
 export async function reportQueue(status = 'open', offset = 0) {
   if (!['open', 'dismissed', 'actioned', 'all'].includes(status))
-    throw Error('Choose open, dismissed, actioned or all reports.');
+    throw new UserError('Choose open, dismissed, actioned or all reports.');
   if (!Number.isSafeInteger(offset) || offset < 0)
-    throw Error('Invalid report page.');
+    throw new UserError('Invalid report page.');
   return (
     await database()
       .prepare(
@@ -40,14 +41,14 @@ export async function reportPlan(
 ): Promise<Plan> {
   const decision = String(args.decision);
   if (!['dismiss', 'warn', 'remove', 'suspend'].includes(decision))
-    throw Error('Choose dismiss, warn, remove or suspend.');
+    throw new UserError('Choose dismiss, warn, remove or suspend.');
   const report = await database()
     .prepare('SELECT * FROM player_reports WHERE id=?')
     .bind(String(args.report))
     .first<Report>();
-  if (!report) throw Error('Unknown report.');
+  if (!report) throw new UserError('Unknown report.');
   if (report.status !== 'open')
-    throw Error('This report has already been resolved.');
+    throw new UserError('This report has already been resolved.');
   const note = String(args.note ?? `Report reviewed: ${report.reason}`);
   const statements = [
     assertSQL(
@@ -69,7 +70,7 @@ export async function reportPlan(
   };
   if (decision === 'warn' || decision === 'suspend') {
     if (!report.target_account)
-      throw Error('This report has no registered account to warn or suspend.');
+      throw new UserError('This report has no registered account to warn or suspend.');
     const target = await targetAccount(report.target_account);
     before.targetRevision = target.admin_revision;
     statements.push(

@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import {
   noteOf,
   reasonOf,
@@ -47,7 +48,7 @@ export type OnlineEvidence = {
 };
 
 function need(ok: unknown, message: string): asserts ok {
-  if (!ok) throw Error(message);
+  if (!ok) throw new UserError(message);
 }
 
 /** How a moderator reads a seat's name. */

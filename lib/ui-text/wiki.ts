@@ -1,6 +1,7 @@
 // Wiki-style editing of official text by the admin account and
 // trusted editors. Edits are drafts (never served to players) until the
 // editor publishes that one field. Every change is in the admin audit log.
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import { accountAuth, accountToken } from '@/lib/accounts/service';
 import { hash, limited } from '@/lib/http';
@@ -50,10 +51,10 @@ export async function requireTextEditor(r: Request) {
 
 function summaryOf(value: unknown) {
   if (value === undefined || value === null || value === '') return null;
-  if (typeof value !== 'string') throw Error('Write the edit summary as text.');
+  if (typeof value !== 'string') throw new UserError('Write the edit summary as text.');
   const s = value.trim().replace(/\s+/g, ' ');
   if (s.length > SUMMARY_MAX)
-    throw Error(`Keep the edit summary under ${SUMMARY_MAX} characters.`);
+    throw new UserError(`Keep the edit summary under ${SUMMARY_MAX} characters.`);
   return s || null;
 }
 
@@ -149,12 +150,12 @@ export function publishDraft(editor: Editor, body: Record<string, unknown>) {
       .prepare('SELECT value,summary,base FROM ui_text_drafts WHERE key=?')
       .bind(key)
       .first<{ value: string; summary: string | null; base: number }>();
-    if (!draft) throw Error('There is no draft to publish.');
+    if (!draft) throw new UserError('There is no draft to publish.');
     const value = validateText(key, draft.value);
     const before = await latest(key);
     const expected = Number(body.version ?? draft.base);
     if ((before?.id ?? 0) !== expected)
-      throw Error(
+      throw new UserError(
         'Someone published this text since you started. Review the latest version first.',
       );
     return commit(
@@ -199,14 +200,14 @@ export function revertText(editor: Editor, body: Record<string, unknown>) {
   return audited(editor, 'text revert', rawKey(body), body, async () => {
     const key = keyOf(body);
     const to = Number(body.to);
-    if (!Number.isSafeInteger(to) || to < 0) throw Error('Choose a version.');
+    if (!Number.isSafeInteger(to) || to < 0) throw new UserError('Choose a version.');
     let value = textDefault(key);
     if (to > 0) {
       const row = await database()
         .prepare('SELECT value FROM ui_text_versions WHERE id=? AND key=?')
         .bind(to, key)
         .first<{ value: string }>();
-      if (!row) throw Error('Unknown version for this text.');
+      if (!row) throw new UserError('Unknown version for this text.');
       value = row.value;
     }
     value = validateText(key, value);

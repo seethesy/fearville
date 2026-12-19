@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import {
   generationSettings,
   DEFAULT_GENERATION,
@@ -22,10 +23,10 @@ export async function tunePuzzles(admin: Admin, body: Record<string, unknown>) {
     const input = puzzleRequest(body);
     return { puzzle: createPuzzle(input, { revision: 0, settings }) };
   }
-  if (body.action !== 'save') throw Error('Choose preview or save.');
+  if (body.action !== 'save') throw new UserError('Choose preview or save.');
   const before = await readGeneration();
   if (!Number.isSafeInteger(body.revision) || body.revision !== before.revision)
-    throw Error('Puzzle tuning changed. Reload before saving.');
+    throw new UserError('Puzzle tuning changed. Reload before saving.');
   // Check the whole profile against certified movement-bank coverage before
   // publishing. Unsupported combinations can never strand live tables.
   for (const difficulty of DIFFICULTIES)

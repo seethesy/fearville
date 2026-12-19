@@ -1,3 +1,4 @@
+import { UserError } from '@/lib/http';
 import { json, errorResponse } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { recentGames } from '@/lib/social/stats';
@@ -29,7 +30,7 @@ export async function GET(r: Request) {
     }
     const offset = Number(query.get('offset') ?? 0);
     if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000)
-      throw Error('Choose a valid history page.');
+      throw new UserError('Choose a valid history page.');
     const rows = await recentGames(account, 21, offset);
     return json({
       games: rows.slice(0, 20),

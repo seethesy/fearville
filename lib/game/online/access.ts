@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import type { Actor, Game, House, Phase } from '../types.ts';
 
 // Online Play has two kinds of conversation: the Village Square, which every
@@ -157,13 +158,13 @@ export function requireAccess(
   need: keyof ChannelAccess,
   context: CommsContext = {},
 ): ChannelAccess {
-  if (!g.online) throw Error('Online Play is off at this table.');
+  if (!g.online) throw new UserError('Online Play is off at this table.');
   if (request.transcript !== g.online.transcript)
-    throw Error('That conversation belongs to an earlier game.');
+    throw new UserError('That conversation belongs to an earlier game.');
   const access =
     typeof request.channel === 'string'
       ? channelAccess(g, actor, request.channel, context)
       : NONE;
-  if (!access[need]) throw Error(DENIED[need]);
+  if (!access[need]) throw new UserError(DENIED[need]);
   return access;
 }

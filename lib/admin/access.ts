@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { env } from 'cloudflare:workers';
 import { database } from '@/db';
 import { allowlisted } from './policy';
@@ -30,7 +31,7 @@ export async function requireUnmuted(id: string) {
     .bind(id)
     .first<{ muted_until: number | null }>();
   if (a?.muted_until && a.muted_until > Date.now())
-    throw Error('Communication is muted for this account.');
+    throw new UserError('Communication is muted for this account.');
 }
 export async function checkSeatAccount(
   code: string,

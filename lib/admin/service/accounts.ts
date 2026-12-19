@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { statsFor } from '@/lib/social/stats';
 import { levelProgress } from '@/lib/social/progression';
 import { ITEM_CATALOG, RETIRED_ITEMS } from '../catalog';
@@ -22,7 +23,7 @@ export async function targetAccount(value: string) {
       admin_revision: number;
     }>();
   if (!row)
-    throw Error(
+    throw new UserError(
       'Unknown account. Use a username or account ID; guests have no persistent account.',
     );
   if (
@@ -30,7 +31,7 @@ export async function targetAccount(value: string) {
     allowlisted(row.email, adminAllowlist()) ||
     allowlisted(row.google_email ?? '', adminAllowlist())
   )
-    throw Error('The admin account cannot be targeted.');
+    throw new UserError('The admin account cannot be targeted.');
   return row;
 }
 export function accountGuard(a: { id: string; admin_revision: number }) {
@@ -91,7 +92,7 @@ export async function accountPlan(name: string, args: Args): Promise<Plan> {
             ? Math.max(0, before.xp - amount)
             : amount;
     if (xp > 1_000_000_000)
-      throw Error('XP balance cannot exceed 1,000,000,000.');
+      throw new UserError('XP balance cannot exceed 1,000,000,000.');
     plan.statements.push(
       assertSQL(
         `MAX(0,${earnedXpSQL}+COALESCE((SELECT xp_offset FROM admin_progression WHERE account=?),0))=?`,
@@ -128,7 +129,7 @@ export async function accountPlan(name: string, args: Args): Promise<Plan> {
       !ITEM_CATALOG.some((x) => x.id === item) &&
       !(name === 'revoke' && RETIRED_ITEMS.some((x) => x.id === item))
     )
-      throw Error('Unknown item. Use catalog for valid IDs.');
+      throw new UserError('Unknown item. Use catalog for valid IDs.');
     plan.statements.push(
       name === 'grant'
         ? db()

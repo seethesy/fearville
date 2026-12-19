@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { textDefault, validateText } from '@/lib/ui-text/registry';
 import { assertSQL } from '../lobbies';
 import {
@@ -32,7 +33,7 @@ export async function textPlan(
     .bind(key)
     .first<{ id: number; value: string }>();
   if (expected !== undefined && expected !== (before?.id ?? 0))
-    throw Error('This text changed. Reload its history before saving.');
+    throw new UserError('This text changed. Reload its history before saving.');
   return {
     target: key,
     before: before?.value ?? textDefault(key),
@@ -52,7 +53,7 @@ export async function editText(admin: Admin, body: Record<string, unknown>) {
   const key = typeof body.key === 'string' ? body.key : '';
   try {
     if (!Number.isSafeInteger(body.version) || Number(body.version) < 0)
-      throw Error('A current text version is required.');
+      throw new UserError('A current text version is required.');
     const value = body.reset === true ? textDefault(key) : body.value;
     const plan = await textPlan(key, value, body.version);
     plan.statements.push(

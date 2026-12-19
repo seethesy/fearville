@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { loadDecision } from '../store';
 import { errorResponse } from '@/lib/http';
 import { execute, tick, snapshot, requireThat } from '../engine';
@@ -119,7 +120,7 @@ export function actionMethod(
         !canApplyLatest(viewer, c) &&
         !canApplyUnchangedEdit(g, viewer, c)
       )
-        throw Error('The table changed. Review this action again.');
+        throw new UserError('The table changed. Review this action again.');
       if (c.action === 'returnLobby' && g.phase === 'ended')
         await syncResult(
           g,

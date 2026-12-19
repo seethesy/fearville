@@ -710,11 +710,31 @@ try {
   });
   assert.equal((await req('/api/admin', 'admin')).status, 403);
   await worker.setOptions(options);
+  // Signing out ends the admin's view with the session.
+  await db
+    .prepare(
+      "INSERT INTO admin_views(session,admin,viewer,account,created) VALUES (?,'admin','observer',NULL,?) ON CONFLICT(session) DO NOTHING",
+    )
+    .bind(digest(tokens.admin), Date.now())
+    .run();
   assert.equal(
     (await req('/api/accounts', 'admin', { action: 'signout' })).status,
     200,
   );
   assert.equal((await req('/api/admin', 'admin')).status, 403);
+  for (const table of ['account_sessions', 'admin_views'])
+    assert.equal(
+      (
+        await db
+          .prepare(
+            `SELECT count(*) AS n FROM ${table} WHERE ${table === 'admin_views' ? 'session' : 'hash'}=?`,
+          )
+          .bind(digest(tokens.admin))
+          .first()
+      ).n,
+      0,
+      table,
+    );
   console.log(
     'Admin integration passed: authorization, commands, moderation, transfers, transaction rollback, immutable text and allowlist revocation.',
   );

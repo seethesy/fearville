@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { database } from '@/db';
 import { adminAllowlist } from '@/lib/admin/access';
 import { readD1 } from '../store';
@@ -172,7 +173,7 @@ export async function currentMethod(
       .first<{ version: number }>();
     if (!indexed) {
       await this.destroy();
-      throw Error('Session not found.');
+      throw new UserError('Session not found.');
     }
     if (indexed.version !== this.meta!.version) await this.importD1(code, true);
   }

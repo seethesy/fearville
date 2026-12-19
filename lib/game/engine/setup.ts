@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { parseTimer, TIMER_MAX, TIMER_MIN } from '../timer-format.ts';
 import { assignAvatars } from '../avatars.ts';
 import {
@@ -236,7 +237,7 @@ export function setupCommand(
     // places each one.
     case 'randomAssign':
     case 'shuffleRoles':
-      throw Error(
+      throw new UserError(
         'Roles are never placed at random. Place each role on a seat in the Seats step.',
       );
 

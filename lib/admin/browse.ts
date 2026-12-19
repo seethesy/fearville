@@ -2,6 +2,7 @@
 // goes through commit(), so it is audited and fails closed when the admin
 // session ends. Sandbox tables are Sandbox games (never recorded in social
 // history, stats, ranked or trust); observing a real table is read-only.
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import { currentEnvironment } from '@/lib/runtime/environment';
 import { createStatements, prepareWrite } from '@/lib/game/part-store';
@@ -114,7 +115,7 @@ async function freshCode() {
       .first();
     if (!exists) return code;
   }
-  throw Error('Unable to create a sandbox table. Try again.');
+  throw new UserError('Unable to create a sandbox table. Try again.');
 }
 
 async function openSandbox(
@@ -122,7 +123,7 @@ async function openSandbox(
   request: { fixture: string; script: FixtureScript; seats: number },
 ): Promise<BrowseResult> {
   const f = fixture(request.fixture);
-  if (!f) throw Error('Unknown table state.');
+  if (!f) throw new UserError('Unknown table state.');
   const now = Date.now();
   // One private sandbox table per admin, reset to the chosen state each time.
   const own = await db()
@@ -193,7 +194,7 @@ async function observe(admin: Admin, code: string): Promise<BrowseResult> {
     .prepare('SELECT 1 FROM sessions WHERE code=?')
     .bind(code)
     .first();
-  if (!table) throw Error('No table has that code.');
+  if (!table) throw new UserError('No table has that code.');
   const now = Date.now();
   const token = uuid() + uuid();
   const tokenHash = await hash(token);

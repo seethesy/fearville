@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import {
   uuid,
   catalogScript,
@@ -243,5 +244,5 @@ export function riteAction(
     };
     return 'A vote has been called.';
   }
-  throw Error(failure);
+  throw new UserError(failure);
 }

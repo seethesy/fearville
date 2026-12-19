@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { normalizeAvatar } from './avatars.ts';
 import { SCRIPTS, type Game, type Player, type SessionRecap } from './types.ts';
 
@@ -176,7 +177,7 @@ export function savedGame(state: string, includeHistory = true): Game {
 /** Validate and normalise an already parsed (or assembled) saved game. */
 export function savedGameValue(game: Game, includeHistory = true): Game {
   if (!game.script || !Object.hasOwn(SCRIPTS, game.script))
-    throw Error(
+    throw new UserError(
       'This saved table uses a retired script. Create a new table with Horrors of Fearville or Divine Celestials.',
     );
   return currentGame(game, includeHistory);

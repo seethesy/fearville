@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { preparedPuzzle } from './bank.ts';
 import { generateGrid } from './grid.ts';
 import { generateRitual } from './ritual.ts';
@@ -45,27 +46,27 @@ export type PuzzleRequest = {
 };
 export function puzzleRequest(raw: unknown): PuzzleRequest {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
-    throw Error('Choose a puzzle.');
+    throw new UserError('Choose a puzzle.');
   const value = raw as Record<string, unknown>;
   if (
     typeof value.pattern !== 'string' ||
     !Object.hasOwn(PATTERNS, value.pattern)
   )
-    throw Error('Choose a valid puzzle.');
+    throw new UserError('Choose a valid puzzle.');
   if (
     typeof value.seed !== 'string' ||
     !value.seed.trim() ||
     value.seed.length > 80 ||
     value.seed.split('').some((character) => character.charCodeAt(0) < 32)
   )
-    throw Error('Use a seed of 1–80 printable characters.');
+    throw new UserError('Use a seed of 1–80 printable characters.');
   if (
     value.revision !== undefined &&
     (typeof value.revision !== 'number' ||
       !Number.isSafeInteger(value.revision) ||
       value.revision < 0)
   )
-    throw Error('Invalid puzzle revision.');
+    throw new UserError('Invalid puzzle revision.');
   return {
     pattern: value.pattern as Pattern,
     difficulty: puzzleDifficulty(value.difficulty),

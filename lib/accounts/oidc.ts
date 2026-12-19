@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import {
   createRemoteJWKSet,
   jwtVerify,
@@ -11,7 +12,7 @@ import {
 export type Provider = 'google' | 'apple';
 export function providerName(value: unknown): Provider {
   if (value !== 'google' && value !== 'apple')
-    throw Error('Choose Google or Apple.');
+    throw new UserError('Choose Google or Apple.');
   return value;
 }
 const keysets = {
@@ -39,13 +40,13 @@ export async function validateIdentity(
     clockTolerance: 15,
   });
   if (payload.nonce !== nonce || !payload.sub)
-    throw Error('The sign-in response did not match this request.');
+    throw new UserError('The sign-in response did not match this request.');
   if (
     payload.email &&
     payload.email_verified !== true &&
     payload.email_verified !== 'true'
   )
-    throw Error('Your provider has not verified this email.');
+    throw new UserError('Your provider has not verified this email.');
   return {
     verified:
       payload.email_verified === true || payload.email_verified === 'true',

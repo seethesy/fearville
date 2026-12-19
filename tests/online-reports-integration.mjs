@@ -52,6 +52,12 @@ async function reported(who, body) {
   assert.equal(r.status, 200, JSON.stringify(r.data));
   return r.data;
 }
+/** An error body without its per-request `requestId`, which every error carries. */
+function errorBody(data) {
+  const { requestId, ...rest } = data;
+  assert.match(requestId, /^[0-9a-f-]{36}$/);
+  return rest;
+}
 /** A house report that must fail the one way every such failure does. */
 async function refused(token, frame, extra = {}) {
   const r = await report(
@@ -59,7 +65,7 @@ async function refused(token, frame, extra = {}) {
     { kind: 'house', frame, reason: 'harassment', ...extra },
   );
   assert.equal(r.status, 400, JSON.stringify(r.data));
-  assert.deepEqual(r.data, { error: REFUSED });
+  assert.deepEqual(errorBody(r.data), { error: REFUSED });
 }
 
 try {
@@ -561,7 +567,7 @@ try {
   ]) {
     const r = await squareReport({ token: who }, id);
     assert.equal(r.status, 400);
-    assert.deepEqual(r.data, { error: GONE });
+    assert.deepEqual(errorBody(r.data), { error: GONE });
   }
   // Another game's transcript.
   const stale = await squareReport({ token: tokens.p2 }, two.id, {
@@ -659,7 +665,7 @@ try {
   assert.equal(recapRow.content, square('in a finished game'));
   const notMine = await recapReport({ account: played.stranger.credential });
   assert.equal(notMine.status, 400);
-  assert.deepEqual(notMine.data, { error: GONE });
+  assert.deepEqual(errorBody(notMine.data), { error: GONE });
   assert.match(
     (await recapReport({ account: played.r2.credential })).data.error,
     /your own message/,

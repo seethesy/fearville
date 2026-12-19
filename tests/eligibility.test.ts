@@ -309,7 +309,7 @@ void test('the override never skips a required pick', () => {
         { ...valid(g), ['charge_' + exec.id]: '', override: true },
         1,
       ),
-    /^Error: Choose every required pick before dealing roles: P6’s Executioner target\.$/,
+    /^UserError: Choose every required pick before dealing roles: P6’s Executioner target\.$/,
   );
   g = lobby();
   assert.throws(

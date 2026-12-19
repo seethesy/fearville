@@ -1,6 +1,8 @@
 // HTTP table actions share the socket path's limit of 600 a minute
 // per player credential; other players at the table keep their own budget.
+// Sign-in routes share one bucket per client address.
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { hostFixtureFetch } from './host-fixture.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token, body) {
@@ -58,4 +60,53 @@ assert.equal(other.data.error, 'Choose an action.');
 assert.equal((await call('/api/game', burst)).status, 200);
 console.log(
   'PASS: HTTP game and Rite actions are limited per player credential; other players and reads are unaffected.',
+);
+
+// ---- Sign-in routes -------------------------------------------------------
+// `authorize` and both callbacks count against one bucket per client address
+// before any sign-in flow is read or written.
+const oauthClient = 'oauth-' + randomBytes(6).toString('hex');
+async function oauth(path, init = {}, client = oauthClient) {
+  const headers = new Headers(init.headers);
+  headers.set('cf-connecting-ip', client);
+  return fetch(base + path, { ...init, headers, redirect: 'manual' });
+}
+const signIn = [
+  () => oauth('/api/accounts/authorize?ticket=bad'),
+  () => oauth('/api/accounts/callback/google?state=bad'),
+  () =>
+    oauth('/api/accounts/callback/apple', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'state=bad',
+    }),
+];
+let oauthLimitedAt = 0;
+// A burst can straddle two minute windows, so 61 requests always reach 429.
+for (let sent = 0; !oauthLimitedAt && sent < 61; sent++) {
+  const r = await signIn[sent % signIn.length]();
+  if (r.status === 429) oauthLimitedAt = sent + 1;
+  // Before the limit: a refused ticket (400) or a redirect with its reason.
+  else assert.ok([400, 303].includes(r.status), String(r.status));
+}
+assert.ok(oauthLimitedAt > 30, `sign-in limited after ${oauthLimitedAt}`);
+for (const send of signIn) assert.equal((await send()).status, 429);
+
+// Apple's form post is refused unread past its size cap, with a safe reason.
+const huge = await oauth(
+  '/api/accounts/callback/apple',
+  {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'state=' + 'a'.repeat(64 * 1024),
+  },
+  'oauth-' + randomBytes(6).toString('hex'),
+);
+assert.equal(huge.status, 303);
+assert.match(
+  decodeURIComponent(huge.headers.get('location') ?? ''),
+  /error=The sign-in response is too large\.$/,
+);
+console.log(
+  'PASS: sign-in routes share one limit per client address; oversized Apple posts are refused.',
 );

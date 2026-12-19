@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { rng, shuffle } from '../random.ts';
 import type { Triple, Clue, GridState } from '../types.ts';
 import { CLUES_PER_PLAYER } from './vocabulary.ts';
@@ -149,9 +150,9 @@ export function makeRiddle(
   options?: GridGenerationOptions,
 ): { solution: Triple[]; cards: Card[]; difficulty: GridDifficulty } {
   if (!Number.isInteger(size) || size < 8 || size > 16)
-    throw Error('A Sphinx riddle needs between 8 and 16 clue cards.');
+    throw new UserError('A Sphinx riddle needs between 8 and 16 clue cards.');
   if (solution && !validTriples(solution))
-    throw Error('The Sphinx solution must contain five distinct triples.');
+    throw new UserError('The Sphinx solution must contain five distinct triples.');
   const random = rng(seed);
   const sol =
     solution ??
@@ -230,7 +231,7 @@ export function makeRiddle(
       best = { cards: set.cards, difficulty: d, score };
     if (!options && (d.stalled || d.rounds >= 4)) break;
   }
-  if (!best) throw Error('Could not generate the Sphinx’s riddle.');
+  if (!best) throw new UserError('Could not generate the Sphinx’s riddle.');
   return { solution: sol, cards: best.cards, difficulty: best.difficulty };
 }
 export function forgedCard(r: R, solution: Triple[]): Card {

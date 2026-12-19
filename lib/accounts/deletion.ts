@@ -14,6 +14,7 @@
 // - Reports: one about the account (or a seat it holds) loses the reported
 //   words, including a reported house message, with the name, seat, note
 //   and resolution; one the account made loses its reporter links and note.
+import { UserError } from '../http/response.ts';
 import { DEFAULT_AVATAR, isPresetAvatar } from '../game/avatars.ts';
 import {
   SESSION_COLUMNS,
@@ -267,7 +268,7 @@ export async function deleteAccountData(db: D1Database, account: string) {
       if (!isPartConflict(error) && !/malformed JSON/.test(String(error)))
         throw error;
       if (attempt === 3)
-        throw Error(
+        throw new UserError(
           'The table changed. Please try deleting your account again.',
         );
     }

@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { role, uuid, type Game, type Actor, type Command } from '../types.ts';
 import { nightChoicesReady, hmsAction } from '../hms.ts';
 import { riteAction } from '../../rite/engine.ts';
@@ -146,7 +147,7 @@ export function executeCommand(
   if (phaseCommandResult !== undefined) return phaseCommandResult;
   const voteCommandResult = voteCommand(g, actor, c, now);
   if (voteCommandResult !== undefined) return voteCommandResult;
-  throw Error('Unknown action.');
+  throw new UserError('Unknown action.');
 }
 export function execute(
   g: Game,

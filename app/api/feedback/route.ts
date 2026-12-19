@@ -4,6 +4,7 @@
 // Accounts and guests can submit. A guest sends an anonymous random id its
 // device keeps. Bug reports attach whitelisted app details and, when the
 // reporter is seated at `code`, public table details (never hidden info).
+import { UserError } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { authenticatedRead } from '@/lib/game/store';
 import { checkOrigin, errorResponse, json, limited } from '@/lib/http';
@@ -18,7 +19,7 @@ import { activeForm, submitFeedback } from '@/lib/feedback/store';
 export async function GET(r: Request) {
   try {
     const context = new URL(r.url).searchParams.get('context');
-    if (!isContext(context)) throw Error('Choose a valid form.');
+    if (!isContext(context)) throw new UserError('Choose a valid form.');
     const form = await activeForm(context);
     if (!form) return json({ error: 'No form is available.' }, 404);
     return json({ form });
@@ -33,7 +34,7 @@ export async function POST(r: Request) {
   try {
     checkOrigin(r);
     const raw = await r.text();
-    if (raw.length > LIMITS.body) throw Error('Request is too large.');
+    if (raw.length > LIMITS.body) throw new UserError('Request is too large.');
     const body = JSON.parse(raw) as Record<string, unknown>;
     const account = await accountAuth(r);
     await limited(r, account ? 'feedback' : 'feedback:guest', account ? 10 : 5);

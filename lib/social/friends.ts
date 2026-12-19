@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import { normalizeHandle } from './derive';
 import { privacyFor } from './privacy';
@@ -60,13 +61,13 @@ export async function areFriends(a: string, b: string) {
 
 export async function setHandle(account: string, value: unknown) {
   const handle = normalizeHandle(value);
-  if (isObjectionableHandle(handle)) throw Error(OBJECTIONABLE_HANDLE);
+  if (isObjectionableHandle(handle)) throw new UserError(OBJECTIONABLE_HANDLE);
   const db = database();
   const taken = await db
     .prepare('SELECT id FROM accounts WHERE handle=? AND id<>?')
     .bind(handle, account)
     .first();
-  if (taken) throw Error('That handle is already taken.');
+  if (taken) throw new UserError('That handle is already taken.');
   const current = await db
     .prepare(
       'SELECT handle,handle_changed_at AS changed FROM accounts WHERE id=?',
@@ -80,7 +81,7 @@ export async function setHandle(account: string, value: unknown) {
   if (current?.handle === handle) return handle;
   const now = Date.now();
   if (current?.changed && current.changed + HANDLE_COOLDOWN > now)
-    throw Error(
+    throw new UserError(
       'You can change your username again on ' +
         new Date(current.changed + HANDLE_COOLDOWN).toISOString().slice(0, 10) +
         '.',
@@ -93,12 +94,12 @@ export async function setHandle(account: string, value: unknown) {
       .bind(handle, now, account, now - HANDLE_COOLDOWN)
       .run();
     if (!result.meta.changes)
-      throw Error(
+      throw new UserError(
         'Your username was just changed. Please refresh your profile.',
       );
   } catch (error) {
     if (error instanceof Error && /UNIQUE/i.test(error.message))
-      throw Error('That username is already taken.');
+      throw new UserError('That username is already taken.');
     throw error;
   }
   return handle;
@@ -111,17 +112,17 @@ export async function sendRequest(
 ) {
   const handle = normalizeHandle(handleValue);
   const target = await accountByHandle(handle);
-  if (!target) throw Error('No player has that handle.');
-  if (target.id === me) throw Error('That is your own handle.');
+  if (!target) throw new UserError('No player has that handle.');
+  if (target.id === me) throw new UserError('That is your own handle.');
   const status = relationStatus(me, await relations(me, target.id));
   if (status === 'blocked')
-    throw Error('Unblock this player before sending a request.');
+    throw new UserError('Unblock this player before sending a request.');
   if (status === 'unavailable')
-    throw Error('A friend request cannot be sent to this player.');
-  if (status === 'friends') throw Error('You are already friends.');
-  if (status === 'requested') throw Error('Your request is already waiting.');
+    throw new UserError('A friend request cannot be sent to this player.');
+  if (status === 'friends') throw new UserError('You are already friends.');
+  if (status === 'requested') throw new UserError('Your request is already waiting.');
   if ((await privacyFor(target.id)).requests === 'nobody')
-    throw Error('This player is not accepting friend requests.');
+    throw new UserError('This player is not accepting friend requests.');
   const db = database();
   const outgoing = await db
     .prepare(
@@ -130,7 +131,7 @@ export async function sendRequest(
     .bind(me)
     .first<{ n: number }>();
   if ((outgoing?.n || 0) >= 50)
-    throw Error('You have too many waiting requests. Cancel some first.');
+    throw new UserError('You have too many waiting requests. Cancel some first.');
   await db.batch([
     db
       .prepare(
@@ -158,7 +159,7 @@ export async function sendRequest(
   ]);
   const current = relationStatus(me, await relations(me, target.id));
   if (current !== 'friends' && current !== 'requested')
-    throw Error('A friend request cannot be sent to this player.');
+    throw new UserError('A friend request cannot be sent to this player.');
   return { account: target, status: current };
 }
 
@@ -169,7 +170,7 @@ export async function acceptRequest(me: string, other: string, now: number) {
     )
     .bind(now, other, me)
     .run();
-  if (r.meta.changes !== 1) throw Error('That request is no longer waiting.');
+  if (r.meta.changes !== 1) throw new UserError('That request is no longer waiting.');
 }
 
 // Declines an incoming request or cancels an outgoing one.
@@ -197,14 +198,14 @@ export async function removeFriend(me: string, other: string) {
       .bind(me, other, other, me),
   ]);
   if (rows[0].meta.changes === 0)
-    throw Error('You are not friends with this player.');
+    throw new UserError('You are not friends with this player.');
 }
 
 // Blocking removes any friendship or waiting request, withdraws waiting
 // invitations in both directions, and hides you from that player's searches.
 export async function blockAccount(me: string, other: string, now: number) {
-  if (me === other) throw Error('You cannot block yourself.');
-  if (!(await accountByID(other))) throw Error('Player not found.');
+  if (me === other) throw new UserError('You cannot block yourself.');
+  if (!(await accountByID(other))) throw new UserError('Player not found.');
   const db = database();
   await db.batch([
     db

@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { allowlisted } from '../../admin/policy.ts';
 import type { Actor } from '../types.ts';
 
@@ -89,7 +90,7 @@ export function checkSeat(
   )
     throw Error('ADMIN_GAMEPLAY');
   if (communication && member.muted_until && member.muted_until > now)
-    throw Error('Communication is muted for this account.');
+    throw new UserError('Communication is muted for this account.');
 }
 
 /** The per-socket check `broadcastMethod` runs before each push. */

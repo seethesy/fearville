@@ -1,3 +1,4 @@
+import { UserError } from '@/lib/http';
 import { requirePlayerAccount, requireUnmuted } from '@/lib/admin/access';
 import { json, errorResponse, checkOrigin, limited } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
@@ -48,7 +49,7 @@ export async function POST(r: Request) {
     await requireUnmuted(a.id);
     await limited(r, 'social', 120);
     const raw = await r.text();
-    if (raw.length > 8000) throw Error('Request is too large.');
+    if (raw.length > 8000) throw new UserError('Request is too large.');
     const body = JSON.parse(raw) as Record<string, unknown>;
     const now = Date.now();
     switch (body.action) {
@@ -94,7 +95,7 @@ export async function POST(r: Request) {
           await rateStoryteller(a.id, body.game, body.stars, body.comment, now),
         );
       default:
-        throw Error('Unknown social action.');
+        throw new UserError('Unknown social action.');
     }
     return json({ ok: true });
   } catch (e) {

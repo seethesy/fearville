@@ -1,3 +1,4 @@
+import { UserError } from '@/lib/http';
 import { requirePlayerAccount } from '@/lib/admin/access';
 import { database } from '@/db';
 import {
@@ -197,7 +198,7 @@ export async function POST(r: Request) {
         await table(code).read(code);
         return json({ code, token }, 200, { 'Set-Cookie': cookie(r, token) });
       }
-      throw Error('Unable to create a session. Try again.');
+      throw new UserError('Unable to create a session. Try again.');
     }
     requireThat(body.action === 'join', 'Unknown session action.');
     const code = String(body.code || '')
