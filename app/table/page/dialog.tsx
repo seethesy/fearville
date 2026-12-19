@@ -23,7 +23,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { FieldInput } from './fields.tsx';
 import { DealStrength } from './deal-strength.tsx';
-import { PendingLabel, type TableContext } from './display.tsx';
+import { type TableContext } from './display.tsx';
+import { ActionLabel } from '@/components/action-label';
 import { controlValues } from './pending.ts';
 export function TableActionDialog({
   selected,
@@ -359,14 +360,20 @@ export function TableActionDialog({
                 className={
                   'confirmation-yes' + (sending ? ' action-pending' : '')
                 }
-                aria-label={sending ? 'Sending…' : 'Confirm'}
+                aria-label={
+                  sending ? 'Sending…' : pending === 'done' ? 'Done' : 'Confirm'
+                }
                 aria-busy={sending || undefined}
                 disabled={pending !== 'idle' || !socket.connected || blocked}
               >
                 {sending ? (
                   <LoaderCircle className="action-spinner" aria-hidden="true" />
                 ) : (
-                  <Check aria-hidden="true" />
+                  <Check
+                    key={pending}
+                    className={pending === 'done' ? 'tap-check' : undefined}
+                    aria-hidden="true"
+                  />
                 )}
               </button>
             </div>
@@ -381,11 +388,9 @@ export function TableActionDialog({
                 (selected?.action === 'night' && !confirmation)
               }
             >
-              {sending ? (
-                <PendingLabel />
-              ) : (
-                selected?.submitLabel || selected?.title || 'Apply'
-              )}
+              <ActionLabel state={pending}>
+                {selected?.submitLabel || selected?.title || 'Apply'}
+              </ActionLabel>
             </button>
           )}
           {skip && (
@@ -402,7 +407,7 @@ export function TableActionDialog({
                 }
                 onClick={() => setSkipFor(selected)}
               >
-                {skipPending === 'sending' ? <PendingLabel /> : skip.title}
+                <ActionLabel state={skipPending}>{skip.title}</ActionLabel>
               </button>
             </div>
           )}

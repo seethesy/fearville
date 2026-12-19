@@ -8,7 +8,8 @@ import { TablePlayers } from '@/components/table-players';
 import { seatedText, unseatedText } from '@/lib/game/seat-order';
 import { PATTERN_SHORT, vigilNames } from '@/lib/rite/types';
 import { cn } from '@/lib/utils';
-import { PendingLabel, type TableContext } from './display.tsx';
+import { type TableContext } from './display.tsx';
+import { ActionLabel } from '@/components/action-label';
 import { checksByStep, summary, type SetupStep } from './setup-steps.ts';
 
 // Sandbox seat controls: secondary actions in the Players card.
@@ -212,7 +213,7 @@ export function HostLobby({
               aria-busy={pending === 'sending' || undefined}
               onClick={() => void submit(start, START)}
             >
-              {pending === 'sending' ? <PendingLabel /> : start.title}
+              <ActionLabel state={pending}>{start.title}</ActionLabel>
             </button>
           </div>
         )}

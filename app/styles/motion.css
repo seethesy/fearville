@@ -1,0 +1,1070 @@
+/* Shared motion values (lib/motion.ts holds the same numbers for scripts).
+   Only transform and opacity animate. Every rule below stops under Reduce
+   motion: the account setting (.reduce-motion), the system setting and
+   [data-reduced-motion]. */
+:root {
+  --motion-press: 90ms;
+  --motion-quick: 150ms;
+  --motion-expand: 220ms;
+  --motion-page-fade: 190ms;
+  --motion-page-slide: 300ms;
+  --motion-banner: 560ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.5, 0, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-press: 0ms;
+    --motion-quick: 0ms;
+    --motion-expand: 0ms;
+    --motion-page-fade: 0ms;
+    --motion-page-slide: 0ms;
+    --motion-banner: 0ms;
+  }
+}
+.reduce-motion,
+[data-reduced-motion='true'] {
+  --motion-press: 0ms;
+  --motion-quick: 0ms;
+  --motion-expand: 0ms;
+  --motion-page-fade: 0ms;
+  --motion-page-slide: 0ms;
+  --motion-banner: 0ms;
+}
+
+/* Taps. A button presses in under a finger and springs back; a waiting
+   button swaps its label for a spinner, then a check with Done; a picker's
+   check, a chosen vote's icon and Copy's check pop in; a row's panel opens
+   and closes smoothly; an inline error rises in once beside its field.
+   Each moves only transform and opacity, so nothing around it moves. The
+   durations are the tokens above, so Reduce motion shows each end state at
+   once. */
+:where(
+  .primary,
+  .secondary,
+  .danger,
+  .icon-button,
+  .shell-button,
+  .row-action,
+  .confirmation-yes,
+  .confirmation-no,
+  button.bubble,
+  .bubble-trigger,
+  .vote-choice,
+  .phase-code,
+  .puzzle-card
+) {
+  transition: transform var(--motion-press) var(--ease-out);
+}
+:where(
+    .primary,
+    .secondary,
+    .danger,
+    .icon-button,
+    .shell-button,
+    .row-action,
+    .confirmation-yes,
+    .confirmation-no,
+    button.bubble,
+    .bubble-trigger,
+    .vote-choice,
+    .phase-code,
+    .puzzle-card
+  ):active:not(:disabled, .action-pending) {
+  transform: scale(0.96);
+}
+/* Under Reduce motion a pressed button stays put. */
+@media (prefers-reduced-motion: reduce) {
+  :where(
+      .primary,
+      .secondary,
+      .danger,
+      .icon-button,
+      .shell-button,
+      .row-action,
+      .confirmation-yes,
+      .confirmation-no,
+      button.bubble,
+      .bubble-trigger,
+      .vote-choice,
+      .phase-code,
+      .puzzle-card
+    ):active:not(:disabled, .action-pending) {
+    transform: none;
+  }
+}
+:where(.reduce-motion, [data-reduced-motion='true'])
+  :where(
+    .primary,
+    .secondary,
+    .danger,
+    .icon-button,
+    .shell-button,
+    .row-action,
+    .confirmation-yes,
+    .confirmation-no,
+    button.bubble,
+    .bubble-trigger,
+    .vote-choice,
+    .phase-code,
+    .puzzle-card
+  ):active:not(:disabled, .action-pending) {
+  transform: none;
+}
+/* components/action-label.tsx: the label at rest lays out as the button's
+   own content; a waiting or done label rises in. */
+.action-label.is-rest {
+  display: contents;
+}
+.action-label.tap-swap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  animation: tap-rise var(--motion-quick) var(--ease-out);
+}
+.action-label.tap-swap .action-spinner {
+  margin-right: 0;
+}
+.action-done {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  animation: tap-pop var(--motion-expand) var(--ease-pop);
+}
+/* A picker option's check, a chosen vote's icon, Copy's check. */
+.tap-check,
+.tap-copied {
+  animation: tap-pop var(--motion-expand) var(--ease-pop);
+}
+.tap-confirm {
+  animation: tap-turn-in var(--motion-expand) var(--ease-pop);
+}
+span.tap-confirm,
+span.tap-note {
+  display: inline-block;
+}
+/* A short line that answers a tap (Your vote: Yes; Invite link copied). */
+.tap-note {
+  animation: tap-slide-in var(--motion-expand) var(--ease-out);
+}
+/* hooks/use-tap.ts useExpand: a row's panel. */
+.tap-expand {
+  animation: tap-drop var(--motion-expand) var(--ease-out);
+}
+.tap-expand.is-closing {
+  pointer-events: none;
+  animation: tap-lift var(--motion-quick) var(--ease-in-out) forwards;
+}
+/* A row's chevron turns as its panel opens. */
+.notes-chevron {
+  transition: rotate var(--motion-expand) var(--ease-out);
+}
+.night-earlier svg {
+  transition: transform var(--motion-expand) var(--ease-out);
+}
+/* An inline error rises in beside the field it belongs to. */
+.error {
+  animation: tap-drop var(--motion-expand) var(--ease-out);
+}
+@keyframes tap-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes tap-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes tap-turn-in {
+  from {
+    transform: scale(0.5) rotate(-20deg);
+  }
+}
+@keyframes tap-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+@keyframes tap-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes tap-lift {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* Page changes (lib/page-motion.ts). Only the entering page moves: a tab
+   fades in, a deeper page slides in from the right, and Back brings the
+   shallower page in from the left. The shell never moves. A link between
+   documents marks <html> with data-page-enter before the first paint
+   (lib/first-paint.ts); a change inside a page marks the entering element
+   with data-page-motion. */
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes page-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-slide-back {
+  from {
+    opacity: 0.4;
+    transform: translateX(-25%);
+  }
+}
+[data-page-motion='fade'],
+html[data-page-enter='fade'] #main-content {
+  animation: page-fade-in var(--motion-page-fade) var(--ease-out) both;
+}
+[data-page-motion='slide-in'],
+html[data-page-enter='slide-in'] #main-content {
+  animation: page-slide-in var(--motion-page-slide) var(--ease-out) both;
+}
+[data-page-motion='slide-back'],
+html[data-page-enter='slide-back'] #main-content {
+  animation: page-slide-back var(--motion-page-slide) var(--ease-in-out) both;
+}
+/* A sliding page never makes the window scroll sideways. */
+.shell-body:has([data-page-motion^='slide']),
+html[data-page-enter^='slide'] .shell-body {
+  overflow-x: clip;
+}
+
+/* First open (components/opening-motion.tsx). Ember, about 2.3s: a glow,
+   the logo and the wordmark rise over the page, then the lockup gives way
+   to the page, which has loaded underneath. The layer hides itself at the
+   end even without JavaScript; a later open of the session fades the page
+   in for 0.2s. */
+.first-open {
+  display: none;
+}
+html[data-first-open='ember'] .first-open {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  animation: first-open-layer 2300ms linear forwards;
+}
+.first-open-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  animation: first-open-leave 440ms linear 1600ms forwards;
+}
+.first-open-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 440px;
+  height: 440px;
+  margin: -260px 0 0 -220px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary) 33%, transparent),
+    transparent 65%
+  );
+  animation:
+    first-open-grow 700ms var(--ease-out) both,
+    first-open-leave 440ms linear 1600ms forwards;
+}
+.first-open-lock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.first-open-logo {
+  display: block;
+  width: 104px;
+  height: 104px;
+  animation:
+    first-open-pop 520ms var(--ease-out) 80ms both,
+    first-open-leave 560ms var(--ease-in-out) 1600ms forwards;
+}
+.first-open-word {
+  display: flex;
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 2.9rem;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  animation: first-open-leave 440ms linear 1600ms forwards;
+}
+.first-open-word span {
+  display: inline-block;
+  animation: first-open-rise 280ms var(--ease-out) both;
+  animation-delay: calc(420ms + var(--i, 0) * 45ms);
+}
+@media (min-width: 801px) {
+  .first-open-glow {
+    width: 700px;
+    height: 700px;
+    margin: -390px 0 0 -350px;
+  }
+  .first-open-logo {
+    width: 128px;
+    height: 128px;
+  }
+  .first-open-word {
+    font-size: 5.5rem;
+  }
+}
+@keyframes first-open-layer {
+  0%,
+  99% {
+    visibility: visible;
+  }
+  100% {
+    visibility: hidden;
+  }
+}
+@keyframes first-open-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes first-open-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@keyframes first-open-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes first-open-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes first-open-reopen {
+  from {
+    opacity: 0;
+  }
+}
+html[data-first-open='reopen'] body {
+  animation: first-open-reopen 200ms linear both;
+}
+.reduce-motion .first-open,
+[data-reduced-motion='true'] .first-open {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-open {
+    display: none !important;
+  }
+  html[data-first-open='reopen'] body {
+    animation: none;
+  }
+}
+
+/* Moment overlays (app/table/page/moments.tsx): above every dialog and
+   tutorial, so what opens during a moment waits underneath it. A tap
+   anywhere skips. */
+.moment-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.moment-overlay > * {
+  position: relative;
+}
+
+/* Title card: nightfall and dawn. 2.5s (MOTION.titleCard): the card fades
+   in, the sun and moon trade places, the name rises, and the card fades
+   out over the new phase. */
+.title-card {
+  animation:
+    moment-fade-in 340ms linear both,
+    moment-fade-out 400ms linear 2100ms forwards;
+}
+.title-card > .title-card-sky {
+  position: absolute;
+  inset: 0;
+}
+.title-card.is-night > .title-card-sky {
+  background: radial-gradient(ellipse at 50% 0, #2a3350, #11131c 60%, #0b0c12);
+}
+.title-card.is-dawn > .title-card-sky {
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    #8a4a1e,
+    #2a1c18 55%,
+    #16161a
+  );
+}
+.title-card-orb {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 6px;
+  color: #f0c886;
+}
+.title-card-orb > svg {
+  grid-area: 1 / 1;
+  width: 56px;
+  height: 56px;
+}
+.title-card-before {
+  animation: title-card-orb-out 420ms ease-in 380ms both;
+}
+.title-card-after {
+  animation: title-card-orb-in 480ms var(--ease-out) 640ms both;
+}
+.title-card-line {
+  color: var(--muted-foreground);
+  font-size: 1.125rem;
+  animation: moment-rise-10 300ms var(--ease-out) 700ms both;
+}
+.title-card-name {
+  font-family: var(--font-heading);
+  font-size: clamp(4rem, 9vw, 5.5rem);
+  line-height: 1.05;
+  color: var(--foreground);
+  animation: moment-rise-14 380ms var(--ease-out) 800ms both;
+}
+@keyframes moment-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes moment-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes moment-rise-10 {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes moment-rise-14 {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes title-card-orb-out {
+  to {
+    opacity: 0;
+    transform: rotate(80deg) scale(0.5);
+  }
+}
+@keyframes title-card-orb-in {
+  from {
+    opacity: 0;
+    transform: rotate(-80deg) scale(0.5);
+  }
+}
+
+/* Death announcement: Crossed out. --moment-length is the whole
+   announcement (MOTION.death, plus MOTION.deathExtra per further death);
+   each player's --stroke is when their first stroke lands; --from is
+   where their seat shows their portrait. The still state (Reduce motion,
+   [data-still]) is the end: portraits centred and crossed out. */
+.moment-death {
+  --moment-exit: calc(var(--moment-length) - 600ms);
+  --moment-avatar: min(44vw, 216px);
+  gap: 16px;
+}
+.moment-death[data-count='2'] {
+  --moment-avatar: min(34vw, 176px);
+}
+.moment-death[data-count='3'] {
+  --moment-avatar: min(26vw, 128px);
+}
+.moment-death[data-still] *,
+.moment-death[data-still] *::before,
+.moment-death[data-still] *::after {
+  animation: none !important;
+}
+.moment-death > .moment-death-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(11 11 13 / 0.95);
+  animation:
+    moment-fade-in 280ms linear both,
+    moment-fade-out 400ms linear calc(var(--moment-exit) + 140ms) forwards;
+}
+.moment-death-line {
+  color: var(--accent-text);
+  font-size: 1rem;
+  animation:
+    moment-rise-8 300ms var(--ease-out) 320ms both,
+    moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+.moment-death-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px 30px;
+  max-width: 100%;
+}
+.moment-death-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+}
+.moment-death-portrait {
+  position: relative;
+  display: block;
+  width: var(--moment-avatar);
+  height: var(--moment-avatar);
+  margin-top: calc(var(--moment-avatar) * 0.26);
+  --from: translateY(40px) scale(0.6);
+}
+.moment-death-fly {
+  position: absolute;
+  inset: 0;
+  display: block;
+  animation:
+    moment-death-fly-in 640ms var(--ease-in-out) var(--enter) both,
+    moment-death-fly-out 520ms var(--ease-in-out) var(--moment-exit) forwards;
+}
+.moment-death-fly > span {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.moment-death-fly .portrait-stage {
+  width: 100%;
+  height: 100%;
+}
+.moment-death-fly .player-avatar {
+  transition: none;
+}
+.moment-death-alive {
+  opacity: 0;
+  animation: moment-death-out 420ms linear calc(var(--stroke) + 200ms) backwards;
+}
+.moment-death-dead {
+  animation: moment-fade-in 420ms linear calc(var(--stroke) + 200ms) both;
+}
+.moment-death-dead .player-avatar.is-dead {
+  opacity: 1;
+}
+.moment-death-fly > .moment-death-stroke {
+  pointer-events: none;
+  animation: moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+.moment-death-stroke.is-first {
+  transform: rotate(45deg);
+}
+.moment-death-stroke.is-second {
+  transform: rotate(-45deg);
+}
+.moment-death-stroke > i {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  top: calc(50% - 6px);
+  height: 12px;
+  border-radius: 12px;
+  background: var(--foreground);
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 3px 12px #000c;
+}
+.moment-death-stroke.is-first > i {
+  transform-origin: left center;
+  animation: moment-death-stroke 210ms var(--ease-in-out) var(--stroke) both;
+}
+.moment-death-stroke.is-second > i {
+  transform-origin: right center;
+  animation: moment-death-stroke 210ms var(--ease-in-out)
+    calc(var(--stroke) + 180ms) both;
+}
+.moment-death-name {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 5vw, 2.6rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  animation:
+    moment-rise-8 300ms var(--ease-out) calc(var(--enter) + 520ms) both,
+    moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+.moment-death[data-count='3'] .moment-death-name {
+  font-size: 1.5rem;
+}
+.moment-death-caption {
+  color: var(--muted-foreground);
+  font-size: 1.125rem;
+  animation:
+    moment-rise-8 320ms var(--ease-out) calc(var(--last-stroke) + 560ms) both,
+    moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+.moment-death > .moment-death-skip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  animation:
+    moment-fade-in 300ms linear 1000ms both,
+    moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+@keyframes moment-rise-8 {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes moment-death-fly-in {
+  0% {
+    opacity: 0;
+    transform: var(--from);
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes moment-death-fly-out {
+  to {
+    opacity: 0;
+    transform: var(--from);
+  }
+}
+@keyframes moment-death-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes moment-death-stroke {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Phase banner: by day, the old title moves up and fades out, the new one
+   rises in and the page below fades in to the new phase, within
+   --motion-banner (0 under Reduce motion). The clock is not animated, and
+   the old title is a ghost no pointer reaches. */
+.phase-title {
+  display: grid;
+  min-width: 0;
+}
+.phase-title > * {
+  grid-area: 1 / 1;
+}
+.phase-title-ghost {
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: phase-title-out calc(var(--motion-banner) * 0.3) ease-in both;
+}
+@media (max-width: 800px) {
+  .phase-title-ghost {
+    font-size: 1.6rem;
+  }
+}
+.phase-band.is-changing h1 {
+  animation: moment-rise-14 calc(var(--motion-banner) * 0.46) var(--ease-out)
+    calc(var(--motion-banner) * 0.36) both;
+}
+.phase-band.is-changing ~ * {
+  animation: moment-fade-in calc(var(--motion-banner) * 0.41) linear
+    calc(var(--motion-banner) * 0.2) both;
+}
+@keyframes phase-title-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+/* Role reveal (components/role-reveal-card.tsx): the player's character
+   card rises over the dimmed page back up, then turns to its face; Hide
+   turns it back. The card's data-phase drives each step and its inline
+   --reveal-rise and --reveal-turn come from MOTION. The card and its
+   timing are the same for every role, and no team colour appears. */
+.role-reveal {
+  top: 0 !important;
+  left: 0 !important;
+  translate: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100dvh;
+  display: grid !important;
+  place-items: center;
+  padding: 20px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 1rem !important;
+  line-height: 1.55 !important;
+  perspective: 1200px;
+  animation: none !important;
+}
+.role-reveal-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+}
+.role-reveal-card {
+  position: relative;
+  width: min(320px, 100%);
+}
+.role-reveal-turn {
+  display: grid;
+  transform-style: preserve-3d;
+}
+.role-reveal-side {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: min(420px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--shape-panel);
+  background: var(--card);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.6);
+  text-align: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.role-reveal-back {
+  background: var(--accent-soft);
+}
+.role-reveal-face {
+  transform: rotateY(180deg);
+}
+.role-reveal-side h2 {
+  margin: 0;
+  font-size: 1.9rem;
+  overflow-wrap: anywhere;
+}
+.role-reveal-side p {
+  margin: 0;
+}
+.role-reveal-note {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.role-reveal-details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.role-reveal-icon {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--accent-text);
+}
+.role-reveal-icon .role-icon {
+  width: 48px;
+  height: 48px;
+}
+.role-reveal-face .secondary svg {
+  width: 16px;
+  height: 16px;
+}
+.role-reveal[data-phase='face'] .role-reveal-turn {
+  transform: rotateY(180deg);
+}
+.role-reveal[data-phase='rising'] .role-reveal-scrim {
+  animation: role-reveal-dim var(--reveal-rise) linear both;
+}
+.role-reveal[data-phase='rising'] .role-reveal-card {
+  animation: role-reveal-rise var(--reveal-rise) var(--ease-out) both;
+}
+.role-reveal[data-phase='turning'] .role-reveal-turn {
+  animation: role-reveal-turn var(--reveal-turn) var(--ease-in-out) both;
+}
+.role-reveal[data-phase='hiding'] .role-reveal-turn {
+  animation: role-reveal-turn var(--reveal-turn) var(--ease-in-out) reverse both;
+}
+@keyframes role-reveal-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes role-reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes role-reveal-turn {
+  from {
+    transform: rotateY(0deg) scale(1);
+  }
+  50% {
+    transform: rotateY(90deg) scale(1.06);
+  }
+  to {
+    transform: rotateY(180deg) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .role-reveal * {
+    animation: none !important;
+  }
+}
+.reduce-motion .role-reveal *,
+[data-reduced-motion='true'] .role-reveal * {
+  animation: none !important;
+}
+
+/* Vote result: a closed vote's panel counts the answers one at a time in
+   seat order, fills the meter toward the votes needed, pulses the mark when
+   Yes reaches it, then stamps the verdict. The still state is the final
+   count; `data-instant` (a tap, or Reduce motion) shows it at once. */
+.vote-result {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  cursor: pointer;
+}
+.vote-result .vote-count {
+  justify-content: flex-start;
+}
+.vote-result .vote-needed {
+  flex: 1 1 auto;
+}
+.vote-result-no strong {
+  font-size: 1.25rem;
+}
+.vote-result-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.vote-result-fill {
+  display: block;
+  height: 100%;
+  background: #69d49a;
+  transform-origin: left center;
+  transition: transform 280ms var(--ease-out);
+}
+.vote-result-voters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vote-result-voters li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--secondary);
+  font-size: 0.8rem;
+  opacity: 0;
+}
+.vote-result-voters li[data-shown] {
+  opacity: 1;
+  animation: vote-answer-in 240ms var(--ease-pop) both;
+}
+.vote-result-voters svg {
+  width: 14px;
+  height: 14px;
+}
+.vote-result-voters [data-answer='yes'] svg {
+  color: #69d49a;
+}
+.vote-result-voters [data-answer='no'] svg {
+  color: #ff8c8c;
+}
+.vote-result-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.vote-result-yes {
+  display: inline-block;
+  animation: vote-count-bump 240ms var(--ease-out);
+}
+.vote-result .vote-meter-mark.is-reached {
+  animation: vote-mark-pulse 460ms var(--ease-in-out);
+}
+.vote-result-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 48px;
+}
+.vote-result-stamp {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 7px 12px 5px;
+  border: 2px solid var(--foreground);
+  border-radius: 8px;
+  font: 400 1.5rem/1 var(--font-heading);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  animation: vote-stamp 260ms var(--ease-out) both;
+}
+.vote-result[data-instant] *,
+.vote-result[data-instant] .vote-result-fill {
+  animation: none !important;
+  transition: none !important;
+}
+@keyframes vote-answer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes vote-count-bump {
+  from {
+    transform: scale(1.3);
+  }
+}
+@keyframes vote-mark-pulse {
+  50% {
+    transform: scaleY(2.2);
+  }
+}
+@keyframes vote-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-result *,
+  .vote-result .vote-result-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Game end: the popup fades in, the winner line rises, the players arrive
+   one after another (the winning side pops in, the losing side fades in
+   dimmed and comes up to full as the entrance ends), then the buttons and
+   the rest of the popup rise. Times come from gameEndTimeline as custom
+   properties; without `.game-end-entrance` the popup is its finished self. */
+.game-end-entrance {
+  animation: game-end-fade 420ms linear both;
+}
+.game-end-entrance .game-end-verdict {
+  animation: game-end-rise 420ms var(--ease-out) var(--game-end-header) both;
+}
+.game-end-entrance .mvp-prompt {
+  animation: game-end-rise 320ms var(--ease-out) var(--game-end-prompt) both;
+}
+.game-end-entrance .mvp-candidate[data-entrance='won'] {
+  animation: game-end-pop 340ms var(--ease-pop) var(--game-end-at) both;
+}
+.game-end-entrance .mvp-candidate[data-entrance='lost'] {
+  animation:
+    game-end-dim 340ms linear var(--game-end-at) both,
+    game-end-undim 220ms linear var(--game-end-buttons) forwards;
+}
+.game-end-entrance .game-end-body > :not(.mvp-list),
+.game-end-entrance > .error,
+.game-end-entrance .mvp-actions {
+  animation: game-end-rise 320ms var(--ease-out) var(--game-end-buttons) both;
+}
+@keyframes game-end-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes game-end-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes game-end-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.8);
+  }
+}
+@keyframes game-end-dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes game-end-undim {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-end-entrance,
+  .game-end-entrance * {
+    animation: none !important;
+  }
+}

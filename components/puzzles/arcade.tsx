@@ -1,7 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Link2, LoaderCircle, Play } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Link2,
+  LoaderCircle,
+  Play,
+} from 'lucide-react';
+import { useConfirmed, useDone } from '@/hooks/use-tap';
+import { ActionLabel } from '@/components/action-label';
 import AppLink from '@/components/app-link';
 import { HubShell } from '@/components/hub/shell';
 import { BubblePicker } from '@/components/bubble-picker';
@@ -9,6 +18,7 @@ import { PATTERNS, type Pattern } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { PuzzlePlayer, type PuzzleResult } from './player';
 import { HowToPlayButton } from './how-to-play';
+import { useDeeperPage } from '@/hooks/use-page-motion';
 
 type Difficulty = StandalonePuzzle['difficulty'];
 type Progress = { solved: string[]; unassisted: string[] };
@@ -119,6 +129,8 @@ export function PuzzleArcade() {
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
   const [puzzle, setPuzzle] = useState<StandalonePuzzle | null>(null);
   const [pending, setPending] = useState<Pattern | 'next' | 'url' | null>(null);
+  // Next puzzle shows Done before the new puzzle takes the screen.
+  const [nextDone, finishNext] = useDone();
   const [error, setError] = useState('');
   const [seedOpen, setSeedOpen] = useState(false);
   const [seed, setSeed] = useState('');
@@ -136,6 +148,13 @@ export function PuzzleArcade() {
   const title = useRef<HTMLHeadingElement>(null);
   const seedField = useRef<HTMLInputElement>(null);
   const cards = useRef(new Map<Pattern, HTMLButtonElement>());
+  const screen = useRef<HTMLDivElement>(null);
+  // A puzzle slides in over the choosing screen, and Back slides it out;
+  // the effect below moves focus and scroll.
+  useDeeperPage(!!view, () => screen.current?.closest('main') ?? null, {
+    focus: false,
+    scroll: false,
+  });
   // Where focus goes once the next screen has rendered.
   const focusNext = useRef<Pattern | 'title' | null>(null);
   const puzzleRef = useRef(puzzle);
@@ -285,6 +304,7 @@ export function PuzzleArcade() {
       'next',
     );
     if (!next) return;
+    await finishNext();
     focusNext.current = 'title';
     setView({
       pattern: next.pattern,
@@ -322,7 +342,7 @@ export function PuzzleArcade() {
     const shown = matches(puzzle, view) ? puzzle : null;
     return (
       <HubShell active="Puzzles" className="puzzle-room-playing">
-        <div className="puzzle-arcade puzzle-play-screen">
+        <div className="puzzle-arcade puzzle-play-screen" ref={screen}>
           <header className="puzzle-play-top">
             <button
               type="button"
@@ -358,18 +378,23 @@ export function PuzzleArcade() {
                     <div className="puzzle-solved-actions">
                       <button
                         type="button"
-                        className={`primary ${pending === 'next' ? 'action-pending' : ''}`}
-                        disabled={!!pending}
+                        className={`primary ${pending === 'next' || nextDone ? 'action-pending' : ''}`}
+                        disabled={!!pending || nextDone}
                         onClick={() => void nextPuzzle(shown)}
                       >
-                        {pending === 'next' && (
-                          <LoaderCircle
-                            className="action-spinner"
-                            aria-hidden="true"
-                          />
-                        )}
-                        Next puzzle
-                        <ArrowRight size={18} aria-hidden="true" />
+                        <ActionLabel
+                          state={
+                            pending === 'next'
+                              ? 'sending'
+                              : nextDone
+                                ? 'done'
+                                : 'idle'
+                          }
+                          sending="Next puzzle"
+                        >
+                          Next puzzle
+                          <ArrowRight size={18} aria-hidden="true" />
+                        </ActionLabel>
                       </button>
                       <CopyReplayLink puzzle={shown} />
                       <button
@@ -421,7 +446,7 @@ export function PuzzleArcade() {
   const solved = progress.solved.length;
   return (
     <HubShell active="Puzzles" title="Puzzle Room">
-      <div className="puzzle-arcade puzzle-chooser">
+      <div className="puzzle-arcade puzzle-chooser" ref={screen}>
         {fromTable && (
           <AppLink className="secondary puzzle-table-back" href="/table">
             <ArrowLeft aria-hidden="true" size={18} />
@@ -539,6 +564,7 @@ function CopyReplayLink({
   className?: string;
 }) {
   const [note, setNote] = useState('');
+  const [copied, confirmCopied] = useConfirmed();
   return (
     <span className={`puzzle-copy ${className}`}>
       <button
@@ -548,15 +574,24 @@ function CopyReplayLink({
           try {
             await navigator.clipboard.writeText(puzzleUrl(puzzle).toString());
             setNote('Replay link copied.');
+            confirmCopied();
           } catch {
             setNote('Copy this page’s address to share the puzzle.');
           }
         }}
       >
-        <Link2 size={18} aria-hidden="true" />
+        {copied ? (
+          <Check size={18} aria-hidden="true" className="tap-copied" />
+        ) : (
+          <Link2 size={18} aria-hidden="true" />
+        )}
         Copy replay link
       </button>
-      <output className="puzzle-copy-note">{note}</output>
+      <output className="puzzle-copy-note">
+        <span key={note} className="tap-note">
+          {note}
+        </span>
+      </output>
     </span>
   );
 }

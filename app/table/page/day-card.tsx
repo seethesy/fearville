@@ -1,6 +1,7 @@
 'use client';
 import { ArrowRight, Lock } from 'lucide-react';
-import { PendingLabel, type TableContext } from './display.tsx';
+import { type TableContext } from './display.tsx';
+import { ActionLabel } from '@/components/action-label';
 import { waitingReason, type NextAction } from './next-action.ts';
 
 /**
@@ -44,14 +45,10 @@ export function NextActionCard({
         disabled={!next.control || !!reason || pending !== 'idle'}
         onClick={() => next.control && open(next.control)}
       >
-        {pending === 'sending' ? (
-          <PendingLabel />
-        ) : (
-          <>
-            {next.label}
-            <ArrowRight aria-hidden="true" />
-          </>
-        )}
+        <ActionLabel state={pending}>
+          {next.label}
+          <ArrowRight aria-hidden="true" />
+        </ActionLabel>
       </button>
     </section>
   );

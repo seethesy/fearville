@@ -1,0 +1,135 @@
+import type { GameView } from '@/lib/game/view';
+import { MOTION } from '../../../lib/motion.ts';
+
+// The table's phase-change moments: which event each one belongs to, and
+// how long it lasts. Every key names one public event of one game, so a
+// moment plays once for it on a device (lib/motion.ts, useMoment) and never
+// again after a reload, a reconnect or the Storyteller's rewind.
+
+type MomentGame = Pick<
+  GameView,
+  | 'code'
+  | 'gameStartedAt'
+  | 'phase'
+  | 'day'
+  | 'night'
+  | 'dawnAnnouncement'
+  | 'execution'
+  | 'players'
+  | 'active'
+  | 'ballots'
+>;
+
+const DAY_PHASES = [
+  'discovery',
+  'discussion',
+  'nomination',
+  'defense',
+  'voting',
+  'dayReview',
+];
+
+const gameOf = (game: MomentGame) => `${game.code}:${game.gameStartedAt ?? 0}`;
+
+/** The title card a phase shows: nightfall at night, dawn by day. */
+export type TitleMoment = {
+  key: string;
+  kind: 'night' | 'dawn';
+  /** The night's or the day's number, as the card names it. */
+  number: number;
+};
+
+/**
+ * The title card of the phase on screen. A night has its own; every day
+ * phase shares its day's dawn card, so only the change from night to day
+ * (or from day to night) plays one.
+ */
+export function titleMoment(game: MomentGame): TitleMoment | null {
+  if (game.phase === 'night')
+    return {
+      key: `title:${gameOf(game)}:night:${game.night}`,
+      kind: 'night',
+      number: game.night,
+    };
+  if (DAY_PHASES.includes(game.phase) && game.day)
+    return {
+      key: `title:${gameOf(game)}:dawn:${game.day}`,
+      kind: 'dawn',
+      number: game.day,
+    };
+  return null;
+}
+
+/** One public death announcement, with the dead in the order announced. */
+export type DeathMoment = {
+  key: string;
+  kind: 'dawn' | 'execution';
+  /** The night (dawn) or the day (execution) it belongs to. */
+  number: number;
+  players: { id: string; name: string; avatar?: string }[];
+};
+
+/**
+ * The death announcement the table shows now: an execution once its death
+ * is public (until the next dawn replaces it), otherwise the dawn's night
+ * deaths. Both use only what every seat's view already holds.
+ */
+export function deathMoment(game: MomentGame): DeathMoment | null {
+  if (game.execution && ['dayReview', 'night'].includes(game.phase)) {
+    const executed = game.players.find((p) => p.id === game.execution);
+    if (executed && !executed.publicAlive)
+      return {
+        key: `death:${gameOf(game)}:execution:${game.day}:${executed.id}`,
+        kind: 'execution',
+        number: game.day,
+        players: [
+          { id: executed.id, name: executed.name, avatar: executed.avatar },
+        ],
+      };
+  }
+  const dawn = game.dawnAnnouncement;
+  if (!dawn?.names.length || !DAY_PHASES.includes(game.phase)) return null;
+  return {
+    key: `death:${dawn.id}`,
+    kind: 'dawn',
+    number: dawn.night,
+    players: dawn.names.map((name, i) => {
+      const id = dawn.playerIds?.[i] ?? name;
+      const player = game.players.find((p) => p.id === id);
+      return { id, name, avatar: player?.avatar };
+    }),
+  };
+}
+
+/**
+ * The event of the phase banner's title change: every phase but the night,
+ * Discovery (reached at dawn) and the lobby and game end, which have their
+ * own moments. Repeated phases of one day differ by the ballot.
+ */
+export function bannerKey(game: MomentGame): string | null {
+  if (!DAY_PHASES.includes(game.phase) || game.phase === 'discovery')
+    return null;
+  return `banner:${gameOf(game)}:${game.day}:${game.phase}:${game.ballots.length}:${game.active?.id ?? ''}`;
+}
+
+/** How long a death announcement of `count` deaths lasts, in ms. */
+export function deathLength(count: number) {
+  return MOTION.death + Math.max(0, count - 1) * MOTION.deathExtra;
+}
+
+/** When the `index`th death's first stroke lands, in ms from the start. */
+export function strokeAt(index: number) {
+  return MOTION.deathStroke + index * MOTION.deathExtra;
+}
+
+/**
+ * The time of the newest correction message in the view: it rises when
+ * the Storyteller rewinds (lib/game/engine/seats.ts sends one to everyone
+ * with the restored state), so a change that comes with a rise is a rewind.
+ */
+export function newestCorrection(game: Pick<GameView, 'messages'>) {
+  let newest = 0;
+  for (const m of game.messages ?? [])
+    if (m.kind === 'correction' && m.at > newest) newest = m.at;
+  return newest;
+}

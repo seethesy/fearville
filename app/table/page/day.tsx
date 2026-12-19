@@ -1,13 +1,14 @@
 'use client';
-import { useId, type ReactNode } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
-import { RoleAbility, RoleName } from '@/components/role-text';
+import { useRef, type ReactNode } from 'react';
+import { Eye } from 'lucide-react';
+import { RoleRevealCard } from '@/components/role-reveal-card';
 import { RoleTipsPanel } from '@/components/role-tips';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { TabsContent } from '@/components/ui/tabs';
 import { type TableContext } from './display.tsx';
 import { DayBallots } from './ballots.tsx';
 import { PlayerVote } from './vote.tsx';
+import { useVoteResult, VoteResult } from './vote-result.tsx';
 import { votesToExecute } from './tally.ts';
 
 type PlayerGameProps = Pick<
@@ -106,6 +107,7 @@ function DayFocus({
   submit,
   controlPending,
 }: Omit<PlayerGameProps, 'setRevealed' | 'revealed' | 'rite'>) {
+  const result = useVoteResult(game);
   const active = game.active;
   const voting = !!active && game.phase === 'voting';
   const vote = voting ? core.find((c) => c.action === 'vote') : undefined;
@@ -126,13 +128,34 @@ function DayFocus({
     ...(chat ? [button(chat)] : []),
     ...others.map((c) => button(c)),
   ];
+  // A vote that has just closed keeps its panel while its count plays.
+  if (result)
+    return (
+      <section
+        className="panel flow-panel day-focus"
+        data-tutorial="flow-panel"
+      >
+        <NomineeHeading
+          game={game}
+          name={name}
+          nomination={result.ballot}
+          voting
+        />
+        <VoteResult hold={result} name={name} me={game.me} />
+      </section>
+    );
   return (
     <section
       className={'panel flow-panel day-focus' + (flash ? ' rite-flash' : '')}
       data-tutorial="flow-panel"
     >
       {active ? (
-        <NomineeHeading game={game} name={name} />
+        <NomineeHeading
+          game={game}
+          name={name}
+          nomination={active}
+          voting={voting}
+        />
       ) : (
         <>
           <h2>{title}</h2>
@@ -166,8 +189,12 @@ function DayFocus({
 function NomineeHeading({
   game,
   name,
-}: Pick<PlayerGameProps, 'game' | 'name'>) {
-  const active = game.active!;
+  nomination: active,
+  voting,
+}: Pick<PlayerGameProps, 'game' | 'name'> & {
+  nomination: { by: string; target: string; threshold: number };
+  voting: boolean;
+}) {
   const nominee = game.players.find((p) => p.id === active.target);
   return (
     <div className="nominee-heading">
@@ -180,13 +207,13 @@ function NomineeHeading({
       )}
       <div>
         <h2>
-          {game.phase === 'voting'
+          {voting
             ? `Execute ${name(active.target)}?`
             : `${name(active.target)} is nominated`}
         </h2>
         <p className="nominee-line">
           Nominated by {name(active.by)}
-          {game.phase !== 'voting' && ` · ${votesToExecute(active.threshold)}`}
+          {!voting && ` · ${votesToExecute(active.threshold)}`}
         </p>
       </div>
     </div>
@@ -194,7 +221,7 @@ function NomineeHeading({
 }
 
 /**
- * The player's character, hidden until they reveal it, with their role tips
+ * The player's character, hidden until they reveal it as a card, with their role tips
  * inline under it while the Show tips setting is on.
  */
 function CharacterPanel({
@@ -202,7 +229,7 @@ function CharacterPanel({
   revealed,
   setRevealed,
 }: Pick<PlayerGameProps, 'game' | 'revealed' | 'setRevealed'>) {
-  const id = useId();
+  const peek = useRef<HTMLButtonElement>(null);
   if (!game.character) return null;
   const character = game.character;
   return (
@@ -211,26 +238,20 @@ function CharacterPanel({
         type="button"
         className="secondary character-peek"
         data-tutorial="character-reveal"
+        ref={peek}
+        aria-haspopup="dialog"
         aria-expanded={revealed}
-        aria-controls={id}
-        onClick={() => setRevealed(!revealed)}
+        onClick={() => setRevealed(true)}
       >
-        {revealed ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-        {revealed ? 'Hide character' : 'Reveal my character'}
+        <Eye aria-hidden="true" />
+        Reveal my character
       </button>
-      <div id={id} className="character-reveal" hidden={!revealed}>
-        {revealed && (
-          <>
-            <h2>
-              <RoleName id={character.id ?? ''} fallback={character.name} />
-            </h2>
-            <p className="alignment">{character.alignment} team</p>
-            <p>
-              <RoleAbility id={character.id} fallback={character.description} />
-            </p>
-          </>
-        )}
-      </div>
+      <RoleRevealCard
+        character={character}
+        open={revealed}
+        onClose={() => setRevealed(false)}
+        trigger={peek}
+      />
       <RoleTipsPanel
         tips={game.character.tips}
         script={game.script}

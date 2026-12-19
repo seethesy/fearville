@@ -129,6 +129,9 @@ test('the Storyteller makes every setup decision by keyboard and starts the firs
     .getByRole('region', { name: 'Horror masks' })
     .getByRole('checkbox');
   for (let i = 0; i < 3; i++) {
+    // The card is disabled while its previous pick saves, and Space on a
+    // disabled button does nothing.
+    await expect(masks.nth(i)).toBeEnabled();
     await masks.nth(i).focus();
     await page.keyboard.press('Space');
     await expect(masks.nth(i)).toHaveAttribute('aria-checked', 'true');

@@ -1,6 +1,7 @@
 'use client';
 import type { ComponentType, ReactNode } from 'react';
 import AppLink from '@/components/app-link';
+import { notePageChange, plainClick } from '@/lib/page-motion';
 
 // The one navigation shell: a left sidebar on a PC and, up to 800px wide, a
 // top row with the mark and the actions plus a floating bottom bar. The
@@ -12,7 +13,10 @@ export type ShellIcon = ComponentType<{
   'aria-hidden'?: boolean | 'true';
 }>;
 
-/** A destination that is a page: an icon above (phone) or beside (PC) its label. */
+/**
+ * A destination that is a page: an icon above (phone) or beside (PC) its
+ * label. The page it opens fades in (lib/page-motion.ts).
+ */
 export function ShellLink({
   href,
   label,
@@ -32,6 +36,9 @@ export function ShellLink({
       className="shell-item"
       href={href}
       aria-current={current ? 'page' : undefined}
+      onClick={(event) => {
+        if (plainClick(event)) notePageChange('fade', href);
+      }}
     >
       <Icon size={22} aria-hidden="true" />
       <span className="shell-label">{label}</span>

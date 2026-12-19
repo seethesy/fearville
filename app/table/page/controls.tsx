@@ -29,7 +29,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { TableHistory } from './history.tsx';
-import { PendingLabel, type TableContext } from './display.tsx';
+import { type TableContext } from './display.tsx';
+import { ActionLabel } from '@/components/action-label';
 import { controlValues } from './pending.ts';
 import {
   controlRows,
@@ -180,13 +181,9 @@ export function StorytellerControls({
                 setAsking(false);
               }}
             >
-              {undoPending === 'sending' ? (
-                <PendingLabel />
-              ) : (
-                <>
-                  <Undo2 aria-hidden="true" /> Undo
-                </>
-              )}
+              <ActionLabel state={undoPending}>
+                <Undo2 aria-hidden="true" /> Undo
+              </ActionLabel>
             </button>
           </AlertDialogFooter>
         </AlertDialogContent>

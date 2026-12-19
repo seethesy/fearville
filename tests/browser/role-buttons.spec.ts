@@ -167,7 +167,9 @@ test('desktop: a card opens on hover and on keyboard focus and closes when eithe
   await page.mouse.move(5, 5);
   await expect(card(page, 'Wraith')).toHaveCount(0);
 
-  // Keyboard: Tab from the Monster onto the Wraith, then on.
+  // Keyboard: Tab from the Monster onto the Wraith, then on. The pills are
+  // disabled until the table is online, and Tab skips a disabled button.
+  await expect(wraith).toBeEnabled();
   await pill(page, 'Monster').focus();
   await page.keyboard.press('Tab');
   await expect(wraith).toBeFocused();

@@ -77,16 +77,19 @@ for (const [label, viewport] of [
       await expect(reveal).toHaveAttribute('aria-expanded', 'false');
       await expect(team).toHaveCount(0);
 
+      // It opens as a card over the page, face up with motion off.
       await reveal.click();
-      const hide = page.getByRole('button', { name: 'Hide character' });
+      const card = page.getByRole('dialog', { name: 'Your character' });
+      const hide = card.getByRole('button', { name: 'Hide character' });
       await expect(hide).toBeVisible();
-      await expect(hide).toHaveAttribute('aria-expanded', 'true');
+      await expect(hide).toBeFocused();
       await expect(team).toBeVisible();
       await expectWithinWidth(team);
       await expectNoSidewaysScroll(page);
 
       await hide.click();
-      await expect(reveal).toBeVisible();
+      await expect(card).toHaveCount(0);
+      await expect(reveal).toBeFocused();
       await expect(team).toHaveCount(0);
     });
   });

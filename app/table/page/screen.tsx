@@ -4,7 +4,6 @@ import { LobbyExit } from '@/components/hub/lobby-exit';
 import { NightChoiceNotice } from '@/components/night-choice-notice';
 import { NightIntroduction } from '@/components/night-introduction';
 import { SphinxGlimpse } from '@/components/sphinx-glimpse';
-import { TableDawn } from '@/components/table-dawn';
 import { GameEndPopup, SessionRecaps } from '@/components/session-recap';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { TableAtmosphere } from '@/components/table-atmosphere';
@@ -41,7 +40,17 @@ import { SetupTab } from './setup-tab.tsx';
 import { StorytellerControls } from './controls.tsx';
 import { TableActionDialog } from './dialog.tsx';
 import { PhaseBanner } from './banner.tsx';
+import { TableMoments } from './moments.tsx';
 import { useTonight } from './night.tsx';
+import { useTabChange } from '@/hooks/use-page-motion';
+
+/** The tab panels on screen, in the shell's page area. */
+const openPanels = () => [
+  ...document.querySelectorAll<HTMLElement>(
+    '#main-content > [data-slot="tabs-content"]:not([hidden])',
+  ),
+];
+
 export function TableScreen({
   socket,
   game,
@@ -95,6 +104,7 @@ export function TableScreen({
   checkConfirmation,
 }: TableContext) {
   const tonight = useTonight(game, now + offset);
+  useTabChange(tab, openPanels);
   // The private conversations every table has, told when they are on screen.
   const messages = (active: boolean) => (
     <TableMessages
@@ -253,7 +263,7 @@ export function TableScreen({
                   </button>
                 </output>
               )}
-              <TableDawn key={game.code + game.me} game={game} />
+              <TableMoments key={game.code + game.me} game={game} />
               <TabsContent value="cosmetic" data-tutorial="cosmetic-panel">
                 {!game.host && game.phase === 'lobby' && (
                   <>

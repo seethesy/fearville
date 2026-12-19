@@ -28,6 +28,7 @@ import { BubblePicker } from '@/components/bubble-picker';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { RoleIcon } from '@/components/role-icon';
 import { RoleGuessDialog } from './role-list.tsx';
+import { useExpand } from '@/hooks/use-tap';
 
 const blank: PlayerNote = { role: '', confidence: '' };
 
@@ -44,6 +45,7 @@ export function NotesPlayers({
 }) {
   const base = useId();
   const [openId, setOpenId] = useState<string | null>(null);
+  const row = useExpand(openId);
   // The player whose role list is open.
   const [listFor, setListFor] = useState<string | null>(null);
   // The mark whose night picker is open, under the opened player.
@@ -122,8 +124,15 @@ export function NotesPlayers({
                 )}
                 <ChevronDown aria-hidden="true" className="notes-chevron" />
               </button>
-              {open && (
-                <div className="notes-player-editor" id={editor}>
+              {row.shown === p.id && (
+                <div
+                  className={
+                    'notes-player-editor tap-expand' +
+                    (row.closing ? ' is-closing' : '')
+                  }
+                  id={editor}
+                  inert={row.closing || undefined}
+                >
                   <div className="notes-guess-row">
                     <button
                       type="button"

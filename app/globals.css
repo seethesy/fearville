@@ -1776,12 +1776,6 @@ h3,
   width: 16px;
   height: 16px;
 }
-.character-reveal h2 {
-  margin: 4px 0;
-}
-.character-reveal p:last-child {
-  margin-bottom: 0;
-}
 .seat-mini-list > div > div {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -3786,15 +3780,8 @@ h3,
   min-height: 44px;
   padding: 0 16px;
 }
-.night-character .character-reveal {
-  padding: 12px 0 16px;
-  border-top: 1px solid var(--border);
-}
 .night-character .role-tips {
   padding-bottom: 12px;
-}
-.night-character .character-reveal h2 {
-  overflow-wrap: anywhere;
 }
 .vigil-screen {
   display: grid;

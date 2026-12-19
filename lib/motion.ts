@@ -1,0 +1,148 @@
+// Shared motion values and switches for every animation in the app.
+//
+// Rules every animation follows (docs/design-standards.md, Animations):
+// only transform and opacity move; Reduce motion shows the end state at
+// once; a tap skips an announcement; nothing shows what the viewer's own
+// view does not already hold; and an announcement plays once for its event,
+// never again on a reconnect, a reload or after the Storyteller rewinds.
+//
+// Durations are in milliseconds. app/styles/motion.css mirrors the CSS ones
+// as custom properties; keep the two in step.
+export const MOTION = {
+  /** A button pressing in under a finger. */
+  press: 90,
+  /** Colour and small state changes: a check, a chosen vote side. */
+  quick: 150,
+  /** A row opening or closing; Copy confirming in place. */
+  expand: 220,
+  /** Moving between tabs (fade). */
+  pageFade: 190,
+  /** Going deeper or back (slide). */
+  pageSlide: 300,
+  /** How long a "done" state shows before the screen moves on. */
+  done: 600,
+  /** The phase banner's title change. */
+  banner: 560,
+  /** Nightfall and dawn title card. */
+  titleCard: 2500,
+  /** One death announcement, and its first stroke. */
+  death: 4800,
+  deathStroke: 1800,
+  /** Added for each further death in the same announcement. */
+  deathExtra: 500,
+  /** First open of a session, and every later open. */
+  ember: 2300,
+  reopenFade: 200,
+  /** Role reveal: the card rises in, then turns. */
+  revealRise: 400,
+  revealTurn: 600,
+  /** Vote result: gap between answers, and the cap on the whole count. */
+  voteStep: 430,
+  voteMax: 5000,
+  /** Game end: the whole entrance at about 12 players. */
+  gameEnd: 2000,
+} as const;
+
+export const EASE = {
+  out: 'cubic-bezier(.2,.7,.2,1)',
+  inOut: 'cubic-bezier(.5,0,.2,1)',
+  pop: 'cubic-bezier(.3,1.5,.5,1)',
+} as const;
+
+/** localStorage key that turns every animation off (the browser tests set it). */
+export const MOTION_OFF_KEY = 'fearville-motion';
+
+/** Animations are switched off for this browser (tests start past them). */
+export function motionSwitchedOff() {
+  try {
+    return (
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem(MOTION_OFF_KEY) === 'off'
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The viewer asked for less motion: the account's Reduce motion setting,
+ * the system setting, or animations switched off for this browser.
+ */
+export function prefersReducedMotion() {
+  if (typeof window === 'undefined') return false;
+  const root = document.documentElement;
+  return (
+    root.classList.contains('reduce-motion') ||
+    root.dataset.reducedMotion === 'true' ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    motionSwitchedOff()
+  );
+}
+
+const SEEN_KEY = 'fearville-moments';
+const SEEN_LIMIT = 200;
+let memorySeen: string[] = [];
+
+function readSeen(): string[] {
+  try {
+    const raw = window.sessionStorage.getItem(SEEN_KEY);
+    const stored = raw ? (JSON.parse(raw) as string[]) : [];
+    // A write that storage refused is still remembered for this page.
+    return [...new Set([...stored, ...memorySeen])];
+  } catch {
+    return memorySeen;
+  }
+}
+
+function writeSeen(list: string[]) {
+  memorySeen = list.slice(-SEEN_LIMIT);
+  try {
+    window.sessionStorage.setItem(SEEN_KEY, JSON.stringify(memorySeen));
+  } catch {
+    /* Memory fallback. */
+  }
+}
+
+/** Whether this tab has already played (or skipped past) a moment. */
+export function momentSeen(key: string) {
+  return typeof window !== 'undefined' && readSeen().includes(key);
+}
+
+/** Record a moment as played in this tab, so it never plays again here. */
+export function markMomentSeen(key: string) {
+  if (typeof window === 'undefined') return;
+  const list = readSeen();
+  if (!list.includes(key)) writeSeen([...list, key]);
+}
+
+/**
+ * Claim a moment for playing: true at most once per key and tab, and never
+ * when animations are switched off. Records the key either way.
+ */
+export function claimMoment(key: string) {
+  if (typeof window === 'undefined') return false;
+  const fresh = !momentSeen(key);
+  markMomentSeen(key);
+  return fresh && !motionSwitchedOff();
+}
+
+// A view that catches up after the page was away (a reconnect, or a phone
+// coming back from the background) brings events that already happened:
+// they show their end state instead of playing late.
+let catchingUpUntil = 0;
+
+/** Views in the next `ms` are a catch-up, not live events. */
+export function markCatchUp(ms: number) {
+  catchingUpUntil = Date.now() + ms;
+}
+
+/** Events arriving now are a catch-up (or the page is hidden). */
+export function catchingUp() {
+  if (typeof document === 'undefined') return false;
+  return document.hidden || Date.now() < catchingUpUntil;
+}
+
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) markCatchUp(1500);
+  });

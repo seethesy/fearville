@@ -1,11 +1,11 @@
 'use client';
 import type { ReactNode } from 'react';
-import { LoaderCircle } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { type TableState } from './state.tsx';
 import { formatTimer } from '@/lib/game/timer-format';
 import { phaseClock } from './phase.ts';
+import { ActionLabel } from '@/components/action-label';
 export function tableDisplay(state: TableState & { game: GameView }) {
   const { game, now, offset, open, socket, controlPending, activeTab } = state;
 
@@ -87,7 +87,7 @@ export function tableDisplay(state: TableState & { game: GameView }) {
             ['night', 'nightSkip', 'dawn'].includes(c.action))
         }
       >
-        {pending === 'sending' ? <PendingLabel /> : (label ?? c.title)}
+        <ActionLabel state={pending}>{label ?? c.title}</ActionLabel>
       </button>
     );
   };
@@ -145,13 +145,3 @@ export function tableDisplay(state: TableState & { game: GameView }) {
   };
 }
 export type TableContext = ReturnType<typeof tableDisplay>;
-
-/** The label of a control whose action waits for its ack. */
-export function PendingLabel() {
-  return (
-    <>
-      <LoaderCircle className="action-spinner" aria-hidden="true" />
-      Sending…
-    </>
-  );
-}
