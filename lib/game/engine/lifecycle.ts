@@ -58,6 +58,11 @@ export function setPhase(g: Game, phase: Phase, at: number, seconds?: number) {
   g.deadline = g.sandbox ? null : g.remaining ? at + g.remaining * 1000 : null;
   log(g, phaseName[phase] + (g.day ? ' · Day ' + g.day : ''), at, true);
 }
+// The Guardian Angel only ever learns their ward's role, never who it is.
+const chargeReminder = (r: string, target: Player) =>
+  r === 'guardianangel'
+    ? `Your ward remains the ${role(target.role)?.name ?? target.role}.`
+    : `Your ${r === 'executioner' ? 'execution target' : 'ward'} remains ${target.name}.`;
 export function beginNight(g: Game, at: number) {
   g.night++;
   g.nightChoices = {};
@@ -84,7 +89,7 @@ export function beginNight(g: Game, at: number) {
       const target = g.players.find((q) => q.id === p.charge);
       const text =
         target && CHARGED.includes(p.role)
-          ? `Your ${p.role === 'executioner' ? 'execution target' : 'ward'} remains ${target.name}.`
+          ? chargeReminder(p.role, target)
           : g.hms?.constellation?.owner === p.id
             ? `Your Constellation remains ${g.hms.constellation.members.map((id) => nameOf(g, id)).join(', ')}. Its link ${g.hms.constellation.linked ? 'is active' : 'remains broken'}.`
             : '';

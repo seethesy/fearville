@@ -159,6 +159,9 @@ export function hmsAction(
         'Choose another living player.',
       );
       u!.used = true;
+      // An Amnesiac never sees their role's name, even in public text, so
+      // their declaration names them rather than the Polestar.
+      const who = me.curse === 'amnesiac' ? me.name : 'The Polestar';
       if (!ok(me)) {
         log(
           g,
@@ -168,13 +171,13 @@ export function hmsAction(
         message(
           g,
           'all',
-          `The Polestar declares that ${target.name} can’t be executed today.`,
+          `${who} declares that ${target.name} can’t be executed today.`,
           now,
         );
         return 'Your declaration is made.';
       }
       s.polestar = { player: me.id, target: target.id, day: g.day };
-      const text = `The Polestar declares that ${target.name} can’t be executed today.`;
+      const text = `${who} declares that ${target.name} can’t be executed today.`;
       message(g, 'all', text, now);
       log(g, text, now, true);
       return 'Your declaration is made.';

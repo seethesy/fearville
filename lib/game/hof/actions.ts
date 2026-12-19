@@ -338,7 +338,9 @@ export function hofAction(
 
 // The Gargoyle's glimpse (role id 'sphinx'): every player's role, shown in a
 // popup until the night-choice timer ends. A feared Gargoyle sees a scrambled
-// glimpse.
+// glimpse. Only resolved night choices count: a Basilisk's fear (redirected
+// by a Body Double or not) lands when the Storyteller resolves it, never on
+// submission, so polling the glimpse can't reveal who chose what.
 export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
   if (!isHof(g) || g.phase !== 'night' || !me || me.departed) return null;
   // A Gargoyle the Medium woke gets its own timer from then.
@@ -349,19 +351,9 @@ export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
     g.nightChoiceDeadline ??
     0;
   if (!g.sandbox && now >= deadline) return null;
-  const basilisk = g.players.find(
-    (q) =>
-      actsAs(q) === 'basilisk' &&
-      (q.alive || isWoken(g, q)) &&
-      healthy(q) &&
-      Object.entries(g.nightChoices ?? {}).some(
-        ([key, choice]) =>
-          key === 'basilisk:' + q.id && choice.target === me.id,
-      ),
-  );
   const ordered = seats(g);
   let roles = ordered.map((p) => p.role);
-  if (!healthy(me) || basilisk) {
+  if (!healthy(me)) {
     const seed = `${g.code}:${g.night}:${me.id}`;
     roles = roles
       .map((r, i) => ({ r, k: hash(seed + i) }))

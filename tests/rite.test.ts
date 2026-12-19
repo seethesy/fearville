@@ -801,6 +801,36 @@ void test('both scripts queue refreshed first-night information only on the next
       assert.ok(!tasks(g).some((t) => t.role === role), role);
   }
 });
+void test('a refresh tells the Guardian Angel only their ward’s role and gives the Plus Constellation fresh information', () => {
+  const g = game(),
+    r = g.rite!,
+    s = r.squads[0],
+    state = s.state as GridState;
+  g.script = 'celestialsPlus';
+  const roles = [
+    'guardianangel',
+    'astronaut',
+    'asterism',
+    'insomniac',
+    'priest',
+    'miasma',
+  ];
+  g.players.forEach((p, i) => {
+    p.role = p.shown = roles[i];
+  });
+  g.players[0].charge = 'p1';
+  s.members
+    .slice(0, 2)
+    .forEach((id) =>
+      action(g, id, { action: 'riteGridSubmit', solution: state.solution }),
+    );
+  resolveRite(g, 300);
+  beginNight(g, 100000);
+  assert.ok(tasks(g).some((t) => t.role === 'asterism'));
+  const angel = g.messages.filter((m) => m.to === 'p0').map((m) => m.text);
+  assert.ok(angel.includes('Your ward remains the Astronaut.'), angel.join());
+  assert.ok(!angel.some((text) => text.includes('Player 1')));
+});
 void test('save compatibility, disabled older tables, setup authorization, force controls and rewind invalidate stale requests', () => {
   const original = newGame('OLD', 'Host');
   assert.equal(savedGame(JSON.stringify(original)).rite, undefined);

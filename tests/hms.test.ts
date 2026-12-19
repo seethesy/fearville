@@ -153,6 +153,11 @@ function step(g: Game) {
   const control = view(g, host, 1, clock).controls.find(
     (x) => x.action === 'night',
   )!;
+  // A Fractured player is told their dealt role.
+  if (t.role === 'fractured')
+    return resolve(g, {
+      role: g.players.find((p) => p.id === t.player)!.role,
+    });
   if (
     HARMFUL.includes(t.role) &&
     !g.nightChoices?.[t.key] &&
@@ -2261,4 +2266,63 @@ void test('the Necromancer returns a dead Haunt as themselves; a dead Villager s
   assert.equal(P(h, 4).alive, false);
   assert.equal(P(h, 4).role, 'halo');
   assert.equal(P(h, 7).used, true);
+});
+
+void test('a returning Amnesiac or Fractured ward never learns which role is theirs', () => {
+  const astronaut = role('astronaut')!;
+  for (const curse of ['amnesiac', 'fractured'] as const) {
+    const g = game(KEEPERS, { 1: curse }, 'halo', (g) => {
+      P(g, 1).charge = P(g, 2).id;
+    });
+    finishNight(g);
+    toNight(g, 2);
+    finishNight(g);
+    assert.equal(P(g, 2).alive, true, `${curse}: returns at dawn`);
+    const text = lastMessage(g, 2);
+    assert.match(text, /^You have returned to life\./, curse);
+    assert.doesNotMatch(text, /Your character is now/, curse);
+    if (curse === 'amnesiac') {
+      assert.doesNotMatch(text, /Astronaut/);
+      assert.ok(!text.includes(astronaut.description));
+    } else assert.match(text, /the Astronaut and the Halo/);
+  }
+});
+
+void test('an Amnesiac Gravedigger adopts an ability without learning a role’s name', () => {
+  const g = game(AFTERLIFE, { 0: 'amnesiac' });
+  finishNight(g);
+  toNight(g, 4);
+  choose(g, 1, { target: P(g, 4).id });
+  finishNight(g);
+  assert.deepEqual(P(g, 1).copy, { role: 'halo', from: P(g, 4).id });
+  const text = lastMessage(g, 1);
+  assert.match(text, /You adopt another player’s ability/);
+  assert.doesNotMatch(text, /Gravedigger|Halo/);
+  assert.ok(!text.includes(role('halo')!.description));
+});
+
+void test('an Amnesiac Polestar’s control and declaration never name the Polestar', () => {
+  const g = game(KEEPERS, { 3: 'amnesiac' }, '', (g) => {
+    P(g, 1).charge = P(g, 2).id;
+  });
+  finishNight(g);
+  const star = { id: P(g, 4).id, host: false };
+  const control = view(g, star, 1, clock).controls.find(
+    (c) => c.action === 'polestar',
+  );
+  assert.ok(control, 'the Amnesiac keeps the ability');
+  assert.doesNotMatch(
+    `${control.title} ${control.description ?? ''}`,
+    /Polestar/,
+  );
+  execute(
+    g,
+    star,
+    { action: 'polestar', target: P(g, 5).id, confirm: true },
+    later(),
+  );
+  assert.equal(g.hms!.polestar?.target, P(g, 5).id);
+  const seen = view(g, star, 1, clock).messages.map((m) => m.text);
+  assert.ok(seen.includes('P4 declares that P5 can’t be executed today.'));
+  assert.ok(!seen.some((text) => text.includes('Polestar')));
 });

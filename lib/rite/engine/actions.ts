@@ -14,8 +14,9 @@ import { check, configureRite } from './setup.ts';
 import { finishVote, nextTurn, deal, turnPlayer, recordMove } from './night.ts';
 export const REFRESH_INFO = {
   horrors: ['hoflibrarian', 'teacher', 'carpenter', 'mayor'],
-  // The Astrologist and Stargazer learn every night anyway.
-  holyMoonStars: ['astronaut', 'prophet'],
+  // The Astrologist and Stargazer learn every night anyway. The Plus
+  // Constellation (`asterism`) learns its three players again.
+  holyMoonStars: ['astronaut', 'prophet', 'asterism'],
 };
 export function refreshedInfoRoles(g: Game) {
   return g.rite?.infoNight === g.night

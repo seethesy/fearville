@@ -641,7 +641,7 @@ export function hofResolve(
     // Succubus's. The target is never told.
     case 'succubus':
       if (fine) s.succubus = { player: p.id, target: target.id, day: g.night };
-      send(`You visit ${target.name}. Tomorrow their votes count as yours.`);
+      send(`You visit ${named(0)}. Tomorrow their votes count as yours.`);
       return `Succubus visits ${target.name}: tomorrow their votes count as the Succubus’s.${impaired}`;
     // The Ghoul: a second kill after a day with no execution.
     case 'ghoul':
@@ -651,7 +651,7 @@ export function hofResolve(
           by: t.role,
         });
       send(
-        `You visit ${H.map((q) => q.name).join(' and ')} to kill them tonight.`,
+        `You visit ${H.map((_, i) => named(i)).join(' and ')} to kill them tonight.`,
       );
       return `Ghoul attacks ${H.map((q) => q.name).join(' and ')}. ${H.length > 1 ? 'The deaths resolve' : 'The death resolves'} at the end of the night.${impaired}`;
     case 'apothecary': {
