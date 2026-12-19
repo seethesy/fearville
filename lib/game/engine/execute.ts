@@ -40,6 +40,17 @@ export function executeCommand(
     'This seat is no longer available.',
   );
   requireAutomaticPlay(g, actor, c);
+  // The organizer asks the server to try again after it stopped itself.
+  // The command carries nothing: the server starts over from the game as
+  // it was last committed and checks everything again.
+  if (c.action === 'directorRetry') {
+    requireThat(
+      actor.host && g.director?.pause?.reason === 'integrity',
+      'There is nothing to try again.',
+    );
+    delete g.director.pause;
+    return 'Trying again.';
+  }
   const online = onlineCommand(g, actor, c, now);
   if (online !== undefined) return online;
   if (
@@ -172,8 +183,9 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
       'leaveSeat',
       'undo',
       'rewind',
-      // Asking for more time is not a game decision.
+      // Asking for more time, or for another try, is not a game decision.
       'reopenChoice',
+      'directorRetry',
     ].includes(c.action) ||
     // Who met whom is not a game decision and never reaches a recap.
     isOnlineAction(c.action) ||

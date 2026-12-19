@@ -15,8 +15,10 @@ import {
   directorAfterReload,
   directorWake,
   enableAutomatic,
+  propose,
   type DirectorState,
 } from '../lib/game/storyteller/director.ts';
+import type { Step } from '../lib/game/storyteller/effects.ts';
 import { lanternsFixture } from '../lib/game/storyteller/fixture.ts';
 import { directMethod } from '../lib/game/table-object/director.ts';
 import type { TableContext } from '../lib/game/table-object/context.ts';
@@ -47,6 +49,13 @@ function memoryStorage(): TableStorage {
 
 export const SEED = 'match-secret';
 
+/** What happened at the table, in order, for a replay by hand. */
+export type TableEvent =
+  | { kind: 'act'; actor: Actor; command: Command; now: number }
+  | { kind: 'alarm'; now: number }
+  /** A server step, with the game it was worked out from. */
+  | { kind: 'step'; step: Step; now: number; before: Game };
+
 export class FakeTable {
   queue = new SerialQueue();
   storage: TableStorage;
@@ -56,6 +65,8 @@ export class FakeTable {
   background = false;
   /** Every commit's action, in order. */
   commits: string[] = [];
+  /** Accepted commands, alarms and server steps, in order. */
+  events: TableEvent[] = [];
   constructor(storage = memoryStorage()) {
     this.storage = storage;
     this.parts = new ObjectParts(storage);
@@ -89,6 +100,18 @@ export class FakeTable {
     _receipt?: unknown,
     director?: DirectorState,
   ) {
+    // The step behind a server commit is a pure function of what the turn
+    // read, so it can be worked out again here for the record.
+    if (action === 'director' && this.meta.director) {
+      const p = propose(this.game, this.meta.director, this.meta.version, _now);
+      if (p && 'step' in p)
+        this.events.push({
+          kind: 'step',
+          step: p.step,
+          now: _now,
+          before: this.game,
+        });
+    }
     const meta: TableMeta = { ...this.meta, version: this.meta.version + 1 };
     if (director) meta.director = director;
     if (!next.director) delete meta.director;
@@ -103,6 +126,7 @@ export class FakeTable {
   /** The alarm: tick the clock, then give the server its turns. */
   alarm(now: number) {
     return this.queue.run(async () => {
+      this.events.push({ kind: 'alarm', now });
       const next = structuredClone(this.game);
       if (tick(next, now)) await this.commit(next, undefined, 'alarm', now);
       return this.direct(now);
@@ -111,9 +135,13 @@ export class FakeTable {
   /** A client's command, then the server's turns, in one queue slot. */
   act(actor: Actor, c: Command, now: number) {
     return this.queue.run(async () => {
+      // The clock is caught up before the command is read.
+      const caughtUp = structuredClone(this.game);
+      if (tick(caughtUp, now)) await this.commit(caughtUp, actor, 'tick', now);
       const g = structuredClone(this.game);
       const summary = execute(g, actor, c, now);
       await this.commit(g, actor, c.action, now);
+      this.events.push({ kind: 'act', actor, command: c, now });
       await this.direct(now);
       return summary;
     });

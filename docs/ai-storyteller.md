@@ -134,8 +134,10 @@ never a ranked, Sandbox or Night Rite table.
   notes) and gain one, `reopenChoice` (see [Missing choices](#missing-choices)).
   The server reads a submitted choice field for field.
 - **The organizer** (the table's host credential) keeps only
-  `ORGANIZER_ACTIONS` in `engine/execute.ts`. Every other Storyteller
-  command, rewind and edit is refused.
+  `ORGANIZER_ACTIONS` in `engine/execute.ts`: `returnLobby`, and
+  `directorRetry` after a stop the server may try again (see
+  [Stops](#stops)). Every other Storyteller command, rewind and edit is
+  refused.
 - **An override** is refused whoever sends it.
 - **The server** never logs in as the Storyteller. It applies one of the
   typed steps in `effects.ts` (`night-task`, `death`, `dawn`, `day-end`),
@@ -164,9 +166,12 @@ impairment is zero.
 1. `obligation(g, now)` names the one thing the game is owed next, or says
    to wait. During the night it waits for the whole choice window. If a
    choice is still owed then, it asks for it again before any task is
-   resolved ([Missing choices](#missing-choices)); otherwise it takes the
-   night tasks in order. A task outside the supported list, or an impaired
-   information role, stops the game instead of guessing.
+   resolved ([Missing choices](#missing-choices)); otherwise it settles a
+   queued death, then takes the night tasks in order, then dawn. By day
+   it settles a queued death, waits while players and timers move the day
+   on, and acts again at the day's review ([A whole game](#a-whole-game)).
+   A task outside the supported list, or an impaired role with no neutral
+   rule, stops the game instead of guessing.
 2. `propose` works out the step. A clue uses the pinned scorer over the
    stored facts; if scoring throws, the neutral pick among the same legal
    options stands in.
@@ -184,6 +189,64 @@ into a pause with a fixed code (`SafeCode`), never an error text. The
 table object calls it after each committed action and on the alarm
 (`directMethod`), at most `DIRECTOR_STEPS_PER_WAKE` steps per wake;
 `directorWake` tells `schedule` when the next turn is due.
+
+### A whole game
+
+The server carries the eight-seat Lanterns game from its first night to a
+winner. Players nominate, vote and talk; the table's ordinary timers move
+the day from discovery to discussion, nominations and the review. The
+server reads no chat and no notes, and takes only the steps below.
+
+| Moment                  | Step         | What decides it                                                                                                 |
+| ----------------------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
+| Introductions (night 1) | `night-task` | The engine. Dawn waits one more night choice length after they are sent, so they are never cut short            |
+| Librarian, Teacher      | `night-task` | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                         |
+| Detective, Watchman     | `night-task` | The engine's truthful answer to the seat's own choice                                                           |
+| Carpenter, Gargoyle     | `night-task` | The engine                                                                                                      |
+| Monster                 | `night-task` | The seat's own choice; the engine queues the death                                                              |
+| A queued death          | `death`      | The engine settles it. A kill that goes through frightens one living neighbor, by the neutral pick              |
+| Dawn                    | `dawn`       | The engine, then `automaticWinner`: a game that is already won ends at dawn                                     |
+| The day's review        | `day-end`    | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner |
+
+Neutral rules stand in where the story would otherwise decide. Each is
+`neutralPick` over the legal options, fixed by the match's secret seed and
+the obligation's key, so it is the same on every replay and reads nothing
+the players said:
+
+- **Monster's fear:** one of the engine's living neighbors of the victim.
+  A prevented death frightens nobody.
+- **Impaired Detective:** Yes or No.
+- **Impaired Watchman:** what really happened, or one other living seat.
+- **Impaired Monster:** no rule is needed; the engine makes the kill fail.
+- **Any other impaired information role** has no neutral rule and stops
+  the game with `unsupported-task`.
+
+Keys name the round, the night or day and the occurrence (`…/n2/monster:…`,
+`…/n2/death/<id>`, `…/n2/dawn`, `…/d2/day-end/1` and `/2`), so a step
+taken once is never taken again, whatever order alarms and commands
+arrive in. A game a person replays by hand from the same choices and the
+same steps reaches the same players, messages and winner.
+
+### Stops
+
+A step the server cannot take stops the game with a pause and a fixed
+code; it is never forced and never handed to a human Storyteller.
+
+- **Try again.** A pause of reason `integrity` sets `automatic.retry` in
+  the organizer's view only. `directorRetry` (organizer only, no
+  arguments) clears the pause and the server takes its turn again from
+  the same obligation. If nothing changed it stops again, with a new
+  bound. The command reveals nothing: the organizer still sees no role,
+  no code and no reason.
+- **Sealed.** A pause of reason `sealed` cannot be tried again
+  ([Restore and reload](#restore-and-reload)).
+- **The bound.** A stop of any reason that has stood for
+  `ABANDON_AFTER_MS` (30 minutes from when it began; a reopened choice
+  window does not extend it) ends the game through `abandonGame`: the
+  table returns to an ordinary lobby with one neutral message, no winner,
+  no recap and no rating. `directorWake` asks for the alarm at that time,
+  so an abandoned table needs nobody to open it.
+- **Leaving sooner.** The organizer's `returnLobby` works during any stop.
 
 ### Missing choices
 
@@ -218,9 +281,9 @@ part in `director.ts`.
   `pause.lapsed` and the organizer's view carries `automatic.exit`: a flag
   only, never whose choice is missing. Any reply or new window clears it,
   so with several seats missing it needs all of their windows to have run
-  out. After that turn the server asks for no wake until a person acts.
-  The flag announces that leaving is possible; this build has no command
-  that cancels a round.
+  out. After that turn the server asks for no wake until a person acts
+  or the stop's bound runs out ([Stops](#stops)). The flag announces that
+  leaving is possible; this build has no command that cancels a round.
 
 A missing vote is not a missing choice: the ballot closes on its timer and
 counts it as an abstention, as at any table. A table people run is
@@ -250,7 +313,9 @@ decides after the timer, and `reopenChoice` is refused.
 | `tests/storyteller-score.test.ts`    | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report |
 | `tests/storyteller-director.test.ts` | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore       |
 | `tests/storyteller-choices.test.ts`  | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
-| `tests/director-table.ts`            | A unit-test table: the real queue, storage and server-turn method                                         |
+| `tests/storyteller-game.test.ts`     | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound |
+| `tests/director-table.ts`            | A unit-test table: the real queue, storage and server-turn method, with a log of every event              |
+| `tests/director-play.ts`             | Plays a scripted game at that table and replays its log by hand with Storyteller commands                 |
 
 `tests/concurrency.test.ts`, `tests/saved-state.test.ts`,
 `tests/game-parts.test.ts` and `tests/hidden-info-leak.test.ts` each hold

@@ -4,14 +4,19 @@
 // the organizer is told about.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execute, nightChoiceTask, tick } from '../lib/game/engine.ts';
+import {
+  execute,
+  nextDeadline,
+  nightChoiceTask,
+  tick,
+} from '../lib/game/engine.ts';
 import { nightChoicesReady } from '../lib/game/hms.ts';
 import {
+  ABANDON_AFTER_MS,
   directorTurn,
   missingChoices,
   obligation,
 } from '../lib/game/storyteller/director.ts';
-import { applyStep } from '../lib/game/storyteller/effects.ts';
 import { lanternsFixture, seatId } from '../lib/game/storyteller/fixture.ts';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
@@ -70,18 +75,15 @@ const reopen = (table: FakeTable, n: number, now: number) =>
 async function secondNight() {
   const table = FakeTable.automatic();
   await reply(table, 5, pair(2, 4), 10);
-  await table.alarm(WINDOW);
-  const dawnAt = WINDOW + 1_000;
-  await table.edit((g) => {
-    if (g.phase !== 'night') return;
-    applyStep(g, { kind: 'dawn' }, dawnAt);
-  }, dawnAt);
-  // Day timers run out with nobody nominated.
-  for (let i = 0; i < 8 && table.game.night < 2; i++) {
-    const at = (table.game.deadline ?? dawnAt) + 1;
-    await table.alarm(at);
-    if (table.game.phase === 'dayReview' && table.game.night < 2)
-      await table.edit((g) => applyStep(g, { kind: 'day-end' }, at), at);
+  // Only alarms from here: the night's steps, dawn, the day's timers and
+  // the day's end.
+  let now = 10;
+  for (let i = 0; i < 12 && table.game.night < 2; i++) {
+    const due = [table.wake(now), nextDeadline(table.game, now)].filter(
+      (t): t is number => t !== null,
+    );
+    now = Math.max(now, Math.min(...due));
+    await table.alarm(now);
   }
   assert.equal(table.game.night, 2);
   assert.equal(table.game.phase, 'night');
@@ -119,6 +121,7 @@ void test('an unanswered choice stops the night before any step; only its owner 
     waiting: true,
     reopen: false,
     exit: false,
+    retry: false,
   });
   // Everyone else gets one fixed line: a wait, with nothing on who, which
   // role, how many or why. Their clock still shows the ordinary window.
@@ -130,6 +133,7 @@ void test('an unanswered choice stops the night before any step; only its owner 
       waiting: true,
       reopen: false,
       exit: false,
+      retry: false,
     });
     const text = JSON.stringify(theirs);
     for (const hidden of [
@@ -160,6 +164,7 @@ void test('an unanswered choice stops the night before any step; only its owner 
     waiting: true,
     reopen: false,
     exit: false,
+    retry: false,
   });
   assert.equal(theirs.nightChoiceDeadline, WINDOW);
   for (const hidden of [stop.id, window.id, String(window.deadline)])
@@ -338,7 +343,8 @@ void test('a reply at the deadline fails; the owner alone may open the choice ag
   await table.alarm(window.deadline);
   assert.equal(pause(table)!.lapsed, true);
   assert.equal(pause(table)!.id, first.id);
-  assert.equal(table.wake(window.deadline + 1), null);
+  // Its only wake left is the bound on how long a stop may stand.
+  assert.equal(table.wake(window.deadline + 1), first.at + ABANDON_AFTER_MS);
   const commits = table.commits.length;
   for (const later of [1, LENGTH, 10 * LENGTH])
     assert.equal(await table.alarm(window.deadline + later), false);
@@ -354,11 +360,13 @@ void test('a reply at the deadline fails; the owner alone may open the choice ag
     waiting: true,
     reopen: false,
     exit: true,
+    retry: false,
   });
   assert.deepEqual(seen(table, 5, after).automatic, {
     waiting: true,
     reopen: true,
     exit: false,
+    retry: false,
   });
   assert.equal(seen(table, 5, after).nightChoice, null);
   for (const n of [1, 2, 3, 4, 6, 7, 8])
@@ -366,6 +374,7 @@ void test('a reply at the deadline fails; the owner alone may open the choice ag
       waiting: true,
       reopen: false,
       exit: false,
+      retry: false,
     });
   // Only the missing seat may ask.
   for (const n of [0, 2, 8])
@@ -427,7 +436,10 @@ void test('with two seats missing, the way out waits for every window to run out
   await table.alarm(end + 20_000 + LENGTH);
   assert.equal(pause(table)!.lapsed, true);
   assert.equal(organizer(table, end + 20_000 + LENGTH).automatic?.exit, true);
-  assert.equal(table.wake(end + 20_000 + LENGTH + 1), null);
+  assert.equal(
+    table.wake(end + 20_000 + LENGTH + 1),
+    pause(table)!.at + ABANDON_AFTER_MS,
+  );
   assert.equal(sent(table, MONSTER), undefined);
 });
 

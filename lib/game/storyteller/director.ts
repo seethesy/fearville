@@ -9,11 +9,19 @@ import {
   nightChoiceDeadlineFor,
   openChoiceWindow,
   pendingDeath,
+  preventedBy,
   type Task,
 } from '../hms.ts';
-import { detectiveAnswer, isHof } from '../hof.ts';
+import { detectiveAnswer, isHof, monsterFearOptions } from '../hof.ts';
 import { presetById } from '../hof/presets.ts';
-import { uuid, type DirectorPause, type Game, type Phase } from '../types.ts';
+import { abandonGame } from '../lobby.ts';
+import {
+  uuid,
+  type DeathItem,
+  type DirectorPause,
+  type Game,
+  type Phase,
+} from '../types.ts';
 import { clueOptions, digestOf } from './clues.ts';
 import {
   applyStep,
@@ -32,6 +40,12 @@ export const SUPPORTED_POLICIES: readonly string[] = [POLICY_VERSION];
 export const LIVE_BUDGET = 0;
 export const RECEIPT_LIMIT = 256;
 export const FACT_LIMIT = 64;
+/**
+ * How long a stop may stand. A game still stopped this long after the stop
+ * began is abandoned: everyone returns to the lobby and nothing of it is
+ * kept.
+ */
+export const ABANDON_AFTER_MS = 30 * 60_000;
 const LANTERNS = 'horrors-8-lanterns';
 
 /** Fixed, content-free words for why the server stopped. */
@@ -183,11 +197,25 @@ const INTRODUCTIONS = ['minioninfo', 'demoninfo'];
 const SCORED = ['hoflibrarian', 'teacher'];
 // Abilities whose result the engine computes from the player's choice.
 const ENGINE = ['carpenter', 'detective', 'watchman', 'monster', 'deaths'];
+const DAY: readonly Phase[] = [
+  'discovery',
+  'discussion',
+  'nomination',
+  'defense',
+  'voting',
+  'dayReview',
+];
 
+/** What a step answers: a night task, a queued death, dawn or the day's end. */
+export type Owed =
+  | { kind: 'night-task'; task: Task }
+  | { kind: 'death'; death: DeathItem }
+  | { kind: 'dawn' }
+  | { kind: 'day-end' };
 export type Obligation =
   /** Nothing to do before `until` (or until something else changes). */
   | { kind: 'wait'; until: number | null }
-  | { kind: 'step'; key: string; task?: Task }
+  | { kind: 'step'; key: string; owed: Owed }
   /** These night tasks' choices ran out of time unanswered. */
   | { kind: 'ask'; tasks: string[] }
   /** The game cannot go on by a supported step. */
@@ -202,16 +230,53 @@ export function missingChoices(g: Game) {
   );
 }
 
+// When the first night's private introductions have been up for one
+// ordinary window. Dawn waits for it, so they are never cut short.
+function introductionsEnd(g: Game) {
+  if (g.night !== 1) return 0;
+  const ids = new Set(
+    Object.values(g.nightIntroductions ?? {}).map((i) => i.id),
+  );
+  if (!ids.size) return 0;
+  const sent = g.messages.filter((m) => ids.has(m.id)).map((m) => m.at);
+  return Math.max(0, ...sent) + (g.timers.nightChoice ?? 60) * 1000;
+}
+
 /** The one thing the game is owed next, read from the game alone. */
 export function obligation(g: Game, now: number): Obligation {
   const mark = g.director;
-  if (!mark || mark.pause) return { kind: 'wait', until: null };
-  if (g.phase !== 'night') return { kind: 'wait', until: null };
+  const wait = (until: number | null = null): Obligation => ({
+    kind: 'wait',
+    until,
+  });
+  if (!mark || mark.pause) return wait();
+  const death = pendingDeath(g);
+  if (DAY.includes(g.phase)) {
+    const at = `${mark.round}/d${g.day}`;
+    // A queued death is settled before anything else the day owes.
+    if (death)
+      return {
+        kind: 'step',
+        key: `${at}/death/${death.id}`,
+        owed: { kind: 'death', death },
+      };
+    // Nominations, votes and the day's timers belong to the players and
+    // the clock. The server acts again once the review is reached: first
+    // to carry out the vote, then, with any execution settled, to end the
+    // day.
+    if (g.phase !== 'dayReview') return wait();
+    return {
+      kind: 'step',
+      key: `${at}/day-end/${g.execution ? 2 : 1}`,
+      owed: { kind: 'day-end' },
+    };
+  }
+  if (g.phase !== 'night') return wait();
   const at = `${mark.round}/n${g.night}`;
   // The whole choice window stays open: what a seat is shown during it is
   // never cut short, however fast the choices arrive.
   const opens = g.nightChoiceDeadline ?? 0;
-  if (now < opens) return { kind: 'wait', until: opens };
+  if (now < opens) return wait(opens);
   // A choice still owed stops the queue: expiry alone never stands in for
   // the player. While a window is open the server waits it out; once all
   // have closed, every seat that still owes one is asked again at once.
@@ -219,14 +284,27 @@ export function obligation(g: Game, now: number): Obligation {
   const open = missing
     .map((t) => nightChoiceDeadlineFor(g, t))
     .filter((deadline) => now < deadline);
-  if (open.length) return { kind: 'wait', until: Math.min(...open) };
+  if (open.length) return wait(Math.min(...open));
   if (missing.length) return { kind: 'ask', tasks: missing.map((t) => t.key) };
-  if (pendingDeath(g)) return { kind: 'wait', until: null };
+  if (death)
+    return {
+      kind: 'step',
+      key: `${at}/death/${death.id}`,
+      owed: { kind: 'death', death },
+    };
   const task = tasks(g).find((t) => !t.done);
-  if (!task) return { kind: 'wait', until: null };
-  if (![...INTRODUCTIONS, ...SCORED, ...ENGINE].includes(task.role))
-    return { kind: 'halt', code: 'unsupported-task' };
-  return { kind: 'step', key: `${at}/${task.key}`, task };
+  if (task) {
+    if (![...INTRODUCTIONS, ...SCORED, ...ENGINE].includes(task.role))
+      return { kind: 'halt', code: 'unsupported-task' };
+    return {
+      kind: 'step',
+      key: `${at}/${task.key}`,
+      owed: { kind: 'night-task', task },
+    };
+  }
+  const shown = introductionsEnd(g);
+  if (now < shown) return wait(shown);
+  return { kind: 'step', key: `${at}/dawn`, owed: { kind: 'dawn' } };
 }
 
 // ---------------------------------------------------------------- proposing
@@ -251,9 +329,13 @@ function choiceFields(g: Game, task: Task): StepFields {
 
 type Planned = { step: Step; fact?: DeliveredFact } | { halt: SafeCode };
 
+// The id of the player's choice a step for `owed` reads, or ''.
+const choiceRead = (g: Game, owed: Owed) =>
+  (owed.kind === 'night-task' && g.nightChoices?.[owed.task.key]?.id) || '';
+
 // The step for one night task. A scored clue uses the pinned policy; if
 // scoring fails the neutral pick among the same legal options stands in.
-function planTask(g: Game, d: DirectorState, task: Task): Planned {
+function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
   const fields = choiceFields(g, task);
   const step = (extra: StepFields = {}): Step => ({
     kind: 'night-task',
@@ -283,21 +365,64 @@ function planTask(g: Game, d: DirectorState, task: Task): Planned {
     return { step: step(clue.fields), fact: clueFact(g, clue) };
   }
   const me = g.players.find((p) => p.id === task.player);
-  // An impaired ability's answer is not bound to the truth. Without a
-  // neutral rule for it the server gives no answer at all.
-  if (me && !healthy(me) && task.role !== 'monster')
-    return { halt: 'unsupported-task' };
+  const impaired = !!me && !healthy(me);
   if (task.role === 'detective' && me) {
     const [a, b] = [fields.target, fields.target2].map((id) =>
       g.players.find((p) => p.id === id),
     );
     if (!a || !b) return { halt: 'step-refused' };
+    // An impaired answer is not bound to the truth. The neutral rule is a
+    // coin fixed by the match's secret and this task, not by the story.
+    const answer = impaired
+      ? (neutralPick(['No', 'Yes'], d.seed, key) as 'Yes' | 'No')
+      : detectiveAnswer(g, a, b);
     return {
-      step: step(),
-      fact: detectiveFact(g, me, a, b, detectiveAnswer(g, a, b)),
+      step: step(impaired ? { info: answer } : {}),
+      fact: detectiveFact(g, me, a, b, answer),
     };
   }
+  if (task.role === 'watchman' && me && impaired) {
+    // The neutral rule for an impaired lookout: what really happened, or
+    // one other living seat, picked the same way.
+    const others = g.players
+      .filter(
+        (p) =>
+          p.publicAlive &&
+          !p.departed &&
+          p.id !== me.id &&
+          p.id !== fields.target,
+      )
+      .map((p) => p.id);
+    const picked = neutralPick(['', ...others], d.seed, key);
+    const name = g.players.find((p) => p.id === picked)?.name;
+    return { step: step(name ? { info: name } : {}) };
+  }
+  // The engine turns an impaired Monster's visit into a kill that fails.
+  // Any other impaired ability has no neutral rule, so the server gives no
+  // answer at all.
+  if (impaired && task.role !== 'monster') return { halt: 'unsupported-task' };
   return { step: step() };
+}
+
+// The step that settles a queued death. A Monster's kill that goes through
+// frightens one of the engine's living neighbors of the victim: which one
+// is a neutral pick, fixed by the match's secret and the night or day
+// alone. A death that is prevented selects nobody.
+function planDeath(
+  g: Game,
+  d: DirectorState,
+  death: DeathItem,
+  key: string,
+): Planned {
+  const tag = key.slice(0, key.indexOf('/death/')) + '/fear';
+  const victim = g.players.find((p) => p.id === death.player);
+  const fields: StepFields = {};
+  if (victim?.alive && !preventedBy(g, death)) {
+    const near = monsterFearOptions(g, victim, death).map((p) => p.id);
+    const feared = near.length ? neutralPick(near, d.seed, tag) : null;
+    if (feared) fields.monsterFear = feared;
+  }
+  return { step: { kind: 'death', death: death.id, fields } };
 }
 
 /**
@@ -314,9 +439,13 @@ export function propose(
   if (o.kind === 'wait') return null;
   if (o.kind === 'ask') return { ask: o.tasks };
   if (o.kind === 'halt') return { halt: o.code };
-  const planned: Planned = o.task
-    ? planTask(g, d, o.task)
-    : { halt: 'unsupported-task' };
+  const owed = o.owed;
+  const planned: Planned =
+    owed.kind === 'night-task'
+      ? planTask(g, d, owed.task, o.key)
+      : owed.kind === 'death'
+        ? planDeath(g, d, owed.death, o.key)
+        : { step: { kind: owed.kind } };
   if ('halt' in planned) return planned;
   return {
     round: d.round,
@@ -328,7 +457,7 @@ export function propose(
     night: g.night,
     day: g.day,
     key: o.key,
-    choice: (o.task && g.nightChoices?.[o.task.key]?.id) || '',
+    choice: choiceRead(g, owed),
     step: planned.step,
     ...(planned.fact && { fact: planned.fact }),
     cost: 0,
@@ -358,8 +487,7 @@ export function staleness(
   if (d.receipts.some((r) => r.key === p.key)) return 'duplicate';
   const o = obligation(g, now);
   if (o.kind !== 'step' || o.key !== p.key) return 'stale-task';
-  if (((o.task && g.nightChoices?.[o.task.key]?.id) || '') !== p.choice)
-    return 'stale-choice';
+  if (choiceRead(g, o.owed) !== p.choice) return 'stale-choice';
   if (p.cost > d.budget) return 'over-budget';
   return null;
 }
@@ -418,17 +546,7 @@ function paused(
     // Fresh for every pause. The id carries no meaning and names nothing.
     pause: { id: uuid(), reason, code, at: now },
   };
-  const base: DirectorState = d ?? {
-    version: DIRECTOR_VERSION,
-    policy: game.director.policy,
-    round: game.director.round,
-    seed: '',
-    epoch: 0,
-    consent: 0,
-    budget: LIVE_BUDGET,
-    receipts: [],
-    facts: [],
-  };
+  const base: DirectorState = d ?? emptyState(game);
   const { replaced: _replaced, ...kept } = base;
   // Stopping makes every earlier proposal stale.
   return { game, director: { ...kept, epoch: base.epoch + 1 } };
@@ -458,6 +576,26 @@ function lapsed(g: Game, d: DirectorState, now: number): Turn | null {
   game.director = { ...game.director!, pause: { ...pause, lapsed: true } };
   return { game, director: d };
 }
+
+// A stop that has stood for the whole bound ends the game with no result.
+const abandonAt = (pause: DirectorPause) => pause.at + ABANDON_AFTER_MS;
+function abandoned(g: Game, d: DirectorState | undefined, now: number): Turn {
+  const game = structuredClone(g);
+  abandonGame(game, now);
+  // The lobby is not automatic: the table drops this state with the mark.
+  return { game, director: d ?? emptyState(g) };
+}
+const emptyState = (g: Game): DirectorState => ({
+  version: DIRECTOR_VERSION,
+  policy: g.director?.policy ?? '',
+  round: g.director?.round ?? '',
+  seed: '',
+  epoch: 0,
+  consent: 0,
+  budget: LIVE_BUDGET,
+  receipts: [],
+  facts: [],
+});
 
 /** Why the state kept beside a game cannot continue it, or null. */
 export function restoreIssue(
@@ -492,6 +630,7 @@ export function directorTurn(
   const mark = g.director;
   if (!mark) return null;
   const broken = restoreIssue(g, d);
+  if (mark.pause && now >= abandonAt(mark.pause)) return abandoned(g, d, now);
   if (mark.pause && (mark.pause.reason !== 'choice' || !broken))
     return lapsed(g, d!, now);
   // Without its own state, or under a version this build does not know,
@@ -537,14 +676,15 @@ export function directorWake(
   const mark = g.director;
   if (!mark) return null;
   const pause = mark.pause;
-  if (pause && pause.reason !== 'choice') return null;
+  // A stop is left alone until people act or its bound runs out.
+  if (pause && pause.reason !== 'choice') return abandonAt(pause);
   if (restoreIssue(g, d)) return now;
   if (pause) {
     // One wake when the last window runs out, then nothing until a person
-    // acts: an unanswered window never becomes a loop.
-    if (pause.lapsed) return null;
+    // acts or the bound runs out: an unanswered window never becomes a loop.
+    if (pause.lapsed) return abandonAt(pause);
     const ends = Object.values(pause.windows ?? {}).map((w) => w.deadline);
-    return ends.length ? Math.max(...ends) : now;
+    return ends.length ? Math.min(Math.max(...ends), abandonAt(pause)) : now;
   }
   if (d!.replaced) return now;
   const o = obligation(g, now);

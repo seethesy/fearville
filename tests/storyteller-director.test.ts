@@ -185,7 +185,10 @@ void test('the server waits out the choice window, then takes one legal step at 
     [3, 4, 5, 6, 7, 8],
   );
   assert.equal(table.meta.version, 8);
-  assert.equal(table.wake(WINDOW), null);
+  // Dawn waits one more ordinary window, so the first night's private
+  // introductions stay up as long as any other.
+  assert.equal(table.wake(WINDOW), WINDOW + 60_000);
+  assert.equal(table.game.phase, 'night');
 });
 
 void test('a missing choice stops the queue; nothing stands in for the player', async () => {
@@ -330,7 +333,7 @@ void test('after eviction or a lost reply an accepted decision does not run agai
   assert.deepEqual(woken.director, table.director);
   assert.deepEqual(woken.game.director, table.game.director);
   assert.equal(await woken.alarm(WINDOW), false);
-  assert.equal(await woken.alarm(WINDOW + 60_000), false);
+  assert.equal(await woken.alarm(WINDOW + 59_999), false);
   assert.deepEqual(woken.director!.receipts, receipts);
   assert.equal(woken.game.messages.length, messages);
   // Evicted while it waits for a choice: it picks up where it stopped, and

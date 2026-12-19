@@ -48,7 +48,8 @@ import { onlineView } from '../online.ts';
  * run it. `waiting` is the same for every seat and says nothing of what the
  * game waits for. `reopen` is set only for the seat whose own renewed
  * choice ran out. `exit` is set only for the organizer, once every missing
- * choice's window has run out.
+ * choice's window has run out, and `retry` only for the organizer, while
+ * the server has stopped itself and may be asked to try again.
  */
 function automaticView(
   g: Game,
@@ -63,6 +64,7 @@ function automaticView(
     waiting: !!pause,
     reopen: !a.host && !!choiceTask && choiceLapsed(g, choiceTask, now),
     exit: !!a.host && pause?.reason === 'choice' && !!pause.lapsed,
+    retry: !!a.host && pause?.reason === 'integrity',
   };
 }
 export function view(
