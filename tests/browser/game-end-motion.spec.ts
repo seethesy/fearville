@@ -25,9 +25,23 @@ async function openGame(page: Page, seats?: number) {
   );
   await skipTutorials(page);
   await closeNightPopups(page);
+  const progress = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === '/api/tutorials',
+  );
   if (seats) await openSizedFixture(page, 'voting-no-rite', { seats });
   else await openFixture(page, 'voting-no-rite');
   await expect(page.locator('.storyteller-ballot')).toBeVisible();
+  // A table tour opens once tutorial progress loads. Let it open and be
+  // skipped now: skipping it later could outlast the two-second entrance.
+  await progress;
+  const tour = page
+    .getByRole('dialog')
+    .filter({ has: page.getByRole('button', { name: 'Skip', exact: true }) });
+  await tour
+    .first()
+    .waitFor({ state: 'visible', timeout: 3_000 })
+    .catch(() => undefined);
+  await expect(tour).toHaveCount(0);
 }
 
 /** The Storyteller ends the game with Good as the winner. */
