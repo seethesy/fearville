@@ -7,7 +7,11 @@ import {
   textGroup,
   validateText,
 } from '../lib/ui-text/registry.ts';
-import { parseMarkdown } from '../lib/ui-text/markdown.ts';
+import {
+  parseInlineOnly,
+  parseMarkdown,
+  type Inline,
+} from '../lib/ui-text/markdown.ts';
 import { diffWords } from '../lib/ui-text/diff.ts';
 import { ALL_ROLES } from '../lib/game/types/roles.ts';
 import { GLOSSARY } from '../lib/game/glossary.ts';
@@ -94,6 +98,60 @@ void test('markdown parses to safe blocks', () => {
     t: 'ul',
     items: [[{ t: 'text', v: 'one' }], [{ t: 'text', v: 'two' }]],
   });
+});
+
+void test('a glossary definition shows its formatting and never links another term', () => {
+  const ids = (t: string) => glossaryId(t);
+  const nodes = parseInlineOnly(
+    'A **strong** word, an *aside* with [[Fear]] in **bold [[Fear]]**, [a link](/rules) and [the term](glossary:fear).\n\n- one *item*\n- two',
+    ids,
+  );
+  const walk = (list: Inline[]): Inline[] =>
+    list.flatMap((n) => ('c' in n ? [n, ...walk(n.c)] : [n]));
+  const all = walk(nodes);
+  // No raw markers reach the reader, and nothing opens a second popover.
+  const words = all.flatMap((n) => (n.t === 'text' ? [n.v] : [])).join('');
+  assert.doesNotMatch(words, /[*[\]]/);
+  assert.ok(!all.some((n) => n.t === 'term'));
+  assert.deepEqual(
+    nodes.map((n) => n.t),
+    [
+      'text',
+      'b',
+      'text',
+      'i',
+      'text',
+      'text',
+      'text',
+      'b',
+      'text',
+      'link',
+      'text',
+      'text',
+      'text',
+      'br',
+      'text',
+      'text',
+      'i',
+      'br',
+      'text',
+      'text',
+    ],
+  );
+  assert.equal(
+    words,
+    'A strong word, an aside with Fear in bold Fear, a link and the term.• one item• two',
+  );
+  // Every bundled definition and example reads clean this way.
+  for (const [key, value] of Object.entries(UI_TEXT))
+    if (/^glossary\..+\.(definition|example)$/.test(key))
+      assert.doesNotMatch(
+        walk(parseInlineOnly(value, ids))
+          .flatMap((n) => (n.t === 'text' ? [n.v] : []))
+          .join(''),
+        /\*\*|\[\[/,
+        key,
+      );
 });
 
 void test('word diff marks additions and deletions', () => {

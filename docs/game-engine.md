@@ -158,7 +158,11 @@ Observed in code:
   Setup overrides cannot put one in the Horror masks.
 - **Hidden information.** Only `lib/game/view/` decides what a viewer sees.
   Storyteller POV switching goes through `povViewer` (`lib/game/pov.ts`);
-  admin observers are read-only (`OBSERVER_READ_ONLY`).
+  admin observers are read-only (`OBSERVER_READ_ONLY`). Every route that
+  takes `?pov=` resolves it there (`/api/game`, `/api/table/feed`,
+  `/api/table/recap`, `/api/rite`), so an observer looking through a seat
+  gets that seat's feed, recap and Night Rite, and a seated player's `pov`
+  is ignored.
   `tests/hidden-info-leak.test.ts` fails when any view exposes another
   player's secrets; a deliberate new reveal needs an entry in its
   `ALLOWED_REVEALS`.

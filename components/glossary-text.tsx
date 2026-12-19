@@ -10,6 +10,15 @@ import {
   PopoverDescription,
 } from './ui/popover';
 import { useLiveText } from './text-context';
+import { parseInlineOnly } from '@/lib/ui-text/markdown';
+import { glossaryId } from '@/lib/ui-text/registry';
+import { inlineNodes } from './markdown-inline';
+
+// A definition and its example are Markdown. Inside the popover they show
+// their emphasis and links, and a term they mention stays plain words: a
+// definition never opens another definition.
+const formatted = (text: string) =>
+  inlineNodes(parseInlineOnly(text, glossaryId));
 
 export function DefinitionTerm({
   text,
@@ -36,11 +45,12 @@ export function DefinitionTerm({
           {live(`glossary.${term.id}.term`, term.term)}
         </PopoverTitle>
         <PopoverDescription id={descriptionId}>
-          {live(`glossary.${term.id}.definition`, term.definition)}
+          {formatted(live(`glossary.${term.id}.definition`, term.definition))}
         </PopoverDescription>
         {term.example && (
           <p className="glossary-example">
-            Example: {live(`glossary.${term.id}.example`, term.example)}
+            Example:{' '}
+            {formatted(live(`glossary.${term.id}.example`, term.example))}
           </p>
         )}
       </PopoverContent>

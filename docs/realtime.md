@@ -164,8 +164,15 @@ full views.
 
 Web table state uses `useTableSocket`. Action responses and push frames follow
 the same version ordering; fallback polls run at 30 seconds when the socket is
-down, with bounded reconnect backoff and a foreground refresh. HTTP actions
-remain available as a fallback and for older clients. Live clients send
+down, with bounded reconnect backoff and a foreground refresh. An action goes
+over the socket only while the socket is open (`TableConnection.isOpen()`:
+the handshake finished and it has not closed). At any other moment
+(connecting, reconnecting, a network that blocks WebSockets) it is posted to
+`POST /api/game` or `POST /api/rite` at once, and so is every `keepalive`
+request, which is sent as the page goes away (`sendTableAction` in
+`lib/game/table-transport.ts`). An action already sent on a socket that then
+dropped still waits to be resent on the next one. HTTP actions also serve
+older clients. Live clients send
 `{type: 'action', id, command}` and receive `{type: 'ack', id, ok, error?}`.
 A command with `viewByPush: true` (the web client sends it on every
 socket action) gets an ack with only `ok`, `error`, `status`, `summary`,
@@ -203,8 +210,13 @@ Sandbox shows request round-trip time and the arrival time of the matching
 push after send, using a request ID without including credentials in URLs.
 Friends, invites and presence polling is unchanged.
 
-Reconnect starts after socket close/error, browser visibility/online/focus,
-and native lifecycle resume. Retry delays grow from 250 ms to at most 5 s
+Reconnect starts after socket close/error. The page coming back also wakes
+the connection (`wakeOnReturn` in `lib/game/table-transport.ts`): becoming
+visible, the network returning and a native resume, each heard once through
+`onLifecycle`, and a page restored from the back-forward cache. Window focus
+wakes only a connection that is not open, so switching back to a window
+with a live table sends nothing and reconnects nothing. Retry delays grow
+from 250 ms to at most 5 s
 with jitter. Resume and Retry replace a socket that is not open at once. An
 open socket is first sent `{type:'ping', id}`: a `pong` within two seconds
 keeps it (replacing a live socket would end an Online Play house visit on
@@ -231,5 +243,6 @@ CI opens nineteen actual Miniflare sockets, checks each payload against its
 authorized `view()`, verifies private information and notes stay private, tests
 hash suppression for unrelated viewers, and closes a revoked seat's socket.
 Fake transports test disconnection, 30-second fallback, backoff, recovery and
-stale-frame rejection. Physical phone latency and background-app checks remain
+stale-frame rejection; `tests/table-transport.test.ts` covers where an
+action goes and what wakes the connection. Physical phone latency and background-app checks remain
 part of the separate playtest tickets.

@@ -24,6 +24,7 @@ import { RecapRating } from '../social/rate-storyteller';
 import { winnerVerdict } from '@/lib/game/winner';
 import { useMoment, useReducedMotion } from '@/hooks/use-motion';
 import { gameEndTimeline } from './game-end-timing';
+import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 
 // A finished game may show every seat's team: the word beside the colour.
 const TEAM_WORD: Partial<Record<Tone, string>> = {
@@ -46,6 +47,10 @@ export function GameEndPopup({
   const [ready, setReady] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Votes and the return are table actions: they go the way every other
+  // one does, and wait for the table connection like them.
+  const actionFetch = useTableActions();
+  const online = useTableOnline();
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       try {
@@ -118,7 +123,7 @@ export function GameEndPopup({
     setError('');
     try {
       const leaving = action === 'leaveLobby';
-      const response = await fetch(leaving ? '/api/session' : '/api/game', {
+      const init = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -128,7 +133,11 @@ export function GameEndPopup({
           version: game.version,
           ...(game.sandboxHost && !game.host ? { pov: game.me } : {}),
         }),
-      });
+      };
+      // Leaving is a session request; the other two are table actions.
+      const response = leaving
+        ? await fetch('/api/session', init)
+        : await actionFetch('/api/game', init);
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw Error(data.error || 'Unable to save. Try again.');
       if (leaving) {
@@ -226,6 +235,7 @@ export function GameEndPopup({
                   }
                   disabled={
                     busy ||
+                    !online ||
                     recap.myVotes.length >= limit ||
                     voted ||
                     (!game.host && p.id === game.me)
@@ -305,6 +315,12 @@ export function GameEndPopup({
             {error}
           </p>
         )}
+        {!online && (
+          <output className="muted">
+            Reconnecting. You can vote and return to the lobby once you are
+            connected.
+          </output>
+        )}
         <div className="mvp-actions">
           <button
             className="secondary"
@@ -315,7 +331,7 @@ export function GameEndPopup({
           </button>
           <button
             className="primary"
-            disabled={busy}
+            disabled={busy || !online}
             onClick={() => void act('returnLobby')}
           >
             Return to lobby

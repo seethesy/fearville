@@ -28,6 +28,9 @@ examples, role tips) is a small markdown subset, rendered as React elements by
 `components/markdown-text.tsx` (never HTML): paragraphs, line breaks, `- `
 lists, `**bold**`, `*italic*`, `[text](https://…)`, `[text](/path)`,
 `[[Glossary term]]` and `[text](glossary:id)`. Other keys are plain text.
+A glossary definition and its example, shown inside the term's popover, are
+one run of text there (`parseInlineOnly`): emphasis and links show, lists and
+paragraphs become lines, and a term they mention is plain words.
 Named placeholders such as `{count}` must be kept.
 
 ## Editing

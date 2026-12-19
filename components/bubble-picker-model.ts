@@ -154,8 +154,18 @@ export function buildBubbles({
       none: !o.value,
     };
     if (!o.value) return { ...base, name: o.label || 'None', tone: 'neutral' };
+    // An option this device cannot place (a player who has just left, a
+    // role or curse it does not know) is a neutral bubble with the
+    // option's own words, never a crash.
+    const unknown: Bubble = {
+      ...base,
+      name: o.label || o.value,
+      tone: 'neutral',
+      ...(o.sub ? { sub: o.sub, note: o.sub } : {}),
+    };
     if (kind === 'player') {
-      const p = players.find((q) => q.id === o.value)!;
+      const p = players.find((q) => q.id === o.value);
+      if (!p) return unknown;
       const held = storyteller && p.role ? role(p.role) : undefined;
       return {
         ...base,
@@ -184,7 +194,8 @@ export function buildBubbles({
           roleId: r.id,
           team: r.team,
         };
-      const k = CURSES.find((c) => c.id === o.value)!;
+      const k = CURSES.find((c) => c.id === o.value);
+      if (!k) return unknown;
       return {
         ...base,
         name: k.name,
@@ -192,12 +203,7 @@ export function buildBubbles({
         curseId: k.id,
       };
     }
-    return {
-      ...base,
-      name: o.label,
-      tone: 'neutral',
-      ...(o.sub ? { sub: o.sub, note: o.sub } : {}),
-    };
+    return unknown;
   };
   const all = options.map(bubble);
   if (kind !== 'role')
@@ -213,6 +219,9 @@ export function buildBubbles({
   const curses = all.filter((b) => b.curseId);
   if (curses.length)
     groups.push({ key: 'curses', title: 'Curses', bubbles: curses });
+  // A role or curse this device does not know still gets its bubble.
+  const other = all.filter((b) => !b.none && !b.team && !b.curseId);
+  if (other.length) groups.push({ key: 'other', title: '', bubbles: other });
   return { kind, groups };
 }
 

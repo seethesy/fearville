@@ -69,3 +69,31 @@ export function parseMarkdown(
   }
   return blocks;
 }
+
+/**
+ * The same text as one run of inline nodes, for a place that already sits
+ * inside a paragraph and must not open a popover of its own (a glossary
+ * definition, itself shown in a popover). Paragraphs and list items become
+ * lines, and a glossary term becomes its words.
+ */
+export function parseInlineOnly(
+  text: string,
+  glossaryId: (term: string) => string | undefined,
+): Inline[] {
+  const plain = (nodes: Inline[]): Inline[] =>
+    nodes.map((n) =>
+      n.t === 'term'
+        ? { t: 'text', v: n.text }
+        : n.t === 'b' || n.t === 'i' || n.t === 'link'
+          ? { ...n, c: plain(n.c) }
+          : n,
+    );
+  const lines = parseMarkdown(text, glossaryId).flatMap((block) =>
+    block.t === 'p'
+      ? [block.c]
+      : block.items.map((item): Inline[] => [{ t: 'text', v: '• ' }, ...item]),
+  );
+  return lines.flatMap((line, i) =>
+    i ? [{ t: 'br' } as Inline, ...plain(line)] : plain(line),
+  );
+}

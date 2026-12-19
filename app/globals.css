@@ -4915,6 +4915,11 @@ button.glossary-trigger:focus-visible {
 .glossary-bubble [data-slot='popover-description'] {
   color: inherit;
 }
+/* A definition's own links read on the pale bubble. */
+.glossary-bubble a {
+  color: inherit;
+  text-decoration: underline;
+}
 
 /* ------------------------------------------------------------------ */
 /* Tutorials                                                           */
