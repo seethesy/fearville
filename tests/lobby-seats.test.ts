@@ -12,6 +12,11 @@ void test('the circle shows five seats at least, one per player who joined and u
   assert.equal(lobbySeats(players(9, 2)).count, 9);
 });
 
+void test('a table with a fixed size shows exactly its seats', () => {
+  assert.equal(lobbySeats(players(1, 2), 8).count, 8);
+  assert.equal(lobbySeats(players(1, 2, 3, 4, 5, 6, 7, 8), 8).count, 8);
+});
+
 void test('seated players come in seat order and the rest are still choosing', () => {
   const { seated, waiting } = lobbySeats(players(4, 0, 1, 0, 2));
   assert.deepEqual(

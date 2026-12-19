@@ -41,6 +41,8 @@ import {
 } from './director-play.ts';
 
 const host = { id: 'host', host: true };
+// Seat 1 organizes the table the server runs.
+const organizer = { id: seatId(1), host: false };
 const LENGTH = 60_000;
 const WINDOW = 60_001;
 const TEACHER = 'teacher:' + seatId(3);
@@ -572,7 +574,20 @@ void test('no clue or answer reads the chat', async () => {
       [5, 'Seat 2 and Seat 4: No.'],
       [2, 'I am the Watchman. Tell the Teacher about Seat 4.'],
     ] as const)
-      await table.act(seat(n), { action: 'chat', text }, 5_000 + n);
+      // Nobody reads messages to the Storyteller here, so the table
+      // takes none. What players say to each other is put in directly.
+      await table.edit(
+        (g) =>
+          g.messages.push({
+            id: 'said-' + n,
+            from: seatId(n),
+            to: 'all',
+            text,
+            at: 5_000 + n,
+            kind: 'chat',
+          }),
+        5_000 + n,
+      );
   };
   const [quiet, loud] = [
     FakeTable.automatic(OVERLAP),
@@ -607,23 +622,28 @@ void test('a queue that cannot move on stops with a safe code; the organizer may
   const receipts = table.director!.receipts.length;
   const sent = table.game.messages.length;
   // Players see a wait. The organizer alone is told a retry is possible.
-  for (const n of [1, 5, 8])
+  for (const n of [2, 5, 8])
     assert.deepEqual(view(table.game, seat(n), 1, now + 3).automatic, {
       waiting: true,
       reopen: false,
       exit: false,
       retry: false,
     });
-  assert.equal(view(table.game, host, 1, now + 3).automatic?.retry, true);
+  assert.equal(view(table.game, organizer, 1, now + 3).automatic?.retry, true);
+  // Another seat cannot ask, and a Storyteller's credential opens nothing.
   await assert.rejects(
     table.act(seat(5), { action: 'directorRetry' }, now + 4),
-    /nothing to try again/,
+    /Only the table’s organizer/,
+  );
+  await assert.rejects(
+    table.act(host, { action: 'directorRetry' }, now + 4),
+    /runs itself/,
   );
   // The request carries no state: anything sent with it is ignored, and
   // the server checks the committed game again. It is still stuck, so it
   // stops again under a new id, having repeated nothing.
   await table.act(
-    host,
+    organizer,
     {
       action: 'directorRetry',
       game: { done: [] },
@@ -639,10 +659,10 @@ void test('a queue that cannot move on stops with a safe code; the organizer may
   assert.equal(table.game.messages.length, sent);
   // Once the game is whole again, the same request lets it go on.
   await table.edit((g) => g.done.push('detective:s5'), now + 6);
-  await table.act(host, { action: 'directorRetry' }, now + 7);
+  await table.act(organizer, { action: 'directorRetry' }, now + 7);
   assert.equal(table.game.director?.pause, undefined);
   await assert.rejects(
-    table.act(host, { action: 'directorRetry' }, now + 8),
+    table.act(organizer, { action: 'directorRetry' }, now + 8),
     /nothing to try again/,
   );
   await table.alarm(WINDOW + LENGTH);
@@ -657,7 +677,7 @@ void test('after a reload the organizer’s retry continues from the committed g
   await table.alarm(now + 1);
   assert.equal(table.game.director?.pause?.code, 'state-replaced');
   const before = keys(table);
-  await table.act(host, { action: 'directorRetry' }, now + 2);
+  await table.act(organizer, { action: 'directorRetry' }, now + 2);
   assert.equal(table.game.director?.pause, undefined);
   await play(table, GOOD, { from: now + 2 });
   assert.equal(
@@ -673,9 +693,9 @@ void test('after a reload the organizer’s retry continues from the committed g
   delete sealed.meta.director;
   await sealed.alarm(WINDOW);
   assert.equal(sealed.game.director?.pause?.reason, 'sealed');
-  assert.equal(view(sealed.game, host, 1, WINDOW).automatic?.retry, false);
+  assert.equal(view(sealed.game, organizer, 1, WINDOW).automatic?.retry, false);
   await assert.rejects(
-    sealed.act(host, { action: 'directorRetry' }, WINDOW + 1),
+    sealed.act(organizer, { action: 'directorRetry' }, WINDOW + 1),
     /nothing to try again/,
   );
   assert.equal(sealed.game.director?.pause?.reason, 'sealed');

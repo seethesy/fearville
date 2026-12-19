@@ -61,6 +61,11 @@ export async function lobbyPlan(name: string, args: Args): Promise<Plan> {
       throw new UserError('This game has already ended.');
     cancelGame(game, Date.now());
   } else if (name === 'storyteller') {
+    // A table the server runs has no Storyteller's seat to hand to anyone.
+    if (game.automatic)
+      throw new UserError(
+        'The AI Storyteller runs this table. It cannot be given a Storyteller.',
+      );
     const a = await targetAccount(String(args.account));
     if (a.banned !== null)
       throw new UserError('A banned account cannot be Storyteller.');

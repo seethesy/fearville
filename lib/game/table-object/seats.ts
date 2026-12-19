@@ -150,9 +150,42 @@ export function seated(
 ) {
   return (
     pushAllowed(rows, actor, now, allowlist) &&
-    (actor.host ||
-      !!actor.observer ||
-      game.players.some((p) => p.id === actor.id && !p.departed))
+    (!!actor.observer ||
+      // A table the server runs seats no Storyteller.
+      (actor.host
+        ? !game.automatic
+        : game.players.some((p) => p.id === actor.id && !p.departed)))
+  );
+}
+
+/**
+ * Whether a credential is the organizer's own at a table the server runs:
+ * it is a player's credential for the organizer's seat, and that seat still
+ * belongs to the account the organizer's rights were given to. A seat
+ * whose account is gone, or was never that account, organizes nothing.
+ */
+export function organizerCredential(
+  rows: SeatRow[],
+  actor: Actor,
+  game: Game,
+  now: number,
+) {
+  const table = game.automatic;
+  return (
+    !!table?.organizer &&
+    !actor.host &&
+    !actor.observer &&
+    actor.id === table.organizer &&
+    rows.some(
+      (m) =>
+        m.token_hash === actor.credentialHash &&
+        m.expires > now &&
+        m.player === table.organizer &&
+        !m.host &&
+        m.mode === null &&
+        m.seat_account === table.account &&
+        m.account_id === table.account,
+    )
   );
 }
 

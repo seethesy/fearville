@@ -19,12 +19,19 @@ import {
 import { createStatements } from '@/lib/game/part-store';
 import { readFlags } from '@/lib/flags/flags';
 import {
+  automaticEnabled,
   enabled,
   newGamesAllowed,
   onlineEnabled,
   scriptEnabled,
 } from '@/lib/flags/catalog';
-import { NEW_GAMES_OFF, ONLINE_OFF } from '@/lib/flags/game';
+import { AUTOMATIC_OFF, NEW_GAMES_OFF, ONLINE_OFF } from '@/lib/flags/game';
+import {
+  AUTOMATIC_HOST_NAME,
+  AUTOMATIC_SCRIPT,
+  newAutomaticGame,
+  tableNotice,
+} from '@/lib/game/storyteller/table';
 import { SCRIPTS } from '@/lib/game/types';
 import { auth, read, authenticatedRead } from '@/lib/game/store';
 import {
@@ -50,7 +57,7 @@ export async function GET(r: Request) {
       });
     const player = game.players.find((p) => p.id === actor.id);
     requireThat(
-      actor.host || (player && !player.departed),
+      (actor.host && !game.automatic) || (player && !player.departed),
       'This seat is no longer available.',
     );
     return json({
@@ -118,6 +125,21 @@ export async function POST(r: Request) {
     // table made without it, and the sandbox, play in person.
     const online = body.action === 'create' && body.online === true;
     if (online) requireThat(onlineEnabled(flags), ONLINE_OFF);
+    // A table the AI Storyteller runs is made only when the request asks
+    // for one in so many words: anything else makes a table its maker runs.
+    const automatic = body.action === 'create' && body.storyteller === 'ai';
+    requireThat(
+      body.action !== 'create' ||
+        body.storyteller === undefined ||
+        body.storyteller === 'ai' ||
+        body.storyteller === 'human',
+      'Choose who runs the table.',
+    );
+    if (automatic)
+      requireThat(
+        automaticEnabled(flags) && scriptEnabled(flags, AUTOMATIC_SCRIPT),
+        AUTOMATIC_OFF,
+      );
     // A returning device keeps its existing identity, including Storyteller
     // permissions, instead of creating another seat or failing after start.
     if (body.action === 'join' && tokenOf(r)) {
@@ -135,7 +157,7 @@ export async function POST(r: Request) {
       ) {
         const { game } = await read(current.code);
         requireThat(
-          current.actor.host ||
+          (current.actor.host && !game.automatic) ||
             game.players.some((p) => p.id === current.actor.id),
           'This seat is no longer available.',
         );
@@ -173,11 +195,22 @@ export async function POST(r: Request) {
           .bind(code)
           .first();
         if (exists) continue;
+        // At a table the AI Storyteller runs, the maker takes an ordinary
+        // player's credential for their own seat. No Storyteller's
+        // credential is ever written for it.
+        const made = automatic
+          ? newAutomaticGame(code, name, account!.id, defaults)
+          : null;
         const game =
-          body.action === 'createSandbox'
+          made?.game ??
+          (body.action === 'createSandbox'
             ? newSandboxGame(code, name)
-            : newGame(code, name);
-        if (!game.sandbox && !scriptEnabled(flags, game.script ?? 'horrors')) {
+            : newGame(code, name));
+        if (
+          !made &&
+          !game.sandbox &&
+          !scriptEnabled(flags, game.script ?? 'horrors')
+        ) {
           const open = Object.keys(SCRIPTS).find((k) =>
             scriptEnabled(flags, k),
           );
@@ -189,11 +222,33 @@ export async function POST(r: Request) {
           ...createStatements(db, game, Date.now()),
           db
             .prepare(
-              'INSERT INTO members (token_hash,code,player,host,expires) VALUES (?,?,?,1,?)',
+              'INSERT INTO members (token_hash,code,player,host,expires) VALUES (?,?,?,?,?)',
             )
-            .bind(tokenHash, code, 'host', memberExpiry()),
+            .bind(
+              tokenHash,
+              code,
+              made ? made.player.id : 'host',
+              made ? 0 : 1,
+              memberExpiry(),
+            ),
+          // The organizer's seat belongs to their account from the first
+          // write: their rights are never held by a seat with no account.
+          ...(made
+            ? [
+                db
+                  .prepare(
+                    'INSERT INTO account_seats (id,account,code,player,host) VALUES (?,?,?,?,0)',
+                  )
+                  .bind(
+                    code + ':' + made.player.id,
+                    account!.id,
+                    code,
+                    made.player.id,
+                  ),
+              ]
+            : []),
         ]);
-        if (account)
+        if (account && !made)
           await notifyAttached(await attachMember(tokenHash, account.id, true));
         await table(code).read(code);
         return json({ code, token }, 200, { 'Set-Cookie': cookie(r, token) });
@@ -233,6 +288,24 @@ export async function POST(r: Request) {
       account || enabled(flags, 'guests'),
       'Guest play is paused right now. Sign in to join this table.',
     );
+    // Nobody takes a seat at a table the AI Storyteller runs without
+    // having been shown what that means. The first request is answered
+    // with the table's notice; the seat is taken by the request that
+    // accepts it. A client that knows nothing of such tables shows the
+    // text and joins nothing.
+    requireThat(
+      /^(?:[0-9]{6}|[A-Z]{6})$/.test(code),
+      'Enter a 6-digit session code.',
+    );
+    const notice = tableNotice((await read(code)).game);
+    if (notice && body.storyteller !== 'ai')
+      return json(
+        {
+          error: `The ${AUTOMATIC_HOST_NAME} runs this table. Update the app to join it.`,
+          notice,
+        },
+        409,
+      );
     if (await joinSession(code, name, tokenHash, undefined, defaults)) {
       if (account)
         await notifyAttached(await attachMember(tokenHash, account.id));

@@ -19,7 +19,7 @@ import {
   type DirectorState,
 } from '../lib/game/storyteller/director.ts';
 import type { Step } from '../lib/game/storyteller/effects.ts';
-import { lanternsFixture } from '../lib/game/storyteller/fixture.ts';
+import { organizedLanterns } from '../lib/game/storyteller/fixture.ts';
 import { directMethod } from '../lib/game/table-object/director.ts';
 import type { TableContext } from '../lib/game/table-object/context.ts';
 import type { Actor, Command, Game } from '../lib/game/types.ts';
@@ -72,7 +72,7 @@ export class FakeTable {
     this.parts = new ObjectParts(storage);
   }
   /** A dealt Lanterns game handed to the server. */
-  static automatic(seed = SEED, game = lanternsFixture()) {
+  static automatic(seed = SEED, game = organizedLanterns()) {
     const table = new FakeTable();
     const director = enableAutomatic(game, seed);
     table.game = game;

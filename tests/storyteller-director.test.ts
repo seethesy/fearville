@@ -15,7 +15,11 @@ import {
   type DirectorState,
   type Proposal,
 } from '../lib/game/storyteller/director.ts';
-import { lanternsFixture, seatId } from '../lib/game/storyteller/fixture.ts';
+import {
+  lanternsFixture,
+  organizedLanterns,
+  seatId,
+} from '../lib/game/storyteller/fixture.ts';
 import { POLICY_VERSION } from '../lib/game/storyteller/score.ts';
 import type { Game } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
@@ -57,9 +61,12 @@ const proposalAt = (table: FakeTable, now = WINDOW) =>
   propose(table.game, table.director!, table.meta.version, now) as Proposal;
 
 void test('only the dealt eight-seat Lanterns game can be handed to the server', () => {
-  const g = lanternsFixture();
+  const g = organizedLanterns();
   assert.equal(automaticIssue(g), '');
+  // The same deal at a table a person runs is never the server's.
+  assert.equal(automaticIssue(lanternsFixture()), 'table-kind');
   const edits: [string, (x: Game) => void][] = [
+    ['table-kind', (x) => delete x.automatic],
     ['table-kind', (x) => (x.ranked = true)],
     ['table-kind', (x) => (x.sandbox = true)],
     ['script', (x) => (x.script = 'horrorsPlus')],

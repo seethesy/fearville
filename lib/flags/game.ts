@@ -19,6 +19,8 @@ export const ONLINE_CLOSED =
   'Online Play was turned off by the developers for this table. The game continues without it.';
 export const ONLINE_OFF =
   'Online Play is unavailable right now. Create the table without it.';
+export const AUTOMATIC_OFF =
+  'AI Storyteller tables are not open right now. Host the game yourself instead.';
 export const NEW_GAMES_OFF =
   'New games are paused for maintenance. Try again soon.';
 

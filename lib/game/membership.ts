@@ -56,6 +56,9 @@ export function removeMember(
     p.departed = true;
     riteMemberLeft(g, p.id, now);
   }
+  // An organizer who leaves gives up the table's organizer rights for
+  // good. They pass to nobody.
+  if (g.automatic?.organizer === p.id) g.automatic.organizer = '';
   finishVotingIfReady(g, now);
   g.history = [];
   log(

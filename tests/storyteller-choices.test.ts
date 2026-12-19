@@ -17,7 +17,11 @@ import {
   missingChoices,
   obligation,
 } from '../lib/game/storyteller/director.ts';
-import { lanternsFixture, seatId } from '../lib/game/storyteller/fixture.ts';
+import {
+  lanternsFixture,
+  organizedLanterns,
+  seatId,
+} from '../lib/game/storyteller/fixture.ts';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { FakeTable } from './director-table.ts';
@@ -39,8 +43,9 @@ const windowOf = (table: FakeTable, key: string) =>
   pause(table)?.windows?.[key];
 const seen = (table: FakeTable, n: number, now: number) =>
   view(table.game, seat(n), table.meta.version, now);
+// Seat 1, the Librarian, organizes the table and owes no choice.
 const organizer = (table: FakeTable, now: number) =>
-  view(table.game, host, table.meta.version, now);
+  view(table.game, seat(1), table.meta.version, now);
 
 // A seat's reply to the choice it is shown now, or to an earlier `round`.
 function reply(
@@ -369,7 +374,7 @@ void test('a reply at the deadline fails; the owner alone may open the choice ag
     retry: false,
   });
   assert.equal(seen(table, 5, after).nightChoice, null);
-  for (const n of [1, 2, 3, 4, 6, 7, 8])
+  for (const n of [2, 3, 4, 6, 7, 8])
     assert.deepEqual(seen(table, n, after).automatic, {
       waiting: true,
       reopen: false,
@@ -446,7 +451,7 @@ void test('with two seats missing, the way out waits for every window to run out
 void test('an Amnesiac’s renewed choice names no role', async () => {
   const table = FakeTable.automatic(
     undefined,
-    lanternsFixture(1, undefined, 'detective'),
+    organizedLanterns(1, undefined, 'detective'),
   );
   await table.alarm(WINDOW);
   const window = windowOf(table, DETECTIVE)!;

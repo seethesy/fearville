@@ -10,25 +10,25 @@ import { statusCommand } from './status.ts';
 import { phaseCommand } from './phases.ts';
 import { voteCommand } from './ballots.ts';
 import { isOnlineAction, onlineCommand, settleOnline } from '../online.ts';
-/**
- * What the table's organizer may still do while the server runs the game:
- * ask the server to try again after it stopped, and take a finished group
- * back to the lobby. Nothing here reads or changes a role, a choice or a
- * result.
- */
-export const ORGANIZER_ACTIONS: readonly string[] = [
-  'directorRetry',
-  'returnLobby',
-];
-// In automatic play nobody holds the Storyteller's tools. A player keeps
-// their own actions; the organizer keeps the short list above; a
-// Storyteller override is refused whoever sends it. The server's own steps
-// never come through here.
+import {
+  NO_STORYTELLER,
+  ORGANIZER_ACTIONS,
+  ORGANIZER_ONLY,
+  organizes,
+} from '../storyteller/table.ts';
+// At a table the server runs nobody holds the Storyteller's tools, before
+// a game, during one or after it. A player keeps their own actions; the
+// organizer, who is one of the players, adds the short list in
+// `ORGANIZER_ACTIONS`; a Storyteller's credential and a Storyteller
+// override are refused whoever sends them. The server's own steps never
+// come through here.
 function requireAutomaticPlay(g: Game, actor: Actor, c: Command) {
-  if (!g.director) return;
-  const refusal = 'The table runs itself in this game. That is not available.';
-  requireThat(c.override === undefined, refusal);
-  requireThat(!actor.host || ORGANIZER_ACTIONS.includes(c.action), refusal);
+  if (!g.automatic && !g.director) return;
+  requireThat(c.override === undefined && !actor.host, NO_STORYTELLER);
+  requireThat(
+    !ORGANIZER_ACTIONS.includes(c.action) || organizes(g, actor),
+    ORGANIZER_ONLY,
+  );
 }
 export function executeCommand(
   g: Game,
@@ -46,7 +46,7 @@ export function executeCommand(
   // it was last committed and checks everything again.
   if (c.action === 'directorRetry') {
     requireThat(
-      actor.host && g.director?.pause?.reason === 'integrity',
+      g.director?.pause?.reason === 'integrity',
       'There is nothing to try again.',
     );
     delete g.director.pause;

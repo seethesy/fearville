@@ -4,6 +4,7 @@
 import { execute, tasks } from '../engine.ts';
 import { presetById } from '../hof/presets.ts';
 import { newGame, newPlayer, type Game } from '../types.ts';
+import { AUTOMATIC_HOST_NAME } from './table.ts';
 
 const HOST = { id: 'host', host: true };
 /** The Lanterns roles, in the example's seat order (seat 1 first). */
@@ -66,6 +67,25 @@ export function lanternsFixture(
     },
     now,
   );
+  return g;
+}
+/** The seat that organizes the example when the server runs it. */
+export const ORGANIZER = seatId(1);
+/** The account the example's organizer rights belong to. */
+export const ORGANIZER_ACCOUNT = 'organizer-account';
+/**
+ * The example at a table the server runs: the same deal, with `organizer`
+ * as the seat that made the table.
+ */
+export function organizedLanterns(
+  now = 1,
+  roles: readonly string[] = LANTERNS_ROLES,
+  amnesiac = 'carpenter',
+  organizer = ORGANIZER,
+): Game {
+  const g = lanternsFixture(now, roles, amnesiac);
+  g.hostName = AUTOMATIC_HOST_NAME;
+  g.automatic = { organizer, account: ORGANIZER_ACCOUNT };
   return g;
 }
 function lanternsPreset() {

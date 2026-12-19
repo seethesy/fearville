@@ -1369,6 +1369,24 @@ footer {
     2.5rem Georgia,
     serif;
 }
+/* What a table the AI Storyteller runs is: one fact per row. */
+.ai-table-facts {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.ai-table-facts li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.ai-table-facts li:last-child {
+  border-bottom: 0;
+}
+.ai-table-facts strong {
+  color: var(--foreground);
+}
 .saved-game {
   display: flex;
   gap: 20px;

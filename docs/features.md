@@ -106,6 +106,15 @@ New tables use **Horrors of Fearville** automatically; select Horrors of Fearvil
 - **Engine.** Doctor saves, hidden Wraith visits, carried Monster fear, neutral Traveler goals and public declarations run on the queued night engine shared with Divine Celestials ([game-engine.md](game-engine.md)).
 - **iPhone.** The shell uses the shared table UI for rules, glossary, Gargoyle glimpse and declarations.
 
+## AI Storyteller tables
+
+While the `ai` switch is on, the Play page offers **Play with the AI Storyteller** beside **Host a game**. It makes a table no person runs: the app deals the characters and runs every night and day ([ai-storyteller.md](ai-storyteller.md)).
+
+- **The maker plays.** They take a seat like everyone else, see only their own character and get no Storyteller screens. As the table's organizer they alone start its games, ask the AI Storyteller to try again after it stopped itself and take a finished group back to the lobby. If they leave, nobody takes over and the table starts no more games.
+- **What it plays.** Horrors of Fearville Standard with exactly eight players, as a casual game: no rating changes. No Sandbox, Night Rite, other script or custom role counts.
+- **Before joining.** Entering the table's code shows what the table is (AI Storyteller, casual, exactly eight players, Online Play or in person) and takes the seat only after **Join this table**. An invitation shows the same on the Friends page.
+- **At the table.** The lobby has exactly eight seats and says who starts the game and what is still missing. Messages shows what the AI Storyteller tells a player in private; nothing can be sent to it.
+
 ## Social system
 
 Signed-in players get a public handle, a friends list, table invitations, a Storyteller rating, and a record of finished games. Guests can still play; everything below requires an account.

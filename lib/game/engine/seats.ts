@@ -7,7 +7,7 @@ import {
 } from '../avatars.ts';
 import { validDeathEffect } from '../cosmetics.ts';
 import {
-  maxPlayers,
+  seatLimit,
   type Game,
   type Actor,
   type Command,
@@ -50,7 +50,7 @@ export function executeSeatCommand(
     else {
       const seat = Number(c.seat);
       requireThat(
-        Number.isInteger(seat) && seat >= 1 && seat <= maxPlayers(g.script),
+        Number.isInteger(seat) && seat >= 1 && seat <= seatLimit(g),
         'Choose a valid seat.',
       );
       // A seated player moves straight to the open seat they claim.
@@ -272,6 +272,12 @@ export function executeSeatCommand(
         to === 'all' ||
         g.players.some((p) => p.id === to && !p.departed),
       'Choose a recipient.',
+    );
+    // Nobody reads a message to the Storyteller at a table the server
+    // runs, so none is taken.
+    requireThat(
+      !g.automatic || to.startsWith('channel:'),
+      'Nobody reads messages to the Storyteller at this table.',
     );
     const text = clean(c.text, 4000);
     requireThat(text, 'Write a message.');

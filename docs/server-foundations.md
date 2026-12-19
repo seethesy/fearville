@@ -151,6 +151,8 @@ index on that column.
   routes. A route's own value for a header wins.
 - Remote switches: `SWITCHES` and helpers such as `enabled`,
   `riteEnabled`, `scriptEnabled` in [lib/flags/catalog.ts](../lib/flags/catalog.ts);
+  a switch is on with no stored row unless its catalog entry sets
+  `initial: 'off'`, and `state()` is the one place that reads it;
   `readFlags()` in [lib/flags/flags.ts](../lib/flags/flags.ts) caches rows for
   30 seconds per environment; game effects in
   [lib/flags/game.ts](../lib/flags/game.ts). Clients read

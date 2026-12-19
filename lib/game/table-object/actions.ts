@@ -27,6 +27,8 @@ import {
 import type { Pattern } from '../../rite/types';
 import { type TableContext } from './context.ts';
 import { readGeneration } from '../../rite/generation-store';
+import { ORGANIZER_ACTIONS, ORGANIZER_ONLY } from '../storyteller/table.ts';
+import { organizerCredential } from './seats.ts';
 export function actionMethod(
   this: TableContext,
   code: string,
@@ -91,6 +93,20 @@ export function actionMethod(
       const g = structuredClone(this.game!),
         version = this.meta!.version;
       const viewer = this.viewer(g, actor, c.pov);
+      // The organizer's rights belong to one account's own seat. They are
+      // checked against the table's seats on every request, so a seat
+      // that changed hands, an admin's credential or a Storyteller's
+      // never carries them.
+      if (g.automatic && ORGANIZER_ACTIONS.includes(c.action))
+        requireThat(
+          organizerCredential(
+            (await this.tableFacts(code, actor.credentialHash)).rows,
+            actor,
+            g,
+            now,
+          ),
+          ORGANIZER_ONLY,
+        );
       if (rite) {
         if (
           ['configureRite', 'riteForce', 'riteRedeal', 'ritePassTurn'].includes(

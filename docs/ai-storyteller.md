@@ -9,8 +9,7 @@ override. The [Horrors decision matrix](horrors-decisions.md) says who owns
 each decision; this page maps where the automation lives.
 
 Human tables are unchanged. Nothing on this page runs unless a table was
-deliberately put in automatic play. No page or API starts automatic play
-yet: `enableAutomatic` is called only by tests.
+made for the server to run ([The table and its organizer](#the-table-and-its-organizer)).
 
 ## Implementation map
 
@@ -21,6 +20,7 @@ yet: `enableAutomatic` is called only by tests.
 | `lib/game/storyteller/score.ts`     | The versioned scoring policy, the neutral pick and the ranking of one task's candidates            |
 | `lib/game/storyteller/effects.ts`   | The typed steps the server may apply, each through the engine code a Storyteller's command reaches |
 | `lib/game/storyteller/director.ts`  | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload   |
+| `lib/game/storyteller/table.ts`     | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks  |
 | `lib/game/table-object/director.ts` | Runs the server's turns in the table's queue, one commit per step                                  |
 | `lib/game/storyteller/fixture.ts`   | The eight-seat Lanterns example with made-up seat ids, for offline comparison and tests only       |
 | `lib/game/storyteller/lab.ts`       | Named replays of the example and the comparison report built from them                             |
@@ -119,25 +119,82 @@ changing the policy or a replay. A replay that needs a clue after a
 Detective's answer marks its second night as one on which information
 roles learn again, as they do after a finished Night Rite.
 
+## The table and its organizer
+
+A table the server runs is made on purpose and stays one for good. It
+carries `Game.automatic`: the organizer's seat and the account the
+organizer's rights belong to (the account is in no view). A table without
+it is run by a person and nothing here applies to it.
+
+- **Making one.** `POST /api/session` with `action: 'create'` and
+  `storyteller: 'ai'`, signed in, while the `ai` switch is on
+  (`automaticEnabled`; the switch starts off and has no kill). Any other
+  request makes a table its maker runs, so a client that knows nothing of
+  these tables cannot make one by accident. `newAutomaticGame` seats the
+  maker as an ordinary player. The route writes a player's credential for
+  that seat and the seat's `account_seats` row in the same batch; no
+  Storyteller's credential is ever written for the table.
+- **What it is.** Horrors of Fearville Standard, exactly eight seats
+  (`AUTOMATIC_SEATS`, `seatLimit`), never ranked, never a Sandbox, no Night
+  Rite and no custom role counts. Online Play is the maker's choice, as at
+  any table. `automaticLobbyIssue` says in public words what a lobby still
+  needs before a game can start, and every seat's view carries it
+  (`storyteller.startIssue`).
+- **Joining.** Nobody takes a seat without being shown what the table is.
+  A join by code is answered with 409 and the table's notice
+  (`tableNotice`: AI Storyteller, casual, exactly eight players, Online
+  Play or in person); the seat is taken by the request that repeats the
+  join with `storyteller: 'ai'`. An invitation lists the same notice
+  (`IncomingInvite.automatic`) and is accepted the same way. A returning
+  seat is never asked again. `components/ai-table-facts.tsx` words the
+  notice on the join dialog, the invitation and the lobby.
+- **The organizer** is the maker's seat: a player like any other, with no
+  Storyteller's view, tools, inbox or tutorial. `organizes` is true only
+  for that seat while its player is still at the table. On top of a
+  player's commands the organizer has `ORGANIZER_ACTIONS` and nothing
+  else. Each takes no arguments, so none can name a seat, a role or a
+  choice.
+- **Bound to one account's own seat.** The table object checks every
+  organizer action against its seat rows (`organizerCredential`): the
+  credential is a player's, for the organizer's seat, not an admin's, and
+  that seat belongs to the account in `Game.automatic`. A seat keeps the
+  account it was first attached to, so a new device signed in to that
+  account is the same organizer and nobody else ever is.
+- **No way to become one.** No command names an organizer. When the
+  organizer leaves or is removed (`removeMember`), the seat in
+  `Game.automatic` is cleared and the rights pass to nobody: the table
+  cannot start another game, and a game in progress runs on without an
+  organizer ([Stops](#stops)). `returnToLobby` carries the mark into the
+  next lobby unchanged.
+- **No Storyteller.** A Storyteller's credential is refused by the table
+  object (`authenticateMethod`, `seated`), by the engine
+  (`requireAutomaticPlay`) and, if it ever reached a view, is shown what
+  somebody with no seat would be (`view`). The admin console's
+  `storyteller` command refuses these tables. Messages to the Storyteller
+  are refused and the control is not offered, since nobody reads them.
+
 ## Automatic play
 
 A game the server runs carries a mark, `Game.director`: the pinned scoring
 policy, the round's id and, while the server has stopped, a pause. A game
 without the mark is run by people, so every save from before automatic
 play loads as a human table. `automaticIssue` lists what may be handed to
-the server: only the dealt eight-seat Lanterns game on its first night,
-never a ranked, Sandbox or Night Rite table.
+the server: only the dealt eight-seat Lanterns game on its first night at
+a table made for the server to run, never a ranked, Sandbox or Night Rite
+table.
 
 ### Who may do what
 
 - **Players** keep their own commands (night choices, nominations, votes,
   notes) and gain one, `reopenChoice` (see [Missing choices](#missing-choices)).
   The server reads a submitted choice field for field.
-- **The organizer** (the table's host credential) keeps only
-  `ORGANIZER_ACTIONS` in `engine/execute.ts`: `returnLobby`, and
-  `directorRetry` after a stop the server may try again (see
-  [Stops](#stops)). Every other Storyteller command, rewind and edit is
-  refused.
+- **The organizer** is one of the players
+  ([The table and its organizer](#the-table-and-its-organizer)) and adds
+  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `returnLobby` after a
+  finished game, and `directorRetry` after a stop the server may try
+  again (see [Stops](#stops)). Another seat asking for one is refused.
+- **A Storyteller's credential** is refused outright. Every Storyteller
+  command, rewind and edit is refused whoever sends it.
 - **An override** is refused whoever sends it.
 - **The server** never logs in as the Storyteller. It applies one of the
   typed steps in `effects.ts` (`night-task`, `death`, `dawn`, `day-end`),

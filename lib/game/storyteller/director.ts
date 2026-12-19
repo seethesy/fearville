@@ -151,7 +151,9 @@ export function automaticIssue(g: Game): string {
   const preset = presetById(LANTERNS);
   const sorted = (ids: readonly string[]) => [...ids].sort().join(',');
   if (!preset || !isHof(g) || g.script !== 'horrors') return 'script';
-  if (g.sandbox || g.ranked || g.rite?.config.enabled) return 'table-kind';
+  // Only a table made for the server to run, never one people run.
+  if (!g.automatic || g.sandbox || g.ranked || g.rite?.config.enabled)
+    return 'table-kind';
   if (g.phase !== 'night' || g.night !== 1 || g.done.length) return 'phase';
   if (
     g.players.length !== preset.players ||

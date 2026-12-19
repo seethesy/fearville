@@ -1,0 +1,131 @@
+// A table the server runs: who its organizer is, what the organizer may
+// ask for and what the lobby still needs before a game can start. Nothing
+// here reads a role, a choice or anything else a seat may not know.
+import { assignAvatars, availableAvatar } from '../avatars.ts';
+import type { DeathEffectId } from '../cosmetics.ts';
+import {
+  AUTOMATIC_SEATS,
+  newGame,
+  newPlayer,
+  type Actor,
+  type Game,
+} from '../types.ts';
+
+/** The name players see where a human table shows its Storyteller. */
+export const AUTOMATIC_HOST_NAME = 'AI Storyteller';
+/** The only script a table the server runs is played with. */
+export const AUTOMATIC_SCRIPT = 'horrors';
+/** The only role preset the server deals. */
+export const AUTOMATIC_PRESET = 'horrors-8-lanterns';
+
+/**
+ * Everything the organizer may ask for that another seat may not: start a
+ * game from a ready lobby, ask the server to try again after it stopped
+ * itself, cancel a round whose missing choice never came, and take a
+ * finished group back to the lobby. None of them reads or changes a role,
+ * a choice or a result.
+ */
+export const ORGANIZER_ACTIONS: readonly string[] = [
+  'startAutomatic',
+  'directorRetry',
+  'cancelRound',
+  'returnLobby',
+];
+export const ORGANIZER_ONLY = 'Only the table’s organizer can do that.';
+export const NO_STORYTELLER =
+  'The table runs itself in this game. That is not available.';
+
+/**
+ * Whether `actor` is the organizer of a table the server runs. The
+ * organizer is a seat, never the Storyteller's credential or an observer,
+ * and only while they still sit at the table.
+ */
+export function organizes(g: Game, actor: Actor): boolean {
+  return (
+    !actor.host &&
+    !actor.observer &&
+    !!g.automatic?.organizer &&
+    g.automatic.organizer === actor.id &&
+    g.players.some((p) => p.id === actor.id && !p.departed)
+  );
+}
+
+/** The organizer's name, for everyone at the table, or '' once they left. */
+export const organizerName = (g: Game) =>
+  g.players.find((p) => p.id === g.automatic?.organizer && !p.departed)?.name ??
+  '';
+
+/**
+ * A new lobby the server will run. Its maker joins it as an ordinary
+ * player, with no seat yet, and is its organizer. `account` is the signed-in
+ * account the organizer's rights stay bound to.
+ */
+export function newAutomaticGame(
+  code: string,
+  name: string,
+  account: string,
+  defaults?: { avatar: string; deathEffect: string },
+) {
+  const game = newGame(code, AUTOMATIC_HOST_NAME);
+  game.script = AUTOMATIC_SCRIPT;
+  const player = newPlayer(name, 0);
+  if (defaults) {
+    player.avatar = availableAvatar(defaults.avatar, game.players);
+    player.deathEffect = defaults.deathEffect as DeathEffectId;
+  }
+  game.players.push(player);
+  assignAvatars(game.players);
+  game.automatic = { organizer: player.id, account };
+  return { game, player };
+}
+
+/** What a person is told about a table the server runs before they join. */
+export type TableNotice = {
+  storyteller: 'ai';
+  /** Never ranked: it changes no rating. */
+  casual: true;
+  /** A game needs exactly this many players, no more and no fewer. */
+  seats: number;
+  /** The table meets in the app (Online Play) and not in person. */
+  online: boolean;
+};
+
+/** The notice for a table the server runs; null at a table people run. */
+export function tableNotice(g: Game): TableNotice | null {
+  return g.automatic
+    ? {
+        storyteller: 'ai',
+        casual: true,
+        seats: AUTOMATIC_SEATS,
+        online: !!g.online,
+      }
+    : null;
+}
+
+/**
+ * Why a lobby the server runs cannot start a game yet, in words every seat
+ * may read, or '' when it can. Only the eight-seat Horrors of Fearville
+ * table is played: no Sandbox, no Night Rite, no custom role counts and no
+ * other size.
+ */
+export function automaticLobbyIssue(g: Game): string {
+  if (!g.automatic) return 'This table has a Storyteller.';
+  if (g.phase !== 'lobby') return 'The game has already started.';
+  if (g.sandbox) return 'A Sandbox table cannot be run by the AI Storyteller.';
+  if (g.script !== AUTOMATIC_SCRIPT)
+    return 'The AI Storyteller runs Horrors of Fearville only.';
+  if (g.rite?.config.enabled)
+    return 'The AI Storyteller does not run the Night Rite.';
+  if (g.roleDistribution || g.cursed !== undefined)
+    return 'The AI Storyteller uses the standard role counts.';
+  if (!organizerName(g))
+    return 'The organizer has left, so no game can start at this table.';
+  const players = g.players.filter((p) => !p.departed);
+  if (players.some((p) => p.dummy)) return 'Every seat needs a real player.';
+  if (players.length !== AUTOMATIC_SEATS)
+    return `Exactly ${AUTOMATIC_SEATS} players are needed: ${players.length} ${players.length === 1 ? 'is' : 'are'} here.`;
+  const seats = players.map((p) => p.seat).sort((a, b) => a - b);
+  if (seats.some((seat, i) => seat !== i + 1))
+    return `Everyone needs a seat from 1 to ${AUTOMATIC_SEATS}.`;
+  return '';
+}

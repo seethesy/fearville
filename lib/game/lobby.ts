@@ -49,6 +49,8 @@ export function recapOf(g: Game, ended: number): SessionRecap {
 export function returnToLobby(g: Game, now: number) {
   const recap = recapOf(g, now);
   const fresh = newGame(g.code, g.hostName);
+  // A table the server runs stays one, with the same organizer.
+  if (g.automatic) fresh.automatic = { ...g.automatic };
   fresh.sandbox = g.sandbox;
   fresh.script = g.script;
   fresh.ranked = g.ranked;

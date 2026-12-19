@@ -405,7 +405,21 @@ export type ChoiceWindow = {
   /** A reply counts only before this moment. */
   deadline: number;
 };
+/**
+ * Marks a table with no human Storyteller: the server deals and runs every
+ * game at it. The player who made the table is its organizer. They hold an
+ * ordinary seat and a short list of commands (`ORGANIZER_ACTIONS`), never
+ * the Storyteller's view or tools, and nobody takes their place.
+ */
+export type AutomaticTable = {
+  /** The organizer's seat. Empty once they have left the table. */
+  organizer: string;
+  /** The account the organizer's rights belong to. Never in a view. */
+  account: string;
+};
 export type Game = {
+  /** Present only at a table the server runs. It outlasts each game. */
+  automatic?: AutomaticTable;
   /** Present only in automatic play. A game without it is run by people. */
   director?: DirectorMark;
   roleDistribution?: Record<Team, number>;

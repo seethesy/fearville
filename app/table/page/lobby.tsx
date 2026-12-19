@@ -9,6 +9,17 @@ import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { lobbySeats, seatPoint } from './lobby-seats.ts';
+import { AiTableFacts } from '@/components/ai-table-facts';
+
+/** Who the lobby waits for at a table the AI Storyteller runs. */
+function aiWaiting(ai: NonNullable<GameView['storyteller']>, seated: boolean) {
+  if (!ai.organizerName) return 'No game can start at this table.';
+  if (!seated) return 'Choose a seat. The game needs every seat taken.';
+  if (ai.startIssue) return ai.startIssue;
+  return ai.organizer
+    ? 'Everyone is seated. Start the game when the table is ready.'
+    : `Everyone is seated. Waiting for ${ai.organizerName} to start the game.`;
+}
 
 // A player's lobby while they wait for the deal: the seating circle first,
 // with their own seat lit and every empty seat a tap target; their seat and
@@ -36,7 +47,9 @@ export function PlayerLobby({
   const invitePanel = useId();
   const busy = sending !== null || !online;
   const me = game.players.find((p) => p.id === game.me);
-  const { count, seated, waiting } = lobbySeats(game.players);
+  // A table the AI Storyteller runs has exactly its own seats.
+  const ai = game.storyteller;
+  const { count, seated, waiting } = lobbySeats(game.players, ai?.seats);
 
   async function act(action: 'claimSeat' | 'leaveSeat', seat?: number) {
     setSending(seat ?? 'leave');
@@ -127,9 +140,11 @@ export function PlayerLobby({
             {me?.seat ? `Seat ${me.seat} · you` : 'Choose a seat'}
           </h2>
           <p className="muted">
-            {me?.seat
-              ? `Waiting for ${game.hostName} to deal the roles.`
-              : `${game.hostName} deals the roles once everyone has a seat.`}
+            {ai
+              ? aiWaiting(ai, !!me?.seat)
+              : me?.seat
+                ? `Waiting for ${game.hostName} to deal the roles.`
+                : `${game.hostName} deals the roles once everyone has a seat.`}
           </p>
           {error && (
             <p role="alert" className="error">
@@ -189,6 +204,27 @@ export function PlayerLobby({
         {/* Guests have no friends list: the code and the link are theirs. */}
         {inviting && account?.account && <InviteFriends code={game.code} />}
       </div>
+
+      {ai && (
+        <section className="panel" aria-labelledby="lobby-ai-title">
+          <h2 id="lobby-ai-title">The AI Storyteller runs this table</h2>
+          <AiTableFacts
+            notice={{
+              storyteller: 'ai',
+              casual: true,
+              seats: ai.seats,
+              online: !!game.online,
+            }}
+          />
+          <p className="muted">
+            {ai.organizerName
+              ? ai.organizer
+                ? 'You made this table, so you start its games. You play like everyone else and see only your own character.'
+                : `${ai.organizerName} made this table and starts its games. They play like everyone else and see only their own character.`
+              : 'The player who made this table has left, so no game can start here.'}
+          </p>
+        </section>
+      )}
 
       <section
         className="panel lobby-roster"
