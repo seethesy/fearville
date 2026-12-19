@@ -278,10 +278,15 @@ export function choiceTasks(g: Game) {
     return p.alive || t.role === 'nightmare';
   });
 }
+// A timed Night Rite's view-only lock caps the usual night-choice window. A
+// choice that opens on its own timer mid-night (a Fractured player told their
+// role, a player the Medium reached, a renewed window) keeps that timer, so
+// one that opens after the lock still gets its full time.
 export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
   if (g.sandbox) return Number.MAX_SAFE_INTEGER;
-  const deadline =
-    g.nightChoiceDeadlines?.[t.key] ?? g.nightChoiceDeadline ?? 0;
+  const own = g.nightChoiceDeadlines?.[t.key];
+  if (own !== undefined) return own;
+  const deadline = g.nightChoiceDeadline ?? 0;
   return g.rite?.config.enabled &&
     g.rite.status === 'open' &&
     g.phase === 'night'

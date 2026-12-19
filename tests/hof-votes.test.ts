@@ -11,7 +11,12 @@ import {
   HOF_OTHER,
   type Game,
 } from '../lib/game/types.ts';
-import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
+import {
+  execute,
+  tasks,
+  nightChoiceTask,
+  beginNight,
+} from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
@@ -589,4 +594,62 @@ void test('Plus 12-player presets give one Horror each: the Monster, Wraith and 
     seen.add(horrors[0].role);
   }
   assert.deepEqual([...seen].sort(), ['ghoul', 'monster', 'wraith']);
+});
+
+void test('a Vigilante declaration or pardon left open at dusk is gone the next night and holds no later execution', () => {
+  const g = game(['vigilante', ...MAGISTRATE.slice(1), 'magistrate']);
+  dawn(g);
+  execute(
+    g,
+    as(g, 1),
+    { action: 'vigilanteDeclare', target: P(g, 2).id, confirm: true },
+    later(),
+  );
+  ballot(g, 4, 8, [1, 3, 4, 5, 6]);
+  execute(g, as(g, 9), { action: 'magistrateDeclare', confirm: true }, later());
+  assert.ok(g.hms!.vigilante && g.hms!.magistrate);
+  // The Storyteller moves on to night without ruling on either.
+  beginNight(g, later());
+  assert.equal(g.hms!.vigilante, undefined);
+  assert.equal(g.hms!.magistrate, undefined);
+  assert.equal(g.hms!.pardon, undefined);
+  dawn(g);
+  ballot(g, 4, 8, [1, 3, 4, 5, 6]);
+  execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
+  execute(g, host, { action: 'execute', target: P(g, 8).id }, later());
+  assert.equal(g.execution, P(g, 8).id);
+});
+
+void test('an owed Vengeful declaration waits for the day', () => {
+  const g = game(MAGISTRATE);
+  P(g, 5).curse = 'vengeful';
+  dawn(g);
+  execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
+  execute(
+    g,
+    host,
+    { action: 'execute', target: P(g, 5).id, override: true },
+    later(),
+  );
+  settle(g);
+  assert.ok(g.hms!.hag && P(g, 5).id in g.hms!.hag);
+  // Not declared by day: at night the declaration waits for morning.
+  g.phase = 'dayReview';
+  execute(g, host, { action: 'finishDay' }, later());
+  assert.equal(g.phase, 'night');
+  assert.throws(
+    () =>
+      execute(
+        g,
+        as(g, 5),
+        { action: 'hagDeclare', target: P(g, 2).id },
+        later(),
+      ),
+    /Wait until morning/,
+  );
+  assert.ok(!controls(g, 5).includes('hagDeclare'));
+  dawn(g);
+  assert.ok(controls(g, 5).includes('hagDeclare'));
+  execute(g, as(g, 5), { action: 'hagDeclare', target: P(g, 2).id }, later());
+  assert.ok(!(P(g, 5).id in g.hms!.hag!));
 });

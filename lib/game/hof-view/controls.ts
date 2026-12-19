@@ -1,11 +1,5 @@
 // Storyteller and player controls for Horrors of Fearville.
-import {
-  type Game,
-  type Actor,
-  type Field,
-  type Option,
-  type Player,
-} from '../types.ts';
+import { type Game, type Actor, type Field, type Option } from '../types.ts';
 import { nameOf, healthy } from '../engine.ts';
 import { actsAs } from '../hms.ts';
 import { isWoken, canPardon, aboutToBeExecuted, pardonWorks } from '../hof.ts';
@@ -236,10 +230,10 @@ export function declarationControls(
     (q) =>
       (q.role === 'hag' || q.curse === 'vengeful') && s?.hag && q.id in s.hag,
   );
-  const canHag = (q: Player) =>
-    !(g.phase === 'night' && q.nightDeath === g.night);
+  // Owed declarations are made by day.
+  const byDay = DAY.includes(g.phase);
   if (a.host) {
-    const ready = hags.filter(canHag);
+    const ready = byDay ? hags : [];
     const vengeful = ready.every((q) => q.curse === 'vengeful');
     if (ready.length)
       add(
@@ -266,7 +260,7 @@ export function declarationControls(
   }
   const me = g.players.find((q) => q.id === a.id);
   if (!me) return;
-  if (hags.includes(me) && canHag(me))
+  if (hags.includes(me) && byDay)
     add(
       'hagDeclare',
       me.curse === 'vengeful'

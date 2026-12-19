@@ -11,7 +11,14 @@ import { pour, labSolved, solveLab } from '../lab.ts';
 import { validTriples, validPlacements } from '../grid.ts';
 import { validAltar } from '../ritual.ts';
 import { check, configureRite } from './setup.ts';
-import { finishVote, nextTurn, deal, turnPlayer, recordMove } from './night.ts';
+import {
+  finishVote,
+  nextTurn,
+  deal,
+  turnPlayer,
+  recordMove,
+  voters,
+} from './night.ts';
 export const REFRESH_INFO = {
   horrors: ['hoflibrarian', 'teacher', 'carpenter', 'mayor'],
   // The Astrologist and Stargazer learn every night anyway. The Plus
@@ -60,8 +67,8 @@ export function riteAction(
           !squad.state.solved,
         'Choose an active vigil.',
       );
-      if (squad.state.turn.vote) finishVote(squad, now);
-      else nextTurn(squad, now, 'hostPass');
+      if (squad.state.turn.vote) finishVote(g, squad, now);
+      else nextTurn(g, squad, now, 'hostPass');
       return 'The Storyteller passed this vigil’s turn.';
     }
     if (c.action === 'riteForce') {
@@ -166,12 +173,11 @@ export function riteAction(
       failure,
     );
     t.vote.ballots[actor.id] = c.yes;
+    const vote = t.vote;
     if (
-      s.members
-        .filter((id) => id !== t.vote!.caller)
-        .every((id) => Object.hasOwn(t.vote!.ballots, id))
+      voters(g, s, vote.caller).every((id) => Object.hasOwn(vote.ballots, id))
     )
-      finishVote(s, now);
+      finishVote(g, s, now);
     return 'Your vote was recorded.';
   }
   check(
@@ -182,7 +188,7 @@ export function riteAction(
     failure,
   );
   if (c.action === 'ritePass') {
-    nextTurn(s, now, 'pass');
+    nextTurn(g, s, now, 'pass');
     return 'Your turn is over.';
   }
   if (c.action === 'riteBoardMove') {
@@ -198,6 +204,7 @@ export function riteAction(
     state.distance =
       solveBoard(next, 1500, performance.now() + 4)?.length ?? null;
     nextTurn(
+      g,
       s,
       now,
       'move',
@@ -243,6 +250,11 @@ export function riteAction(
       deadline: r.timerless || g.sandbox ? 0 : now + 15000,
       ballots: {},
     };
+    // With no other member left at the table, the vote has every ballot.
+    if (!voters(g, s, actor.id).length) {
+      finishVote(g, s, now);
+      return 'The vote passed.';
+    }
     return 'A vote has been called.';
   }
   throw new UserError(failure);

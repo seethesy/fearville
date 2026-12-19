@@ -1,9 +1,9 @@
 import { uuid, type Game } from '../../game/types.ts';
-import { rng, shuffle } from '../random.ts';
+import type { GridState, Squad } from '../types.ts';
 import { preparedPuzzle } from '../bank.ts';
 import { sameSolution } from '../grid.ts';
 import { check } from './setup.ts';
-import { finishVote, nextTurn } from './night.ts';
+import { finishVote, nextTurn, presentMembers, turnOrder } from './night.ts';
 export function tickRite(g: Game, now: number) {
   const r = g.rite;
   let changed = false;
@@ -48,7 +48,7 @@ export function tickRite(g: Game, now: number) {
         turn.vote.deadline > 0 &&
         turn.vote.deadline <= through
       ) {
-        finishVote(squad, turn.vote.deadline);
+        finishVote(g, squad, turn.vote.deadline);
         changed = true;
       }
       // A timed window is at most 300 seconds, so bounded catch-up covers all
@@ -58,11 +58,11 @@ export function tickRite(g: Game, now: number) {
         n < 100 && !turn.vote && turn.deadline > 0 && turn.deadline <= through;
         n++
       ) {
-        nextTurn(squad, turn.deadline, 'timeout');
+        nextTurn(g, squad, turn.deadline, 'timeout');
         changed = true;
       }
       if (turn.vote && r.windowEnd !== undefined && now >= r.windowEnd) {
-        finishVote(squad, r.windowEnd);
+        finishVote(g, squad, r.windowEnd);
         changed = true;
       }
     }
@@ -99,7 +99,7 @@ export function tickRite(g: Game, now: number) {
         r.pendingRedeal = r.pendingRedeal.filter((id) => id !== plan.id);
         if (g.phase === 'night') {
           candidate.turn = {
-            order: shuffle(s.members, rng(`${r.seed}:${s.id}:${g.night}`)),
+            order: turnOrder(g, s),
             cursor: 0,
             start: now,
             deadline:
@@ -125,6 +125,17 @@ export function riteReady(g: Game, now: number) {
     (r.timerless || r.windowEnd === undefined || now >= r.windowEnd)
   );
 }
+// A grid vigil completes when more than half of the members still at the
+// table submitted the solution.
+function gridMajority(g: Game, s: Squad, state: GridState) {
+  const here = presentMembers(g, s);
+  return (
+    here.filter((id) =>
+      sameSolution(state.submissions[id] ?? [], state.solution),
+    ).length >
+    here.length / 2
+  );
+}
 export function resolveRite(g: Game, now: number, force = false) {
   const r = g.rite;
   if (!r?.config.enabled || r.status !== 'open' || r.resolvedNight >= g.night)
@@ -137,10 +148,7 @@ export function resolveRite(g: Game, now: number, force = false) {
       state.type === 'board' || state.type === 'lab'
         ? state.solved
         : state.type === 'grid'
-          ? s.members.filter((id) =>
-              sameSolution(state.submissions[id] ?? [], state.solution),
-            ).length >
-            s.members.length / 2
+          ? gridMajority(g, s, state)
           : Object.values(state.rituals).filter(
               (x) => x.doneNight !== undefined,
             ).length >= 2;

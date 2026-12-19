@@ -292,10 +292,12 @@ export function executeSeatCommand(
       }
     }
     message(g, to, text, now, 'chat', actor.id);
-    if (to.startsWith('channel:'))
-      return 'Message sent through the Medium’s channel.';
+    // The client's id makes a retry find this message instead of sending it
+    // twice, in the Medium's channel too.
     if (typeof c.messageId === 'string')
       g.messages[g.messages.length - 1].id = c.messageId;
+    if (to.startsWith('channel:'))
+      return 'Message sent through the Medium’s channel.';
     return (
       'Send this message ' +
       (to === 'all'

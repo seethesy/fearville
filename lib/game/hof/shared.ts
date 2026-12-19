@@ -21,15 +21,16 @@ import {
   HOF_ROLES,
   HOF_OTHER,
   isCelestialsScript,
+  isHorrorsScript,
   type Game,
   type Player,
   type Command,
 } from '../types.ts';
 import { requireThat, alignment } from '../engine.ts';
 import { hms, actsAs } from '../hms.ts';
-// Standard and Plus are both Horrors of Fearville.
-export const isHof = (g: Game) =>
-  g.script === 'horrors' || g.script === 'horrorsPlus';
+// Standard and Plus are both Horrors of Fearville, and so is an unset
+// script, as everywhere else (isHorrorsScript).
+export const isHof = (g: Game) => isHorrorsScript(g.script);
 export const roleName = (id: string) => role(id)?.name ?? id;
 export const isHofRole = (id: string | undefined) =>
   !!id && HOF_ROLES.some((r) => r.id === id);

@@ -22,9 +22,15 @@ import { HMS_ROLES, HMS_FIRST, HMS_OTHER, role } from '../lib/game/types.ts';
 const host = { id: 'host', host: true };
 let clock = 0;
 const later = () => (clock += 1000);
-// Storyteller night actions wait for the night-choice window to close.
+// Storyteller night actions wait for the night-choice window to close,
+// including a choice that opened mid-night on its own timer.
 const after = (g: Game) =>
-  (clock = Math.max(clock, g.nightChoiceDeadline ?? 0) + 1000);
+  (clock =
+    Math.max(
+      clock,
+      g.nightChoiceDeadline ?? 0,
+      ...Object.values(g.nightChoiceDeadlines ?? {}),
+    ) + 1000);
 
 // Seat order follows the role list. Curses: [seat index, curse]; a Fractured
 // player's second role is `fractured`. Fixtures start with a rules override,
@@ -2325,4 +2331,141 @@ void test('an Amnesiac Polestar’s control and declaration never name the Poles
   const seen = view(g, star, 1, clock).messages.map((m) => m.text);
   assert.ok(seen.includes('P4 declares that P5 can’t be executed today.'));
   assert.ok(!seen.some((text) => text.includes('Polestar')));
+});
+
+// The Medium reaches the dead Villager in seat 4 of an afterlife table with
+// that seat's role swapped in.
+function reached(roleAt4: string, prepare?: (g: Game) => void) {
+  const roles = [...AFTERLIFE];
+  roles[3] = roleAt4;
+  const g = game(roles, {}, '', prepare);
+  finishNight(g);
+  toNight(g, 4);
+  choose(g, 3, { target: P(g, 4).id });
+  upTo(g, 'medium');
+  resolve(g);
+  return g;
+}
+const promptFor = (g: Game, seat: number) =>
+  view(g, { id: P(g, seat).id, host: false }, 1, clock).nightChoice;
+
+void test('a dead Villager the Medium reaches gets their choice prompt at once and it resolves', () => {
+  for (const r of ['quasar', 'eclipse', 'halo']) {
+    const g = reached(r);
+    assert.match(lastMessage(g, 4), /You may use your night ability tonight/);
+    const prompt = promptFor(g, 4);
+    assert.ok(prompt, `${r}: a prompt opens`);
+    assert.ok(prompt.deadline! > clock, `${r}: with its own timer`);
+    choose(g, 4, { target: P(g, 6).id });
+    upTo(g, r);
+    resolve(g);
+    assert.ok(g.done.includes(`${r}:${P(g, 4).id}`), r);
+  }
+});
+
+void test('a dead Fractured Villager the Medium reaches is told tonight’s role, then gets its prompt', () => {
+  const g = game(AFTERLIFE, { 3: 'fractured' }, 'eclipse');
+  finishNight(g);
+  toNight(g, 4);
+  choose(g, 3, { target: P(g, 4).id });
+  upTo(g, 'medium');
+  resolve(g);
+  assert.equal(tasks(g).find((t) => !t.done)?.key, 'fractured:' + P(g, 4).id);
+  assert.equal(promptFor(g, 4), null, 'no prompt before the role is told');
+  resolve(g, { role: 'halo' });
+  assert.ok(promptFor(g, 4), 'the told role’s prompt opens');
+  choose(g, 4, { target: P(g, 6).id });
+  upTo(g, 'halo');
+  resolve(g);
+  assert.ok(g.done.includes('halo:' + P(g, 4).id));
+});
+
+void test('a dead Nova whose ability is spent is told so and gets no prompt', () => {
+  const g = reached('nova', (g) => {
+    P(g, 4).used = true;
+  });
+  assert.match(lastMessage(g, 4), /Your ability cannot be used tonight/);
+  assert.equal(promptFor(g, 4), null);
+  assert.equal(g.hms!.medium, undefined);
+});
+
+void test('the Insomniac and the Stargazer see the Dreameater’s guess as a visit', () => {
+  const g = game([
+    'astronaut',
+    'insomniac',
+    'stargazer',
+    'gravedigger',
+    'eclipse',
+    'medium',
+    'necromancer',
+    'dreameater',
+  ]);
+  choose(g, 3, { target: P(g, 2).id }); // the Stargazer watches the Insomniac
+  finishNight(g);
+  toNight(g);
+  choose(g, 8, { guesses: [{ player: P(g, 2).id, role: 'celestial' }] });
+  P(g, 8).poisoned = true; // impaired: the guess is still a visit
+  finishNight(g);
+  const said = (seat: number) =>
+    g.messages
+      .filter((m) => m.to === P(g, seat).id && m.at > 0)
+      .map((m) => m.text)
+      .join('\n');
+  assert.match(said(2).split('\n').at(-1) ?? '', /P8/);
+  assert.match(said(3), /P8/);
+});
+
+void test('a feared or Drunk Nightmare who is executed gets no pick', () => {
+  const g = game(EIGHT);
+  finishNight(g);
+  P(g, 7).poisoned = true;
+  toNight(g, 7);
+  assert.equal(g.hms!.nightmare, undefined);
+  assert.ok(!order(g).some((k) => k.startsWith('nightmare')));
+});
+
+void test('the executed Nightmare’s pick on the Stargazer is not a picking ability after Night 1', () => {
+  const g = game(EIGHT);
+  finishNight(g);
+  toNight(g, 7);
+  choose(g, 7, { target: P(g, 1).id });
+  upTo(g, 'nightmare');
+  resolve(g);
+  assert.match(lastMessage(g, 7), /no night ability that picks players/);
+  assert.equal(g.hms!.nightmare!.bound, '');
+});
+
+void test('a Guardian Angel killed the same night as their ward still brings the ward back', () => {
+  const g = warded(2);
+  finishNight(g);
+  toNight(g);
+  finishNight(g);
+  toNight(g);
+  assert.equal(g.night, 3, 'a full moon');
+  choose(g, 3, { target: P(g, 5).id }); // the Eclipse shields someone else
+  // The Werewolf kills the Angel first, then the ward.
+  choose(g, 8, { target: P(g, 1).id, target2: P(g, 2).id });
+  finishNight(g);
+  assert.equal(P(g, 1).alive, false);
+  assert.equal(P(g, 2).alive, true, 'the ward returns at dawn');
+});
+
+void test('a retried message in the Medium’s channel is sent once', () => {
+  const g = reached('halo');
+  const ch = g.hms!.channel!;
+  const send = () =>
+    execute(
+      g,
+      { id: ch.a, host: false },
+      {
+        action: 'chat',
+        to: 'channel',
+        text: 'Are you there?',
+        messageId: '0f3a7c52-1111-4222-8333-444455556666',
+      },
+      later(),
+    );
+  send();
+  send();
+  assert.equal(g.messages.filter((m) => m.to === 'channel:' + ch.id).length, 1);
 });

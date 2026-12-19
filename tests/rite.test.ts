@@ -59,6 +59,7 @@ import {
 import { riteView } from '../lib/rite/view.ts';
 import { view } from '../lib/game/view.ts';
 import { nightChoiceDeadlineFor } from '../lib/game/hms.ts';
+import { removeMember } from '../lib/game/membership.ts';
 const host = { id: 'host', host: true };
 function game(kind: Pattern = 'grid', n = 6) {
   const g = newGame('RITE', 'Host');
@@ -899,6 +900,95 @@ void test('Rite does not shorten independent night choice deadlines', () => {
   assert.equal(nightChoiceDeadlineFor(g, { key: 'redirect' }), 60200);
   g.rite!.status = 'complete';
   assert.equal(nightChoiceDeadlineFor(g, { key: 'redirect' }), 60200);
+});
+
+void test('a choice that opens after a timed Rite’s lock keeps its own timer', () => {
+  const g = game();
+  const r = g.rite!;
+  r.status = 'open';
+  r.lockUntil = 1000;
+  g.nightChoiceDeadline = 60000;
+  // The usual window ends with the lock.
+  assert.equal(nightChoiceDeadlineFor(g, { key: 'monster:p5' }), 1000);
+  // A Medium, Exorcist or Fractured choice opened at 5000, after the lock.
+  g.nightChoiceDeadlines = { 'halo:p1': 65000 };
+  assert.equal(nightChoiceDeadlineFor(g, { key: 'halo:p1' }), 65000);
+});
+
+// Departed members: three-member vigils, `leave` as the Storyteller removing
+// a seat mid-night.
+const leave = (g: Game, id: string, now = 300) =>
+  removeMember(g, host, id, now);
+const labTurn = (g: Game) => {
+  const s = g.rite!.squads[0];
+  return { s, t: (s.state as LabState).turn! };
+};
+
+void test('a departed vigil member is skipped in the turn order, even mid-turn', () => {
+  const g = game('lab');
+  const { t } = labTurn(g);
+  const [a, b, c] = t.order;
+  leave(g, b);
+  action(g, a, { action: 'ritePass', turn: t.token });
+  assert.equal(t.order[t.cursor], c, 'the departed member is skipped');
+  leave(g, c);
+  assert.equal(t.order[t.cursor], a, 'a turn whose player left moves on');
+});
+
+void test('a lab vote and a grid majority count only members still at the table', () => {
+  const g = game('lab');
+  const { s, t } = labTurn(g);
+  const [a, b, c] = t.order;
+  leave(g, c);
+  action(g, a, { action: 'riteLabCall', kind: 'reset', turn: t.token });
+  action(g, b, { action: 'riteLabBallot', vote: t.vote!.id, yes: true });
+  assert.equal(t.voteResult!.passed, true);
+  assert.equal(t.vote, undefined);
+  // The last one left: a vote they call has every ballot at once.
+  leave(g, a);
+  assert.equal(t.order[t.cursor], b);
+  assert.equal(
+    action(g, b, { action: 'riteLabCall', kind: 'reset', turn: t.token }),
+    'The vote passed.',
+  );
+  assert.equal(s.members.length, 3);
+  // A ballot owed by someone who then leaves no longer holds the vote.
+  const h = game('lab');
+  const lab = labTurn(h);
+  const [x, y, z] = lab.t.order;
+  action(h, x, { action: 'riteLabCall', kind: 'reset', turn: lab.t.token });
+  action(h, y, { action: 'riteLabBallot', vote: lab.t.vote!.id, yes: true });
+  leave(h, z);
+  assert.equal(lab.t.voteResult!.passed, true);
+
+  const grid = game('grid');
+  const team = grid.rite!.squads[0];
+  const state = team.state as GridState;
+  assert.equal(team.members.length, 3);
+  leave(grid, team.members[1]);
+  leave(grid, team.members[2]);
+  action(grid, team.members[0], {
+    action: 'riteGridSubmit',
+    solution: state.solution,
+  });
+  resolveRite(grid, 300, true);
+  assert.equal(team.completeNight, grid.night);
+});
+
+void test('a vigil whose members all left neither throws nor holds the night', () => {
+  const g = game('lab');
+  const { s, t } = labTurn(g);
+  for (const id of s.members) leave(g, id);
+  assert.doesNotThrow(() => tickRite(g, 1000000));
+  assert.doesNotThrow(() => resolveRite(g, 1000000, true));
+  assert.ok(t.order.length === 3);
+  // The next night deals the turn order without them.
+  beginNight(g, 2000000);
+  if (!s.completeNight) {
+    const turn = (s.state as LabState).turn!;
+    assert.deepEqual(turn.order, []);
+    assert.doesNotThrow(() => tickRite(g, 3000000));
+  }
 });
 
 void test('a pending redeal never stalls another vigil, and force close cancels preparation', () => {

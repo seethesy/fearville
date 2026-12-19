@@ -100,6 +100,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
           'quasar',
           'comet',
           'illomen',
+          'mortician',
         ].includes(r)));
   const hits = chosen.slice();
   let redirectNote = '';

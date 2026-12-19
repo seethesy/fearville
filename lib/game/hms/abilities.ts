@@ -17,7 +17,7 @@ import {
   type HmsState,
   type NightChoice,
 } from '../types.ts';
-import { isHof, resolveFractured, curseVisit } from '../hof.ts';
+import { isHof, resolveFractured, curseVisit, openRoleChoice } from '../hof.ts';
 import { requireThat, person, nameOf, message } from '../engine.ts';
 import {
   type Task,
@@ -35,7 +35,7 @@ import {
   seatNeighbors,
   registersEvil,
 } from './shared.ts';
-import { enqueueDeath } from './night.ts';
+import { enqueueDeath, visit } from './night.ts';
 import { suggestions } from './suggestions.ts';
 export type ResolveAbilityContext = {
   r: string;
@@ -55,6 +55,17 @@ export type ResolveAbilityContext = {
   holder: Player; // whose limited uses this ability spends
   count: number;
 };
+// Whether the Medium can give a dead Villager this role's ability tonight:
+// an active night ability whose limited uses are not spent.
+function grantableTonight(g: Game, target: Player, r: string) {
+  return (
+    GRANTABLE.includes(r) &&
+    !(r === 'comet' && target.used) &&
+    !(r === 'nova' && target.used) &&
+    !(r === 'quasar' && (target.uses ?? 0) >= 2) &&
+    !(r === 'astrologist' && g.night > 5)
+  );
+}
 export function resolveAbility(
   g: Game,
   t: Task,
@@ -406,13 +417,19 @@ export function resolveAbility(
         s.nightStartDead.includes(target.id) &&
         team(target.role) === 'townsfolk';
       if (fine && landed) {
-        const r2 = actsAs(target);
-        const can =
-          GRANTABLE.includes(r2) &&
-          !(r2 === 'comet' && target.used) &&
-          !(r2 === 'quasar' && (target.uses ?? 0) >= 2) &&
-          !(r2 === 'astrologist' && g.night > 5);
-        if (can) s.medium = { medium: p.id, target: target.id, night: g.night };
+        // A Fractured Villager's roles both count: the Storyteller tells
+        // them tonight's role first, and that role's choice opens then.
+        const fractured = target.curse === 'fractured' && !!target.fractured;
+        const roles = fractured
+          ? [target.role, target.fractured!]
+          : [actsAs(target)];
+        const can = roles.some((r2) => grantableTonight(g, target, r2));
+        if (can) {
+          s.medium = { medium: p.id, target: target.id, night: g.night };
+          // A role with a night choice opens it now, with its own timer; it
+          // resolves in that role's slot later tonight.
+          if (!fractured) openRoleChoice(g, target, roles[0], now);
+        }
         if (!isST)
           s.channel = { id: uuid(), a: p.id, b: target.id, night: g.night };
         message(
@@ -539,6 +556,9 @@ export function resolveAbility(
         break;
       }
       const right = person(g, pl).role === ro;
+      // The guess is a visit, impaired or not, like every visiting role's:
+      // the Insomniac and the Stargazer see it.
+      visit(g, p.id, pl, 'dreameater');
       if (fine) {
         const holder = isST ? null : p;
         if (right) {
@@ -583,7 +603,9 @@ export function resolveAbility(
         break;
       }
       const target = H[0];
-      if (!TARGETING.includes(actsAs(target))) {
+      // The Nightmare acts from Night 2, when the Stargazer only learns.
+      const picks = actsAs(target);
+      if (!TARGETING.includes(picks) || picks === 'stargazer') {
         send(
           `${target.name} has no night ability that picks players. Pick again next night.`,
           'No',

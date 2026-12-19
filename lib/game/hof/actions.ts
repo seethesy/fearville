@@ -263,10 +263,9 @@ export function hofAction(
         (owner.role === 'hag' || vengeful) && s.hag && owner.id in s.hag,
         'This player has no declaration to make.',
       );
-      requireThat(
-        !(g.phase === 'night' && owner.nightDeath === g.night),
-        'Wait until morning to make your declaration.',
-      );
+      // Declarations are public and made by day, even one owed from an
+      // earlier night's death.
+      requireThat(isDay(g), 'Wait until morning to make your declaration.');
       const target = person(g, c.target);
       requireThat(
         target.alive && target.id !== owner.id && !target.departed,
