@@ -27,6 +27,12 @@ top-level. There is no script or style CSP yet (RSC injects inline scripts).
 Files that Workers Static Assets serves directly (built JS/CSS, `public/`) do
 not pass through `worker.ts` and so lack these headers.
 
+The Worker's `scheduled()` handler runs once an hour (the cron trigger in
+`wrangler.jsonc`, the same in every environment) and deletes lapsed D1 rows:
+`pruneExpired` in [lib/runtime/expiry.ts](../lib/runtime/expiry.ts). It is
+the only scheduled work; table timers are Durable Object alarms
+([realtime.md](realtime.md)).
+
 Bindings ([wrangler.jsonc](../wrangler.jsonc), local:
 [wrangler.local.json](../wrangler.local.json)):
 

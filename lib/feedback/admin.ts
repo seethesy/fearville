@@ -25,6 +25,7 @@ import {
   responseFilters,
   responsesCsv,
   starStats,
+  statRowsSql,
 } from './report.ts';
 
 type FormRow = {
@@ -276,6 +277,16 @@ async function selectResponses(
   ).results;
 }
 
+async function selectStatRows(params: URLSearchParams) {
+  const f = responseFilters(params);
+  return (
+    await database()
+      .prepare(statRowsSql(f.where))
+      .bind(...f.values, STATS_CAP)
+      .all<Pick<ResponseRow, 'form' | 'answers'>>()
+  ).results;
+}
+
 /** One page of responses plus star statistics over everything matching. */
 export async function responses(params: URLSearchParams) {
   const offset = Number(params.get('offset') ?? 0);
@@ -284,7 +295,7 @@ export async function responses(params: URLSearchParams) {
   const [{ defs }, page, all] = await Promise.all([
     allForms(),
     selectResponses(params, 50, offset),
-    selectResponses(params, STATS_CAP),
+    selectStatRows(params),
   ]);
   return {
     responses: page.map((r) => ({

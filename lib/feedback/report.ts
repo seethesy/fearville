@@ -82,6 +82,14 @@ export function responseFilters(params: URLSearchParams): Filters {
   };
 }
 
+/**
+ * The rows star statistics are worked out from: the form and the answers,
+ * newest first. The client and game context a response carries are never
+ * read for this.
+ */
+export const statRowsSql = (where: string) =>
+  `SELECT form,answers FROM feedback_submissions${where} ORDER BY created DESC,id DESC LIMIT ?`;
+
 export type StarStat = {
   label: string;
   count: number;

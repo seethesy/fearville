@@ -42,20 +42,21 @@ capabilities, docs and tests, plus folder layouts behind each entry file.
 
 Update docs in the same change as the behaviour they describe.
 
-| Change | Update |
-|---|---|
-| New, removed or moved folder, route or API | `REPO_MAP.md` row and affected links (`npm run check:map` fails until the folder appears) |
-| Changed game rule or player-facing behaviour | [docs/features.md](docs/features.md) or the feature's doc |
-| New or changed visual convention, shared UI component, navigation pattern or design exclusion | [docs/design-standards.md](docs/design-standards.md) |
-| Changed shared helper contract | [docs/server-foundations.md](docs/server-foundations.md); consumer docs only if their behaviour changes |
-| New architecture constraint, binding or data owner | [docs/architecture.md](docs/architecture.md) |
-| Internal refactor with no path or contract change | Usually none |
+| Change                                                                                        | Update                                                                                                  |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| New, removed or moved folder, route or API                                                    | `REPO_MAP.md` row and affected links (`npm run check:map` fails until the folder appears)               |
+| Changed game rule or player-facing behaviour                                                  | [docs/features.md](docs/features.md) or the feature's doc                                               |
+| New or changed visual convention, shared UI component, navigation pattern or design exclusion | [docs/design-standards.md](docs/design-standards.md)                                                    |
+| Changed shared helper contract                                                                | [docs/server-foundations.md](docs/server-foundations.md); consumer docs only if their behaviour changes |
+| New architecture constraint, binding or data owner                                            | [docs/architecture.md](docs/architecture.md)                                                            |
+| Internal refactor with no path or contract change                                             | Usually none                                                                                            |
 
 ## Commands
 
-- `npm run check`: typecheck + lint + unit tests + repo map check + tracker reference check. **Run this before committing.**
+- `npm run check`: typecheck + lint + unit tests + repo map check + tracker reference check + migration number check. **Run this before committing.**
 - `npm run check:map`: repo map paths, links and folder coverage only (fast; run after doc-only changes).
 - `npm run check:refs`: no Linear keys in tracked files (fast; run after doc-only changes).
+- `npm run check:migrations`: no two files in `drizzle/` share a number (fast; run after adding a migration).
 - `npm run test:unit -- tests/rite.test.ts`: one targeted unit file.
 - **Don't run** `npm test`, `npm run test:integration`, `npm run test:browser`, `npm run build` or the dev server unless the user asks. CI does it.
 - Don't run `npm run format` on the whole repo. CI formats the files you changed.

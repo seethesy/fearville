@@ -10,6 +10,9 @@
   // environments do not inherit top-level vars; staging tools refuse a
   // missing or unknown ENVIRONMENT.
   "vars": { "ENVIRONMENT": "local" },
+  // Hourly cleanup of lapsed rows (`scheduled` in worker.ts). Named
+  // environments state it again so it does not depend on inheritance.
+  "triggers": { "crons": ["17 * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
@@ -24,6 +27,7 @@
       "vars": { "ENVIRONMENT": "staging", "APP_ORIGIN": "https://staging.fearville.app", "ADMIN_EMAIL_ALLOWLIST": "sybertechlabs@gmail.com", "SENTRY_ENVIRONMENT": "staging", "APNS_ENVIRONMENT": "sandbox" },
       "durable_objects": { "bindings": [{ "name": "ENVIRONMENT_PROBE", "class_name": "EnvironmentProbe" }, { "name": "GAME_TABLE", "class_name": "GameTable" }] },
       "migrations": [{ "tag": "environment-probe-v1", "new_sqlite_classes": ["EnvironmentProbe"] }, { "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
+      "triggers": { "crons": ["17 * * * *"] },
       "workers_dev": false,
       // Workers Logs keep errorResponse entries. Invocation logs stay off:
       // they record full request URLs, and some query strings carry codes or tokens.
@@ -43,6 +47,7 @@
       "vars": { "ENVIRONMENT": "production", "APP_ORIGIN": "https://fearville.app", "ADMIN_EMAIL_ALLOWLIST": "sybertechlabs@gmail.com", "SENTRY_ENVIRONMENT": "production", "APNS_ENVIRONMENT": "production" },
       "durable_objects": { "bindings": [{ "name": "ENVIRONMENT_PROBE", "class_name": "EnvironmentProbe" }, { "name": "GAME_TABLE", "class_name": "GameTable" }] },
       "migrations": [{ "tag": "environment-probe-v1", "new_sqlite_classes": ["EnvironmentProbe"] }, { "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
+      "triggers": { "crons": ["17 * * * *"] },
       "workers_dev": false,
       // Workers Logs keep errorResponse entries. Invocation logs stay off:
       // they record full request URLs, and some query strings carry codes or tokens.

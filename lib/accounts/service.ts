@@ -206,10 +206,13 @@ export async function attachSeat(r: Request, account: string) {
 /**
  * Links a seat to an account. Returns the tables whose seat gained the
  * account: callers notify them, since a live table caches its seats.
+ * `fresh` is for a table created a moment ago: it has no recorded games, so
+ * the search for games to credit is skipped.
  */
 export async function attachMember(
   memberHash: string,
   account: string,
+  fresh = false,
 ): Promise<string[]> {
   await requirePlayerAccount(account);
   const attached = await database()
@@ -220,7 +223,7 @@ export async function attachMember(
     .all<{ code: string }>();
 
   // A seat attached after its game ended still counts toward the account.
-  await linkSeatRecords(account);
+  if (!fresh) await linkSeatRecords(account);
   return attached.results.map(({ code }) => code);
 }
 export async function accountView(r: Request) {

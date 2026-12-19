@@ -1,5 +1,5 @@
 // Fast local check for agents and CI: typecheck, lint, unit tests, repo map,
-// tracker references.
+// tracker references, migration numbers.
 // Prints one line per step; output is shown only for a failing step.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -26,6 +26,7 @@ const steps = [
   { name: 'unit', args: ['scripts/run-unit.mjs'] },
   { name: 'map', args: ['scripts/check-repo-map.mjs'] },
   { name: 'refs', args: ['scripts/check-tracker-refs.mjs'] },
+  { name: 'migrations', args: ['scripts/check-migrations.mjs'] },
 ];
 let failed = false;
 for (const { name, args } of steps) {
@@ -39,11 +40,14 @@ for (const { name, args } of steps) {
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (result.status === 0) {
     const summary =
-      name === 'unit' || name === 'map' || name === 'refs'
+      name === 'unit' ||
+      name === 'map' ||
+      name === 'refs' ||
+      name === 'migrations'
         ? output
             .split('\n')
             .at(-1)
-            ?.replace(/^(unit|repo map|tracker refs): /, '')
+            ?.replace(/^(unit|repo map|tracker refs|migrations): /, '')
         : 'ok';
     console.log(`${name}: ${summary} (${seconds}s)`);
   } else {

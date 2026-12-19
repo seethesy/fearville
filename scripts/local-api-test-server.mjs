@@ -8,6 +8,7 @@
 // and answers with one `{ results }` per statement. Test suites reach the
 // database through it (tests/local-d1.mjs): a second process that opens the
 // same SQLite file collides with the Worker's own writes (SQLITE_BUSY).
+// A POST to `/scheduled` on that port runs the Worker's cron handler once.
 import { Miniflare } from 'miniflare';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -50,6 +51,13 @@ if (process.env.SQL_PORT) {
   const db = await worker.getD1Database('DB');
   const sqlServer = http.createServer(async (request, response) => {
     try {
+      if (request.url === '/scheduled') {
+        // Run the Worker's cron handler once, as the hourly trigger does.
+        const outcome = await (await worker.getWorker()).scheduled();
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify(outcome));
+        return;
+      }
       const statements = splitStatements(await text(request));
       const answers = statements.length
         ? await db.batch(statements.map((statement) => db.prepare(statement)))

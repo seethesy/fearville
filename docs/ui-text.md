@@ -3,6 +3,10 @@
 Official player-visible text lives in `lib/ui-text/registry.ts` as stable keys
 with bundled defaults. Published edits are immutable rows in
 `ui_text_versions`; the newest row per key wins. Clients poll `/api/ui-text`.
+Each Worker isolate keeps the published text for 30 seconds
+(`publishedText` in `lib/ui-text/published.ts`) and drops it at once when a
+text change goes through it, so a change made elsewhere shows within 30
+seconds.
 
 ## What is editable
 

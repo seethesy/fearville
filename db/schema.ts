@@ -8,7 +8,9 @@ import {
   real,
   index,
   uniqueIndex,
+  unique,
   primaryKey,
+  foreignKey,
 } from 'drizzle-orm/sqlite-core';
 export const sessions = sqliteTable('sessions', {
   code: text('code').primaryKey(),
@@ -62,16 +64,24 @@ export const members = sqliteTable(
 );
 // Member credentials of lobbies the Storyteller closed, kept until
 // they would have expired so the table can say the lobby closed.
-export const lobbyClosures = sqliteTable('lobby_closures', {
-  tokenHash: text('token_hash').primaryKey(),
-  closed: integer('closed').notNull(),
-  expires: integer('expires').notNull(),
-});
-export const rateLimits = sqliteTable('rate_limits', {
-  key: text('key').primaryKey(),
-  count: integer('count').notNull(),
-  expires: integer('expires').notNull(),
-});
+export const lobbyClosures = sqliteTable(
+  'lobby_closures',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    closed: integer('closed').notNull(),
+    expires: integer('expires').notNull(),
+  },
+  (t) => [index('idx_lobby_closures_expires').on(t.expires)],
+);
+export const rateLimits = sqliteTable(
+  'rate_limits',
+  {
+    key: text('key').primaryKey(),
+    count: integer('count').notNull(),
+    expires: integer('expires').notNull(),
+  },
+  (t) => [index('idx_rate_limits_expires').on(t.expires)],
+);
 export const puzzleGenerationVersions = sqliteTable(
   'puzzle_generation_versions',
   {
@@ -125,24 +135,32 @@ export const trustLedger = sqliteTable(
     idempotencyKey: text('idempotency_key').notNull(),
     created: integer('created').notNull(),
   },
-  (t) => [uniqueIndex('idx_trust_ledger_key').on(t.wallet, t.idempotencyKey)],
+  (t) => [
+    uniqueIndex('idx_trust_ledger_key').on(t.wallet, t.idempotencyKey),
+    index('idx_trust_ledger_wallet').on(t.wallet, t.id),
+  ],
 );
-export const cosmetics = sqliteTable('cosmetics', {
-  id: text('id').primaryKey(),
-  category: text('category').notNull(),
-  name: text('name').notNull(),
-  description: text('description').notNull().default(''),
-  price: integer('price').notNull(),
-  tier: text('tier').notNull().default('standard'),
-  preview: text('preview').notNull(),
-  available: integer('available').notNull().default(1),
-  starts: integer('starts'),
-  ends: integer('ends'),
-  sortOrder: integer('sort_order').notNull().default(0),
-  isDefault: integer('is_default').notNull().default(0),
-  created: integer('created').notNull(),
-  updated: integer('updated').notNull(),
-});
+export const cosmetics = sqliteTable(
+  'cosmetics',
+  {
+    id: text('id').primaryKey(),
+    category: text('category').notNull(),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    price: integer('price').notNull(),
+    tier: text('tier').notNull().default('standard'),
+    preview: text('preview').notNull(),
+    available: integer('available').notNull().default(1),
+    starts: integer('starts'),
+    ends: integer('ends'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    isDefault: integer('is_default').notNull().default(0),
+    created: integer('created').notNull(),
+    updated: integer('updated').notNull(),
+  },
+  // What an equipped cosmetic's category is checked against.
+  (t) => [unique().on(t.id, t.category)],
+);
 export const ownedCosmetics = sqliteTable(
   'owned_cosmetics',
   {
@@ -164,9 +182,16 @@ export const equippedCosmetics = sqliteTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
     category: text('category').notNull(),
-    cosmetic: text('cosmetic').references(() => cosmetics.id),
+    cosmetic: text('cosmetic'),
   },
-  (t) => [primaryKey({ columns: [t.account, t.category] })],
+  (t) => [
+    primaryKey({ columns: [t.account, t.category] }),
+    // Only a cosmetic of the slot's own category can be equipped in it.
+    foreignKey({
+      columns: [t.cosmetic, t.category],
+      foreignColumns: [cosmetics.id, cosmetics.category],
+    }),
+  ],
 );
 export const identities = sqliteTable(
   'identities',
@@ -192,7 +217,10 @@ export const accountSessions = sqliteTable(
     verifiedEmail: text('verified_email'),
     issued: integer('issued').notNull().default(0),
   },
-  (t) => [index('idx_account_sessions_account').on(t.account)],
+  (t) => [
+    index('idx_account_sessions_account').on(t.account),
+    index('idx_account_sessions_expires').on(t.expires),
+  ],
 );
 export const accountSeats = sqliteTable(
   'account_seats',
@@ -207,30 +235,42 @@ export const accountSeats = sqliteTable(
     player: text('player').notNull(),
     host: integer('host').notNull(),
   },
-  (t) => [index('idx_account_seats_account').on(t.account)],
+  (t) => [
+    index('idx_account_seats_account').on(t.account),
+    // A table reads its seats by code and player.
+    index('idx_account_seats_code_player').on(t.code, t.player),
+  ],
 );
-export const oauthFlows = sqliteTable('oauth_flows', {
-  hash: text('hash').primaryKey(),
-  provider: text('provider').notNull(),
-  verifier: text('verifier').notNull(),
-  nonce: text('nonce').notNull(),
-  browser: text('browser'),
-  account: text('account'),
-  member: text('member'),
-  nativeChallenge: text('native_challenge'),
-  launched: integer('launched').notNull().default(0),
-  expires: integer('expires').notNull(),
-});
-export const nativeCodes = sqliteTable('native_codes', {
-  hash: text('hash').primaryKey(),
-  account: text('account')
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  challenge: text('challenge').notNull(),
-  expires: integer('expires').notNull(),
-  provider: text('provider'),
-  verifiedEmail: text('verified_email'),
-});
+export const oauthFlows = sqliteTable(
+  'oauth_flows',
+  {
+    hash: text('hash').primaryKey(),
+    provider: text('provider').notNull(),
+    verifier: text('verifier').notNull(),
+    nonce: text('nonce').notNull(),
+    browser: text('browser'),
+    account: text('account'),
+    member: text('member'),
+    nativeChallenge: text('native_challenge'),
+    launched: integer('launched').notNull().default(0),
+    expires: integer('expires').notNull(),
+  },
+  (t) => [index('idx_oauth_flows_expires').on(t.expires)],
+);
+export const nativeCodes = sqliteTable(
+  'native_codes',
+  {
+    hash: text('hash').primaryKey(),
+    account: text('account')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    challenge: text('challenge').notNull(),
+    expires: integer('expires').notNull(),
+    provider: text('provider'),
+    verifiedEmail: text('verified_email'),
+  },
+  (t) => [index('idx_native_codes_expires').on(t.expires)],
+);
 
 // ---------------------------------------------------------------------------
 // Social system: friendships, session invitations, game records, and ratings.
@@ -415,6 +455,8 @@ export const accountProfiles = sqliteTable('account_profiles', {
     .primaryKey()
     .references(() => accounts.id, { onDelete: 'cascade' }),
   lobbyName: text('lobby_name').notNull().default(''),
+  // The preset id the column was created with. It is retired and reads as
+  // the current default avatar.
   avatar: text('avatar').notNull().default('ghost'),
   deathEffect: text('death_effect').notNull().default('spirit'),
   settings: text('settings').notNull().default('{}'),
