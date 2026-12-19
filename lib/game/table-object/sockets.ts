@@ -12,7 +12,7 @@ import { BUILD_ID } from '../../runtime/build';
 import { adminAllowlist } from '../../admin/access';
 import type { Actor, Command, Game } from '../types';
 import { type TableContext, type SocketSeat } from './context.ts';
-import { hiddenSenders, pushAllowed } from './seats.ts';
+import { hiddenSenders, seated } from './seats.ts';
 import { diffView } from '../view-delta';
 import { textMethod } from './square.ts';
 export function publishMethod(
@@ -72,12 +72,7 @@ export async function broadcastMethod(
   for (const socket of sockets) {
     try {
       const seat = socket.deserializeAttachment() as SocketSeat;
-      if (
-        !pushAllowed(facts.rows, seat.actor, now, allowlist) ||
-        (!seat.actor.host &&
-          !seat.actor.observer &&
-          !game.players.some((p) => p.id === seat.actor.id && !p.departed))
-      ) {
+      if (!seated(facts.rows, seat.actor, game, now, allowlist)) {
         socket.close(1008, 'Session expired.');
         continue;
       }

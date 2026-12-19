@@ -88,6 +88,103 @@ const guarded = await call('/api/game', token, {
 assert.equal(guarded.status, 409);
 assert.match(guarded.data.error, /table changed/i);
 
+// A setup or lifecycle command is decided from the whole lobby. Carrying
+// the lobby's phase does not let it through once someone has joined.
+const stale = (await call('/api/game', token)).data.version;
+const third = await call('/api/session', '', {
+  action: 'join',
+  code,
+  name: 'Third Player',
+});
+assert.equal(third.status, 200, JSON.stringify(third.data));
+for (const command of [
+  { action: 'start' },
+  { action: 'configure', discussion: 90 },
+  { action: 'randomAssign' },
+  { action: 'setScript', script: 'celestials' },
+]) {
+  const refused = await call('/api/game', token, {
+    ...command,
+    phaseToken: '0:0:lobby',
+    version: stale,
+  });
+  assert.equal(refused.status, 409, command.action);
+  assert.match(refused.data.error, /table changed/i);
+}
+const quiet = (await call('/api/game', token)).data;
+assert.equal(quiet.phase, 'lobby');
+assert.equal(quiet.players.length, 3);
+
+// A change that setup is not decided on, here a player's avatar, moves the
+// table on without making the Storyteller's setup command stale. The setup
+// change itself does.
+const avatar = await call('/api/game', joined.data.token, {
+  action: 'setAvatar',
+  avatar: quiet.players[0].avatar,
+});
+assert.equal(avatar.status, 200, JSON.stringify(avatar.data));
+assert.ok(
+  (await call('/api/game', token)).data.version > quiet.version,
+  'the avatar change is a new revision',
+);
+const timers = Object.fromEntries(
+  quiet.controls
+    .find((control) => control.action === 'configure')
+    .fields.map((field) => [field.key, field.value ?? '']),
+);
+assert.notEqual(timers.discussion, '1:30');
+const unaffected = await call('/api/game', token, {
+  ...timers,
+  action: 'configure',
+  discussion: 90,
+  version: quiet.version,
+});
+assert.equal(unaffected.status, 200, JSON.stringify(unaffected.data));
+assert.equal(
+  unaffected.data.game.controls
+    .find((control) => control.action === 'configure')
+    .fields.find((field) => field.key === 'discussion').value,
+  '1:30',
+);
+const overtaken = await call('/api/game', token, {
+  action: 'setScript',
+  script: 'celestials',
+  phaseToken: '0:0:lobby',
+  version: quiet.version,
+});
+assert.equal(overtaken.status, 409, JSON.stringify(overtaken.data));
+const after = (await call('/api/game', token)).data;
+assert.equal(after.script ?? 'horrors', 'horrors');
+
+// A preview changes nothing and leaves no receipt: the real command sent
+// under the same request id runs, and only a retry of that is answered
+// from its receipt.
+const requestId = 'preview-then-real';
+const assign = (role, extra = {}) =>
+  call('/api/game', token, {
+    action: 'assignRole',
+    player: player.id,
+    role,
+    requestId,
+    version: after.version,
+    ...extra,
+  });
+const roleNow = async () =>
+  (await call('/api/game', token)).data.players.find((p) => p.id === player.id)
+    .role;
+const previewed = await assign('teacher', { preview: true });
+assert.equal(previewed.status, 200, JSON.stringify(previewed.data));
+assert.equal(previewed.data.game, undefined);
+assert.equal(await roleNow(), 'mortician');
+const refusedPreview = await assign('not-a-role', { preview: true });
+assert.equal(refusedPreview.status, 400, JSON.stringify(refusedPreview.data));
+const real = await assign('teacher');
+assert.equal(real.status, 200, JSON.stringify(real.data));
+assert.equal(await roleNow(), 'teacher');
+const retried = await assign('judge');
+assert.equal(retried.status, 200, JSON.stringify(retried.data));
+assert.equal(await roleNow(), 'teacher');
+
 console.log(
-  'PASS: safe stale actions, simultaneous player updates and unrelated seat edits apply to the latest table; starting remains guarded.',
+  'PASS: safe stale actions, simultaneous player updates and unrelated seat edits apply to the latest table; setup and starting need a table unchanged in what they are decided on; a preview leaves no receipt.',
 );

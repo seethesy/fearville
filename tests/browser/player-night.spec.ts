@@ -207,8 +207,7 @@ for (const [label, viewport] of [
       await vigil.getByRole('button', { name: 'Open puzzle' }).click();
       await expect(rite).toBeVisible();
       ask = true;
-      // The table refetches its view when the window regains focus.
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await refetch(page);
       const notice = page
         .locator('.vigil-screen')
         .getByRole('status')
@@ -227,9 +226,9 @@ for (const [label, viewport] of [
     });
   });
 
-/** The table refetches its view when the window regains focus. */
+/** The table refetches its view when its page is shown again. */
 const refetch = (page: Page) =>
-  page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
 
 /** Night 2 with the Night Rite off, seen as the Monster, whose night choice
  * of one player waits in the Tonight card. */

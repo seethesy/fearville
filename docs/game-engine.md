@@ -44,7 +44,15 @@ Observed in code:
   `Command` is untyped (`{ action: string; ... }`); each handler validates its
   own fields with `requireThat`.
 - **Snapshots.** Most commands call `snapshot()` first so the Storyteller can
-  undo or rewind; `vote` and `chat` do not.
+  undo or rewind; `vote` and `chat` do not. A snapshot holds every `Game`
+  field except those in `UNSAVED` (`lib/game/engine/lifecycle.ts`: history,
+  messages, log, notebooks, recaps, Online Play). Undo and rewind remove
+  every other field from the live game before copying the snapshot in, so a
+  field the game gained after the snapshot never survives a restore.
+- **Lobby return.** `returnToLobby()` (`lib/game/lobby.ts`) rebuilds each
+  player from `id`, `name`, `seat`, `avatar`, `deathEffect` and `dummy`
+  only; a new per-game `Player` field needs no reset code. `hofStartState()`
+  also clears `uses` and `copy` when roles are dealt.
 - **Night gating.** `night`, `nightSkip` and `dawn` wait for
   `nightChoicesReady()`.
 - **Scripts.** `SCRIPTS` in `lib/game/types/setup.ts` has `horrors`
@@ -150,14 +158,33 @@ Observed in code:
   Setup overrides cannot put one in the Horror masks.
 - **Hidden information.** Only `lib/game/view/` decides what a viewer sees.
   Storyteller POV switching goes through `povViewer` (`lib/game/pov.ts`);
-  admin observers are read-only (`OBSERVER_READ_ONLY`).
+  admin observers are read-only (`OBSERVER_READ_ONLY`). Every route that
+  takes `?pov=` resolves it there (`/api/game`, `/api/table/feed`,
+  `/api/table/recap`, `/api/rite`), so an observer looking through a seat
+  gets that seat's feed, recap and Night Rite, and a seated player's `pov`
+  is ignored.
   `tests/hidden-info-leak.test.ts` fails when any view exposes another
   player's secrets; a deliberate new reveal needs an entry in its
   `ALLOWED_REVEALS`.
 - **Concurrency.** The Durable Object serializes operations
   (`lib/game/serial.ts`). `lib/game/concurrency.ts` lists commands safe to
-  apply to the latest state; `lib/game/scoped-update.ts` writes independent
-  changes as scoped updates. Consumer: `lib/game/table-object/actions.ts`.
+  apply to the latest state: a Storyteller control that carries its
+  `phaseToken` applies while the phase is the same, except the setup and
+  lifecycle commands in `revisionHostActions` (`configure`, `start`,
+  `setScript`, `setRoleDistribution`, `setRoleSet`, `randomAssign`,
+  `shuffleRoles`, `end`, `overridePhase`). Those need a revision no older
+  than the last change to what they are decided on and otherwise get 409.
+  `decidedOn(game)` is that basis: the table without chat, the log and
+  history, notes, recaps, MVP votes, puzzle and Online Play state, a running
+  countdown and avatars. The table object keeps the revision of its last
+  change in `meta.revised` (set by a commit or a D1 load that changes the
+  basis), so a chat message, a saved note or the table's own timer and
+  puzzle updates never make the Storyteller's setup command stale, while a
+  join, a seat move or a setup edit does. `lib/game/scoped-update.ts` writes
+  independent changes as scoped updates. Consumer:
+  `lib/game/table-object/actions.ts`, which also records a finished game's
+  result on `returnLobby` only after the command was accepted and is not a
+  preview.
 - **Timers.** One alarm per table covers phase deadlines, night-choice expiry
   and Rite deadlines (`tick`, `nextDeadline`; see [realtime.md](realtime.md)).
 

@@ -34,5 +34,6 @@ edit an applied SQL file.
 - If another branch merged a migration with the same number first, delete your
   SQL file, journal entry and snapshot, rebase, and generate again.
 - `0014_*` and `0016_*` each appear twice and `0017`–`0018` are unused.
-  Those files stay as they are; the journal lists them in file-name order, so
-  the next generated migration is `0019`.
+  Those files stay as they are; the journal lists them in file-name order.
+  `npm run check:migrations` (part of `npm run check` and CI) fails when any
+  other number is used by two files.

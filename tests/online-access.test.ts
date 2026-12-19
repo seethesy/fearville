@@ -593,6 +593,7 @@ void test('the table states the connection, the mute and the blocks behind a req
     host: 0,
     expires: 9e12,
     mode: null,
+    grantor: null,
     seat_account: 'account',
     account_id: 'account',
     role: 'player',

@@ -18,6 +18,21 @@ import {
 
 const WIDE = { width: 1440, height: 900 };
 
+/** Player 1's saved personal notes, read from the server through the
+ * Sandbox point of view. */
+async function savedText(page: Page) {
+  type Seat = {
+    players: { id: string; name: string }[];
+    notebook: { text?: string } | null;
+  };
+  const table = (await (await page.request.get('/api/game')).json()) as Seat;
+  const me = table.players.find((p) => p.name === 'Player 1')!.id;
+  const seat = (await (
+    await page.request.get(`/api/game?pov=${me}`)
+  ).json()) as Seat;
+  return seat.notebook?.text;
+}
+
 /** Day 1 (or another fixture) of the Horrors Sandbox, seen as Player 1, on
  * the Notes tab. */
 async function openNotes(page: Page, fixture = 'discussion') {
@@ -301,6 +316,73 @@ for (const viewport of [PHONE, WIDE]) {
       await expect(row(page, 'Player 2')).toContainText(
         'Cursed on nights 1 and 2',
       );
+    });
+
+    test('notes save over HTTP while the table connection cannot open, and as the page is hidden', async ({
+      page,
+    }) => {
+      let blocked = false;
+      const open = new Set<WebSocketRoute>();
+      await page.routeWebSocket(
+        /\/api\/table\/socket/,
+        (ws: WebSocketRoute) => {
+          if (blocked) return void ws.close();
+          // Messages pass both ways untouched.
+          ws.connectToServer();
+          open.add(ws);
+        },
+      );
+      const saves: string[] = [];
+      page.on('request', (request) => {
+        if (
+          request.method() === 'POST' &&
+          new URL(request.url()).pathname === '/api/game' &&
+          request.postData()?.includes('"saveNotebook"')
+        )
+          saves.push(request.postData()!);
+      });
+      await openNotes(page);
+      await notesTab(page, 'My notes').click();
+      const text = page.getByRole('textbox', { name: 'Personal notes' });
+
+      // Connected: a save goes over the table connection, not HTTP.
+      await text.fill('First thought.');
+      await expect
+        .poll(async () => (await savedText(page)) ?? '')
+        .toBe('First thought.');
+      expect(saves).toEqual([]);
+
+      // The connection drops and cannot come back: the next save is posted
+      // at once and reaches the server.
+      blocked = true;
+      for (const ws of open) void ws.close();
+      await expect(page.getByText('Reconnecting…')).toBeVisible();
+      await text.fill('Second thought.');
+      await expect.poll(() => saves.length).toBe(1);
+      await expect
+        .poll(async () => (await savedText(page)) ?? '')
+        .toBe('Second thought.');
+      await expect(page.locator('.notes-error')).toHaveCount(0);
+
+      // Connected again: typing and hiding the page before the save's short
+      // wait is over posts the notes, since only a request outlives the page.
+      blocked = false;
+      await expect(page.locator('output.error')).toHaveCount(0, {
+        timeout: 20_000,
+      });
+      await text.fill('Last thought.');
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', {
+          value: 'hidden',
+          configurable: true,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await expect.poll(() => saves.length).toBe(2);
+      expect(saves[1]).toContain('Last thought.');
+      await expect
+        .poll(async () => (await savedText(page)) ?? '')
+        .toBe('Last thought.');
     });
 
     test('a failed save shows its error and Retry saving notes until a save succeeds', async ({

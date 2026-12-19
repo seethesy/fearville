@@ -194,7 +194,7 @@ export async function POST(r: Request) {
             .bind(tokenHash, code, 'host', memberExpiry()),
         ]);
         if (account)
-          await notifyAttached(await attachMember(tokenHash, account.id));
+          await notifyAttached(await attachMember(tokenHash, account.id, true));
         await table(code).read(code);
         return json({ code, token }, 200, { 'Set-Cookie': cookie(r, token) });
       }

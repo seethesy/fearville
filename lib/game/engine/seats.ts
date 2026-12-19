@@ -33,7 +33,7 @@ import {
   masksTaskKey,
 } from './shared.ts';
 import { lastMarkedNight, notebookProblem } from '../notebook.ts';
-import { tasks, nightChoiceTask } from './lifecycle.ts';
+import { tasks, nightChoiceTask, UNSAVED } from './lifecycle.ts';
 import { resetOnline } from '../online.ts';
 export function executeSeatCommand(
   g: Game,
@@ -331,18 +331,12 @@ export function executeSeatCommand(
       g.players.every((p) => state.players.some((q: Player) => q.id === p.id)),
       'Cannot rewind before a player joined. Correct seats manually.',
     );
-    delete g.nightChoiceRound;
-    delete g.nightChoices;
-    delete g.nightChoiceDeadlines;
-    delete g.nightIntroductions;
-    delete g.nightChoiceDeadline;
-    delete g.nightChoiceTasks;
-    delete g.script;
-    delete g.dawnAnnouncement;
-    delete g.hms;
-    delete g.gameEndedAt;
-    delete g.mvpVotes;
-    delete g.rite;
+    // The table becomes the snapshot exactly: a field the game gained after
+    // the snapshot was taken goes, whatever it is. What a snapshot never
+    // holds stays as it is now.
+    for (const key of Object.keys(g))
+      if (!UNSAVED.has(key))
+        delete (g as unknown as Record<string, unknown>)[key];
     Object.assign(g, state);
     resetOnline(g);
     g.history = g.history.slice(0, index);

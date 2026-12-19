@@ -19,7 +19,8 @@
     "test": "node scripts/run-unit.mjs && node scripts/run-integration.mjs",
     "check": "node scripts/check.mjs",
     "check:map": "node scripts/check-repo-map.mjs",
-    "check:refs": "node scripts/check-tracker-refs.mjs"
+    "check:refs": "node scripts/check-tracker-refs.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",

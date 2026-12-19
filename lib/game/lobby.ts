@@ -79,9 +79,15 @@ export function returnToLobby(g: Game, now: number) {
   fresh.players = g.players
     .filter((p) => !p.departed)
     .sort((a, b) => a.seat - b.seat)
+    // A seat keeps who sits in it and how they look. Everything a game
+    // writes on a player starts again, including fields added later.
     .map((p) => ({
-      ...p,
+      id: p.id,
+      name: p.name,
       seat: p.seat,
+      ...(p.avatar === undefined ? {} : { avatar: p.avatar }),
+      ...(p.deathEffect === undefined ? {} : { deathEffect: p.deathEffect }),
+      ...(p.dummy === undefined ? {} : { dummy: p.dummy }),
       role: '',
       shown: '',
       alive: true,
@@ -93,21 +99,6 @@ export function returnToLobby(g: Game, now: number) {
       used: false,
       nightDeath: 0,
       notes: '',
-      acts: undefined,
-      drunk: undefined,
-      poisonUntil: undefined,
-      extraLife: undefined,
-      executed: undefined,
-      revived: undefined,
-      misses: undefined,
-      marked: undefined,
-      pref: undefined,
-      feared: undefined,
-      fearNight: undefined,
-      charge: undefined,
-      curse: undefined,
-      fractured: undefined,
-      fracturedTonight: undefined,
     }));
   assignAvatars(fresh.players);
   for (const key of Object.keys(g))

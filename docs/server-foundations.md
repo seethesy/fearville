@@ -124,6 +124,16 @@ Live game state is not read from D1 directly; use `table(code)` from
 [lib/game/table-client.ts](../lib/game/table-client.ts)
 ([realtime.md](realtime.md)).
 
+Rows that lapse carry an `expires` time in milliseconds, and every read
+checks it, so a lapsed row is already dead before anything deletes it.
+`pruneExpired(db, now)` in [lib/runtime/expiry.ts](../lib/runtime/expiry.ts)
+deletes them hourly from the Worker's `scheduled()` handler: account
+sessions, OAuth flows, native sign-in codes, rate-limit windows, closed-lobby
+records, admin confirmations and table credentials, plus the admin views and
+admin table grants left without their session, credential or table. A new
+table with an `expires` column joins `EXPIRING_TABLES` there and gets an
+index on that column.
+
 ## Runtime environment and remote switches
 
 - `runtimeEnvironment()` / `currentEnvironment()` in

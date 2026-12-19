@@ -2,6 +2,7 @@ import handler from 'vinext/server/fetch-handler';
 import { appleAppSiteAssociation } from './lib/mobile/apple-association';
 import { runtimeEnvironment, environmentHeaders } from './lib/runtime/config';
 import { GET as tableSocket } from './app/api/table/socket/route';
+import { pruneExpired } from './lib/runtime/expiry';
 export { EnvironmentProbe } from './lib/runtime/probe';
 export { GameTable } from './lib/game/table-object';
 
@@ -39,6 +40,13 @@ const worker = {
       await handler.fetch(request, bindings, context),
       bindings,
     );
+  },
+  // The cron trigger in wrangler.jsonc: delete rows that have lapsed.
+  async scheduled(
+    _controller: ScheduledController,
+    bindings: Cloudflare.Env,
+  ): Promise<void> {
+    await pruneExpired(bindings.DB, Date.now());
   },
 };
 export default worker;

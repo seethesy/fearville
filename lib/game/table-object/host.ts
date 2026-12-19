@@ -13,7 +13,8 @@ import { OBSERVER_READ_ONLY, povViewer } from '../pov';
 import { ObjectParts, type TableMeta } from '../object-storage';
 import type { Actor, Command, Game } from '../types';
 import { type TableContext } from './context.ts';
-import { hiddenSenders, type SeatCache } from './seats.ts';
+import { closeRevokedMethod, hiddenSenders, type SeatCache } from './seats.ts';
+import { adminAllowlist } from '../../admin/access';
 import { ActionLimiter } from './rate.ts';
 import { TABLE_ACTION_LIMIT } from '../store';
 import { readFlags } from '../../flags/flags';
@@ -38,6 +39,8 @@ import type { DirectorState } from '../storyteller/director.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
+import { handledThroughMethod } from './timer.ts';
+import { withReceipt } from './receipts.ts';
 import { reportMethod, type SeatReport } from './reports.ts';
 import { HouseRelay } from '../online/house-text.ts';
 import { TEXT_SEND_LIMIT } from '../online/text.ts';
@@ -199,10 +202,7 @@ export class GameTable extends DurableObject {
     this.limiter.count(actor.credentialHash!);
   }
   private remember(seat: string, ack: ActionAck) {
-    this.meta!.receipts = {
-      ...this.meta!.receipts,
-      [seat]: [...(this.meta!.receipts?.[seat] ?? []), ack].slice(-100),
-    };
+    this.meta!.receipts = withReceipt(this.meta!.receipts, seat, ack);
     this.parts.save(this.game!, this.meta!);
   }
   private async actionReply(
@@ -326,14 +326,13 @@ export class GameTable extends DurableObject {
         const killed = enforceKills(next, await readFlags(), now);
         const ticked = tick(next, now);
         const ended = endSessions(next, liveSessions(this.ctx), now);
-        const changed = ticked || killed || ended;
-        this.meta!.timerThrough = now;
-        if (changed || (due !== null && due <= now))
-          await this.commit(next, undefined, 'alarm', now);
-        else {
-          this.parts.save(this.game!, this.meta!);
-          await this.schedule();
-        }
+        await handledThroughMethod.call(
+          this.context(),
+          next,
+          ticked || killed || ended,
+          due,
+          now,
+        );
         // With every device closed, the alarm is what moves an automatic
         // game on.
         await this.direct(now);
@@ -394,6 +393,9 @@ export class GameTable extends DurableObject {
         // re-check the revision before the next action or push uses them.
         this.dropSeats();
         await this.current(code, undefined, { verify: true });
+        // Whoever lost their place is out before this resolves: the seats
+        // are read again now, and no later push or action uses the old ones.
+        await closeRevokedMethod.call(this.context(), code, adminAllowlist());
         // A switch change may kill a running feature.
         const now = Date.now(),
           next = structuredClone(this.game!);

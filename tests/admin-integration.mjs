@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import { dealRoles, startPicks } from './start-picks.mjs';
 const root = path.resolve('dist/server');
 const files = fs
   .readdirSync(root, { recursive: true })
@@ -703,6 +704,146 @@ try {
   await db.prepare('DROP TRIGGER report_audit_failure').run();
   await ok('report suspend suspend', true);
   assert.equal((await req('/api/accounts', 'reported')).status, 403);
+  // ---- An observer's view of a seat ---------------------------------------
+  // The feed, a recap and Night Rite show an observing admin the seat they
+  // look through, exactly as the table view does.
+  await fixture('watched');
+  const seen = await req('/api/session', 'watched', {
+    action: 'create',
+    name: 'Observed Storyteller',
+  });
+  assert.equal(seen.status, 200, JSON.stringify(seen));
+  const seated = [];
+  for (const name of ['Ada', 'Bram', 'Clara', 'Dorian', 'Evelyn']) {
+    const seat = await req('/api/session', undefined, {
+      action: 'join',
+      code: seen.code,
+      name,
+    });
+    assert.equal(seat.status, 200, JSON.stringify(seat));
+    seated.push(seat);
+  }
+  const bearer = (token) => ({ Authorization: 'Bearer ' + token });
+  let live;
+  // The Storyteller's seat belongs to an account; the players are guests.
+  const owner = (token) => (token === seen.token ? 'watched' : undefined);
+  const tableAct = async (command, token = seen.token) => {
+    live = await req('/api/game', owner(token), undefined, bearer(token));
+    const r = await req(
+      '/api/game',
+      owner(token),
+      { ...command, version: live.version },
+      bearer(token),
+    );
+    assert.equal(r.status, 200, JSON.stringify(r));
+    live = r.game;
+    return live;
+  };
+  for (const [i, seat] of seated.entries())
+    await tableAct({ action: 'claimSeat', seat: i + 1 }, seat.token);
+  await tableAct({ action: 'chat', to: 'all', text: 'Good evening.' });
+  await dealRoles(
+    await req('/api/game', 'watched', undefined, bearer(seen.token)),
+    tableAct,
+  );
+  await tableAct({ action: 'start', ...startPicks(live) });
+  const seatIds = live.players.map((p) => p.id);
+  const whisper = 'Only the Storyteller and I should read this.';
+  await tableAct(
+    { action: 'chat', to: 'host', text: whisper },
+    seated[0].token,
+  );
+  await tableAct({ action: 'end', winner: 'good' });
+  const endedRecap = live.recaps.at(-1).id;
+  await tableAct(
+    { action: 'mvpVote', recap: endedRecap, player: seatIds[1] },
+    seated[0].token,
+  );
+  const grant = await worker.dispatchFetch('http://localhost/api/admin', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'cf-connecting-ip': 'admin-test-' + ++requests,
+      'X-Account-Authorization': 'Bearer ' + tokens.admin,
+    },
+    body: JSON.stringify({ action: 'browse', op: 'observe', code: seen.code }),
+  });
+  assert.equal(grant.status, 200, await grant.clone().text());
+  const watching = /ct_session=([^;]+)/.exec(
+    grant.headers.get('set-cookie') ?? '',
+  )?.[1];
+  assert.ok(watching, 'observing sets the table credential');
+  const watch = (route) => req(route, 'admin', undefined, bearer(watching));
+  const texts = (feed) => feed.items.map((m) => m.text);
+  for (const [pov, me, sees] of [
+    ['', 'host', true],
+    ['&pov=' + seatIds[0], seatIds[0], true],
+    ['&pov=' + seatIds[1], seatIds[1], false],
+    ['&pov=not-a-seat', 'host', true],
+  ]) {
+    const table = await watch('/api/game?x=1' + pov);
+    assert.equal(table.status, 200, JSON.stringify(table));
+    assert.equal(table.me, me, pov);
+    const feed = await watch('/api/table/feed?kind=messages' + pov);
+    assert.equal(feed.status, 200, JSON.stringify(feed));
+    assert.equal(texts(feed).includes(whisper), sees, 'feed' + pov);
+    assert.ok(texts(feed).includes('Good evening.'), 'feed' + pov);
+    assert.deepEqual(
+      feed.items.map((m) => m.id),
+      table.messages.map((m) => m.id),
+      'feed matches the table view' + pov,
+    );
+    const decisions = await watch('/api/table/feed?kind=history' + pov);
+    assert.equal(decisions.status, me === 'host' ? 200 : 400, 'history' + pov);
+    const recap = await watch(`/api/table/recap?id=${endedRecap}` + pov);
+    assert.equal(recap.status, 200, JSON.stringify(recap));
+    assert.deepEqual(
+      recap.recap,
+      table.recaps.find((entry) => entry.id === endedRecap),
+      'recap matches the table view' + pov,
+    );
+    assert.deepEqual(
+      recap.recap.myVotes,
+      me === seatIds[0] ? [seatIds[1]] : [],
+      'recap' + pov,
+    );
+    const rite = await watch('/api/rite?x=1' + pov);
+    assert.equal(rite.status, 200, JSON.stringify(rite));
+    assert.equal(rite.me, me, 'rite' + pov);
+    assert.equal(rite.rite?.host === true, me === 'host', 'rite' + pov);
+  }
+  // Looking through a seat gives an observer nothing to act with.
+  assert.equal(
+    (
+      await req(
+        '/api/rite',
+        'admin',
+        { action: 'move', pov: seatIds[0] },
+        bearer(watching),
+      )
+    ).status,
+    400,
+  );
+  // A seated player cannot look through another seat.
+  const own = await req(
+    '/api/table/feed?kind=messages&pov=' + seatIds[0],
+    undefined,
+    undefined,
+    bearer(seated[1].token),
+  );
+  assert.equal(own.status, 200, JSON.stringify(own));
+  assert.ok(!texts(own).includes(whisper));
+  assert.equal(
+    (
+      await req(
+        '/api/rite?pov=' + seatIds[0],
+        undefined,
+        undefined,
+        bearer(seated[1].token),
+      )
+    ).me,
+    seatIds[1],
+  );
   // Removing the configured allowlist revokes still-unexpired admin tokens.
   await worker.setOptions({
     ...options,

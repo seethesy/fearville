@@ -28,19 +28,25 @@ import { unseatedText } from '../seat-order.ts';
 import { log, nameOf } from './shared.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
 import { onlineDeadlines, tickOnline } from '../online.ts';
+/**
+ * The fields a snapshot leaves out, so a restore leaves them as they are:
+ * the running record of the table, what players wrote for themselves,
+ * finished games, and who is in which conversation.
+ */
+export const UNSAVED: ReadonlySet<string> = new Set<keyof Game>([
+  'history',
+  'messages',
+  'log',
+  'notebooks',
+  'recaps',
+  'online',
+]);
 export function snapshot(g: Game, text: string, at: number) {
   // Automatic play has no rewind, so it keeps no snapshots.
   if (g.director) return;
-  const {
-    history: _history,
-    messages: _messages,
-    log: _log,
-    notebooks: _notebooks,
-    recaps: _recaps,
-    // Who is in which conversation is never restored.
-    online: _online,
-    ...state
-  } = g;
+  const state = Object.fromEntries(
+    Object.entries(g).filter(([key]) => !UNSAVED.has(key)),
+  );
   g.history.push({ id: uuid(), text, at, before: JSON.stringify(state) });
 }
 export function setPhase(g: Game, phase: Phase, at: number, seconds?: number) {

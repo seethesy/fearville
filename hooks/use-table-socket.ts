@@ -4,12 +4,10 @@ import {
   TableConnection,
   type ConnectionPhase,
 } from '@/lib/game/socket-client';
-import { onLifecycle } from '@/lib/native/bridge';
 import { markCatchUp } from '@/lib/motion';
 import type { ViewEnvelope } from '@/lib/game/socket-protocol';
 import type { GameView } from '@/lib/game/view';
-import { tableActionFetch } from '@/lib/game/action-fetch';
-import type { Command } from '@/lib/game/types';
+import { sendTableAction, wakeOnReturn } from '@/lib/game/table-transport';
 import {
   unsentText,
   type TextDelivery,
@@ -54,38 +52,11 @@ export function useTableSocket({
     }),
     [],
   );
-  const actionFetch = useCallback(async (input: string, init: RequestInit) => {
-    if (
-      typeof init.body !== 'string' ||
-      !['/api/game', '/api/rite'].includes(input)
-    )
-      return tableActionFetch(input, init);
-    const id = crypto.randomUUID();
-    const command = {
-      ...JSON.parse(init.body),
-      requestId: id,
-      compactRecaps: true,
-      // Over the socket the view arrives once, by push; the ack
-      // carries only the result. HTTP fallback replies still include it.
-      viewByPush: true,
-    } as Command;
-    const sent = active.current?.send(command, id);
-    if (!sent)
-      return tableActionFetch(input, {
-        ...init,
-        body: JSON.stringify(command),
-      });
-    const ack = await sent;
-    const result = ack.data ?? {
-      error: ack.error,
-      summary: ack.summary,
-      version: ack.version,
-    };
-    return new Response(JSON.stringify(result), {
-      status: ack.ok ? 200 : (ack.status ?? 400),
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }, []);
+  const actionFetch = useCallback(
+    (input: string, init: RequestInit) =>
+      sendTableAction(active.current, input, init),
+    [],
+  );
   const apply = useCallback(
     (frame: ViewEnvelope) => onView(frame.data),
     [onView],
@@ -127,29 +98,12 @@ export function useTableSocket({
     });
     active.current = connection;
     connection.start();
-    let resumeTimer: ReturnType<typeof setTimeout> | undefined;
-    const reconnect = () => {
-      clearTimeout(resumeTimer);
-      resumeTimer = setTimeout(() => connection.resume(), 0);
-    };
-    const resume = () => {
-      if (!document.hidden) reconnect();
-    };
-    const unsubscribe = onLifecycle((event) => {
-      if (event === 'resume' || event === 'online') reconnect();
-    });
-    window.addEventListener('focus', resume);
-    window.addEventListener('pageshow', resume);
-    document.addEventListener('visibilitychange', resume);
+    const stopWaking = wakeOnReturn(connection);
     return () => {
       connection.stop();
-      clearTimeout(resumeTimer);
       if (active.current === connection) active.current = null;
       setConnected(false);
-      unsubscribe();
-      window.removeEventListener('focus', resume);
-      window.removeEventListener('pageshow', resume);
-      document.removeEventListener('visibilitychange', resume);
+      stopWaking();
     };
   }, [code, me, pov, poll, apply]);
   return {

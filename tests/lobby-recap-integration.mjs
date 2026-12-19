@@ -117,7 +117,32 @@ assert.equal(
   ).status,
   400,
 );
+// A return that is only previewed, or that is refused, records nothing:
+// a recorded tally changed by hand stays as it is until a real return.
+const tally = () =>
+  d1(
+    `SELECT COALESCE(SUM(mvp_votes),0) AS n FROM game_players WHERE game='${recap}'`,
+  )[0].results[0].n;
+await new Promise((done) => setTimeout(done, 1000));
+const realTally = tally();
+assert.ok(realTally > 0);
+d1(`UPDATE game_players SET mvp_votes=mvp_votes+50 WHERE game='${recap}'`);
+const changedTally = tally();
+const previewed = await call('/api/game', members[1].token, {
+  action: 'returnLobby',
+  recap,
+  preview: true,
+});
+assert.equal(previewed.status, 200, JSON.stringify(previewed.data));
+const refused = await call('/api/game', members[1].token, {
+  action: 'returnLobby',
+  recap: 'another-game',
+});
+assert.equal(refused.status, 400, JSON.stringify(refused.data));
+assert.equal(tally(), changedTally);
+assert.equal((await call('/api/game', host.token)).data.phase, 'ended');
 await act({ action: 'returnLobby', recap }, members[1].token);
+assert.equal(tally(), realTally);
 // The recorded recap, as deleting a departed player's account leaves it:
 // votes cast back in the lobby change its votes and nothing else.
 await new Promise((done) => setTimeout(done, 1000));

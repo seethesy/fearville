@@ -16,7 +16,14 @@ loads every credential, admin grant and seated account's role, ban and mute,
 on connect, `hello`, an unknown credential, or after 30 seconds. Any D1 change
 outside the object (ban, mute, seat removal, sign-out, account deletion, admin
 revision, staging fixture) calls `notify(code)`, which drops the cache,
-re-reads the D1 revision and pushes, so revoked sockets close. Socket actions
+re-reads the D1 revision, reads the seats again and closes every socket whose
+credential or seat is gone (code 1008) before it resolves, then pushes. A
+mute keeps the socket and refuses chat from the reloaded seats. One check
+(`refusal` in `lib/game/table-object/seats.ts`) decides an action, a connect
+and a push alike: the credential's row, the observer grant matching the
+actor, a linked seat whose account still exists, bans and admin accounts. An
+admin's observer or sandbox credential holds only while the granting account
+is still an unbanned admin (`grantor` in `SEATS_SQL`). Socket actions
 make no D1 reads of members, accounts or the revision; HTTP reads and
 actions, connects and `hello` reload the seats and check the revision as
 before. The projection's version and credential
@@ -64,7 +71,10 @@ remain idempotent D1 operations after object persistence. Replacing these remain
 
 An ordinary socket action replies (ack and push) once the
 object's own storage commit is done; the projection and result sync follow in
-the object's queue. HTTP actions, alarms and `notify` commits still write D1
+the object's queue. The pending projection lists the history entries whose
+rewind snapshot D1 does not hold yet (`projection.snapshots`); the flush
+reads their text back from the object's storage, so an object evicted and
+reloaded before the flush still writes them to `session_snapshots`. HTTP actions, alarms and `notify` commits still write D1
 before replying. Commits made before it runs join the pending projection (same write ID,
 original base revision, newest state), so D1 is written once and in order.
 Only commits that wait for D1 add their actor's credential guard; a
@@ -101,6 +111,9 @@ alarm scheduled to the earliest pending deadline. GET does not tick or save.
 Alarm processing catches up expired phases and turns, commits and schedules
 the next deadline; a persisted clock watermark prevents repeatedly waking
 for a view-only expiry. Failed D1 synchronization also schedules a retry.
+The watermark moves only with a write that reached the object's storage
+(`lib/game/table-object/timer.ts`): an alarm whose commit failed leaves it
+where it was, so the next alarm handles the same deadline again.
 
 An automatic table ([ai-storyteller.md](ai-storyteller.md#automatic-play))
 gets its server turns in the same queue: after each committed action and
@@ -151,8 +164,15 @@ full views.
 
 Web table state uses `useTableSocket`. Action responses and push frames follow
 the same version ordering; fallback polls run at 30 seconds when the socket is
-down, with bounded reconnect backoff and a foreground refresh. HTTP actions
-remain available as a fallback and for older clients. Live clients send
+down, with bounded reconnect backoff and a foreground refresh. An action goes
+over the socket only while the socket is open (`TableConnection.isOpen()`:
+the handshake finished and it has not closed). At any other moment
+(connecting, reconnecting, a network that blocks WebSockets) it is posted to
+`POST /api/game` or `POST /api/rite` at once, and so is every `keepalive`
+request, which is sent as the page goes away (`sendTableAction` in
+`lib/game/table-transport.ts`). An action already sent on a socket that then
+dropped still waits to be resent on the next one. HTTP actions also serve
+older clients. Live clients send
 `{type: 'action', id, command}` and receive `{type: 'ack', id, ok, error?}`.
 A command with `viewByPush: true` (the web client sends it on every
 socket action) gets an ack with only `ok`, `error`, `status`, `summary`,
@@ -163,7 +183,12 @@ the push is 1.5 seconds late. Commands without the flag (older pages and
 shells, HTTP, Rite actions) keep the full reply in `data`.
 The latest 100 receipts per seat persist atomically with the game commit;
 HTTP `requestId` shares the same receipts, so losing an ack never applies a
-retried command twice. Rejections retain their original result too.
+retried command twice. Rejections retain their original result too. A
+receipt keeps at most 240 characters of the summary or error, and all
+receipts together stay under 400 KB of the metadata row: past that the
+oldest receipt of the seat holding the most goes
+(`lib/game/table-object/receipts.ts`). A `preview` command writes no receipt
+and reads none, so the real command can follow under the same `requestId`.
 Night Rite predicts only the acting player's slides, pours, grid marks and
 altar picks. A rejected ack clears the prediction, reveals the latest server
 view, flashes red and plays the error cue.
@@ -185,8 +210,13 @@ Sandbox shows request round-trip time and the arrival time of the matching
 push after send, using a request ID without including credentials in URLs.
 Friends, invites and presence polling is unchanged.
 
-Reconnect starts after socket close/error, browser visibility/online/focus,
-and native lifecycle resume. Retry delays grow from 250 ms to at most 5 s
+Reconnect starts after socket close/error. The page coming back also wakes
+the connection (`wakeOnReturn` in `lib/game/table-transport.ts`): becoming
+visible, the network returning and a native resume, each heard once through
+`onLifecycle`, and a page restored from the back-forward cache. Window focus
+wakes only a connection that is not open, so switching back to a window
+with a live table sends nothing and reconnects nothing. Retry delays grow
+from 250 ms to at most 5 s
 with jitter. Resume and Retry replace a socket that is not open at once. An
 open socket is first sent `{type:'ping', id}`: a `pong` within two seconds
 keeps it (replacing a live socket would end an Online Play house visit on
@@ -213,5 +243,6 @@ CI opens nineteen actual Miniflare sockets, checks each payload against its
 authorized `view()`, verifies private information and notes stay private, tests
 hash suppression for unrelated viewers, and closes a revoked seat's socket.
 Fake transports test disconnection, 30-second fallback, backoff, recovery and
-stale-frame rejection. Physical phone latency and background-app checks remain
+stale-frame rejection; `tests/table-transport.test.ts` covers where an
+action goes and what wakes the connection. Physical phone latency and background-app checks remain
 part of the separate playtest tickets.

@@ -328,6 +328,9 @@ export function hofCharacterText(_g: Game, p: Player): string | null {
 export function hofStartState(g: Game, c: Command) {
   for (const p of g.players) {
     delete p.acts;
+    // Limited uses and a copied ability belong to one game.
+    delete p.uses;
+    delete p.copy;
     p.drunk = false;
     p.feared = false;
     delete p.fearNight;

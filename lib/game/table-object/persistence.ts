@@ -2,12 +2,14 @@ import { UserError } from '../../http/response.ts';
 import { database } from '@/db';
 import { readD1, saveD1 } from '../store';
 import { inheritStored } from '../part-store';
+import { decidedOn } from '../concurrency';
 import { type ActionAck } from '../socket-protocol';
 import { syncResult, syncMvp, voidResult } from '../../social/results';
-import { type TableMeta } from '../object-storage';
+import { pendingSnapshots, type TableMeta } from '../object-storage';
 import type { DirectorState } from '../storyteller/director.ts';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
+import { withReceipt } from './receipts.ts';
 type Projection = NonNullable<TableMeta['projection']>;
 /** Credentials whose revocation rejects the projection, one entry per seat. */
 function projectionCredentials(p: Projection) {
@@ -40,6 +42,8 @@ export async function flushProjectionMethod(this: TableContext): Promise<void> {
   const applied = indexed?.write_id === projection.id;
   try {
     if (!applied || indexed.version !== target) {
+      // A reloaded table holds its history without the snapshot text.
+      this.parts.restore(this.game!, projection.snapshots);
       const game = applied ? structuredClone(this.game!) : this.game!;
       if (
         !(await saveD1(
@@ -206,6 +210,9 @@ export async function commitMethod(
   const meta: TableMeta = {
     ...oldMeta,
     version: oldMeta.version + 1,
+    ...(decidedOn(before) === decidedOn(next)
+      ? {}
+      : { revised: oldMeta.version + 1 }),
     retainAt: now + TABLE_RETENTION,
     projection: {
       id: pending?.id ?? crypto.randomUUID(),
@@ -214,6 +221,7 @@ export async function commitMethod(
       credentials,
       removed: removed || pending?.removed,
       syncRanked: syncRanked || !!pending?.syncRanked,
+      snapshots: pendingSnapshots(pending?.snapshots, next),
     },
     // Effects are a no-op for other commits; a pending one is kept.
     effects: change.effectful
@@ -230,16 +238,14 @@ export async function commitMethod(
   if (director) meta.director = director;
   if (!next.director) delete meta.director;
   if (receipt)
-    meta.receipts = {
-      ...oldMeta.receipts,
-      [receipt.seat]: [
-        ...(oldMeta.receipts?.[receipt.seat] ?? []),
-        receipt.ack,
-      ].slice(-100),
-    };
+    meta.receipts = withReceipt(oldMeta.receipts, receipt.seat, receipt.ack);
   this.parts.save(next, meta);
   const committedAt = Date.now();
-  if (receipt) receipt.ack.committedAt = committedAt;
+  // The kept receipt is the one a reconnecting socket is answered from.
+  const kept = receipt
+    ? meta.receipts![receipt.seat].find((ack) => ack.id === receipt.ack.id)
+    : undefined;
+  if (kept) kept.committedAt = committedAt;
   this.game = next;
   this.meta = meta;
   await this.schedule();

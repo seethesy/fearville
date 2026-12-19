@@ -267,3 +267,52 @@ void test('a player note is the second line in neutral mode, never a colour', ()
   assert.equal(bubbles[0].team, undefined);
   assert.equal(describeBubble(bubbles[0], false), 'Doctor · Suspected');
 });
+
+void test('an option the device cannot place is a neutral bubble with its own words', () => {
+  // A player who left between two views: the option outlives the seat.
+  const gone = buildBubbles({
+    options: [
+      { value: 'p1', label: '1. Ava' },
+      { value: 'left', label: '9. Zed' },
+      { value: 'nameless', label: '' },
+    ],
+    value: 'left',
+    players,
+    storyteller: true,
+    kind: 'player',
+  });
+  assert.deepEqual(
+    flat(gone).map((b) => [b.name, b.tone, b.checked, b.roleId]),
+    [
+      ['Ava', 'good', false, 'doctor'],
+      ['9. Zed', 'neutral', true, undefined],
+      ['nameless', 'neutral', false, undefined],
+    ],
+  );
+  // A role or curse this build does not know keeps its bubble, after the
+  // known ones, and can still be the checked one.
+  const roles = buildBubbles({
+    options: [
+      { value: '', label: 'None' },
+      { value: 'doctor', label: 'Doctor' },
+      { value: 'not-a-role-or-curse', label: 'Newcomer' },
+    ],
+    value: 'not-a-role-or-curse',
+    players: [],
+    storyteller: true,
+    kind: 'role',
+  });
+  assert.deepEqual(
+    roles.groups.map((g) => [g.key, g.bubbles.map((b) => b.name)]),
+    [
+      ['none', ['None']],
+      ['townsfolk', ['Doctor']],
+      ['other', ['Newcomer']],
+    ],
+  );
+  const other = roles.groups.at(-1)!.bubbles[0];
+  assert.deepEqual(
+    [other.tone, other.checked, other.blocked],
+    ['neutral', true, false],
+  );
+});

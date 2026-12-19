@@ -324,7 +324,15 @@ export class TableConnection {
     );
   }
   /**
-   * The page came back (focus, visibility, a native resume) or Retry was
+   * Whether an action sent now goes out on this socket: the handshake
+   * finished and the socket has not closed. While it is false (connecting,
+   * reconnecting, blocked) an action is posted over HTTP instead of waiting.
+   */
+  isOpen() {
+    return !this.stopped && this.open && this.socket?.readyState === 1;
+  }
+  /**
+   * The page came back (visibility, a native resume, a restored page) or Retry was
    * pressed. A socket that is not open is replaced at once. An open one is
    * asked to answer a ping first: a backgrounded phone can report OPEN for
    * a dead socket, but replacing a live one would end whatever belongs to
