@@ -256,6 +256,11 @@ export type SessionRecap = {
   travelerWins?: string[]; // Travelers who met their own goal
   /** The Village Square transcript of this game (Online Play tables). */
   square?: string;
+  /**
+   * Set when the AI Storyteller ran this game. It has no Storyteller to
+   * credit, to rate or to count MVP votes from.
+   */
+  storyteller?: 'ai';
 };
 /** A Discovery house: a private conversation some seats are visiting. */
 export type House = {

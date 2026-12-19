@@ -196,7 +196,7 @@ Observed in code:
   `saved-state.ts` when a shape changes.
 - Feature flags can close the Rite or block new games
   (`lib/flags/game.ts`: `applyStartFlags`, `enforceKills`).
-- Finished games feed social records through `lib/social/results.ts`.
+- Finished games feed social records through `lib/social/results.ts` (statements in `lib/social/records.ts`).
 
 ## Permissions and side effects
 

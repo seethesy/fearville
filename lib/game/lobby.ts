@@ -43,6 +43,7 @@ export function recapOf(g: Game, ended: number): SessionRecap {
       ? { travelerWins: [...g.hms.travelerWins] }
       : {}),
     ...(g.online ? { square: g.online.transcript } : {}),
+    ...(g.automatic ? { storyteller: 'ai' as const } : {}),
   };
 }
 

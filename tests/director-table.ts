@@ -74,6 +74,20 @@ export class FakeTable {
   events: TableEvent[] = [];
   /** The secret the next start is given: one per start, as at a real table. */
   secret: () => string = matchSecret;
+  /**
+   * The scored-choices switch as the table reads it: on, off, or null when
+   * the switches could not be read.
+   */
+  scored: boolean | null = true;
+  /** Runs where the table object snapshots a starting game's progression. */
+  started?: (g: Game) => Promise<void>;
+  /** Runs after each commit, where the table object syncs game results. */
+  settled?: (
+    before: Game,
+    next: Game,
+    action: string,
+    now: number,
+  ) => Promise<void>;
   constructor(storage = memoryStorage()) {
     this.storage = storage;
     this.parts = new ObjectParts(storage);
@@ -109,6 +123,15 @@ export class FakeTable {
   get director(): DirectorState | undefined {
     return this.meta.director;
   }
+  /**
+   * The server's state as it stood when the table last dropped it (the
+   * game finished or went back to the lobby), for a test to read.
+   */
+  dropped?: DirectorState;
+  /** The server's state, or what it was when the table dropped it. */
+  get record(): DirectorState {
+    return (this.meta.director ?? this.dropped)!;
+  }
   // The part of the table object's commit that the server's turn relies on.
   async commit(
     next: Game,
@@ -134,14 +157,19 @@ export class FakeTable {
     }
     const meta: TableMeta = { ...this.meta, version: this.meta.version + 1 };
     if (director) meta.director = director;
-    if (!next.director) delete meta.director;
+    if (!next.director) {
+      if (meta.director) this.dropped = meta.director;
+      delete meta.director;
+    }
     this.parts.save(next, meta);
+    const before = this.game;
     this.game = next;
     this.meta = meta;
     this.commits.push(action);
+    await this.settled?.(before, next, action, _now);
   }
   private direct(now: number) {
-    return directMethod.call(this as unknown as TableContext, now);
+    return directMethod.call(this as unknown as TableContext, now, this.scored);
   }
   /** The alarm: tick the clock, then give the server its turns. */
   alarm(now: number) {
@@ -162,8 +190,9 @@ export class FakeTable {
       // The table object starts a game itself, with a secret of its own.
       const director =
         c.action === 'startAutomatic'
-          ? startAutomatic(g, actor, this.secret(), now)
+          ? startAutomatic(g, actor, this.secret(), now, this.scored !== false)
           : undefined;
+      if (director) await this.started?.(g);
       const summary = director ? STARTED : execute(g, actor, c, now);
       await this.commit(
         g,

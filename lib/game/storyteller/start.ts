@@ -4,7 +4,7 @@
 // untouched: no role, pick or message exists anywhere a seat could see it.
 import { requireThat } from '../engine.ts';
 import type { Actor, Game } from '../types.ts';
-import { planDeal, type Deal } from './deal.ts';
+import { DEAL_WEIGHTS, planDeal, type Deal } from './deal.ts';
 import { enableAutomatic, type DirectorState } from './director.ts';
 import { automaticLobbyIssue, ORGANIZER_ONLY, organizes } from './table.ts';
 
@@ -12,6 +12,10 @@ export const DEAL_FAILED =
   'The AI Storyteller could not deal this table. Nothing was dealt. Start the game again.';
 export const STARTED =
   'The AI Storyteller dealt every seat its character in private. The first night begins.';
+
+// With every weight at zero all legal arrangements tie, and the secret
+// alone picks one.
+const UNSCORED = { connection: 0, coverage: 0 };
 
 /** A new match secret: 32 random bytes, never sent to any client. */
 export function matchSecret() {
@@ -25,26 +29,36 @@ export function matchSecret() {
  * it. `seed` is this match's secret, made by the server for this start and
  * never taken from a request. Throws, leaving `g` exactly as it was, when
  * the asker is not the organizer, the lobby is not startable as it stands
- * now, or no deal passes the setup rules. `candidates` replaces the
- * secret's own arrangements; only a check of that last case passes it.
+ * now, or no deal passes the setup rules. `scored` is false while scored
+ * choices are switched off: the arrangements are then told apart by the
+ * secret alone and the game is played with neutral picks. `candidates`
+ * replaces the secret's own arrangements; only a check of the last case
+ * passes it.
  */
 export function startAutomatic(
   g: Game,
   actor: Actor,
   seed: string,
   now: number,
+  scored = true,
   candidates?: readonly Deal[],
 ): DirectorState {
   requireThat(organizes(g, actor), ORGANIZER_ONLY);
   const issue = automaticLobbyIssue(g);
   requireThat(!issue, issue);
-  const plan = planDeal(g, seed, now, undefined, candidates);
+  const plan = planDeal(
+    g,
+    seed,
+    now,
+    scored ? DEAL_WEIGHTS : UNSCORED,
+    candidates,
+  );
   requireThat(plan, DEAL_FAILED);
   const dealt = plan.dealt;
   // A table the server runs plays casual games only.
   dealt.ranked = false;
   delete dealt.progression;
-  const director = enableAutomatic(dealt, seed);
+  const director = enableAutomatic(dealt, seed, scored);
   for (const key of Object.keys(g))
     delete (g as unknown as Record<string, unknown>)[key];
   Object.assign(g, dealt);

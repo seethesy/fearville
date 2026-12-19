@@ -184,6 +184,24 @@ void test('MVP pool includes each host vote and preserves fractional shares', ()
     100,
   );
 });
+void test('a game with no Storyteller counts the seats’ MVP votes exactly as a casual game does, and no host votes', () => {
+  const players = ['a', 'b', 'c', 'd'];
+  const seats = { a: ['b'], b: ['a'], c: ['a'] };
+  // With no Storyteller's votes cast, the two kinds of game agree.
+  assert.deepEqual(mvpShares(players, seats, false), mvpShares(players, seats));
+  // Votes filed under the Storyteller count for nothing there.
+  assert.deepEqual(
+    mvpShares(players, { ...seats, host: ['a', 'b', 'c'] }, false),
+    mvpShares(players, seats),
+  );
+  assert.equal(mvpShares(players, { host: ['a', 'b', 'c'] }, false).a.xp, 0);
+  assert.equal(mvpShares(players, { host: ['a', 'b', 'c'] }).a.votes, 1);
+  // Still one vote each, never for oneself, only from seats of the game.
+  assert.equal(
+    mvpShares(players, { a: ['a', 'b', 'c'], stranger: ['c'] }, false).b.votes,
+    0,
+  );
+});
 void test('exponential levels have exact boundaries and no arbitrary cap', () => {
   assert.equal(levelProgress(0).level, 1);
   assert.equal(levelProgress(499).level, 1);
@@ -299,4 +317,49 @@ void test('the game-end reward shows Elo only for rated seats and Travelers by t
     view(g, { id: g.players[4].id, host: false }, 1, 200).ratingPreview,
     null,
   );
+});
+void test('a casual game the AI Storyteller ran shows each seat the reward a casual game a person ran shows it, and no Storyteller’s reward', () => {
+  const g = newGame('CASUAL', 'Host');
+  g.players = ['mortician', 'teacher', 'judge', 'basilisk', 'monster'].map(
+    (role, i) => ({ ...newPlayer(`Seat ${i}`, i + 1), role, shown: role }),
+  );
+  const host = { id: 'host', host: true };
+  g.bluffs = ['doctor', 'watchman', 'executioner'];
+  g.redHerring = g.players[0].id;
+  execute(g, host, { action: 'start' }, 100);
+  g.ranked = false;
+  g.progression = {
+    ranked: false,
+    hostAccount: null,
+    seats: snapshotRatings(
+      g.players.map((p, i) => ({
+        player: p.id,
+        account: i === 4 ? null : `account-${i}`,
+        team: i < 3 ? 'good' : 'evil',
+        rating: 1200,
+        rankedGames: 3,
+      })),
+      false,
+    ),
+  };
+  execute(g, host, { action: 'end', winner: 'good' }, 200);
+  g.mvpVotes = { [g.players[0].id]: [g.players[1].id] };
+  const ai = structuredClone(g);
+  ai.automatic = { organizer: ai.players[0].id, account: 'account-0' };
+  const reward = (game: typeof g, id: string) =>
+    view(game, { id, host: id === 'host' }, 1, 200).recaps.at(-1)?.myReward;
+  for (const [i, p] of g.players.entries()) {
+    assert.deepEqual(reward(ai, p.id), reward(g, p.id));
+    assert.deepEqual(reward(ai, p.id), {
+      baseXp: i < 3 ? 150 : 100,
+      mvpXp: i === 1 ? 100 : 0,
+      xp: (i < 3 ? 150 : 100) + (i === 1 ? 100 : 0),
+      eloDelta: null,
+      saved: i !== 4,
+    });
+  }
+  // A person who ran the game is shown a Storyteller's XP. At the
+  // server's table nobody is.
+  assert.equal(reward(g, 'host')?.baseXp, 300);
+  assert.equal(reward(ai, 'host'), null);
 });

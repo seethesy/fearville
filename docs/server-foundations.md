@@ -154,7 +154,9 @@ index on that column.
   a switch is on with no stored row unless its catalog entry sets
   `initial: 'off'`, and `state()` is the one place that reads it;
   `readFlags()` in [lib/flags/flags.ts](../lib/flags/flags.ts) caches rows for
-  30 seconds per environment; game effects in
+  30 seconds per environment and answers with the defaults when they were
+  never read; `knownFlags()` answers null then, for a caller that must not
+  act on a default; game effects in
   [lib/flags/game.ts](../lib/flags/game.ts). Clients read
   `publicFlags` from `app/api/flags/route.ts`. Operating them:
   [admin-runbook.md](admin-runbook.md#remote-switches).

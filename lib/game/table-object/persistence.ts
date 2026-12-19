@@ -4,7 +4,7 @@ import { readD1, saveD1 } from '../store';
 import { inheritStored } from '../part-store';
 import { decidedOn } from '../concurrency';
 import { type ActionAck } from '../socket-protocol';
-import { syncResult, syncMvp, voidResult } from '../../social/results';
+import { effectful, settleEffects } from '../../social/records';
 import { pendingSnapshots, type TableMeta } from '../object-storage';
 import type { DirectorState } from '../storyteller/director.ts';
 import type { Actor, Game } from '../types';
@@ -96,29 +96,15 @@ export async function flushProjectionMethod(this: TableContext): Promise<void> {
 export async function flushEffectsMethod(this: TableContext): Promise<void> {
   const effects = this.meta?.effects;
   if (!effects) return;
-  const g = this.game!,
-    version = this.meta!.version;
-  if (
-    effects.before === 'ended' &&
-    g.phase !== 'ended' &&
-    effects.action !== 'returnLobby'
-  )
-    await voidResult(g.code, effects.started, version);
-  else if (
-    effects.action !== 'returnLobby' &&
-    (g.phase === 'ended' || effects.before === 'ended')
-  )
-    await syncResult(
-      g,
-      g.gameStartedAt ?? this.meta!.created,
-      effects.now,
-      version,
-      true,
-    );
-  if (effects.action === 'mvpVote' || effects.action === 'returnLobby')
-    await syncMvp(g, version);
+  await settleEffects(
+    database(),
+    this.game!,
+    effects,
+    this.meta!.created,
+    this.meta!.version,
+  );
   delete this.meta!.effects;
-  this.parts.save(g, this.meta!);
+  this.parts.save(this.game!, this.meta!);
 }
 /**
  * Why a commit waits for D1 before it replies, or undefined when it
@@ -136,15 +122,6 @@ export function waitReason(change: {
   // Results, ratings and MVP are recorded in D1 and read at once elsewhere.
   if (change.effectful) return 'game results';
   return undefined;
-}
-/** Commits whose result sync (`flushEffectsMethod`) can do anything. */
-export function effectful(before: Game, next: Game, action: string) {
-  return (
-    before.phase === 'ended' ||
-    next.phase === 'ended' ||
-    action === 'mvpVote' ||
-    action === 'returnLobby'
-  );
 }
 export async function commitMethod(
   this: TableContext,

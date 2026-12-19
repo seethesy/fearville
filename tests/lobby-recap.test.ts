@@ -253,6 +253,54 @@ void test('multiple rounds retain independent numbered recaps, votes and notes',
     /different game/,
   );
 });
+void test('a table the AI Storyteller runs marks its recaps, keeps them through the lobby and takes no Storyteller’s votes', () => {
+  const g = finished(),
+    ids = g.players.map((p) => p.id);
+  g.sandbox = false;
+  g.automatic = { organizer: ids[0], account: 'organizer' };
+  const recap = view(g, actor(ids[1]), 1, 70000).recaps[0];
+  assert.equal(recap.storyteller, 'ai');
+  const vote = (who: typeof host, player: string) =>
+    execute(g, who, { action: 'mvpVote', player, recap: recap.id }, 70000);
+  // One vote for a seat, the organizer included; none for a Storyteller.
+  assert.throws(() => vote(host, ids[0]), /runs itself/);
+  vote(actor(ids[0]), ids[1]);
+  assert.throws(() => vote(actor(ids[0]), ids[2]), /all your MVP/);
+  // Only the organizer takes the group back, and the table stays the
+  // server's, with the finished game's recap marked as it was.
+  assert.throws(
+    () => execute(g, actor(ids[1]), { action: 'returnLobby' }, 71000),
+    /organizer/,
+  );
+  assert.throws(
+    () => execute(g, host, { action: 'returnLobby' }, 71000),
+    /runs itself/,
+  );
+  execute(g, actor(ids[0]), { action: 'returnLobby' }, 72000);
+  assert.equal(g.phase, 'lobby');
+  assert.deepEqual(g.automatic, { organizer: ids[0], account: 'organizer' });
+  assert.equal(g.recaps?.length, 1);
+  assert.equal(g.recaps?.[0].storyteller, 'ai');
+  // A vote that arrives from the lobby still counts once.
+  execute(
+    g,
+    actor(ids[2]),
+    { action: 'mvpVote', recap: recap.id, player: ids[1] },
+    73000,
+  );
+  const kept = view(g, actor(ids[2]), 2, 74000).recaps[0];
+  assert.equal(kept.mvpCounts[ids[1]], 2);
+  assert.deepEqual(kept.myVotes, [ids[1]]);
+  assert.deepEqual(
+    Object.keys(g.recaps![0].votes ?? {}).sort(),
+    [ids[0], ids[2]].sort(),
+  );
+  // A table people run marks nothing.
+  assert.equal(
+    view(finished(), host, 1, 70000).recaps[0].storyteller,
+    undefined,
+  );
+});
 void test('rewinding victory removes current recap and starts a fresh end timestamp', () => {
   const g = finished();
   execute(g, host, { action: 'undo' }, 80000);

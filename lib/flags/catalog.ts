@@ -68,12 +68,21 @@ export const SWITCHES: SwitchDef[] = [
   // Off: no new Online Play tables. Kill: running tables lose it too.
   { key: 'online', label: 'Online Play', group: 'Online Play', killable: true },
   // Off until someone turns it on. Off: no new tables the AI Storyteller
-  // runs and no new games at them; a game already running plays on.
+  // runs and no new games at them; a game already running plays on with
+  // neutral picks, as it does with scored choices off.
   {
     key: 'ai',
     label: 'AI Storyteller tables',
     group: 'AI Storyteller',
     initial: 'off',
+  },
+  // Off: the AI Storyteller scores nothing. New games are dealt and played
+  // with neutral picks among the legal options, and a game already running
+  // changes to them for the rest of that game.
+  {
+    key: 'ai.scoring',
+    label: 'AI Storyteller scored choices',
+    group: 'AI Storyteller',
   },
   { key: 'signups', label: 'New sign-ups', group: 'Accounts' },
   { key: 'guests', label: 'Guest play', group: 'Accounts' },
@@ -140,6 +149,9 @@ export const scriptEnabled = (f: Flags, s: string) => enabled(f, 'script.' + s);
 export const onlineEnabled = (f: Flags) => enabled(f, 'online');
 /** New tables the AI Storyteller runs, and new games at them, are open. */
 export const automaticEnabled = (f: Flags) => enabled(f, 'ai');
+/** The AI Storyteller may score its deals and clues, not only pick neutrally. */
+export const scoringEnabled = (f: Flags) =>
+  automaticEnabled(f) && enabled(f, 'ai.scoring');
 export const newGamesAllowed = (f: Flags) => !f.maintenance?.newGamesDisabled;
 
 const integer = (v: unknown) =>

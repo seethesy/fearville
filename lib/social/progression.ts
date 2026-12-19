@@ -89,9 +89,14 @@ export function snapshotRatings(
   });
 }
 
+/**
+ * Each player's MVP votes and bonus XP. `hostVotes` is false for a game the
+ * AI Storyteller ran: it has no Storyteller, so only seats' votes count.
+ */
 export function mvpShares(
   players: string[],
   votes: Record<string, string[]> = {},
+  hostVotes = true,
 ) {
   const counts: Record<string, number> = Object.fromEntries(
     players.map((id) => [id, 0]),
@@ -99,7 +104,7 @@ export function mvpShares(
   const allowed = new Set(players);
   let total = 0;
   for (const [voter, picks] of Object.entries(votes)) {
-    if (voter !== 'host' && !allowed.has(voter)) continue;
+    if (voter === 'host' ? !hostVotes : !allowed.has(voter)) continue;
     if (!Array.isArray(picks)) continue;
     // Validate again at the reward boundary, including legacy game state.
     for (const target of [...new Set(picks)].slice(

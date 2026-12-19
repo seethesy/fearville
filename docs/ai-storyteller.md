@@ -24,6 +24,7 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 | `lib/game/storyteller/deal.ts`      | The server's deal: the pins, the arrangements compared, their two clue scores and the dealt copy     |
 | `lib/game/storyteller/start.ts`     | The organizer's start: the lobby check, the match secret, the deal and the hand-over, all or nothing |
 | `lib/game/table-object/director.ts` | Runs the server's turns in the table's queue, one commit per step                                    |
+| `lib/social/records.ts`             | What a starting and a finished game write to D1; a game the server ran is casual with no Storyteller |
 | `lib/game/storyteller/fixture.ts`   | The eight-seat Lanterns example with made-up seat ids, for offline comparison and tests only         |
 | `lib/game/storyteller/lab.ts`       | Named replays of the example and the comparison report built from them                               |
 | `scripts/generate-clue-lab.mjs`     | Writes [the comparison report](storyteller-clue-lab.md) from the replays                             |
@@ -230,21 +231,29 @@ refused there.
   in eight and each pair sits each distance apart about one time in seven;
   `tests/storyteller-deal.test.ts` counts both over many secrets and fails
   on a pattern. Add a score only with that count still passing.
+- **With scored choices off** (`scoringEnabled` false, see
+  [Switches and recovery](#switches-and-recovery)) both weights are zero:
+  every legal arrangement ties and the secret alone picks one. The pins
+  and the setup rules are the same.
 - **All or nothing.** The chosen copy becomes a casual game
-  (`ranked: false`, no progression snapshot), is handed to automatic play
-  (`enableAutomatic`) and replaces the lobby in the same commit that
-  writes the server's state. Until then the lobby is untouched: no role,
-  pick or private message exists anywhere a seat could read it. Each seat
-  is then told its own character by the usual private message.
+  (`ranked: false`), is handed to automatic play (`enableAutomatic`) and
+  replaces the lobby in the same commit that writes the server's state.
+  Until then the lobby is untouched: no role, pick or private message
+  exists anywhere a seat could read it. Each seat is then told its own
+  character by the usual private message. The game's progression snapshot
+  is taken as for any start, casual and with no Storyteller's account
+  ([A finished game](#a-finished-game)).
 - **Once.** A second `startAutomatic` finds a game already started and is
   refused, so a deal is never redrawn or sent again.
 
 ## Automatic play
 
-A game the server runs carries a mark, `Game.director`: the pinned scoring
-policy, the round's id and, while the server has stopped, a pause. A game
-without the mark is run by people, so every save from before automatic
-play loads as a human table. `automaticIssue` lists what may be handed to
+A game the server runs carries a mark, `Game.director`: the policy it is
+played under (the scored one, `POLICY_VERSION`, or the neutral one,
+`NEUTRAL_POLICY`), the round's id and, while the server has stopped, a
+pause. A game without the mark is run by people, so every save from
+before automatic play loads as a human table. The mark and the state
+beside the game last from the deal to the game's end and no longer. `automaticIssue` lists what may be handed to
 the server: only the dealt eight-seat Lanterns game on its first night at
 a table made for the server to run, never a ranked, Sandbox or Night Rite
 table.
@@ -276,7 +285,10 @@ budget, the receipts and the delivered facts. It lives in the table
 object's metadata (`TableMeta.director`), is written in the same storage
 transaction as the game and exists nowhere else: it is in no view, no
 rewind snapshot and no saved copy outside the table object. Automatic
-games take no rewind snapshots at all.
+games take no rewind snapshots at all. It is dropped, with the mark, by
+the server's first turn after the game ends, when a round is cancelled or
+abandoned and when the table returns to the lobby: the secret, the
+receipts and the facts never outlive their round.
 
 A receipt keeps six fields: an opaque id, the obligation key (round, night
 or day, task and occurrence), the policy, the revision it was committed
@@ -297,8 +309,8 @@ impairment is zero.
    A task outside the supported list, or an impaired role with no neutral
    rule, stops the game instead of guessing.
 2. `propose` works out the step. A clue uses the pinned scorer over the
-   stored facts; if scoring throws, the neutral pick among the same legal
-   options stands in.
+   stored facts. Under the neutral policy, or if scoring throws, the
+   neutral pick among the same legal options stands in.
 3. `commitProposal` checks the proposal against the table as it now
    stands: round, epoch, consent revision, policy, table revision, phase,
    night and day, the obligation's key and the id of the player's choice it
@@ -454,6 +466,63 @@ decides after the timer, and `reopenChoice` is refused.
 - `withdrawConsent` forgets what players made public and raises the
   consent revision. Receipts and applied steps are unchanged.
 
+### A finished game
+
+A game the server ran ends like any other: the winner, the full reveal,
+the recap and one MVP vote for every seat. What it writes is a casual
+game with no Storyteller (`lib/social/records.ts`, `deriveResult`).
+
+- **Every seat gets a player's outcome.** The start takes the usual
+  progression snapshot (`prepareProgression`) with `ranked: false`: each
+  seat's account, so its XP and record are kept, and ratings that cannot
+  move. The finished game's `game_players` rows are, column for column,
+  those of a casual game a person ran with the same seats and votes: base
+  XP, MVP share, the seat's account, role and outcome, and an Elo change
+  of zero. A guest's row joins their account when they save the seat
+  (`linkSeatRecords`), once.
+- **The organizer is one of them.** One row, one MVP vote for another
+  player and no other reward.
+- **No Storyteller exists to reward.** The `games` row has no
+  `host_account` (none is looked up, at the end or later) and `host_xp` 0. Votes filed under the Storyteller count for nothing (`mvpShares`).
+  The recap carries `storyteller: 'ai'`, in the table's state and in
+  `games.recap`: recap screens show no Storyteller rating for it,
+  `rateStoryteller` refuses it (`NO_STORYTELLER_TO_RATE`) and no account
+  can be linked as its Storyteller afterwards.
+- **Never ranked.** `ranked` is 0 whatever the game carries, no rated-game
+  lock (`ranked_seats`) is taken and no Elo changes.
+- **Once.** The result is keyed by the table's code and the game's start,
+  so a repeated sync, a late MVP vote, the return to the lobby and another
+  round update the same rows or write new ones for the new game; nothing
+  is counted twice. A cancelled or abandoned round is never in the `ended`
+  phase and writes nothing.
+
+### Switches and recovery
+
+Two switches, both in the admin console's AI Storyteller group
+(`lib/flags/catalog.ts`). Neither has a kill: no switch ends a running
+game.
+
+| Switch       | Starts | Off means                                                                                                    |
+| ------------ | ------ | ------------------------------------------------------------------------------------------------------------ |
+| `ai`         | off    | No new table the server runs and no new game at one. Games under way go on, with neutral picks               |
+| `ai.scoring` | on     | Tables and starts stay open. New games are dealt and played on neutral picks, and games under way change too |
+
+- **Scored only while both are on** (`scoringEnabled`).
+- **A game under way changes once, in a commit of its own.** Before a
+  wake's first step the table object reads the switches (`knownFlags`);
+  when scoring is known to be off, `withoutScoring` moves the game's mark
+  and the state beside it to `NEUTRAL_POLICY` together and raises the
+  epoch, so a step worked out under the scored policy can no longer be
+  applied. What was already applied stays, and each receipt names the
+  policy it was taken under. The game never changes back.
+- **Unknown is not off.** Switches that could not be read (no cached copy
+  and a failed read) change no game.
+- **Under the neutral policy** every supported obligation still has a
+  step: the engine's own results, the players' choices and `neutralPick`
+  where a clue was scored. Where no supported step exists the game stops
+  as it always does ([Stops](#stops)), for the organizer to retry or
+  cancel. Closing the pilot never hands anybody a Storyteller's access.
+
 ## Extension and verification
 
 | Test                                  | Covers                                                                                                    |
@@ -466,8 +535,15 @@ decides after the timer, and `reopenChoice` is refused.
 | `tests/storyteller-cancel.test.ts`    | Cancelling a round: only once no retry is left, the race with more time, nothing left behind, the bound   |
 | `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
 | `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound |
+| `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery  |
 | `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event              |
 | `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                 |
+| `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by eight devices' own views     |
+
+`tests/automatic-table-integration.mjs` runs the compiled Worker: the
+switches, a table with no Storyteller's session, eight devices over HTTP
+and sockets, the organizer's start and the casual game it saves. It plays
+no whole game, because the night and day clocks run in real time.
 
 `tests/concurrency.test.ts`, `tests/saved-state.test.ts`,
 `tests/game-parts.test.ts` and `tests/hidden-info-leak.test.ts` each hold

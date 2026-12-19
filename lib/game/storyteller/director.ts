@@ -31,12 +31,20 @@ import {
   type StepKind,
 } from './effects.ts';
 import { clueFact, detectiveFact, type DeliveredFact } from './facts.ts';
-import { neutralPick, POLICY_VERSION, rankClues } from './score.ts';
+import {
+  NEUTRAL_POLICY,
+  neutralPick,
+  POLICY_VERSION,
+  rankClues,
+} from './score.ts';
 
 /** The shape of the state kept beside the game. */
 export const DIRECTOR_VERSION = 1;
-/** Scoring policies this build can continue a game under. */
-export const SUPPORTED_POLICIES: readonly string[] = [POLICY_VERSION];
+/** Policies this build can continue a game under. */
+export const SUPPORTED_POLICIES: readonly string[] = [
+  POLICY_VERSION,
+  NEUTRAL_POLICY,
+];
 /** What the server may spend on story-driven kills and impairment. */
 export const LIVE_BUDGET = 0;
 export const RECEIPT_LIMIT = 256;
@@ -173,18 +181,24 @@ export function automaticIssue(g: Game): string {
 /**
  * Hands a freshly dealt game to the server. It marks the game, drops the
  * rewind history a human Storyteller's setup left and returns the state to
- * keep beside it. `seed` is the match's secret.
+ * keep beside it. `seed` is the match's secret. `scored` is false to play
+ * the whole game with neutral picks.
  */
-export function enableAutomatic(g: Game, seed: string): DirectorState {
+export function enableAutomatic(
+  g: Game,
+  seed: string,
+  scored = true,
+): DirectorState {
   const issue = automaticIssue(g);
   if (issue)
     throw new UserError('This game cannot be run automatically: ' + issue);
   const round = digestOf(`${seed}\nround\n${g.code}\n${g.gameStartedAt ?? 0}`);
-  g.director = { policy: POLICY_VERSION, round };
+  const policy = scored ? POLICY_VERSION : NEUTRAL_POLICY;
+  g.director = { policy, round };
   g.history = [];
   return {
     version: DIRECTOR_VERSION,
-    policy: POLICY_VERSION,
+    policy,
     round,
     seed,
     epoch: 1,
@@ -337,8 +351,9 @@ type Planned = { step: Step; fact?: DeliveredFact } | { halt: SafeCode };
 const choiceRead = (g: Game, owed: Owed) =>
   (owed.kind === 'night-task' && g.nightChoices?.[owed.task.key]?.id) || '';
 
-// The step for one night task. A scored clue uses the pinned policy; if
-// scoring fails the neutral pick among the same legal options stands in.
+// The step for one night task. A scored clue uses the game's policy. Under
+// the neutral policy, or if scoring fails, the neutral pick among the same
+// legal options stands in.
 function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
   const fields = choiceFields(g, task);
   const step = (extra: StepFields = {}): Step => ({
@@ -349,20 +364,26 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
   if (SCORED.includes(task.role)) {
     const options = clueOptions(g, task.key);
     if (!options.candidates.length) return { halt: 'unsupported-task' };
-    let picked: string | null;
-    try {
-      picked = rankClues({
-        options,
-        facts: d.facts,
-        seed: d.seed,
-        recipientAlive: !!g.players.find((p) => p.id === task.player)?.alive,
-      }).selected;
-    } catch {
-      picked = neutralPick(
+    const neutral = () =>
+      neutralPick(
         options.candidates.map((c) => c.id),
         d.seed,
         task.key,
       );
+    let picked: string | null;
+    try {
+      picked =
+        d.policy === NEUTRAL_POLICY
+          ? neutral()
+          : rankClues({
+              options,
+              facts: d.facts,
+              seed: d.seed,
+              recipientAlive: !!g.players.find((p) => p.id === task.player)
+                ?.alive,
+            }).selected;
+    } catch {
+      picked = neutral();
     }
     const clue = options.candidates.find((c) => c.id === picked);
     if (!clue) return { halt: 'unsupported-task' };
@@ -599,6 +620,12 @@ function abandoned(g: Game, d: DirectorState | undefined, now: number): Turn {
   // The lobby is not automatic: the table drops this state with the mark.
   return { game, director: d ?? emptyState(g) };
 }
+function finished(g: Game, d: DirectorState | undefined): Turn {
+  const game = structuredClone(g);
+  delete game.director;
+  // The table drops this state with the mark.
+  return { game, director: d ?? emptyState(g) };
+}
 const emptyState = (g: Game): DirectorState => ({
   version: DIRECTOR_VERSION,
   policy: g.director?.policy ?? '',
@@ -631,6 +658,28 @@ export function restoreIssue(
 }
 
 /**
+ * Takes the scoring out of a game that is under way: the game and its
+ * state change to the neutral policy together, and every proposal worked
+ * out before stops being valid. What was already applied stays. Null when
+ * the game is already played that way, or cannot be continued whatever
+ * its policy. A game never changes back.
+ */
+export function withoutScoring(
+  g: Game,
+  d: DirectorState | undefined,
+): Turn | null {
+  const mark = g.director;
+  if (!mark || !d || restoreIssue(g, d) || d.policy === NEUTRAL_POLICY)
+    return null;
+  const game = structuredClone(g);
+  game.director = { ...mark, policy: NEUTRAL_POLICY };
+  return {
+    game,
+    director: { ...d, policy: NEUTRAL_POLICY, epoch: d.epoch + 1 },
+  };
+}
+
+/**
  * One turn of the server at the table: the next game and state to commit
  * together, or null when there is nothing to do yet. A step that cannot be
  * taken stops the game with a safe code instead of being forced.
@@ -643,6 +692,10 @@ export function directorTurn(
 ): Turn | null {
   const mark = g.director;
   if (!mark) return null;
+  // A finished game owes nothing more. Its mark goes, and with it the
+  // state kept beside the game: the secret, the receipts and the facts
+  // are not kept past the round they belong to.
+  if (g.phase === 'ended') return finished(g, d);
   const broken = restoreIssue(g, d);
   if (mark.pause && now >= abandonAt(mark.pause)) return abandoned(g, d, now);
   if (mark.pause && (mark.pause.reason !== 'choice' || !broken))
@@ -694,6 +747,7 @@ export function directorWake(
 ): number | null {
   const mark = g.director;
   if (!mark) return null;
+  if (g.phase === 'ended') return now;
   const pause = mark.pause;
   // A stop is left alone until people act or its bound runs out.
   if (pause && pause.reason !== 'choice') return abandonAt(pause);

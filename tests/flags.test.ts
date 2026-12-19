@@ -7,6 +7,7 @@ import { DEFAULT_CONFIG, type Pattern } from '../lib/rite/types.ts';
 import { configureRite, resolveRite } from '../lib/rite/engine.ts';
 import {
   automaticEnabled,
+  scoringEnabled,
   DEFAULT_FLAGS,
   fromRows,
   parseValue,
@@ -107,6 +108,22 @@ void test('a switch that starts off is off until a row turns it on', () => {
   // Every other switch still starts on.
   assert.equal(state(none, 'online'), 'on');
   assert.equal(state(none, 'guests'), 'on');
+});
+
+void test('scored choices have a switch of their own and never outlive the pilot’s', () => {
+  // Starts on, so opening the pilot opens scoring with it.
+  assert.equal(state(flags({}), 'ai.scoring'), 'on');
+  assert.equal(scoringEnabled(flags({ ai: 'on' })), true);
+  // Off alone: tables and starts stay open, scoring stops.
+  const neutral = flags({ ai: 'on', 'ai.scoring': 'off' });
+  assert.equal(automaticEnabled(neutral), true);
+  assert.equal(scoringEnabled(neutral), false);
+  // The pilot closed: no scoring either, whatever its own switch says.
+  assert.equal(scoringEnabled(flags({})), false);
+  assert.equal(scoringEnabled(flags({ ai: 'off', 'ai.scoring': 'on' })), false);
+  // Neither has a kill: a running game is never ended by a switch.
+  assert.throws(() => parseValue('ai.scoring', 'kill'), /no kill/);
+  assert.deepEqual(publicFlags(neutral).off, ['ai.scoring']);
 });
 
 void test('starting a game captures switches: off patterns leave the Rite, off scripts and paused games refuse', () => {

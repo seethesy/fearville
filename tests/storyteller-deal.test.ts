@@ -437,7 +437,7 @@ void test('a start that cannot be completed deals nothing and tells nobody anyth
   const before = JSON.stringify(g);
   assert.throws(
     () =>
-      startAutomatic(g, seat(1), 'abort', NOW, [
+      startAutomatic(g, seat(1), 'abort', NOW, true, [
         { ...good, sinfulSeat: good.cursedSeat },
         { ...good, masks: ['detective', 'watchman', 'teacher'] },
       ]),

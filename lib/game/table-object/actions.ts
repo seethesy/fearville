@@ -30,7 +30,7 @@ import { readGeneration } from '../../rite/generation-store';
 import { ORGANIZER_ACTIONS, ORGANIZER_ONLY } from '../storyteller/table.ts';
 import { matchSecret, startAutomatic, STARTED } from '../storyteller/start.ts';
 import type { DirectorState } from '../storyteller/director.ts';
-import { automaticEnabled } from '../../flags/catalog';
+import { automaticEnabled, scoringEnabled } from '../../flags/catalog';
 import { AUTOMATIC_OFF } from '../../flags/game';
 import { organizerCredential } from './seats.ts';
 export function actionMethod(
@@ -198,7 +198,13 @@ export function actionMethod(
         requireThat(!preview, 'A deal cannot be previewed.');
         requireThat(automaticEnabled(flags), AUTOMATIC_OFF);
         applyStartFlags(g, flags, now);
-        director = startAutomatic(g, viewer, matchSecret(), now);
+        director = startAutomatic(
+          g,
+          viewer,
+          matchSecret(),
+          now,
+          scoringEnabled(flags),
+        );
       }
       const summary = starting
         ? STARTED
@@ -215,7 +221,7 @@ export function actionMethod(
         );
       if (c.action === 'configureRite' && g.rite)
         g.rite.generation = await readGeneration();
-      if (c.action === 'start') await prepareProgression(g);
+      if (c.action === 'start' || starting) await prepareProgression(g);
       if (preview) return { summary, version };
       // Preparing bank puzzles here avoids generators and writes on GET.
       tickRite(g, now);

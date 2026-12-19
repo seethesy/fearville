@@ -1,4 +1,4 @@
-import { directorTurn } from '../storyteller/director.ts';
+import { directorTurn, withoutScoring } from '../storyteller/director.ts';
 import type { TableContext } from './context.ts';
 
 /** Server steps taken in one wake before the alarm continues the rest. */
@@ -11,10 +11,16 @@ export const DIRECTOR_STEPS_PER_WAKE = 12;
  * state and the receipt are written together, then the usual filtered
  * views are published. Work per wake is bounded; `schedule` sets the alarm
  * for whatever is left. A table people run is left alone.
+ *
+ * `scored` is false when scored choices are known to be switched off: a
+ * game still played with them changes to neutral picks, in a commit of its
+ * own, before any step is taken. Anything else leaves the game's policy as
+ * it is, so switches that could not be read never change a game.
  */
 export async function directMethod(
   this: TableContext,
   now: number,
+  scored?: boolean | null,
 ): Promise<boolean> {
   let moved = false;
   // Nobody waits on a reply to a server step, so its saved copy follows
@@ -22,7 +28,22 @@ export async function directMethod(
   const background = this.background;
   this.background = true;
   try {
-    moved = await steps.call(this, now);
+    const neutral =
+      scored === false && this.game && this.meta
+        ? withoutScoring(this.game, this.meta.director)
+        : null;
+    if (neutral)
+      await this.commit(
+        neutral.game,
+        undefined,
+        'director',
+        now,
+        undefined,
+        undefined,
+        undefined,
+        neutral.director,
+      );
+    moved = (await steps.call(this, now)) || !!neutral;
   } finally {
     this.background = background;
   }

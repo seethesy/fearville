@@ -300,7 +300,10 @@ export function GameEndPopup({
               </small>
             </p>
           )}
-          <RecapRating game={recap.id} explain />
+          {/* A game the AI Storyteller ran has no Storyteller to rate. */}
+          {recap.storyteller !== 'ai' && (
+            <RecapRating game={recap.id} explain />
+          )}
           {/* Players rate the script; the Storyteller gets their
               own form. The dialog itself holds tutorials, so ignore blockers. */}
           <InlineFeedback
