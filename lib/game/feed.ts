@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import type { Actor, Game } from './types.ts';
 
 export const LIVE_FEED_LIMIT = 200;
@@ -18,7 +19,7 @@ export function visibleMessages(g: Game, a: Actor) {
 }
 export function feedPage(g: Game, a: Actor, kind: FeedKind, before?: string) {
   if (kind === 'history' && !a.host)
-    throw Error('Only the Storyteller can read decisions.');
+    throw new UserError('Only the Storyteller can read decisions.');
   const list =
     kind === 'messages'
       ? visibleMessages(g, a)
@@ -28,7 +29,7 @@ export function feedPage(g: Game, a: Actor, kind: FeedKind, before?: string) {
   const end = before
     ? list.findIndex((item) => item.id === before)
     : list.length;
-  if (end < 0) throw Error('This feed has changed. Refresh the table.');
+  if (end < 0) throw new UserError('This feed has changed. Refresh the table.');
   const start = Math.max(0, end - LIVE_FEED_LIMIT);
   const items = list.slice(start, end);
   return { items, before: start > 0 ? (items[0]?.id ?? null) : null };

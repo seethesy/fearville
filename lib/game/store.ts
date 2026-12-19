@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { checkSeatAccount } from '@/lib/admin/access';
 import { accountAuth, requirePlayerRequest } from '@/lib/accounts/service';
 import { OBSERVER_READ_ONLY } from './pov';
@@ -46,7 +47,7 @@ export async function authMember(
     if (admin?.role !== 'admin' || admin.id !== member.admin)
       throw Error('AUTH');
     if (observer && r.method !== 'GET' && r.method !== 'HEAD')
-      throw Error(OBSERVER_READ_ONLY);
+      throw new UserError(OBSERVER_READ_ONLY);
   } else {
     await requirePlayerRequest(r);
     await checkSeatAccount(member.code, member.player);
@@ -65,7 +66,7 @@ export async function auth(
   r: Request,
 ): Promise<{ actor: Actor; code: string }> {
   const { actor, code } = await authMember(r);
-  if (actor.observer) throw Error(OBSERVER_READ_ONLY);
+  if (actor.observer) throw new UserError(OBSERVER_READ_ONLY);
   const { game } = await read(code);
   if (
     !actor.host &&
@@ -87,7 +88,7 @@ export async function readD1(code: string) {
     .prepare(`SELECT ${SESSION_COLUMNS} FROM sessions s WHERE s.code = ?`)
     .bind(code)
     .first<SessionRow>();
-  if (!row) throw Error('Session not found.');
+  if (!row) throw new UserError('Session not found.');
   return converted(row);
 }
 // Older single-blob rows are split into parts the first time they load.
@@ -184,7 +185,7 @@ export async function saveD1(
     return !!results && results[0].meta.changes === 1;
   } catch (error) {
     if (String(error).includes('ranked_seats.account'))
-      throw Error(
+      throw new UserError(
         'A participant is already playing another ranked game. Finish that game first.',
       );
     throw error;
@@ -201,7 +202,7 @@ export async function loadDecision(g: Game, command: Command) {
     .prepare('SELECT state FROM session_snapshots WHERE code=? AND id=?')
     .bind(g.code, entry.id)
     .first<{ state: string }>();
-  if (!row) throw Error('This saved decision is no longer available.');
+  if (!row) throw new UserError('This saved decision is no longer available.');
   entry.before = row.state;
 }
 /** Save a chat message, notebook or vigil move as its own stored part. */

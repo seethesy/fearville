@@ -2,6 +2,7 @@
 // Sandbox table (dummy seats, no timers) driven through the real engine, so
 // what Art sees is a state the game can actually reach. The Sandbox host can
 // switch to any seat's point of view from the table screen.
+import { UserError } from '../http/response.ts';
 import { eligibleVoters, execute, tasks, tick } from '../game/engine.ts';
 import { newSandboxGame } from '../game/sandbox.ts';
 import {
@@ -383,18 +384,18 @@ export function buildFixture(
   options: FixtureOptions = {},
 ): Game {
   const f = fixture(id);
-  if (!f) throw Error('Unknown fixture.');
+  if (!f) throw new UserError('Unknown fixture.');
   const seats = options.seats ?? SEATS;
   if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS)
-    throw Error(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
+    throw new UserError(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
   // An old saved Standard lobby with more than 10 seats.
   // The engine doesn't seat one, so the fixture seats it as Plus and then
   // writes the old script back, as such a save would load.
   if (id === 'lobby-oversized') {
     if (options.script && options.script !== 'horrors')
-      throw Error('That state is not available for this script.');
+      throw new UserError('That state is not available for this script.');
     if (seats <= maxPlayers('horrors') || seats > maxPlayers('horrorsPlus'))
-      throw Error(
+      throw new UserError(
         `Choose ${maxPlayers('horrors') + 1}–${maxPlayers('horrorsPlus')} players for an oversized ${SCRIPTS.horrors} lobby.`,
       );
     const d = new Driver(
@@ -420,9 +421,9 @@ export function buildFixture(
         ? 'horrors'
         : 'horrorsPlus');
   if (!fixtureScripts(id).includes(script))
-    throw Error('That state is not available for this script.');
+    throw new UserError('That state is not available for this script.');
   if (seats < minPlayers(script) || seats > maxPlayers(script))
-    throw Error(
+    throw new UserError(
       `Choose ${playerRange(script)} players for ${SCRIPTS[script]}.`,
     );
   const d = new Driver(

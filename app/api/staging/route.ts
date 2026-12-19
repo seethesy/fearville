@@ -1,5 +1,6 @@
 // Staging-only UI review tools. Returns 404 unless ENVIRONMENT is
 // explicitly staging or local.
+import { UserError } from '@/lib/http';
 import { database } from '@/db';
 import { stagingToolsEnabled } from '@/lib/runtime/environment';
 import {
@@ -36,7 +37,7 @@ export function GET() {
  */
 async function loadFixture(id: string, options: FixtureOptions = {}) {
   const f = fixture(id);
-  if (!f) throw Error('Unknown fixture.');
+  if (!f) throw new UserError('Unknown fixture.');
   const db = database();
   const now = Date.now();
   const game = buildFixture(f.id, now, options);
@@ -72,14 +73,14 @@ export async function POST(r: Request) {
     checkOrigin(r);
     await limited(r, 'staging', 30);
     const raw = await r.text();
-    if (raw.length > 2000) throw Error('Request is too large.');
+    if (raw.length > 2000) throw new UserError('Request is too large.');
     const body = JSON.parse(raw);
     if (body.action === 'open') {
       const options: FixtureOptions = {};
       if (body.seats !== undefined) options.seats = Number(body.seats);
       if (body.script !== undefined) {
         if (!['horrors', 'horrorsPlus', 'holyMoonStars'].includes(body.script))
-          throw Error('Unknown script.');
+          throw new UserError('Unknown script.');
         options.script = body.script as FixtureScript;
       }
       const { code, token } = await loadFixture(String(body.fixture), options);
@@ -101,7 +102,7 @@ export async function POST(r: Request) {
         'Set-Cookie': accountCookieHeader(accountCookie, token),
       });
     }
-    throw Error('Unknown staging action.');
+    throw new UserError('Unknown staging action.');
   } catch (e) {
     return errorResponse(e, r);
   }

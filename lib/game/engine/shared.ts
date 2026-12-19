@@ -1,7 +1,6 @@
 import { role, uuid, type Game, type Command, type Player } from '../types.ts';
-export function requireThat(ok: unknown, message: string): asserts ok {
-  if (!ok) throw new Error(message);
-}
+import { requireThat } from '../../http/response.ts';
+export { requireThat };
 export function person(g: Game, id: unknown) {
   const p = g.players.find((p) => p.id === id);
   requireThat(p, 'Player not found.');

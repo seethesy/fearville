@@ -92,5 +92,9 @@ void test('expired rows are cleaned up occasionally', async () => {
 void test('a refused attempt returns 429 with the rate-limit text', async () => {
   const response = errorResponse(Error(RATE_LIMITED), '/api/game');
   assert.equal(response.status, 429);
-  assert.deepEqual(await response.json(), { error: RATE_LIMITED });
+  const { requestId, ...body } = (await response.json()) as {
+    requestId: string;
+  };
+  assert.match(requestId, /^[0-9a-f-]{36}$/);
+  assert.deepEqual(body, { error: RATE_LIMITED });
 });

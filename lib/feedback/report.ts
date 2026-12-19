@@ -1,5 +1,6 @@
 // Pure helpers for the admin feedback viewer: response filters,
 // star-rating statistics and CSV export. No D1 access here (unit tested).
+import { UserError } from '../http/response.ts';
 import {
   FORM_CONTEXTS,
   type FormContext,
@@ -37,26 +38,28 @@ export function responseFilters(params: URLSearchParams): Filters {
   const context = params.get('context');
   if (context) {
     if (!FORM_CONTEXTS.includes(context as FormContext))
-      throw Error('Choose a valid form.');
+      throw new UserError('Choose a valid form.');
     where.push('context=?');
     values.push(context);
   }
   const version = params.get('version');
   if (version) {
     const n = Number(version);
-    if (!Number.isSafeInteger(n) || n < 1) throw Error('Invalid version.');
+    if (!Number.isSafeInteger(n) || n < 1)
+      throw new UserError('Invalid version.');
     where.push('version=?');
     values.push(n);
   }
   const subject = params.get('subject');
   if (subject) {
-    if (subject.length > 100) throw Error('Invalid subject.');
+    if (subject.length > 100) throw new UserError('Invalid subject.');
     where.push('subject=?');
     values.push(subject);
   }
   const status = params.get('status');
   if (status) {
-    if (!TRIAGE.includes(status as Triage)) throw Error('Invalid status.');
+    if (!TRIAGE.includes(status as Triage))
+      throw new UserError('Invalid status.');
     where.push('status=?');
     values.push(status);
   }
@@ -68,7 +71,8 @@ export function responseFilters(params: URLSearchParams): Filters {
     const value = params.get(key);
     if (!value) continue;
     const at = Date.parse(value);
-    if (!Number.isFinite(at)) throw Error('Use an ISO date for filters.');
+    if (!Number.isFinite(at))
+      throw new UserError('Use an ISO date for filters.');
     where.push(`created${op}?`);
     values.push(at);
   }

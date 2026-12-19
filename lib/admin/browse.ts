@@ -2,6 +2,7 @@
 // goes through commit(), so it is audited and fails closed when the admin
 // session ends. Sandbox tables are Sandbox games (never recorded in social
 // history, stats, ranked or trust); observing a real table is read-only.
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import { currentEnvironment } from '@/lib/runtime/environment';
 import { createStatements, prepareWrite } from '@/lib/game/part-store';
@@ -16,7 +17,7 @@ import {
   fixtureScripts,
   type FixtureScript,
 } from '@/lib/staging/fixtures';
-import { DEMO_ACCOUNT, demoStatements } from '@/lib/staging/demo';
+import { demoAccount, demoStatements } from '@/lib/staging/demo';
 import { ADMIN_SESSION_MS } from './policy';
 import { commit, type Admin } from './service/audit.ts';
 import { browseRequest, type BrowseRequest } from './browse-request.ts';
@@ -56,19 +57,27 @@ function viewStatement(admin: Admin, viewer: string, account: string | null) {
     .bind(admin.sessionHash, admin.id, viewer, account, Date.now());
 }
 
-/** The synthetic demo account. In production its accounts have no handles. */
-async function demoSeed(now: number, admin: Admin) {
-  const lobby = await db()
-    .prepare(
-      "SELECT code FROM admin_table_grants WHERE admin=? AND mode='sandbox' LIMIT 1",
-    )
-    .bind(admin.id)
-    .first<{ code: string }>();
-  return demoStatements(
-    now,
-    lobby?.code,
-    currentEnvironment() === 'production',
-  ).map((sql) => db().prepare(sql));
+const production = () => currentEnvironment() === 'production';
+
+/**
+ * The synthetic demo account, with an invitation to the admin's sandbox
+ * table: `sandbox` when it is being opened, else the one already granted. In
+ * production its accounts have no handles and no staging fixture IDs.
+ */
+async function demoSeed(now: number, admin: Admin, sandbox?: string) {
+  const lobby =
+    sandbox ??
+    (
+      await db()
+        .prepare(
+          "SELECT code FROM admin_table_grants WHERE admin=? AND mode='sandbox' LIMIT 1",
+        )
+        .bind(admin.id)
+        .first<{ code: string }>()
+    )?.code;
+  return demoStatements(now, lobby, production()).map((sql) =>
+    db().prepare(sql),
+  );
 }
 
 /**
@@ -114,7 +123,7 @@ async function freshCode() {
       .first();
     if (!exists) return code;
   }
-  throw Error('Unable to create a sandbox table. Try again.');
+  throw new UserError('Unable to create a sandbox table. Try again.');
 }
 
 async function openSandbox(
@@ -122,7 +131,7 @@ async function openSandbox(
   request: { fixture: string; script: FixtureScript; seats: number },
 ): Promise<BrowseResult> {
   const f = fixture(request.fixture);
-  if (!f) throw Error('Unknown table state.');
+  if (!f) throw new UserError('Unknown table state.');
   const now = Date.now();
   // One private sandbox table per admin, reset to the chosen state each time.
   const own = await db()
@@ -174,8 +183,8 @@ async function openSandbox(
             "INSERT INTO admin_table_grants(token,admin,code,mode,created) VALUES (?,?,?,'sandbox',?)",
           )
           .bind(tokenHash, admin.id, code, now),
-        ...(await demoSeed(now, admin)),
-        viewStatement(admin, 'storyteller', DEMO_ACCOUNT),
+        ...(await demoSeed(now, admin, code)),
+        viewStatement(admin, 'storyteller', demoAccount(production())),
       ],
       output: {
         code,
@@ -193,7 +202,7 @@ async function observe(admin: Admin, code: string): Promise<BrowseResult> {
     .prepare('SELECT 1 FROM sessions WHERE code=?')
     .bind(code)
     .first();
-  if (!table) throw Error('No table has that code.');
+  if (!table) throw new UserError('No table has that code.');
   const now = Date.now();
   const token = uuid() + uuid();
   const tokenHash = await hash(token);
@@ -270,7 +279,7 @@ export async function browse(
         viewStatement(
           admin,
           request.viewer,
-          request.viewer === 'player' ? DEMO_ACCOUNT : null,
+          request.viewer === 'player' ? demoAccount(production()) : null,
         ),
       ],
       output: { viewer: request.viewer },

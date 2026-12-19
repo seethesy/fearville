@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { SQUARE } from './access.ts';
 
 // Text in an Online Play conversation. A connection sends a `text` frame
@@ -110,13 +111,13 @@ export const textID = (value: unknown): value is string =>
  */
 export function parseTextSend(frame: unknown): TextRequest {
   const value = (frame ?? {}) as Record<string, unknown>;
-  if (!textID(value.id)) throw Error('Invalid message identifier.');
+  if (!textID(value.id)) throw new UserError('Invalid message identifier.');
   if (typeof value.channel !== 'string' || typeof value.transcript !== 'string')
-    throw Error('Choose a conversation.');
+    throw new UserError('Choose a conversation.');
   const text = typeof value.text === 'string' ? value.text.trim() : '';
-  if (!text) throw Error('Write a message.');
+  if (!text) throw new UserError('Write a message.');
   if (text.length > TEXT_LIMIT)
-    throw Error(`Keep a message under ${TEXT_LIMIT} characters.`);
+    throw new UserError(`Keep a message under ${TEXT_LIMIT} characters.`);
   return {
     channel: value.channel,
     transcript: value.transcript,
@@ -166,7 +167,7 @@ export function textCursor(value: unknown): number | undefined {
   if (value === undefined || value === null || value === '') return undefined;
   const cursor = Number(value);
   if (!Number.isSafeInteger(cursor) || cursor < 1)
-    throw Error('Invalid page of the conversation.');
+    throw new UserError('Invalid page of the conversation.');
   return cursor;
 }
 

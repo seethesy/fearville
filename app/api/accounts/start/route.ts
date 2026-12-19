@@ -1,3 +1,4 @@
+import { UserError } from '@/lib/http';
 import { database } from '@/db';
 import {
   json,
@@ -28,14 +29,14 @@ export async function POST(r: Request) {
       );
     const account = body.link ? await accountAuth(r) : null;
     if (account?.role === 'admin')
-      throw Error('Admin accounts cannot link another provider.');
+      throw new UserError('Admin accounts cannot link another provider.');
     if (body.link && !account)
-      throw Error('Sign in before connecting another provider.');
+      throw new UserError('Sign in before connecting another provider.');
     if (
       body.nativeChallenge &&
       !/^[A-Za-z0-9_-]{43}$/.test(body.nativeChallenge)
     )
-      throw Error('Invalid device challenge.');
+      throw new UserError('Invalid device challenge.');
     const ticket = random();
     await database()
       .prepare(

@@ -2,6 +2,7 @@
 // Each environment's switches live in its own database. The production
 // Worker also binds the staging database (STAGING_DB, switches only) so the
 // production admin console can edit staging switches.
+import { UserError } from '../http/response.ts';
 import { env } from 'cloudflare:workers';
 import { database } from '@/db';
 import { currentEnvironment } from '../runtime/environment';
@@ -30,7 +31,7 @@ export function flagsDatabase(environment: RuntimeEnvironment) {
     staging
   )
     return staging;
-  throw Error('This console cannot edit that environment.');
+  throw new UserError('This console cannot edit that environment.');
 }
 
 export async function readFlags(

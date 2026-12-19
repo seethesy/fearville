@@ -19,6 +19,7 @@ const EMAIL = `${id}-x@example.invalid`;
 const COMMENT = 'comment-by-x-' + id;
 const NOTE = 'note-by-x-' + id;
 const CHAT = 'chat-by-x-' + id;
+const HOST_CHAT = 'storyteller-chat-by-x-' + id;
 const PHOTO = 'data:image/png;base64,' + id;
 const token = {
   [X]: randomBytes(32).toString('base64url'),
@@ -70,7 +71,24 @@ INSERT INTO games(id,code,host_account,host_name,winner,reason,players,days,nigh
     ['pz', 'Friend Z'],
   ]),
 )});
-INSERT INTO games(id,code,host_account,host_name,winner,reason,players,days,nights,started,ended) VALUES ('${id}-g2','222222',${q(X)},${q(NAME)},'evil','test',5,1,1,1,2);
+INSERT INTO games(id,code,host_account,host_name,winner,reason,players,days,nights,started,ended,recap) VALUES ('${id}-g2','222222',${q(X)},${q(NAME)},'evil','test',5,1,1,1,2,${q(
+  JSON.stringify({
+    id: 'R2',
+    ended: 2,
+    winner: 'evil',
+    script: 'horrors',
+    players: [
+      { id: 'pz', name: 'Friend Z', role: 'Watchman', shown: 'Watchman' },
+    ],
+    decisions: [
+      { id: 'd', at: 1, actor: NAME, text: `${NAME} woke Friend Z.` },
+    ],
+    messages: [
+      { id: 'h', from: 'host', to: 'pz', text: HOST_CHAT, at: 1, kind: 'chat' },
+    ],
+    votes: {},
+  }),
+)});
 INSERT INTO game_players(game,player,account,name,role,team,won,alive) VALUES ('${id}-g1','px',${q(X)},${q(NAME)},'watchman','good',1,1),('${id}-g1','pz',${q(Z)},'Friend Z','watchman','good',1,1),('${id}-g2','pz',${q(Z)},'Friend Z','watchman','good',0,1);
 INSERT INTO storyteller_ratings(game,rater,storyteller,stars,comment,created) VALUES ('${id}-g1',${q(X)},${q(Y)},4,${q(COMMENT)},0),('${id}-g2',${q(Z)},${q(X)},5,'for x',0);
 `);
@@ -194,7 +212,7 @@ assert.equal(results[at++][0].n, 0);
 // account id, comment, notes, chat text and photo.
 tables.forEach((table, i) => {
   const dump = JSON.stringify(results[at + i]);
-  for (const secret of [NAME, EMAIL, X, COMMENT, NOTE, CHAT, PHOTO])
+  for (const secret of [NAME, EMAIL, X, COMMENT, NOTE, CHAT, HOST_CHAT, PHOTO])
     assert.ok(!dump.includes(secret), `${table} still contains ${secret}`);
 });
 

@@ -1,3 +1,10 @@
+import { UserError } from '../http/response.ts';
+import {
+  boundedText,
+  callbackFailure,
+  CALLBACK_BODY_LIMIT,
+  OAUTH_LIMIT,
+} from './callback-safety.ts';
 import { readFlags } from '../flags/flags';
 import { enabled } from '../flags/catalog';
 import { removalPlan } from '@/lib/admin/lobbies';
@@ -5,7 +12,7 @@ import { table } from '@/lib/game/table-client';
 import { allowlisted } from '@/lib/admin/policy';
 import { adminAllowlist } from '@/lib/admin/access';
 import { database } from '@/db';
-import { hash, readCookie } from '@/lib/http';
+import { errorResponse, hash, limited, readCookie } from '@/lib/http';
 import { random, validateIdentity, encryptToken, type Provider } from './oidc';
 import {
   accountCookie,
@@ -28,29 +35,38 @@ type Flow = {
   native_challenge: string | null;
 };
 export async function callback(r: Request, provider: Provider) {
+  try {
+    await limited(r, 'oauth', OAUTH_LIMIT);
+  } catch (e) {
+    return errorResponse(e, r);
+  }
   let native = false;
   try {
     const params =
       r.method === 'POST'
-        ? new URLSearchParams(await r.text())
+        ? new URLSearchParams(await boundedText(r, CALLBACK_BODY_LIMIT))
         : new URL(r.url).searchParams;
     const state = params.get('state') || '';
     if (!/^[A-Za-z0-9_-]{43}$/.test(state))
-      throw Error('Invalid sign-in response.');
+      throw new UserError('Invalid sign-in response.');
     const browser = readCookie(r, 'ct_oauth');
     if (!browser)
-      throw Error('Sign-in cookie missing. Start again in the same browser.');
+      throw new UserError(
+        'Sign-in cookie missing. Start again in the same browser.',
+      );
     const flow = await database()
       .prepare(
         'DELETE FROM oauth_flows WHERE hash=? AND provider=? AND browser=? AND launched=1 AND expires>? RETURNING provider,verifier,nonce,browser,account,member,native_challenge',
       )
       .bind(await hash(state), provider, await hash(browser), Date.now())
       .first<Flow>();
-    if (!flow) throw Error('This sign-in request expired or was already used.');
+    if (!flow)
+      throw new UserError('This sign-in request expired or was already used.');
     native = !!flow.native_challenge;
-    if (params.get('error')) throw Error('Sign-in was canceled or declined.');
+    if (params.get('error'))
+      throw new UserError('Sign-in was canceled or declined.');
     const code = params.get('code');
-    if (!code) throw Error('No authorization code was returned.');
+    if (!code) throw new UserError('No authorization code was returned.');
     const response = await fetch(
       provider === 'google'
         ? 'https://oauth2.googleapis.com/token'
@@ -74,7 +90,7 @@ export async function callback(r: Request, provider: Provider) {
       refresh_token?: string;
     };
     if (!response.ok || !tokens.id_token)
-      throw Error(
+      throw new UserError(
         'Your provider could not complete sign-in. Please start again.',
       );
     const identity = await validateIdentity(
@@ -88,7 +104,9 @@ export async function callback(r: Request, provider: Provider) {
       identity.verified &&
       allowlisted(identity.email, adminAllowlist());
     if (elevated && flow.account)
-      throw Error('Sign out before signing in to the dedicated admin account.');
+      throw new UserError(
+        'Sign out before signing in to the dedicated admin account.',
+      );
     const identityKey = provider + ':' + identity.subject;
     const db = database();
     let existing = await db
@@ -96,7 +114,7 @@ export async function callback(r: Request, provider: Provider) {
       .bind(identityKey)
       .first<{ account: string }>();
     if (flow.account && existing && existing.account !== flow.account)
-      throw Error(
+      throw new UserError(
         'That provider is already connected to another Fearville account. Accounts are not merged automatically.',
       );
     if (
@@ -106,14 +124,14 @@ export async function callback(r: Request, provider: Provider) {
         .bind(flow.account)
         .first())
     )
-      throw Error('Your account no longer exists.');
+      throw new UserError('Your account no longer exists.');
     if (flow.account) {
       const linked = await db
         .prepare('SELECT role FROM accounts WHERE id=?')
         .bind(flow.account)
         .first<{ role: string }>();
       if (linked?.role === 'admin')
-        throw Error('Admin accounts cannot link another provider.');
+        throw new UserError('Admin accounts cannot link another provider.');
     }
     let displayName = identity.name;
     if (provider === 'apple' && params.get('user')) {
@@ -139,7 +157,9 @@ export async function callback(r: Request, provider: Provider) {
     if (!existing) {
       // New accounts can be paused; existing sign-ins still work.
       if (!enabled(await readFlags(), 'signups'))
-        throw Error('New sign-ups are paused right now. Try again later.');
+        throw new UserError(
+          'New sign-ups are paused right now. Try again later.',
+        );
       await db.batch([
         db
           .prepare(
@@ -163,9 +183,10 @@ export async function callback(r: Request, provider: Provider) {
         .bind(identityKey)
         .first<{ account: string }>();
     }
-    if (!existing) throw Error('Could not create your account. Try again.');
+    if (!existing)
+      throw new UserError('Could not create your account. Try again.');
     if (flow.account && existing.account !== flow.account)
-      throw Error('That provider belongs to another account.');
+      throw new UserError('That provider belongs to another account.');
     if (refresh)
       await db
         .prepare('UPDATE identities SET refresh_token=? WHERE id=?')
@@ -175,9 +196,10 @@ export async function callback(r: Request, provider: Provider) {
       .prepare('SELECT role,banned FROM accounts WHERE id=?')
       .bind(existing.account)
       .first<{ role: string; banned: string | null }>();
-    if (account?.banned !== null) throw Error('This account is banned.');
+    if (account?.banned !== null)
+      throw new UserError('This account is banned.');
     if (account?.role === 'admin' && !elevated)
-      throw Error('Admin access requires allowlisted Google sign-in.');
+      throw new UserError('Admin access requires allowlisted Google sign-in.');
     if (elevated) {
       // First promotion invalidates old player/provider sessions and saved credentials.
       const removal = await removalPlan(existing.account);
@@ -269,13 +291,7 @@ export async function callback(r: Request, provider: Provider) {
     headers.append('Set-Cookie', cookie('ct_oauth', '', 0, true));
     return new Response(null, { status: 303, headers });
   } catch (e) {
-    const reason = e instanceof Error ? e.message : 'Sign-in failed.';
-    const safe =
-      reason.includes('JWT') ||
-      reason.includes('claim') ||
-      reason.includes('signature')
-        ? 'Your provider identity could not be verified. Please start again.'
-        : reason;
+    const safe = callbackFailure(e, new URL(r.url).pathname);
     return new Response(null, {
       status: 303,
       headers: {

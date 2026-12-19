@@ -1,4 +1,5 @@
 // Validates admin browse requests. Pure, so it is unit tested.
+import { UserError } from '../http/response.ts';
 import {
   MAX_SEATS,
   MIN_SEATS,
@@ -24,25 +25,27 @@ export function browseRequest(body: unknown): BrowseRequest {
   if (b.op === 'exit') return { op: 'exit' };
   if (b.op === 'view') {
     const viewer = ADMIN_VIEWERS.find((v) => v === b.viewer);
-    if (!viewer) throw Error('Choose guest, player or Storyteller.');
+    if (!viewer) throw new UserError('Choose guest, player or Storyteller.');
     return { op: 'view', viewer };
   }
   if (b.op === 'sandbox') {
     const f = fixture(b.fixture);
-    if (!f) throw Error('Unknown table state.');
+    if (!f) throw new UserError('Unknown table state.');
     const script = fixtureScripts(f.id).find((s) => s === b.script);
-    if (!script) throw Error('That state is not available for this script.');
+    if (!script)
+      throw new UserError('That state is not available for this script.');
     const seats = Number(b.seats);
     if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS)
-      throw Error(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
+      throw new UserError(`Choose ${MIN_SEATS} to ${MAX_SEATS} players.`);
     return { op: 'sandbox', fixture: f.id, script, seats };
   }
   if (b.op === 'observe') {
     const code = (typeof b.code === 'string' ? b.code : '')
       .trim()
       .toUpperCase();
-    if (!/^[A-Z0-9]{4,8}$/.test(code)) throw Error('Enter a table code.');
+    if (!/^[A-Z0-9]{4,8}$/.test(code))
+      throw new UserError('Enter a table code.');
     return { op: 'observe', code };
   }
-  throw Error('Unknown browse action.');
+  throw new UserError('Unknown browse action.');
 }

@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 export type Argument = {
   name: string;
   type: 'string' | 'integer';
@@ -140,19 +141,19 @@ export function usage(spec: CommandSpec) {
 }
 export function parseCommand(input: unknown) {
   if (typeof input !== 'string' || input.length > 2000 || !input.trim())
-    throw Error('Enter a command; use help for usage.');
+    throw new UserError('Enter a command; use help for usage.');
   const tokens = input.trim().split(/\s+/);
   const spec = [...COMMANDS]
     .sort((a, b) => b.name.length - a.name.length)
     .find((s) => s.name.split(' ').every((part, i) => tokens[i] === part));
-  if (!spec) throw Error('Unknown command. Use help.');
+  if (!spec) throw new UserError('Unknown command. Use help.');
   const values = tokens.slice(spec.name.split(' ').length);
   const args: Record<string, string | number> = {};
   let index = 0;
   for (const arg of spec.args) {
     const raw = arg.rest ? values.slice(index).join(' ') : values[index];
     if (!raw) {
-      if (!arg.optional) throw Error('Usage: ' + usage(spec));
+      if (!arg.optional) throw new UserError('Usage: ' + usage(spec));
       continue;
     }
     index = arg.rest ? values.length : index + 1;
@@ -162,16 +163,16 @@ export function parseCommand(input: unknown) {
         !Number.isSafeInteger(Number(raw)) ||
         Number(raw) > (arg.max ?? 1_000_000)
       )
-        throw Error(
+        throw new UserError(
           `${arg.name} must be an integer between 0 and ${arg.max ?? 1_000_000}.`,
         );
       args[arg.name] = Number(raw);
     } else {
-      if (raw.length > 500) throw Error(`${arg.name} is too long.`);
+      if (raw.length > 500) throw new UserError(`${arg.name} is too long.`);
       args[arg.name] = raw;
     }
   }
   if (index < values.length)
-    throw Error('Too many arguments. Usage: ' + usage(spec));
+    throw new UserError('Too many arguments. Usage: ' + usage(spec));
   return { spec, args };
 }

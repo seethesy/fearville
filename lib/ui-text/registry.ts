@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { TUTORIALS } from '../tutorials/content.ts';
 import { GLOSSARY } from '../game/glossary.ts';
 import { ALL_ROLES } from '../game/types/roles.ts';
@@ -87,7 +88,7 @@ export const UI_TEXT: Record<string, string> = {
 } satisfies Record<string, string>;
 export type TextKey = keyof typeof UI_TEXT;
 export function textDefault(key: string): string {
-  if (!Object.hasOwn(UI_TEXT, key)) throw Error('Unknown text key.');
+  if (!Object.hasOwn(UI_TEXT, key)) throw new UserError('Unknown text key.');
   return UI_TEXT[key as TextKey];
 }
 export function placeholders(text: string) {
@@ -96,12 +97,12 @@ export function placeholders(text: string) {
 export function validateText(key: string, value: unknown): string {
   const fallback = textDefault(key);
   if (typeof value !== 'string' || !value.trim() || value.length > 4000)
-    throw Error('Text must contain 1–4000 characters.');
+    throw new UserError('Text must contain 1–4000 characters.');
   if (
     JSON.stringify(placeholders(value)) !==
     JSON.stringify(placeholders(fallback))
   )
-    throw Error(
+    throw new UserError(
       'Preserve all named placeholders exactly; do not add new ones.',
     );
   if (textFormat(key) === 'markdown') validateMarkdown(value);
@@ -125,9 +126,10 @@ const LINK = /\[([^\]]*)\]\(([^)\s]*)\)/g;
 export function validateMarkdown(value: string) {
   for (const [, , href] of value.matchAll(LINK))
     if (!/^(https:\/\/|http:\/\/|\/(?!\/)|glossary:[a-z0-9-]+$)/.test(href))
-      throw Error('Links must start with https://, / or glossary:.');
+      throw new UserError('Links must start with https://, / or glossary:.');
   for (const [, term] of value.matchAll(/\[\[([^\]]+)\]\]/g))
-    if (!glossaryId(term)) throw Error(`“${term}” is not a glossary term.`);
+    if (!glossaryId(term))
+      throw new UserError(`“${term}” is not a glossary term.`);
 }
 
 /** Glossary id for a term name or id, case-insensitive. */

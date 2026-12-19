@@ -10,6 +10,7 @@ import {
   tokenOf,
   cookieName,
   limitedBy,
+  UserError,
 } from '@/lib/http';
 import {
   accountAuth,
@@ -42,12 +43,13 @@ export async function GET(r: Request) {
 export async function POST(r: Request) {
   try {
     checkOrigin(r);
-    const a = await accountAuth(r);
-    if (!a) return json({ error: 'Sign in to access your account.' }, 401);
+    // The signed-in account itself, also while an admin browses as another.
+    const own = await accountAuth(r, true);
+    if (!own) return json({ error: 'Sign in to access your account.' }, 401);
     // 60 account writes a minute per account.
-    await limitedBy(a.id, 'account-write', 60);
+    await limitedBy(own.id, 'account-write', 60);
     const raw = await r.text();
-    if (raw.length > 24000) throw Error('Request is too large.');
+    if (raw.length > 24000) throw new UserError('Request is too large.');
     const body = JSON.parse(raw) as {
       action?: string;
       seat?: string;
@@ -56,6 +58,10 @@ export async function POST(r: Request) {
       settings?: unknown;
       [key: string]: unknown;
     };
+    // Signing out ends a browsing admin's own session. Everything else acts
+    // as the account in view, which refuses writes while an admin browses.
+    const a = body.action === 'signout' ? own : await accountAuth(r);
+    if (!a) return json({ error: 'Sign in to access your account.' }, 401);
     if (body.action !== 'signout') await requirePlayerAccount(a.id);
     const db = database();
     if (body.action === 'profile') {
@@ -88,7 +94,7 @@ export async function POST(r: Request) {
         )
         .bind(body.seat || '', a.id)
         .first<{ code: string; player: string; host: number }>();
-      if (!seat) throw Error('That seat is not saved to your account.');
+      if (!seat) throw new UserError('That seat is not saved to your account.');
       const token = random();
       await db
         .prepare(
@@ -107,28 +113,37 @@ export async function POST(r: Request) {
       });
     }
     if (body.action === 'signout') {
-      await db
-        .prepare('UPDATE account_profiles SET last_seen=0 WHERE account=?')
-        .bind(a.id)
-        .run();
-      await db
-        .prepare('DELETE FROM account_sessions WHERE hash=?')
-        .bind(await hash(accountToken(r)))
-        .run();
-      if (tokenOf(r)) {
-        const seat = await db
-          .prepare('DELETE FROM members WHERE token_hash=? RETURNING code')
-          .bind(await hash(tokenOf(r)))
-          .first<{ code: string }>();
-        // The live table caches its seats until notified.
-        if (seat)
-          await table(seat.code)
-            .notify(seat.code)
-            .catch(() => {});
-      }
+      // One batch: the session, any admin view it holds and its table seat
+      // end together, or none of them does.
+      const sessionHash = await hash(accountToken(r));
+      const seatToken = tokenOf(r);
+      const results = await db.batch([
+        db
+          .prepare('UPDATE account_profiles SET last_seen=0 WHERE account=?')
+          .bind(a.id),
+        db
+          .prepare('DELETE FROM account_sessions WHERE hash=?')
+          .bind(sessionHash),
+        db.prepare('DELETE FROM admin_views WHERE session=?').bind(sessionHash),
+        ...(seatToken
+          ? [
+              db
+                .prepare(
+                  'DELETE FROM members WHERE token_hash=? RETURNING code',
+                )
+                .bind(await hash(seatToken)),
+            ]
+          : []),
+      ]);
+      const seat = (results[3]?.results as { code: string }[] | undefined)?.[0];
+      // The live table caches its seats until notified.
+      if (seat)
+        await table(seat.code)
+          .notify(seat.code)
+          .catch(() => {});
     } else if (body.action === 'delete') {
       if (body.confirm !== 'DELETE')
-        throw Error('Type DELETE to confirm account deletion.');
+        throw new UserError('Type DELETE to confirm account deletion.');
       await revokeApple(a.id);
       const lobbies = (
         await db
@@ -136,11 +151,13 @@ export async function POST(r: Request) {
           .bind(a.id)
           .all<{ code: string }>()
       ).results;
-      await deleteAccountData(db, a.id);
+      const changed = await deleteAccountData(db, a.id);
       await Promise.allSettled(
-        lobbies.map(({ code }) => table(code).notify(code)),
+        [...new Set([...lobbies.map(({ code }) => code), ...changed])].map(
+          (code) => table(code).notify(code),
+        ),
       );
-    } else throw Error('Unknown account action.');
+    } else throw new UserError('Unknown account action.');
     const headers = new Headers({
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',

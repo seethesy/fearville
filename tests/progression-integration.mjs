@@ -310,11 +310,13 @@ try {
   assert.equal(blockedSelf.stats, null);
   assert.equal(blockedSelf.recent, null);
   assert.equal(blockedSelf.games, null);
-  assert.equal(
-    (await call('/api/social/history?handle=' + handles[1], accounts[6]))
-      .status,
-    403,
+  // Blocked by them reads as no such player.
+  const blockerHistory = await call(
+    '/api/social/history?handle=' + handles[1],
+    accounts[6],
   );
+  assert.equal(blockerHistory.status, 404);
+  assert.equal(blockerHistory.data.error, 'Player not found.');
   assert.equal(
     (await call('/api/social/history?offset=-1', accounts[1])).status,
     400,

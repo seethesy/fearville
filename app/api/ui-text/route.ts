@@ -5,6 +5,7 @@
 //   GET  /api/ui-text?view=history&key=  → { history }  (editors)
 //   GET  /api/ui-text?view=catalog       → { keys }     (editors)
 //   POST /api/ui-text { action: draft|discard|publish|revert, key, … } (editors)
+import { UserError } from '@/lib/http';
 import { database } from '@/db';
 import { UI_TEXT } from '@/lib/ui-text/registry';
 import { checkOrigin, errorResponse, json } from '@/lib/http';
@@ -33,7 +34,7 @@ export async function GET(r: Request) {
       if (view === 'history')
         return json({ history: await history(params.get('key') ?? '') });
       if (view === 'catalog') return json({ keys: catalog() });
-      throw Error('Unknown view.');
+      throw new UserError('Unknown view.');
     }
     const rows = await database()
       .prepare(
@@ -56,7 +57,7 @@ export async function POST(r: Request) {
     checkOrigin(r);
     const editor = await requireTextEditor(r);
     const raw = await r.text();
-    if (raw.length > 12000) throw Error('Request is too large.');
+    if (raw.length > 12000) throw new UserError('Request is too large.');
     const body = JSON.parse(raw) as Record<string, unknown>;
     if (body.action === 'draft') return json(await saveDraft(editor, body));
     if (body.action === 'discard')
@@ -64,7 +65,7 @@ export async function POST(r: Request) {
     if (body.action === 'publish')
       return json(await publishDraft(editor, body));
     if (body.action === 'revert') return json(await revertText(editor, body));
-    throw Error('Unknown action.');
+    throw new UserError('Unknown action.');
   } catch (e) {
     return errorResponse(e, r);
   }

@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { adminAllowlist, requirePlayerAccount } from '@/lib/admin/access';
 import {
   adminSessionValid,
@@ -179,7 +180,7 @@ export async function createAccountSession(
       a.google_email !== verifiedEmail ||
       !allowlisted(verifiedEmail, adminAllowlist()))
   )
-    throw Error('Admin access requires verified Google sign-in.');
+    throw new UserError('Admin access requires verified Google sign-in.');
   const lifetime = a.role === 'admin' ? ADMIN_SESSION_MS : 30 * 86400000;
   const token = random();
   await database()
@@ -323,7 +324,7 @@ export async function revokeApple(account: string) {
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok)
-    throw Error(
+    throw new UserError(
       'Apple could not disconnect your account. Please try deletion again shortly.',
     );
 }

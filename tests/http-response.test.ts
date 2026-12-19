@@ -3,12 +3,10 @@ import assert from 'node:assert/strict';
 import {
   errorResponse,
   INVALID_JSON,
+  requireThat,
   SERVER_ERROR,
+  UserError,
 } from '../lib/http/response.ts';
-
-function requireThat(ok: unknown, message: string) {
-  if (!ok) throw new Error(message);
-}
 
 // Captures console.error and console.warn while `run` executes.
 async function logs(run: () => Promise<void> | void) {
@@ -30,6 +28,8 @@ async function body(response: Response) {
   return ((await response.json()) as { error: string }).error;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 const request = new Request('https://fearville.test/api/game?pov=p2', {
   method: 'POST',
   headers: { authorization: 'Bearer secret-token' },
@@ -46,10 +46,14 @@ void test('unexpected TypeError returns 500 with generic text and one log entry'
     }
   });
   assert.equal(response.status, 500);
-  assert.equal(await body(response), SERVER_ERROR);
+  const data = (await response.json()) as Record<string, unknown>;
+  assert.equal(data.error, SERVER_ERROR);
+  assert.equal(data.code, 'SERVER_ERROR');
+  assert.match(String(data.requestId), UUID);
   assert.equal(response.headers.get('cache-control'), 'no-store, private');
   assert.equal(lines.length, 1);
   const entry = lines[0][0] as Record<string, unknown>;
+  assert.equal(entry.requestId, data.requestId);
   assert.equal(entry.path, '/api/game');
   assert.equal(entry.name, 'TypeError');
   assert.match(String(entry.message), /role/);
@@ -75,24 +79,72 @@ void test('other unexpected errors and thrown non-errors are hidden', async () =
   assert.ok(!JSON.stringify(lines).includes('Imp'));
 });
 
-void test('failed requireThat keeps 400 and its own message without logging', async () => {
+void test('failed requireThat and UserError return 400 with their message, unlogged', async () => {
   const lines = await logs(async () => {
-    try {
-      requireThat(false, 'Choose an action.');
-    } catch (e) {
-      const response = errorResponse(e, request);
-      assert.equal(response.status, 400);
-      assert.equal(await body(response), 'Choose an action.');
+    for (const fail of [
+      () => requireThat(false, 'Bad move.'),
+      () => {
+        throw new UserError('Bad move.');
+      },
+    ]) {
+      try {
+        fail();
+      } catch (e) {
+        const response = errorResponse(e, request);
+        assert.equal(response.status, 400);
+        const data = (await response.json()) as Record<string, unknown>;
+        assert.equal(data.error, 'Bad move.');
+        assert.match(String(data.requestId), UUID);
+        assert.deepEqual(Object.keys(data).sort(), ['error', 'requestId']);
+      }
     }
   });
   assert.equal(lines.length, 0);
 });
 
-void test('Error subclasses that keep the Error name stay player-facing', async () => {
-  class CodedError extends Error {}
-  const response = errorResponse(new CodedError('insufficient_trust'));
-  assert.equal(response.status, 400);
-  assert.equal(await body(response), 'insufficient_trust');
+void test('a plain Error is a logged 500 that hides its message', async () => {
+  let response!: Response;
+  const lines = await logs(() => {
+    response = errorResponse(new Error('internal secret detail'), request);
+  });
+  assert.equal(response.status, 500);
+  const data = (await response.json()) as Record<string, unknown>;
+  assert.equal(data.error, 'Server error. Try again.');
+  assert.equal(data.code, 'SERVER_ERROR');
+  assert.match(String(data.requestId), UUID);
+  assert.equal(lines.length, 1);
+  const entry = lines[0][0] as Record<string, unknown>;
+  assert.equal(entry.event, 'server_error');
+  assert.equal(entry.requestId, data.requestId);
+  assert.equal(entry.path, '/api/game');
+  assert.equal(entry.message, 'internal secret detail');
+  assert.ok(!JSON.stringify(data).includes('secret'));
+});
+
+void test('UserError subclasses and explicit statuses stay player-facing', async () => {
+  class CodedError extends UserError {}
+  const coded = errorResponse(new CodedError('insufficient_trust'));
+  assert.equal(coded.status, 400);
+  assert.equal(await body(coded), 'insufficient_trust');
+  const conflict = errorResponse(new UserError('Refresh first.', 409));
+  assert.equal(conflict.status, 409);
+  assert.equal(await body(conflict), 'Refresh first.');
+  // Only client statuses: anything else answers 400.
+  assert.equal(errorResponse(new UserError('Odd.', 503)).status, 400);
+});
+
+void test('a UserError rebuilt by a Durable Object RPC call keeps its meaning', async () => {
+  // RPC keeps the name and own properties, not the class.
+  const remote = Object.assign(new Error('Only the Storyteller can do that.'), {
+    name: 'UserError',
+    status: 403,
+  });
+  const lines = await logs(async () => {
+    const response = errorResponse(remote, request);
+    assert.equal(response.status, 403);
+    assert.equal(await body(response), 'Only the Storyteller can do that.');
+  });
+  assert.equal(lines.length, 0);
 });
 
 void test('AUTH, FORBIDDEN, BANNED and ADMIN_* keep their status and text', async () => {

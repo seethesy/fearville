@@ -1,3 +1,4 @@
+import { UserError } from '@/lib/http';
 import { accountAuth } from '@/lib/accounts/service';
 import { errorResponse, json } from '@/lib/http';
 import { ratingForGame } from '@/lib/social/ratings';
@@ -10,7 +11,7 @@ export async function GET(r: Request) {
     const a = await accountAuth(r);
     if (!a) return json({ account: null, rating: null });
     const id = new URL(r.url).searchParams.get('game') ?? '';
-    if (!id || id.length > 100) throw Error('Choose a game.');
+    if (!id || id.length > 100) throw new UserError('Choose a game.');
     return json({
       account: a.id,
       rating: await ratingForGame(a.id, id, Date.now()),

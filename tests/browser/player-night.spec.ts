@@ -375,14 +375,14 @@ for (const [label, viewport] of [
       const choose = tonight(page).getByRole('radiogroup', {
         name: 'Choose a player',
       });
+      // The tiles stay disabled until the table is online with no action
+      // pending, so wait for an enabled tile before reading the names.
+      const open = choose.getByRole('radio', { disabled: false });
+      await expect(open.first()).toBeVisible();
       const name = (
-        await choose
-          .getByRole('radio')
-          .evaluateAll((els) =>
-            els
-              .filter((el) => el.getAttribute('aria-disabled') !== 'true')
-              .map((el) => el.getAttribute('aria-label')!),
-          )
+        await open.evaluateAll((els) =>
+          els.map((el) => el.getAttribute('aria-label')!),
+        )
       ).find((n) => n !== monster)!;
       await choose.getByRole('radio', { name, exact: true }).click();
       await tonight(page)

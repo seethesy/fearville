@@ -1,6 +1,7 @@
 // Feedback and bug report forms whose content lives in data (D1),
 // so the developer account can change them without a deploy. Pure helpers:
 // validation of form definitions and answers, and the context whitelists.
+import { UserError } from '../http/response.ts';
 import { PATTERNS } from '../rite/types.ts';
 import { SCRIPTS } from '../game/types.ts';
 
@@ -55,7 +56,7 @@ export const LIMITS = {
 const ID = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
 const fail = (message: string): never => {
-  throw Error(message);
+  throw new UserError(message);
 };
 const str = (value: unknown, max: number, what: string) => {
   if (typeof value !== 'string' || !value.trim() || value.length > max)

@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import {
   DEFAULT_GENERATION,
@@ -23,7 +24,7 @@ export async function readGeneration(
   const row = await query.first<{ revision: number; settings: string }>();
   if (!row) {
     if (revision !== undefined)
-      throw Error('That puzzle tuning revision is unavailable.');
+      throw new UserError('That puzzle tuning revision is unavailable.');
     return { revision: 0, settings: structuredClone(DEFAULT_GENERATION) };
   }
   return {

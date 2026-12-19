@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { rng, shuffle } from './random.ts';
 import type { Block, BoardState } from './types.ts';
 import { BOARD_LAYOUTS } from './board-layouts.ts';
@@ -328,7 +329,7 @@ export function generateBoard(
     const candidate = boardCandidate(seed, members, attempt, settings);
     if (candidate) return candidate;
   }
-  throw Error(
+  throw new UserError(
     'Could not certify an Escape puzzle within the generation budget. Adjust the difficulty or try another seed.',
   );
 }

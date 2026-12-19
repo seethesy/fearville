@@ -1,6 +1,7 @@
 // Remote switches: the catalog and pure helpers. Storage lives in
 // flags.ts; game enforcement in game.ts. Everything here is safe to import
 // from client components.
+import { UserError } from '../http/response.ts';
 import { PATTERNS, type Pattern } from '../rite/types.ts';
 import { SCRIPTS, type RoleScript } from '../game/types/setup.ts';
 
@@ -134,9 +135,11 @@ export function parseValue(key: string, value: unknown): unknown {
     if (value === true) value = 'on';
     if (value === false) value = 'off';
     if (value !== 'on' && value !== 'off' && value !== 'kill')
-      throw Error('Use on, off or kill.');
+      throw new UserError('Use on, off or kill.');
     if (value === 'kill' && !def.killable)
-      throw Error(`${def.label} has no kill; turn it off for new games.`);
+      throw new UserError(
+        `${def.label} has no kill; turn it off for new games.`,
+      );
     return value;
   }
   if (key === 'maintenance') {
@@ -151,7 +154,7 @@ export function parseValue(key: string, value: unknown): unknown {
       !['info', 'warning', 'critical'].includes(m.severity as string) ||
       typeof (m.newGamesDisabled ?? false) !== 'boolean'
     )
-      throw Error(
+      throw new UserError(
         'A banner needs text (up to 280 characters) and a severity of info, warning or critical.',
       );
     return {
@@ -162,11 +165,11 @@ export function parseValue(key: string, value: unknown): unknown {
   }
   if (key === 'builds') {
     if (!value || typeof value !== 'object' || Array.isArray(value))
-      throw Error('Builds must be an object keyed by platform.');
+      throw new UserError('Builds must be an object keyed by platform.');
     const out: Builds = {};
     for (const [platform, raw] of Object.entries(value)) {
       if (!PLATFORMS.includes(platform as Platform))
-        throw Error('Builds are set for ios or android.');
+        throw new UserError('Builds are set for ios or android.');
       const p = raw as Partial<BuildPolicy>;
       const url = p?.updateUrl ?? '';
       if (
@@ -177,7 +180,7 @@ export function parseValue(key: string, value: unknown): unknown {
         url.length > 300 ||
         (url && !/^https:\/\/[^\s]+$/.test(url))
       )
-        throw Error(
+        throw new UserError(
           'Builds need whole-number minimum/recommended builds and an https update link (or blank).',
         );
       out[platform as Platform] = {
@@ -188,7 +191,7 @@ export function parseValue(key: string, value: unknown): unknown {
     }
     return out;
   }
-  throw Error('Unknown switch.');
+  throw new UserError('Unknown switch.');
 }
 
 /** Build a Flags object from stored rows, ignoring unknown or invalid rows. */

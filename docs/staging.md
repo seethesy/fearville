@@ -6,7 +6,7 @@ Deploy through GitHub Actions, then run **Seed staging** on main. The seed creat
 
 Follow the [exact staging sign-in setup steps](staging-sign-in-setup.md): Google redirect `https://staging.fearville.app/api/accounts/callback/google`, Apple return URL `https://staging.fearville.app/api/accounts/callback/apple`, and staging-only Worker secrets. The server allowlist is `sybertechlabs@gmail.com`; use that verified Google account for the admin shell. Staging uses a new encryption key, retained across redeploys.
 
-The seed workflow verifies six accounts, five friendships and three finished games in staging, then performs read-only production queries to confirm no `staging-fixture-*` accounts exist there. The staging CI token needs D1 read access to the production database for that verification. It never seeds production. Environment tags are prepared here for the Sentry SDK and push transport, which are not integrated yet.
+The seed workflow verifies six accounts, five friendships and three finished games in staging, then performs read-only production queries to confirm no `staging-fixture-*` accounts exist there. The staging CI token needs D1 read access to the production database for that verification. It never seeds production. Admin **Browse as** in production seeds its own synthetic demo accounts without handles under `admin-browse-*` IDs, so the check still finds no `staging-fixture-*` rows there. Environment tags are prepared here for the Sentry SDK and push transport, which are not integrated yet.
 
 ## UI review fixtures
 

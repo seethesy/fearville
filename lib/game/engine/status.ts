@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import {
   role,
   scriptRoles,
@@ -117,7 +118,7 @@ export function statusCommand(
           break;
         }
         default:
-          throw Error('Choose a valid player state.');
+          throw new UserError('Choose a valid player state.');
       }
       log(g, `${p.name} is ${active ? 'now' : 'no longer'} ${status}.`, now);
       return `${p.name} is ${active ? 'now' : 'no longer'} ${status}.`;

@@ -14,6 +14,7 @@
 // - Reports: one about the account (or a seat it holds) loses the reported
 //   words, including a reported house message, with the name, seat, note
 //   and resolution; one the account made loses its reporter links and note.
+import { UserError } from '../http/response.ts';
 import { DEFAULT_AVATAR, isPresetAvatar } from '../game/avatars.ts';
 import {
   SESSION_COLUMNS,
@@ -87,6 +88,42 @@ export function anonymiseSeat(
   return walk(value);
 }
 
+type Seat = { player: string; name: string };
+
+/**
+ * An open table's state (or a rewind snapshot of it) without the account:
+ * the recaps of games it played or ran there lose those seats, history
+ * snapshots included, and a seat it still holds is anonymised throughout.
+ */
+function scrubTable(value: Json, past: Map<string, Seat[]>, live?: Seat): Json {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  let out = value as Record<string, Json>;
+  if (Array.isArray(out.recaps))
+    out = {
+      ...out,
+      recaps: out.recaps.map((recap) =>
+        (past.get((recap as { id?: string } | null)?.id ?? '') ?? []).reduce(
+          (next: Json, seat) => anonymiseSeat(next, seat.player, seat.name),
+          recap,
+        ),
+      ),
+    };
+  if (Array.isArray(out.history))
+    out = {
+      ...out,
+      history: out.history.map((entry) => {
+        const before = (entry as { before?: unknown } | null)?.before;
+        return typeof before === 'string' && before
+          ? {
+              ...(entry as object),
+              before: JSON.stringify(scrubTable(JSON.parse(before), past)),
+            }
+          : entry;
+      }),
+    };
+  return live ? anonymiseSeat(out, live.player, live.name) : out;
+}
+
 function anonymiseJson(
   text: string,
   seats: { player: string; name: string }[],
@@ -97,8 +134,10 @@ function anonymiseJson(
   return JSON.stringify(value);
 }
 
+/** Deletes the account; returns the open tables whose state it changed. */
 async function deleteAccountAttempt(db: D1Database, account: string) {
   const now = Date.now();
+  const touched: string[] = [];
   // What the account said in any Village Square goes first, while its seats
   // are still linked to it, and with it the words of reports about those
   // seats.
@@ -107,13 +146,14 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
     ...reportedSeatStatements(db, account, FORMER_PLAYER),
   ];
 
-  // Finished games: anonymise recap snapshots for every seat this account held.
+  // Finished games: anonymise recap snapshots for every seat this account
+  // held, and as Storyteller ("host"), its chat, decisions and name.
   const seats = (
     await db
       .prepare(
-        'SELECT gp.game AS game, gp.player AS player, gp.name AS name, g.recap AS recap FROM game_players gp JOIN games g ON g.id = gp.game WHERE gp.account = ?',
+        "SELECT gp.game AS game, gp.player AS player, gp.name AS name, g.recap AS recap FROM game_players gp JOIN games g ON g.id = gp.game WHERE gp.account = ? UNION ALL SELECT g.id, 'host', g.host_name, g.recap FROM games g WHERE g.host_account = ?",
       )
-      .bind(account)
+      .bind(account, account)
       .all<{
         game: string;
         player: string;
@@ -144,7 +184,9 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
       )
       .bind(FORMER_PLAYER, account),
     db
-      .prepare('UPDATE games SET host_name = ? WHERE host_account = ?')
+      .prepare(
+        'UPDATE games SET host_name = ?, host_account = NULL WHERE host_account = ?',
+      )
       .bind(FORMER_PLAYER, account),
   );
 
@@ -169,8 +211,11 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
     );
   }
 
-  // Tables where this account sits as a player (not host) keep running:
-  // anonymise the seat in the live state and in its earlier session recaps.
+  // Open tables keep running. Where this account sits as a player (not
+  // host), anonymise the seat in the live state and its earlier recaps.
+  // Where it has left, a recap of a game it played (or ran) there still
+  // holds it: anonymise those recaps alone, since a later player can hold the
+  // same seat ID.
   const liveSeats = (
     await db
       .prepare(
@@ -179,12 +224,49 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
       .bind(account)
       .all<SessionRow & { code: string; player: string }>()
   ).results;
-  for (const seat of liveSeats) {
-    const { game } = loadStored(seat, true);
-    const name = game.players.find((p) => p.id === seat.player)?.name;
-    if (!name) continue;
-    Object.assign(game, anonymiseSeat(game, seat.player, name));
-    const write = prepareWrite(db, game, seat.version);
+  const pastSeats = (
+    await db
+      .prepare(
+        `SELECT s.code AS code, ${SESSION_COLUMNS}, p.game AS game, p.player AS player, p.name AS name FROM (SELECT gp.game, gp.player, gp.name, g.code FROM game_players gp JOIN games g ON g.id = gp.game WHERE gp.account = ? UNION ALL SELECT id, 'host', host_name, code FROM games WHERE host_account = ?) p JOIN sessions s ON s.code = p.code WHERE NOT EXISTS (SELECT 1 FROM account_seats a WHERE a.code = s.code AND a.account = ? AND a.host = 1)`,
+      )
+      .bind(account, account, account)
+      .all<
+        SessionRow & {
+          code: string;
+          game: string;
+          player: string;
+          name: string;
+        }
+      >()
+  ).results;
+  const open = new Map<
+    string,
+    { row: SessionRow; live?: Seat; past: Map<string, Seat[]> }
+  >();
+  for (const seat of liveSeats)
+    open.set(seat.code, {
+      row: seat,
+      live: { player: seat.player, name: '' },
+      past: new Map(),
+    });
+  for (const seat of pastSeats) {
+    const table = open.get(seat.code) ?? { row: seat, past: new Map() };
+    const list = table.past.get(seat.game) ?? [];
+    list.push({ player: seat.player, name: seat.name });
+    table.past.set(seat.game, list);
+    open.set(seat.code, table);
+  }
+  for (const [code, table] of open) {
+    const { game } = loadStored(table.row, true);
+    const name =
+      table.live && game.players.find((p) => p.id === table.live!.player)?.name;
+    const live = table.live && name ? { ...table.live, name } : undefined;
+    const before = JSON.stringify(game);
+    const scrubbed = scrubTable(game, table.past, live) as typeof game;
+    if (JSON.stringify(scrubbed) === before) continue;
+    Object.assign(game, scrubbed);
+    touched.push(code);
+    const write = prepareWrite(db, game, table.row.version);
     statements.push(
       write.update,
       ...write.after,
@@ -199,21 +281,22 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
     const snapshots = (
       await db
         .prepare('SELECT id, state FROM session_snapshots WHERE code = ?')
-        .bind(seat.code)
+        .bind(code)
         .all<{ id: string; state: string }>()
     ).results;
-    for (const snapshot of snapshots)
-      statements.push(
-        db
-          .prepare(
-            'UPDATE session_snapshots SET state = ? WHERE code = ? AND id = ?',
-          )
-          .bind(
-            anonymiseJson(snapshot.state, [{ player: seat.player, name }]),
-            seat.code,
-            snapshot.id,
-          ),
+    for (const snapshot of snapshots) {
+      const state = JSON.stringify(
+        scrubTable(JSON.parse(snapshot.state), table.past, live),
       );
+      if (state !== snapshot.state)
+        statements.push(
+          db
+            .prepare(
+              'UPDATE session_snapshots SET state = ? WHERE code = ? AND id = ?',
+            )
+            .bind(state, code, snapshot.id),
+        );
+    }
   }
 
   statements.push(
@@ -256,20 +339,27 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
     db.prepare('DELETE FROM accounts WHERE id = ?').bind(account),
   );
   await db.batch(statements);
+  return touched;
 }
 
-export async function deleteAccountData(db: D1Database, account: string) {
+/**
+ * Deletes or anonymises everything tied to the account. Returns the codes of
+ * open tables whose stored state changed: notify each, since the table
+ * object caches its state.
+ */
+export async function deleteAccountData(
+  db: D1Database,
+  account: string,
+): Promise<string[]> {
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      await deleteAccountAttempt(db, account);
-      return;
+      return await deleteAccountAttempt(db, account);
     } catch (error) {
       if (!isPartConflict(error) && !/malformed JSON/.test(String(error)))
         throw error;
-      if (attempt === 3)
-        throw Error(
-          'The table changed. Please try deleting your account again.',
-        );
     }
   }
+  throw new UserError(
+    'The table changed. Please try deleting your account again.',
+  );
 }

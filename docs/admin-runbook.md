@@ -14,20 +14,20 @@ The web account boundary and native root present the admin shell instead of play
 
 Enter `help` for the authoritative registry and argument syntax. Account arguments accept a username or account ID; lobby arguments accept a session code. Commands target registered accounts, not anonymous guest identities.
 
-| Commands | Behavior |
-| --- | --- |
-| `inspect <account>` | Account, moderation, progression and owned items |
-| `xp give/remove/set <account> <amount>` | Nonnegative XP balance; derived level updates with the existing progression curve |
-| `catalog`, `grant/revoke <account> <item>` | Durable ownership from the server catalog; existing free cosmetics remain free |
-| `ban <account> [reason]`, `unban <account>` | Ban revokes access and removes table memberships; unban requires a fresh sign-in |
-| `mute <account> [minutes]`, `unmute <account>` | Block chat and social communication; omitted duration is indefinite |
-| `signout <account>` | Revoke account, seat and pending native sign-in credentials |
-| `reset <account>` | Reset XP, Elo and granted items while retaining game history |
-| `lobbies`, `lobby <code>` | List up to 100 active tables or inspect a specific table |
-| `kick <account> [code]` | Remove from one table or all tables |
-| `endgame <code>` | Administrative cancellation without winner rewards |
-| `storyteller <code> <account>` | Revoke the prior host's credentials and save a host seat for the replacement account |
-| `text history <key>`, `text revert <key> <version>` | Inspect recent versions or publish a previous version as a new version |
+| Commands                                            | Behavior                                                                                                                                                                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inspect <account>`                                 | Account, moderation, progression and owned items                                                                                                                                                                                                  |
+| `xp give/remove/set <account> <amount>`             | Nonnegative XP balance; derived level updates with the existing progression curve                                                                                                                                                                 |
+| `catalog`, `grant/revoke <account> <item>`          | Durable ownership from the server catalog; existing free cosmetics remain free                                                                                                                                                                    |
+| `ban <account> [reason]`, `unban <account>`         | Ban revokes access and removes table memberships; unban requires a fresh sign-in                                                                                                                                                                  |
+| `mute <account> [minutes]`, `unmute <account>`      | Block chat and social outreach (friend requests and accepting them, invitations and accepting them, ratings, username changes); blocking, unblocking, removing friends, declining, revoking and privacy stay open. Omitted duration is indefinite |
+| `signout <account>`                                 | Revoke account, seat and pending native sign-in credentials                                                                                                                                                                                       |
+| `reset <account>`                                   | Reset XP, Elo and granted items while retaining game history                                                                                                                                                                                      |
+| `lobbies`, `lobby <code>`                           | List up to 100 active tables or inspect a specific table                                                                                                                                                                                          |
+| `kick <account> [code]`                             | Remove from one table or all tables                                                                                                                                                                                                               |
+| `endgame <code>`                                    | Administrative cancellation without winner rewards                                                                                                                                                                                                |
+| `storyteller <code> <account>`                      | Revoke the prior host's credentials and save a host seat for the replacement account                                                                                                                                                              |
+| `text history <key>`, `text revert <key> <version>` | Inspect recent versions or publish a previous version as a new version                                                                                                                                                                            |
 
 Ban, reset and endgame first show the proposed change. Confirmation uses a five-minute, single-use token bound to the admin session, command and previewed state. If the target changes, preview again. The console supports Up/Down command history and retains responses during the session. Privileged accounts cannot be moderation or progression targets.
 
@@ -58,7 +58,7 @@ Admin game changes use the split-part store and preserve concurrent-write guards
 - **Online Play** (`online`): off refuses creating a table with Online Play (the checkbox disappears from **Host a game**); running Online Play tables continue. Kill also turns it off at every running table, in any phase, with a message to the table; those tables play on in person and do not get it back.
 - **Accounts**: `signups` off refuses new accounts (existing sign-ins work); `guests` off refuses joining a table without an account.
 - **Reserved** (push, shop, purchases): stored and audited now; the features that ship later enforce them.
-- **Maintenance banner**: text, severity, optional *pause new games* (refuses creating tables and starting games; running games continue).
+- **Maintenance banner**: text, severity, optional _pause new games_ (refuses creating tables and starting games; running games continue).
 - **App builds**: minimum/recommended build and optional update link per platform.
 
 The production console also edits **staging** switches through the `STAGING_DB` binding (switches only); the staging console edits staging only. Edits made from production to staging are audited in production's log and reach staging tables on their next action (no immediate push).

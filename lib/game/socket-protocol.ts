@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import type { GameView } from './view.ts';
 import type { Command } from './types.ts';
 import type { DeltaOp } from './view-delta.ts';
@@ -20,15 +21,16 @@ export function actionID(value: unknown): value is string {
 }
 export function normalizeCommand(value: unknown): Command {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw Error('Choose an action.');
+    throw new UserError('Choose an action.');
   const command = { ...value } as Command;
-  if (typeof command.action !== 'string') throw Error('Choose an action.');
+  if (typeof command.action !== 'string')
+    throw new UserError('Choose an action.');
   if (
     ['vote', 'correctVote'].includes(command.action) &&
     typeof command.yes === 'string'
   ) {
     if (!['true', 'false', 'null'].includes(command.yes))
-      throw Error('Choose yes, no, or abstain.');
+      throw new UserError('Choose yes, no, or abstain.');
     command.yes = command.yes === 'null' ? null : command.yes === 'true';
   }
   return command;

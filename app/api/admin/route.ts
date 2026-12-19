@@ -1,3 +1,4 @@
+import { UserError } from '@/lib/http';
 import { requireAdmin } from '@/lib/admin/auth';
 import {
   runCommand,
@@ -60,15 +61,15 @@ export async function POST(r: Request) {
     const admin = await requireAdmin(r);
     const raw = await r.text();
     // Feedback form definitions can be larger than other admin requests.
-    if (raw.length > 64000) throw Error('Request is too large.');
+    if (raw.length > 64000) throw new UserError('Request is too large.');
     const body = JSON.parse(raw);
     if (body.action !== 'feedback' && raw.length > 12000)
-      throw Error('Request is too large.');
+      throw new UserError('Request is too large.');
     if (body.action === 'feedback') {
       if (body.op === 'publish') return json(await publishForm(admin, body));
       if (body.op === 'activate') return json(await setFormActive(admin, body));
       if (body.op === 'triage') return json(await triageResponse(admin, body));
-      throw Error('Unknown feedback action.');
+      throw new UserError('Unknown feedback action.');
     }
     if (body.action === 'text') return json(await editText(admin, body));
     if (body.action === 'switch') return json(await setFlag(admin, body));

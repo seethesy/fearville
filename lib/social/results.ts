@@ -172,22 +172,15 @@ export async function syncMvp(g: Game, version?: number) {
   });
   for (let offset = 0; offset < statements.length; offset += 50)
     await db.batch(statements.slice(offset, offset + 50));
-  for (const recap of [
-    ...(g.recaps ?? []),
-    ...(g.phase === 'ended' ? [recapOf(g, g.gameEndedAt ?? Date.now())] : []),
-  ]) {
+  // Only the votes change in a recorded recap. Account deletion may have
+  // anonymised the rest of it, which the table's own copy predates.
+  for (const recap of recaps) {
+    const votes = JSON.stringify(recap.votes ?? {});
     await db
       .prepare(
-        'UPDATE games SET recap=? WHERE id=? AND recap IS NOT ? AND EXISTS (SELECT 1 FROM sessions WHERE code=? AND (? IS NULL OR version=?))',
+        "UPDATE games SET recap=json_set(recap,'$.votes',json(?)) WHERE id=? AND recap IS NOT NULL AND json_extract(recap,'$.votes') IS NOT json(?) AND EXISTS (SELECT 1 FROM sessions WHERE code=? AND (? IS NULL OR version=?))",
       )
-      .bind(
-        JSON.stringify(recap),
-        recap.id,
-        JSON.stringify(recap),
-        g.code,
-        version ?? null,
-        version ?? null,
-      )
+      .bind(votes, recap.id, votes, g.code, version ?? null, version ?? null)
       .run();
   }
 }

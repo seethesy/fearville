@@ -201,3 +201,157 @@ void test('account deletion anonymises report snapshots and reporter seat links'
     f.sqlite.close();
   }
 });
+
+void test('account deletion anonymises the recaps of games the account ran as Storyteller', async () => {
+  const f = fixture();
+  try {
+    const recap = {
+      id: 'HOSTED:1',
+      ended: 2,
+      winner: 'good',
+      script: 'horrors',
+      players: [{ id: 'pz', name: 'Zoe', role: 'Watchman', shown: 'Watchman' }],
+      decisions: [
+        {
+          id: 'd',
+          at: 1,
+          actor: 'Xavier Quill',
+          text: 'Xavier Quill woke Zoe.',
+        },
+      ],
+      messages: [
+        {
+          id: 'h',
+          from: 'host',
+          to: 'pz',
+          text: 'private storyteller chat',
+          at: 1,
+          kind: 'chat',
+        },
+        { id: 'z', from: 'pz', to: 'host', text: 'Zoe asks', at: 1 },
+      ],
+      votes: {},
+    };
+    f.sqlite
+      .prepare(
+        "INSERT INTO games(id,code,host_account,host_name,winner,reason,players,days,nights,started,ended,recap) VALUES ('HOSTED:1','HOSTED','deleted','Xavier Quill','good','test',5,1,1,1,2,?)",
+      )
+      .run(JSON.stringify(recap));
+    await deleteAccountData(f.db, 'deleted');
+    const row = f.sqlite
+      .prepare(
+        "SELECT host_account, host_name, recap FROM games WHERE id='HOSTED:1'",
+      )
+      .get() as {
+      host_account: string | null;
+      host_name: string;
+      recap: string;
+    };
+    assert.equal(row.host_account, null);
+    assert.equal(row.host_name, 'Former player');
+    assert.ok(!row.recap.includes('Xavier Quill'));
+    assert.ok(!row.recap.includes('private storyteller chat'));
+    const saved = JSON.parse(row.recap) as typeof recap;
+    assert.equal(saved.decisions[0].actor, 'Former player');
+    assert.deepEqual(
+      saved.messages.map((m) => m.id),
+      ['z'],
+    );
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+void test('account deletion anonymises earlier recaps at a table the account has left', async () => {
+  const f = fixture();
+  try {
+    // Game 1 at the table: the account played seat px. It left in the next
+    // lobby, so it holds no saved seat there, and a newcomer took px.
+    const recap = {
+      id: 'DELETE:5',
+      ended: 9,
+      winner: 'good',
+      script: 'horrors' as const,
+      players: [
+        {
+          id: 'px',
+          name: 'Xavier Quill',
+          role: 'Watchman',
+          shown: 'Watchman',
+          avatar: 'data:image/png;base64,PRIVATE',
+          notebook: { text: 'private notebook', roles: {}, players: {} },
+        },
+      ],
+      decisions: [
+        { id: 'd', at: 1, actor: 'Other host', text: 'Xavier Quill died.' },
+      ],
+      messages: [
+        {
+          id: 'old',
+          from: 'px',
+          to: 'host',
+          text: 'private chat',
+          at: 1,
+          kind: 'chat' as const,
+        },
+      ],
+      votes: { px: ['px'] },
+    };
+    const newcomer = newPlayer('Newcomer', 1);
+    newcomer.id = 'px';
+    f.game.players = [newcomer];
+    f.game.notebooks = {};
+    f.game.messages = [
+      {
+        id: 'now',
+        from: 'px',
+        to: 'all',
+        text: 'newcomer chat',
+        at: 10,
+        kind: 'chat',
+      },
+    ];
+    f.game.history = [];
+    f.game.recaps = [recap];
+    await f.db.batch(createStatements(f.db, f.game, 1));
+    f.sqlite
+      .prepare(
+        "INSERT INTO games(id,code,host_name,winner,reason,players,days,nights,started,ended,recap) VALUES ('DELETE:5','DELETE','Other host','good','test',5,1,1,5,9,?)",
+      )
+      .run(JSON.stringify(recap));
+    f.sqlite.exec(
+      "INSERT INTO game_players(game,player,account,name,role,team,won,alive) VALUES ('DELETE:5','px','deleted','Xavier Quill','watchman','good',1,1)",
+    );
+    const changed = await deleteAccountData(f.db, 'deleted');
+    assert.deepEqual(changed, ['DELETE']);
+    const row = f.sqlite
+      .prepare(`SELECT ${SESSION_COLUMNS} FROM sessions s WHERE code='DELETE'`)
+      .get() as SessionRow;
+    const { game } = loadStored(row);
+    // The newcomer in the same seat keeps their name and words.
+    assert.equal(game.players[0].name, 'Newcomer');
+    assert.deepEqual(
+      game.messages.map((m) => m.text),
+      ['newcomer chat'],
+    );
+    assert.equal(game.recaps?.[0].players[0].name, 'Former player');
+    assert.deepEqual(game.recaps?.[0].votes, { px: ['px'] });
+    for (const table of ['sessions', 'session_parts', 'games']) {
+      const dump = JSON.stringify(
+        f.sqlite.prepare(`SELECT * FROM ${table}`).all(),
+      );
+      for (const privateText of [
+        'Xavier Quill',
+        'private notebook',
+        'private chat',
+        'base64,PRIVATE',
+      ])
+        assert.ok(
+          !dump.includes(privateText),
+          `${table} contains ${privateText}`,
+        );
+    }
+  } finally {
+    f.sqlite.close();
+  }
+});

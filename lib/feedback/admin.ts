@@ -1,5 +1,6 @@
 // The developer account's feedback form editor and response
 // viewer. Every change goes through the admin audit log in one D1 batch.
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import { assertSQL } from '@/lib/admin/lobbies';
 import {
@@ -112,7 +113,7 @@ export function publishForm(admin: Admin, body: Record<string, unknown>) {
     const form = validateForm(body.definition);
     const expected = Number(body.expected);
     if (!Number.isSafeInteger(expected) || expected < 0)
-      throw Error('Reload the form before publishing.');
+      throw new UserError('Reload the form before publishing.');
     const db = database();
     const before = await db
       .prepare(
@@ -172,7 +173,7 @@ export function setFormActive(admin: Admin, body: Record<string, unknown>) {
     typeof context === 'string' ? context : '',
     body,
     async () => {
-      if (!isContext(context)) throw Error('Choose a valid form.');
+      if (!isContext(context)) throw new UserError('Choose a valid form.');
       const db = database();
       const current = await db
         .prepare(
@@ -198,7 +199,7 @@ export function setFormActive(admin: Admin, body: Record<string, unknown>) {
         version =
           body.version === undefined ? (latest?.v ?? 0) : Number(body.version);
         if (!Number.isSafeInteger(version) || version < 1)
-          throw Error('Choose a version.');
+          throw new UserError('Choose a version.');
         statements.push(
           assertSQL(
             'EXISTS (SELECT 1 FROM feedback_forms WHERE id=?)',
@@ -208,7 +209,8 @@ export function setFormActive(admin: Admin, body: Record<string, unknown>) {
             .prepare('UPDATE feedback_forms SET active=1 WHERE id=?')
             .bind(formId(context, version)),
         );
-      } else if (body.enabled !== false) throw Error('Choose on or off.');
+      } else if (body.enabled !== false)
+        throw new UserError('Choose on or off.');
       return commit(
         admin,
         version ? 'feedback enable' : 'feedback disable',
@@ -230,12 +232,12 @@ export function triageResponse(admin: Admin, body: Record<string, unknown>) {
   const id = typeof body.id === 'string' ? body.id.slice(0, 64) : '';
   return audited(admin, 'feedback triage', id, body, async () => {
     const status = body.status as Triage;
-    if (!TRIAGE.includes(status)) throw Error('Choose new or triaged.');
+    if (!TRIAGE.includes(status)) throw new UserError('Choose new or triaged.');
     const row = await database()
       .prepare('SELECT status FROM feedback_submissions WHERE id=?')
       .bind(id)
       .first<{ status: string }>();
-    if (!row) throw Error('That response no longer exists.');
+    if (!row) throw new UserError('That response no longer exists.');
     return commit(
       admin,
       'feedback triage',
@@ -278,7 +280,7 @@ async function selectResponses(
 export async function responses(params: URLSearchParams) {
   const offset = Number(params.get('offset') ?? 0);
   if (!Number.isSafeInteger(offset) || offset < 0)
-    throw Error('Invalid page offset.');
+    throw new UserError('Invalid page offset.');
   const [{ defs }, page, all] = await Promise.all([
     allForms(),
     selectResponses(params, 50, offset),

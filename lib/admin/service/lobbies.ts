@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { read } from '@/lib/game/store';
 import { log } from '@/lib/game/engine';
 import {
@@ -24,7 +25,7 @@ export async function lobbyPlan(name: string, args: Args): Promise<Plan> {
     const a = await targetAccount(String(args.account));
     const removal = await removalPlan(a.id, code || undefined);
     if (!removal.changed.length)
-      throw Error('Account is not a member of that lobby.');
+      throw new UserError('Account is not a member of that lobby.');
     return {
       statements: [...accountGuard(a), ...removal.statements],
       tables: removal.changed,
@@ -35,7 +36,7 @@ export async function lobbyPlan(name: string, args: Args): Promise<Plan> {
     };
   }
   if (!/^[A-Z0-9]{6}$/.test(code))
-    throw Error('Enter a valid six-character lobby code.');
+    throw new UserError('Enter a valid six-character lobby code.');
   const { game, version } = await read(code);
   const describe = () => ({
     code,
@@ -56,19 +57,21 @@ export async function lobbyPlan(name: string, args: Args): Promise<Plan> {
   if (name === 'lobby') return { statements: [], target: code, output: before };
   const extra: D1PreparedStatement[] = [];
   if (name === 'endgame') {
-    if (game.phase === 'ended') throw Error('This game has already ended.');
+    if (game.phase === 'ended')
+      throw new UserError('This game has already ended.');
     cancelGame(game, Date.now());
   } else if (name === 'storyteller') {
     const a = await targetAccount(String(args.account));
     if (a.banned !== null)
-      throw Error('A banned account cannot be Storyteller.');
+      throw new UserError('A banned account cannot be Storyteller.');
     const existing = await db()
       .prepare(
         'SELECT player,host FROM account_seats WHERE account=? AND code=?',
       )
       .bind(a.id, code)
       .first<{ player: string; host: number }>();
-    if (existing?.host) throw Error('This account is already Storyteller.');
+    if (existing?.host)
+      throw new UserError('This account is already Storyteller.');
     // Preserve the old host's recorded credit, but rotate all host credentials.
     // The incoming host resumes from Saved lobbies, obtaining a fresh token.
     if (existing) {

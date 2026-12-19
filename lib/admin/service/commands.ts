@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { hash } from '@/lib/http';
 import { textDefault } from '@/lib/ui-text/registry';
 import { COMMANDS, parseCommand, usage } from '../commands';
@@ -12,6 +13,7 @@ import {
   auditStatement,
   commit,
   publicError,
+  rethrowPublic,
 } from './audit.ts';
 import { textHistory, textPlan } from './text.ts';
 import { accountPlan, targetAccount } from './accounts.ts';
@@ -105,7 +107,7 @@ export const handlers: Record<string, Handler> = {
       .prepare('SELECT value FROM ui_text_versions WHERE id=? AND key=?')
       .bind(Number(args.version), key)
       .first<{ value: string }>();
-    if (!previous) throw Error('Unknown version for this key.');
+    if (!previous) throw new UserError('Unknown version for this key.');
     const plan = await textPlan(key, previous.value);
     plan.statements.push(
       db()
@@ -173,7 +175,7 @@ export async function runCommand(
         };
       }
       if (typeof confirmation !== 'string' || confirmation.length > 100)
-        throw Error('Invalid confirmation. Preview the command again.');
+        throw new UserError('Invalid confirmation. Preview the command again.');
       const tokenHash = await hash(confirmation);
       const valid = await db()
         .prepare(
@@ -189,7 +191,7 @@ export async function runCommand(
         )
         .first();
       if (!valid)
-        throw Error(
+        throw new UserError(
           'Confirmation expired or the target changed. Preview the command again.',
         );
       plan.statements.unshift(
@@ -214,6 +216,6 @@ export async function runCommand(
       undefined,
       { error: publicError(e) },
     ).run();
-    throw Error(publicError(e));
+    rethrowPublic(e);
   }
 }

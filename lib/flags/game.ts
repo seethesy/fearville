@@ -1,5 +1,6 @@
 // How remote switches act on a game. Pure functions (tested in
 // tests/flags.test.ts); the GameTable object calls them with current flags.
+import { UserError } from '../http/response.ts';
 import { uuid, type Game } from '../game/types.ts';
 import { PATTERNS, type Pattern, type Plan } from '../rite/types.ts';
 import {
@@ -83,9 +84,9 @@ function replan(g: Game, patterns: Pattern[], now: number, text: string) {
  * Throws when the game may not start at all.
  */
 export function applyStartFlags(g: Game, f: Flags, now: number) {
-  if (!newGamesAllowed(f)) throw Error(NEW_GAMES_OFF);
+  if (!newGamesAllowed(f)) throw new UserError(NEW_GAMES_OFF);
   if (!g.sandbox && !scriptEnabled(f, g.script ?? 'horrors'))
-    throw Error(
+    throw new UserError(
       `${SCRIPTS[(g.script ?? 'horrors') as keyof typeof SCRIPTS] ?? 'This script'} is unavailable right now. Choose another script.`,
     );
   const r = g.rite;

@@ -3,6 +3,7 @@
 // table as it now stands and apply it once. Everything here is a pure
 // function of the game, the state kept beside it and the clock. Timers,
 // storage and publication belong to the table object.
+import { UserError } from '../../http/response.ts';
 import { healthy, tasks } from '../engine.ts';
 import {
   choiceSpec,
@@ -174,7 +175,8 @@ export function automaticIssue(g: Game): string {
  */
 export function enableAutomatic(g: Game, seed: string): DirectorState {
   const issue = automaticIssue(g);
-  if (issue) throw Error('This game cannot be run automatically: ' + issue);
+  if (issue)
+    throw new UserError('This game cannot be run automatically: ' + issue);
   const round = digestOf(`${seed}\nround\n${g.code}\n${g.gameStartedAt ?? 0}`);
   g.director = { policy: POLICY_VERSION, round };
   g.history = [];

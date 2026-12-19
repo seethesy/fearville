@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { role, type Game, type Team } from '../game/types.ts';
 
 export type Alignment = 'good' | 'evil';
@@ -118,17 +119,18 @@ export const RESERVED_HANDLES = new Set([
 export function normalizeHandle(value: unknown): string {
   const handle = text(value, 40).replace(/^@/, '').toLowerCase();
   if (!/^[a-z0-9_]{3,20}$/.test(handle))
-    throw Error(
+    throw new UserError(
       'Handles are 3–20 characters: lowercase letters, numbers, and underscores.',
     );
-  if (RESERVED_HANDLES.has(handle)) throw Error('That handle is reserved.');
+  if (RESERVED_HANDLES.has(handle))
+    throw new UserError('That handle is reserved.');
   return handle;
 }
 
 export function validStars(value: unknown): number {
   const stars = Number(value);
   if (!Number.isInteger(stars) || stars < 1 || stars > 5)
-    throw Error('Choose a rating from 1 to 5 stars.');
+    throw new UserError('Choose a rating from 1 to 5 stars.');
   return stars;
 }
 

@@ -9,11 +9,11 @@ documented elsewhere; see [REPO_MAP.md](../REPO_MAP.md).
 **Use for** any route that acts for a seated player or the Storyteller.
 Canonical implementation: [lib/game/store.ts](../lib/game/store.ts).
 
-| Export                 | Contract                                                                                                                                                                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Export                 | Contract                                                                                                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `authMember(r)`        | Reads the `ct_session` cookie or `Authorization: Bearer` token, looks up its SHA-256 hash in D1 `members`, returns `{ actor, code }`. Admin table grants need the admin's own account session; observer grants are read-only |
-| `auth(r)`              | `authMember` plus: not an observer, and the player has not departed                                                                                                                                                                     |
-| `authenticatedRead(r)` | `authMember` plus the table's current `game` and `version` from `GameTable`                                                                                                                                                             |
+| `auth(r)`              | `authMember` plus: not an observer, and the player has not departed                                                                                                                                                          |
+| `authenticatedRead(r)` | `authMember` plus the table's current `game` and `version` from `GameTable`                                                                                                                                                  |
 
 Reference consumer: [app/api/game/route.ts](../app/api/game/route.ts).
 
@@ -25,27 +25,31 @@ folder imports nothing from a `lib/<domain>/` folder, only `db/`
 (`tests/http-imports.test.ts`), so accounts, admin and social code use it
 without importing the game store.
 
-| Export                                                  | File             | Contract                                                                                                                        |
-| ------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `json(data, status?, headers?)`                         | `response.ts`    | JSON with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`                                              |
-| `errorResponse(e, where?)`                              | `response.ts`    | Classifies a thrown value (below). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'` |
-| `checkOrigin(r)`                                        | `response.ts`    | Rejects a cross-origin `Origin` header. Call first in write handlers                                                            |
-| `hash(token)`                                           | `credentials.ts` | Lowercase hex SHA-256; credentials are stored as hashes                                                                         |
-| `tokenOf(r)`                                            | `credentials.ts` | Table credential: `Authorization: Bearer` header, else the `ct_session` (`cookieName`) cookie                                   |
-| `readCookie(r, name)`                                   | `credentials.ts` | One cookie's value, or `''`                                                                                                     |
-| `limited(r, kind, limit)`, `limitedBy(id, kind, limit)` | `rate-limit.ts`  | See [Rate limiting](#rate-limiting)                                                                                             |
+| Export                                                           | File             | Contract                                                                                                                                     |
+| ---------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `json(data, status?, headers?)`                                  | `response.ts`    | JSON with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`                                                           |
+| `errorResponse(e, where?)`                                       | `response.ts`    | Classifies a thrown value (below). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'`                      |
+| `checkOrigin(r)`                                                 | `response.ts`    | Rejects a cross-origin `Origin` header. Call first in write handlers                                                                         |
+| `UserError(message, status?, code?)`, `requireThat(ok, message)` | `response.ts`    | A deliberate, player-facing failure (status 400 unless a 4xx is given; `code` goes in the body). `requireThat` throws one when `ok` is falsy |
+| `hash(token)`                                                    | `credentials.ts` | Lowercase hex SHA-256; credentials are stored as hashes                                                                                      |
+| `tokenOf(r)`                                                     | `credentials.ts` | Table credential: `Authorization: Bearer` header, else the `ct_session` (`cookieName`) cookie                                                |
+| `readCookie(r, name)`                                            | `credentials.ts` | One cookie's value, or `''`                                                                                                                  |
+| `limited(r, kind, limit)`, `limitedBy(id, kind, limit)`          | `rate-limit.ts`  | See [Rate limiting](#rate-limiting)                                                                                                          |
 
 `errorResponse` classes, checked in this order:
 
-| Thrown                                                                                                                               | Status | Body `error`                     | Logged                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `Error(RATE_LIMITED)` from `limited`/`limitedBy`                                                                                     | 429    | `RATE_LIMITED`                   | No                                                                                                      |
-| `Error('FORBIDDEN' \| 'BANNED' \| 'ADMIN_GAMEPLAY' \| 'ADMIN_VIEW')`                                                                 | 403    | Fixed text per code              | No                                                                                                      |
-| `Error('AUTH')`                                                                                                                      | 401    | Fixed session-expired text       | No                                                                                                      |
-| Message starts `D1_` or contains `SQLITE`                                                                                            | 503    | Fixed "service unavailable" text | `console.error` `database_error`: path, name, message                                                   |
-| `SyntaxError` (malformed JSON body from `JSON.parse` or `Request.json()`)                                                            | 400    | `INVALID_JSON`                   | `console.warn` `invalid_json`: path and name only (the message quotes the input)                        |
-| Any other `Error` whose `name` is `'Error'` (`throw Error(...)`, `requireThat`, subclasses such as `WalletError` that keep the name) | 400    | The error message                | No                                                                                                      |
-| Any other error type (`TypeError`, `RangeError`, `DOMException`…) or a non-`Error` value                                             | 500    | `SERVER_ERROR`                   | `console.error` `server_error`: path, name, message, stack (non-`Error` values: path and `typeof` only) |
+| Thrown                                                                                                                               | Status                       | Body `error`                                                             | Logged                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `Error(RATE_LIMITED)` from `limited`/`limitedBy`                                                                                     | 429                          | `RATE_LIMITED`                                                           | No                                                                                                                 |
+| `Error('FORBIDDEN' \| 'BANNED' \| 'ADMIN_GAMEPLAY' \| 'ADMIN_VIEW')`                                                                 | 403                          | Fixed text per code                                                      | No                                                                                                                 |
+| `Error('AUTH')`                                                                                                                      | 401                          | Fixed session-expired text                                               | No                                                                                                                 |
+| Message starts `D1_` or contains `SQLITE`                                                                                            | 503                          | Fixed "service unavailable" text                                         | `console.error` `database_error`: path, name, message                                                              |
+| `SyntaxError` (malformed JSON body from `JSON.parse` or `Request.json()`)                                                            | 400                          | `INVALID_JSON`                                                           | `console.warn` `invalid_json`: path and name only (the message quotes the input)                                   |
+| `UserError` (including `requireThat`), recognised by `name === 'UserError'` so one rebuilt by a Durable Object RPC call still counts | Its `status` (4xx), else 400 | The error message                                                        | No                                                                                                                 |
+| Anything else: a plain `Error`, `TypeError`, `RangeError`, `DOMException`… or a non-`Error` value                                    | 500                          | `SERVER_ERROR` (`Server error. Try again.`), with `code: 'SERVER_ERROR'` | `console.error` `server_error`: requestId, path, name, message, stack (non-`Error` values: path and `typeof` only) |
+
+Every error body carries a `requestId` (a fresh UUID), and each log entry
+carries the same one, so a player's report finds its log line.
 
 Socket acks (`lib/game/table-object/sockets.ts`) and stored action receipts
 (`lib/game/table-object/actions.ts`) build their `error`/`status` through
@@ -55,9 +59,13 @@ production enable Workers Logs in `wrangler.jsonc` (`observability`), with
 invocation logs off because they record full URLs.
 
 **Constraints:** deliberate errors return their message to the client, so
-never put hidden information in a thrown `Error`. A bug that throws a plain
-`Error` is still treated as deliberate (400, not logged). Platform errors that
-arrive as plain `Error` (for example Durable Object resets) are too.
+never put hidden information in a `UserError`. Throw `UserError` (or call
+`requireThat`) only for refusals a player or admin can act on; internal
+invariants, configuration faults and platform failures (for example Durable
+Object resets) stay plain `Error`s and answer 500. A `UserError` thrown in the
+`GameTable` object keeps its meaning in the Worker that called it: RPC keeps
+an error's `name` and own properties (enhanced error serialization, on from
+the compatibility date in `wrangler.jsonc`), though not its class.
 
 ## Account sessions
 
@@ -86,6 +94,11 @@ tested in `tests/rate-limit.test.ts`); the key is
 `sha256(id:kind:minute)`. Each call costs one D1 write. AGENTS.md requires a
 limit on every new write endpoint. Reference consumer:
 [app/api/session/route.ts](../app/api/session/route.ts) (`'entry'`, 30/min).
+Sign-in redirects share `'oauth'` (30/min per IP): `GET
+/api/accounts/authorize` and both provider callbacks count before they read
+or write `oauth_flows` ([lib/accounts/callback-safety.ts](../lib/accounts/callback-safety.ts),
+which also caps Apple's form post at 16 KB and decides which callback failures
+keep their text in the `?error=` redirect).
 
 Per-identity limits:
 

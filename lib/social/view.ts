@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import { normalizeAvatar } from '@/lib/game/avatars';
 import {
@@ -79,12 +80,13 @@ export async function profileView(
 ): Promise<Profile> {
   const handle = normalizeHandle(handleValue);
   const account = await accountByHandle(handle);
-  if (!account) throw Error('No player has that handle.');
+  if (!account) throw new UserError('No player has that handle.');
   const relation =
     account.id === viewer
       ? 'self'
       : relationStatus(viewer, await relations(viewer, account.id));
-  if (relation === 'unavailable') throw Error('No player has that handle.');
+  if (relation === 'unavailable')
+    throw new UserError('No player has that handle.');
   const privacy = await privacyFor(account.id);
   const full = canView(privacy.stats, relation);
   const stats = full ? await statsFor(account.id) : null;

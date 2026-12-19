@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import type { Actor, Game, HouseVisit } from '../types.ts';
 import { channelAccess, houseChannel, type CommsContext } from './access.ts';
 import type { TextRequest } from './text.ts';
@@ -33,7 +34,7 @@ export function sendingVisit(
     houseChannel(visit.house) !== request.channel ||
     request.visit !== visit.id
   )
-    throw Error(VISIT_ENDED);
+    throw new UserError(VISIT_ENDED);
   return visit;
 }
 

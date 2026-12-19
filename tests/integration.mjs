@@ -47,7 +47,9 @@ const malformed = await fetch(base + '/api/game', {
   body: '{"action":',
 });
 assert.equal(malformed.status, 400);
-assert.deepEqual(await malformed.json(), {
+const { requestId, ...malformedBody } = await malformed.json();
+assert.match(requestId, /^[0-9a-f-]{36}$/);
+assert.deepEqual(malformedBody, {
   error: 'The request body is not valid JSON.',
 });
 async function action(payload) {

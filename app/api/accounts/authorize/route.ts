@@ -1,12 +1,14 @@
 import { database } from '@/db';
-import { hash, errorResponse } from '@/lib/http';
+import { hash, errorResponse, limited, UserError } from '@/lib/http';
+import { OAUTH_LIMIT } from '@/lib/accounts/callback-safety';
 import { random, challenge, type Provider } from '@/lib/accounts/oidc';
 import { cookie, clientID, callbackURL } from '@/lib/accounts/service';
 export async function GET(r: Request) {
   try {
+    await limited(r, 'oauth', OAUTH_LIMIT);
     const ticket = new URL(r.url).searchParams.get('ticket') || '';
     if (!/^[A-Za-z0-9_-]{43}$/.test(ticket))
-      throw Error('This sign-in link is invalid.');
+      throw new UserError('This sign-in link is invalid.');
     const browser = random();
     const flow = await database()
       .prepare(
@@ -15,7 +17,7 @@ export async function GET(r: Request) {
       .bind(await hash(browser), await hash(ticket), Date.now())
       .first<{ provider: Provider; verifier: string; nonce: string }>();
     if (!flow)
-      throw Error(
+      throw new UserError(
         'This sign-in link expired or was already used. Start again.',
       );
     const url = new URL(

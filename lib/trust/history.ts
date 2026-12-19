@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { requireAccount } from './wallet.ts';
 export type WalletFilter = 'all' | 'earned' | 'spent' | 'purchased';
 export type HistoryEntry = {
@@ -23,7 +24,7 @@ export async function walletHistory(
     !Number.isSafeInteger(cursor) ||
     cursor <= 0
   )
-    throw Error('Invalid wallet page.');
+    throw new UserError('Invalid wallet page.');
   const clause =
     filter === 'earned'
       ? "AND l.origin='earned' AND l.kind IN ('earn','reversal')"

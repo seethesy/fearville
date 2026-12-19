@@ -11,7 +11,11 @@ import {
   buildFixture,
   fixtureScripts,
 } from '../lib/staging/fixtures.ts';
-import { DEMO_ACCOUNT, demoStatements } from '../lib/staging/demo.ts';
+import {
+  BROWSE_ACCOUNT_PREFIX,
+  demoAccount,
+  demoStatements,
+} from '../lib/staging/demo.ts';
 import { povViewer } from '../lib/game/pov.ts';
 import { view } from '../lib/game/view.ts';
 import { newSandboxGame } from '../lib/game/sandbox.ts';
@@ -181,11 +185,43 @@ void test('the production demo account is never discoverable by handle', () => {
       n('SELECT COUNT(*) AS n FROM accounts WHERE handle IS NOT NULL'),
       0,
     );
+    // The production half of scripts/verify-staging-isolation.mjs.
+    assert.equal(
+      n("SELECT COUNT(*) AS n FROM accounts WHERE id LIKE 'staging-fixture-%'"),
+      0,
+    );
+    for (const [table, column] of [
+      ['accounts', 'id'],
+      ['games', 'id'],
+      ['game_players', 'account'],
+      ['friendships', 'requester'],
+      ['storyteller_ratings', 'rater'],
+    ])
+      assert.equal(
+        n(
+          `SELECT COUNT(*) AS n FROM ${table} WHERE ${column} LIKE 'staging-fixture-%'`,
+        ),
+        0,
+        table,
+      );
+    assert.ok(demoAccount(true).startsWith(BROWSE_ACCOUNT_PREFIX));
     // Without a lobby there is no invitation to point at.
     assert.equal(n('SELECT COUNT(*) AS n FROM session_invites'), 0);
+    // With one, the invitation points at it.
+    db.exec(
+      "INSERT INTO sessions(code,state,version,created) VALUES ('ADQRST','{}',1,0)",
+    );
+    db.exec(demoStatements(3000000, 'ADQRST', true).join('\n'));
     assert.equal(
       n(
-        `SELECT COUNT(*) AS n FROM game_players WHERE account='${DEMO_ACCOUNT}'`,
+        `SELECT COUNT(*) AS n FROM session_invites WHERE code='ADQRST' AND recipient='${demoAccount(true)}'`,
+      ),
+      1,
+    );
+    db.exec('DELETE FROM session_invites');
+    assert.equal(
+      n(
+        `SELECT COUNT(*) AS n FROM game_players WHERE account='${demoAccount(true)}'`,
       ),
       3,
     );
@@ -196,7 +232,7 @@ void test('the production demo account is never discoverable by handle', () => {
       "INSERT INTO accounts(id,name,email,role,created) VALUES ('adm','Admin','a@example.invalid','admin',0)",
     );
     db.exec(
-      `INSERT INTO admin_views(session,admin,viewer,account,created) VALUES ('s','adm','player','${DEMO_ACCOUNT}',0)`,
+      `INSERT INTO admin_views(session,admin,viewer,account,created) VALUES ('s','adm','player','${demoAccount(true)}',0)`,
     );
     db.exec(
       "INSERT INTO admin_table_grants(token,admin,code,mode,created) VALUES ('t','adm','ADXXXX','sandbox',0)",

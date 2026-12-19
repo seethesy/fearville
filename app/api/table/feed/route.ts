@@ -1,3 +1,4 @@
+import { UserError } from '@/lib/http';
 import { authenticatedRead } from '@/lib/game/store';
 import { json, errorResponse } from '@/lib/http';
 import { feedPage, type FeedKind } from '@/lib/game/feed';
@@ -8,7 +9,7 @@ export async function GET(r: Request) {
     const params = new URL(r.url).searchParams;
     const kind = params.get('kind') as FeedKind;
     if (!['messages', 'log', 'history'].includes(kind))
-      throw Error('Choose a feed.');
+      throw new UserError('Choose a feed.');
     const pov =
       actor.host && game.sandbox
         ? game.players.find(

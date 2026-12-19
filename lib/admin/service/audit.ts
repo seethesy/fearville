@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { database } from '@/db';
 import { table } from '@/lib/game/table-client';
 import { assertSQL } from '../lobbies';
@@ -71,6 +72,16 @@ export async function commit(
   );
   return { output: plan.output };
 }
+/**
+ * Rethrows a failed admin write. A database refusal (an `assertSQL` guard
+ * whose target changed) becomes the public "data changed" message; anything
+ * else keeps its own class, so a fault stays a logged server error.
+ */
+export function rethrowPublic(e: unknown): never {
+  if (e instanceof Error && publicError(e) !== e.message)
+    throw new UserError(publicError(e));
+  throw e;
+}
 export function publicError(e: unknown) {
   const s = e instanceof Error ? e.message : 'Request failed.';
   return s.includes('SQLITE') || s.startsWith('D1_')
@@ -101,14 +112,14 @@ export async function auditLog(params: URLSearchParams) {
     if (value) {
       const date = Date.parse(value);
       if (!Number.isFinite(date))
-        throw Error('Use an ISO date for audit filters.');
+        throw new UserError('Use an ISO date for audit filters.');
       filters.push('at' + operator + '?');
       values.push(date);
     }
   }
   const offset = Number(params.get('offset') ?? 0);
   if (!Number.isSafeInteger(offset) || offset < 0)
-    throw Error('Invalid page offset.');
+    throw new UserError('Invalid page offset.');
   return (
     await db()
       .prepare(

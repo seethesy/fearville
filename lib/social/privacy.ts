@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import { defaultPrivacy, type Privacy } from './privacy-options';
 export { canView, type Privacy, type Visibility } from './privacy-options';
@@ -19,7 +20,7 @@ export async function setPrivacy(account: string, value: unknown) {
     !['everyone', 'nobody'].includes(p.requests) ||
     !['friends', 'nobody'].includes(p.invites)
   )
-    throw Error('Choose valid privacy settings.');
+    throw new UserError('Choose valid privacy settings.');
   const db = database();
   await db.batch([
     db

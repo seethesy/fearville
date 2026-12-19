@@ -1,3 +1,4 @@
+import { UserError } from '../../http/response.ts';
 import { TEXT_PAGE, type TextMessage, type TextPage } from './text.ts';
 
 // The Village Square's own storage: `square_messages` in D1, one row per
@@ -56,7 +57,7 @@ export async function keepSquareText(
   ]);
   const row = read.results[0];
   if (!row || row.seat !== entry.seat || row.text !== entry.text)
-    throw Error(TEXT_ID_USED);
+    throw new UserError(TEXT_ID_USED);
   return { message: message(row), fresh: kept.meta.changes > 0 };
 }
 

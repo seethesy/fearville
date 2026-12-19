@@ -1,3 +1,4 @@
+import { UserError } from '../http/response.ts';
 import { PUZZLE_BANK } from './bank-data.ts';
 import {
   boardGenerationOptions,
@@ -39,7 +40,7 @@ export function preparedPuzzle(
   if (kind === 'board') {
     const settings = boardGenerationOptions(options);
     if (settings.maxMoves > 32 || settings.maxRemovedBlocks > 3)
-      throw new Error(
+      throw new UserError(
         'The Escape catalogue supports 1–32 slides and removal budgets from 0–3.',
       );
     const entries = PUZZLE_BANK.board.filter(
@@ -48,7 +49,7 @@ export function preparedPuzzle(
         entry.solution.length >= settings.minMoves,
     );
     if (!entries.length)
-      throw new Error('No certified Escape puzzle matches these settings.');
+      throw new UserError('No certified Escape puzzle matches these settings.');
     const entry = entries[Math.floor(random() * entries.length)];
     const target =
       settings.minMoves +
@@ -94,7 +95,7 @@ export function preparedPuzzle(
           ? 32
           : 0;
   if (!maxMoves || settings.emptyVials !== 2 || settings.maxMoves > maxMoves)
-    throw new Error(
+    throw new UserError(
       'The Laboratory catalogue supports 4, 7 or 10 liquids with two spare vials and at most 9, 20 or 32 pours respectively.',
     );
   const entries = PUZZLE_BANK.lab.filter(
@@ -104,7 +105,9 @@ export function preparedPuzzle(
       entry.solution.length >= settings.minMoves,
   );
   if (!entries.length)
-    throw new Error('No certified Laboratory puzzle matches these settings.');
+    throw new UserError(
+      'No certified Laboratory puzzle matches these settings.',
+    );
   const entry = entries[Math.floor(random() * entries.length)];
   const target =
     settings.minMoves +
