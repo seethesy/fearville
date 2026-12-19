@@ -381,6 +381,14 @@ export function mayorGoodRoles(g: Game, mayor: Player) {
           out.push(id);
   return out;
 }
+// A working Librarian's clue (and a retired Sheriff's) is true when one of
+// the two players was dealt the character it names. A Fractured player's
+// second role is not dealt.
+export const pairClueHolds = (a: Player, b: Player, shown: string) =>
+  a.role === shown || b.role === shown;
+// A working Teacher's clue is true when a neighbor was dealt the character.
+export const neighborClueHolds = (near: Player[], shown: string) =>
+  near.some((q) => q.role === shown);
 // A Sinful Villager counts as a Horror for the Detective.
 export function detectiveAnswer(g: Game, a: Player, b: Player) {
   return [a, b].some((q) => team(q.role) === 'demon' || isSinful(g, q))
@@ -780,7 +788,7 @@ export function hofResolve(
         `Choose a ${want === 'minion' ? 'Haunt' : 'Villager'} character.`,
       );
       enforce(
-        !fine || a.role === shown || b.role === shown,
+        !fine || pairClueHolds(a, b, shown),
         'Neither player has that character.',
         c,
       );
@@ -863,7 +871,7 @@ export function hofResolve(
       const shown = clean(c.reveal);
       requireThat(isHofRole(shown), 'Choose a character.');
       enforce(
-        !fine || near.some((q) => q.role === shown),
+        !fine || neighborClueHolds(near, shown),
         'Neither neighbor has that character.',
         c,
       );

@@ -1,0 +1,84 @@
+// The eight-seat Lanterns example the clue comparison runs on: a fixed deal
+// with made-up seat ids, built through the ordinary Storyteller commands.
+// Offline and test data only. No table is ever seated from it.
+import { execute, tasks } from '../engine.ts';
+import { presetById } from '../hof/presets.ts';
+import { newGame, newPlayer, type Game } from '../types.ts';
+
+const HOST = { id: 'host', host: true };
+/** The Lanterns roles, in the example's seat order (seat 1 first). */
+export const LANTERNS_ROLES = [
+  'hoflibrarian',
+  'watchman',
+  'teacher',
+  'drifter',
+  'detective',
+  'carpenter',
+  'sphinx',
+  'monster',
+];
+export const LANTERNS_MASKS = ['doctor', 'judge', 'hunter'];
+/** Seat `n` of the example is `s<n>`. */
+export const seatId = (n: number) => 's' + n;
+
+/**
+ * The example dealt and on its first night: the Amnesiac Carpenter on seat
+ * 6, the Detective's Sinful Villager on seat 2 (the Watchman) and three
+ * unused masks. `roles` moves the same roles to other seats.
+ */
+export function lanternsFixture(
+  now = 1,
+  roles: readonly string[] = LANTERNS_ROLES,
+): Game {
+  const g = newGame('LANTRN', 'Storyteller');
+  g.assignmentSeed = 'lanterns-example';
+  g.players = roles.map((_, i) => ({
+    ...newPlayer('Seat ' + (i + 1), i + 1),
+    id: seatId(i + 1),
+  }));
+  execute(g, HOST, { action: 'choosePreset', preset: lanternsPreset().id }, now);
+  roles.forEach((id, i) =>
+    execute(
+      g,
+      HOST,
+      { action: 'assignRole', player: seatId(i + 1), role: id },
+      now,
+    ),
+  );
+  const seatOf = (id: string) => seatId(roles.indexOf(id) + 1);
+  execute(
+    g,
+    HOST,
+    {
+      action: 'start',
+      curse_amnesiac: seatOf('carpenter'),
+      redHerring: seatOf('watchman'),
+      bluff1: LANTERNS_MASKS[0],
+      bluff2: LANTERNS_MASKS[1],
+      bluff3: LANTERNS_MASKS[2],
+    },
+    now,
+  );
+  return g;
+}
+function lanternsPreset() {
+  const preset = presetById('horrors-8-lanterns');
+  if (!preset) throw Error('The Lanterns preset is missing.');
+  return preset;
+}
+/**
+ * Resolves the night tasks before `key` as the Storyteller would, once the
+ * night-choice window has closed at `now`.
+ */
+export function resolveUntil(g: Game, key: string, now: number) {
+  for (;;) {
+    const task = tasks(g).find((t) => !t.done);
+    if (!task || task.key === key) return task;
+    execute(
+      g,
+      HOST,
+      { action: 'night', task: task.key, night: g.night },
+      now,
+    );
+  }
+}
