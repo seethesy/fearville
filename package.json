@@ -9,7 +9,7 @@
     "dev": "vinext dev",
     "build": "vinext build",
     "start": "wrangler dev --config dist/server/wrangler.json",
-    "lint": "oxlint app lib components db tests hooks scripts worker.ts vite.config.ts playwright.config.ts mobile/capacitor.config.ts mobile/scripts mobile/tests",
+    "lint": "oxlint app lib components db tests hooks scripts worker.ts vite.config.ts playwright.config.ts mobile/scripts mobile/tests",
     "format": "oxfmt",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
