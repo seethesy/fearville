@@ -33,6 +33,8 @@ import type { Game } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { FakeTable, SEED, type TableEvent } from './director-table.ts';
 import {
+  EVIL,
+  GOOD,
   outcome,
   play,
   replayByHand,
@@ -41,6 +43,8 @@ import {
 } from './director-play.ts';
 
 const host = { id: 'host', host: true };
+// Seat 1 organizes the table the server runs.
+const organizer = { id: seatId(1), host: false };
 const LENGTH = 60_000;
 const WINDOW = 60_001;
 const TEACHER = 'teacher:' + seatId(3);
@@ -60,7 +64,7 @@ const taskStep = (table: FakeTable, task: string, night = 1) =>
 const fieldsOf = (e: StepEvent) => ('fields' in e.step ? e.step.fields : {});
 // Receipt keys without the round and with each death's own id blanked.
 const keys = (table: FakeTable) =>
-  table.director!.receipts.map((r) =>
+  table.record.receipts.map((r) =>
     r.key
       .split('/')
       .slice(1)
@@ -75,33 +79,6 @@ const told = (g: Game, n: number) =>
 const player = (g: Game, n: number) =>
   g.players.find((p) => p.id === seatId(n))!;
 
-// The first day ends in a tie, the Monster kills seat 1 on the second
-// night and is executed on the second day. The Drifter lives.
-const GOOD: PlayScript = {
-  nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1] } },
-  days: {
-    1: [
-      { by: 1, target: 2, yes: [1, 3, 5, 6] },
-      { by: 3, target: 6, yes: [1, 2, 3, 5], silent: [7, 8] },
-    ],
-    2: [{ by: 3, target: 8, yes: [2, 3, 4, 5] }],
-  },
-};
-// A Villager or the Drifter is executed every day and the Monster kills
-// every night, until two players are left at the fourth dawn.
-const EVIL: PlayScript = {
-  nights: {
-    1: { 5: [2, 4] },
-    2: { 8: [3], 5: [3, 8], 2: [3] },
-    3: { 8: [5], 5: [6, 7], 2: [5] },
-    4: { 8: [1], 2: [1] },
-  },
-  days: {
-    1: [{ by: 1, target: 4, yes: [1, 2, 3, 8] }],
-    2: [{ by: 1, target: 6, yes: [1, 2, 5, 8] }],
-    3: [{ by: 1, target: 7, yes: [1, 2, 8] }],
-  },
-};
 // Two matches whose secrets make the first clue of the game differ. In
 // each, the neutral pick for the Teacher is the clue the scorer ranks
 // second, so a queue that only ever took neutral picks would be caught.
@@ -119,7 +96,7 @@ function teacherRanking(table: FakeTable, seed: string) {
   const step = taskStep(table, TEACHER);
   return rankClues({
     options: clueOptions(step.before, TEACHER),
-    facts: table.director!.facts.filter((f) => f.ability === 'hoflibrarian'),
+    facts: table.record.facts.filter((f) => f.ability === 'hoflibrarian'),
     seed,
     recipientAlive: true,
   });
@@ -177,9 +154,7 @@ void test('the pinned scorer runs in the table’s queue: a different first clue
       r.neutral,
       'the neutral pick is the seeded one',
     );
-    assert.ok(
-      table.director!.receipts.every((x) => x.policy === POLICY_VERSION),
-    );
+    assert.ok(table.record.receipts.every((x) => x.policy === POLICY_VERSION));
     assert.match(
       told(table.game, 3)[0],
       new RegExp(`is the ${clue(table, TEACHER)}\\.$`, 'i'),
@@ -358,7 +333,7 @@ void test('a Monster’s kill frightens only one of the victim’s living neighb
 
 void test('a neutral pick depends on the match’s secret alone, not on the story, the chat or the organizer', async () => {
   const table = await played(EVIL);
-  const state = table.director!;
+  const state = table.record;
   const kill = steps(table).find(
     (e) => e.step.kind === 'death' && fieldsOf(e).monsterFear,
   )!;
@@ -418,11 +393,11 @@ void test('an impaired Detective and Watchman get a neutral answer; other impair
   const coin = neutralPick(
     ['No', 'Yes'],
     SEED,
-    `${detective.director!.round}/n2/detective:s5`,
+    `${detective.record.round}/n2/detective:s5`,
   );
   assert.equal(fieldsOf(asked).info, coin);
   assert.equal(told(detective.game, 5).at(-1), `Seat 7 and Seat 8: ${coin}.`);
-  const fact = detective.director!.facts.find(
+  const fact = detective.record.facts.find(
     (f) => f.ability === 'detective' && f.night === 2,
   )!;
   assert.deepEqual([fact.sound, fact.answer], [false, coin]);
@@ -470,8 +445,8 @@ void test('fast choices, repeated alarms and resent commands skip no window and 
   ];
   assert.deepEqual(outcome(noisy.game), outcome(clean.game));
   assert.deepEqual(keys(noisy), keys(clean));
-  assert.equal(new Set(noisy.director!.receipts.map((r) => r.key)).size, 33);
-  assert.equal(noisy.director!.receipts.length, 33);
+  assert.equal(new Set(noisy.record.receipts.map((r) => r.key)).size, 33);
+  assert.equal(noisy.record.receipts.length, 33);
   // One clue each, one answer per question, one announcement per dawn.
   assert.equal(told(noisy.game, 1).length, 1);
   assert.equal(told(noisy.game, 3).length, 1);
@@ -501,7 +476,7 @@ void test('with every device closed the alarm alone carries the game, and stops 
   await play(table, { nights: {}, days: {} });
   assert.equal(table.game.night, 1);
   assert.equal(table.game.director?.pause?.reason, 'choice');
-  assert.equal(table.director!.receipts.length, 0);
+  assert.equal(table.record.receipts.length, 0);
   // With the first night's choice in, the alarms alone bring the dawn, a
   // day with no nomination and the second night, where three seats owe a
   // choice.
@@ -572,7 +547,20 @@ void test('no clue or answer reads the chat', async () => {
       [5, 'Seat 2 and Seat 4: No.'],
       [2, 'I am the Watchman. Tell the Teacher about Seat 4.'],
     ] as const)
-      await table.act(seat(n), { action: 'chat', text }, 5_000 + n);
+      // Nobody reads messages to the Storyteller here, so the table
+      // takes none. What players say to each other is put in directly.
+      await table.edit(
+        (g) =>
+          g.messages.push({
+            id: 'said-' + n,
+            from: seatId(n),
+            to: 'all',
+            text,
+            at: 5_000 + n,
+            kind: 'chat',
+          }),
+        5_000 + n,
+      );
   };
   const [quiet, loud] = [
     FakeTable.automatic(OVERLAP),
@@ -591,8 +579,8 @@ void test('no clue or answer reads the chat', async () => {
     });
   assert.deepEqual(picks(loud), picks(quiet));
   assert.deepEqual(
-    loud.director!.facts.map((f) => f.id),
-    quiet.director!.facts.map((f) => f.id),
+    loud.record.facts.map((f) => f.id),
+    quiet.record.facts.map((f) => f.id),
   );
 });
 
@@ -604,26 +592,31 @@ void test('a queue that cannot move on stops with a safe code; the organizer may
   await table.alarm(now + 2);
   const stop = table.game.director!.pause!;
   assert.deepEqual([stop.reason, stop.code], ['integrity', 'no-progress']);
-  const receipts = table.director!.receipts.length;
+  const receipts = table.record.receipts.length;
   const sent = table.game.messages.length;
   // Players see a wait. The organizer alone is told a retry is possible.
-  for (const n of [1, 5, 8])
+  for (const n of [2, 5, 8])
     assert.deepEqual(view(table.game, seat(n), 1, now + 3).automatic, {
       waiting: true,
       reopen: false,
       exit: false,
       retry: false,
     });
-  assert.equal(view(table.game, host, 1, now + 3).automatic?.retry, true);
+  assert.equal(view(table.game, organizer, 1, now + 3).automatic?.retry, true);
+  // Another seat cannot ask, and a Storyteller's credential opens nothing.
   await assert.rejects(
     table.act(seat(5), { action: 'directorRetry' }, now + 4),
-    /nothing to try again/,
+    /Only the table’s organizer/,
+  );
+  await assert.rejects(
+    table.act(host, { action: 'directorRetry' }, now + 4),
+    /runs itself/,
   );
   // The request carries no state: anything sent with it is ignored, and
   // the server checks the committed game again. It is still stuck, so it
   // stops again under a new id, having repeated nothing.
   await table.act(
-    host,
+    organizer,
     {
       action: 'directorRetry',
       game: { done: [] },
@@ -635,14 +628,14 @@ void test('a queue that cannot move on stops with a safe code; the organizer may
   const again = table.game.director!.pause!;
   assert.deepEqual([again.reason, again.code], ['integrity', 'no-progress']);
   assert.notEqual(again.id, stop.id);
-  assert.equal(table.director!.receipts.length, receipts);
+  assert.equal(table.record.receipts.length, receipts);
   assert.equal(table.game.messages.length, sent);
   // Once the game is whole again, the same request lets it go on.
   await table.edit((g) => g.done.push('detective:s5'), now + 6);
-  await table.act(host, { action: 'directorRetry' }, now + 7);
+  await table.act(organizer, { action: 'directorRetry' }, now + 7);
   assert.equal(table.game.director?.pause, undefined);
   await assert.rejects(
-    table.act(host, { action: 'directorRetry' }, now + 8),
+    table.act(organizer, { action: 'directorRetry' }, now + 8),
     /nothing to try again/,
   );
   await table.alarm(WINDOW + LENGTH);
@@ -657,7 +650,7 @@ void test('after a reload the organizer’s retry continues from the committed g
   await table.alarm(now + 1);
   assert.equal(table.game.director?.pause?.code, 'state-replaced');
   const before = keys(table);
-  await table.act(host, { action: 'directorRetry' }, now + 2);
+  await table.act(organizer, { action: 'directorRetry' }, now + 2);
   assert.equal(table.game.director?.pause, undefined);
   await play(table, GOOD, { from: now + 2 });
   assert.equal(
@@ -673,9 +666,9 @@ void test('after a reload the organizer’s retry continues from the committed g
   delete sealed.meta.director;
   await sealed.alarm(WINDOW);
   assert.equal(sealed.game.director?.pause?.reason, 'sealed');
-  assert.equal(view(sealed.game, host, 1, WINDOW).automatic?.retry, false);
+  assert.equal(view(sealed.game, organizer, 1, WINDOW).automatic?.retry, false);
   await assert.rejects(
-    sealed.act(host, { action: 'directorRetry' }, WINDOW + 1),
+    sealed.act(organizer, { action: 'directorRetry' }, WINDOW + 1),
     /nothing to try again/,
   );
   assert.equal(sealed.game.director?.pause?.reason, 'sealed');

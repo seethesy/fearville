@@ -96,7 +96,10 @@ export function SessionRecaps({
                   : (mine?.role ?? 'Not in this session')}
               </span>
             </summary>
-            {!game.host && <RecapRating game={r.id} />}
+            {/* A game the AI Storyteller ran has no Storyteller to rate. */}
+            {!game.host && r.storyteller !== 'ai' && (
+              <RecapRating game={r.id} />
+            )}
             <div className="recap-heading">
               <h3>{winnerSentence(r.winner)}</h3>
               <span>{gameDuration(r)}</span>

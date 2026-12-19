@@ -16,6 +16,11 @@ import { canonicalFacts, deriveThreads, type DeliveredFact } from './facts.ts';
 
 /** Names this exact set of weights, features and tie-breaks. */
 export const POLICY_VERSION = 'clue-utility-1';
+/**
+ * Names the policy that scores nothing: every pick the rules leave open is
+ * the neutral pick among the legal options.
+ */
+export const NEUTRAL_POLICY = 'neutral-1';
 export const WEIGHTS = {
   connection: 0.3,
   deduction: 0.3,

@@ -38,6 +38,20 @@ export async function readFlags(
   environment: RuntimeEnvironment = currentEnvironment(),
   fresh = false,
 ): Promise<Flags> {
+  // Missing table (before migration) or a D1 blip: keep the last known
+  // switches, else defaults, so a read failure never takes features down.
+  return (await knownFlags(environment, fresh)) ?? DEFAULT_FLAGS;
+}
+/**
+ * The switches as far as they are known: read now, or the last ones read
+ * when the read fails. Null when they have never been read, where
+ * `readFlags` answers with the defaults. For a caller that must not take
+ * a default for a decision somebody made.
+ */
+export async function knownFlags(
+  environment: RuntimeEnvironment = currentEnvironment(),
+  fresh = false,
+): Promise<Flags | null> {
   const hit = cache.get(environment);
   if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.flags;
   try {
@@ -49,9 +63,7 @@ export async function readFlags(
     cache.set(environment, { at: Date.now(), flags });
     return flags;
   } catch {
-    // Missing table (before migration) or a D1 blip: keep the last known
-    // switches, else defaults, so a read failure never takes features down.
-    return hit?.flags ?? DEFAULT_FLAGS;
+    return hit?.flags ?? null;
   }
 }
 export function forgetFlags(environment?: RuntimeEnvironment) {

@@ -8,6 +8,12 @@ import { uuid, tableFull, tableFullText } from '@/lib/game/types';
 import { areFriends, accountByID, type PublicAccount } from './friends';
 import { text } from './derive';
 import { privacyFor } from './privacy';
+import {
+  AUTOMATIC_HOST_NAME,
+  tableNotice,
+  type TableNotice,
+} from '@/lib/game/storyteller/table';
+import { AUTOMATIC_SEATS } from '@/lib/game/types';
 
 export const inviteLifetime = 24 * 60 * 60 * 1000;
 
@@ -140,8 +146,15 @@ export async function acceptInvite(
   id: unknown,
   nameValue: unknown,
   now: number,
+  storyteller?: unknown,
 ) {
   const invite = await pendingInvite(me, id, now);
+  // A table the AI Storyteller runs is joined only by a request that says
+  // so: the invitation shows what that means before it is accepted.
+  requireThat(
+    !tableNotice((await read(invite.code)).game) || storyteller === 'ai',
+    `The ${AUTOMATIC_HOST_NAME} runs this table. Update the app to join it.`,
+  );
   requireThat(
     await areFriends(me, invite.sender),
     'This invitation is no longer available.',
@@ -180,12 +193,14 @@ export type IncomingInvite = {
   sender: PublicAccount;
   hostName: string;
   players: number;
+  /** Present when the AI Storyteller runs the table. */
+  automatic?: TableNotice;
 };
 
 export async function incomingInvites(me: string, now: number) {
   const rows = await database()
     .prepare(
-      "SELECT i.id,i.code,i.created,i.expires,a.id AS senderID,a.name AS senderName,a.handle AS senderHandle,json_extract(s.state,'$.hostName') AS hostName,json_extract(s.state,'$.phase') AS phase,json_array_length(s.state,'$.players') AS players FROM session_invites i JOIN accounts a ON a.id=i.sender JOIN sessions s ON s.code=i.code WHERE i.recipient=? AND i.status='pending' AND i.expires>? ORDER BY i.created DESC LIMIT 50",
+      "SELECT i.id,i.code,i.created,i.expires,a.id AS senderID,a.name AS senderName,a.handle AS senderHandle,json_extract(s.state,'$.hostName') AS hostName,json_extract(s.state,'$.phase') AS phase,json_array_length(s.state,'$.players') AS players,json_extract(s.state,'$.automatic') IS NOT NULL AS automatic,json_extract(s.state,'$.online') IS NOT NULL AS online FROM session_invites i JOIN accounts a ON a.id=i.sender JOIN sessions s ON s.code=i.code WHERE i.recipient=? AND i.status='pending' AND i.expires>? ORDER BY i.created DESC LIMIT 50",
     )
     .bind(me, now)
     .all<{
@@ -199,6 +214,8 @@ export async function incomingInvites(me: string, now: number) {
       hostName: string;
       phase: string;
       players: number;
+      automatic: number;
+      online: number;
     }>();
   return rows.results
     .filter((i) => i.phase === 'lobby')
@@ -210,6 +227,16 @@ export async function incomingInvites(me: string, now: number) {
       sender: { id: i.senderID, name: i.senderName, handle: i.senderHandle },
       hostName: i.hostName,
       players: i.players,
+      ...(i.automatic
+        ? {
+            automatic: {
+              storyteller: 'ai',
+              casual: true,
+              seats: AUTOMATIC_SEATS,
+              online: !!i.online,
+            },
+          }
+        : {}),
     }));
 }
 

@@ -1,6 +1,7 @@
 import {
   scriptRoles,
   role,
+  AUTOMATIC_SEATS,
   type Game,
   type Actor,
   type Field,
@@ -8,9 +9,10 @@ import {
 } from '../types.ts';
 import { eligibleVoters } from '../engine.ts';
 import { hmsControls } from '../hms-view.ts';
-import { select, overrideFields, input, voteChoice } from './fields.ts';
+import { check, select, overrideFields, input, voteChoice } from './fields.ts';
 import { hostPhaseControls } from './host.ts';
 import { hostSeatControls } from './seats.ts';
+import { automaticLobbyIssue, organizes } from '../storyteller/table.ts';
 export function controls(g: Game, a: Actor): Control[] {
   const SR = scriptRoles(g.script);
   const roleOptions = SR.map((r) => ({ value: r.id, label: r.name }));
@@ -60,11 +62,10 @@ export function controls(g: Game, a: Actor): Control[] {
     else if (me) {
       const open = Array.from(
         {
-          length: Math.max(
-            5,
-            g.players.length,
-            ...g.players.map((p) => p.seat),
-          ),
+          // A table the server runs has exactly its eight seats.
+          length: g.automatic
+            ? AUTOMATIC_SEATS
+            : Math.max(5, g.players.length, ...g.players.map((p) => p.seat)),
         },
         (_, i) => i + 1,
       )
@@ -75,6 +76,7 @@ export function controls(g: Game, a: Actor): Control[] {
       ]);
     }
   }
+  organizerControls(g, a, result, add);
   hostPhaseControls(g, a, SR, ps, result, add);
   hmsControls(g, a, ps, add);
   const me = g.players.find((p) => p.id === a.id);
@@ -153,32 +155,76 @@ export function controls(g: Game, a: Actor): Control[] {
         ),
       ],
     );
-  add(
-    'chat',
-    a.host ? 'Message a player' : 'Message Storyteller',
-    'Private conversation. Keep the app open to receive replies.',
-    [
-      ...(a.host
-        ? [
-            select(
-              'to',
-              'Recipient',
-              [
-                { value: 'all', label: 'Everyone (public announcement)' },
-              ].concat(ps),
-              'all',
-            ),
-          ]
-        : []),
-      { ...input('text', 'Message', '', 'textarea'), required: true },
-    ],
-  );
+  // A table the server runs has nobody to write to.
+  if (!g.automatic)
+    add(
+      'chat',
+      a.host ? 'Message a player' : 'Message Storyteller',
+      'Private conversation. Keep the app open to receive replies.',
+      [
+        ...(a.host
+          ? [
+              select(
+                'to',
+                'Recipient',
+                [
+                  { value: 'all', label: 'Everyone (public announcement)' },
+                ].concat(ps),
+                'all',
+              ),
+            ]
+          : []),
+        { ...input('text', 'Message', '', 'textarea'), required: true },
+      ],
+    );
   hostSeatControls(g, a, SR, ps, roleOptions, add);
-  if (g.phase === 'ended')
+  // At a table the server runs, the organizer takes the group back.
+  if (g.phase === 'ended' && (!(g.automatic || g.director) || organizes(g, a)))
     add(
       'returnLobby',
       'Return to lobby',
       'Keep this lobby, its players, and seat order for another game. The completed game remains available as a recap.',
     );
   return result;
+}
+
+type Add = (
+  action: string,
+  title: string,
+  description: string,
+  fields?: Field[],
+  danger?: boolean,
+) => void;
+// The organizer's own controls at a table the server runs. None can name
+// a seat, a role or a choice: each sends a command with no arguments, but
+// for the cancellation, which names the stop it was offered for.
+function organizerControls(g: Game, a: Actor, result: Control[], add: Add) {
+  if (!organizes(g, a)) return;
+  if (g.phase === 'lobby') {
+    add(
+      'startAutomatic',
+      'Start the game',
+      'The AI Storyteller deals every seat a private character and the first night begins. Nobody sees another seat’s character, and that includes you.',
+    );
+    const issue = automaticLobbyIssue(g);
+    if (issue) result[result.length - 1].reason = issue;
+  }
+  if (g.director?.pause?.reason === 'integrity')
+    add(
+      'directorRetry',
+      'Try again',
+      'The AI Storyteller stopped and could not go on. Ask it to check the game and carry on from where it stopped.',
+    );
+  const pause = g.director?.pause;
+  if (pause?.lapsed)
+    add(
+      'cancelRound',
+      'Cancel this round',
+      'The game cannot go on. Cancelling ends it for everyone now: nobody wins, no characters are revealed and nothing is recorded. Everyone keeps their seat for a new game. This cannot be undone.',
+      [
+        { key: 'pause', label: '', type: 'hidden', value: pause.id },
+        check('confirm', 'End this round for everyone with no result'),
+      ],
+      true,
+    );
 }

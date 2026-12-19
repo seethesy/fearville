@@ -24,6 +24,7 @@ import {
 } from '@/components/table-night-choice';
 import { playCue } from '@/components/hub/audio';
 import type { GameView } from '@/lib/game/view';
+import { AiTablePause } from '@/components/ai-table-pause';
 import { choiceClock, tonightState, type Prompt } from './tonight.ts';
 import { useDeeperPage } from '@/hooks/use-page-motion';
 
@@ -192,13 +193,9 @@ export function PlayerNight({
             </p>
           </>
         )}
-        {game.automatic?.waiting &&
-          !game.automatic.reopen &&
-          tonight.state !== 'choosing' && (
-            <output className="muted">
-              The night has paused. You do not need to do anything.
-            </output>
-          )}
+        {!game.automatic?.reopen && tonight.state !== 'choosing' && (
+          <AiTablePause automatic={game.automatic} night />
+        )}
         {hints}
         {actions}
       </section>

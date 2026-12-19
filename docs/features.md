@@ -106,6 +106,18 @@ New tables use **Horrors of Fearville** automatically; select Horrors of Fearvil
 - **Engine.** Doctor saves, hidden Wraith visits, carried Monster fear, neutral Traveler goals and public declarations run on the queued night engine shared with Divine Celestials ([game-engine.md](game-engine.md)).
 - **iPhone.** The shell uses the shared table UI for rules, glossary, Gargoyle glimpse and declarations.
 
+## AI Storyteller tables
+
+While the `ai` switch is on, the Play page offers **Play with the AI Storyteller** beside **Host a game**. It makes a table no person runs: the app deals the characters and runs every night and day ([ai-storyteller.md](ai-storyteller.md)).
+
+- **The maker plays.** They take a seat like everyone else, see only their own character and get no Storyteller screens. As the table's organizer they alone start its games, ask the AI Storyteller to try again after it stopped itself and take a finished group back to the lobby. If they leave, nobody takes over and the table starts no more games.
+- **What it plays.** Horrors of Fearville Standard with exactly eight players, as a casual game: no rating changes. No Sandbox, Night Rite, other script or custom role counts.
+- **Before joining.** Entering the table's code shows what the table is (AI Storyteller, casual, exactly eight players, Online Play or in person) and takes the seat only after **Join this table**. An invitation shows the same on the Friends page.
+- **At the table.** The lobby has exactly eight seats and says who starts the game and what is still missing. Messages shows what the AI Storyteller tells a player in private; nothing can be sent to it.
+- **Starting.** Once all eight seats are taken the organizer presses **Start the game**. The app deals the Lanterns set (the eight roles, the Amnesiac curse, the Detective's Sinful Villager and the Horror's three masks) and the first night begins. Every seat is told its own character in private and nobody, the organizer included, sees anyone else's. The deal is drawn from a secret the server makes for that game; it does not look at names, accounts, who organizes or anything a player did before, and it is made once: asking again changes nothing.
+- **When a game ends.** Everyone sees the winner, every character and the recap, and each player, the organizer included, gives one MVP vote to another player. The game counts as a casual game for every seat: the usual experience for playing and winning, the MVP bonus and a place in the player's record, with no rating change. Nobody is credited as its Storyteller: there is no Storyteller experience, no Storyteller votes and no Storyteller rating to give. The organizer returns the group to the lobby for another game.
+- **When a game cannot go on.** The AI Storyteller never chooses for a player. If a night choice is still missing after its timer, the night pauses and that player alone gets one more private timer, and can ask for another. Nobody is told who is missing. Once every such timer has run out, or the AI Storyteller has stopped for another reason and trying again did not help, the organizer sees **Cancel this round**. It asks for a tick, then ends the round for everyone: nobody wins, no characters are revealed and nothing is recorded (no result, experience, MVP vote or recap). Everyone keeps their seat for a new game, and earlier games at the table keep their recaps. A stopped game that nobody attends to for 24 hours is discarded the same way.
+
 ## Social system
 
 Signed-in players get a public handle, a friends list, table invitations, a Storyteller rating, and a record of finished games. Guests can still play; everything below requires an account.

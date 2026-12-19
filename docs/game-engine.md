@@ -196,18 +196,19 @@ Observed in code:
   `saved-state.ts` when a shape changes.
 - Feature flags can close the Rite or block new games
   (`lib/flags/game.ts`: `applyStartFlags`, `enforceKills`).
-- Finished games feed social records through `lib/social/results.ts`.
+- Finished games feed social records through `lib/social/results.ts` (statements in `lib/social/records.ts`).
 
 ## Permissions and side effects
 
 - Member credentials: `authMember()` / `auth()` in `lib/game/store.ts`.
 - The Storyteller (`actor.host`) alone runs the host action list in
   `execute.ts`; players are limited to their own seat and choices.
-- In automatic play (`Game.director` is set) nobody holds those tools: the
-  host credential keeps only `ORGANIZER_ACTIONS`, an override is refused
-  from anyone, and the server's steps reach the engine through
-  `lib/game/storyteller/effects.ts`
-  ([ai-storyteller.md](ai-storyteller.md#automatic-play)).
+- At a table the server runs (`Game.automatic`, and `Game.director` while
+  a game is on) nobody holds those tools: a Storyteller's credential is
+  refused, the organizer is a player who adds only `ORGANIZER_ACTIONS`, an
+  override is refused from anyone, and the server's steps reach the engine
+  through `lib/game/storyteller/effects.ts`
+  ([ai-storyteller.md](ai-storyteller.md#the-table-and-its-organizer)).
 - Writes persist changed parts and the D1 projection, broadcast views to
   sockets, and may schedule the table alarm.
 

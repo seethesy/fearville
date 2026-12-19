@@ -12,6 +12,7 @@ import {
   type PublicAccount,
 } from '@/components/social/api';
 import type { AccountView } from '@/components/account-panel';
+import { AiTableFacts, type AiTableNotice } from '@/components/ai-table-facts';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -36,6 +37,8 @@ type Invite = {
   sender: PublicAccount;
   hostName: string;
   players: number;
+  /** Present when the AI Storyteller runs the table. */
+  automatic?: AiTableNotice;
 };
 type SocialView = {
   friends: Friend[];
@@ -199,6 +202,7 @@ export default function Friends() {
                         {i.hostName}’s game · {i.players} seated · invited by{' '}
                         {i.sender.name}
                       </p>
+                      {i.automatic && <AiTableFacts notice={i.automatic} />}
                     </div>
                     <div className="row-actions">
                       <button
@@ -206,7 +210,12 @@ export default function Friends() {
                         disabled={busy}
                         onClick={() =>
                           void act(
-                            { action: 'acceptInvite', invite: i.id },
+                            {
+                              action: 'acceptInvite',
+                              invite: i.id,
+                              // The invitation showed what the table is.
+                              ...(i.automatic ? { storyteller: 'ai' } : {}),
+                            },
                             () => location.assign('/table'),
                           )
                         }

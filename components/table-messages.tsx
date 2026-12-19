@@ -52,6 +52,8 @@ export function TableMessages({
     game.sandboxHost && !game.host ? game.me : undefined,
     `${game.phase}:${game.channel?.id ?? ''}`,
   );
+  // A table the AI Storyteller runs names it, and takes no messages to it.
+  const storyteller = game.storyteller ? game.hostName : 'Storyteller';
   const inChannel = !game.host && thread === 'channel' && !!game.channel;
   const to = game.host ? recipient : inChannel ? 'channel' : 'host';
   const player = game.players.find((p) => p.id === to);
@@ -62,7 +64,7 @@ export function TableMessages({
         ? (player?.name ?? 'Choose a player')
         : inChannel
           ? `Channel with ${game.channel!.with}`
-          : 'Storyteller';
+          : storyteller;
   const combined = [...older.items, ...game.messages]
     .filter(
       (m) => !(m.kind === 'chat' && game.blockedChatSenders?.includes(m.from)),
@@ -82,7 +84,7 @@ export function TableMessages({
       : inChannel === m.to.startsWith('channel:'),
   );
   const sender = (id: string) =>
-    game.players.find((p) => p.id === id)?.name ?? 'Storyteller';
+    game.players.find((p) => p.id === id)?.name ?? storyteller;
   const last = messages.at(-1)?.id;
   // The Storyteller's conversations, unread first, then the most recent.
   const rows = game.host ? conversationRows(game.players, combined, prefs) : [];
@@ -373,7 +375,9 @@ export function TableMessages({
                 ? 'Messages here are visible to every player.'
                 : inChannel
                   ? 'The Medium’s channel · closes at dawn'
-                  : 'Private conversation · updates automatically'}
+                  : game.storyteller
+                    ? 'What the AI Storyteller tells you alone · updates automatically'
+                    : 'Private conversation · updates automatically'}
             </p>
             {!game.host && game.channel && (
               <fieldset className="short-choices" aria-label="Conversation">
@@ -397,7 +401,14 @@ export function TableMessages({
             )}
           </header>
           {feedEl}
-          {composerEl}
+          {game.storyteller && !inChannel ? (
+            <p className="muted message-composer">
+              The AI Storyteller reads no messages, so there is nothing to send
+              here.
+            </p>
+          ) : (
+            composerEl
+          )}
         </section>
         {reportEl}
       </div>

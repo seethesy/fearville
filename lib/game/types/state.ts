@@ -256,6 +256,11 @@ export type SessionRecap = {
   travelerWins?: string[]; // Travelers who met their own goal
   /** The Village Square transcript of this game (Online Play tables). */
   square?: string;
+  /**
+   * Set when the AI Storyteller ran this game. It has no Storyteller to
+   * credit, to rate or to count MVP votes from.
+   */
+  storyteller?: 'ai';
 };
 /** A Discovery house: a private conversation some seats are visiting. */
 export type House = {
@@ -373,6 +378,11 @@ export type DirectorMark = {
   round: string;
   /** Set while the server has stopped and is waiting for people. */
   pause?: DirectorPause;
+  /**
+   * The organizer asked the server to try again and no step has succeeded
+   * since. A stop that follows has no further retry to wait for.
+   */
+  retried?: boolean;
 };
 /**
  * Why automatic play has stopped. `code` is a fixed word from a short list
@@ -395,7 +405,12 @@ export type DirectorPause = {
    * last one.
    */
   windows?: Record<string, ChoiceWindow>;
-  /** `choice` only: every window ran out with its choice still missing. */
+  /**
+   * No retry is left to wait for, so the organizer may cancel the round:
+   * every missing choice's window ran out (`choice`), the server stopped
+   * again after it was asked to try again (`integrity`), or the game
+   * cannot be continued at all (`sealed`).
+   */
   lapsed?: boolean;
 };
 /** One seat's renewed time to send a night choice it missed. */
@@ -405,7 +420,21 @@ export type ChoiceWindow = {
   /** A reply counts only before this moment. */
   deadline: number;
 };
+/**
+ * Marks a table with no human Storyteller: the server deals and runs every
+ * game at it. The player who made the table is its organizer. They hold an
+ * ordinary seat and a short list of commands (`ORGANIZER_ACTIONS`), never
+ * the Storyteller's view or tools, and nobody takes their place.
+ */
+export type AutomaticTable = {
+  /** The organizer's seat. Empty once they have left the table. */
+  organizer: string;
+  /** The account the organizer's rights belong to. Never in a view. */
+  account: string;
+};
 export type Game = {
+  /** Present only at a table the server runs. It outlasts each game. */
+  automatic?: AutomaticTable;
   /** Present only in automatic play. A game without it is run by people. */
   director?: DirectorMark;
   roleDistribution?: Record<Team, number>;

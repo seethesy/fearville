@@ -17,7 +17,8 @@ import { closeRevokedMethod, hiddenSenders, type SeatCache } from './seats.ts';
 import { adminAllowlist } from '../../admin/access';
 import { ActionLimiter } from './rate.ts';
 import { TABLE_ACTION_LIMIT } from '../store';
-import { readFlags } from '../../flags/flags';
+import { knownFlags, readFlags } from '../../flags/flags';
+import { scoringEnabled } from '../../flags/catalog';
 import { enforceKills } from '../../flags/game';
 import {
   authenticateMethod,
@@ -147,7 +148,13 @@ export class GameTable extends DurableObject {
   }
   /** The server's turns at an automatic table; see `directMethod`. */
   private async direct(now: number): Promise<boolean> {
-    return directMethod.call(this.context(), now);
+    // The switches are read only where a game could change with them.
+    const flags = this.game?.director ? await knownFlags() : null;
+    return directMethod.call(
+      this.context(),
+      now,
+      flags && scoringEnabled(flags),
+    );
   }
   read(code: string, actor?: Actor) {
     return this.queue.run(async () => {

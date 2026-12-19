@@ -1,5 +1,6 @@
 import { UserError } from '../http/response.ts';
 import { role, type Game, type Team } from '../game/types.ts';
+import { BASE_XP } from './progression.ts';
 
 export type Alignment = 'good' | 'evil';
 // Travelers are neutral and win on their own condition.
@@ -15,6 +16,10 @@ export type GameRecord = {
   id: string;
   code: string;
   hostName: string;
+  /** The AI Storyteller ran this game: no account is its Storyteller. */
+  automatic: boolean;
+  /** What the game's Storyteller earns: nothing when no person ran it. */
+  hostXp: number;
   script: string;
   ranked: boolean;
   winner: Alignment;
@@ -34,6 +39,9 @@ export type GameRecord = {
     alive: boolean;
   }[];
 };
+
+/** What a person earns for running a finished game as its Storyteller. */
+export const HOST_XP = BASE_XP * 3;
 
 // Deterministic record id: a reused session code never collides with an older
 // game because the session's creation time is part of the key.
@@ -81,8 +89,11 @@ export function deriveResult(
     id: gameID(g.code, started),
     code: g.code,
     hostName: g.hostName,
+    automatic: !!g.automatic,
+    hostXp: g.automatic ? 0 : HOST_XP,
     script: g.script ?? 'horrors',
-    ranked: !!g.progression?.ranked,
+    // A game the AI Storyteller ran is casual whatever else it carries.
+    ranked: !g.automatic && !!g.progression?.ranked,
     winner,
     reason: g.winner,
     players: seats.length,
@@ -136,6 +147,8 @@ export function validStars(value: unknown): number {
 
 // Ratings stay open for two weeks after a game ends and can be revised then.
 export const RATING_WINDOW = 14 * 24 * 60 * 60 * 1000;
+export const NO_STORYTELLER_TO_RATE =
+  'The AI Storyteller ran this game, so there is no Storyteller to rate.';
 // Why a viewer cannot rate a game's Storyteller ('' when they can).
 export function ratingBlock(input: {
   me: string;
@@ -143,14 +156,18 @@ export function ratingBlock(input: {
   played: boolean;
   ended: number;
   now: number;
+  /** The AI Storyteller ran the game. */
+  automatic?: boolean;
 }) {
-  return !input.storyteller
-    ? 'This Storyteller has not linked an account, so ratings cannot be credited.'
-    : input.storyteller === input.me
-      ? 'You were the Storyteller for this game.'
-      : !input.played
-        ? 'Only players seated at this table can rate the Storyteller. Save your seat to your account first.'
-        : input.now - input.ended >= RATING_WINDOW
-          ? 'The rating window for this game has closed.'
-          : '';
+  return input.automatic
+    ? NO_STORYTELLER_TO_RATE
+    : !input.storyteller
+      ? 'This Storyteller has not linked an account, so ratings cannot be credited.'
+      : input.storyteller === input.me
+        ? 'You were the Storyteller for this game.'
+        : !input.played
+          ? 'Only players seated at this table can rate the Storyteller. Save your seat to your account first.'
+          : input.now - input.ended >= RATING_WINDOW
+            ? 'The rating window for this game has closed.'
+            : '';
 }

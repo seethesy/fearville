@@ -12,7 +12,9 @@ Accounts begin at level 1. Level 2 requires 500 total XP. Exponential cumulative
 
 ## Ranked Elo
 
-Every game that is not a sandbox is rated; sandbox games are not. There is no casual/ranked choice: the lobby toggle is not mounted, and starting a game sets `games.ranked` for every non-sandbox game so history and statistics keep working. Accounts begin at 1000 Elo. The Storyteller earns XP without a player Elo change.
+Every game a person runs that is not a sandbox is rated; sandbox games are not. There is no casual/ranked choice: the lobby toggle is not mounted, and starting a game sets `games.ranked` for every such game so history and statistics keep working. Accounts begin at 1000 Elo. The Storyteller earns XP without a player Elo change.
+
+A game the AI Storyteller runs ([ai-storyteller.md](ai-storyteller.md#a-finished-game)) is the one casual game: recorded with `games.ranked` 0, the players' usual XP and MVP shares, no Elo change and no rated-game lock. It has no Storyteller: `host_account` stays empty for good, `host_xp` is 0, votes under the Storyteller's name count for nothing and nobody can rate it. Its recap carries `storyteller: 'ai'`, which is how every later read tells such a game apart.
 
 Nothing about rating stops a game from starting. A seat that cannot be rated plays normally and gets no Elo change:
 
@@ -43,5 +45,7 @@ Users can request, accept, decline/cancel, remove, block/unblock, open profiles,
 The Account page offers separate Public / Friends / Private settings for statistics (including level, Elo, and Storyteller averages) and match history. Public means any signed-in player. New accounts default to Friends for both. Requests can be enabled for everyone or disabled; invitations can be enabled for friends or disabled. API checks enforce these choices for profiles and direct paginated-history requests. Private statistics do not leak through a public games-played summary. Blocks override public visibility in both directions. Storyteller feedback comments remain visible only to their recipient.
 
 ## Validation
+
+The D1 statements for the start snapshot, results, MVP sync and seat linking are in `lib/social/records.ts` and take the database as an argument; `lib/social/start.ts` and `lib/social/results.ts` call them with the Worker's. `tests/storyteller-pilot.test.ts` runs them on a migrated in-memory database (`tests/sqlite-d1.ts`).
 
 `tests/progression.test.ts` checks formulas, all tier/calibration boundaries, opposing-team averages, fractional MVP rewards, exponential thresholds, privacy, and snapshot redaction. `tests/progression-integration.mjs` exercises the actual local D1/API flow, including eligibility, ranked reservations and rollback, rewards, rewind withdrawal, archived votes/recovery, script rematches, casual Elo, profile/history privacy, concurrent friendship requests and invitation acceptance, and invitation withdrawal. The existing social suite also covers account linking, invites, feedback, rewind, and deletion.

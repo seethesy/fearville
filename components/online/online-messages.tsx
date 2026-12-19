@@ -43,7 +43,11 @@ export function OnlineMessages({
       >
         <TabsTrigger value="square">Village Square</TabsTrigger>
         <TabsTrigger value="private">
-          {game.host ? 'Players' : 'Storyteller'}
+          {game.host
+            ? 'Players'
+            : game.storyteller
+              ? game.hostName
+              : 'Storyteller'}
         </TabsTrigger>
       </TabsList>
       <TabsContent value="square" keepMounted>

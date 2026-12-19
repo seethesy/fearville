@@ -97,7 +97,13 @@ export async function POST(r: Request) {
         await sendInvite(r, a.id, body.code, body.account, now);
         break;
       case 'acceptInvite': {
-        const seat = await acceptInvite(a.id, body.invite, body.name, now);
+        const seat = await acceptInvite(
+          a.id,
+          body.invite,
+          body.name,
+          now,
+          body.storyteller,
+        );
         return json(seat, 200, { 'Set-Cookie': memberCookie(r, seat.token) });
       }
       case 'declineInvite':

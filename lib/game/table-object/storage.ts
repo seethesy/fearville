@@ -63,9 +63,12 @@ export async function authenticateMethod(
     communication,
   );
   if (actor.observer) return;
+  // A table the server runs has no Storyteller: a Storyteller's credential
+  // opens nothing there, however it came to exist.
   requireThat(
-    actor.host ||
-      this.game?.players.some((p) => p.id === actor.id && !p.departed),
+    (actor.host && !this.game?.automatic) ||
+      (!actor.host &&
+        this.game?.players.some((p) => p.id === actor.id && !p.departed)),
     'AUTH',
   );
 }

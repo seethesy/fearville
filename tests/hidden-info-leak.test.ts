@@ -883,6 +883,152 @@ void test('no view holds the automatic mark, its pause or anything the server de
   }
 });
 
+// ---- A table the server runs ------------------------------------------------
+//
+// Its organizer plays in it. Organizing shows them nothing: their view is
+// the one their seat would have under any other organizer, with only the
+// organizer's own flags and controls on top. The account their rights
+// belong to is in no view, and a Storyteller's credential sees no more
+// than somebody with no seat.
+
+const ORGANIZER_CONTROLS = [
+  'startAutomatic',
+  'directorRetry',
+  'cancelRound',
+  'returnLobby',
+];
+/** A view with the organizer's own flags and controls taken off. */
+function withoutOrganizing(g: Game, a: Actor) {
+  const v = render(g, a) as {
+    controls: { action: string }[];
+    automatic: { exit?: boolean; retry?: boolean } | null;
+    storyteller: { organizer?: boolean; organizerName?: string } | null;
+  };
+  v.controls = v.controls.filter((c) => !ORGANIZER_CONTROLS.includes(c.action));
+  if (v.automatic) {
+    delete v.automatic.exit;
+    delete v.automatic.retry;
+  }
+  if (v.storyteller) {
+    delete v.storyteller.organizer;
+    delete v.storyteller.organizerName;
+  }
+  return v;
+}
+/** The scenario at a table the server runs, organized by `organizer`. */
+function organizedBy(source: Game, organizer: string, pause?: 'choice') {
+  const g = structuredClone(source);
+  // The fixtures are Sandbox tables. A table the server runs never is.
+  delete g.sandbox;
+  g.automatic = { organizer, account: 'account-sentinel' };
+  if (g.phase !== 'lobby' && g.phase !== 'ended')
+    g.director = {
+      policy: 'policy-sentinel',
+      round: 'round-sentinel',
+      ...(pause && {
+        pause: {
+          id: 'pause-sentinel',
+          reason: pause,
+          code: 'choice-missing',
+          at: NOW,
+          lapsed: true,
+        },
+      }),
+    };
+  return g;
+}
+
+void test('the organizer of a table the server runs sees their own seat’s view and nothing more, in every phase', () => {
+  const tables = ALL.filter(({ g }) => g.script !== 'holyMoonStars');
+  assert.deepEqual([...new Set(tables.map(({ g }) => g.phase))].sort(), [
+    'dayReview',
+    'defense',
+    'discovery',
+    'discussion',
+    'ended',
+    'lobby',
+    'night',
+    'nomination',
+    'voting',
+  ]);
+  for (const s of tables) {
+    const [first, second, third] = planted(s.g).players;
+    for (const pause of [undefined, 'choice'] as const) {
+      // The same seat under itself and under another organizer.
+      const theirs = organizedBy(planted(s.g), first.id, pause);
+      const others = organizedBy(planted(s.g), second.id, pause);
+      const seat: Actor = { id: first.id, host: false };
+      assert.deepEqual(
+        withoutOrganizing(theirs, seat),
+        withoutOrganizing(others, seat),
+        `${s.name}: organizing changed the organizer’s view`,
+      );
+      // Who organizes changes no other seat's view either, beyond the name.
+      const bystander: Actor = { id: third.id, host: false };
+      assert.deepEqual(
+        withoutOrganizing(theirs, bystander),
+        withoutOrganizing(others, bystander),
+        `${s.name}: who organizes changed another seat’s view`,
+      );
+      for (const g of [theirs, others])
+        for (const v of viewers(g)) {
+          const text = JSON.stringify(view(g, v.actor, 1, NOW));
+          assert.ok(
+            !text.includes('account-sentinel'),
+            `${s.name}: ${v.label} sees the organizer’s account`,
+          );
+        }
+      // Only the organizer holds an organizer's control or flag.
+      for (const p of theirs.players) {
+        const v = view(theirs, { id: p.id, host: false }, 1, NOW);
+        const organizing = p.id === first.id && !first.departed;
+        assert.equal(v.storyteller?.organizer, organizing, s.name);
+        if (!organizing) {
+          assert.ok(
+            !v.controls.some((c) => ORGANIZER_CONTROLS.includes(c.action)),
+            `${s.name}: seat ${p.seat} holds an organizer’s control`,
+          );
+          assert.ok(!v.automatic?.exit && !v.automatic?.retry, s.name);
+        }
+        // The stop's id reaches the organizer alone, and only inside the
+        // control that cancels the round.
+        const rest = {
+          ...v,
+          controls: v.controls.filter((c) => c.action !== 'cancelRound'),
+        };
+        assert.ok(
+          !JSON.stringify(organizing ? rest : v).includes('pause-sentinel'),
+          `${s.name}: seat ${p.seat} reads the stop’s id`,
+        );
+      }
+    }
+  }
+});
+
+void test('a Storyteller’s credential at a table the server runs sees what somebody with no seat would', () => {
+  const tables = ALL.filter(({ g }) => g.script !== 'holyMoonStars');
+  for (const s of tables) {
+    const g = organizedBy(planted(s.g), s.g.players[0].id);
+    const host = render(g, HOST) as Record<string, unknown>;
+    const nobody = render(g, { id: '', host: false }) as Record<
+      string,
+      unknown
+    >;
+    assert.deepEqual(host, nobody, s.name);
+    assert.equal(host.host, false, s.name);
+    // Before the recap, that is no role, choice, note or private message.
+    if (g.phase !== 'ended') {
+      const text = JSON.stringify(host);
+      assert.ok(![...text.matchAll(TOKEN)].length, `${s.name}: a secret`);
+      const seats = host.players as { role?: string }[];
+      assert.ok(
+        seats.every((p) => !p.role),
+        `${s.name}: a role`,
+      );
+    }
+  }
+});
+
 // ---- Self-secret curses ----------------------------------------------------
 //
 // Some players must not learn their own secrets: a Drunk or Sinful Villager

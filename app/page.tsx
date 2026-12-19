@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Bot,
   ChevronRight,
   FlaskConical,
   Puzzle,
@@ -23,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { AiTableFacts, type AiTableNotice } from '@/components/ai-table-facts';
 
 function inviteCode() {
   const join =
@@ -70,6 +72,10 @@ export default function Home() {
   // The Storyteller's choice for the table they are about to create.
   const [onlinePlay, setOnlinePlay] = useState(false);
   const onlineOffered = useSwitch('online');
+  const aiOffered = useSwitch('ai');
+  // What a table the AI Storyteller runs says of itself before a seat is
+  // taken at it. Open while the person decides whether to join.
+  const [aiNotice, setAiNotice] = useState<AiTableNotice | null>(null);
   useEffect(() => {
     const load = () => {
       void fetch('/api/session', { cache: 'no-store' })
@@ -97,7 +103,10 @@ export default function Home() {
     setBusy(false);
     setJoining(false);
   }
-  async function enter(action: 'join' | 'create' | 'createSandbox') {
+  async function enter(
+    action: 'join' | 'create' | 'createSandbox',
+    storyteller?: 'ai',
+  ) {
     setBusy(true);
     setJoining(action === 'join');
     setError('');
@@ -109,13 +118,22 @@ export default function Home() {
           action,
           name,
           code,
+          ...(storyteller ? { storyteller } : {}),
           ...(action === 'create' && onlinePlay && onlineOffered
             ? { online: true }
             : {}),
         }),
       });
-      const d = (await r.json()) as { error?: string };
+      const d = (await r.json()) as { error?: string; notice?: AiTableNotice };
+      // The table says what it is first. Nothing was joined yet.
+      if (action === 'join' && !storyteller && d.notice?.storyteller === 'ai') {
+        setAiNotice(d.notice);
+        setBusy(false);
+        setJoining(false);
+        return;
+      }
       if (!r.ok) throw Error(d.error || 'Could not connect.');
+      setAiNotice(null);
       if (action === 'join') await finishJoin();
       location.assign('/table');
     } catch (e) {
@@ -257,6 +275,46 @@ export default function Home() {
         {error || accountError}
       </p>
     );
+  const aiDialog = (
+    <Dialog
+      open={!!aiNotice}
+      onOpenChange={(open) => {
+        if (!open) setAiNotice(null);
+      }}
+    >
+      <DialogContent className="ai-table-dialog">
+        <DialogHeader>
+          <DialogTitle>The AI Storyteller runs this table</DialogTitle>
+        </DialogHeader>
+        {aiNotice && <AiTableFacts notice={aiNotice} />}
+        {status('join')}
+        <div className="actions">
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={() => void enter('join', 'ai')}
+          >
+            <ActionLabel
+              state={joined ? 'done' : joining ? 'sending' : 'idle'}
+              sending="Joining…"
+              done="Joined"
+            >
+              Join this table
+            </ActionLabel>
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => setAiNotice(null)}
+          >
+            Not now
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
   if (!state && !accountError)
     return (
       <div className="hub hub-loading">
@@ -306,6 +364,21 @@ export default function Home() {
               </span>
               <ChevronRight size={20} aria-hidden="true" />
             </button>
+            {aiOffered && (
+              <button
+                type="button"
+                className="home-action"
+                disabled={busy}
+                onClick={() => void enter('create', 'ai')}
+              >
+                <Bot size={20} aria-hidden="true" />
+                <span>
+                  <strong>Play with the AI Storyteller</strong>
+                  <small>You play too · exactly 8 players · casual</small>
+                </span>
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
+            )}
             {onlineOffered && (
               <label className="check-setting online-play-setting">
                 <input
@@ -317,9 +390,10 @@ export default function Home() {
                 <span>
                   Online Play
                   <small>
-                    For a table that meets remotely. Tick this, then Host a
-                    game: the table gets the Village Square, a text chat for
-                    everyone at it.
+                    For a table that meets remotely. Tick this, then Host a game
+                    {aiOffered ? ' or Play with the AI Storyteller' : ''}: the
+                    table gets the Village Square, a text chat for everyone at
+                    it.
                   </small>
                 </span>
               </label>
@@ -355,6 +429,7 @@ export default function Home() {
           )}
           {status('tables')}
         </section>
+        {aiDialog}
       </HubShell>
     );
   // The guest home is one screen: join first, then the other ways in.
@@ -429,6 +504,7 @@ export default function Home() {
         <AppLink href="/privacy">Privacy</AppLink>
         <AppLink href="/terms">Terms</AppLink>
       </footer>
+      {aiDialog}
       <Dialog open={signIn} onOpenChange={setSignIn}>
         <DialogContent className="signin-dialog">
           <DialogHeader>

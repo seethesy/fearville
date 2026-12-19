@@ -36,6 +36,7 @@ export type SwitchDef = {
     | 'Night Rite'
     | 'Scripts'
     | 'Online Play'
+    | 'AI Storyteller'
     | 'Accounts'
     | 'Notifications'
     | 'Shop';
@@ -43,6 +44,8 @@ export type SwitchDef = {
   killable?: boolean;
   /** Defined ahead of the feature; enforcement lands with that feature. */
   reserved?: boolean;
+  /** The state with no stored row. Left out, a switch starts on. */
+  initial?: 'off';
 };
 
 export const SWITCHES: SwitchDef[] = [
@@ -64,6 +67,23 @@ export const SWITCHES: SwitchDef[] = [
   ),
   // Off: no new Online Play tables. Kill: running tables lose it too.
   { key: 'online', label: 'Online Play', group: 'Online Play', killable: true },
+  // Off until someone turns it on. Off: no new tables the AI Storyteller
+  // runs and no new games at them; a game already running plays on with
+  // neutral picks, as it does with scored choices off.
+  {
+    key: 'ai',
+    label: 'AI Storyteller tables',
+    group: 'AI Storyteller',
+    initial: 'off',
+  },
+  // Off: the AI Storyteller scores nothing. New games are dealt and played
+  // with neutral picks among the legal options, and a game already running
+  // changes to them for the rest of that game.
+  {
+    key: 'ai.scoring',
+    label: 'AI Storyteller scored choices',
+    group: 'AI Storyteller',
+  },
   { key: 'signups', label: 'New sign-ups', group: 'Accounts' },
   { key: 'guests', label: 'Guest play', group: 'Accounts' },
   {
@@ -111,9 +131,13 @@ export function isFlagKey(key: unknown): key is string {
   );
 }
 
-/** Missing rows mean "on"; a feature is only ever off by an explicit row. */
+/**
+ * Missing rows mean "on", so a feature is off only by an explicit row.
+ * A switch whose catalog entry starts off is the exception: it is off until
+ * a row turns it on.
+ */
 export function state(flags: Flags, key: string): SwitchState {
-  return flags.switches[key] ?? 'on';
+  return flags.switches[key] ?? switchDef(key)?.initial ?? 'on';
 }
 export function enabled(flags: Flags, key: string) {
   return state(flags, key) === 'on';
@@ -123,6 +147,11 @@ export const patternEnabled = (f: Flags, p: Pattern) =>
   riteEnabled(f) && enabled(f, 'rite.' + p);
 export const scriptEnabled = (f: Flags, s: string) => enabled(f, 'script.' + s);
 export const onlineEnabled = (f: Flags) => enabled(f, 'online');
+/** New tables the AI Storyteller runs, and new games at them, are open. */
+export const automaticEnabled = (f: Flags) => enabled(f, 'ai');
+/** The AI Storyteller may score its deals and clues, not only pick neutrally. */
+export const scoringEnabled = (f: Flags) =>
+  automaticEnabled(f) && enabled(f, 'ai.scoring');
 export const newGamesAllowed = (f: Flags) => !f.maintenance?.newGamesDisabled;
 
 const integer = (v: unknown) =>
@@ -220,15 +249,22 @@ export type PublicFlags = {
 export function publicFlags(f: Flags): PublicFlags {
   return {
     maintenance: f.maintenance,
-    off: Object.entries(f.switches)
-      .filter(([, s]) => s !== 'on')
-      .map(([k]) => k),
+    off: [
+      ...Object.entries(f.switches)
+        .filter(([, s]) => s !== 'on')
+        .map(([k]) => k),
+      // A switch that starts off is off for clients before it has a row.
+      ...SWITCHES.filter(
+        (s) => s.initial === 'off' && !(s.key in f.switches),
+      ).map((s) => s.key),
+    ],
     builds: f.builds,
   };
 }
 /** Client-side check against the public subset. */
 export function publicEnabled(p: PublicFlags | null | undefined, key: string) {
-  if (!p) return true;
+  // Until the switches load, each one is as it starts.
+  if (!p) return switchDef(key)?.initial !== 'off';
   if (key.startsWith('rite.') && p.off.includes('rite')) return false;
   return !p.off.includes(key);
 }

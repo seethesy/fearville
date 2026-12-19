@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminRequest } from '@/components/ui-text';
 import {
   PLATFORMS,
+  state,
   type Builds,
   type Flags,
   type Maintenance,
@@ -146,7 +147,7 @@ export function RemoteSwitches() {
           {data.catalog
             .filter((s) => s.group === group)
             .map((s) => {
-              const current: SwitchState = env.flags.switches[s.key] ?? 'on';
+              const current: SwitchState = state(env.flags, s.key);
               const saved = row(s.key);
               return (
                 <div className="admin-switch-row" key={s.key}>
@@ -154,6 +155,9 @@ export function RemoteSwitches() {
                     <strong>{s.label}</strong> <code>{s.key}</code>
                     {s.reserved && (
                       <small> · takes effect when this feature ships</small>
+                    )}
+                    {s.initial === 'off' && !saved && (
+                      <small> · off until it is turned on</small>
                     )}
                     {saved && (
                       <small>

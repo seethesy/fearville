@@ -1,0 +1,40 @@
+import type { TableNotice } from '@/lib/game/storyteller/table';
+
+export type AiTableNotice = TableNotice;
+
+/**
+ * What a table the AI Storyteller runs is, said the same way wherever a
+ * person meets one before taking a seat: on the join dialog, on an
+ * invitation and in the table's own lobby.
+ */
+export function AiTableFacts({ notice }: { notice: AiTableNotice }) {
+  return (
+    <ul className="ai-table-facts">
+      <li>
+        <strong>No person is the Storyteller.</strong> The app deals every
+        character in private and runs each night and day. Nobody at the table
+        sees another player’s character.
+      </li>
+      <li>
+        <strong>Casual game.</strong> It changes nobody’s rating.
+      </li>
+      <li>
+        <strong>Exactly {notice.seats} players.</strong> A game starts only with
+        every one of the {notice.seats} seats taken.
+      </li>
+      <li>
+        {notice.online ? (
+          <>
+            <strong>Online Play.</strong> The table talks in the Village Square,
+            a text chat for everyone at it.
+          </>
+        ) : (
+          <>
+            <strong>In person.</strong> The table talks face to face. There is
+            no chat in the app.
+          </>
+        )}
+      </li>
+    </ul>
+  );
+}

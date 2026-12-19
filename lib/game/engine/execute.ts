@@ -5,30 +5,36 @@ import { riteAction } from '../../rite/engine.ts';
 import { requireThat, nameOf, clean } from './shared.ts';
 import { snapshot, beginNight, tasks } from './lifecycle.ts';
 import { executeSeatCommand } from './seats.ts';
+import {
+  CANCEL_STALE,
+  CANCEL_UNCONFIRMED,
+  cancelRound,
+  ROUND_CANCELLED,
+} from '../lobby.ts';
 import { setupCommand } from './setup.ts';
 import { statusCommand } from './status.ts';
 import { phaseCommand } from './phases.ts';
 import { voteCommand } from './ballots.ts';
 import { isOnlineAction, onlineCommand, settleOnline } from '../online.ts';
-/**
- * What the table's organizer may still do while the server runs the game:
- * ask the server to try again after it stopped, and take a finished group
- * back to the lobby. Nothing here reads or changes a role, a choice or a
- * result.
- */
-export const ORGANIZER_ACTIONS: readonly string[] = [
-  'directorRetry',
-  'returnLobby',
-];
-// In automatic play nobody holds the Storyteller's tools. A player keeps
-// their own actions; the organizer keeps the short list above; a
-// Storyteller override is refused whoever sends it. The server's own steps
-// never come through here.
+import {
+  NO_STORYTELLER,
+  ORGANIZER_ACTIONS,
+  ORGANIZER_ONLY,
+  organizes,
+} from '../storyteller/table.ts';
+// At a table the server runs nobody holds the Storyteller's tools, before
+// a game, during one or after it. A player keeps their own actions; the
+// organizer, who is one of the players, adds the short list in
+// `ORGANIZER_ACTIONS`; a Storyteller's credential and a Storyteller
+// override are refused whoever sends them. The server's own steps never
+// come through here.
 function requireAutomaticPlay(g: Game, actor: Actor, c: Command) {
-  if (!g.director) return;
-  const refusal = 'The table runs itself in this game. That is not available.';
-  requireThat(c.override === undefined, refusal);
-  requireThat(!actor.host || ORGANIZER_ACTIONS.includes(c.action), refusal);
+  if (!g.automatic && !g.director) return;
+  requireThat(c.override === undefined && !actor.host, NO_STORYTELLER);
+  requireThat(
+    !ORGANIZER_ACTIONS.includes(c.action) || organizes(g, actor),
+    ORGANIZER_ONLY,
+  );
 }
 export function executeCommand(
   g: Game,
@@ -46,11 +52,26 @@ export function executeCommand(
   // it was last committed and checks everything again.
   if (c.action === 'directorRetry') {
     requireThat(
-      actor.host && g.director?.pause?.reason === 'integrity',
+      g.director?.pause?.reason === 'integrity',
       'There is nothing to try again.',
     );
     delete g.director.pause;
+    g.director.retried = true;
     return 'Trying again.';
+  }
+  // The organizer gives up a round that cannot go on. The command names
+  // the stop it was offered for: once that stop has changed in any way (a
+  // choice arrived, a seat asked for more time, the server went on) the
+  // request is stale and does nothing.
+  if (c.action === 'cancelRound') {
+    const pause = g.director?.pause;
+    requireThat(
+      pause?.lapsed && typeof c.pause === 'string' && c.pause === pause.id,
+      CANCEL_STALE,
+    );
+    requireThat(c.confirm === true, CANCEL_UNCONFIRMED);
+    cancelRound(g, now);
+    return ROUND_CANCELLED;
   }
   const online = onlineCommand(g, actor, c, now);
   if (online !== undefined) return online;
@@ -187,6 +208,7 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
       // Asking for more time, or for another try, is not a game decision.
       'reopenChoice',
       'directorRetry',
+      'cancelRound',
     ].includes(c.action) ||
     // Who met whom is not a game decision and never reaches a recap.
     isOnlineAction(c.action) ||

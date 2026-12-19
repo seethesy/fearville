@@ -1,6 +1,12 @@
 import { database } from '@/db';
 import { requireThat } from '@/lib/game/engine';
-import { validStars, text, ratingBlock, RATING_WINDOW } from './derive';
+import {
+  validStars,
+  text,
+  ratingBlock,
+  NO_STORYTELLER_TO_RATE,
+  RATING_WINDOW,
+} from './derive';
 import { linkSeatRecords } from './results';
 import { isObjectionable, OBJECTIONABLE_COMMENT } from './moderation';
 import { ratingRef } from './reports';
@@ -8,6 +14,7 @@ import { ratingRef } from './reports';
 // Ratings stay open for two weeks after a game ends, and can be revised
 // within that window. The Storyteller must hold a linked account (otherwise
 // there is nobody to credit) and the rater must have played at that table.
+// A game the AI Storyteller ran has no Storyteller to rate.
 export const ratingWindow = RATING_WINDOW;
 
 type GameRow = {
@@ -16,7 +23,12 @@ type GameRow = {
   host_account: string | null;
   host_name: string;
   ended: number;
+  /** 1 when the AI Storyteller ran the game. */
+  ai: number;
 };
+// The columns of a `GameRow`, for a `games` row named `g`.
+const GAME_COLUMNS =
+  "g.id,g.code,g.host_account,g.host_name,g.ended,json_extract(g.recap,'$.storyteller') IS 'ai' AS ai";
 
 // Everything a player needs to decide whether they can rate this table.
 export async function ratingContext(me: string, code: string, now: number) {
@@ -24,25 +36,26 @@ export async function ratingContext(me: string, code: string, now: number) {
   await linkSeatRecords(me);
   const game = await db
     .prepare(
-      "SELECT g.id,g.code,g.host_account,g.host_name,g.ended FROM games g JOIN sessions s ON s.code=g.code AND (g.id=g.code || ':' || COALESCE(json_extract(s.state,'$.gameStartedAt'),s.created) OR EXISTS (SELECT 1 FROM json_each(s.state,'$.recaps') r WHERE json_extract(r.value,'$.id')=g.id) OR EXISTS (SELECT 1 FROM session_parts p,json_each(p.state) r WHERE p.code=s.code AND p.part LIKE 'recaps:%' AND json_extract(r.value,'$.id')=g.id)) WHERE g.code=? ORDER BY g.ended DESC LIMIT 1",
+      `SELECT ${GAME_COLUMNS} FROM games g JOIN sessions s ON s.code=g.code AND (g.id=g.code || ':' || COALESCE(json_extract(s.state,'$.gameStartedAt'),s.created) OR EXISTS (SELECT 1 FROM json_each(s.state,'$.recaps') r WHERE json_extract(r.value,'$.id')=g.id) OR EXISTS (SELECT 1 FROM session_parts p,json_each(p.state) r WHERE p.code=s.code AND p.part LIKE 'recaps:%' AND json_extract(r.value,'$.id')=g.id)) WHERE g.code=? ORDER BY g.ended DESC LIMIT 1`,
     )
     .bind(code)
     .first<GameRow>();
   if (!game) return { game: null, canRate: false, reason: 'Not recorded.' };
+  if (game.ai)
+    return { game: null, canRate: false, reason: NO_STORYTELLER_TO_RATE };
   return ratingFor(me, game, now);
 }
 
 // Rating context for one recorded game, used by every recap screen.
-// Returns null unless the viewer played in or told this game.
+// Returns null unless the viewer played in or told this game, and for a
+// game the AI Storyteller ran: its recaps show no rating at all.
 export async function ratingForGame(me: string, id: string, now: number) {
   await linkSeatRecords(me);
   const game = await database()
-    .prepare(
-      'SELECT id,code,host_account,host_name,ended FROM games WHERE id=?',
-    )
+    .prepare(`SELECT ${GAME_COLUMNS} FROM games g WHERE g.id=?`)
     .bind(id)
     .first<GameRow>();
-  if (!game) return null;
+  if (!game || game.ai) return null;
   const context = await ratingFor(me, game, now);
   return context.played || game.host_account === me ? context : null;
 }
@@ -71,6 +84,7 @@ async function ratingFor(me: string, game: GameRow, now: number) {
     played,
     ended: game.ended,
     now,
+    automatic: !!game.ai,
   });
   return {
     game: game.id,
@@ -103,12 +117,11 @@ export async function rateStoryteller(
   const db = database();
   await linkSeatRecords(me);
   const game = await db
-    .prepare(
-      'SELECT id,code,host_account,host_name,ended FROM games WHERE id=?',
-    )
+    .prepare(`SELECT ${GAME_COLUMNS} FROM games g WHERE g.id=?`)
     .bind(gameValue)
     .first<GameRow>();
   requireThat(game, 'That game was not recorded.');
+  requireThat(!game.ai, NO_STORYTELLER_TO_RATE);
   requireThat(
     game.host_account,
     'This Storyteller has not linked an account, so the rating cannot be credited.',

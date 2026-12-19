@@ -9,6 +9,7 @@ import {
   role,
   curseDef,
   phaseName,
+  AUTOMATIC_SEATS,
   type Game,
   type Actor,
   type Player,
@@ -44,6 +45,11 @@ import { controls } from './controls.ts';
 import { seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
 import { onlineView } from '../online.ts';
+import {
+  automaticLobbyIssue,
+  organizerName,
+  organizes,
+} from '../storyteller/table.ts';
 /**
  * What a viewer may know about a game the server runs, or null when people
  * run it. `waiting` is the same for every seat and says nothing of what the
@@ -61,11 +67,30 @@ function automaticView(
   const mark = g.director;
   if (!mark) return null;
   const pause = mark.pause;
+  const organizer = organizes(g, a);
   return {
     waiting: !!pause,
     reopen: !a.host && !!choiceTask && choiceLapsed(g, choiceTask, now),
-    exit: !!a.host && pause?.reason === 'choice' && !!pause.lapsed,
-    retry: !!a.host && pause?.reason === 'integrity',
+    exit: organizer && !!pause?.lapsed,
+    retry: organizer && pause?.reason === 'integrity',
+  };
+}
+/**
+ * What every seat is told about a table the server runs, or null at a table
+ * people run: who its organizer is, the only size a game is played at, that
+ * it changes nobody's rating and, in the lobby, what is still missing
+ * before a game can start. All of it is the same for every seat except
+ * `organizer`, which marks the organizer's own view.
+ */
+function storytellerView(g: Game, a: Actor) {
+  if (!g.automatic) return null;
+  return {
+    ai: true,
+    organizer: organizes(g, a),
+    organizerName: organizerName(g),
+    seats: AUTOMATIC_SEATS,
+    casual: true,
+    startIssue: g.phase === 'lobby' ? automaticLobbyIssue(g) : null,
   };
 }
 export function view(
@@ -76,6 +101,11 @@ export function view(
   sandboxHost = false,
   compactRecaps = false,
 ) {
+  // A table the server runs has no Storyteller's view. A Storyteller's
+  // credential there sees what somebody with no seat would: it is nobody,
+  // so it is not even the "host" the server's private messages come from.
+  if ((g.automatic || g.director) && a.host && !a.observer)
+    a = { ...a, id: '', host: false };
   const avatars = resolvedAvatars(g.players);
   const me = g.players.find((p) => p.id === a.id);
   const leader = candidate(g);
@@ -281,6 +311,7 @@ export function view(
             ? nightChoiceDeadlineFor(g, choiceTask)
             : (g.nightChoiceDeadline ?? 0),
     automatic: automaticView(g, a, choiceTask, now),
+    storyteller: storytellerView(g, a),
     deadline: g.deadline,
     remaining: g.remaining,
     // The full length of the clock shown now, for the timer ring: the night

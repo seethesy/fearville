@@ -19,7 +19,12 @@ import {
   type DirectorState,
 } from '../lib/game/storyteller/director.ts';
 import type { Step } from '../lib/game/storyteller/effects.ts';
-import { lanternsFixture } from '../lib/game/storyteller/fixture.ts';
+import { organizedLanterns } from '../lib/game/storyteller/fixture.ts';
+import {
+  matchSecret,
+  startAutomatic,
+  STARTED,
+} from '../lib/game/storyteller/start.ts';
 import { directMethod } from '../lib/game/table-object/director.ts';
 import type { TableContext } from '../lib/game/table-object/context.ts';
 import type { Actor, Command, Game } from '../lib/game/types.ts';
@@ -67,12 +72,28 @@ export class FakeTable {
   commits: string[] = [];
   /** Accepted commands, alarms and server steps, in order. */
   events: TableEvent[] = [];
+  /** The secret the next start is given: one per start, as at a real table. */
+  secret: () => string = matchSecret;
+  /**
+   * The scored-choices switch as the table reads it: on, off, or null when
+   * the switches could not be read.
+   */
+  scored: boolean | null = true;
+  /** Runs where the table object snapshots a starting game's progression. */
+  started?: (g: Game) => Promise<void>;
+  /** Runs after each commit, where the table object syncs game results. */
+  settled?: (
+    before: Game,
+    next: Game,
+    action: string,
+    now: number,
+  ) => Promise<void>;
   constructor(storage = memoryStorage()) {
     this.storage = storage;
     this.parts = new ObjectParts(storage);
   }
   /** A dealt Lanterns game handed to the server. */
-  static automatic(seed = SEED, game = lanternsFixture()) {
+  static automatic(seed = SEED, game = organizedLanterns()) {
     const table = new FakeTable();
     const director = enableAutomatic(game, seed);
     table.game = game;
@@ -86,8 +107,30 @@ export class FakeTable {
     table.parts.save(table.game, table.meta);
     return table;
   }
+  /** A lobby the server runs, as committed. */
+  static lobby(game: Game) {
+    const table = new FakeTable();
+    table.game = game;
+    table.meta = {
+      code: game.code,
+      version: 1,
+      created: 0,
+      retainAt: Number.MAX_SAFE_INTEGER,
+    };
+    table.parts.save(table.game, table.meta);
+    return table;
+  }
   get director(): DirectorState | undefined {
     return this.meta.director;
+  }
+  /**
+   * The server's state as it stood when the table last dropped it (the
+   * game finished or went back to the lobby), for a test to read.
+   */
+  dropped?: DirectorState;
+  /** The server's state, or what it was when the table dropped it. */
+  get record(): DirectorState {
+    return (this.meta.director ?? this.dropped)!;
   }
   // The part of the table object's commit that the server's turn relies on.
   async commit(
@@ -114,14 +157,19 @@ export class FakeTable {
     }
     const meta: TableMeta = { ...this.meta, version: this.meta.version + 1 };
     if (director) meta.director = director;
-    if (!next.director) delete meta.director;
+    if (!next.director) {
+      if (meta.director) this.dropped = meta.director;
+      delete meta.director;
+    }
     this.parts.save(next, meta);
+    const before = this.game;
     this.game = next;
     this.meta = meta;
     this.commits.push(action);
+    await this.settled?.(before, next, action, _now);
   }
   private direct(now: number) {
-    return directMethod.call(this as unknown as TableContext, now);
+    return directMethod.call(this as unknown as TableContext, now, this.scored);
   }
   /** The alarm: tick the clock, then give the server its turns. */
   alarm(now: number) {
@@ -139,8 +187,23 @@ export class FakeTable {
       const caughtUp = structuredClone(this.game);
       if (tick(caughtUp, now)) await this.commit(caughtUp, actor, 'tick', now);
       const g = structuredClone(this.game);
-      const summary = execute(g, actor, c, now);
-      await this.commit(g, actor, c.action, now);
+      // The table object starts a game itself, with a secret of its own.
+      const director =
+        c.action === 'startAutomatic'
+          ? startAutomatic(g, actor, this.secret(), now, this.scored !== false)
+          : undefined;
+      if (director) await this.started?.(g);
+      const summary = director ? STARTED : execute(g, actor, c, now);
+      await this.commit(
+        g,
+        actor,
+        c.action,
+        now,
+        undefined,
+        undefined,
+        undefined,
+        director,
+      );
       this.events.push({ kind: 'act', actor, command: c, now });
       await this.direct(now);
       return summary;

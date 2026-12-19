@@ -27,6 +27,12 @@ import {
 import type { Pattern } from '../../rite/types';
 import { type TableContext } from './context.ts';
 import { readGeneration } from '../../rite/generation-store';
+import { ORGANIZER_ACTIONS, ORGANIZER_ONLY } from '../storyteller/table.ts';
+import { matchSecret, startAutomatic, STARTED } from '../storyteller/start.ts';
+import type { DirectorState } from '../storyteller/director.ts';
+import { automaticEnabled, scoringEnabled } from '../../flags/catalog';
+import { AUTOMATIC_OFF } from '../../flags/game';
+import { organizerCredential } from './seats.ts';
 export function actionMethod(
   this: TableContext,
   code: string,
@@ -91,6 +97,20 @@ export function actionMethod(
       const g = structuredClone(this.game!),
         version = this.meta!.version;
       const viewer = this.viewer(g, actor, c.pov);
+      // The organizer's rights belong to one account's own seat. They are
+      // checked against the table's seats on every request, so a seat
+      // that changed hands, an admin's credential or a Storyteller's
+      // never carries them.
+      if (g.automatic && ORGANIZER_ACTIONS.includes(c.action))
+        requireThat(
+          organizerCredential(
+            (await this.tableFacts(code, actor.credentialHash)).rows,
+            actor,
+            g,
+            now,
+          ),
+          ORGANIZER_ONLY,
+        );
       if (rite) {
         if (
           ['configureRite', 'riteForce', 'riteRedeal', 'ritePassTurn'].includes(
@@ -119,6 +139,8 @@ export function actionMethod(
           'nightChoice',
           'reopenChoice',
           'directorRetry',
+          // Names the stop it answers, which changes with every reply.
+          'cancelRound',
           'mvpVote',
           'claimSeat',
           'leaveSeat',
@@ -165,9 +187,30 @@ export function actionMethod(
             'Some Night Rite puzzles are unavailable right now. Turn them off and save again.',
           );
       }
-      const summary = rite
-        ? riteAction(g, viewer, c, now)
-        : execute(g, viewer, c, now);
+      // The organizer starts a game at a table the server runs. The deal
+      // is worked out here, in the table's queue, from the lobby as it is
+      // committed now and a secret made for this start. It is never
+      // previewed, and the game and the server's state are written
+      // together, so no part of a deal exists unless all of it does.
+      const starting = !rite && c.action === 'startAutomatic';
+      let director: DirectorState | undefined;
+      if (starting) {
+        requireThat(!preview, 'A deal cannot be previewed.');
+        requireThat(automaticEnabled(flags), AUTOMATIC_OFF);
+        applyStartFlags(g, flags, now);
+        director = startAutomatic(
+          g,
+          viewer,
+          matchSecret(),
+          now,
+          scoringEnabled(flags),
+        );
+      }
+      const summary = starting
+        ? STARTED
+        : rite
+          ? riteAction(g, viewer, c, now)
+          : execute(g, viewer, c, now);
       requireThat(summary !== null, 'Choose a Rite action.');
       if (finished)
         await syncResult(
@@ -178,7 +221,7 @@ export function actionMethod(
         );
       if (c.action === 'configureRite' && g.rite)
         g.rite.generation = await readGeneration();
-      if (c.action === 'start') await prepareProgression(g);
+      if (c.action === 'start' || starting) await prepareProgression(g);
       if (preview) return { summary, version };
       // Preparing bank puzzles here avoids generators and writes on GET.
       tickRite(g, now);
@@ -201,6 +244,7 @@ export function actionMethod(
               },
             }
           : undefined,
+        director,
       );
       // A committed action may be what an automatic game was waiting for.
       // The server takes its turns here, in the same place in the queue;

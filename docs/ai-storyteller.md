@@ -9,22 +9,25 @@ override. The [Horrors decision matrix](horrors-decisions.md) says who owns
 each decision; this page maps where the automation lives.
 
 Human tables are unchanged. Nothing on this page runs unless a table was
-deliberately put in automatic play. No page or API starts automatic play
-yet: `enableAutomatic` is called only by tests.
+made for the server to run ([The table and its organizer](#the-table-and-its-organizer)).
 
 ## Implementation map
 
-| Path                                | Responsibility                                                                                     |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `lib/game/storyteller/clues.ts`     | Truthful clue candidates for a working information role, their stable ids and digest, and previews |
-| `lib/game/storyteller/facts.ts`     | What players have been told, as structured facts, and the threads those facts open                 |
-| `lib/game/storyteller/score.ts`     | The versioned scoring policy, the neutral pick and the ranking of one task's candidates            |
-| `lib/game/storyteller/effects.ts`   | The typed steps the server may apply, each through the engine code a Storyteller's command reaches |
-| `lib/game/storyteller/director.ts`  | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload   |
-| `lib/game/table-object/director.ts` | Runs the server's turns in the table's queue, one commit per step                                  |
-| `lib/game/storyteller/fixture.ts`   | The eight-seat Lanterns example with made-up seat ids, for offline comparison and tests only       |
-| `lib/game/storyteller/lab.ts`       | Named replays of the example and the comparison report built from them                             |
-| `scripts/generate-clue-lab.mjs`     | Writes [the comparison report](storyteller-clue-lab.md) from the replays                           |
+| Path                                | Responsibility                                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `lib/game/storyteller/clues.ts`     | Truthful clue candidates for a working information role, their stable ids and digest, and previews   |
+| `lib/game/storyteller/facts.ts`     | What players have been told, as structured facts, and the threads those facts open                   |
+| `lib/game/storyteller/score.ts`     | The versioned scoring policy, the neutral pick and the ranking of one task's candidates              |
+| `lib/game/storyteller/effects.ts`   | The typed steps the server may apply, each through the engine code a Storyteller's command reaches   |
+| `lib/game/storyteller/director.ts`  | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload     |
+| `lib/game/storyteller/table.ts`     | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks    |
+| `lib/game/storyteller/deal.ts`      | The server's deal: the pins, the arrangements compared, their two clue scores and the dealt copy     |
+| `lib/game/storyteller/start.ts`     | The organizer's start: the lobby check, the match secret, the deal and the hand-over, all or nothing |
+| `lib/game/table-object/director.ts` | Runs the server's turns in the table's queue, one commit per step                                    |
+| `lib/social/records.ts`             | What a starting and a finished game write to D1; a game the server ran is casual with no Storyteller |
+| `lib/game/storyteller/fixture.ts`   | The eight-seat Lanterns example with made-up seat ids, for offline comparison and tests only         |
+| `lib/game/storyteller/lab.ts`       | Named replays of the example and the comparison report built from them                               |
+| `scripts/generate-clue-lab.mjs`     | Writes [the comparison report](storyteller-clue-lab.md) from the replays                             |
 
 ## Clue candidates
 
@@ -119,25 +122,155 @@ changing the policy or a replay. A replay that needs a clue after a
 Detective's answer marks its second night as one on which information
 roles learn again, as they do after a finished Night Rite.
 
+## The table and its organizer
+
+A table the server runs is made on purpose and stays one for good. It
+carries `Game.automatic`: the organizer's seat and the account the
+organizer's rights belong to (the account is in no view). A table without
+it is run by a person and nothing here applies to it.
+
+- **Making one.** `POST /api/session` with `action: 'create'` and
+  `storyteller: 'ai'`, signed in, while the `ai` switch is on
+  (`automaticEnabled`; the switch starts off and has no kill). Any other
+  request makes a table its maker runs, so a client that knows nothing of
+  these tables cannot make one by accident. `newAutomaticGame` seats the
+  maker as an ordinary player. The route writes a player's credential for
+  that seat and the seat's `account_seats` row in the same batch; no
+  Storyteller's credential is ever written for the table.
+- **What it is.** Horrors of Fearville Standard, exactly eight seats
+  (`AUTOMATIC_SEATS`, `seatLimit`), never ranked, never a Sandbox, no Night
+  Rite and no custom role counts. Online Play is the maker's choice, as at
+  any table. `automaticLobbyIssue` says in public words what a lobby still
+  needs before a game can start, and every seat's view carries it
+  (`storyteller.startIssue`).
+- **Joining.** Nobody takes a seat without being shown what the table is.
+  A join by code is answered with 409 and the table's notice
+  (`tableNotice`: AI Storyteller, casual, exactly eight players, Online
+  Play or in person); the seat is taken by the request that repeats the
+  join with `storyteller: 'ai'`. An invitation lists the same notice
+  (`IncomingInvite.automatic`) and is accepted the same way. A returning
+  seat is never asked again. `components/ai-table-facts.tsx` words the
+  notice on the join dialog, the invitation and the lobby.
+- **The organizer** is the maker's seat: a player like any other, with no
+  Storyteller's view, tools, inbox or tutorial. `organizes` is true only
+  for that seat while its player is still at the table. On top of a
+  player's commands the organizer has `ORGANIZER_ACTIONS` and nothing
+  else. Each takes no arguments, so none can name a seat, a role or a
+  choice.
+- **Bound to one account's own seat.** The table object checks every
+  organizer action against its seat rows (`organizerCredential`): the
+  credential is a player's, for the organizer's seat, not an admin's, and
+  that seat belongs to the account in `Game.automatic`. A seat keeps the
+  account it was first attached to, so a new device signed in to that
+  account is the same organizer and nobody else ever is.
+- **No way to become one.** No command names an organizer. When the
+  organizer leaves or is removed (`removeMember`), the seat in
+  `Game.automatic` is cleared and the rights pass to nobody: the table
+  cannot start another game, and a game in progress runs on without an
+  organizer ([Stops](#stops)). `returnToLobby` carries the mark into the
+  next lobby unchanged.
+- **No Storyteller.** A Storyteller's credential is refused by the table
+  object (`authenticateMethod`, `seated`), by the engine
+  (`requireAutomaticPlay`) and, if it ever reached a view, is shown what
+  somebody with no seat would be (`view`). The admin console's
+  `storyteller` command refuses these tables. Messages to the Storyteller
+  are refused and the control is not offered, since nobody reads them.
+
+## The deal
+
+The organizer's `startAutomatic` deals and starts a game in one commit.
+It is the only way a game begins at a table the server runs: the
+Storyteller's `start`, the shuffle and every other setup command are
+refused there.
+
+- **In the table's queue, from the committed lobby.** The table object
+  handles the command itself (`actions.ts`): the `ai` switch must still be
+  on, the start switches are applied as for any start (`applyStartFlags`),
+  and `startAutomatic` (`start.ts`) checks the lobby as it stands
+  (`automaticLobbyIssue`: the organizer still at the table, exactly eight
+  real players on seats 1 to 8, the standard counts, no Sandbox, no Night
+  Rite). The command is never previewed. It carries the table revision
+  the organizer's client last saw and is refused when anything a start
+  is decided on changed since (`sawTableAsItStands`, `decidedOn`): a seat
+  taken, left or swapped refuses it, a chat message or a move in the
+  Village Square does not.
+- **A secret per start.** `matchSecret` draws 32 random bytes on the
+  server for this start. No request carries it and no view, message or log
+  holds it. It becomes the seed of [the state beside the game](#the-state-beside-the-game).
+- **Pins first, from the secret alone** (`dealPins`). Which Villager role
+  is Amnesiac and on which seat, which other Villager role is the
+  Detective's Sinful Villager and on which other seat, and the Horror's
+  three masks are each an even draw among everything the setup rules
+  allow. They are fixed before anything is compared and every arrangement
+  compared carries the same ones, so no score or weight can move the
+  curse, change the role it lands on or pick a target.
+- **A bounded comparison.** `dealCandidates` lists at most
+  `DEAL_CANDIDATES` (8) seeded arrangements of the other six roles. There
+  is no wider search: when none passes, the start fails (`DEAL_FAILED`)
+  and the organizer may ask again, which draws a new secret.
+- **Dealt by the setup rules, on a copy.** `applyDeal` sends each
+  candidate through the Storyteller's own commands (`choosePreset`,
+  `assignRole` for each seat, `start` with the curse, the Sinful Villager
+  and the masks) on a copy of the lobby, never with an override, and
+  `dealtAs` then checks the copy is exactly the Lanterns preset and the
+  deal. A refused candidate is dropped with its copy.
+- **Two coarse scores** (`dealFeatures`, weights in `DEAL_WEIGHTS`), both
+  read from the first night's legal clue lists ([Clue candidates](#clue-candidates)):
+  `connection` is 1 when a Teacher's clue and a Librarian's clue can name
+  the same role, `coverage` is 1 when a Teacher's clue can name a role no
+  Librarian's clue can. The best total wins and equal totals are told
+  apart by the secret. Neither score names a seat number, so turning or
+  mirroring the table changes nothing, and nothing reads a name, an
+  account, who organizes or anything about a player.
+- **Why so little is scored.** Every preference is something a player who
+  knows the policy could play on. Scoring where the evil seats are, or
+  which kinds of role sit together, made a neighbor's role up to twice as
+  likely or nearly impossible over many deals, and the distance between
+  the evil seats is the Carpenter's own clue. With these two scores every
+  role, the curse and the Sinful Villager land on each seat about one time
+  in eight and each pair sits each distance apart about one time in seven;
+  `tests/storyteller-deal.test.ts` counts both over many secrets and fails
+  on a pattern. Add a score only with that count still passing.
+- **With scored choices off** (`scoringEnabled` false, see
+  [Switches and recovery](#switches-and-recovery)) both weights are zero:
+  every legal arrangement ties and the secret alone picks one. The pins
+  and the setup rules are the same.
+- **All or nothing.** The chosen copy becomes a casual game
+  (`ranked: false`), is handed to automatic play (`enableAutomatic`) and
+  replaces the lobby in the same commit that writes the server's state.
+  Until then the lobby is untouched: no role, pick or private message
+  exists anywhere a seat could read it. Each seat is then told its own
+  character by the usual private message. The game's progression snapshot
+  is taken as for any start, casual and with no Storyteller's account
+  ([A finished game](#a-finished-game)).
+- **Once.** A second `startAutomatic` finds a game already started and is
+  refused, so a deal is never redrawn or sent again.
+
 ## Automatic play
 
-A game the server runs carries a mark, `Game.director`: the pinned scoring
-policy, the round's id and, while the server has stopped, a pause. A game
-without the mark is run by people, so every save from before automatic
-play loads as a human table. `automaticIssue` lists what may be handed to
-the server: only the dealt eight-seat Lanterns game on its first night,
-never a ranked, Sandbox or Night Rite table.
+A game the server runs carries a mark, `Game.director`: the policy it is
+played under (the scored one, `POLICY_VERSION`, or the neutral one,
+`NEUTRAL_POLICY`), the round's id and, while the server has stopped, a
+pause. A game without the mark is run by people, so every save from
+before automatic play loads as a human table. The mark and the state
+beside the game last from the deal to the game's end and no longer. `automaticIssue` lists what may be handed to
+the server: only the dealt eight-seat Lanterns game on its first night at
+a table made for the server to run, never a ranked, Sandbox or Night Rite
+table.
 
 ### Who may do what
 
 - **Players** keep their own commands (night choices, nominations, votes,
   notes) and gain one, `reopenChoice` (see [Missing choices](#missing-choices)).
   The server reads a submitted choice field for field.
-- **The organizer** (the table's host credential) keeps only
-  `ORGANIZER_ACTIONS` in `engine/execute.ts`: `returnLobby`, and
-  `directorRetry` after a stop the server may try again (see
-  [Stops](#stops)). Every other Storyteller command, rewind and edit is
-  refused.
+- **The organizer** is one of the players
+  ([The table and its organizer](#the-table-and-its-organizer)) and adds
+  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `startAutomatic` in
+  the lobby ([The deal](#the-deal)), `returnLobby` after a finished game,
+  `directorRetry` after a stop the server may try again and `cancelRound`
+  once a stop has no retry left (see [Stops](#stops)). Another seat asking for one is refused.
+- **A Storyteller's credential** is refused outright. Every Storyteller
+  command, rewind and edit is refused whoever sends it.
 - **An override** is refused whoever sends it.
 - **The server** never logs in as the Storyteller. It applies one of the
   typed steps in `effects.ts` (`night-task`, `death`, `dawn`, `day-end`),
@@ -152,7 +285,10 @@ budget, the receipts and the delivered facts. It lives in the table
 object's metadata (`TableMeta.director`), is written in the same storage
 transaction as the game and exists nowhere else: it is in no view, no
 rewind snapshot and no saved copy outside the table object. Automatic
-games take no rewind snapshots at all.
+games take no rewind snapshots at all. It is dropped, with the mark, by
+the server's first turn after the game ends, when a round is cancelled or
+abandoned and when the table returns to the lobby: the secret, the
+receipts and the facts never outlive their round.
 
 A receipt keeps six fields: an opaque id, the obligation key (round, night
 or day, task and occurrence), the policy, the revision it was committed
@@ -173,8 +309,8 @@ impairment is zero.
    A task outside the supported list, or an impaired role with no neutral
    rule, stops the game instead of guessing.
 2. `propose` works out the step. A clue uses the pinned scorer over the
-   stored facts; if scoring throws, the neutral pick among the same legal
-   options stands in.
+   stored facts. Under the neutral policy, or if scoring throws, the
+   neutral pick among the same legal options stands in.
 3. `commitProposal` checks the proposal against the table as it now
    stands: round, epoch, consent revision, policy, table revision, phase,
    night and day, the obligation's key and the id of the player's choice it
@@ -234,19 +370,44 @@ code; it is never forced and never handed to a human Storyteller.
 
 - **Try again.** A pause of reason `integrity` sets `automatic.retry` in
   the organizer's view only. `directorRetry` (organizer only, no
-  arguments) clears the pause and the server takes its turn again from
-  the same obligation. If nothing changed it stops again, with a new
-  bound. The command reveals nothing: the organizer still sees no role,
-  no code and no reason.
+  arguments) clears the pause, marks the game `retried` and the server
+  takes its turn again from the same obligation. If nothing changed it
+  stops again, with a new bound. The command reveals nothing: the
+  organizer still sees no role, no code and no reason. The first step
+  that succeeds takes the `retried` mark off again.
 - **Sealed.** A pause of reason `sealed` cannot be tried again
   ([Restore and reload](#restore-and-reload)).
+- **No retry left.** `pause.lapsed` says the stop has nothing more to
+  wait for: every missing choice's window ran out
+  ([Missing choices](#missing-choices)), the server stopped again after
+  the organizer asked it to try again, or the game is sealed. It sets
+  `automatic.exit` in the organizer's view only, and nothing in any other.
+- **Cancelling the round.** While `pause.lapsed` is set the organizer's
+  controls hold `cancelRound`. The command carries the stop's id
+  (`pause`, a hidden field of that control, in no other view) and
+  `confirm: true` from the dialog's tick. It is refused unless that id is
+  the current stop's and the stop is still lapsed, so it is settled in
+  the table's queue against whatever came first: a reply, a reopened
+  window or a retry gives the stop a new id or ends it, and the
+  cancellation is stale; once the cancellation is committed the game is a
+  lobby, so a request for more time and a late answer are refused.
+  `cancelRound` (`lobby.ts`) throws the round away: everyone is back in
+  the lobby with their seat, with one message that names nobody. There is
+  no winner, no reveal, no recap, no MVP vote, no rating and nothing a
+  result is worked out from; the commit is not one the result sync acts
+  on (`effectful`). Recaps of earlier games, their votes and the session
+  count are untouched, and the table's own storage drops the server's
+  state with the mark. The next `startAutomatic` draws a new secret and
+  so a new round id.
 - **The bound.** A stop of any reason that has stood for
-  `ABANDON_AFTER_MS` (30 minutes from when it began; a reopened choice
-  window does not extend it) ends the game through `abandonGame`: the
-  table returns to an ordinary lobby with one neutral message, no winner,
-  no recap and no rating. `directorWake` asks for the alarm at that time,
-  so an abandoned table needs nobody to open it.
-- **Leaving sooner.** The organizer's `returnLobby` works during any stop.
+  `ABANDON_AFTER_MS` (24 hours from when it began; a reopened choice
+  window does not extend it) ends the same way through `abandonGame`,
+  with its own neutral message. `directorWake` asks for the alarm at that
+  time, so an abandoned table needs nobody to open it. A game that is not
+  stopped is never given up, however long it takes.
+- **Without the organizer.** If the organizer has left, nobody can retry
+  or cancel and no seat is offered either: the stop waits for the missing
+  seats, who can still answer or ask for more time, or for the bound.
 
 ### Missing choices
 
@@ -282,8 +443,8 @@ part in `director.ts`.
   only, never whose choice is missing. Any reply or new window clears it,
   so with several seats missing it needs all of their windows to have run
   out. After that turn the server asks for no wake until a person acts
-  or the stop's bound runs out ([Stops](#stops)). The flag announces that
-  leaving is possible; this build has no command that cancels a round.
+  or the stop's bound runs out. The organizer may then cancel the round
+  ([Stops](#stops)).
 
 A missing vote is not a missing choice: the ballot closes on its timer and
 counts it as an abstention, as at any table. A table people run is
@@ -305,17 +466,84 @@ decides after the timer, and `reopenChoice` is refused.
 - `withdrawConsent` forgets what players made public and raises the
   consent revision. Receipts and applied steps are unchanged.
 
+### A finished game
+
+A game the server ran ends like any other: the winner, the full reveal,
+the recap and one MVP vote for every seat. What it writes is a casual
+game with no Storyteller (`lib/social/records.ts`, `deriveResult`).
+
+- **Every seat gets a player's outcome.** The start takes the usual
+  progression snapshot (`prepareProgression`) with `ranked: false`: each
+  seat's account, so its XP and record are kept, and ratings that cannot
+  move. The finished game's `game_players` rows are, column for column,
+  those of a casual game a person ran with the same seats and votes: base
+  XP, MVP share, the seat's account, role and outcome, and an Elo change
+  of zero. A guest's row joins their account when they save the seat
+  (`linkSeatRecords`), once.
+- **The organizer is one of them.** One row, one MVP vote for another
+  player and no other reward.
+- **No Storyteller exists to reward.** The `games` row has no
+  `host_account` (none is looked up, at the end or later) and `host_xp` 0. Votes filed under the Storyteller count for nothing (`mvpShares`).
+  The recap carries `storyteller: 'ai'`, in the table's state and in
+  `games.recap`: recap screens show no Storyteller rating for it,
+  `rateStoryteller` refuses it (`NO_STORYTELLER_TO_RATE`) and no account
+  can be linked as its Storyteller afterwards.
+- **Never ranked.** `ranked` is 0 whatever the game carries, no rated-game
+  lock (`ranked_seats`) is taken and no Elo changes.
+- **Once.** The result is keyed by the table's code and the game's start,
+  so a repeated sync, a late MVP vote, the return to the lobby and another
+  round update the same rows or write new ones for the new game; nothing
+  is counted twice. A cancelled or abandoned round is never in the `ended`
+  phase and writes nothing.
+
+### Switches and recovery
+
+Two switches, both in the admin console's AI Storyteller group
+(`lib/flags/catalog.ts`). Neither has a kill: no switch ends a running
+game.
+
+| Switch       | Starts | Off means                                                                                                    |
+| ------------ | ------ | ------------------------------------------------------------------------------------------------------------ |
+| `ai`         | off    | No new table the server runs and no new game at one. Games under way go on, with neutral picks               |
+| `ai.scoring` | on     | Tables and starts stay open. New games are dealt and played on neutral picks, and games under way change too |
+
+- **Scored only while both are on** (`scoringEnabled`).
+- **A game under way changes once, in a commit of its own.** Before a
+  wake's first step the table object reads the switches (`knownFlags`);
+  when scoring is known to be off, `withoutScoring` moves the game's mark
+  and the state beside it to `NEUTRAL_POLICY` together and raises the
+  epoch, so a step worked out under the scored policy can no longer be
+  applied. What was already applied stays, and each receipt names the
+  policy it was taken under. The game never changes back.
+- **Unknown is not off.** Switches that could not be read (no cached copy
+  and a failed read) change no game.
+- **Under the neutral policy** every supported obligation still has a
+  step: the engine's own results, the players' choices and `neutralPick`
+  where a clue was scored. Where no supported step exists the game stops
+  as it always does ([Stops](#stops)), for the organizer to retry or
+  cancel. Closing the pilot never hands anybody a Storyteller's access.
+
 ## Extension and verification
 
-| Test                                 | Covers                                                                                                    |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `tests/storyteller-clues.test.ts`    | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                      |
-| `tests/storyteller-score.test.ts`    | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report |
-| `tests/storyteller-director.test.ts` | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore       |
-| `tests/storyteller-choices.test.ts`  | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
-| `tests/storyteller-game.test.ts`     | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound |
-| `tests/director-table.ts`            | A unit-test table: the real queue, storage and server-turn method, with a log of every event              |
-| `tests/director-play.ts`             | Plays a scripted game at that table and replays its log by hand with Storyteller commands                 |
+| Test                                  | Covers                                                                                                    |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `tests/storyteller-clues.test.ts`     | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                      |
+| `tests/storyteller-score.test.ts`     | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report |
+| `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore       |
+| `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start              |
+| `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing       |
+| `tests/storyteller-cancel.test.ts`    | Cancelling a round: only once no retry is left, the race with more time, nothing left behind, the bound   |
+| `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
+| `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound |
+| `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery  |
+| `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event              |
+| `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                 |
+| `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by eight devices' own views     |
+
+`tests/automatic-table-integration.mjs` runs the compiled Worker: the
+switches, a table with no Storyteller's session, eight devices over HTTP
+and sockets, the organizer's start and the casual game it saves. It plays
+no whole game, because the night and day clocks run in real time.
 
 `tests/concurrency.test.ts`, `tests/saved-state.test.ts`,
 `tests/game-parts.test.ts` and `tests/hidden-info-leak.test.ts` each hold

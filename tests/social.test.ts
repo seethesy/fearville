@@ -11,6 +11,8 @@ import {
   text,
   ratingBlock,
   RATING_WINDOW,
+  HOST_XP,
+  NO_STORYTELLER_TO_RATE,
 } from '../lib/social/derive.ts';
 
 const host = { id: 'host', host: true };
@@ -70,6 +72,37 @@ void test('a finished game records final alignment, roles, and the winner', () =
   );
 });
 
+void test('a game the AI Storyteller ran records the same seats as a casual game a person ran, with no Storyteller', () => {
+  const roles = ['mortician', 'hoflibrarian', 'teacher', 'basilisk', 'monster'];
+  const end = (g: ReturnType<typeof game>) => {
+    execute(g, host, { action: 'start' }, 100);
+    g.players[2].alive = false;
+    g.mvpVotes = { [g.players[0].id]: [g.players[1].id] };
+    execute(g, host, { action: 'end', winner: 'good' }, 200);
+    return g;
+  };
+  const human = end(game(roles));
+  const ai = end(game(roles));
+  // The same finished game, at a table the server runs.
+  ai.players.forEach((p, i) => (p.id = human.players[i].id));
+  ai.hostName = 'AI Storyteller';
+  ai.automatic = { organizer: ai.players[0].id, account: 'organizer' };
+  const [mine, theirs] = [ai, human].map((g) => deriveResult(g, 50, 200)!);
+  assert.deepEqual(mine.seats, theirs.seats);
+  // Only who ran the game differs.
+  const { automatic, hostXp, hostName, ...result } = mine;
+  const { automatic: byPerson, hostXp: earned, hostName: _, ...other } = theirs;
+  assert.deepEqual(result, other);
+  assert.deepEqual([automatic, hostXp, hostName], [true, 0, 'AI Storyteller']);
+  assert.deepEqual([byPerson, earned], [false, HOST_XP]);
+  assert.equal(HOST_XP, 300);
+  // It is casual whatever a snapshot beside it claims.
+  ai.progression = { ranked: true, hostAccount: 'somebody', seats: [] };
+  human.progression = { ranked: true, hostAccount: 'somebody', seats: [] };
+  assert.equal(deriveResult(ai, 50, 200)!.ranked, false);
+  assert.equal(deriveResult(human, 50, 200)!.ranked, true);
+});
+
 void test('winner labels with rulings still map to a team', () => {
   assert.equal(winnerOf('Evil · Banshee execution'), 'evil');
   assert.equal(winnerOf('Good'), 'good');
@@ -104,4 +137,10 @@ void test('Storyteller rating eligibility and its two-week window', () => {
   assert.match(ratingBlock({ ...base, played: false }), /Only players seated/);
   assert.equal(ratingBlock({ ...base, now: RATING_WINDOW - 1 }), '');
   assert.match(ratingBlock({ ...base, now: RATING_WINDOW }), /window/);
+  // A game the AI Storyteller ran has nobody to rate, whoever asks.
+  for (const input of [base, { ...base, storyteller: null }])
+    assert.equal(
+      ratingBlock({ ...input, automatic: true }),
+      NO_STORYTELLER_TO_RATE,
+    );
 });
