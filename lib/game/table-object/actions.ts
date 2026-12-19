@@ -121,13 +121,13 @@ export function actionMethod(
         !canApplyUnchangedEdit(g, viewer, c)
       )
         throw new UserError('The table changed. Review this action again.');
-      if (c.action === 'returnLobby' && g.phase === 'ended')
-        await syncResult(
-          g,
-          g.gameStartedAt ?? this.meta!.created,
-          now,
-          version,
-        );
+      // The finished game is what a result is worked out from, and
+      // returning to the lobby clears it. It is kept here and recorded only
+      // once the command is known to be allowed and real.
+      const finished =
+        c.action === 'returnLobby' && g.phase === 'ended' && !c.preview
+          ? structuredClone(g)
+          : undefined;
       if (c.action === 'undo' || c.action === 'rewind') {
         const entry =
           c.action === 'undo'
@@ -159,6 +159,13 @@ export function actionMethod(
         ? riteAction(g, viewer, c, now)
         : execute(g, viewer, c, now);
       requireThat(summary !== null, 'Choose a Rite action.');
+      if (finished)
+        await syncResult(
+          finished,
+          finished.gameStartedAt ?? this.meta!.created,
+          now,
+          version,
+        );
       if (c.action === 'configureRite' && g.rite)
         g.rite.generation = await readGeneration();
       if (c.action === 'start') await prepareProgression(g);

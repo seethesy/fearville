@@ -88,6 +88,33 @@ const guarded = await call('/api/game', token, {
 assert.equal(guarded.status, 409);
 assert.match(guarded.data.error, /table changed/i);
 
+// A setup or lifecycle command is decided from the whole lobby. Carrying
+// the lobby's phase does not let it through once someone has joined.
+const stale = (await call('/api/game', token)).data.version;
+const third = await call('/api/session', '', {
+  action: 'join',
+  code,
+  name: 'Third Player',
+});
+assert.equal(third.status, 200, JSON.stringify(third.data));
+for (const command of [
+  { action: 'start' },
+  { action: 'configure', discussion: 90 },
+  { action: 'randomAssign' },
+  { action: 'setScript', script: 'celestials' },
+]) {
+  const refused = await call('/api/game', token, {
+    ...command,
+    phaseToken: '0:0:lobby',
+    version: stale,
+  });
+  assert.equal(refused.status, 409, command.action);
+  assert.match(refused.data.error, /table changed/i);
+}
+const after = (await call('/api/game', token)).data;
+assert.equal(after.phase, 'lobby');
+assert.equal(after.players.length, 3);
+
 console.log(
-  'PASS: safe stale actions, simultaneous player updates and unrelated seat edits apply to the latest table; starting remains guarded.',
+  'PASS: safe stale actions, simultaneous player updates and unrelated seat edits apply to the latest table; setup and starting need the current table.',
 );

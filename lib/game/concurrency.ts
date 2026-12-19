@@ -20,6 +20,22 @@ const safeHostActions = new Set([
   'nightDefer',
   'resolveDeath',
 ]);
+// These commands are decided from the whole table as the Storyteller saw
+// it: who is seated, what is set up, how the game stands. The lobby is one
+// phase from the first seat to the deal, so a phase alone cannot show that
+// the table is still the one they decided on. They always need the current
+// revision.
+const revisionHostActions = new Set([
+  'configure',
+  'start',
+  'setScript',
+  'setRoleDistribution',
+  'setRoleSet',
+  'randomAssign',
+  'shuffleRoles',
+  'end',
+  'overridePhase',
+]);
 const playerActions = new Set([
   'claimSeat',
   'leaveSeat',
@@ -47,10 +63,12 @@ export function canApplyLatest(actor: Actor, command: Command): boolean {
   if (!actor.host) return playerActions.has(command.action);
   if (command.action === 'undo' || command.action === 'rewind')
     return typeof command.history === 'string' && command.history.length > 0;
-  // A control belongs to a phase, not a global table revision. Chat, notes,
-  // puzzle moves and other players' choices cannot invalidate that control.
+  // A control that runs the game belongs to a phase, not a global table
+  // revision. Chat, notes, puzzle moves and other players' choices cannot
+  // invalidate that control.
   if (
     command.action !== 'edit' &&
+    !revisionHostActions.has(command.action) &&
     typeof command.phaseToken === 'string' &&
     command.phaseToken.length > 0
   )

@@ -108,7 +108,10 @@ void test('Storyteller controls survive unrelated actions but cannot cross phase
     ...Object.fromEntries(control.fields.map((f) => [f.key, f.value])),
     override: true,
   };
-  assert.equal(canApplyLatest(host, command), true);
+  // Dealing is decided from the whole lobby, so it needs the current
+  // revision; a control that runs the phase does not.
+  assert.equal(canApplyLatest(host, command), false);
+  assert.equal(canApplyLatest(host, { ...command, action: 'advance' }), true);
   execute(
     g,
     { id: g.players[0].id, host: false },

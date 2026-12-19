@@ -44,7 +44,15 @@ Observed in code:
   `Command` is untyped (`{ action: string; ... }`); each handler validates its
   own fields with `requireThat`.
 - **Snapshots.** Most commands call `snapshot()` first so the Storyteller can
-  undo or rewind; `vote` and `chat` do not.
+  undo or rewind; `vote` and `chat` do not. A snapshot holds every `Game`
+  field except those in `UNSAVED` (`lib/game/engine/lifecycle.ts`: history,
+  messages, log, notebooks, recaps, Online Play). Undo and rewind remove
+  every other field from the live game before copying the snapshot in, so a
+  field the game gained after the snapshot never survives a restore.
+- **Lobby return.** `returnToLobby()` (`lib/game/lobby.ts`) rebuilds each
+  player from `id`, `name`, `seat`, `avatar`, `deathEffect` and `dummy`
+  only; a new per-game `Player` field needs no reset code. `hofStartState()`
+  also clears `uses` and `copy` when roles are dealt.
 - **Night gating.** `night`, `nightSkip` and `dawn` wait for
   `nightChoicesReady()`.
 - **Scripts.** `SCRIPTS` in `lib/game/types/setup.ts` has `horrors`
@@ -156,8 +164,16 @@ Observed in code:
   `ALLOWED_REVEALS`.
 - **Concurrency.** The Durable Object serializes operations
   (`lib/game/serial.ts`). `lib/game/concurrency.ts` lists commands safe to
-  apply to the latest state; `lib/game/scoped-update.ts` writes independent
-  changes as scoped updates. Consumer: `lib/game/table-object/actions.ts`.
+  apply to the latest state: a Storyteller control that carries its
+  `phaseToken` applies while the phase is the same, except the setup and
+  lifecycle commands in `revisionHostActions` (`configure`, `start`,
+  `setScript`, `setRoleDistribution`, `setRoleSet`, `randomAssign`,
+  `shuffleRoles`, `end`, `overridePhase`), which always need the current
+  revision and otherwise get 409. `lib/game/scoped-update.ts` writes
+  independent changes as scoped updates. Consumer:
+  `lib/game/table-object/actions.ts`, which also records a finished game's
+  result on `returnLobby` only after the command was accepted and is not a
+  preview.
 - **Timers.** One alarm per table covers phase deadlines, night-choice expiry
   and Rite deadlines (`tick`, `nextDeadline`; see [realtime.md](realtime.md)).
 
