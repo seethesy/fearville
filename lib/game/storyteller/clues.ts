@@ -7,11 +7,17 @@
 // departed role has no night task, so it has no candidates either.
 import { role, type Game, type Player } from '../types.ts';
 import { healthy, requireThat, tasks } from '../engine.ts';
-import { hmsResolve, seats, team } from '../hms.ts';
-import { hash, isHof, isHofRole, pairClueHolds } from '../hof.ts';
+import { hmsResolve, seatNeighbors, seats, team } from '../hms.ts';
+import {
+  hash,
+  isHof,
+  isHofRole,
+  neighborClueHolds,
+  pairClueHolds,
+} from '../hof.ts';
 
 /** Abilities whose clue the Storyteller chooses among truthful options. */
-export type ClueAbility = 'hoflibrarian';
+export type ClueAbility = 'hoflibrarian' | 'teacher';
 /** What a clue states: one of these seats was dealt this role. */
 export type Proposition = { kind: 'oneOf'; seats: string[]; role: string };
 export type ClueCandidate = {
@@ -51,7 +57,10 @@ export type ClueOptions = {
   refused?: OptionsRefusal;
 };
 
-const SUPPORTED: readonly string[] = ['hoflibrarian'] satisfies ClueAbility[];
+const SUPPORTED: readonly string[] = [
+  'hoflibrarian',
+  'teacher',
+] satisfies ClueAbility[];
 
 const hex = (n: number) => n.toString(16).padStart(8, '0');
 /** A short identity for a text: the same text always gives the same value. */
@@ -90,6 +99,22 @@ export function librarianRefusal(
   return null;
 }
 
+/**
+ * Why a Teacher may not be told that a neighbor is `reveal`, or null when
+ * the clue is legal and true: a role dealt to one of the two seats beside
+ * them.
+ */
+export function teacherRefusal(
+  g: Game,
+  recipient: Player,
+  reveal: string,
+): ClueRefusal | null {
+  if (!isHofRole(reveal)) return 'wrong-role-type';
+  if (!neighborClueHolds(seatNeighbors(g, recipient), reveal))
+    return 'no-holder';
+  return null;
+}
+
 function refusal(
   g: Game,
   key: string,
@@ -117,6 +142,15 @@ export function clueOptions(g: Game, key: string): ClueOptions {
   if ('refused' in found)
     return { task: key, candidates: [], digest: optionsDigest([]), ...found };
   const { recipient, ability } = found;
+  const candidates =
+    ability === 'teacher'
+      ? teacherCandidates(g, key, recipient)
+      : librarianCandidates(g, key, recipient);
+  candidates.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+  return { task: key, candidates, digest: optionsDigest(candidates) };
+}
+
+function librarianCandidates(g: Game, key: string, recipient: Player) {
   const candidates: ClueCandidate[] = [];
   const order = seats(g);
   for (const [i, a] of order.entries())
@@ -128,15 +162,33 @@ export function clueOptions(g: Game, key: string): ClueOptions {
         candidates.push({
           id: `${key}/${pair.join('+')}/${holder.role}`,
           task: key,
-          ability,
+          ability: 'hoflibrarian',
           recipient: recipient.id,
           proposition: { kind: 'oneOf', seats: pair, role: holder.role },
           fields: { target: a.id, target2: b.id, reveal: holder.role },
           impact: 'information',
         });
       }
-  candidates.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
-  return { task: key, candidates, digest: optionsDigest(candidates) };
+  return candidates;
+}
+// One candidate per role dealt to a neighbor. The seats are always the two
+// neighbors, so the role is the only thing to choose.
+function teacherCandidates(g: Game, key: string, recipient: Player) {
+  const near = seatNeighbors(g, recipient);
+  const pair = near.map((q) => q.id).sort();
+  return [...new Set(near.map((q) => q.role))]
+    .filter((id) => !teacherRefusal(g, recipient, id))
+    .map(
+      (id): ClueCandidate => ({
+        id: `${key}/${pair.join('+')}/${id}`,
+        task: key,
+        ability: 'teacher',
+        recipient: recipient.id,
+        proposition: { kind: 'oneOf', seats: pair, role: id },
+        fields: { reveal: id },
+        impact: 'information',
+      }),
+    );
 }
 
 export type CluePreview = {
@@ -148,7 +200,13 @@ export type CluePreview = {
 /** How a proposition reads to its recipient. */
 export function propositionText(g: Game, c: ClueCandidate) {
   const name = (id: string) => g.players.find((p) => p.id === id)?.name ?? '';
-  return `One of ${name(c.fields.target)} and ${name(c.fields.target2)} is the ${role(c.proposition.role)?.name}.`;
+  const shown = role(c.proposition.role)?.name;
+  if (c.ability === 'teacher') {
+    const me = g.players.find((p) => p.id === c.recipient);
+    const near = me ? seatNeighbors(g, me) : [];
+    return `One of your neighbors (${near.map((q) => q.name).join(' and ')}) is the ${shown}.`;
+  }
+  return `One of ${name(c.fields.target)} and ${name(c.fields.target2)} is the ${shown}.`;
 }
 /**
  * What giving a candidate would deliver. It resolves the night task on a

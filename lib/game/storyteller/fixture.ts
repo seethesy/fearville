@@ -36,7 +36,12 @@ export function lanternsFixture(
     ...newPlayer('Seat ' + (i + 1), i + 1),
     id: seatId(i + 1),
   }));
-  execute(g, HOST, { action: 'choosePreset', preset: lanternsPreset().id }, now);
+  execute(
+    g,
+    HOST,
+    { action: 'choosePreset', preset: lanternsPreset().id },
+    now,
+  );
   roles.forEach((id, i) =>
     execute(
       g,
@@ -74,11 +79,6 @@ export function resolveUntil(g: Game, key: string, now: number) {
   for (;;) {
     const task = tasks(g).find((t) => !t.done);
     if (!task || task.key === key) return task;
-    execute(
-      g,
-      HOST,
-      { action: 'night', task: task.key, night: g.night },
-      now,
-    );
+    execute(g, HOST, { action: 'night', task: task.key, night: g.night }, now);
   }
 }
