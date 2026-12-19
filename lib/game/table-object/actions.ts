@@ -8,7 +8,11 @@ import { riteAction, tickRite } from '../../rite/engine';
 import { tableView } from '../visible-view';
 import { actionID, normalizeCommand, type ActionAck } from '../socket-protocol';
 import { riteView } from '../../rite/view';
-import { canApplyLatest, canApplyUnchangedEdit } from '../concurrency';
+import {
+  canApplyLatest,
+  canApplyUnchangedEdit,
+  sawTableAsItStands,
+} from '../concurrency';
 import { prepareProgression } from '../../social/start';
 import { syncResult } from '../../social/results';
 import type { Actor, Command } from '../types';
@@ -123,6 +127,7 @@ export function actionMethod(
         ].includes(c.action) &&
         c.version !== version &&
         !canApplyLatest(viewer, c) &&
+        !sawTableAsItStands(viewer, c, this.meta!.revised ?? 0, version) &&
         !canApplyUnchangedEdit(g, viewer, c)
       )
         throw new UserError('The table changed. Review this action again.');

@@ -111,9 +111,50 @@ for (const command of [
   assert.equal(refused.status, 409, command.action);
   assert.match(refused.data.error, /table changed/i);
 }
+const quiet = (await call('/api/game', token)).data;
+assert.equal(quiet.phase, 'lobby');
+assert.equal(quiet.players.length, 3);
+
+// A change that setup is not decided on, here a player's avatar, moves the
+// table on without making the Storyteller's setup command stale. The setup
+// change itself does.
+const avatar = await call('/api/game', joined.data.token, {
+  action: 'setAvatar',
+  avatar: quiet.players[0].avatar,
+});
+assert.equal(avatar.status, 200, JSON.stringify(avatar.data));
+assert.ok(
+  (await call('/api/game', token)).data.version > quiet.version,
+  'the avatar change is a new revision',
+);
+const timers = Object.fromEntries(
+  quiet.controls
+    .find((control) => control.action === 'configure')
+    .fields.map((field) => [field.key, field.value ?? '']),
+);
+assert.notEqual(timers.discussion, '1:30');
+const unaffected = await call('/api/game', token, {
+  ...timers,
+  action: 'configure',
+  discussion: 90,
+  version: quiet.version,
+});
+assert.equal(unaffected.status, 200, JSON.stringify(unaffected.data));
+assert.equal(
+  unaffected.data.game.controls
+    .find((control) => control.action === 'configure')
+    .fields.find((field) => field.key === 'discussion').value,
+  '1:30',
+);
+const overtaken = await call('/api/game', token, {
+  action: 'setScript',
+  script: 'celestials',
+  phaseToken: '0:0:lobby',
+  version: quiet.version,
+});
+assert.equal(overtaken.status, 409, JSON.stringify(overtaken.data));
 const after = (await call('/api/game', token)).data;
-assert.equal(after.phase, 'lobby');
-assert.equal(after.players.length, 3);
+assert.equal(after.script ?? 'horrors', 'horrors');
 
 // A preview changes nothing and leaves no receipt: the real command sent
 // under the same request id runs, and only a retry of that is answered
@@ -145,5 +186,5 @@ assert.equal(retried.status, 200, JSON.stringify(retried.data));
 assert.equal(await roleNow(), 'teacher');
 
 console.log(
-  'PASS: safe stale actions, simultaneous player updates and unrelated seat edits apply to the latest table; setup and starting need the current table; a preview leaves no receipt.',
+  'PASS: safe stale actions, simultaneous player updates and unrelated seat edits apply to the latest table; setup and starting need a table unchanged in what they are decided on; a preview leaves no receipt.',
 );

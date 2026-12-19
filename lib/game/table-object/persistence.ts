@@ -2,6 +2,7 @@ import { UserError } from '../../http/response.ts';
 import { database } from '@/db';
 import { readD1, saveD1 } from '../store';
 import { inheritStored } from '../part-store';
+import { decidedOn } from '../concurrency';
 import { type ActionAck } from '../socket-protocol';
 import { syncResult, syncMvp, voidResult } from '../../social/results';
 import { pendingSnapshots, type TableMeta } from '../object-storage';
@@ -209,6 +210,9 @@ export async function commitMethod(
   const meta: TableMeta = {
     ...oldMeta,
     version: oldMeta.version + 1,
+    ...(decidedOn(before) === decidedOn(next)
+      ? {}
+      : { revised: oldMeta.version + 1 }),
     retainAt: now + TABLE_RETENTION,
     projection: {
       id: pending?.id ?? crypto.randomUUID(),

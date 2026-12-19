@@ -23,8 +23,8 @@ const safeHostActions = new Set([
 // These commands are decided from the whole table as the Storyteller saw
 // it: who is seated, what is set up, how the game stands. The lobby is one
 // phase from the first seat to the deal, so a phase alone cannot show that
-// the table is still the one they decided on. They always need the current
-// revision.
+// the table is still the one they decided on. They need a revision no older
+// than the last change to what they are decided on (`decidedOn`).
 const revisionHostActions = new Set([
   'configure',
   'start',
@@ -98,6 +98,65 @@ export function canApplyLatest(actor: Actor, command: Command): boolean {
     default:
       return true;
   }
+}
+
+/**
+ * What a setup or lifecycle command is decided on, as one comparable string:
+ * the whole table but what moves without changing that decision. Chat, the
+ * log and history, notes, recaps, MVP votes, puzzle and Online Play state,
+ * a running countdown and a player's avatar or death effect are left out.
+ * Two tables with the same string are the same table to the Storyteller
+ * setting one up, starting it, ending it or moving its phase.
+ */
+export function decidedOn(g: Game): string {
+  const table: Partial<Game> = { ...g };
+  for (const key of [
+    'messages',
+    'log',
+    'history',
+    'notebooks',
+    'recaps',
+    'mvpVotes',
+    'rite',
+    'online',
+    'deadline',
+    'remaining',
+    'nominationRemaining',
+    'nightChoiceDeadline',
+    'nightChoiceDeadlines',
+  ] as const)
+    delete table[key];
+  return JSON.stringify({
+    ...table,
+    players: g.players.map((p) => ({
+      ...p,
+      notes: undefined,
+      avatar: undefined,
+      deathEffect: undefined,
+    })),
+  });
+}
+
+/**
+ * A setup or lifecycle command from an older revision still applies when
+ * nothing it is decided on has changed since: `revised` is the revision of
+ * the last such change, `version` the table's current one.
+ */
+export function sawTableAsItStands(
+  actor: Actor,
+  command: Command,
+  revised: number,
+  version: number,
+): boolean {
+  const seen = command.version;
+  return (
+    actor.host &&
+    revisionHostActions.has(command.action) &&
+    typeof seen === 'number' &&
+    Number.isInteger(seen) &&
+    seen >= revised &&
+    seen <= version
+  );
 }
 
 // A stale edit is safe when this seat's editable fields have not changed.

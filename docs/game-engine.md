@@ -172,8 +172,15 @@ Observed in code:
   `phaseToken` applies while the phase is the same, except the setup and
   lifecycle commands in `revisionHostActions` (`configure`, `start`,
   `setScript`, `setRoleDistribution`, `setRoleSet`, `randomAssign`,
-  `shuffleRoles`, `end`, `overridePhase`), which always need the current
-  revision and otherwise get 409. `lib/game/scoped-update.ts` writes
+  `shuffleRoles`, `end`, `overridePhase`). Those need a revision no older
+  than the last change to what they are decided on and otherwise get 409.
+  `decidedOn(game)` is that basis: the table without chat, the log and
+  history, notes, recaps, MVP votes, puzzle and Online Play state, a running
+  countdown and avatars. The table object keeps the revision of its last
+  change in `meta.revised` (set by a commit or a D1 load that changes the
+  basis), so a chat message, a saved note or the table's own timer and
+  puzzle updates never make the Storyteller's setup command stale, while a
+  join, a seat move or a setup edit does. `lib/game/scoped-update.ts` writes
   independent changes as scoped updates. Consumer:
   `lib/game/table-object/actions.ts`, which also records a finished game's
   result on `returnLobby` only after the command was accepted and is not a

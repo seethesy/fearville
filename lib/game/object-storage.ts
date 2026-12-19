@@ -12,6 +12,11 @@ import type { DirectorState } from './storyteller/director.ts';
 export type TableMeta = {
   code: string;
   version: number;
+  /**
+   * The revision that last changed what a setup or lifecycle command is
+   * decided on (`decidedOn`). Absent while no commit has changed it.
+   */
+  revised?: number;
   created: number;
   retainAt: number;
   timerThrough?: number;

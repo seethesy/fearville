@@ -2,6 +2,7 @@ import { UserError } from '../../http/response.ts';
 import { database } from '@/db';
 import { adminAllowlist } from '@/lib/admin/access';
 import { readD1 } from '../store';
+import { decidedOn } from '../concurrency';
 import { requireThat, nextDeadline } from '../engine';
 import { ObjectParts } from '../object-storage';
 import { directorAfterReload, directorWake } from '../storyteller/director.ts';
@@ -75,6 +76,7 @@ export async function importD1Method(
 ): Promise<void> {
   const loaded = await readD1(code);
   const previous = this.meta;
+  const shown = this.game;
   this.dropSeats();
   this.d1PartsUnknown = false;
   if (reset) this.parts.reset();
@@ -89,6 +91,12 @@ export async function importD1Method(
   this.meta = {
     code,
     version,
+    // Setup commands sent before the load need review, unless it brought
+    // back the table their sender was shown.
+    revised:
+      !reset && shown && decidedOn(shown) === decidedOn(loaded.game)
+        ? previous?.revised
+        : version,
     created: loaded.created,
     retainAt: previous?.retainAt ?? Date.now() + TABLE_RETENTION,
     receipts:

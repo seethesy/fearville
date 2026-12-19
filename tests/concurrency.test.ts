@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   canApplyLatest,
   canApplyUnchangedEdit,
+  decidedOn,
+  sawTableAsItStands,
 } from '../lib/game/concurrency.ts';
 import { execute, nightChoiceTask, tasks } from '../lib/game/engine.ts';
 import { seatId } from '../lib/game/storyteller/fixture.ts';
@@ -157,4 +159,88 @@ void test('an automatic table refuses the Storyteller commands that could otherw
     1,
   );
   assert.equal(table.game.done.filter((k) => k === 'minioninfo').length, 1);
+});
+
+void test('chat, notes, avatars, puzzles and a running countdown leave what setup is decided on unchanged', () => {
+  const game = newGame('BASIS', 'Host');
+  game.players.push(newPlayer('Ada', 1), newPlayer('Ben', 2));
+  const basis = decidedOn(game);
+  const noise = structuredClone(game);
+  noise.messages.push({
+    id: 'm1',
+    from: noise.players[0]!.id,
+    to: 'all',
+    text: 'Hello',
+    at: 5,
+  } as never);
+  noise.log.push({ id: 'l1', text: 'Ada joined.', at: 5 } as never);
+  noise.history.push({ id: 'h1', text: 'Earlier', before: '{}', at: 5 });
+  noise.notebooks = { [noise.players[0]!.id]: {} as never };
+  noise.players[0]!.notes = 'Watch this seat';
+  noise.players[1]!.avatar = 'scarf:sea';
+  noise.remaining = 12;
+  noise.deadline = 99;
+  noise.rite = { preparing: {} } as never;
+  assert.equal(decidedOn(noise), basis);
+
+  const changes: ((g: typeof game) => void)[] = [
+    (g) => g.players.push(newPlayer('Cy', 3)),
+    (g) => g.players.pop(),
+    (g) => (g.players[0]!.seat = 3),
+    (g) => (g.players[0]!.name = 'Adah'),
+    (g) => (g.players[0]!.role = 'mortician'),
+    (g) => (g.script = 'horrorsPlus'),
+    (g) => (g.timers.discussion = 90),
+    (g) => (g.roleDistribution = { good: 1 } as never),
+    (g) => (g.phase = 'night'),
+  ];
+  for (const change of changes) {
+    const changed = structuredClone(game);
+    change(changed);
+    assert.notEqual(decidedOn(changed), basis, String(change));
+  }
+});
+
+void test('a setup command from an older revision applies only while nothing it is decided on changed since', () => {
+  const start = { action: 'start', phaseToken: '0:0:lobby' };
+  // Revision 4 last changed the setup; the table is at 7.
+  assert.equal(sawTableAsItStands(host, { ...start, version: 4 }, 4, 7), true);
+  assert.equal(sawTableAsItStands(host, { ...start, version: 6 }, 4, 7), true);
+  assert.equal(sawTableAsItStands(host, { ...start, version: 3 }, 4, 7), false);
+  // A revision the table never reached, or none, proves nothing.
+  assert.equal(sawTableAsItStands(host, { ...start, version: 8 }, 4, 7), false);
+  assert.equal(sawTableAsItStands(host, start, 0, 7), false);
+  assert.equal(
+    sawTableAsItStands(host, { ...start, version: '6' }, 4, 7),
+    false,
+  );
+  // Only the Storyteller's setup and lifecycle commands are judged this way.
+  assert.equal(
+    sawTableAsItStands(host, { action: 'edit', version: 6 }, 4, 7),
+    false,
+  );
+  assert.equal(
+    sawTableAsItStands(
+      { id: 'p1', host: false },
+      { ...start, version: 6 },
+      4,
+      7,
+    ),
+    false,
+  );
+  for (const action of [
+    'configure',
+    'setScript',
+    'setRoleDistribution',
+    'setRoleSet',
+    'randomAssign',
+    'shuffleRoles',
+    'end',
+    'overridePhase',
+  ])
+    assert.equal(
+      sawTableAsItStands(host, { action, version: 6 }, 4, 7),
+      true,
+      action,
+    );
 });
