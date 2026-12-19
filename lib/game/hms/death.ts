@@ -295,13 +295,20 @@ export function kill(
   }
   // The Guardian Angel's ward returns once, at the next dawn (after
   // a night death, or the start of the next day after an execution), with
-  // their role, alignment and curse.
+  // their role, alignment and curse. An Angel alive when the night began
+  // still works for a ward who dies that night, even if the Angel died first,
+  // as the Horrors Pastor does.
+  const startedNight = (q: Player) =>
+    !!d.night &&
+    g.phase === 'night' &&
+    !q.departed &&
+    !s.nightStartDead.includes(q.id);
   const angel = g.players.find(
     (q) =>
       q.role === 'guardianangel' &&
       q.charge === v.id &&
       q.id !== v.id &&
-      q.alive &&
+      (q.alive || startedNight(q)) &&
       healthy(q) &&
       !q.used,
   );
@@ -316,8 +323,12 @@ export function kill(
     });
     log(g, `${v.name} returns at the next dawn (Guardian Angel).`, now);
   }
-  if (v.role === 'nightmare' && d.cause === 'execution')
-    s.nightmare = { player: v.id, bound: '', used: false };
+  // An executed Nightmare's ability works only if they are not impaired,
+  // like the Celestial's and the Red Giant's.
+  if (v.role === 'nightmare' && d.cause === 'execution') {
+    if (healthy(v)) s.nightmare = { player: v.id, bound: '', used: false };
+    else log(g, 'Nightmare executed while impaired: no ability.', now);
+  }
   // An executed Red Giant fears their pick for the rest of the
   // day and the following night, until the next dawn.
   const giant = clean(c.redGiantFear);

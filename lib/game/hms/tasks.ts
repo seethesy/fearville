@@ -103,9 +103,12 @@ export function hmsTasks(g: Game): Task[] {
       name,
       done: g.done.includes(key),
     });
-  // Each Fractured player learns tonight's role before any step.
+  // Each Fractured player learns tonight's role before any step, a dead one
+  // the Medium reached tonight included.
+  const reached = (p: Player) =>
+    s.medium?.night === g.night && s.medium.target === p.id;
   for (const p of seats(g))
-    if (p.curse === 'fractured' && p.fractured && p.alive)
+    if (p.curse === 'fractured' && p.fractured && (p.alive || reached(p)))
       special('fractured:' + p.id, 'Fractured · ' + p.name, p.id);
   for (const r of order) {
     if (r === 'minioninfo' || r === 'demoninfo') {

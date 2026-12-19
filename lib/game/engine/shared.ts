@@ -19,6 +19,11 @@ export const healthy = (p: Player) =>
   !p.feared &&
   p.curse !== 'drunk' &&
   !(p.fracturedTonight && p.fracturedTonight !== p.role);
+// Players who must never learn which ability they use: an Amnesiac, a
+// Fractured player and a Lost Soul (retired). Night choice task keys start
+// with the role id, so these players see and post back an opaque key.
+export const masksTaskKey = (p: Player) =>
+  p.curse === 'amnesiac' || p.curse === 'fractured' || p.role === 'lostsoul';
 export const evil = (p: Player) =>
   ['minion', 'demon'].includes(role(p.role)?.team || '');
 // Travelers are neutral: neither good nor evil.

@@ -5,7 +5,7 @@ export {
   riteSetupCheck,
   riteSetupIssues,
 } from './engine/setup.ts';
-export { beginRiteNight } from './engine/night.ts';
+export { beginRiteNight, riteMemberLeft } from './engine/night.ts';
 export {
   tickRite,
   riteReady,

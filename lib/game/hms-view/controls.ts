@@ -103,6 +103,8 @@ export function hmsControls(
       confirm('Kill every marked player'),
       true,
     );
+  // An Amnesiac never sees their role's name, so their controls stay generic.
+  const amnesiac = me.curse === 'amnesiac';
   // The Polestar's public declaration, before the vote closes.
   if (
     (me.role === 'polestar' || me.copy?.role === 'polestar') &&
@@ -113,7 +115,9 @@ export function hmsControls(
   )
     add(
       'polestar',
-      'Polestar: shield a player from execution',
+      amnesiac
+        ? 'Shield a player from execution'
+        : 'Polestar: shield a player from execution',
       'Once per game. Everyone sees your declaration. The player can’t be executed today.',
       [
         select(
@@ -134,7 +138,7 @@ export function hmsControls(
   if (actsAs(me) === 'fateweaver' && me.alive && !me.used)
     add(
       'fateweaverPref',
-      'Fateweaver: choose a redirect',
+      amnesiac ? 'Choose a redirect' : 'Fateweaver: choose a redirect',
       'If one of your living neighbors dies, you ask the Storyteller to move the death to this player.',
       [
         select(

@@ -22,7 +22,7 @@ import {
   storytellerPicks,
   fillRequiredPicks,
 } from './setup-picks.ts';
-import { hofCharacterText } from '../lib/game/hof.ts';
+import { hofCharacterText, isHof } from '../lib/game/hof.ts';
 import { splitGame } from '../lib/game/parts.ts';
 import { loadStored } from '../lib/game/part-store.ts';
 
@@ -714,7 +714,7 @@ void test('the Mortician acts every night after the first, never learns a name',
     toNight(g);
     assert.ok(order(g).includes('mortician:1'), `night ${g.night}`);
     const prompt = view(g, as(g, 1), 1, clock).nightChoice!;
-    assert.equal(prompt.optional, false);
+    assert.equal(prompt.optional, true, 'the Mortician may pass');
     assert.deepEqual(
       prompt.options.filter((o) => o.eligible).map((o) => o.id),
       [P(g, 5).id],
@@ -730,6 +730,26 @@ void test('the Mortician acts every night after the first, never learns a name',
     assert.ok(!P(g, 1).used);
     execute(g, host, { action: 'dawn' }, later());
   }
+  // The Mortician may pass, from the phone or on the Storyteller's form.
+  toNight(g);
+  choose(g, 1, { pass: true });
+  assert.equal(g.nightChoices![`mortician:${P(g, 1).id}`].pass, true);
+  while (tasks(g).find((t) => !t.done)?.role !== 'mortician')
+    execute(g, host, { action: 'nightSkip' }, after(g));
+  resolve(g, {
+    target: '',
+    choiceId: g.nightChoices![`mortician:${P(g, 1).id}`].id,
+  });
+  assert.equal(
+    g.messages.filter((m) => m.to === P(g, 1).id).at(-1)!.text,
+    'You did not use your ability tonight.',
+  );
+});
+
+void test('an unset script is Horrors of Fearville', () => {
+  const g = game(NINE);
+  delete g.script;
+  assert.equal(isHof(g), true);
 });
 
 void test('the Judge visits two other players; Good and a Traveler differ', () => {

@@ -8,8 +8,15 @@
 //      Nightmare execution, the Vengeful curse.
 // Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
 // death handling only for tables saved mid-game.
-import { role, type Game } from '../types.ts';
-import { isHof, hofDawn, hofWinHints, hexable, placeCurse } from '../hof.ts';
+import { role, type Game, type Player } from '../types.ts';
+import {
+  isHof,
+  hofDawn,
+  hofWinHints,
+  hexable,
+  placeCurse,
+  hofCharacterText,
+} from '../hof.ts';
 import {
   requireThat,
   person,
@@ -30,12 +37,7 @@ export function hmsDawn(g: Game, now: number) {
     // alignment and curse. Its uses stay the source player's.
     if (ch.kind === 'copy') {
       p.copy = { role: ch.role, from: ch.from ?? '' };
-      message(
-        g,
-        p.id,
-        `You adopt the ${roleName(ch.role)} ability for the rest of the game. You are still the ${roleName(p.role)}.\n${role(ch.role)?.description}`,
-        now,
-      );
+      message(g, p.id, copyText(p, ch.role), now);
       log(
         g,
         `${p.name} (${roleName(p.role)}) adopts the ${roleName(ch.role)} ability of ${nameOf(g, ch.from ?? '')}.`,
@@ -87,10 +89,16 @@ export function hmsDawn(g: Game, now: number) {
             .join(', ') || 'nobody else'
         }.`
       : '';
+    // A curse that hides the role (Amnesiac, Fractured) keeps hiding it, with
+    // the same text as the character message at setup.
+    const masked =
+      p.curse === 'amnesiac' || p.curse === 'fractured'
+        ? hofCharacterText(g, p)
+        : null;
     message(
       g,
       p.id,
-      `${ch.kind === 'revive' ? 'You have returned to life. ' : ''}Your character is now ${roleName(ch.role)}. Your alignment is ${alignment(p)}.\n${role(ch.role)?.description}${evilTeam}`,
+      `${ch.kind === 'revive' ? 'You have returned to life. ' : ''}${masked ?? `Your character is now ${roleName(ch.role)}. Your alignment is ${alignment(p)}.\n${role(ch.role)?.description}`}${evilTeam}`,
       now,
     );
     log(
@@ -146,6 +154,17 @@ export function hmsDawn(g: Game, now: number) {
   // A Fractured player's role for tonight ends at dawn (both scripts).
   for (const p of g.players) delete p.fracturedTonight;
   if (isHof(g)) hofDawn(g);
+}
+// The Gravedigger's private message on adopting an ability. An Amnesiac
+// never learns a role's name, so neither the adopted ability nor their own is
+// named; a Fractured player is never told which of their two roles is theirs.
+function copyText(p: Player, adopted: string) {
+  if (p.curse === 'amnesiac')
+    return 'You adopt another player’s ability for the rest of the game. You keep your own character, alignment and curse.';
+  const ability = `You adopt the ${roleName(adopted)} ability for the rest of the game.`;
+  const own =
+    p.curse === 'fractured' ? '' : ` You are still the ${roleName(p.role)}.`;
+  return `${ability}${own}\n${role(adopted)?.description}`;
 }
 export function hmsWinHints(g: Game) {
   const alive = g.players.filter((p) => p.alive);

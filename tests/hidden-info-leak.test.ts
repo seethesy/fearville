@@ -20,8 +20,10 @@ import {
   type FixtureScript,
 } from '../lib/staging/fixtures.ts';
 import { view } from '../lib/game/view.ts';
+import { withoutHiddenChat } from '../lib/game/blocked-chat.ts';
 import { roleRating, teamStrength } from '../lib/game/hof/strength.ts';
 import { execute } from '../lib/game/engine.ts';
+import { recapOf } from '../lib/game/lobby.ts';
 import { placeCommands } from '../lib/staging/role-set.ts';
 import { setupDecisions } from '../app/table/page/setup-decisions.ts';
 import { povViewer } from '../lib/game/pov.ts';
@@ -97,8 +99,8 @@ const ALLOWED_REVEALS: Reveal[] = [
       (c.viewer.host ? c.owner === 'host' : c.owner === c.viewer.id),
   },
   {
-    rule: "Sphinx glimpse: each night the Sphinx sees every player's role until the night-choice timer ends; a Basilisk choosing the Sphinx scrambles it (docs/features.md Sphinx)",
-    secrets: ['role', 'nightChoice'],
+    rule: "Gargoyle glimpse: each night the Gargoyle (role id sphinx) sees every player's role until the night-choice timer ends; only a resolved Basilisk fear scrambles it, never a submitted choice (docs/features.md Gargoyle)",
+    secrets: ['role'],
     at: ['glimpse'],
     when: (c) =>
       c.g.script !== 'holyMoonStars' &&
@@ -879,4 +881,218 @@ void test('no view holds the automatic mark, its pause or anything the server de
       }
     }
   }
+});
+
+// ---- Self-secret curses ----------------------------------------------------
+//
+// Some players must not learn their own secrets: a Drunk or Sinful Villager
+// never learns the curse, an Amnesiac never learns their role, a Fractured
+// player never learns which of their two roles is dealt, and a Lost Soul
+// (retired) never learns whose ability they use. Their own view must not
+// change when that secret does, nor when the Horror's masks, the Detective's
+// Sinful Villager or a Body Double's cover changes.
+
+type SelfSecret = 'amnesiac' | 'fractured' | 'drunk' | 'sinful' | 'lostsoul';
+const SELF_SECRETS: SelfSecret[] = [
+  'amnesiac',
+  'fractured',
+  'drunk',
+  'sinful',
+  'lostsoul',
+];
+
+/** Villager roles of the script that nobody holds or is shown. */
+function spareVillagers(g: Game) {
+  const used = new Set(
+    g.players.flatMap((p) => [p.role, p.shown, p.fractured, p.acts]),
+  );
+  return scriptRoles(g.script)
+    .filter((r) => r.team === 'townsfolk' && !used.has(r.id))
+    .map((r) => r.id);
+}
+
+/** The game with one living Villager carrying the self-secret. */
+function withSelfSecret(source: Game, kind: SelfSecret) {
+  const g = structuredClone(source);
+  const p = g.players.find(
+    (q) => q.alive && !q.departed && role(q.role)?.team === 'townsfolk',
+  );
+  const [a, b] = spareVillagers(g);
+  if (!p || !a || !b) return null;
+  for (const q of g.players) if (q.id !== p.id) delete q.curse;
+  delete p.curse;
+  delete p.fractured;
+  delete p.fracturedTonight;
+  if (kind === 'lostsoul') {
+    p.shown = p.role;
+    p.role = 'lostsoul';
+    p.acts = a;
+  } else {
+    p.curse = kind;
+    if (kind === 'fractured') p.fractured = a;
+  }
+  return { g, p };
+}
+
+/** Changes to a self-secret seat's game that its own view must not show. */
+function selfPerturbations(g: Game, id: string, kind: SelfSecret) {
+  const out: [string, Game][] = [];
+  const edit = (
+    what: string,
+    change: (h: Game, p: Game['players'][0]) => void,
+  ) => {
+    const h = structuredClone(g);
+    change(
+      h,
+      h.players.find((q) => q.id === id)!,
+    );
+    out.push([what, h]);
+  };
+  const [spare] = spareVillagers(g);
+  const other = g.players.find((q) => q.id !== id)!;
+  if (kind === 'drunk' || kind === 'sinful')
+    edit('curse', (_h, p) => delete p.curse);
+  if (kind === 'amnesiac' && spare)
+    edit('true role', (_h, p) => {
+      p.role = spare;
+      if (p.shown) p.shown = spare;
+    });
+  if (kind === 'fractured')
+    edit('dealt role', (_h, p) => {
+      [p.role, p.fractured] = [p.fractured!, p.role];
+      if (p.shown) p.shown = p.role;
+    });
+  if (kind === 'lostsoul' && spare)
+    edit('acted role', (_h, p) => (p.acts = spare));
+  edit('Horror masks', (h) => {
+    h.bluffs = [...h.bluffs].reverse();
+    if (spare) h.bluffs[0] = spare;
+  });
+  edit('Sinful Villager', (h) => {
+    h.redHerring = h.redHerring === id ? other.id : id;
+  });
+  if (g.hms)
+    edit('Body Double cover', (h) => {
+      h.hms!.bodyDouble = { player: other.id, target: id };
+    });
+  return out;
+}
+
+/** Night prompts follow the role's own rules; compare days and quiet nights. */
+const quiet = (v: ReturnType<typeof view>) =>
+  v.phase !== 'night' || !v.nightChoice;
+
+void test('a self-secret seat’s own view never shows its curse, true role, masks or redirects', () => {
+  const leaks: string[] = [];
+  const seen = new Set<SelfSecret>();
+  for (const s of ALL) {
+    if (s.g.phase === 'lobby' || s.g.phase === 'ended') continue;
+    for (const kind of SELF_SECRETS) {
+      if (kind === 'lostsoul' && s.script.startsWith('horrors')) continue; // The Lost Soul was only ever a Divine Celestials role.
+      const made = withSelfSecret(s.g, kind);
+      if (!made) continue;
+      const me: Actor = { id: made.p.id, host: false };
+      const before = view(made.g, me, 1, NOW);
+      for (const [what, changed] of selfPerturbations(
+        made.g,
+        made.p.id,
+        kind,
+      )) {
+        const after = view(changed, me, 1, NOW);
+        if (!quiet(before) || !quiet(after)) continue;
+        seen.add(kind);
+        const paths: string[][] = [];
+        diff(
+          JSON.parse(JSON.stringify(before)),
+          JSON.parse(JSON.stringify(after)),
+          [],
+          paths,
+        );
+        for (const path of paths)
+          leaks.push(
+            `${s.name}: ${kind} seat learns its ${what} at ${path.join('.')}`,
+          );
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), [...SELF_SECRETS].sort());
+  assert.equal(leaks.length, 0, report(leaks));
+});
+
+void test('the self-secret check sees a shown curse change the view', () => {
+  // Guards against a check that silently finds nothing: a Vengeful curse is
+  // told to its holder, so removing it changes their view.
+  const s = ALL.find((x) => x.name.startsWith('discovery/horrors/'))!;
+  const p = s.g.players.find((q) => q.curse === 'vengeful')!;
+  const lifted = structuredClone(s.g);
+  delete lifted.players.find((q) => q.id === p.id)!.curse;
+  const me: Actor = { id: p.id, host: false };
+  assert.notEqual(
+    JSON.stringify(view(lifted, me, 1, NOW)),
+    JSON.stringify(view(s.g, me, 1, NOW)),
+  );
+});
+
+void test('a self-secret seat’s night choice key never names a role', () => {
+  const roles = new Set(scriptRoles('celestialsPlus').map((r) => r.id));
+  for (const r of scriptRoles('horrorsPlus')) roles.add(r.id);
+  let checked = 0;
+  for (const s of ALL) {
+    if (s.g.phase !== 'night') continue;
+    for (const t of s.g.nightChoiceTasks ?? [])
+      for (const kind of ['amnesiac', 'fractured', 'lostsoul'] as const) {
+        const g = structuredClone(s.g);
+        const p = g.players.find((q) => q.id === t.player)!;
+        if (kind === 'lostsoul') {
+          p.shown = p.role;
+          p.role = 'lostsoul';
+        } else p.curse = kind;
+        const prompt = view(g, { id: p.id, host: false }, 1, NOW).nightChoice;
+        if (!prompt) continue;
+        checked++;
+        assert.equal(prompt.task, 'choice', `${s.name}: ${kind} ${t.key}`);
+        assert.ok(
+          !prompt.task.split(':').some((part) => roles.has(part)),
+          `${s.name}: ${kind} ${t.key}`,
+        );
+      }
+  }
+  assert.ok(checked > 0);
+});
+
+void test('blocked senders’ chat leaves the feed and every earlier recap', () => {
+  const s = ALL.find((x) => x.name.startsWith('ended-traveler/'))!;
+  const g = structuredClone(s.g);
+  const [blocked, other] = g.players;
+  const chat = (id: string, from: string) => ({
+    id,
+    from,
+    to: 'all',
+    text: id,
+    at: NOW,
+    kind: 'chat' as const,
+  });
+  const recap = recapOf(g, NOW);
+  recap.messages = [
+    chat('old-blocked', blocked.id),
+    chat('old-other', other.id),
+    { ...chat('old-system', blocked.id), from: 'host', kind: 'info' },
+  ];
+  g.recaps = [recap];
+  g.messages.push(chat('live-blocked', blocked.id));
+  const visible = withoutHiddenChat(g, [blocked.id]);
+  const ids = (list: { id: string }[] = []) => list.map((m) => m.id);
+  assert.deepEqual(ids(visible.recaps![0].messages), [
+    'old-other',
+    'old-system',
+  ]);
+  assert.ok(!ids(visible.messages).includes('live-blocked'));
+  // The full player view carries the filtered recaps.
+  const seen = JSON.stringify(
+    view(visible, { id: other.id, host: false }, 1, NOW),
+  );
+  assert.ok(!seen.includes('old-blocked') && !seen.includes('live-blocked'));
+  assert.ok(seen.includes('old-other') && seen.includes('old-system'));
+  // Nothing blocked: the game passes through unchanged.
+  assert.equal(withoutHiddenChat(g, []), g);
 });

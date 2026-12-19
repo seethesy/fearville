@@ -1,5 +1,6 @@
 import type { Actor, Game } from './types.ts';
 import { requireThat, log, finishVotingIfReady } from './engine.ts';
+import { riteMemberLeft } from '../rite/engine.ts';
 
 export function renameMember(
   g: Game,
@@ -51,7 +52,10 @@ export function removeMember(
       .filter((q) => q.id !== p.id)
       .sort((a, b) => a.seat - b.seat);
     if (g.redHerring === p.id) g.redHerring = '';
-  } else p.departed = true;
+  } else {
+    p.departed = true;
+    riteMemberLeft(g, p.id, now);
+  }
   finishVotingIfReady(g, now);
   g.history = [];
   log(

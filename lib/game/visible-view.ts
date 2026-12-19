@@ -1,16 +1,10 @@
 import { hiddenChatSenders } from '../social/reports';
 import { view } from './view';
+import { withoutHiddenChat } from './blocked-chat.ts';
 import type { Actor, Game } from './types';
 // Block filtering precedes paging and hashing, for HTTP and socket views alike.
 export async function visibleGame(game: Game, viewer: string) {
-  const hidden = await hiddenChatSenders(game.code, viewer);
-  if (!hidden.length) return game;
-  return {
-    ...game,
-    messages: game.messages.filter(
-      (m) => !(m.kind === 'chat' && hidden.includes(m.from)),
-    ),
-  };
+  return withoutHiddenChat(game, await hiddenChatSenders(game.code, viewer));
 }
 export async function tableView(
   game: Game,
@@ -27,12 +21,7 @@ export async function tableView(
     blocked ?? (await hiddenChatSenders(game.code, credentialViewer));
   return {
     ...view(
-      {
-        ...game,
-        messages: game.messages.filter(
-          (m) => !(m.kind === 'chat' && hidden.includes(m.from)),
-        ),
-      },
+      withoutHiddenChat(game, hidden),
       actor,
       version,
       now,

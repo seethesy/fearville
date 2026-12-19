@@ -23,7 +23,15 @@ import {
 } from '../hms.ts';
 import { savedGame } from '../saved-state.ts';
 import { moveToSeat, seatsForMove } from '../seat-order.ts';
-import { requireThat, person, clean, message, nameOf, log } from './shared.ts';
+import {
+  requireThat,
+  person,
+  clean,
+  message,
+  nameOf,
+  log,
+  masksTaskKey,
+} from './shared.ts';
 import { lastMarkedNight, notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask } from './lifecycle.ts';
 import { resetOnline } from '../online.ts';
@@ -219,9 +227,9 @@ export function executeSeatCommand(
       !actor.host &&
         task &&
         task.player === actor.id &&
-        // An Amnesiac posts an opaque key that does not name their role.
+        // A player who must not learn their role posts an opaque key.
         (task.key === c.task ||
-          (person(g, actor.id).curse === 'amnesiac' && c.task === 'choice')) &&
+          (masksTaskKey(person(g, actor.id)) && c.task === 'choice')) &&
         task.round === c.round,
       'This night choice is no longer available.',
     );
@@ -284,10 +292,12 @@ export function executeSeatCommand(
       }
     }
     message(g, to, text, now, 'chat', actor.id);
-    if (to.startsWith('channel:'))
-      return 'Message sent through the Medium’s channel.';
+    // The client's id makes a retry find this message instead of sending it
+    // twice, in the Medium's channel too.
     if (typeof c.messageId === 'string')
       g.messages[g.messages.length - 1].id = c.messageId;
+    if (to.startsWith('channel:'))
+      return 'Message sent through the Medium’s channel.';
     return (
       'Send this message ' +
       (to === 'all'

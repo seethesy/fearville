@@ -75,7 +75,7 @@ export function beginRiteNight(g: Game, at: number) {
     if (s.state.type === 'lab')
       s.state.nightStart = structuredClone(s.state.vials);
     else s.state.nightStart = structuredClone(s.state.blocks);
-    const order = shuffle(s.members, rng(`${r.seed}:${s.id}:${g.night}`));
+    const order = turnOrder(g, s);
     s.state.turn = {
       order,
       cursor: 0,
@@ -93,14 +93,39 @@ export function boardOf(s: BoardState | LabState): Block[] | Vial[] {
 export function turnPlayer(t: NonNullable<BoardState['turn']>) {
   return t.order[t.cursor % t.order.length];
 }
-export function nextTurn(s: Squad, at: number, kind: string, detail?: string) {
+// Vigil members still at the table. A departed member takes no turn, casts
+// no vote and is not counted for a majority.
+export function presentMembers(g: Game, s: Pick<Squad, 'members'>) {
+  return s.members.filter((id) =>
+    g.players.some((p) => p.id === id && !p.departed),
+  );
+}
+// Tonight's hidden turn order: the members still at the table, shuffled.
+export function turnOrder(g: Game, s: Squad) {
+  const r = g.rite!;
+  return shuffle(presentMembers(g, s), rng(`${r.seed}:${s.id}:${g.night}`));
+}
+// Hands the turn to the next member still at the table. With nobody left it
+// stays put, so nothing loops or throws; the window or the Storyteller ends
+// the night as usual.
+export function nextTurn(
+  g: Game,
+  s: Squad,
+  at: number,
+  kind: string,
+  detail?: string,
+) {
   const state = s.state as BoardState | LabState,
     t = state.turn!;
   const player = turnPlayer(t);
   if (!player) return;
   t.snapshots[player] = structuredClone(boardOf(state));
   t.log.push({ player, at, kind, detail });
-  t.cursor = (t.cursor + 1) % t.order.length;
+  const here = new Set(presentMembers(g, s));
+  for (let i = 0; i < t.order.length; i++) {
+    t.cursor = (t.cursor + 1) % t.order.length;
+    if (here.has(turnPlayer(t))) break;
+  }
   t.token = uuid();
   t.start = at;
   t.deadline = t.deadline > 0 ? at + 5000 : 0;
@@ -111,13 +136,17 @@ export function recordMove(s: Squad, at: number, kind: string, detail: string) {
   // Invalidate a duplicate request while keeping this player's timed turn.
   t.token = uuid();
 }
-export function finishVote(s: Squad, at: number) {
+// The members whose ballots an undo or reset vote waits for: everyone still
+// at the table but the caller.
+export const voters = (g: Game, s: Squad, caller: string) =>
+  presentMembers(g, s).filter((id) => id !== caller);
+export function finishVote(g: Game, s: Squad, at: number) {
   const state = s.state as LabState,
     t = state.turn!,
     vote = t.vote!;
-  const passed = s.members
-    .filter((id) => id !== vote.caller)
-    .every((id) => vote.ballots[id] === true);
+  const passed = voters(g, s, vote.caller).every(
+    (id) => vote.ballots[id] === true,
+  );
   if (passed) {
     if (vote.kind === 'reset') {
       state.vials = structuredClone(state.original);
@@ -131,5 +160,30 @@ export function finishVote(s: Squad, at: number) {
   }
   t.voteResult = { id: vote.id, passed };
   delete t.vote;
-  nextTurn(s, at, 'vote', passed ? 'passed' : 'failed');
+  nextTurn(g, s, at, 'vote', passed ? 'passed' : 'failed');
+}
+// A member left the table mid-night: a vote that now has every ballot it
+// needs closes, and a turn that was theirs moves on.
+export function riteMemberLeft(g: Game, id: string, now: number) {
+  const r = g.rite;
+  if (r?.status !== 'open' || g.phase !== 'night') return;
+  for (const s of r.squads) {
+    const state = s.state;
+    if (
+      s.completeNight ||
+      !s.members.includes(id) ||
+      (state.type !== 'board' && state.type !== 'lab') ||
+      !state.turn ||
+      state.solved
+    )
+      continue;
+    const t = state.turn;
+    if (t.vote) {
+      const vote = t.vote;
+      if (
+        voters(g, s, vote.caller).every((v) => Object.hasOwn(vote.ballots, v))
+      )
+        finishVote(g, s, now);
+    } else if (turnPlayer(t) === id) nextTurn(g, s, now, 'departed');
+  }
 }

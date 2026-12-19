@@ -52,6 +52,7 @@ export {
   type ResolveContext,
   hofResolve,
   resolveFractured,
+  openRoleChoice,
   curseVisit,
   placeCurse,
   cursePick,

@@ -436,3 +436,72 @@ void test('both roles are Plus-only Villagers with the issue’s tips in the rul
     roleTips('horrors', 'bodydouble'),
   );
 });
+
+// Body Double 1, Watchman 2, Basilisk 3, Monster 4, Doctor 5, Judge 6,
+// Gargoyle 7, Mortician 8.
+const GARGOYLE = [...BD.slice(0, 6), 'sphinx', 'mortician'];
+const glimpseRoles = (g: Game, now: number) =>
+  view(g, as(g, 7), 1, now).glimpse?.entries.map((e) => e.role);
+
+void test('the Gargoyle’s glimpse ignores a submitted Basilisk choice until it resolves', () => {
+  const g = game(GARGOYLE);
+  night2(g);
+  const open = clock;
+  const before = view(g, as(g, 7), 1, open).glimpse;
+  assert.ok(before, 'the glimpse is open');
+  choose(g, 3, { target: P(g, 7).id }); // Basilisk fears the Gargoyle
+  assert.deepEqual(view(g, as(g, 7), 1, open).glimpse, before);
+  // Once the Storyteller resolves it, the fear lands and scrambles the glimpse.
+  runNight(g, {}, (r) => r === 'doctor');
+  assert.ok(P(g, 7).feared);
+  const after = glimpseRoles(g, open);
+  assert.ok(after);
+  assert.notDeepEqual(
+    after,
+    before.entries.map((e) => e.role),
+  );
+  assert.deepEqual([...after].sort(), before.entries.map((e) => e.role).sort());
+});
+
+void test('a Basilisk fear the Body Double takes leaves the Gargoyle’s glimpse clear', () => {
+  const g = game(GARGOYLE);
+  night2(g);
+  const open = clock;
+  const clear = glimpseRoles(g, open);
+  choose(g, 1, { target: P(g, 7).id }); // Body Double stands in for the Gargoyle
+  choose(g, 3, { target: P(g, 7).id }); // Basilisk fears the Gargoyle
+  runNight(g, {}, (r) => r === 'doctor');
+  assert.ok(P(g, 1).feared, 'the Body Double takes the fear');
+  assert.ok(!P(g, 7).feared);
+  assert.deepEqual(glimpseRoles(g, open), clear);
+});
+
+// Body Double 1, Watchman 2, Succubus 3, Ghoul 4, Doctor 5, Judge 6,
+// Tracker 7, Mortician 8.
+const VISITORS = [
+  'bodydouble',
+  'watchman',
+  'succubus',
+  'ghoul',
+  ...BD.slice(4),
+];
+
+void test('a Succubus or Ghoul whose visit the Body Double takes is told the player they chose', () => {
+  const g = game(VISITORS);
+  night2(g);
+  choose(g, 1, { target: P(g, 6).id }); // Body Double stands in for the Judge
+  choose(g, 3, { target: P(g, 6).id }); // Succubus visits the Judge
+  const ghoul = nightChoiceTask(g, P(g, 4).id);
+  assert.ok(ghoul, 'the Ghoul acts after a day with no execution');
+  choose(g, 4, { target: P(g, 6).id, target2: P(g, 7).id });
+  runNight(g);
+  assert.ok(
+    g.log.some((l) => /Body Double: the visit to P6 goes to P1/.test(l.text)),
+  );
+  assert.match(
+    allTo(g, 3),
+    /You visit P6\. Tomorrow their votes count as yours\./,
+  );
+  assert.match(allTo(g, 4), /You visit P6 and P7 to kill them tonight\./);
+  for (const n of [3, 4]) assert.doesNotMatch(allTo(g, n), /P1|Body Double/);
+});
