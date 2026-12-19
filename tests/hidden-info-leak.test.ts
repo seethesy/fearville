@@ -843,26 +843,40 @@ void test('no view holds the automatic mark, its pause or anything the server de
   const running = ALL.filter(({ g }) => g.phase === 'night' && g.hms);
   assert.ok(running.length);
   for (const s of running) {
-    const marked = structuredClone(s.g);
-    marked.director = {
-      policy: 'policy-sentinel',
-      round: 'round-sentinel',
-      pause: {
-        id: 'pause-sentinel',
-        reason: 'integrity',
-        code: 'code-sentinel',
-        at: NOW,
-      },
-    };
-    for (const v of viewers(s.g)) {
-      const text = JSON.stringify(view(marked, v.actor, 1, NOW));
-      for (const word of [
-        'policy-sentinel',
-        'round-sentinel',
-        'pause-sentinel',
-        ...(v.actor.host ? [] : ['code-sentinel']),
-      ])
-        assert.ok(!text.includes(word), `${s.name}: ${v.label}: ${word}`);
+    for (const reason of ['integrity', 'choice'] as const) {
+      const marked = structuredClone(s.g);
+      marked.director = {
+        policy: 'policy-sentinel',
+        round: 'round-sentinel',
+        pause: {
+          id: 'pause-sentinel',
+          reason,
+          code: 'code-sentinel',
+          at: NOW,
+          ...(reason === 'choice' && {
+            windows: {
+              'task-sentinel': {
+                id: 'window-sentinel',
+                deadline: 987654321987,
+              },
+            },
+            lapsed: true,
+          }),
+        },
+      };
+      for (const v of viewers(s.g)) {
+        const text = JSON.stringify(view(marked, v.actor, 1, NOW));
+        for (const word of [
+          'policy-sentinel',
+          'round-sentinel',
+          'pause-sentinel',
+          'code-sentinel',
+          'task-sentinel',
+          'window-sentinel',
+          '987654321987',
+        ])
+          assert.ok(!text.includes(word), `${s.name}: ${v.label}: ${word}`);
+      }
     }
   }
 });

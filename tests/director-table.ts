@@ -61,9 +61,8 @@ export class FakeTable {
     this.parts = new ObjectParts(storage);
   }
   /** A dealt Lanterns game handed to the server. */
-  static automatic(seed = SEED) {
+  static automatic(seed = SEED, game = lanternsFixture()) {
     const table = new FakeTable();
-    const game = lanternsFixture();
     const director = enableAutomatic(game, seed);
     table.game = game;
     table.meta = {
@@ -117,6 +116,14 @@ export class FakeTable {
       await this.commit(g, actor, c.action, now);
       await this.direct(now);
       return summary;
+    });
+  }
+  /** A change made to the committed game by the test itself. */
+  edit(change: (g: Game) => void, now: number) {
+    return this.queue.run(async () => {
+      const g = structuredClone(this.game);
+      change(g);
+      await this.commit(g, undefined, 'test', now);
     });
   }
   /** When the table would next wake the server by itself. */

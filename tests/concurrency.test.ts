@@ -4,7 +4,8 @@ import {
   canApplyLatest,
   canApplyUnchangedEdit,
 } from '../lib/game/concurrency.ts';
-import { execute, tasks } from '../lib/game/engine.ts';
+import { execute, nightChoiceTask, tasks } from '../lib/game/engine.ts';
+import { seatId } from '../lib/game/storyteller/fixture.ts';
 import { controls } from '../lib/game/view.ts';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { FakeTable } from './director-table.ts';
@@ -131,6 +132,18 @@ void test('a timer correction cannot carry into a later phase', () => {
 
 void test('an automatic table refuses the Storyteller commands that could otherwise apply to the latest state', async () => {
   const table = FakeTable.automatic();
+  const detective = nightChoiceTask(table.game, seatId(5))!;
+  await table.act(
+    { id: seatId(5), host: false },
+    {
+      action: 'nightChoice',
+      task: detective.key,
+      round: detective.round,
+      target: seatId(2),
+      target2: seatId(4),
+    },
+    10,
+  );
   const night = { action: 'night', task: 'minioninfo', night: 1 };
   // The command names its task, so it would be let through as current.
   assert.equal(canApplyLatest(host, night), true);

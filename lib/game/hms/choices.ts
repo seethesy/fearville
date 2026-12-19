@@ -288,11 +288,58 @@ export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
     ? Math.min(deadline, g.rite.lockUntil ?? deadline)
     : deadline;
 }
-export function afterNightChoice(g: Game, _t: Task, now: number) {
+export function afterNightChoice(g: Game, t: Task, now: number) {
   // Automatic play keeps the whole window open, so a fast last choice never
-  // cuts short what other seats are still being shown.
-  if (g.director) return;
+  // cuts short what other seats are still being shown. A reply to a renewed
+  // window closes that window alone.
+  if (g.director) return closeChoiceWindow(g, t.key);
   if (nightChoicesReady(g, now)) g.nightChoiceDeadline = now;
+}
+// ---------------------------------------------------------------- renewed windows
+//
+// Automatic play never chooses for a seat. When a choice is still missing
+// as its timer ends, the game stops and that seat alone gets a new private
+// window; once it runs out, only that seat may ask for another.
+
+/** The renewed window a task's missing choice has now, if any. */
+export function choiceWindow(g: Game, key: string) {
+  const pause = g.director?.pause;
+  return pause?.reason === 'choice' ? pause.windows?.[key] : undefined;
+}
+/**
+ * Gives a missing choice a fresh private window of the table's night choice
+ * length. The stop gets a new id with it, so nothing that named the old
+ * stop, or found every window run out, still applies.
+ */
+export function openChoiceWindow(g: Game, key: string, now: number) {
+  const pause = g.director?.pause;
+  if (!g.director || pause?.reason !== 'choice') return;
+  const deadline = now + (g.timers.nightChoice ?? 60) * 1000;
+  (g.nightChoiceDeadlines ??= {})[key] = deadline;
+  const { lapsed: _lapsed, ...rest } = pause;
+  g.director.pause = {
+    ...rest,
+    id: uuid(),
+    windows: { ...pause.windows, [key]: { id: uuid(), deadline } },
+  };
+}
+// A reply closes its window. The stop gets a new id; with no window left
+// the stop is over and the night goes on.
+function closeChoiceWindow(g: Game, key: string) {
+  const pause = g.director?.pause;
+  if (!g.director || pause?.reason !== 'choice' || !pause.windows?.[key])
+    return;
+  const { [key]: _closed, ...windows } = pause.windows;
+  delete g.nightChoiceDeadlines?.[key];
+  const { lapsed: _lapsed, ...rest } = pause;
+  if (Object.keys(windows).length)
+    g.director.pause = { ...rest, id: uuid(), windows };
+  else delete g.director.pause;
+}
+/** The seat's renewed window ran out and its choice is still missing. */
+export function choiceLapsed(g: Game, t: Pick<Task, 'key'>, now: number) {
+  const window = choiceWindow(g, t.key);
+  return !!window && !g.nightChoices?.[t.key] && now >= window.deadline;
 }
 export function nightChoicesReady(g: Game, now: number) {
   if (g.sandbox) return true;

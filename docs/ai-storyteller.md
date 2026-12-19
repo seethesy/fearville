@@ -131,7 +131,8 @@ never a ranked, Sandbox or Night Rite table.
 ### Who may do what
 
 - **Players** keep their own commands (night choices, nominations, votes,
-  notes). The server reads a submitted choice field for field.
+  notes) and gain one, `reopenChoice` (see [Missing choices](#missing-choices)).
+  The server reads a submitted choice field for field.
 - **The organizer** (the table's host credential) keeps only
   `ORGANIZER_ACTIONS` in `engine/execute.ts`. Every other Storyteller
   command, rewind and edit is refused.
@@ -161,9 +162,11 @@ impairment is zero.
 ### One decision, once
 
 1. `obligation(g, now)` names the one thing the game is owed next, or says
-   to wait. During the night it waits for the whole choice window, then
-   takes the night tasks in order. A task outside the supported list, or
-   an impaired information role, stops the game instead of guessing.
+   to wait. During the night it waits for the whole choice window. If a
+   choice is still owed then, it asks for it again before any task is
+   resolved ([Missing choices](#missing-choices)); otherwise it takes the
+   night tasks in order. A task outside the supported list, or an impaired
+   information role, stops the game instead of guessing.
 2. `propose` works out the step. A clue uses the pinned scorer over the
    stored facts; if scoring throws, the neutral pick among the same legal
    options stands in.
@@ -181,6 +184,48 @@ into a pause with a fixed code (`SafeCode`), never an error text. The
 table object calls it after each committed action and on the alarm
 (`directMethod`), at most `DIRECTOR_STEPS_PER_WAKE` steps per wake;
 `directorWake` tells `schedule` when the next turn is due.
+
+### Missing choices
+
+The server never chooses for a seat: no target, no pass, whether the
+choice is required or optional. A choice a seat was asked for and did not
+send when its timer ended stops the night with a pause of reason `choice`
+(code `choice-missing`). The code lives in `hms/choices.ts`, the server's
+part in `director.ts`.
+
+- **One new window each.** Every seat that still owes a choice gets a
+  window of the table's night choice length (`ChoiceWindow` in
+  `pause.windows`, by night task). Its id is the choice's round for that
+  seat, so a reply to the ordinary window, to an earlier window or to
+  another seat's window is refused. A reply counts only before the
+  window's deadline; at the deadline it fails.
+- **Private.** Only the owner's view carries the renewed `nightChoice`,
+  with its own clock. Every view carries the same `automatic.waiting`
+  flag for any pause, and nothing about the seat, the role, how many are
+  missing or why. In automatic play a viewer's `nightChoiceDeadline` is
+  their own, so another seat's window cannot be read from it. An
+  Amnesiac's key and prompt stay opaque.
+- **Kept.** Choices already sent are untouched, and a seat that answered
+  cannot change its answer during the pause.
+- **Resume.** A reply closes its window and gives the pause a new id. The
+  last reply ends the pause, and the queue takes each task once in the
+  same queue slot.
+- **More time.** Once a window has run out, its owner alone may send
+  `reopenChoice` (`automatic.reopen` is set in that seat's view only). It
+  opens a fresh window with a new id and a new pause id. The command takes
+  no arguments and is recorded in no decision list.
+- **The way out.** When every window has run out, one server turn sets
+  `pause.lapsed` and the organizer's view carries `automatic.exit`: a flag
+  only, never whose choice is missing. Any reply or new window clears it,
+  so with several seats missing it needs all of their windows to have run
+  out. After that turn the server asks for no wake until a person acts.
+  The flag announces that leaving is possible; this build has no command
+  that cancels a round.
+
+A missing vote is not a missing choice: the ballot closes on its timer and
+counts it as an abstention, as at any table. A table people run is
+unchanged: its window closes when the last choice is in, the Storyteller
+decides after the timer, and `reopenChoice` is refused.
 
 ### Restore and reload
 
@@ -204,6 +249,7 @@ table object calls it after each committed action and on the alarm
 | `tests/storyteller-clues.test.ts`    | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                      |
 | `tests/storyteller-score.test.ts`    | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report |
 | `tests/storyteller-director.test.ts` | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore       |
+| `tests/storyteller-choices.test.ts`  | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
 | `tests/director-table.ts`            | A unit-test table: the real queue, storage and server-turn method                                         |
 
 `tests/concurrency.test.ts`, `tests/saved-state.test.ts`,

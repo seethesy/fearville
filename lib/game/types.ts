@@ -71,6 +71,7 @@ export {
   type Game,
   type DirectorMark,
   type DirectorPause,
+  type ChoiceWindow,
   type RoleSet,
   type Actor,
   type Command,

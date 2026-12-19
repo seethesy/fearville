@@ -28,6 +28,7 @@ import {
 import {
   isMoon,
   ST,
+  choiceLapsed,
   nightChoiceDeadlineFor,
   nightChoiceWindowDeadline,
   pendingDeath,
@@ -42,6 +43,28 @@ import { controls } from './controls.ts';
 import { seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
 import { onlineView } from '../online.ts';
+/**
+ * What a viewer may know about a game the server runs, or null when people
+ * run it. `waiting` is the same for every seat and says nothing of what the
+ * game waits for. `reopen` is set only for the seat whose own renewed
+ * choice ran out. `exit` is set only for the organizer, once every missing
+ * choice's window has run out.
+ */
+function automaticView(
+  g: Game,
+  a: Actor,
+  choiceTask: { key: string } | null,
+  now: number,
+) {
+  const mark = g.director;
+  if (!mark) return null;
+  const pause = mark.pause;
+  return {
+    waiting: !!pause,
+    reopen: !a.host && !!choiceTask && choiceLapsed(g, choiceTask, now),
+    exit: !!a.host && pause?.reason === 'choice' && !!pause.lapsed,
+  };
+}
 export function view(
   g: Game,
   a: Actor,
@@ -244,8 +267,17 @@ export function view(
     night: g.night,
     version,
     serverNow: now,
+    // In automatic play a seat's clock is its own: another seat's renewed
+    // window would show who the night is waiting for.
     nightChoiceDeadline:
-      g.phase === 'night' && !g.sandbox ? nightChoiceWindowDeadline(g) : null,
+      g.phase !== 'night' || g.sandbox
+        ? null
+        : !g.director
+          ? nightChoiceWindowDeadline(g)
+          : choiceTask
+            ? nightChoiceDeadlineFor(g, choiceTask)
+            : (g.nightChoiceDeadline ?? 0),
+    automatic: automaticView(g, a, choiceTask, now),
     deadline: g.deadline,
     remaining: g.remaining,
     // The full length of the clock shown now, for the timer ring: the night

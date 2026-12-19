@@ -11,6 +11,7 @@ import {
   hmsTasks,
   choiceTasks,
   choiceSpec,
+  choiceWindow,
   nightChoiceDeadlineFor,
   hmsSetupChecks,
   hmsBeginNight,
@@ -119,7 +120,12 @@ export function nightChoiceTask(g: Game, player?: string) {
   const spec = choiceSpec(g, task)!;
   return {
     ...task,
-    round: g.nightChoiceRound ?? `${g.gameStartedAt ?? 0}:${g.night}`,
+    // A renewed window is its own round: a reply to an earlier one, or to
+    // the ordinary window, no longer fits.
+    round:
+      choiceWindow(g, task.key)?.id ??
+      g.nightChoiceRound ??
+      `${g.gameStartedAt ?? 0}:${g.night}`,
     count: spec.count,
     min: spec.min,
     text: spec.text,

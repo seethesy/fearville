@@ -172,6 +172,8 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
       'leaveSeat',
       'undo',
       'rewind',
+      // Asking for more time is not a game decision.
+      'reopenChoice',
     ].includes(c.action) ||
     // Who met whom is not a game decision and never reaches a recap.
     isOnlineAction(c.action) ||

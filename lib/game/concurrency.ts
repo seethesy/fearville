@@ -27,6 +27,7 @@ const playerActions = new Set([
   'saveNotebook',
   'chat',
   'nightChoice',
+  'reopenChoice',
   'nominate',
   'vote',
   'mvpVote',

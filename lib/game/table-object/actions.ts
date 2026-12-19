@@ -107,6 +107,7 @@ export function actionMethod(
           'vote',
           'chat',
           'nightChoice',
+          'reopenChoice',
           'mvpVote',
           'claimSeat',
           'leaveSeat',

@@ -389,6 +389,21 @@ export type DirectorPause = {
   reason: 'choice' | 'integrity' | 'sealed';
   code: string;
   at: number;
+  /**
+   * `choice` only: the private window each missing choice has now, by night
+   * task. A window goes when its choice arrives; the pause goes with the
+   * last one.
+   */
+  windows?: Record<string, ChoiceWindow>;
+  /** `choice` only: every window ran out with its choice still missing. */
+  lapsed?: boolean;
+};
+/** One seat's renewed time to send a night choice it missed. */
+export type ChoiceWindow = {
+  /** Fresh for every window. A reply must quote it. */
+  id: string;
+  /** A reply counts only before this moment. */
+  deadline: number;
 };
 export type Game = {
   /** Present only in automatic play. A game without it is run by people. */

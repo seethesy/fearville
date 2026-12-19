@@ -24,11 +24,13 @@ export const seatId = (n: number) => 's' + n;
 /**
  * The example dealt and on its first night: the Amnesiac Carpenter on seat
  * 6, the Detective's Sinful Villager on seat 2 (the Watchman) and three
- * unused masks. `roles` moves the same roles to other seats.
+ * unused masks. `roles` moves the same roles to other seats and `amnesiac`
+ * names another Villager role to carry the curse.
  */
 export function lanternsFixture(
   now = 1,
   roles: readonly string[] = LANTERNS_ROLES,
+  amnesiac = 'carpenter',
 ): Game {
   const g = newGame('LANTRN', 'Storyteller');
   g.assignmentSeed = 'lanterns-example';
@@ -56,7 +58,7 @@ export function lanternsFixture(
     HOST,
     {
       action: 'start',
-      curse_amnesiac: seatOf('carpenter'),
+      curse_amnesiac: seatOf(amnesiac),
       redHerring: seatOf('watchman'),
       bluff1: LANTERNS_MASKS[0],
       bluff2: LANTERNS_MASKS[1],

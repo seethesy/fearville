@@ -4,7 +4,13 @@
 // function of the game, the state kept beside it and the clock. Timers,
 // storage and publication belong to the table object.
 import { healthy, tasks } from '../engine.ts';
-import { choiceSpec, pendingDeath, type Task } from '../hms.ts';
+import {
+  choiceSpec,
+  nightChoiceDeadlineFor,
+  openChoiceWindow,
+  pendingDeath,
+  type Task,
+} from '../hms.ts';
 import { detectiveAnswer, isHof } from '../hof.ts';
 import { presetById } from '../hof/presets.ts';
 import { uuid, type DirectorPause, type Game, type Phase } from '../types.ts';
@@ -30,6 +36,7 @@ const LANTERNS = 'horrors-8-lanterns';
 
 /** Fixed, content-free words for why the server stopped. */
 export type SafeCode =
+  | 'choice-missing'
   | 'state-missing'
   | 'state-mismatch'
   | 'state-replaced'
@@ -181,6 +188,8 @@ export type Obligation =
   /** Nothing to do before `until` (or until something else changes). */
   | { kind: 'wait'; until: number | null }
   | { kind: 'step'; key: string; task?: Task }
+  /** These night tasks' choices ran out of time unanswered. */
+  | { kind: 'ask'; tasks: string[] }
   /** The game cannot go on by a supported step. */
   | { kind: 'halt'; code: SafeCode };
 
@@ -203,15 +212,20 @@ export function obligation(g: Game, now: number): Obligation {
   // never cut short, however fast the choices arrive.
   const opens = g.nightChoiceDeadline ?? 0;
   if (now < opens) return { kind: 'wait', until: opens };
+  // A choice still owed stops the queue: expiry alone never stands in for
+  // the player. While a window is open the server waits it out; once all
+  // have closed, every seat that still owes one is asked again at once.
+  const missing = missingChoices(g);
+  const open = missing
+    .map((t) => nightChoiceDeadlineFor(g, t))
+    .filter((deadline) => now < deadline);
+  if (open.length) return { kind: 'wait', until: Math.min(...open) };
+  if (missing.length) return { kind: 'ask', tasks: missing.map((t) => t.key) };
   if (pendingDeath(g)) return { kind: 'wait', until: null };
   const task = tasks(g).find((t) => !t.done);
   if (!task) return { kind: 'wait', until: null };
   if (![...INTRODUCTIONS, ...SCORED, ...ENGINE].includes(task.role))
     return { kind: 'halt', code: 'unsupported-task' };
-  // A choice still owed stops the queue at its task; expiry alone never
-  // stands in for the player.
-  if (missingChoices(g).some((t) => t.key === task.key))
-    return { kind: 'wait', until: null };
   return { kind: 'step', key: `${at}/${task.key}`, task };
 }
 
@@ -295,9 +309,10 @@ export function propose(
   d: DirectorState,
   revision: number,
   now: number,
-): Proposal | { halt: SafeCode } | null {
+): Proposal | { halt: SafeCode } | { ask: string[] } | null {
   const o = obligation(g, now);
   if (o.kind === 'wait') return null;
+  if (o.kind === 'ask') return { ask: o.tasks };
   if (o.kind === 'halt') return { halt: o.code };
   const planned: Planned = o.task
     ? planTask(g, d, o.task)
@@ -419,6 +434,31 @@ function paused(
   return { game, director: { ...kept, epoch: base.epoch + 1 } };
 }
 
+// Stops the game for the choices that ran out of time. Each missing seat
+// gets one fresh private window; nothing is chosen for anyone.
+function asked(g: Game, d: DirectorState, keys: string[], now: number): Turn {
+  const game = structuredClone(g);
+  game.director = {
+    ...game.director!,
+    pause: { id: uuid(), reason: 'choice', code: 'choice-missing', at: now },
+  };
+  for (const key of keys) openChoiceWindow(game, key, now);
+  return { game, director: { ...d, epoch: d.epoch + 1 } };
+}
+
+// While stopped for choices the server does one thing: once every window
+// has run out it notes that, so the organizer can be told a way out exists.
+// A reply or a new window takes the note away again.
+function lapsed(g: Game, d: DirectorState, now: number): Turn | null {
+  const pause = g.director?.pause;
+  if (pause?.reason !== 'choice' || pause.lapsed) return null;
+  const windows = Object.values(pause.windows ?? {});
+  if (windows.some((w) => now < w.deadline)) return null;
+  const game = structuredClone(g);
+  game.director = { ...game.director!, pause: { ...pause, lapsed: true } };
+  return { game, director: d };
+}
+
 /** Why the state kept beside a game cannot continue it, or null. */
 export function restoreIssue(
   g: Game,
@@ -451,8 +491,9 @@ export function directorTurn(
 ): Turn | null {
   const mark = g.director;
   if (!mark) return null;
-  if (mark.pause) return null;
   const broken = restoreIssue(g, d);
+  if (mark.pause && (mark.pause.reason !== 'choice' || !broken))
+    return lapsed(g, d!, now);
   // Without its own state, or under a version this build does not know,
   // the game is sealed: it is never handed to a human Storyteller and
   // never continued on a guess.
@@ -465,6 +506,7 @@ export function directorTurn(
     return paused(g, d, 'integrity', 'step-refused', now);
   }
   if (!proposal) return null;
+  if ('ask' in proposal) return asked(g, d!, proposal.ask, now);
   if ('halt' in proposal) return paused(g, d, 'integrity', proposal.halt, now);
   try {
     const done = commitProposal(g, d!, proposal, revision, now);
@@ -493,8 +535,18 @@ export function directorWake(
   now: number,
 ): number | null {
   const mark = g.director;
-  if (!mark || mark.pause) return null;
-  if (restoreIssue(g, d) || d!.replaced) return now;
+  if (!mark) return null;
+  const pause = mark.pause;
+  if (pause && pause.reason !== 'choice') return null;
+  if (restoreIssue(g, d)) return now;
+  if (pause) {
+    // One wake when the last window runs out, then nothing until a person
+    // acts: an unanswered window never becomes a loop.
+    if (pause.lapsed) return null;
+    const ends = Object.values(pause.windows ?? {}).map((w) => w.deadline);
+    return ends.length ? Math.max(...ends) : now;
+  }
+  if (d!.replaced) return now;
   const o = obligation(g, now);
   return o.kind === 'wait' ? o.until : now;
 }

@@ -188,10 +188,12 @@ void test('the server waits out the choice window, then takes one legal step at 
   assert.equal(table.wake(WINDOW), null);
 });
 
-void test('a missing choice stops the queue at its task; nothing stands in for the player', async () => {
+void test('a missing choice stops the queue; nothing stands in for the player', async () => {
   const table = FakeTable.automatic();
   await table.alarm(WINDOW + 5_000);
-  assert.equal(tasks(table.game).find((t) => !t.done)?.key, DETECTIVE);
+  assert.equal(tasks(table.game).find((t) => !t.done)?.key, 'minioninfo');
+  assert.equal(table.game.director?.pause?.reason, 'choice');
+  assert.equal(table.director!.receipts.length, 0);
   assert.equal(table.game.nightChoices?.[DETECTIVE], undefined);
   assert.equal(lastTo(table.game, 5).length, 0);
 });
@@ -331,18 +333,21 @@ void test('after eviction or a lost reply an accepted decision does not run agai
   assert.equal(await woken.alarm(WINDOW + 60_000), false);
   assert.deepEqual(woken.director!.receipts, receipts);
   assert.equal(woken.game.messages.length, messages);
-  // Evicted mid-night: it picks up at the same task, and still only once.
+  // Evicted while it waits for a choice: it picks up where it stopped, and
+  // the reply still runs each task once.
   const half = FakeTable.automatic();
   await half.alarm(WINDOW);
   const next = half.evicted();
   assert.equal(next.director!.budget, 0);
   assert.equal(next.director!.policy, POLICY_VERSION);
+  assert.deepEqual(next.game.director, half.game.director);
   assert.deepEqual(
     obligation(next.game, WINDOW),
     obligation(half.game, WINDOW),
   );
-  await investigate(next, 2, 4, WINDOW + 1).catch(() => undefined);
-  assert.equal(next.director!.receipts.length, 5);
+  await investigate(next, 2, 4, WINDOW + 1);
+  await next.alarm(WINDOW + 2);
+  assert.equal(next.director!.receipts.length, 6);
 });
 
 void test('a game reloaded from outside keeps no decision of the revisions it lost', async () => {
