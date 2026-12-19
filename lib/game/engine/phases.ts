@@ -12,6 +12,43 @@ import { requireThat, enforce, log, person, nameOf } from './shared.ts';
 import { setPhase, tasks, winHints } from './lifecycle.ts';
 import { tally } from './voting.ts';
 import { succubusVote } from '../hof.ts';
+/**
+ * Ends the night: applies what waits for morning, announces the night's
+ * deaths and opens Discovery. Every night task must be done, unless the
+ * command carries a Storyteller override.
+ */
+export function dawn(g: Game, c: Command, now: number): string {
+  requireThat(g.phase === 'night', 'It is not night.');
+  requireThat(riteReady(g, now), 'The Night Rite window is still open.');
+  enforce(
+    tasks(g).every((t) => t.done),
+    'Night tasks remain.',
+    c,
+  );
+  hmsDawn(g, now);
+  resolveRite(g, now);
+  g.dawnAnnouncement = {
+    id: uuid(),
+    night: g.night,
+    playerIds: g.players
+      .filter((p) => !p.alive && p.nightDeath === g.night)
+      .map((p) => p.id),
+    names: g.players
+      .filter((p) => !p.alive && p.nightDeath === g.night)
+      .map((p) => p.name),
+  };
+  g.players.forEach((p) => {
+    p.publicAlive = p.alive;
+    p.protected = false;
+  });
+  g.day = g.night;
+  g.nominees = [];
+  g.nominators = [];
+  g.ballots = [];
+  g.execution = '';
+  setPhase(g, 'discovery', now);
+  return 'Announce night deaths and begin Discovery. ' + winHints(g).join(' ');
+}
 export function phaseCommand(
   g: Game,
   actor: Actor,
@@ -83,38 +120,7 @@ export function phaseCommand(
     }
 
     case 'dawn':
-      requireThat(g.phase === 'night', 'It is not night.');
-      requireThat(riteReady(g, now), 'The Night Rite window is still open.');
-      enforce(
-        tasks(g).every((t) => t.done),
-        'Night tasks remain.',
-        c,
-      );
-      hmsDawn(g, now);
-      resolveRite(g, now);
-      g.dawnAnnouncement = {
-        id: uuid(),
-        night: g.night,
-        playerIds: g.players
-          .filter((p) => !p.alive && p.nightDeath === g.night)
-          .map((p) => p.id),
-        names: g.players
-          .filter((p) => !p.alive && p.nightDeath === g.night)
-          .map((p) => p.name),
-      };
-      g.players.forEach((p) => {
-        p.publicAlive = p.alive;
-        p.protected = false;
-      });
-      g.day = g.night;
-      g.nominees = [];
-      g.nominators = [];
-      g.ballots = [];
-      g.execution = '';
-      setPhase(g, 'discovery', now);
-      return (
-        'Announce night deaths and begin Discovery. ' + winHints(g).join(' ')
-      );
+      return dawn(g, c, now);
 
     case 'nightSkip': {
       requireThat(g.phase === 'night', 'It is not night.');

@@ -4,9 +4,11 @@ import {
   canApplyLatest,
   canApplyUnchangedEdit,
 } from '../lib/game/concurrency.ts';
-import { execute, tasks } from '../lib/game/engine.ts';
+import { execute, nightChoiceTask, tasks } from '../lib/game/engine.ts';
+import { seatId } from '../lib/game/storyteller/fixture.ts';
 import { controls } from '../lib/game/view.ts';
 import { newGame, newPlayer } from '../lib/game/types.ts';
+import { FakeTable } from './director-table.ts';
 
 const host = { id: 'host', host: true };
 
@@ -126,4 +128,33 @@ void test('a timer correction cannot carry into a later phase', () => {
     11,
   );
   assert.equal(g.deadline, 150000);
+});
+
+void test('an automatic table refuses the Storyteller commands that could otherwise apply to the latest state', async () => {
+  const table = FakeTable.automatic();
+  const detective = nightChoiceTask(table.game, seatId(5))!;
+  await table.act(
+    { id: seatId(5), host: false },
+    {
+      action: 'nightChoice',
+      task: detective.key,
+      round: detective.round,
+      target: seatId(2),
+      target2: seatId(4),
+    },
+    10,
+  );
+  const night = { action: 'night', task: 'minioninfo', night: 1 };
+  // The command names its task, so it would be let through as current.
+  assert.equal(canApplyLatest(host, night), true);
+  await assert.rejects(table.act(host, night, 60_001), /runs itself/);
+  assert.deepEqual(table.game.done, []);
+  // The server's own turn takes that step, once, however many wakes ask.
+  await Promise.all([table.alarm(60_001), table.alarm(60_001)]);
+  assert.equal(
+    table.director!.receipts.filter((r) => r.key.endsWith('/minioninfo'))
+      .length,
+    1,
+  );
+  assert.equal(table.game.done.filter((k) => k === 'minioninfo').length, 1);
 });

@@ -17,6 +17,51 @@ import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
 import { winnerSentence } from '../winner.ts';
 import { pardonedToday, pardonPending } from '../hof.ts';
+/**
+ * Confirms the day's outcome. An execution that queues a death returns for
+ * that death to be resolved first; called again, it checks for a winner and
+ * otherwise begins the next night.
+ */
+export function finishDay(g: Game, now: number): string {
+  requireThat(g.phase === 'dayReview', 'Wait for the execution review.');
+
+  requireNoPendingDeath(g);
+  requireThat(
+    !pardonPending(g),
+    'Resolve the Magistrate’s pardon before confirming the day outcome.',
+  );
+  // A Magistrate's pardon stops every execution today; so does
+  // the Polestar's shield when its player leads the vote.
+  const top = candidate(g).target;
+  const shielded = !!top && top === polestarShielded(g);
+  const leader = pardonedToday(g) || shielded ? '' : top;
+  if (leader && !g.execution) {
+    const result = hmsAction(
+      g,
+      { id: 'host', host: true },
+      { action: 'execute', target: leader },
+      now,
+    );
+    if (pendingDeath(g))
+      return `${result ?? `Execute ${nameOf(g, leader)}.`} Resolve the execution death, then confirm the day outcome again.`;
+  }
+  const winner = automaticWinner(g);
+  if (winner) {
+    g.winner = winner;
+    setPhase(g, 'ended', now);
+    return `${winnerSentence(g.winner)}. The day outcome and win conditions were calculated automatically.`;
+  }
+  beginNight(g, now);
+  return (
+    (g.execution
+      ? ''
+      : pardonedToday(g)
+        ? 'Pardoned: no execution today. '
+        : shielded
+          ? 'The Polestar’s shield holds: no execution today. '
+          : 'No execution today. ') + 'Begin the next night.'
+  );
+}
 export function voteCommand(
   g: Game,
   actor: Actor,
@@ -90,46 +135,8 @@ export function voteCommand(
         : 'Record no. A no vote does not spend a dead vote.';
     }
 
-    case 'finishDay': {
-      requireThat(g.phase === 'dayReview', 'Wait for the execution review.');
-
-      requireNoPendingDeath(g);
-      requireThat(
-        !pardonPending(g),
-        'Resolve the Magistrate’s pardon before confirming the day outcome.',
-      );
-      // A Magistrate's pardon stops every execution today; so does
-      // the Polestar's shield when its player leads the vote.
-      const top = candidate(g).target;
-      const shielded = !!top && top === polestarShielded(g);
-      const leader = pardonedToday(g) || shielded ? '' : top;
-      if (leader && !g.execution) {
-        const result = hmsAction(
-          g,
-          { id: 'host', host: true },
-          { action: 'execute', target: leader },
-          now,
-        );
-        if (pendingDeath(g))
-          return `${result ?? `Execute ${nameOf(g, leader)}.`} Resolve the execution death, then confirm the day outcome again.`;
-      }
-      const winner = automaticWinner(g);
-      if (winner) {
-        g.winner = winner;
-        setPhase(g, 'ended', now);
-        return `${winnerSentence(g.winner)}. The day outcome and win conditions were calculated automatically.`;
-      }
-      beginNight(g, now);
-      return (
-        (g.execution
-          ? ''
-          : pardonedToday(g)
-            ? 'Pardoned: no execution today. '
-            : shielded
-              ? 'The Polestar’s shield holds: no execution today. '
-              : 'No execution today. ') + 'Begin the next night.'
-      );
-    }
+    case 'finishDay':
+      return finishDay(g, now);
 
     case 'end': {
       requireThat(

@@ -102,6 +102,14 @@ Alarm processing catches up expired phases and turns, commits and schedules
 the next deadline; a persisted clock watermark prevents repeatedly waking
 for a view-only expiry. Failed D1 synchronization also schedules a retry.
 
+An automatic table ([ai-storyteller.md](ai-storyteller.md#automatic-play))
+gets its server turns in the same queue: after each committed action and
+on the alarm, one commit per step, with the server's own state written in
+the table object's metadata by the same transaction. The alarm is also set
+for the next turn that is due on the clock, so the game moves on with every
+device closed. A reload from D1 drops what the server decided on the
+revisions that were thrown away.
+
 Night Rite remains open through the night with manual turns by default.
 Storytellers can enable timed mode in setup: the puzzle
 window defaults to 90 seconds after the character-task window, board/lab turns

@@ -20,7 +20,10 @@ export {
   death,
   tick,
   nextDeadline,
+  automaticWinner,
 } from './engine/lifecycle.ts';
+export { dawn } from './engine/phases.ts';
+export { finishDay } from './engine/ballots.ts';
 export {
   candidate,
   eligibleVoters,

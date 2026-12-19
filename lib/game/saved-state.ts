@@ -5,6 +5,7 @@ import { SCRIPTS, type Game, type Player, type SessionRecap } from './types.ts';
 // Keep them intact in storage; changing a live table's rules would be unsafe.
 const GAME_KEYS = new Set<string>(
   Object.keys({
+    director: true,
     roleDistribution: true,
     cursed: true,
     roleSet: true,
@@ -123,8 +124,31 @@ function currentAvatar<T extends { avatar?: string }>(value: T): T {
   return value;
 }
 
+const DIRECTOR_KEYS = new Set<string>(
+  Object.keys({
+    policy: true,
+    round: true,
+    pause: true,
+  } satisfies Record<keyof NonNullable<Game['director']>, true>),
+);
+
 function currentGame(game: Game, includeHistory = true): Game {
   const current = currentFields(game, GAME_KEYS);
+  // Only the pinned policy and round are kept. A mark that lost either
+  // still marks the game as automatic, so it stays sealed instead of
+  // handing the table to a human Storyteller.
+  if (current.director !== undefined) {
+    const mark = currentFields(current.director ?? {}, DIRECTOR_KEYS) as {
+      policy?: unknown;
+      round?: unknown;
+      pause?: NonNullable<Game['director']>['pause'];
+    };
+    current.director = {
+      policy: typeof mark.policy === 'string' ? mark.policy : '',
+      round: typeof mark.round === 'string' ? mark.round : '',
+      ...(mark.pause && { pause: mark.pause }),
+    };
+  }
   current.players = game.players.map((player) =>
     currentAvatar(currentFields(player, PLAYER_KEYS)),
   );

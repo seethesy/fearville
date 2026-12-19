@@ -16,7 +16,9 @@ import {
 import { recapOf, returnToLobby } from '../lobby.ts';
 import {
   afterNightChoice,
+  choiceLapsed,
   nightChoiceDeadlineFor,
+  openChoiceWindow,
   validateChoice,
 } from '../hms.ts';
 import { savedGame } from '../saved-state.ts';
@@ -209,7 +211,9 @@ export function executeSeatCommand(
     const task = nightChoiceTask(g, actor.id);
     requireThat(
       !task || now < nightChoiceDeadlineFor(g, task),
-      'The night choice timer has ended. The Storyteller will decide.',
+      g.director
+        ? 'The time for this choice has ended.'
+        : 'The night choice timer has ended. The Storyteller will decide.',
     );
     requireThat(
       !actor.host &&
@@ -225,9 +229,22 @@ export function executeSeatCommand(
     g.nightChoices ??= {};
     g.nightChoices[task.key] = validateChoice(g, task, c);
     afterNightChoice(g, task, now);
+    if (g.director)
+      return g.nightChoices[task.key].pass ? 'Pass sent.' : 'Choice sent.';
     return g.nightChoices[task.key].pass
       ? 'Pass sent. The Storyteller will confirm.'
       : 'Choice sent. Waiting for the Storyteller to confirm.';
+  }
+  // Automatic play: a seat whose renewed window ran out asks for another.
+  // Nobody can ask for it, and nothing is ever chosen for it.
+  if (c.action === 'reopenChoice') {
+    const task = nightChoiceTask(g, actor.id);
+    requireThat(
+      !actor.host && task && choiceLapsed(g, task, now),
+      'There is no choice to open again.',
+    );
+    openChoiceWindow(g, task.key, now);
+    return 'Your choice is open again.';
   }
 
   if (c.action === 'chat') {

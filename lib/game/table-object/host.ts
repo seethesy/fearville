@@ -33,6 +33,8 @@ import {
   settleLaterMethod,
 } from './persistence.ts';
 import { actionMethod } from './actions.ts';
+import { directMethod } from './director.ts';
+import type { DirectorState } from '../storyteller/director.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
@@ -126,6 +128,7 @@ export class GameTable extends DurableObject {
     removed?: string,
     cause?: string,
     receipt?: { seat: string; ack: ActionAck },
+    director?: DirectorState,
   ): Promise<void> {
     return commitMethod.call(
       this.context(),
@@ -136,7 +139,12 @@ export class GameTable extends DurableObject {
       removed,
       cause,
       receipt,
+      director,
     );
+  }
+  /** The server's turns at an automatic table; see `directMethod`. */
+  private async direct(now: number): Promise<boolean> {
+    return directMethod.call(this.context(), now);
   }
   read(code: string, actor?: Actor) {
     return this.queue.run(async () => {
@@ -326,6 +334,9 @@ export class GameTable extends DurableObject {
           this.parts.save(this.game!, this.meta!);
           await this.schedule();
         }
+        // With every device closed, the alarm is what moves an automatic
+        // game on.
+        await this.direct(now);
       }
     });
   }

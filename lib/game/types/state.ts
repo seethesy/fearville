@@ -360,7 +360,54 @@ export type RoleSet = {
   /** Curse ids to place on Villagers in the Setup step. */
   curses: string[];
 };
+/**
+ * Marks a game the server runs without a human Storyteller. It pins the
+ * scoring policy and the round the game belongs to. It holds nothing about
+ * any choice the server made; that is kept beside the game, in the table's
+ * own storage, and never in a view, a snapshot or the saved copy.
+ */
+export type DirectorMark = {
+  /** The scoring policy this game was started under. */
+  policy: string;
+  /** The round's id: a new game at the same table gets a new one. */
+  round: string;
+  /** Set while the server has stopped and is waiting for people. */
+  pause?: DirectorPause;
+};
+/**
+ * Why automatic play has stopped. `code` is a fixed word from a short list
+ * and says nothing about roles, seats or choices.
+ */
+export type DirectorPause = {
+  /** Fresh for every pause, and replaced whenever the pause changes. */
+  id: string;
+  /**
+   * `choice`: a required night choice is missing. `integrity`: the server
+   * could not take its next step and the organizer may ask it to try
+   * again. `sealed`: the game cannot be continued at all.
+   */
+  reason: 'choice' | 'integrity' | 'sealed';
+  code: string;
+  at: number;
+  /**
+   * `choice` only: the private window each missing choice has now, by night
+   * task. A window goes when its choice arrives; the pause goes with the
+   * last one.
+   */
+  windows?: Record<string, ChoiceWindow>;
+  /** `choice` only: every window ran out with its choice still missing. */
+  lapsed?: boolean;
+};
+/** One seat's renewed time to send a night choice it missed. */
+export type ChoiceWindow = {
+  /** Fresh for every window. A reply must quote it. */
+  id: string;
+  /** A reply counts only before this moment. */
+  deadline: number;
+};
 export type Game = {
+  /** Present only in automatic play. A game without it is run by people. */
+  director?: DirectorMark;
   roleDistribution?: Record<Team, number>;
   cursed?: number; // Horrors of Fearville: custom number of cursed Villagers
   // Horrors of Fearville: the Storyteller's role set, chosen from a

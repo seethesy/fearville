@@ -30,7 +30,7 @@ reached through `riteAction`), accounts and social records
 | `lib/game/visible-view.ts`                                 | Applies chat blocks, then builds the view for HTTP and socket                                                                                                      |
 | `lib/game/types.ts` → `types/`                             | `Game`, `Command`, role catalogs, setup counts, night orders                                                                                                       |
 | `lib/game/saved-state.ts`                                  | Loading older saved tables                                                                                                                                         |
-| `lib/game/online.ts` → `online/`                           | Online Play: channel access, state that settles after every command and tick, the Discovery warning ([online-play.md](online-play.md))                            |
+| `lib/game/online.ts` → `online/`                           | Online Play: channel access, state that settles after every command and tick, the Discovery warning ([online-play.md](online-play.md))                             |
 
 ## Behavior and invariants
 
@@ -176,6 +176,11 @@ Observed in code:
 - Member credentials: `authMember()` / `auth()` in `lib/game/store.ts`.
 - The Storyteller (`actor.host`) alone runs the host action list in
   `execute.ts`; players are limited to their own seat and choices.
+- In automatic play (`Game.director` is set) nobody holds those tools: the
+  host credential keeps only `ORGANIZER_ACTIONS`, an override is refused
+  from anyone, and the server's steps reach the engine through
+  `lib/game/storyteller/effects.ts`
+  ([ai-storyteller.md](ai-storyteller.md#automatic-play)).
 - Writes persist changed parts and the D1 projection, broadcast views to
   sockets, and may schedule the table alarm.
 

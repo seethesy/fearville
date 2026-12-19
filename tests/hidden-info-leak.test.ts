@@ -835,3 +835,48 @@ void test('a live vote shows each player only the public votes and a threshold t
     }
   }
 });
+
+// An automatic game's mark pins a policy and a round and, while the server
+// has stopped, a pause. None of it belongs to a seat, and the server's own
+// state is not part of the game at all, so no view can hold it.
+void test('no view holds the automatic mark, its pause or anything the server decided', () => {
+  const running = ALL.filter(({ g }) => g.phase === 'night' && g.hms);
+  assert.ok(running.length);
+  for (const s of running) {
+    for (const reason of ['integrity', 'choice'] as const) {
+      const marked = structuredClone(s.g);
+      marked.director = {
+        policy: 'policy-sentinel',
+        round: 'round-sentinel',
+        pause: {
+          id: 'pause-sentinel',
+          reason,
+          code: 'code-sentinel',
+          at: NOW,
+          ...(reason === 'choice' && {
+            windows: {
+              'task-sentinel': {
+                id: 'window-sentinel',
+                deadline: 987654321987,
+              },
+            },
+            lapsed: true,
+          }),
+        },
+      };
+      for (const v of viewers(s.g)) {
+        const text = JSON.stringify(view(marked, v.actor, 1, NOW));
+        for (const word of [
+          'policy-sentinel',
+          'round-sentinel',
+          'pause-sentinel',
+          'code-sentinel',
+          'task-sentinel',
+          'window-sentinel',
+          '987654321987',
+        ])
+          assert.ok(!text.includes(word), `${s.name}: ${v.label}: ${word}`);
+      }
+    }
+  }
+});

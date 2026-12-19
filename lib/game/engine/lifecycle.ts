@@ -11,6 +11,7 @@ import {
   hmsTasks,
   choiceTasks,
   choiceSpec,
+  choiceWindow,
   nightChoiceDeadlineFor,
   hmsSetupChecks,
   hmsBeginNight,
@@ -28,6 +29,8 @@ import { log, nameOf } from './shared.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
 import { onlineDeadlines, tickOnline } from '../online.ts';
 export function snapshot(g: Game, text: string, at: number) {
+  // Automatic play has no rewind, so it keeps no snapshots.
+  if (g.director) return;
   const {
     history: _history,
     messages: _messages,
@@ -117,7 +120,12 @@ export function nightChoiceTask(g: Game, player?: string) {
   const spec = choiceSpec(g, task)!;
   return {
     ...task,
-    round: g.nightChoiceRound ?? `${g.gameStartedAt ?? 0}:${g.night}`,
+    // A renewed window is its own round: a reply to an earlier one, or to
+    // the ordinary window, no longer fits.
+    round:
+      choiceWindow(g, task.key)?.id ??
+      g.nightChoiceRound ??
+      `${g.gameStartedAt ?? 0}:${g.night}`,
     count: spec.count,
     min: spec.min,
     text: spec.text,

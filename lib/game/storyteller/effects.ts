@@ -1,0 +1,105 @@
+// The only changes the server may make to a game it runs. Each one is a
+// named step that calls the same engine code a human Storyteller's command
+// reaches, with no Storyteller login and no override. Anything that is not
+// one of these steps cannot be applied.
+import {
+  automaticWinner,
+  dawn,
+  finishDay,
+  requireThat,
+  setPhase,
+  tasks,
+} from '../engine.ts';
+import { hmsResolve, pendingDeath, resolveDeath } from '../hms.ts';
+import { settleOnline } from '../online.ts';
+import { uuid, type Command, type Game } from '../types.ts';
+
+/** A value a step may pass to the engine. An override is never one. */
+export type StepFields = Record<string, string | boolean>;
+export type Step =
+  | { kind: 'night-task'; task: string; fields: StepFields }
+  | { kind: 'death'; death: string; fields: StepFields }
+  | { kind: 'dawn' }
+  | { kind: 'day-end' };
+export type StepKind = Step['kind'];
+
+/** The name a server step is recorded under in the game's own history. */
+export const AUTOMATIC_ACTOR = 'Automatic Storyteller';
+
+// The engine reads `override` to relax a soft rule. A step can never carry
+// one, whatever built its fields.
+function command(action: string, fields: StepFields = {}): Command {
+  requireThat(
+    !Object.hasOwn(fields, 'override'),
+    'A server step cannot override a rule.',
+  );
+  return { ...fields, action };
+}
+
+/**
+ * Applies one step to `g` and returns the engine's summary. It throws
+ * exactly where the Storyteller's command would be refused, leaving the
+ * caller to discard the copy.
+ */
+export function applyStep(g: Game, step: Step, now: number): string {
+  const day = g.day,
+    night = g.night;
+  const involved: string[] = [];
+  let summary: string;
+  switch (step.kind) {
+    case 'night-task': {
+      requireThat(g.phase === 'night', 'It is not night.');
+      const task = tasks(g).find((t) => !t.done);
+      requireThat(
+        task && task.key === step.task,
+        'The active night task changed.',
+      );
+      if (task.player) involved.push(task.player);
+      summary = hmsResolve(
+        g,
+        task,
+        command('night', { ...step.fields, task: task.key }),
+        now,
+      );
+      break;
+    }
+    case 'death': {
+      const d = pendingDeath(g);
+      requireThat(d && d.id === step.death, 'The pending death changed.');
+      involved.push(d.player);
+      summary = resolveDeath(
+        g,
+        command('resolveDeath', { ...step.fields, death: d.id }),
+        now,
+      );
+      break;
+    }
+    case 'dawn': {
+      summary = dawn(g, command('dawn'), now);
+      // The win check runs after everything dawn owes and before any
+      // daytime action. The engine names the winner; nothing else can.
+      const winner = automaticWinner(g);
+      if (winner) {
+        g.winner = winner;
+        setPhase(g, 'ended', now);
+      }
+      break;
+    }
+    case 'day-end':
+      summary = finishDay(g, now);
+      break;
+    default:
+      throw Error('Unknown server step.');
+  }
+  (g.decisions ??= []).push({
+    id: uuid(),
+    at: now,
+    actor: AUTOMATIC_ACTOR,
+    text: summary,
+    playerIds: involved,
+    day,
+    night,
+  });
+  settleOnline(g, now);
+  return summary;
+}

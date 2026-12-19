@@ -45,6 +45,7 @@ export type TableContext = {
   current: GameTable['current'];
   actionReply: GameTable['actionReply'];
   commit: GameTable['commit'];
+  direct: GameTable['direct'];
   viewer: GameTable['viewer'];
   remember: GameTable['remember'];
   pushes: GameTable['pushes'];

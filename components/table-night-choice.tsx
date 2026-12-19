@@ -2,7 +2,8 @@
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { GlossaryText } from '@/components/glossary-text';
 import { useState } from 'react';
-import { Check, Timer } from 'lucide-react';
+import { Check, Hourglass, Timer } from 'lucide-react';
+import { ActionLabel } from '@/components/action-label';
 import { role, scriptRoles } from '@/lib/game/types';
 import { BubblePicker } from '@/components/bubble-picker';
 import type { Sure } from '@/components/bubble-picker-model';
@@ -45,6 +46,74 @@ export function ChoiceHead({ clock }: { clock: ChoiceClock | null }) {
           <i style={{ width: `${Math.round(clock.share * 1000) / 10}%` }} />
         </div>
       )}
+    </>
+  );
+}
+
+/**
+ * A table that runs itself never chooses for a seat. Once a seat's extra
+ * time has run out with nothing sent, only that seat sees this: it asks for
+ * the choice to open again.
+ */
+export function ReopenNightChoice({
+  game,
+  refresh,
+}: {
+  game: GameView;
+  refresh: () => Promise<void>;
+}) {
+  const actionFetch = useTableActions();
+  const online = useTableOnline();
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  async function reopen() {
+    setSending(true);
+    setError('');
+    try {
+      const r = await actionFetch('/api/game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'reopenChoice',
+          ...(game.sandboxHost ? { pov: game.me } : {}),
+        }),
+      });
+      const d = (await r.json()) as { error?: string };
+      if (!r.ok) throw Error(d.error || 'Unable to send. Try again.');
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to send. Try again.');
+    } finally {
+      setSending(false);
+    }
+  }
+  return (
+    <>
+      <ChoiceHead clock={{ seconds: 0, share: 0, urgent: false }} />
+      <p className="choice-ended">
+        <Hourglass aria-hidden="true" />
+        <span>
+          Your time ran out. The night waits for your choice: nobody makes it
+          for you.
+        </span>
+      </p>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="night-choice-actions">
+        <button
+          type="button"
+          className={'primary' + (sending ? ' action-pending' : '')}
+          disabled={sending || !online}
+          onClick={reopen}
+        >
+          <ActionLabel state={sending ? 'sending' : 'idle'}>
+            Open my choice again
+          </ActionLabel>
+        </button>
+      </div>
     </>
   );
 }

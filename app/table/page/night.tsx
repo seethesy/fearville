@@ -17,7 +17,11 @@ import AppLink from '@/components/app-link';
 import { RoleRevealCard } from '@/components/role-reveal-card';
 import { NightRite } from '@/components/rite/night-rite';
 import { RoleTipsPanel } from '@/components/role-tips';
-import { ChoiceHead, TableNightChoice } from '@/components/table-night-choice';
+import {
+  ChoiceHead,
+  ReopenNightChoice,
+  TableNightChoice,
+} from '@/components/table-night-choice';
 import { playCue } from '@/components/hub/audio';
 import type { GameView } from '@/lib/game/view';
 import { choiceClock, tonightState, type Prompt } from './tonight.ts';
@@ -131,12 +135,14 @@ export function PlayerNight({
         id={cardId}
         className={'panel tonight-card' + (flash ? ' rite-flash' : '')}
         aria-label="Tonight"
-        data-state={tonight.state}
+        data-state={game.automatic?.reopen ? 'ended' : tonight.state}
         data-urgent={clock?.urgent || undefined}
         data-tutorial="flow-panel"
         tabIndex={-1}
       >
-        {tonight.state === 'choosing' && tonight.prompt ? (
+        {game.automatic?.reopen ? (
+          <ReopenNightChoice game={game} refresh={refresh} />
+        ) : tonight.state === 'choosing' && tonight.prompt ? (
           <TableNightChoice
             key={tonight.prompt.round + tonight.prompt.task}
             game={game}
@@ -149,7 +155,9 @@ export function PlayerNight({
           <>
             <h2>Your night choice</h2>
             <p className="muted">
-              Choice sent. The Storyteller will confirm your action.
+              {game.automatic
+                ? 'Choice sent.'
+                : 'Choice sent. The Storyteller will confirm your action.'}
             </p>
           </>
         ) : tonight.state === 'ended' ? (
@@ -158,14 +166,20 @@ export function PlayerNight({
             <p className="choice-ended">
               <Hourglass aria-hidden="true" />
               <span>
-                The night choice timer has ended. The Storyteller will decide.
+                {game.automatic
+                  ? 'The night choice timer has ended.'
+                  : 'The night choice timer has ended. The Storyteller will decide.'}
               </span>
             </p>
           </>
         ) : tonight.state === 'closed' ? (
           <>
             <h2>Your night choice</h2>
-            <p className="muted">The Storyteller will decide.</p>
+            <p className="muted">
+              {game.automatic
+                ? 'Wait for dawn.'
+                : 'The Storyteller will decide.'}
+            </p>
           </>
         ) : (
           <>
@@ -178,6 +192,13 @@ export function PlayerNight({
             </p>
           </>
         )}
+        {game.automatic?.waiting &&
+          !game.automatic.reopen &&
+          tonight.state !== 'choosing' && (
+            <output className="muted">
+              The night has paused. You do not need to do anything.
+            </output>
+          )}
         {hints}
         {actions}
       </section>

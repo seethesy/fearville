@@ -6,6 +6,8 @@ export {
   isAmnesiac,
   isWoken,
   wakesAbility,
+  isHofRole,
+  hash,
   CHARGED,
   chargeName,
 } from './hof/shared.ts';
@@ -40,6 +42,8 @@ export {
   trackedVisits,
   carpenterGap,
   apothecaryAnswer,
+  pairClueHolds,
+  neighborClueHolds,
   detectiveAnswer,
   judgeAnswer,
   mayorGoodRoles,

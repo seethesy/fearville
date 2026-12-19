@@ -107,6 +107,8 @@ export function actionMethod(
           'vote',
           'chat',
           'nightChoice',
+          'reopenChoice',
+          'directorRetry',
           'mvpVote',
           'claimSeat',
           'leaveSeat',
@@ -192,12 +194,20 @@ export function actionMethod(
             }
           : undefined,
       );
+      // A committed action may be what an automatic game was waiting for.
+      // The server takes its turns here, in the same place in the queue;
+      // the reply then shows the table as those turns left it.
+      // A failed turn never fails the action that was already applied: the
+      // alarm takes the turn again. A table people run skips this, so its
+      // reply leaves at the same point in the queue as it always has.
+      if (this.game!.director) await this.direct(now).catch(() => false);
+      const shown = this.game!.director ? this.game! : g;
       if (viewByPush) return { summary, version: this.meta!.version };
       return rite
         ? {
             code,
             me: viewer.id,
-            rite: riteView(g, viewer, now),
+            rite: riteView(shown, viewer, now),
             version: this.meta!.version,
             serverNow: now,
             summary,
@@ -205,11 +215,11 @@ export function actionMethod(
         : {
             summary,
             game: await tableView(
-              g,
+              shown,
               viewer,
               this.meta!.version,
               now,
-              !!g.sandbox && actor.host,
+              !!shown.sandbox && actor.host,
               actor.id,
               c.compactRecaps === true,
               await this.hiddenFor(code, actor.id),

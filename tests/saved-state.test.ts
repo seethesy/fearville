@@ -66,3 +66,36 @@ void test('unsupported saved feature data is discarded and stays discarded after
   assert.equal(Object.hasOwn(game, 'obsoleteWidget'), false);
   assert.deepEqual(savedGame(JSON.stringify(game)).players, original.players);
 });
+
+void test('a save without the automatic mark is run by people; a marked save keeps only its pinned policy, round and pause', () => {
+  const game = newGame('SAVED', 'Host');
+  assert.equal(savedGame(JSON.stringify(game)).director, undefined);
+  const pause = { id: 'p1', reason: 'sealed', code: 'state-missing', at: 5 };
+  const marked = savedGame(
+    JSON.stringify({
+      ...game,
+      director: {
+        policy: 'clue-utility-1',
+        round: 'r1',
+        pause,
+        seed: 'secret',
+        receipts: [{ id: 'x' }],
+        facts: [{ id: 'y' }],
+      },
+    }),
+  );
+  assert.deepEqual(marked.director, {
+    policy: 'clue-utility-1',
+    round: 'r1',
+    pause,
+  });
+  // A rewind snapshot is never taken of an automatic game.
+  snapshot(marked, 'Before', 1);
+  assert.deepEqual(marked.history, []);
+  // A mark that lost its fields still marks the game.
+  for (const director of [{}, null, { policy: 7 }])
+    assert.deepEqual(
+      savedGame(JSON.stringify({ ...game, director })).director,
+      { policy: '', round: '' },
+    );
+});

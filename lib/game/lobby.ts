@@ -115,3 +115,24 @@ export function returnToLobby(g: Game, now: number) {
   Object.assign(g, fresh);
   return 'Return everyone to the lobby. Seats and access are preserved for the next game.';
 }
+
+/**
+ * Ends a game that cannot go on. Everyone returns to the lobby with their
+ * seats, and nothing of the game is kept: no winner, no recap and nothing
+ * for a result to be worked out from.
+ */
+export function abandonGame(g: Game, now: number) {
+  const recaps = g.recaps ?? [];
+  const number = g.sessionNumber ?? recaps.length + 1;
+  returnToLobby(g, now);
+  g.recaps = recaps;
+  g.sessionNumber = number;
+  g.messages.push({
+    id: crypto.randomUUID(),
+    from: 'host',
+    to: 'all',
+    text: 'The game was stopped and could not go on. Nobody won. You are back in the lobby.',
+    at: now,
+    kind: 'info',
+  });
+}
