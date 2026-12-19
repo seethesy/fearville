@@ -1,7 +1,7 @@
 import {
   scriptRoles,
   role,
-  AUTOMATIC_SEATS,
+  AUTOMATIC_MIN_SEATS,
   type Game,
   type Actor,
   type Field,
@@ -62,10 +62,13 @@ export function controls(g: Game, a: Actor): Control[] {
     else if (me) {
       const open = Array.from(
         {
-          // A table the server runs has exactly its eight seats.
-          length: g.automatic
-            ? AUTOMATIC_SEATS
-            : Math.max(5, g.players.length, ...g.players.map((p) => p.seat)),
+          // Seats for everyone who has joined, at least a table's fewest. A
+          // table the server runs stops admitting people at its most.
+          length: Math.max(
+            g.automatic ? AUTOMATIC_MIN_SEATS : 5,
+            g.players.length,
+            ...g.players.map((p) => p.seat),
+          ),
         },
         (_, i) => i + 1,
       )

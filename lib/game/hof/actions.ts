@@ -273,6 +273,7 @@ export function hofAction(
       );
       const working = s.hag[owner.id];
       delete s.hag[owner.id];
+      delete s.owedSince?.[owner.id];
       if (vengeful) {
         message(
           g,

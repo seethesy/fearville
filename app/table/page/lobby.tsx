@@ -14,7 +14,7 @@ import { AiTableFacts } from '@/components/ai-table-facts';
 /** Who the lobby waits for at a table the AI Storyteller runs. */
 function aiWaiting(ai: NonNullable<GameView['storyteller']>, seated: boolean) {
   if (!ai.organizerName) return 'No game can start at this table.';
-  if (!seated) return 'Choose a seat. The game needs every seat taken.';
+  if (!seated) return 'Choose a seat. The game needs everyone seated.';
   if (ai.startIssue) return ai.startIssue;
   return ai.organizer
     ? 'Everyone is seated. Start the game when the table is ready.'
@@ -48,9 +48,8 @@ export function PlayerLobby({
   const waitingId = useId();
   const busy = sending !== null || !online;
   const me = game.players.find((p) => p.id === game.me);
-  // A table the AI Storyteller runs has exactly its own seats.
   const ai = game.storyteller;
-  const { count, seated, waiting } = lobbySeats(game.players, ai?.seats);
+  const { count, seated, waiting } = lobbySeats(game.players);
   // The organizer's start sits with their seat, apart from the other actions.
   const start = actions.find((c) => c.action === 'startAutomatic');
   const others = actions.filter((c) => c !== start);
@@ -233,6 +232,7 @@ export function PlayerLobby({
               storyteller: 'ai',
               casual: true,
               seats: ai.seats,
+              minSeats: ai.minSeats,
               online: !!game.online,
             }}
           />

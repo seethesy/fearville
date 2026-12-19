@@ -4,7 +4,8 @@
 import { assignAvatars, availableAvatar } from '../avatars.ts';
 import type { DeathEffectId } from '../cosmetics.ts';
 import {
-  AUTOMATIC_SEATS,
+  AUTOMATIC_MAX_SEATS,
+  AUTOMATIC_MIN_SEATS,
   newGame,
   newPlayer,
   type Actor,
@@ -15,8 +16,6 @@ import {
 export const AUTOMATIC_HOST_NAME = 'AI Storyteller';
 /** The only script a table the server runs is played with. */
 export const AUTOMATIC_SCRIPT = 'horrors';
-/** The only role preset the server deals. */
-export const AUTOMATIC_PRESET = 'horrors-8-lanterns';
 
 /**
  * Everything the organizer may ask for that another seat may not: start a
@@ -84,8 +83,10 @@ export type TableNotice = {
   storyteller: 'ai';
   /** Never ranked: it changes no rating. */
   casual: true;
-  /** A game needs exactly this many players, no more and no fewer. */
+  /** The most players a game is played with. */
   seats: number;
+  /** The fewest players a game is played with. */
+  minSeats: number;
   /** The table meets in the app (Online Play) and not in person. */
   online: boolean;
 };
@@ -96,7 +97,8 @@ export function tableNotice(g: Game): TableNotice | null {
     ? {
         storyteller: 'ai',
         casual: true,
-        seats: AUTOMATIC_SEATS,
+        seats: AUTOMATIC_MAX_SEATS,
+        minSeats: AUTOMATIC_MIN_SEATS,
         online: !!g.online,
       }
     : null;
@@ -104,9 +106,9 @@ export function tableNotice(g: Game): TableNotice | null {
 
 /**
  * Why a lobby the server runs cannot start a game yet, in words every seat
- * may read, or '' when it can. Only the eight-seat Horrors of Fearville
- * table is played: no Sandbox, no Night Rite, no custom role counts and no
- * other size.
+ * may read, or '' when it can. Only a Horrors of Fearville Standard table
+ * of five to ten seats is played, everyone on seats 1 to n: no Sandbox, no
+ * Night Rite, no custom role counts and no other size.
  */
 export function automaticLobbyIssue(g: Game): string {
   if (!g.automatic) return 'This table has a Storyteller.';
@@ -122,10 +124,13 @@ export function automaticLobbyIssue(g: Game): string {
     return 'The organizer has left, so no game can start at this table.';
   const players = g.players.filter((p) => !p.departed);
   if (players.some((p) => p.dummy)) return 'Every seat needs a real player.';
-  if (players.length !== AUTOMATIC_SEATS)
-    return `Exactly ${AUTOMATIC_SEATS} players are needed: ${players.length} ${players.length === 1 ? 'is' : 'are'} here.`;
+  const here = `${players.length} ${players.length === 1 ? 'is' : 'are'} here`;
+  if (players.length < AUTOMATIC_MIN_SEATS)
+    return `At least ${AUTOMATIC_MIN_SEATS} players are needed: ${here}.`;
+  if (players.length > AUTOMATIC_MAX_SEATS)
+    return `At most ${AUTOMATIC_MAX_SEATS} players can play: ${here}.`;
   const seats = players.map((p) => p.seat).sort((a, b) => a - b);
   if (seats.some((seat, i) => seat !== i + 1))
-    return `Everyone needs a seat from 1 to ${AUTOMATIC_SEATS}.`;
+    return `Everyone needs a seat from 1 to ${players.length}, with no empty seat between.`;
   return '';
 }

@@ -16,7 +16,7 @@ import {
 } from '../lib/game/types.ts';
 import { choiceSpec, enqueueDeath, hms, taskFor } from '../lib/game/hms.ts';
 import { hmsNightFields } from '../lib/game/hms-view.ts';
-import { presetById } from '../lib/game/hof/presets.ts';
+import { AUTOMATIC_SETUPS } from '../lib/game/storyteller/setups.ts';
 import { controls } from '../lib/game/view.ts';
 
 const source = (path: string) =>
@@ -45,11 +45,18 @@ const rows = cells
 const sorted = (ids: readonly string[]) => [...ids].sort();
 
 void test('every roster entry and curse has a status and a rule in the right script', () => {
-  const preset = presetById('horrors-8-lanterns')!;
   const active = catalog.filter(([, status]) => status !== 'Retired');
-  const lanterns = catalog.find(([, status]) => status === 'Lanterns')!;
-  assert.deepEqual(sorted(split(lanterns[2])), sorted(preset.roles));
-  assert.deepEqual(sorted(split(lanterns[3])), sorted(preset.curses));
+  // The Standard row is every role the server deals, which is every active
+  // Standard role, and every curse.
+  const standard = catalog.find(([, status]) => status === 'Standard')!;
+  assert.deepEqual(
+    sorted(split(standard[2])),
+    sorted([...new Set(AUTOMATIC_SETUPS.flatMap((s) => s.roles))]),
+  );
+  assert.deepEqual(
+    sorted(split(standard[3])),
+    sorted([...new Set(AUTOMATIC_SETUPS.flatMap((s) => s.curses))]),
+  );
   assert.deepEqual(
     sorted(active.flatMap((c) => split(c[3]))),
     sorted(CURSES.map((c) => c.id)),
@@ -72,7 +79,7 @@ void test('every roster entry and curse has a status and a rule in the right scr
     sorted(HOF_RETIRED_ROLES.map((r) => r.id)),
   );
   for (const [scope, status, roles, curses] of catalog) {
-    assert.ok(['Lanterns', 'Unsupported', 'Retired'].includes(status));
+    assert.ok(['Standard', 'Unsupported', 'Retired'].includes(status));
     assert.equal(status === 'Retired', scope === 'Saved');
     for (const task of [
       ...split(roles),

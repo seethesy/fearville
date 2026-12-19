@@ -1,0 +1,142 @@
+// The positive list of setups the server deals: one complete Standard role
+// set per family at every table size from five to ten, each Balanced, each
+// covering the roles it names, and the committed coverage report built
+// from rehearsing all of them.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ROLE_PRESETS } from '../lib/game/hof/presets.ts';
+import { BALANCE_MARGIN, teamStrength } from '../lib/game/hof/strength.ts';
+import { standardRoleIds } from '../lib/game/storyteller/coverage.ts';
+import {
+  AUTOMATIC_SETUPS,
+  EXCLUDED_ROLES,
+  setupById,
+  setupMatching,
+  setupsFor,
+} from '../lib/game/storyteller/setups.ts';
+import {
+  AUTOMATIC_MAX_SEATS,
+  AUTOMATIC_MIN_SEATS,
+  CURSES,
+  HOF_COUNTS,
+  role,
+  scriptRoles,
+} from '../lib/game/types.ts';
+import { rehearse } from './rehearsal.ts';
+
+const sorted = (ids: readonly string[]) => [...ids].sort();
+const team = (id: string) => role(id)?.team ?? '';
+const standard = scriptRoles('horrors').map((r) => r.id);
+const plusOnly = scriptRoles('horrorsPlus')
+  .map((r) => r.id)
+  .filter((id) => !standard.includes(id));
+
+void test('every size from five to ten has one complete, Balanced Standard set per family', () => {
+  const families = ['Lanterns', 'Locked doors', 'Fear and fire'];
+  for (let n = AUTOMATIC_MIN_SEATS; n <= AUTOMATIC_MAX_SEATS; n++) {
+    const mine = setupsFor(n);
+    assert.deepEqual(
+      mine.map((s) => s.name),
+      families,
+      `${n} seats`,
+    );
+    const [villagers, cursed, travelers, haunts, horrors] = HOF_COUNTS[n];
+    for (const s of mine) {
+      const label = s.id;
+      assert.equal(
+        s.id,
+        `horrors-${n}-${s.name.toLowerCase().replace(/\s+/g, '-')}`,
+      );
+      assert.equal(s.roles.length, n, label);
+      assert.equal(new Set(s.roles).size, n, label);
+      assert.ok(
+        s.roles.every((id) => standard.includes(id)),
+        label,
+      );
+      assert.ok(
+        s.roles.every((id) => !plusOnly.includes(id)),
+        label,
+      );
+      const of = (t: string) => s.roles.filter((id) => team(id) === t).length;
+      assert.deepEqual(
+        [of('townsfolk'), of('traveler'), of('minion'), of('demon')],
+        [villagers, travelers, haunts, horrors],
+        label,
+      );
+      assert.equal(s.curses.length, cursed, label);
+      assert.equal(new Set(s.curses).size, s.curses.length, label);
+      assert.ok(
+        s.curses.every((c) => CURSES.some((k) => k.id === c)),
+        label,
+      );
+      if (n < 7) assert.deepEqual(s.curses, [], label);
+      const strength = teamStrength({
+        roles: [...s.roles],
+        curses: [...s.curses],
+        script: 'horrors',
+        players: n,
+      })!;
+      assert.deepEqual(strength.unrated, [], label);
+      assert.ok(Math.abs(strength.lean!) <= BALANCE_MARGIN, label);
+      assert.equal(strength.verdict, 'Balanced', label);
+    }
+  }
+  // Eight to ten seats are the Storyteller's own presets, as they stand.
+  const presets = ROLE_PRESETS.filter((p) => p.version === 'horrors');
+  assert.equal(presets.length, 9);
+  for (const p of presets) {
+    const s = setupById(p.id)!;
+    assert.equal(s.preset, p.id);
+    assert.deepEqual(
+      [s.name, s.players, sorted(s.roles), sorted(s.curses)],
+      [p.name, p.players, sorted(p.roles), sorted(p.curses)],
+    );
+  }
+  assert.ok(
+    AUTOMATIC_SETUPS.filter((s) => s.players < 8).every((s) => !s.preset),
+  );
+});
+
+void test('every active Standard role and every curse is dealt by some setup; nothing Plus-only is', () => {
+  const dealt = new Set(AUTOMATIC_SETUPS.flatMap((s) => s.roles));
+  assert.deepEqual(
+    sorted([...dealt, ...EXCLUDED_ROLES]),
+    sorted(standardRoleIds()),
+  );
+  assert.deepEqual(EXCLUDED_ROLES, []);
+  assert.deepEqual(
+    sorted([...new Set(AUTOMATIC_SETUPS.flatMap((s) => s.curses))]),
+    sorted(CURSES.map((c) => c.id)),
+  );
+  assert.ok(plusOnly.length > 0);
+  assert.ok(plusOnly.every((id) => !dealt.has(id)));
+});
+
+void test('a size outside five to ten has no setup, and a role set is matched by its contents alone', () => {
+  assert.deepEqual(setupsFor(4), []);
+  assert.deepEqual(setupsFor(11), []);
+  assert.deepEqual(setupsFor(0), []);
+  for (const s of AUTOMATIC_SETUPS) {
+    const turned = [...s.roles.slice(2), ...s.roles.slice(0, 2)];
+    assert.equal(setupMatching(turned, [...s.curses].reverse())?.id, s.id);
+    // One role less, a role twice, or another curse matches nothing.
+    assert.equal(setupMatching(s.roles.slice(1), s.curses), undefined);
+    assert.equal(setupMatching([...s.roles, s.roles[0]], s.curses), undefined);
+    assert.equal(setupMatching(s.roles, [...s.curses, 'drunk']), undefined);
+  }
+  assert.equal(setupById('horrors-8-nothing'), undefined);
+});
+
+void test('the committed coverage report is what rehearsing every setup gives now', async () => {
+  const page = readFileSync(
+    new URL('../docs/storyteller-standard-coverage.md', import.meta.url),
+    'utf8',
+  );
+  const { rehearsals, report } = await rehearse();
+  assert.equal(page, report);
+  // Every rehearsed game ended with a winner.
+  assert.ok(rehearsals.length >= AUTOMATIC_SETUPS.length * 2);
+  for (const r of rehearsals)
+    assert.equal(r.game.phase, 'ended', `${r.setup.id} ${r.secret}`);
+});

@@ -3,7 +3,7 @@
 // Offline and test data only. No table is ever seated from it.
 import { execute, tasks } from '../engine.ts';
 import { presetById } from '../hof/presets.ts';
-import { AUTOMATIC_SEATS, newGame, newPlayer, type Game } from '../types.ts';
+import { newGame, newPlayer, type Game } from '../types.ts';
 import { AUTOMATIC_HOST_NAME, newAutomaticGame } from './table.ts';
 
 const HOST = { id: 'host', host: true };
@@ -89,11 +89,12 @@ export function organizedLanterns(
   return g;
 }
 /**
- * A full lobby at a table the server runs, before any deal: eight players
- * on seats 1 to 8 with the ids `s1` to `s8`, made by the player on
- * `organizer`'s seat. `name` gives each seat's display name.
+ * A full lobby at a table the server runs, before any deal: `players`
+ * people on seats 1 to `players` with the ids `s1` onwards, made by the
+ * player on `organizer`'s seat. `name` gives each seat's display name.
  */
-export function lanternsLobby(
+export function standardLobby(
+  players: number,
   organizer = 1,
   name: (seat: number) => string = (seat) => 'Seat ' + seat,
   account = ORGANIZER_ACCOUNT,
@@ -102,11 +103,17 @@ export function lanternsLobby(
   player.id = seatId(organizer);
   player.seat = organizer;
   game.automatic = { organizer: player.id, account };
-  for (let seat = 1; seat <= AUTOMATIC_SEATS; seat++)
+  for (let seat = 1; seat <= players; seat++)
     if (seat !== organizer)
       game.players.push({ ...newPlayer(name(seat), seat), id: seatId(seat) });
   return game;
 }
+/** The eight-seat lobby of the Lanterns example. */
+export const lanternsLobby = (
+  organizer = 1,
+  name?: (seat: number) => string,
+  account?: string,
+) => standardLobby(LANTERNS_ROLES.length, organizer, name, account);
 function lanternsPreset() {
   const preset = presetById('horrors-8-lanterns');
   if (!preset) throw Error('The Lanterns preset is missing.');

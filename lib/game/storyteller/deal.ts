@@ -1,16 +1,18 @@
-// The server's own deal for a table it runs: the eight Lanterns roles on
-// eight seats, the Amnesiac curse, the Detective's Sinful Villager and the
-// Horror's three masks.
+// The server's own deal for a table it runs: one of the listed setups for
+// the table's size, its roles on the seats, its curses, the Fractured
+// player's second role, the Detective's Sinful Villager, the Executioner's
+// target and the Horror's masks.
 //
 // A deal is worked out from the match's secret and the seat numbers alone.
 // Nothing here reads a name, an account, who organizes, a profile or
 // anything a player did before. The parts of a deal that impair a seat or
-// are a target (which Villager role is Amnesiac and where it sits, which is
-// the Sinful Villager and where, the masks) are pinned from the secret
-// before any arrangement is compared, so no weight can move them. Only the
-// seats of the other six roles are compared, among a small fixed number of
-// arrangements, each dealt on a copy through the Storyteller's own setup
-// commands with no override.
+// are a target (which setup, which Villager role carries each curse and
+// where it sits, the second role, which is the Sinful Villager and where,
+// whose role the Executioner is after, the masks) are pinned from the
+// secret before any arrangement is compared, so no weight can move them.
+// Only the seats of the other roles are compared, among a small fixed
+// number of arrangements, each dealt on a copy through the Storyteller's
+// own setup commands with no override.
 //
 // What is compared is kept deliberately coarse. Every preference between
 // arrangements is something a player who knows the rules of the comparison
@@ -22,21 +24,22 @@ import { UserError } from '../../http/response.ts';
 import { setupCommand } from '../engine/setup.ts';
 import { statusCommand } from '../engine/status.ts';
 import { tasks } from '../engine.ts';
-import { presetById, type RolePreset } from '../hof/presets.ts';
+import { bluffsNeeded } from '../hof/setup.ts';
 import {
-  AUTOMATIC_SEATS,
   fitsTable,
   HOF_RETIRED_ROLES,
   role,
   scriptRoles,
   type Command,
+  type Curse,
   type Game,
 } from '../types.ts';
 import { clueOptions } from './clues.ts';
-import { AUTOMATIC_PRESET, AUTOMATIC_SCRIPT } from './table.ts';
+import { setupById, setupsFor, type AutomaticSetup } from './setups.ts';
+import { AUTOMATIC_SCRIPT } from './table.ts';
 
 /** Names this exact way of pinning, sampling, scoring and breaking ties. */
-export const DEAL_VERSION = 'lanterns-deal-1';
+export const DEAL_VERSION = 'standard-deal-1';
 /** How many arrangements are compared for one deal. Never more. */
 export const DEAL_CANDIDATES = 8;
 export const DEAL_WEIGHTS = {
@@ -48,15 +51,25 @@ export const DEAL_WEIGHTS = {
 export type DealWeights = typeof DEAL_WEIGHTS;
 export type DealFeature = keyof DealWeights;
 
+/** One curse of the setup: the Villager role that carries it and its seat. */
+export type CursePin = { curse: Curse; role: string; seat: number };
 /** What is decided by the secret alone, before any comparison. */
 export type DealPins = {
-  /** The Villager role that carries the Amnesiac curse, and its seat. */
-  cursedRole: string;
-  cursedSeat: number;
-  /** The Detective's Sinful Villager: an uncursed Villager role, and its seat. */
+  /** The setup dealt, by id. */
+  setup: string;
+  /** The setup's curses, each on a different Villager role and seat. */
+  curses: CursePin[];
+  /** The Fractured player's second role, or '' without that curse. */
+  fracturedRole: string;
+  /**
+   * The Detective's Sinful Villager: an uncursed Villager role and its
+   * seat, or '' and 0 when no Detective is in play.
+   */
   sinfulRole: string;
   sinfulSeat: number;
-  /** The Horror's three masks: Villager roles nobody holds. */
+  /** The role the Executioner's target holds, or '' without an Executioner. */
+  chargeRole: string;
+  /** The Horror's masks: Villager roles nobody holds. None below seven seats. */
   masks: string[];
 };
 /** A complete deal. `roles[n - 1]` is the role on seat `n`. */
@@ -68,16 +81,21 @@ export type ScoredDeal = {
 };
 
 const STORYTELLER = { id: 'host', host: true };
-const SEATS = Array.from({ length: AUTOMATIC_SEATS }, (_, i) => i + 1);
+const seatsOf = (players: number) =>
+  Array.from({ length: players }, (_, i) => i + 1);
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const team = (id: string) => role(id)?.team ?? '';
-
-function lanterns(): RolePreset {
-  const preset = presetById(AUTOMATIC_PRESET);
-  if (!preset || preset.players !== AUTOMATIC_SEATS)
-    throw Error('The Lanterns preset is missing.');
-  return preset;
-}
+/**
+ * How many masks a table of `players` seats draws before any game exists:
+ * none below seven seats, else three, as `bluffsNeeded` says. The dealt copy
+ * is checked against `bluffsNeeded` itself.
+ */
+const masksFor = (players: number) => (players < 7 ? 0 : 3);
+/** The Villager roles a Horror of this table may wear as a mask. */
+const maskable = (g: Game) =>
+  scriptRoles(g.script)
+    .filter((r) => r.team === 'townsfolk' && fitsTable(r, g.players.length))
+    .map((r) => r.id);
 
 /**
  * What the secret says about one labelled question. SHA-256, so every draw
@@ -100,63 +118,126 @@ function shuffled<T>(items: readonly T[], seed: string, label: string): T[] {
 }
 
 /**
- * The parts of a deal no comparison may touch. Each is a pick among all
- * the options the setup rules allow, made by the secret alone: any Villager
- * role may be Amnesiac on any seat, any other Villager role may be the
- * Sinful Villager on any other seat, and any three Villager roles nobody
- * holds may be the masks.
+ * The setup a table of `players` seats is dealt: an even draw among the
+ * listed setups for that size, by the secret alone. Null for a size with
+ * none.
  */
-export function dealPins(seed: string): DealPins {
-  const preset = lanterns();
-  const villagers = preset.roles
-    .filter((id) => team(id) === 'townsfolk')
-    .sort(byText);
-  const cursedRole = villagers[draw(seed, 'curse-role', villagers.length)];
-  const cursedSeat = SEATS[draw(seed, 'curse-seat', SEATS.length)];
-  const uncursed = villagers.filter((id) => id !== cursedRole);
-  const sinfulRole = uncursed[draw(seed, 'sinful-role', uncursed.length)];
-  const free = SEATS.filter((n) => n !== cursedSeat);
-  const sinfulSeat = free[draw(seed, 'sinful-seat', free.length)];
-  const spare = scriptRoles(AUTOMATIC_SCRIPT)
+export function chooseSetup(
+  seed: string,
+  players: number,
+): AutomaticSetup | null {
+  const list = setupsFor(players);
+  return list.length ? list[draw(seed, 'setup', list.length)] : null;
+}
+
+/** Villager roles of the script nobody at a table of `players` holds. */
+export function spareVillagers(
+  held: readonly string[],
+  players: number,
+): string[] {
+  return scriptRoles(AUTOMATIC_SCRIPT)
     .filter(
       (r) =>
         r.team === 'townsfolk' &&
-        fitsTable(r, AUTOMATIC_SEATS) &&
-        !preset.roles.includes(r.id) &&
+        fitsTable(r, players) &&
+        !held.includes(r.id) &&
         !HOF_RETIRED_ROLES.some((x) => x.id === r.id),
     )
     .map((r) => r.id)
     .sort(byText);
-  const masks = shuffled(spare, seed, 'masks').slice(0, 3);
-  return { cursedRole, cursedSeat, sinfulRole, sinfulSeat, masks };
+}
+
+/**
+ * The parts of a deal no comparison may touch. Each is a pick among all
+ * the options the setup rules allow, made by the secret alone: which setup
+ * of the size; for each of its curses, any Villager role not yet cursed on
+ * any seat not yet taken; any out-of-play Villager role as the Fractured
+ * second role; any uncursed Villager role on any other seat as the
+ * Detective's Sinful Villager, when a Detective is in play; any role but
+ * the Horror's and the Executioner's own as the Executioner's target; and
+ * any three Villager roles nobody holds as the masks, at seven seats or
+ * more. Null for a size with no setup.
+ */
+export function dealPins(seed: string, players: number): DealPins | null {
+  const setup = chooseSetup(seed, players);
+  if (!setup) return null;
+  const seats = seatsOf(players);
+  const villagers = setup.roles
+    .filter((id) => team(id) === 'townsfolk')
+    .sort(byText);
+  const curses: CursePin[] = [];
+  const cursedRoles = () => curses.map((c) => c.role);
+  const takenSeats = () => curses.map((c) => c.seat);
+  for (const curse of setup.curses) {
+    const roles = villagers.filter((id) => !cursedRoles().includes(id));
+    const free = seats.filter((n) => !takenSeats().includes(n));
+    curses.push({
+      curse,
+      role: roles[draw(seed, `curse-role\n${curse}`, roles.length)],
+      seat: free[draw(seed, `curse-seat\n${curse}`, free.length)],
+    });
+  }
+  let fracturedRole = '';
+  if (setup.curses.includes('fractured')) {
+    const spare = spareVillagers(setup.roles, players);
+    fracturedRole = spare[draw(seed, 'fractured-role', spare.length)];
+  }
+  let sinfulRole = '';
+  let sinfulSeat = 0;
+  if (setup.roles.includes('detective') || fracturedRole === 'detective') {
+    const uncursed = villagers.filter((id) => !cursedRoles().includes(id));
+    sinfulRole = uncursed[draw(seed, 'sinful-role', uncursed.length)];
+    const free = seats.filter((n) => !takenSeats().includes(n));
+    sinfulSeat = free[draw(seed, 'sinful-seat', free.length)];
+  }
+  let chargeRole = '';
+  if (setup.roles.includes('executioner')) {
+    const targets = setup.roles
+      .filter((id) => id !== 'executioner' && team(id) !== 'demon')
+      .sort(byText);
+    chargeRole = targets[draw(seed, 'charge-role', targets.length)];
+  }
+  const spare = spareVillagers([...setup.roles, fracturedRole], players);
+  const masks = shuffled(spare, seed, 'masks').slice(0, masksFor(players));
+  return {
+    setup: setup.id,
+    curses,
+    fracturedRole,
+    sinfulRole,
+    sinfulSeat,
+    chargeRole,
+    masks,
+  };
 }
 
 /**
  * At most `count` different complete deals that share the pins: the other
- * six roles on the other six seats, in orders decided by the secret.
+ * roles on the other seats, in orders decided by the secret. Empty for a
+ * size with no setup.
  */
 export function dealCandidates(
   seed: string,
-  pins = dealPins(seed),
+  players: number,
+  pins = dealPins(seed, players),
   count = DEAL_CANDIDATES,
 ): Deal[] {
-  const rest = lanterns()
-    .roles.filter((id) => id !== pins.cursedRole && id !== pins.sinfulRole)
-    .sort(byText);
-  const open = SEATS.filter(
-    (n) => n !== pins.cursedSeat && n !== pins.sinfulSeat,
+  const setup = pins && setupById(pins.setup);
+  if (!pins || !setup) return [];
+  const pinned = new Map<number, string>(
+    pins.curses.map((c) => [c.seat, c.role]),
   );
+  if (pins.sinfulSeat) pinned.set(pins.sinfulSeat, pins.sinfulRole);
+  const fixedRoles = [...pinned.values()];
+  const rest = setup.roles
+    .filter((id) => !fixedRoles.includes(id))
+    .sort(byText);
+  const seats = seatsOf(players);
+  const open = seats.filter((n) => !pinned.has(n));
   const deals = new Map<string, Deal>();
   // A fixed number of tries, so the work is bounded whatever the secret.
   for (let i = 0; i < count * 2 && deals.size < count; i++) {
     const order = shuffled(rest, seed, `arrangement\n${i}`);
-    const roles = SEATS.map((n) =>
-      n === pins.cursedSeat
-        ? pins.cursedRole
-        : n === pins.sinfulSeat
-          ? pins.sinfulRole
-          : order[open.indexOf(n)],
-    );
+    const roles = seats.map((n) => pinned.get(n) ?? order[open.indexOf(n)]);
     deals.set(roles.join(','), { ...pins, roles });
   }
   return [...deals.values()];
@@ -166,17 +247,20 @@ const seatOrder = (g: Game) => [...g.players].sort((a, b) => a.seat - b.seat);
 
 /**
  * Deals `deal` onto the lobby `g` and begins the first night, through the
- * same setup commands a Storyteller sends: the preset, each role on its
- * seat, then the start with its picks. No command carries an override, so
- * a deal the setup rules refuse throws exactly as it would for a person,
- * and the caller discards the copy.
+ * same setup commands a Storyteller sends: the role set (the preset, or
+ * the roles and curses by hand), each role on its seat, then the start
+ * with its picks. No command carries an override, so a deal the setup
+ * rules refuse throws exactly as it would for a person, and the caller
+ * discards the copy.
  */
 export function applyDeal(g: Game, deal: Deal, now: number) {
   const seated = seatOrder(g);
+  const setup = setupById(deal.setup);
   if (
-    seated.length !== AUTOMATIC_SEATS ||
+    !setup ||
+    seated.length !== setup.players ||
     seated.some((p, i) => p.seat !== i + 1 || p.departed) ||
-    deal.roles.length !== AUTOMATIC_SEATS
+    deal.roles.length !== setup.players
   )
     throw new UserError('The seats changed. Nothing was dealt.');
   const send = (c: Command) => {
@@ -187,18 +271,28 @@ export function applyDeal(g: Game, deal: Deal, now: number) {
       statusCommand(g, STORYTELLER, c, now);
     if (done === undefined) throw new UserError('Unknown setup step.');
   };
-  send({ action: 'choosePreset', preset: AUTOMATIC_PRESET });
+  if (setup.preset) send({ action: 'choosePreset', preset: setup.preset });
+  else
+    send({
+      action: 'setRoleSet',
+      roles: [...setup.roles],
+      curses: [...setup.curses],
+    });
   deal.roles.forEach((id, i) =>
     send({ action: 'assignRole', player: seated[i].id, role: id }),
   );
-  send({
-    action: 'start',
-    curse_amnesiac: seated[deal.cursedSeat - 1].id,
-    redHerring: seated[deal.sinfulSeat - 1].id,
-    bluff1: deal.masks[0],
-    bluff2: deal.masks[1],
-    bluff3: deal.masks[2],
-  });
+  const at = (seat: number) => seated[seat - 1].id;
+  const holder = (id: string) => seated.find((p) => p.role === id)?.id ?? '';
+  const start: Command = { action: 'start' };
+  for (const c of deal.curses) start['curse_' + c.curse] = at(c.seat);
+  if (deal.fracturedRole) start.fracturedRole = deal.fracturedRole;
+  if (deal.sinfulSeat) start.redHerring = at(deal.sinfulSeat);
+  if (deal.chargeRole) {
+    const executioner = holder('executioner');
+    if (executioner) start['charge_' + executioner] = holder(deal.chargeRole);
+  }
+  deal.masks.forEach((mask, i) => (start['bluff' + (i + 1)] = mask));
+  send(start);
 }
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
@@ -207,34 +301,74 @@ const same = (a: readonly string[], b: readonly string[]) =>
   [...a].sort(byText).join() === [...b].sort(byText).join();
 
 /**
- * Whether the dealt game `g` is exactly `deal` and a complete Lanterns
- * setup: the preset's eight roles, one on each seat as the deal says, the
- * Amnesiac curse on its seat and nowhere else, the Sinful Villager an
- * uncursed Villager on another seat, and three different masks nobody
- * holds. Checked on the copy after the setup commands accepted it, so a
- * deal is never kept on the strength of the commands alone.
+ * Whether the dealt game `g` is exactly `deal` and a complete setup of its
+ * list entry: the setup's roles, one on each seat as the deal says, each
+ * curse on its seat and nowhere else, the Fractured second role an
+ * out-of-play Villager, the Sinful Villager an uncursed Villager on another
+ * seat exactly when a Detective is in play, the Executioner's target the
+ * seat with the pinned role and never the Horror, and the masks the table
+ * needs, all different and held by nobody. Checked on the copy after the
+ * setup commands accepted it, so a deal is never kept on the strength of
+ * the commands alone.
  */
 export function dealtAs(g: Game, deal: Deal): boolean {
+  const setup = setupById(deal.setup);
+  if (!setup) return false;
   const seated = seatOrder(g);
+  const players = setup.players;
   const cursed = seated.filter((p) => p.curse);
-  const sinful = seated[deal.sinfulSeat - 1];
+  const pinnedCurses = [...deal.curses].sort((a, b) => a.seat - b.seat);
+  const fractured = seated.find((p) => p.curse === 'fractured');
+  const detective =
+    deal.roles.includes('detective') || deal.fracturedRole === 'detective';
+  const sinful = deal.sinfulSeat ? seated[deal.sinfulSeat - 1] : undefined;
+  const executioner = seated.find((p) => p.role === 'executioner');
+  const charge = executioner
+    ? seated.find((p) => p.id === executioner.charge)
+    : undefined;
   return (
-    seated.length === AUTOMATIC_SEATS &&
-    same(deal.roles, lanterns().roles) &&
+    seated.length === players &&
+    same(deal.roles, setup.roles) &&
     seated.every((p, i) => p.seat === i + 1 && p.role === deal.roles[i]) &&
-    cursed.length === 1 &&
-    cursed[0].seat === deal.cursedSeat &&
-    cursed[0].curse === 'amnesiac' &&
-    cursed[0].role === deal.cursedRole &&
-    team(cursed[0].role) === 'townsfolk' &&
-    deal.sinfulSeat !== deal.cursedSeat &&
-    g.redHerring === sinful.id &&
-    sinful.role === deal.sinfulRole &&
-    team(sinful.role) === 'townsfolk' &&
+    cursed.length === pinnedCurses.length &&
+    same(
+      pinnedCurses.map((c) => c.curse),
+      setup.curses,
+    ) &&
+    cursed.every(
+      (p, i) =>
+        p.seat === pinnedCurses[i].seat &&
+        p.curse === pinnedCurses[i].curse &&
+        p.role === pinnedCurses[i].role &&
+        team(p.role) === 'townsfolk',
+    ) &&
+    (fractured
+      ? fractured.fractured === deal.fracturedRole &&
+        team(deal.fracturedRole) === 'townsfolk' &&
+        fitsTable(role(deal.fracturedRole), players) &&
+        !deal.roles.includes(deal.fracturedRole)
+      : !deal.fracturedRole) &&
+    (detective
+      ? !!sinful &&
+        !sinful.curse &&
+        g.redHerring === sinful.id &&
+        sinful.role === deal.sinfulRole &&
+        team(sinful.role) === 'townsfolk'
+      : !deal.sinfulSeat && !g.redHerring) &&
+    (executioner
+      ? !!charge &&
+        charge.id !== executioner.id &&
+        charge.role === deal.chargeRole &&
+        team(charge.role) !== 'demon'
+      : !deal.chargeRole) &&
     same(g.bluffs, deal.masks) &&
-    new Set(deal.masks).size === 3 &&
+    deal.masks.length === bluffsNeeded(g, maskable(g)) &&
+    new Set(deal.masks).size === deal.masks.length &&
     deal.masks.every(
-      (id) => team(id) === 'townsfolk' && !deal.roles.includes(id),
+      (id) =>
+        team(id) === 'townsfolk' &&
+        !deal.roles.includes(id) &&
+        id !== deal.fracturedRole,
     ) &&
     g.phase === 'night' &&
     g.night === 1
@@ -249,7 +383,8 @@ export function dealtAs(g: Game, deal: Deal): boolean {
  * neither. The pins are not looked at. Each answer is 0 or 1: together they
  * prefer a Teacher with one neighbor the Librarian's clue can also be
  * about and one it cannot, which leaves every seat beside the Teacher close
- * to as likely to hold any role as it would be by chance.
+ * to as likely to hold any role as it would be by chance. A setup without
+ * both roles answers 0 and 0, so every arrangement ties.
  */
 export function dealFeatures(g: Game): Record<DealFeature, number> {
   const open = tasks(g).filter((t) => !t.done);
@@ -272,16 +407,20 @@ export function dealFeatures(g: Game): Record<DealFeature, number> {
 /**
  * The deal for a lobby the server runs, or null when no candidate passes
  * the setup rules. `candidates` are the arrangements to compare: the
- * secret's own unless a caller is checking what happens when none is legal. Each candidate is dealt on its own copy of the lobby,
- * so a refused one leaves nothing behind. The best total wins; deals that
- * score the same are told apart by the secret alone.
+ * secret's own unless a caller is checking what happens when none is
+ * legal. Each candidate is dealt on its own copy of the lobby, so a
+ * refused one leaves nothing behind. The best total wins; deals that score
+ * the same are told apart by the secret alone.
  */
 export function planDeal(
   lobby: Game,
   seed: string,
   now: number,
   weights: DealWeights = DEAL_WEIGHTS,
-  candidates: readonly Deal[] = dealCandidates(seed),
+  candidates: readonly Deal[] = dealCandidates(
+    seed,
+    lobby.players.filter((p) => !p.departed).length,
+  ),
 ): { chosen: ScoredDeal; dealt: Game; compared: ScoredDeal[] } | null {
   const scored: (ScoredDeal & { dealt: Game })[] = [];
   for (const deal of candidates.slice(0, DEAL_CANDIDATES)) {

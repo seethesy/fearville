@@ -21,13 +21,16 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 | `lib/game/storyteller/effects.ts`   | The typed steps the server may apply, each through the engine code a Storyteller's command reaches   |
 | `lib/game/storyteller/director.ts`  | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload     |
 | `lib/game/storyteller/table.ts`     | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks    |
-| `lib/game/storyteller/deal.ts`      | The server's deal: the pins, the arrangements compared, their two clue scores and the dealt copy     |
+| `lib/game/storyteller/setups.ts` | The positive list: the setups the server deals, by table size, and the match of a dealt game to one |
+| `lib/game/storyteller/deal.ts` | The server's deal: the setup drawn, the pins, the arrangements compared, their clue scores, the copy |
 | `lib/game/storyteller/start.ts`     | The organizer's start: the lobby check, the match secret, the deal and the hand-over, all or nothing |
 | `lib/game/table-object/director.ts` | Runs the server's turns in the table's queue, one commit per step                                    |
 | `lib/social/records.ts`             | What a starting and a finished game write to D1; a game the server ran is casual with no Storyteller |
-| `lib/game/storyteller/fixture.ts`   | The eight-seat Lanterns example with made-up seat ids, for offline comparison and tests only         |
+| `lib/game/storyteller/fixture.ts` | Lobbies of five to ten made-up seats and the eight-seat Lanterns example, for offline use and tests |
 | `lib/game/storyteller/lab.ts`       | Named replays of the example and the comparison report built from them                               |
+| `lib/game/storyteller/coverage.ts` | The coverage report built from rehearsing every listed setup: results, roles, events, concentration |
 | `scripts/generate-clue-lab.mjs`     | Writes [the comparison report](storyteller-clue-lab.md) from the replays                             |
+| `scripts/generate-standard-coverage.mjs` | Writes [the coverage report](storyteller-standard-coverage.md) from the rehearsals (`tests/rehearsal.ts`) |
 
 ## Clue candidates
 
@@ -137,15 +140,16 @@ it is run by a person and nothing here applies to it.
   maker as an ordinary player. The route writes a player's credential for
   that seat and the seat's `account_seats` row in the same batch; no
   Storyteller's credential is ever written for the table.
-- **What it is.** Horrors of Fearville Standard, exactly eight seats
-  (`AUTOMATIC_SEATS`, `seatLimit`), never ranked, never a Sandbox, no Night
-  Rite and no custom role counts. Online Play is the maker's choice, as at
+- **What it is.** Horrors of Fearville Standard, five to ten seats
+  (`AUTOMATIC_MIN_SEATS`, `AUTOMATIC_MAX_SEATS`, `seatLimit`), never
+  ranked, never a Sandbox, no Night Rite and no custom role counts. The
+  lobby admits ten people and no more. Online Play is the maker's choice, as at
   any table. `automaticLobbyIssue` says in public words what a lobby still
   needs before a game can start, and every seat's view carries it
   (`storyteller.startIssue`).
 - **Joining.** Nobody takes a seat without being shown what the table is.
   A join by code is answered with 409 and the table's notice
-  (`tableNotice`: AI Storyteller, casual, exactly eight players, Online
+  (`tableNotice`: AI Storyteller, casual, five to ten players, Online
   Play or in person); the seat is taken by the request that repeats the
   join with `storyteller: 'ai'`. An invitation lists the same notice
   (`IncomingInvite.automatic`) and is accepted the same way. A returning
@@ -187,9 +191,9 @@ refused there.
   handles the command itself (`actions.ts`): the `ai` switch must still be
   on, the start switches are applied as for any start (`applyStartFlags`),
   and `startAutomatic` (`start.ts`) checks the lobby as it stands
-  (`automaticLobbyIssue`: the organizer still at the table, exactly eight
-  real players on seats 1 to 8, the standard counts, no Sandbox, no Night
-  Rite). The command is never previewed. It carries the table revision
+  (`automaticLobbyIssue`: the organizer still at the table, five to ten
+  real players on seats 1 to that many with no gap, the standard counts,
+  no Sandbox, no Night Rite). The command is never previewed. It carries the table revision
   the organizer's client last saw and is refused when anything a start
   is decided on changed since (`sawTableAsItStands`, `decidedOn`): a seat
   taken, left or swapped refuses it, a chat message or a move in the
@@ -197,23 +201,38 @@ refused there.
 - **A secret per start.** `matchSecret` draws 32 random bytes on the
   server for this start. No request carries it and no view, message or log
   holds it. It becomes the seed of [the state beside the game](#the-state-beside-the-game).
-- **Pins first, from the secret alone** (`dealPins`). Which Villager role
-  is Amnesiac and on which seat, which other Villager role is the
-  Detective's Sinful Villager and on which other seat, and the Horror's
-  three masks are each an even draw among everything the setup rules
-  allow. They are fixed before anything is compared and every arrangement
-  compared carries the same ones, so no score or weight can move the
-  curse, change the role it lands on or pick a target.
+- **The setup, from the secret alone** (`chooseSetup`). The table's size
+  has its setups in [the positive list](#the-positive-list); the secret
+  draws one of them evenly. A size with none (there is none from five to
+  ten) deals nothing.
+- **Pins next, from the secret alone** (`dealPins`). For each curse of the
+  setup, which Villager role carries it and on which seat (no role and no
+  seat twice); the Fractured player's second role, among the Villager
+  roles nobody holds; which uncursed Villager role is the Detective's
+  Sinful Villager and on which other seat, whenever a Detective is dealt
+  or is a Fractured second role; which role the Executioner's target
+  holds, any but the Horror's and their own; and, at seven seats or more,
+  the Horror's three masks among the Villager roles nobody holds, the
+  second role included. Each is an even draw among everything the setup
+  rules allow. They are fixed before anything is compared and every
+  arrangement compared carries the same ones, so no score or weight can
+  move a curse, change the role it lands on, pick a target or choose a
+  mask.
 - **A bounded comparison.** `dealCandidates` lists at most
-  `DEAL_CANDIDATES` (8) seeded arrangements of the other six roles. There
-  is no wider search: when none passes, the start fails (`DEAL_FAILED`)
-  and the organizer may ask again, which draws a new secret.
+  `DEAL_CANDIDATES` (8) seeded arrangements of the roles not pinned to a
+  seat. There is no wider search: when none passes, the start fails
+  (`DEAL_FAILED`) and the organizer may ask again, which draws a new
+  secret.
 - **Dealt by the setup rules, on a copy.** `applyDeal` sends each
-  candidate through the Storyteller's own commands (`choosePreset`,
-  `assignRole` for each seat, `start` with the curse, the Sinful Villager
-  and the masks) on a copy of the lobby, never with an override, and
-  `dealtAs` then checks the copy is exactly the Lanterns preset and the
-  deal. A refused candidate is dropped with its copy.
+  candidate through the Storyteller's own commands (`choosePreset` or
+  `setRoleSet`, `assignRole` for each seat, `start` with the curses, the
+  second role, the Sinful Villager, the Executioner's target and the
+  masks) on a copy of the lobby, never with an override, and `dealtAs`
+  then checks the copy is exactly the setup and the deal: the right seat
+  for every pin, the Sinful Villager uncursed, the second role not dealt,
+  the target not the Horror, as many masks as `bluffsNeeded` says and
+  none a dealt or second role. A refused candidate is dropped with its
+  copy.
 - **Two coarse scores** (`dealFeatures`, weights in `DEAL_WEIGHTS`), both
   read from the first night's legal clue lists ([Clue candidates](#clue-candidates)):
   `connection` is 1 when a Teacher's clue and a Librarian's clue can name
@@ -227,10 +246,17 @@ refused there.
   which kinds of role sit together, made a neighbor's role up to twice as
   likely or nearly impossible over many deals, and the distance between
   the evil seats is the Carpenter's own clue. With these two scores every
-  role, the curse and the Sinful Villager land on each seat about one time
-  in eight and each pair sits each distance apart about one time in seven;
-  `tests/storyteller-deal.test.ts` counts both over many secrets and fails
-  on a pattern. Add a score only with that count still passing.
+  role, curse and the Sinful Villager land on each seat about evenly and
+  each pair sits each distance apart about evenly; a setup without both a
+  Teacher and a Librarian is not scored at all, and the secret alone
+  decides. The one visible preference is the Teacher's: at a Lanterns
+  table of six or seven seats, where two neighbors fix much of the ring,
+  one pair sits one distance apart up to about 1.8 times as often as an
+  even spread would have it. `tests/storyteller-deal.test.ts` counts both
+  over many secrets for every setup and fails on a pattern past its
+  bounds; [the coverage report](storyteller-standard-coverage.md) prints
+  the worst cell of each setup. Add a score only with that count still
+  passing.
 - **With scored choices off** (`scoringEnabled` false, see
   [Switches and recovery](#switches-and-recovery)) both weights are zero:
   every legal arrangement ties and the secret alone picks one. The pins
@@ -246,6 +272,36 @@ refused there.
 - **Once.** A second `startAutomatic` finds a game already started and is
   refused, so a deal is never redrawn or sent again.
 
+## The positive list
+
+`setups.ts` is the only list of what the server deals and runs
+(`AUTOMATIC_SETUPS`): a complete Standard role set with its curses for
+each table size from five to ten, three per size. Eight to ten seats use
+the Storyteller's own role presets (Lanterns, Locked doors, Fear and fire,
+`ROLE_PRESETS`) unchanged. Five to seven seats, where the catalogue has no
+presets, use fixed sets written in that file, one per family, each with
+the standard counts for its size and Balanced under the team strength
+verdict. Below seven seats no curse is placed, no mask is drawn and no
+evil introduction is made, as the standard counts and the setup rules
+say; at seven the ordinary setup and introduction rules apply.
+
+- `setupsFor(players)` lists a size's setups and `setupMatching(roles, curses)`
+  names the setup a dealt game is, by its contents alone.
+- Every active Standard role and every curse is dealt by some setup
+  (`tests/storyteller-setups.test.ts`). `EXCLUDED_ROLES` names any role
+  the server never deals; it is empty. A role goes there, with its reason
+  in the decision matrix, when a rule it needs is not written yet.
+- Nothing outside the list is dealt: a size with no setup cannot start,
+  and a saved game whose roles or curses match no setup, or whose pins
+  break a deal rule, is never handed to the server (`automaticIssue`).
+- [The coverage report](storyteller-standard-coverage.md) rehearses every
+  setup from fixed secrets both ways the table can vote and prints, by
+  size, the games finished, their length, each role's steps, the rule
+  events met and the deal's worst concentration. Regenerate it with
+  `node --experimental-strip-types scripts/generate-standard-coverage.mjs`
+  after changing the list, the deal or a rule; the setups test fails until
+  it is current.
+
 ## Automatic play
 
 A game the server runs carries a mark, `Game.director`: the policy it is
@@ -253,10 +309,13 @@ played under (the scored one, `POLICY_VERSION`, or the neutral one,
 `NEUTRAL_POLICY`), the round's id and, while the server has stopped, a
 pause. A game without the mark is run by people, so every save from
 before automatic play loads as a human table. The mark and the state
-beside the game last from the deal to the game's end and no longer. `automaticIssue` lists what may be handed to
-the server: only the dealt eight-seat Lanterns game on its first night at
-a table made for the server to run, never a ranked, Sandbox or Night Rite
-table.
+beside the game last from the deal to the game's end and no longer.
+`automaticIssue` lists what may be handed to the server: only a dealt
+game of a listed setup ([The positive list](#the-positive-list)) on its
+first night at a table made for the server to run, with its curses, second
+role, Sinful Villager, target and masks as the deal rules say, never a
+ranked, Sandbox or Night Rite table. A saved game that matches no listed
+setup stays a human table.
 
 ### Who may do what
 
@@ -328,19 +387,21 @@ table object calls it after each committed action and on the alarm
 
 ### A whole game
 
-The server carries the eight-seat Lanterns game from its first night to a
+The server carries a game of any listed setup from its first night to a
 winner. Players nominate, vote and talk; the table's ordinary timers move
 the day from discovery to discussion, nominations and the review. The
 server reads no chat and no notes, and takes only the steps below.
 
 | Moment                  | Step         | What decides it                                                                                                 |
 | ----------------------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
-| Introductions (night 1) | `night-task` | The engine. Dawn waits one more night choice length after they are sent, so they are never cut short            |
+| Introductions (night 1) | `night-task` | The engine, at seven seats or more. Dawn waits one more night choice length after they are sent                 |
+| Fractured               | `night-task` | Which of the two roles the player has tonight: the neutral pick. The engine then opens that role's own choice   |
 | Librarian, Teacher      | `night-task` | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                         |
-| Detective, Watchman     | `night-task` | The engine's truthful answer to the seat's own choice                                                           |
+| Detective, Judge, Apothecary, Watchman, Tracker, Mortician | `night-task` | The engine's truthful answer to the seat's own choice                                         |
 | Carpenter, Gargoyle     | `night-task` | The engine                                                                                                      |
-| Monster                 | `night-task` | The seat's own choice; the engine queues the death                                                              |
-| A queued death          | `death`      | The engine settles it. A kill that goes through frightens one living neighbor, by the neutral pick              |
+| Doctor, Basilisk        | `night-task` | The seat's own choice; the engine records the save or the fear                                                  |
+| Monster, Wraith         | `night-task` | The seat's own choice (and the Wraith's hiding); the engine queues the death                                    |
+| A queued death          | `death`      | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
 | Dawn                    | `dawn`       | The engine, then `automaticWinner`: a game that is already won ends at dawn                                     |
 | The day's review        | `day-end`    | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner |
 
@@ -351,11 +412,34 @@ the players said:
 
 - **Monster's fear:** one of the engine's living neighbors of the victim.
   A prevented death frightens nobody.
-- **Impaired Detective:** Yes or No.
-- **Impaired Watchman:** what really happened, or one other living seat.
-- **Impaired Monster:** no rule is needed; the engine makes the kill fail.
-- **Any other impaired information role** has no neutral rule and stops
-  the game with `unsupported-task`.
+- **Hunter's Haunt:** one of the living Haunts, when a working Hunter dies
+  at night. A prevented death takes nobody.
+- **Fractured:** the dealt role or the second role, each night.
+- **Impaired Detective, Judge, Apothecary:** Yes or No.
+- **Impaired Watchman, Tracker:** what really happened, or one other
+  living seat.
+- **Impaired Mortician:** what really happened, or one Standard role's
+  name, when the player chose a seat; a pass is a pass.
+- **Impaired Carpenter:** a number from 1 to half the seats.
+- **Impaired Teacher:** any Standard role, for the two neighbors.
+- **Impaired Librarian:** any two other seats and any Standard Villager
+  role.
+- **Impaired Doctor, Basilisk, Monster, Wraith:** no rule is needed; the
+  engine makes the visit fail.
+- **A working Carpenter with no two evil seats** (no distance to tell)
+  has no rule and stops the game with `unsupported-task`, as does any task
+  outside the list.
+
+Each neutral answer is recorded as an unsound fact where facts are kept
+(Detective, Librarian, Teacher) and is never free text: it is one of the
+answers the engine accepts for that field.
+
+A Vengeful declaration is the player's own and is made by day. The day's
+review waits one night choice length from the moment the player could
+first declare (`declarationsSettle`: their death by day, or the dawn after
+their death at night, kept in `owedSince`) before the day ends, so a short
+day never discards it; a declaration still owed after that stays with the
+player for the next day.
 
 Keys name the round, the night or day and the occurrence (`…/n2/monster:…`,
 `…/n2/death/<id>`, `…/n2/dawn`, `…/d2/day-end/1` and `/2`), so a step
@@ -536,13 +620,16 @@ game.
 | `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
 | `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound |
 | `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery  |
+| `tests/storyteller-standard.test.ts` | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list |
+| `tests/storyteller-setups.test.ts` | The positive list: complete, Balanced, every Standard role and curse covered, nothing Plus-only; the coverage report is current |
 | `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event              |
 | `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                 |
-| `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by eight devices' own views     |
+| `tests/pilot-table.ts` | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views |
+| `tests/rehearsal.ts` | Plays every listed setup from fixed secrets for [the coverage report](storyteller-standard-coverage.md) |
 
 `tests/automatic-table-integration.mjs` runs the compiled Worker: the
 switches, a table with no Storyteller's session, eight devices over HTTP
-and sockets, the organizer's start and the casual game it saves. It plays
+and sockets (one of the sizes the list allows), the organizer's start and the casual game it saves. It plays
 no whole game, because the night and day clocks run in real time.
 
 `tests/concurrency.test.ts`, `tests/saved-state.test.ts`,

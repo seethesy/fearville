@@ -9,7 +9,8 @@ import {
   role,
   curseDef,
   phaseName,
-  AUTOMATIC_SEATS,
+  AUTOMATIC_MAX_SEATS,
+  AUTOMATIC_MIN_SEATS,
   type Game,
   type Actor,
   type Player,
@@ -77,8 +78,8 @@ function automaticView(
 }
 /**
  * What every seat is told about a table the server runs, or null at a table
- * people run: who its organizer is, the only size a game is played at, that
- * it changes nobody's rating and, in the lobby, what is still missing
+ * people run: who its organizer is, the fewest and most players a game is
+ * played with, that it changes nobody's rating and, in the lobby, what is still missing
  * before a game can start. All of it is the same for every seat except
  * `organizer`, which marks the organizer's own view.
  */
@@ -88,7 +89,8 @@ function storytellerView(g: Game, a: Actor) {
     ai: true,
     organizer: organizes(g, a),
     organizerName: organizerName(g),
-    seats: AUTOMATIC_SEATS,
+    seats: AUTOMATIC_MAX_SEATS,
+    minSeats: AUTOMATIC_MIN_SEATS,
     casual: true,
     startIssue: g.phase === 'lobby' ? automaticLobbyIssue(g) : null,
   };

@@ -13,7 +13,7 @@ import {
   tableNotice,
   type TableNotice,
 } from '@/lib/game/storyteller/table';
-import { AUTOMATIC_SEATS } from '@/lib/game/types';
+import { AUTOMATIC_MAX_SEATS, AUTOMATIC_MIN_SEATS } from '@/lib/game/types';
 
 export const inviteLifetime = 24 * 60 * 60 * 1000;
 
@@ -232,7 +232,8 @@ export async function incomingInvites(me: string, now: number) {
             automatic: {
               storyteller: 'ai',
               casual: true,
-              seats: AUTOMATIC_SEATS,
+              seats: AUTOMATIC_MAX_SEATS,
+              minSeats: AUTOMATIC_MIN_SEATS,
               online: !!i.online,
             },
           }

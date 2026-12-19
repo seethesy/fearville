@@ -192,7 +192,11 @@ export function hofAfterKill(
 // scripts.
 export function vengefulDied(g: Game, v: Player, d: DeathItem, now: number) {
   if (v.curse !== 'vengeful') return;
-  (hms(g).hag ??= {})[v.id] = true;
+  const s = hms(g);
+  (s.hag ??= {})[v.id] = true;
+  // A declaration is made by day: one owed from a night death can first be
+  // made at dawn, and that is when its time starts.
+  (s.owedSince ??= {})[v.id] = now;
   log(g, `${v.name} (Vengeful) died and must declare a player.`, now);
   message(
     g,
@@ -216,12 +220,16 @@ export function winTraveler(g: Game, p: Player, now: number, why: string) {
 }
 // ---------------------------------------------------------------- dawn & end
 
-export function hofDawn(g: Game) {
+export function hofDawn(g: Game, now: number) {
   const s = hms(g);
   for (const p of g.players) {
     p.feared = false;
     delete p.fracturedTonight;
   }
+  // Morning: every Vengeful declaration owed from the night can be made now.
+  for (const id of Object.keys(s.hag ?? {}))
+    if (g.players.some((p) => p.id === id && p.curse === 'vengeful'))
+      (s.owedSince ??= {})[id] = now;
   s.saves = [];
   delete s.wanderer;
   delete s.bodyDouble;

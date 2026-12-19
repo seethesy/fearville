@@ -1,6 +1,6 @@
 // A table the server runs: its maker is an ordinary player with a short
-// list of organizer controls, nobody holds a Storyteller's tools and only
-// the eight-seat Horrors of Fearville lobby can start a game.
+// list of organizer controls, nobody holds a Storyteller's tools and only a
+// Horrors of Fearville lobby of five to ten seats can start a game.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execute } from '../lib/game/engine.ts';
@@ -26,7 +26,8 @@ import {
   type SeatRow,
 } from '../lib/game/table-object/seats.ts';
 import {
-  AUTOMATIC_SEATS,
+  AUTOMATIC_MAX_SEATS,
+  AUTOMATIC_MIN_SEATS,
   newGame,
   newOnline,
   newPlayer,
@@ -41,12 +42,19 @@ const seat = (id: string): Actor => ({ id, host: false });
 const ACCOUNT = 'account-1';
 
 /** A lobby the server runs, with `others` more players, seated in order. */
-function lobby(others = AUTOMATIC_SEATS - 1) {
+function lobby(others = 7) {
   const { game, player } = newAutomaticGame('123456', 'Organizer', ACCOUNT);
   for (let i = 0; i < others; i++)
     game.players.push(newPlayer('Player ' + (i + 2), 0));
   game.players.forEach((p, i) => (p.seat = i + 1));
   return { game, organizer: seat(player.id) };
+}
+/** Seats more players at `g` until `n` are at the table. */
+function padTo(g: Game, n: number) {
+  while (g.players.length < n)
+    g.players.push(
+      newPlayer('Extra ' + g.players.length, g.players.length + 1),
+    );
 }
 
 void test('the maker of a table the server runs joins it as an ordinary player', () => {
@@ -68,9 +76,10 @@ void test('the maker of a table the server runs joins it as an ordinary player',
     ai: true,
     organizer: true,
     organizerName: 'Organizer',
-    seats: 8,
+    seats: AUTOMATIC_MAX_SEATS,
+    minSeats: AUTOMATIC_MIN_SEATS,
     casual: true,
-    startIssue: 'Exactly 8 players are needed: 1 is here.',
+    startIssue: 'At least 5 players are needed: 1 is here.',
   });
   // A table a person runs says nothing of the kind.
   assert.equal(view(newGame('654321', 'Host'), host, 1, 10).storyteller, null);
@@ -78,7 +87,8 @@ void test('the maker of a table the server runs joins it as an ordinary player',
   assert.deepEqual(tableNotice(game), {
     storyteller: 'ai',
     casual: true,
-    seats: 8,
+    seats: 10,
+    minSeats: 5,
     online: false,
   });
   game.online = newOnline();
@@ -216,7 +226,7 @@ void test('a table the server runs keeps its organizer from one game to the next
   assert.equal(g.recaps?.length, 1);
 });
 
-void test('only an eight-seat Horrors of Fearville lobby with its organizer can start', () => {
+void test('only a Horrors of Fearville lobby of five to ten seated players with its organizer can start', () => {
   const { game } = lobby();
   assert.equal(automaticLobbyIssue(game), '');
   const edits: [RegExp, (g: Game) => void][] = [
@@ -231,26 +241,39 @@ void test('only an eight-seat Horrors of Fearville lobby with its organizer can 
     ],
     [/standard role counts/, (g) => (g.cursed = 2)],
     [/real player/, (g) => (g.players[2].dummy = true)],
-    [/Exactly 8 players are needed: 7 are here/, (g) => g.players.pop()],
+    [/At least 5 players are needed: 4 are here/, (g) => g.players.splice(4)],
     [/seat from 1 to 8/, (g) => (g.players[5].seat = 0)],
     [/seat from 1 to 8/, (g) => (g.players[5].seat = 9)],
+    [/At most 10 players can play: 11 are here/, (g) => padTo(g, 11)],
   ];
   for (const [issue, edit] of edits) {
     const g = structuredClone(game);
     edit(g);
     assert.match(automaticLobbyIssue(g), issue);
   }
-  // The table holds eight people and offers eight seats, never a ninth.
-  assert.equal(tableFull(game), true);
+  // Every size from five to ten seated players can start; seven, with a
+  // seat left empty, cannot.
+  for (let n = AUTOMATIC_MIN_SEATS; n <= AUTOMATIC_MAX_SEATS; n++)
+    assert.equal(automaticLobbyIssue(lobby(n - 1).game), '', String(n));
+  const gap = lobby(6).game;
+  gap.players[6].seat = 9;
+  assert.match(automaticLobbyIssue(gap), /seat from 1 to 7/);
+  // The table admits ten people and offers ten seats, never an eleventh.
+  assert.equal(tableFull(game), false);
+  assert.equal(tableFull(lobby(9).game), true);
   const { game: small, organizer } = lobby(2);
   assert.equal(tableFull(small), false);
+  // Somebody without a seat is offered the open ones, at least as many as
+  // the fewest table needs.
+  small.players.find((p) => p.id === organizer.id)!.seat = 0;
   const claim = view(small, organizer, 1, 10).controls.find(
     (c) => c.action === 'claimSeat',
   );
   const seats = claim?.fields.find((f) => f.key === 'seat')?.options ?? [];
-  assert.ok(seats.every((o) => Number(o.value) <= AUTOMATIC_SEATS));
+  assert.ok(seats.every((o) => Number(o.value) <= AUTOMATIC_MAX_SEATS));
+  assert.equal(seats.length, AUTOMATIC_MIN_SEATS - 2);
   assert.throws(
-    () => execute(small, organizer, { action: 'claimSeat', seat: 9 }, 5),
+    () => execute(small, organizer, { action: 'claimSeat', seat: 11 }, 5),
     /seat/i,
   );
 });

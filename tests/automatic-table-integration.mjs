@@ -150,7 +150,8 @@ async function fullTable(organizer, members) {
     assert.deepEqual(unaware.notice, {
       storyteller: 'ai',
       casual: true,
-      seats: 8,
+      seats: 10,
+      minSeats: 5,
       online: false,
     });
     const joined = await req('/api/session', {
