@@ -1,7 +1,6 @@
 // The table's soundtrack, checked by the music files each page requests (not
 // by what is heard: headless Chromium may not play media at all). Requests
-// for /audio/music/ are counted by file name, since one track can take
-// several range requests.
+// for /audio/music/ are counted by file name.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,

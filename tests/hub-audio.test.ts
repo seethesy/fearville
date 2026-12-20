@@ -9,9 +9,10 @@ import {
   playsTableMusic,
 } from '../lib/sound/music.ts';
 
-// Stand-ins for Web Audio and media elements. No track is ever loaded: a
-// stand-in element "loads" a URL by reporting a length for it, or an error
-// for a URL the test marks missing.
+// Stand-ins for Web Audio, downloads and media elements. No track is ever
+// loaded: a download of a track resolves to a stand-in copy (or a 404 for a
+// track the test marks missing), and a stand-in element "loads" the copy's
+// URL by reporting a length for it.
 type Curve = { values: Float32Array; at: number; seconds: number };
 class Param {
   value = 0;
@@ -84,10 +85,15 @@ class Context {
   }
 }
 const LENGTH = 270;
+/** The URL of a downloaded copy of a track. */
+const COPY = 'blob:/audio/music/';
 class Media extends EventTarget {
   static all: Media[] = [];
+  /** Track downloads, in order. */
   static requests: string[] = [];
   static missing = new Set<string>();
+  /** Downloaded copies let go. */
+  static revoked: string[] = [];
   preload = '';
   duration = NaN;
   currentTime = 0;
@@ -105,15 +111,11 @@ class Media extends EventTarget {
     this.duration = NaN;
     this.currentTime = 0;
     this.paused = true;
-    if (!url.startsWith('/audio/music/')) return;
-    Media.requests.push(url);
+    if (!url.startsWith(COPY)) return;
     queueMicrotask(() => {
       if (this.#src !== url) return;
-      if (Media.missing.has(url)) this.dispatchEvent(new Event('error'));
-      else {
-        this.duration = LENGTH;
-        this.dispatchEvent(new Event('loadedmetadata'));
-      }
+      this.duration = LENGTH;
+      this.dispatchEvent(new Event('loadedmetadata'));
     });
   }
   removeAttribute() {
@@ -140,6 +142,18 @@ const define = (name: string, value: unknown) =>
 define('document', page);
 define('AudioContext', Context);
 define('Audio', Media);
+define('fetch', (url: string) => {
+  Media.requests.push(url);
+  return Promise.resolve(
+    Media.missing.has(url)
+      ? { ok: false, status: 404 }
+      : { ok: true, status: 200, blob: () => Promise.resolve({ url }) },
+  );
+});
+Object.assign(URL, {
+  createObjectURL: (copy: { url: string }) => `blob:${copy.url}`,
+  revokeObjectURL: (url: string) => Media.revoked.push(url),
+});
 // Safari's Audio Session API.
 const session = { type: 'auto' };
 define('navigator', { audioSession: session });
@@ -154,9 +168,9 @@ const settings = (over: Partial<typeof defaultPreferences>) =>
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 /** Elements holding a music file now. */
-const loaded = () => Media.all.filter((m) => m.src.startsWith('/audio/music/'));
+const loaded = () => Media.all.filter((m) => m.src.startsWith(COPY));
 const playing = () => loaded().filter((m) => !m.paused);
-const trackOf = (m: Media) => m.src.slice('/audio/music/'.length);
+const trackOf = (m: Media) => m.src.slice(COPY.length);
 const context = () => Context.made[0];
 /** The soundtrack's own gain, at the Music level. */
 const master = () => [...context().sources.values()][0].to as Gain;
@@ -299,9 +313,10 @@ void test('tracks follow in shuffled cycles under 2-second equal-power crossfade
     order.push(trackOf(now));
     now.dispatchEvent(new Event('timeupdate'));
     // The next track loads ahead of its crossfade, not before.
-    advanceTo(now, 40, t);
+    advanceTo(now, 70, t);
+    await settle();
     assert.equal(loaded().length, 1);
-    advanceTo(now, 21.9, t);
+    advanceTo(now, 61.9, t);
     await settle();
     assert.equal(loaded().length, 2, 'the next track is loading');
     most = Math.max(most, loaded().length);
@@ -358,6 +373,74 @@ void test('tracks follow in shuffled cycles under 2-second equal-power crossfade
     assert.notEqual(index[i], index[i - 1]);
   // Only two elements were ever made: every track reuses one of them.
   assert.equal(Media.all.length, 2);
+  tableMusic(false);
+  t.mock.timers.tick(300);
+});
+
+void test('a track plays from its downloaded copy, since the host serves no byte ranges, and leaving frees the copy', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  settings({ music: 60 });
+  Media.requests = [];
+  Media.revoked = [];
+  tableMusic(true);
+  // Nothing plays while the track downloads.
+  assert.equal(playing().length, 0);
+  await settle();
+  const [track] = playing();
+  assert.ok(track, 'it plays once downloaded');
+  assert.deepEqual(Media.requests, [`/audio/music/${trackOf(track)}`]);
+  const copy = track.src;
+  assert.ok(copy.startsWith('blob:'));
+
+  // Near its end the next track is downloaded, not streamed.
+  track.dispatchEvent(new Event('timeupdate'));
+  advanceTo(track, 59, t);
+  await settle();
+  assert.equal(Media.requests.length, 2);
+  assert.equal(loaded().length, 2);
+
+  tableMusic(false);
+  t.mock.timers.tick(300);
+  assert.equal(loaded().length, 0);
+  assert.ok(Media.revoked.includes(copy), 'the copy is let go');
+  assert.equal(Media.revoked.length, 2);
+});
+
+void test('a crossfade waits for the next track to finish downloading', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  settings({ music: 60 });
+  // Downloads hang until released.
+  const waiting: (() => void)[] = [];
+  const real = globalThis.fetch;
+  tableMusic(true);
+  await settle();
+  const [now] = playing();
+  const fades = deckGain(now).curves.length;
+  define('fetch', (url: string) => {
+    Media.requests.push(url);
+    return new Promise((resolve) =>
+      waiting.push(() =>
+        resolve({ ok: true, blob: () => Promise.resolve({ url }) }),
+      ),
+    );
+  });
+  now.dispatchEvent(new Event('timeupdate'));
+  advanceTo(now, CROSSFADE_SECONDS, t);
+  now.dispatchEvent(new Event('timeupdate'));
+  await settle();
+  only(playing(), now);
+  assert.equal(deckGain(now).curves.length, fades, 'no fade yet');
+  assert.equal(waiting.length, 1);
+
+  // The download arrives: the crossfade runs over what is left.
+  now.currentTime += 1;
+  context().currentTime += 1;
+  waiting[0]();
+  await settle();
+  assert.equal(playing().length, 2);
+  const out = deckGain(now).curves.at(-1)!;
+  assert.ok(Math.abs(out.seconds - 1) <= 0.1);
+  define('fetch', real);
   tableMusic(false);
   t.mock.timers.tick(300);
 });
@@ -432,7 +515,7 @@ void test('a missing track is skipped; with all missing the table is silent and 
     await settle();
     const [now] = playing();
     assert.ok(now, 'a track plays');
-    assert.notEqual(now.src, gone);
+    assert.notEqual(`/audio/music/${trackOf(now)}`, gone);
     tableMusic(false);
     t.mock.timers.tick(300);
   }
