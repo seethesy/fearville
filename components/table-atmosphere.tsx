@@ -7,7 +7,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { useAccount } from './hub/account-context';
-import { ambientAudio } from './hub/audio';
+import { tableMusic } from './hub/music';
 
 const EffectsContext = createContext(true);
 export function useCosmeticMotion() {
@@ -24,15 +24,12 @@ export function TableAtmosphere({
 }) {
   const { preferences } = useAccount();
   const motion = !preferences.reducedMotion;
+  // The soundtrack starts once the browser allows sound (at once after an
+  // earlier tap, else on the first tap or key press here) and fades out on
+  // leaving the table.
   useEffect(() => {
-    const start = () => ambientAudio(true);
-    document.addEventListener('pointerdown', start, { once: true });
-    document.addEventListener('keydown', start, { once: true });
-    return () => {
-      document.removeEventListener('pointerdown', start);
-      document.removeEventListener('keydown', start);
-      ambientAudio(false);
-    };
+    tableMusic(true);
+    return () => tableMusic(false);
   }, []);
   return (
     <EffectsContext.Provider value={motion}>
