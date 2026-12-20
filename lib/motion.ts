@@ -43,6 +43,16 @@ export const MOTION = {
   gameEnd: 2000,
   /** The longest an ability's mark plays on its sent card. */
   abilityMark: 1300,
+  /** A puzzle piece gliding to its new place (a slide, a token, a pour). */
+  glide: 320,
+  /** The ring that pulses out from a slot as a token lands. */
+  glideRing: 420,
+  /** A refused piece nudging toward what blocks it, and back. */
+  nudge: 200,
+  /** How long the blocker of a refused move stays outlined. */
+  blockerOutline: 600,
+  /** A puzzle's solved moment: the board dims, rings, then the Solved card. */
+  solved: 1000,
 } as const;
 
 export const EASE = {

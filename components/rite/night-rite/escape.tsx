@@ -4,6 +4,7 @@ import type { RitePuzzleView } from '@/lib/rite/view';
 import { Wreckage } from '../art';
 import { EscapeFrame } from '../art/surfaces';
 import { type Send } from './shell.tsx';
+import { useGlide } from '@/hooks/use-glide';
 export function Escape({
   puzzle,
   send,
@@ -18,6 +19,9 @@ export function Escape({
     drag = useRef<{ id: string; x: number; y: number } | null>(null);
   const blocks = puzzle.blocks ?? [],
     active = puzzle.phase === 'turn' && !busy;
+  // A slide glides, whoever made it; the server's echo of the player's own
+  // slide does not play it again.
+  useGlide(board);
   const move = (id: string, x: number, y: number) => {
     if (active)
       void send('riteBoardMove', { block: id, x, y, turn: puzzle.turn });
@@ -34,6 +38,8 @@ export function Escape({
               }
               aria-label={`${b.key ? 'Red carriage' : b.kind}, ${b.horiz ? 'horizontal' : 'vertical'}, column ${b.x + 1}, row ${b.y + 1}`}
               aria-pressed={selected === b.id}
+              data-glide={b.id}
+              data-glide-at={`${b.x},${b.y}`}
               style={{
                 left: `${(b.x / 6) * 100}%`,
                 top: `${(b.y / 6) * 100}%`,

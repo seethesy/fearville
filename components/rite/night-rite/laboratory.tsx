@@ -15,6 +15,15 @@ export function Laboratory({
   const [from, setFrom] = useState(''),
     [sheet, setSheet] = useState(false),
     active = puzzle.phase === 'turn' && !busy;
+  // A new turn, vote or phase drops a half-made pour and closes the vote
+  // sheet. The board itself stays mounted, so a pour can play to its end.
+  const round = String(puzzle.turn ?? puzzle.vote?.id ?? puzzle.phase);
+  const [seenRound, setSeenRound] = useState(round);
+  if (seenRound !== round) {
+    setSeenRound(round);
+    setFrom('');
+    setSheet(false);
+  }
   const call = (kind: string) => {
     setSheet(false);
     void send('riteLabCall', { kind, turn: puzzle.turn });

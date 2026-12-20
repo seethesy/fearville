@@ -25,6 +25,7 @@ import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
 import { SectionTabs } from '@/components/rite/section-tabs';
+import { useGlide } from '@/hooks/use-glide';
 
 type Drag = {
   id: string;
@@ -86,6 +87,7 @@ export function EscapePuzzle({
       nudge,
     );
   const range = piece && !offset ? reachable(blocks, piece) : null;
+  useGlide(board);
   return (
     <div className="escape-puzzle">
       <EscapeFrame>
@@ -99,6 +101,8 @@ export function EscapePuzzle({
                 disabled={disabled}
                 aria-label={`${pieceName(block)}, ${block.id}, ${block.horiz ? 'horizontal' : 'vertical'}, column ${block.x + 1}, row ${block.y + 1}`}
                 aria-pressed={selected === block.id}
+                data-glide={block.id}
+                data-glide-at={`${block.x},${block.y}`}
                 style={{
                   left: `${(block.x / 6) * 100}%`,
                   top: `${(block.y / 6) * 100}%`,
@@ -331,8 +335,11 @@ export function SphinxPuzzle({
   // Check solution always below them; from 1000px the clues are a column
   // beside the street and the tabs hide.
   const [view, setView] = useState<SphinxView>('street');
+  // A placed token flies to its slot from the tray, or from its old place.
+  const board = useRef<HTMLDivElement>(null);
+  useGlide(board);
   return (
-    <div className="sphinx-puzzle">
+    <div className="sphinx-puzzle" ref={board}>
       <div className="sphinx-layout" data-view={view}>
         <div className="sphinx-main">
           {(['character', 'activity'] as const).map((kind) => (
@@ -351,6 +358,7 @@ export function SphinxPuzzle({
                     disabled={disabled}
                     aria-pressed={picked}
                     aria-label={`${name}${at >= 0 ? `, at the ${LOCATIONS[at]}` : ''}`}
+                    data-glide-from={`${kind}-${value}`}
                     onClick={() => setPick(picked ? null : { kind, value })}
                   >
                     <TokenArt kind={kind} value={value} />
@@ -413,6 +421,9 @@ export function SphinxPuzzle({
                               className="sphinx-slot"
                               disabled={disabled}
                               aria-label={`Clear ${TOKEN_NAMES[kind][row[kind]]} from the ${name}`}
+                              data-glide={`${kind}-${row[kind]}`}
+                              data-glide-at={location}
+                              data-glide-ring
                               onClick={() => place(location, kind, -1)}
                             >
                               <TokenArt kind={kind} value={row[kind]} />

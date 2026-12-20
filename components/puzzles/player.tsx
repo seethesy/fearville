@@ -252,7 +252,9 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
       <dl className="puzzle-metrics">
         <div>
           <dt>{changes ? 'Changes' : 'Moves'}</dt>
-          <dd>{moves}</dd>
+          <dd>
+            <Tick value={moves} />
+          </dd>
         </div>
         {par !== undefined && (
           <div>
@@ -274,13 +276,16 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
           <div>
             <dt>Placed</dt>
             <dd>
-              {position.placements.reduce(
-                (total, row) =>
-                  total +
-                  Number(row.character >= 0) +
-                  Number(row.activity >= 0),
-                0,
-              )}{' '}
+              <Tick
+                landing
+                value={position.placements.reduce(
+                  (total, row) =>
+                    total +
+                    Number(row.character >= 0) +
+                    Number(row.activity >= 0),
+                  0,
+                )}
+              />{' '}
               / 10
             </dd>
           </div>
@@ -402,5 +407,24 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * A count that pulses once when it changes (never on the first render). With
+ * `landing` the new count shows as a glide lands, `MOTION.glide` later.
+ */
+function Tick({ value, landing }: { value: number; landing?: boolean }) {
+  const [first] = useState(value);
+  const [changed, setChanged] = useState(false);
+  if (!changed && value !== first) setChanged(true);
+  return (
+    <span
+      key={value}
+      className={changed ? 'metric-tick' : undefined}
+      data-landing={landing || undefined}
+    >
+      {value}
+    </span>
   );
 }

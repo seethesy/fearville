@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { RitePuzzleView } from '@/lib/rite/view';
 import { type Triple } from '@/lib/rite/types';
 import {
@@ -12,6 +12,7 @@ import { PlaceArt, CharacterArt, ActivityArt } from '../art';
 import { type Send } from './shell.tsx';
 import { StreetViewport } from '../street-viewport';
 import { SectionTabs } from '../section-tabs';
+import { useGlide } from '@/hooks/use-glide';
 
 type SphinxView = 'street' | 'clues';
 const SPHINX_VIEWS: { view: SphinxView; label: string }[] = [
@@ -59,9 +60,12 @@ export function Sphinx({
   // Below 1000px the street and the clues are tabs, with Submit below
   // either; wider screens show the clues under the street.
   const [view, setView] = useState<SphinxView>('street');
+  // A placed token flies to its spot from the tray, or from its old place.
+  const board = useRef<HTMLDivElement>(null);
+  useGlide(board);
   const colors = ['#d9c5f1', '#f9d6d6', '#d4e4fb', '#fbf0c2', '#dde0e3'];
   return (
-    <div className="sphinx-puzzle sphinx-vigil" data-view={view}>
+    <div className="sphinx-puzzle sphinx-vigil" data-view={view} ref={board}>
       <SectionTabs
         label="Sphinx sections"
         className="sphinx-tabs"
@@ -86,6 +90,13 @@ export function Sphinx({
                       <button
                         aria-label={`${name}: ${row.character < 0 ? 'choose character' : CHARACTERS[row.character]}`}
                         disabled={!editable}
+                        data-glide={
+                          row.character < 0
+                            ? undefined
+                            : `character-${row.character}`
+                        }
+                        data-glide-at={location}
+                        data-glide-ring
                         className="character-token"
                         style={{
                           background:
@@ -106,6 +117,13 @@ export function Sphinx({
                         )}
                       </button>
                       <button
+                        data-glide={
+                          row.activity < 0
+                            ? undefined
+                            : `activity-${row.activity}`
+                        }
+                        data-glide-at={location}
+                        data-glide-ring
                         className="activity-spot"
                         aria-label={`${name}: ${row.activity < 0 ? 'choose activity' : ACTIVITIES[row.activity]}`}
                         disabled={!editable}
@@ -143,6 +161,7 @@ export function Sphinx({
                       aria-pressed={
                         token?.kind === 'character' && token.id === id
                       }
+                      data-glide-from={`character-${id}`}
                       disabled={!editable}
                       className={placed ? 'used' : ''}
                       onClick={() => setToken({ kind: 'character', id })}
@@ -187,6 +206,7 @@ export function Sphinx({
                 <button
                   key={a}
                   aria-pressed={token?.kind === 'activity' && token.id === id}
+                  data-glide-from={`activity-${id}`}
                   disabled={!editable}
                   className={
                     placements.some((p) => p.activity === id) ? 'used' : ''

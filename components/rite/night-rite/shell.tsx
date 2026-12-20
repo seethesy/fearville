@@ -280,12 +280,7 @@ export function NightRite({
                   <Escape puzzle={own} send={send} busy={busy || !online} />
                 )}
                 {own.type === 'lab' && (
-                  <Laboratory
-                    key={own.turn ?? own.vote?.id ?? own.phase}
-                    puzzle={own}
-                    send={send}
-                    busy={busy || !online}
-                  />
+                  <Laboratory puzzle={own} send={send} busy={busy || !online} />
                 )}
                 {own.type === 'grid' && (
                   <Sphinx
@@ -297,7 +292,6 @@ export function NightRite({
                 )}
                 {own.type === 'ritual' && (
                   <Divination
-                    key={JSON.stringify(own.altar)}
                     puzzle={own}
                     send={send}
                     busy={busy || !online}

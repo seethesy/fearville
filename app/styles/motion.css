@@ -1269,3 +1269,109 @@ html[data-first-open='reopen'] body {
     animation: none !important;
   }
 }
+
+/* Puzzle moves (hooks/use-glide.ts, MOTION.glide 320ms). An accepted move
+   glides: an Escape piece lifts, slides to its new place and settles; a
+   Sphinx token lifts as it is picked up, flies to its slot and a ring
+   pulses out from the slot; a pour lifts and tips the source vial while a
+   drop of the liquid travels to the target; a changed altar setting lifts
+   its painting and its chosen fill glides to the new choice. The glides are
+   scripted (Web Animations, transform and opacity only) and skip themselves
+   under Reduce motion; the rules here are the pieces they move and the
+   pick-up lift. The move and placed counts pulse once as a move lands. */
+[data-gliding] {
+  z-index: 5;
+}
+[data-glide-ring],
+.sphinx-slot[data-gliding],
+.town-spots [data-gliding] {
+  position: relative;
+}
+.glide-ring {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid #f3d174;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.town-spots .glide-ring {
+  border-radius: 50%;
+}
+.lab-shelf-rooms {
+  position: relative;
+}
+.pour-drop {
+  position: absolute;
+  z-index: 6;
+  width: 14px;
+  height: 18px;
+  margin-left: -7px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--pour-color);
+  opacity: 0;
+  pointer-events: none;
+}
+/* A single-choice altar row: the chosen fill sits behind its label and
+   glides between choices. */
+.rite-control-buttons button {
+  position: relative;
+  isolation: isolate;
+}
+.rite-control-buttons button[aria-pressed='true']:has(> .altar-fill) {
+  background: transparent;
+}
+.altar-fill {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: #d3b16b;
+  pointer-events: none;
+}
+/* A picked token lifts until it is placed. */
+.sphinx-token,
+.sphinx-puzzle .rite-tray button {
+  transition: transform var(--motion-quick) var(--ease-out);
+}
+.sphinx-token[aria-pressed='true'],
+.sphinx-puzzle .rite-tray button[aria-pressed='true'] {
+  transform: translateY(-3px) scale(1.04);
+}
+.metric-tick {
+  display: inline-block;
+  animation: metric-tick 360ms var(--ease-out);
+}
+.metric-tick[data-landing] {
+  animation-delay: 240ms;
+  animation-fill-mode: backwards;
+}
+@keyframes metric-tick {
+  0% {
+    opacity: 0.4;
+    transform: scale(1.3);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .metric-tick {
+    animation: none;
+  }
+  .sphinx-token[aria-pressed='true'],
+  .sphinx-puzzle .rite-tray button[aria-pressed='true'] {
+    transform: none;
+  }
+}
+:where(.reduce-motion, [data-reduced-motion='true']) .metric-tick {
+  animation: none;
+}
+:where(.reduce-motion, [data-reduced-motion='true'])
+  :is(
+    .sphinx-token[aria-pressed='true'],
+    .sphinx-puzzle .rite-tray button[aria-pressed='true']
+  ) {
+  transform: none;
+}

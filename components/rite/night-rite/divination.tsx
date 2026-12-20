@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { RitePuzzleView } from '@/lib/rite/view';
 import { type ControlName, type RitualRule } from '@/lib/rite/types';
 import {
@@ -13,6 +13,48 @@ import { OmensTablet } from '../art/surfaces';
 import { Grimoire } from './grimoire';
 import { BubblePicker } from '@/components/bubble-picker';
 import { type Send } from './shell.tsx';
+import { useGlide } from '@/hooks/use-glide';
+import { EASE, MOTION, catchingUp, prefersReducedMotion } from '@/lib/motion';
+
+/**
+ * A changed altar setting: its painting lifts and settles in
+ * `MOTION.glide`, and on a row of single choices the chosen fill glides from
+ * the old choice to the new one (`useGlide`). Nothing moves on the first
+ * render, under Reduce motion or while the page catches up.
+ */
+function useSettingMotion(value: number) {
+  const picker = useRef<HTMLDivElement & HTMLButtonElement>(null);
+  const last = useRef(value);
+  useGlide(picker);
+  useLayoutEffect(() => {
+    if (last.current === value) return;
+    last.current = value;
+    const art = picker.current
+      ?.closest('.altar-control')
+      ?.querySelector<HTMLElement>('.rite-altar-art');
+    if (
+      !art ||
+      typeof art.animate !== 'function' ||
+      prefersReducedMotion() ||
+      catchingUp()
+    )
+      return;
+    art.animate(
+      [
+        { transform: 'translateY(0px) scale(1)' },
+        {
+          transform: 'translateY(-6px) scale(1.04)',
+          offset: 0.3,
+          easing: EASE.out,
+        },
+        { transform: 'translateY(-6px) scale(1.04)', offset: 0.7 },
+        { transform: 'translateY(0px) scale(1)' },
+      ],
+      { duration: MOTION.glide, easing: EASE.inOut, composite: 'add' },
+    );
+  }, [value]);
+  return picker;
+}
 export function RitualRules({ rules = [] }: { rules?: RitualRule[] }) {
   if (!rules.length) return null;
   const controls = [
@@ -62,11 +104,12 @@ export function RitualControl({
   disabled?: boolean;
   onChange: (value: number) => void;
 }) {
+  const picker = useSettingMotion(value);
   if (control === 'candles')
     return (
       <>
         <AltarArt control={control} value={value} />
-        <div className="rite-control-buttons">
+        <div className="rite-control-buttons" ref={picker}>
           {['Red', 'White', 'Purple'].map((color, i) => (
             <button
               key={color}
@@ -84,7 +127,7 @@ export function RitualControl({
     return (
       <>
         <AltarArt control={control} value={value} />
-        <div className="rite-offering-slots">
+        <div className="rite-offering-slots" ref={picker}>
           {OFFERINGS[value].map((offering, slot) => (
             // A bubble picker per slot; picking swaps two offerings.
             <BubblePicker
@@ -115,6 +158,7 @@ export function RitualControl({
     return (
       <button
         className="rite-art-control"
+        ref={picker}
         disabled={disabled}
         aria-label={`Chalice ${controlLabel(control, value)}. Tap to change level.`}
         onClick={() => onChange((value + 1) % 3)}
@@ -130,6 +174,7 @@ export function RitualControl({
         className={
           'rite-control-buttons ' + (control === 'dial' ? 'dial-marks' : '')
         }
+        ref={picker}
       >
         {Array.from({ length: CONTROL_COUNTS[control] }, (_, v) => (
           <button
@@ -138,6 +183,14 @@ export function RitualControl({
             aria-pressed={v === value}
             onClick={() => onChange(v)}
           >
+            {v === value && (
+              <span
+                className="altar-fill"
+                aria-hidden="true"
+                data-glide={control}
+                data-glide-at={v}
+              />
+            )}
             {controlLabel(control, v)}
           </button>
         ))}
