@@ -1,8 +1,26 @@
 // Puzzle moves animate: an accepted move glides to its new place in all four
 // puzzles, once per move, in the Puzzle Room and in a vigil, and nothing
-// glides under Reduce motion (hooks/use-glide.ts).
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { box, DESKTOP, metric, openPuzzle, PHONE } from './puzzles';
+// glides under Reduce motion (hooks/use-glide.ts). A solve plays the solved
+// moment once (components/rite/solved-moment.tsx).
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
+import { solveBoard } from '../../lib/rite/board.ts';
+import type { Block } from '../../lib/rite/types.ts';
+import {
+  box,
+  DESKTOP,
+  metric,
+  openPuzzle,
+  PHONE,
+  PUZZLE_NAMES,
+  solvePuzzle,
+  type PuzzlePattern,
+} from './puzzles';
 import {
   closeNightPopups,
   openFixture,
@@ -22,11 +40,19 @@ type Played = {
  * starts: the element's glide identity and class, its first transform or
  * opacity, and its length.
  */
-async function recordAnimations(page: Page) {
+async function recordAnimations(page: Page | BrowserContext) {
   await page.addInitScript(() => {
     localStorage.removeItem('fearville-motion');
     const played: unknown[] = [];
     (window as unknown as { played: unknown[] }).played = played;
+    // CSS animations too, by name (the solved moment is one).
+    const styled: string[] = [];
+    (window as unknown as { styled: string[] }).styled = styled;
+    document.addEventListener(
+      'animationstart',
+      (event) => styled.push(event.animationName),
+      true,
+    );
     const { animate } = Element.prototype as {
       animate: (this: Element, ...args: unknown[]) => Animation;
     };
@@ -51,6 +77,18 @@ const played = (page: Page) =>
 const clearPlayed = (page: Page) =>
   page.evaluate(() => {
     (window as unknown as { played: Played[] }).played.length = 0;
+  });
+/** How many times each CSS animation has started on the page. */
+const styledCounts = (page: Page) =>
+  page.evaluate(() => {
+    const counts: Record<string, number> = {};
+    for (const name of (window as unknown as { styled: string[] }).styled)
+      counts[name] = (counts[name] ?? 0) + 1;
+    return counts;
+  });
+const clearStyled = (page: Page) =>
+  page.evaluate(() => {
+    (window as unknown as { styled: string[] }).styled.length = 0;
   });
 /** Glides (a translation back to the resting place) started on a piece. */
 const glidesOf = async (page: Page, glide: string) =>
@@ -665,5 +703,231 @@ test.describe('refused moves in a vigil', () => {
       }
     }
     expect(waiting && turn).toBe(true);
+  });
+});
+
+const SOLVED = ['solved-ring', 'solved-dim', 'solved-leave', 'solved-rise'];
+/** How many times each part of the solved moment has started. */
+const solvedCounts = async (page: Page) => {
+  const counts = await styledCounts(page);
+  return Object.fromEntries(SOLVED.map((name) => [name, counts[name] ?? 0]));
+};
+
+/** The solved moment's end: the card, a dimmed board, the tools put away. */
+async function expectSolvedEnd(scope: Page) {
+  const solved = scope.getByRole('region', { name: 'Solved' });
+  await expect(solved).toBeVisible();
+  await expect(scope.locator('[data-solving]')).toHaveCount(0);
+  await expect(scope.locator('.solved-burst')).toHaveCount(0);
+  await expect(solved).toHaveCSS('opacity', '1');
+  return solved;
+}
+
+for (const [name, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const)
+  test.describe(`${name}, solved`, () => {
+    test.use({
+      viewport,
+      hasTouch: name === 'phone',
+      reducedMotion: 'no-preference',
+    });
+
+    for (const pattern of ['board', 'lab', 'grid', 'ritual'] as PuzzlePattern[])
+      test(`solving ${PUZZLE_NAMES[pattern]} plays the solved moment once and ends on the Solved card`, async ({
+        page,
+      }) => {
+        await recordAnimations(page);
+        await openPuzzle(page, pattern);
+        await clearStyled(page);
+        await solvePuzzle(page, pattern);
+        // The board dims, two rings burst, the tools fade and the card rises.
+        await expect(
+          page.locator('.puzzle-player[data-solving]'),
+        ).toBeAttached();
+        await expect(page.locator('.solved-burst i')).toHaveCount(2);
+        const solved = await expectSolvedEnd(page);
+        await expect(page.locator('.puzzle-tools')).toHaveCount(0);
+        await expect(
+          page.locator('.puzzle-board > :not(.solved-burst)').first(),
+        ).toHaveCSS('opacity', '0.45');
+        const counts = await solvedCounts(page);
+        expect(counts['solved-ring']).toBe(2);
+        expect(counts['solved-rise']).toBe(1);
+        expect(counts['solved-leave']).toBe(1);
+        expect(counts['solved-dim']).toBeGreaterThanOrEqual(1);
+        // Once: nothing plays again while the card stays.
+        await page.waitForTimeout(600);
+        expect(await solvedCounts(page)).toEqual(counts);
+        await expect(
+          solved.getByRole('heading', { name: 'Solved' }),
+        ).toBeFocused();
+      });
+
+    test('the Solved card buttons work after the moment, and a second solve plays it again', async ({
+      page,
+      context,
+    }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await recordAnimations(page);
+      await openPuzzle(page, 'board');
+      await solvePuzzle(page, 'board');
+      let solved = await expectSolvedEnd(page);
+      await solved.getByRole('button', { name: 'Copy replay link' }).click();
+      await expect(solved).toContainText('Replay link copied.');
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      expect(new URL(copied).searchParams.get('seed')).toBe('browser-1');
+      await solved.getByRole('button', { name: 'Play again' }).click();
+      await expect(solved).toHaveCount(0);
+      await expect(metric(page, 'Moves')).toHaveText('0');
+      await expect(
+        page.getByRole('button', { name: 'Reset', exact: true }),
+      ).toBeVisible();
+      await clearStyled(page);
+      await solvePuzzle(page, 'board');
+      await expect(page.locator('.puzzle-player[data-solving]')).toBeAttached();
+      solved = await expectSolvedEnd(page);
+      expect((await solvedCounts(page))['solved-rise']).toBe(1);
+      await solved.getByRole('button', { name: 'Next puzzle' }).click();
+      await expect(page).not.toHaveURL(/seed=browser-1/);
+      await expect(
+        page.getByRole('button', { name: 'Hint', exact: true }),
+      ).toBeVisible();
+      await expect(solved).toHaveCount(0);
+    });
+  });
+
+test.describe('solved under Reduce motion', () => {
+  test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
+
+  test('the board dims and the card shows at once', async ({ page }) => {
+    await recordAnimations(page);
+    await openPuzzle(page, 'board');
+    await clearStyled(page);
+    await solvePuzzle(page, 'board');
+    await expect(page.getByRole('region', { name: 'Solved' })).toBeVisible();
+    await expect(page.locator('[data-solving]')).toHaveCount(0);
+    await expect(page.locator('.puzzle-tools')).toHaveCount(0);
+    await expect(
+      page.locator('.puzzle-board > :not(.solved-burst)').first(),
+    ).toHaveCSS('opacity', '0.45');
+    await page.waitForTimeout(300);
+    expect(await solvedCounts(page)).toEqual(
+      Object.fromEntries(SOLVED.map((name) => [name, 0])),
+    );
+  });
+});
+
+/**
+ * The next slide of a solution for the Escape vigil, made for the seat whose
+ * turn it is, read from the Storyteller's view of the Rite.
+ */
+async function vigilSolution(page: Page) {
+  const riteResponse = await page.request.get('/api/rite');
+  const { rite, version } = (await riteResponse.json()) as {
+    rite: HostRite;
+    version: number;
+  };
+  const gameResponse = await page.request.get('/api/game');
+  const game = (await gameResponse.json()) as {
+    night: number;
+    players: { id: string; name: string }[];
+  };
+  const squad = rite.squads.find((s) => s.state.turn && s.state.blocks)!;
+  const turn = squad.state.turn!;
+  const steps = solveBoard(squad.state.blocks as Block[])!;
+  return {
+    members: squad.members.map(
+      (id) => game.players.find((p) => p.id === id)!.name,
+    ),
+    left: steps.length,
+    move: {
+      action: 'riteBoardMove',
+      version,
+      epoch: rite.epoch,
+      night: game.night,
+      pov: turn.order[turn.cursor % turn.order.length],
+      ...steps[0],
+      turn: turn.token,
+    },
+  };
+}
+
+async function postRite(page: Page, data: unknown) {
+  const response = await page.request.post('/api/rite', {
+    data,
+    headers: { origin: new URL(page.url()).origin },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+}
+
+/** Show a seat's vigil puzzle on this page. */
+async function openVigil(page: Page, seat: string) {
+  await viewAs(page, seat);
+  await page.getByRole('button', { name: 'Open puzzle' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Night Rite' }).locator('.escape-board'),
+  ).toBeVisible();
+}
+
+test.describe('a solved vigil', () => {
+  test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'no-preference' });
+
+  test('each member watching plays the solved moment once, and a reload shows the Solved card without it', async ({
+    page,
+    context,
+  }) => {
+    await recordAnimations(context);
+    await skipTutorials(page);
+    await closeNightPopups(page);
+    await openFixture(page, 'rite-board');
+    // The Storyteller's Sandbox plays the vigil to one slide from solved.
+    let next = await vigilSolution(page);
+    while (next.left > 1) {
+      await postRite(page, next.move);
+      next = await vigilSolution(page);
+    }
+    expect(next.members.length).toBeGreaterThanOrEqual(2);
+    // Two members watch on two devices.
+    await openVigil(page, next.members[0]);
+    const other = await context.newPage();
+    await skipTutorials(other);
+    await closeNightPopups(other);
+    await other.goto('/table');
+    await openVigil(other, next.members[1]);
+    for (const device of [page, other]) await clearStyled(device);
+
+    await postRite(page, next.move);
+    for (const device of [page, other]) {
+      const rite = device.getByRole('region', { name: 'Night Rite' });
+      const solved = rite.getByRole('region', { name: 'Solved' });
+      await expect(solved).toBeVisible();
+      await expect(solved).toContainText('Your vigil’s puzzle is complete.');
+      await expect
+        .poll(async () => (await solvedCounts(device))['solved-rise'])
+        .toBe(1);
+      expect((await solvedCounts(device))['solved-ring']).toBe(2);
+      await expect(device.locator('[data-solving]')).toHaveCount(0);
+      await expect(
+        rite.locator('.rite-board > :not(.solved-burst)').first(),
+      ).toHaveCSS('opacity', '0.45');
+    }
+    // Once per solve on each device.
+    await page.waitForTimeout(600);
+    for (const device of [page, other])
+      expect((await solvedCounts(device))['solved-rise']).toBe(1);
+
+    // A reload shows the solved vigil at once.
+    await other.reload();
+    await clearStyled(other);
+    await openVigil(other, next.members[1]);
+    await expect(
+      other
+        .getByRole('region', { name: 'Night Rite' })
+        .getByRole('region', { name: 'Solved' }),
+    ).toBeVisible();
+    await other.waitForTimeout(600);
+    expect((await solvedCounts(other))['solved-rise']).toBe(0);
   });
 });

@@ -1387,3 +1387,115 @@ button[data-refused-by][data-refused-by] {
   outline: 3px solid var(--destructive);
   outline-offset: 2px;
 }
+
+/* Puzzle solved (useSolvedMoment in components/rite/solved-moment.tsx).
+   Once per solve, in MOTION.solved: the board dims to its solved opacity,
+   two rings burst from its centre, the controls fade out and the Solved card
+   rises in. The end state (dimmed board, card, controls put away) is the
+   solved screen itself, so Reduce motion and a reload show it at once. */
+[data-solving],
+.puzzle-player[data-solving] .puzzle-board {
+  position: relative;
+}
+.solved-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.solved-burst i {
+  grid-area: 1 / 1;
+  width: 96px;
+  height: 96px;
+  border: 3px solid var(--rite-gold);
+  border-radius: 50%;
+  opacity: 0;
+  animation: solved-ring 700ms var(--ease-out) both;
+}
+.solved-burst i + i {
+  animation-delay: 200ms;
+}
+:is(.puzzle-player[data-solving] .puzzle-board, .rite-board[data-solving])
+  > :not(.solved-burst) {
+  animation: solved-dim 400ms var(--ease-out) both;
+}
+.puzzle-player[data-solving] .puzzle-tools,
+.rite-board[data-solving] .rite-buttons {
+  animation: solved-leave 300ms var(--ease-out) both;
+}
+.puzzle-player[data-solving] .puzzle-solved,
+.rite-solved[data-solving] {
+  animation: solved-rise 600ms var(--ease-out) 400ms backwards;
+}
+/* The leaving tools lie under the card that takes their place: over its
+   foot on phones, in the same grid area on wider screens. */
+.puzzle-player.puzzle-player-complete[data-solving] .puzzle-dock {
+  display: grid;
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+}
+@media (min-width: 801px) {
+  .puzzle-play
+    .puzzle-player.puzzle-player-complete[data-solving]
+    .puzzle-dock {
+    display: contents;
+  }
+}
+@keyframes solved-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+@keyframes solved-dim {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes solved-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes solved-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .solved-burst {
+    display: none;
+  }
+  :is(.puzzle-player[data-solving] .puzzle-board, .rite-board[data-solving])
+    > :not(.solved-burst),
+  .puzzle-player[data-solving] .puzzle-tools,
+  .rite-board[data-solving] .rite-buttons,
+  .puzzle-player[data-solving] .puzzle-solved,
+  .rite-solved[data-solving] {
+    animation: none;
+  }
+}
+:where(.reduce-motion, [data-reduced-motion='true']) .solved-burst {
+  display: none;
+}
+:where(.reduce-motion, [data-reduced-motion='true'])
+  :is(
+    :is(.puzzle-player[data-solving] .puzzle-board, .rite-board[data-solving])
+      > :not(.solved-burst),
+    .puzzle-player[data-solving] .puzzle-tools,
+    .rite-board[data-solving] .rite-buttons,
+    .puzzle-player[data-solving] .puzzle-solved,
+    .rite-solved[data-solving]
+  ) {
+  animation: none;
+}

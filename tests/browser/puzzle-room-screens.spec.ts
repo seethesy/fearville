@@ -13,6 +13,7 @@ import {
   ownRateLimit,
   PHONE,
   PUZZLE_NAMES,
+  solveSphinx,
   startFromCard,
   type PuzzlePattern,
 } from './puzzles';
@@ -90,46 +91,6 @@ async function expectBetween(
   expect(area.top, `${what} top`).toBeGreaterThanOrEqual(top - 1);
   expect(area.bottom, `${what} bottom`).toBeLessThanOrEqual(bottom + 1);
   expect(area.right, `${what} right`).toBeLessThanOrEqual(PHONE.width);
-}
-
-/** Practice puzzles carry their solution for local checks. */
-async function solveSphinx(page: Page, seed: string) {
-  const response = await page.request.post('/api/puzzles', {
-    data: { pattern: 'grid', difficulty: 'easy', seed },
-  });
-  expect(response.ok(), await response.text()).toBe(true);
-  const { puzzle } = (await response.json()) as {
-    puzzle: {
-      grid: {
-        solution: { character: number; location: number; activity: number }[];
-      };
-    };
-  };
-  const characters = [
-    'Watchman',
-    'Doctor',
-    'Librarian',
-    'Detective',
-    'Mortician',
-  ];
-  const places = ['Library', 'Garden', 'House', 'Market', 'Graveyard'];
-  const activities = ['Reading', 'Eating', 'Biking', 'Shopping', 'Sleeping'];
-  for (const row of puzzle.grid.solution)
-    for (const [names, value] of [
-      [characters, row.character],
-      [activities, row.activity],
-    ] as const) {
-      await page
-        .getByRole('group', { name: /^(Characters|Activities)$/ })
-        .getByRole('button', { name: new RegExp(`^${names[value]}(,|$)`) })
-        .click();
-      await page
-        .getByRole('button', {
-          name: `Put ${names[value]} at the ${places[row.location]}`,
-        })
-        .click();
-    }
-  await page.getByRole('button', { name: 'Check solution' }).click();
 }
 
 test.describe('phone', () => {

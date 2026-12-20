@@ -15,6 +15,7 @@ import {
   DivinationPuzzle,
 } from './controls';
 import { HowToPlayText } from './how-to-play';
+import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
 
 type Position = {
   blocks: Block[];
@@ -69,6 +70,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   const [checks, setChecks] = useState(0);
   const [hints, setHints] = useState(0);
   const [solved, setSolved] = useState(false);
+  // When this attempt was solved: names the solve, so each one plays its
+  // solved moment once.
+  const [solvedAt, setSolvedAt] = useState(0);
+  const solving = useSolvedMoment(
+    solved && solvedAt ? `puzzle-solved:${solvedAt}` : null,
+  );
   const [notice, setNotice] = useState('');
   const [hint, setHint] = useState('');
   const [reset, setReset] = useState(0);
@@ -83,6 +90,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     setMoves(0);
     setChecks(0);
     setSolved(false);
+    setSolvedAt(0);
     setHint('');
     setNotice(
       'Original puzzle restored. Hints remain counted for this attempt.',
@@ -91,6 +99,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   };
   const complete = (result: PuzzleResult) => {
     setSolved(true);
+    setSolvedAt(Date.now());
     setNotice('');
     setHint('');
     onComplete?.(result);
@@ -248,6 +257,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     <div
       className={`puzzle-player ${solved ? 'puzzle-player-complete' : ''}`}
       data-pattern={puzzle.pattern}
+      data-solving={solving || undefined}
     >
       <dl className="puzzle-metrics">
         <div>
@@ -293,6 +303,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
       </dl>
       <HowToPlayText pattern={puzzle.pattern} />
       <div className="puzzle-board">
+        {solving && <SolvedBurst />}
         {puzzle.board && (
           <EscapePuzzle
             key={reset}
@@ -356,8 +367,14 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             </p>
           )}
         </div>
-        {!solved && (
-          <div className="puzzle-tools">
+        {/* While the solved moment plays, the tools fade out under the
+            rising card. */}
+        {(!solved || solving) && (
+          <div
+            className="puzzle-tools"
+            inert={solving || undefined}
+            aria-hidden={solving || undefined}
+          >
             <button
               type="button"
               className="secondary"

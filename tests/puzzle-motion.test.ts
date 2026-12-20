@@ -51,7 +51,14 @@ const section = css.slice(css.indexOf('/* Puzzle moves'));
 
 void test('puzzle motion keyframes move only transform and opacity', () => {
   const frames = [...section.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\n\}/g)];
-  assert.ok(frames.length >= 1);
+  const names = frames.map(([, name]) => name);
+  for (const name of [
+    'solved-ring',
+    'solved-dim',
+    'solved-leave',
+    'solved-rise',
+  ])
+    assert.ok(names.includes(name), `${name} is in the puzzle section`);
   for (const [, name, body] of frames)
     for (const [, property] of body.matchAll(/^\s*([\w-]+):/gm))
       assert.ok(

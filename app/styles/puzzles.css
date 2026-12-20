@@ -258,7 +258,7 @@
 }
 /* Solved: the board fades and a card in the board's palette offers the
    next step. */
-.puzzle-player-complete .puzzle-board {
+.puzzle-player-complete .puzzle-board > :not(.solved-burst) {
   opacity: 0.45;
 }
 .puzzle-player.puzzle-player-complete .puzzle-dock {

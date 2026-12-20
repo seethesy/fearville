@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import type { RiteView, RitePuzzleView } from '@/lib/rite/view';
 import { vigilNames } from '@/lib/rite/types';
@@ -14,6 +14,7 @@ import { Sphinx } from './sphinx.tsx';
 import { Divination } from './divination.tsx';
 import { HostVigil } from './vigil.tsx';
 import { InlineFeedback } from '@/components/feedback/inline';
+import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
 export type Reply = {
   rite: RiteView;
   serverNow: number;
@@ -140,6 +141,14 @@ export function NightRite({
   const seconds = deadline
     ? Math.max(0, Math.ceil((deadline - clock.now - clock.offset) / 1000))
     : null;
+  // Every device that shows the vigil's puzzle plays its solved moment once
+  // when it is solved; a load or reconnect into a solved puzzle does not.
+  const solvedHeading = useId();
+  const solving = useSolvedMoment(
+    own?.phase === 'done' && r && !r.host
+      ? `rite-solved:${game.code}:${r.epoch}:${r.squad.id}`
+      : null,
+  );
   const previous = useRef<{ ruined?: string; phase?: string }>({});
   useEffect(() => {
     if (own?.phase === 'turn' && previous.current.phase === 'wait') playCue();
@@ -272,9 +281,14 @@ export function NightRite({
                 )}
                 {own.phase === 'done' && (
                   <>
-                    <p className="rite-state">
-                      Your vigil’s puzzle is complete.
-                    </p>
+                    <section
+                      className="rite-solved"
+                      aria-labelledby={solvedHeading}
+                      data-solving={solving || undefined}
+                    >
+                      <h3 id={solvedHeading}>Solved</h3>
+                      <p>Your vigil’s puzzle is complete.</p>
+                    </section>
                     {/* Rate this puzzle (sampled, dismissible). */}
                     <InlineFeedback
                       context="puzzle"
@@ -283,30 +297,41 @@ export function NightRite({
                     />
                   </>
                 )}
-                {own.type === 'board' && (
-                  <Escape puzzle={own} send={send} busy={busy || !online} />
-                )}
-                {own.type === 'lab' && (
-                  <Laboratory puzzle={own} send={send} busy={busy || !online} />
-                )}
-                {own.type === 'grid' && (
-                  <Sphinx
-                    key={r.epoch}
-                    puzzle={own}
-                    send={send}
-                    busy={busy || !online}
-                  />
-                )}
-                {own.type === 'ritual' && (
-                  <Divination
-                    puzzle={own}
-                    send={send}
-                    busy={busy || !online}
-                    name={(id) =>
-                      game.players.find((p) => p.id === id)?.name ?? 'Player'
-                    }
-                  />
-                )}
+                <div
+                  className="rite-board"
+                  data-solved={own.phase === 'done' || undefined}
+                  data-solving={solving || undefined}
+                >
+                  {solving && <SolvedBurst />}
+                  {own.type === 'board' && (
+                    <Escape puzzle={own} send={send} busy={busy || !online} />
+                  )}
+                  {own.type === 'lab' && (
+                    <Laboratory
+                      puzzle={own}
+                      send={send}
+                      busy={busy || !online}
+                    />
+                  )}
+                  {own.type === 'grid' && (
+                    <Sphinx
+                      key={r.epoch}
+                      puzzle={own}
+                      send={send}
+                      busy={busy || !online}
+                    />
+                  )}
+                  {own.type === 'ritual' && (
+                    <Divination
+                      puzzle={own}
+                      send={send}
+                      busy={busy || !online}
+                      name={(id) =>
+                        game.players.find((p) => p.id === id)?.name ?? 'Player'
+                      }
+                    />
+                  )}
+                </div>
               </>
             )}
           </>
