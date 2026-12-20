@@ -1,15 +1,34 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultPreferences } from '../lib/accounts/preferences.ts';
+import {
+  CROSSFADE_SECONDS,
+  MUSIC_TRACKS,
+  crossfadeCurves,
+  musicOrder,
+  playsTableMusic,
+} from '../lib/sound/music.ts';
 
-// A stand-in for Web Audio that counts what is running.
+// Stand-ins for Web Audio and media elements. No track is ever loaded: a
+// stand-in element "loads" a URL by reporting a length for it, or an error
+// for a URL the test marks missing.
+type Curve = { values: Float32Array; at: number; seconds: number };
 class Param {
   value = 0;
   targets: number[] = [];
+  curves: Curve[] = [];
   setTargetAtTime(value: number) {
     this.targets.push(value);
+    this.value = value;
   }
-  setValueAtTime() {}
+  setValueAtTime(value: number) {
+    this.value = value;
+  }
+  setValueCurveAtTime(values: Float32Array, at: number, seconds: number) {
+    this.curves.push({ values, at, seconds });
+    this.value = values[values.length - 1];
+  }
+  cancelScheduledValues() {}
   exponentialRampToValueAtTime() {}
 }
 class Oscillator {
@@ -24,20 +43,28 @@ class Oscillator {
     this.stopAt = at;
   }
 }
+type Gain = { gain: Param; connect: (to: unknown) => void; to?: unknown };
 class Context {
   static failing = false;
   static made: Context[] = [];
   currentTime = 10;
   destination = {};
   oscillators: Oscillator[] = [];
-  gains: { gain: Param; connect: () => void }[] = [];
+  gains: Gain[] = [];
+  sources = new Map<Media, Gain>();
   resumes = 0;
+  state = 'suspended';
   constructor() {
     if (Context.failing) throw new Error('Web Audio is not allowed here.');
     Context.made.push(this);
   }
   createGain() {
-    const gain = { gain: new Param(), connect() {} };
+    const gain: Gain = {
+      gain: new Param(),
+      connect(to) {
+        gain.to = to;
+      },
+    };
     this.gains.push(gain);
     return gain;
   }
@@ -46,45 +73,117 @@ class Context {
     this.oscillators.push(oscillator);
     return oscillator;
   }
-  resume() {
+  createMediaElementSource(element: Media) {
+    return {
+      connect: (gain: Gain) => this.sources.set(element, gain),
+    };
+  }
+  resume(): Promise<void> {
     this.resumes++;
     return Promise.reject(new Error('Still suspended.'));
   }
-  /** Oscillators with no stop scheduled: the ones that run on and on. */
-  get continuous() {
-    return this.oscillators.filter((o) => o.started && o.stopAt === undefined);
+}
+const LENGTH = 270;
+class Media extends EventTarget {
+  static all: Media[] = [];
+  static requests: string[] = [];
+  static missing = new Set<string>();
+  preload = '';
+  duration = NaN;
+  currentTime = 0;
+  paused = true;
+  #src = '';
+  constructor() {
+    super();
+    Media.all.push(this);
+  }
+  get src() {
+    return this.#src;
+  }
+  set src(url: string) {
+    this.#src = url;
+    this.duration = NaN;
+    this.currentTime = 0;
+    this.paused = true;
+    if (!url.startsWith('/audio/music/')) return;
+    Media.requests.push(url);
+    queueMicrotask(() => {
+      if (this.#src !== url) return;
+      if (Media.missing.has(url)) this.dispatchEvent(new Event('error'));
+      else {
+        this.duration = LENGTH;
+        this.dispatchEvent(new Event('loadedmetadata'));
+      }
+    });
+  }
+  removeAttribute() {
+    this.#src = '';
+    this.duration = NaN;
+  }
+  load() {}
+  play() {
+    if (!this.#src) return Promise.reject(new Error('No source.'));
+    this.paused = false;
+    return Promise.resolve();
+  }
+  pause() {
+    this.paused = true;
   }
 }
 const page = Object.assign(new EventTarget(), { hidden: false });
-Object.defineProperty(globalThis, 'document', {
-  value: page,
-  configurable: true,
-});
-Object.defineProperty(globalThis, 'AudioContext', {
-  value: Context,
-  configurable: true,
-});
-const { ambientAudio, setAudioPreferences, toneCue } =
+const define = (name: string, value: unknown) =>
+  Object.defineProperty(globalThis, name, {
+    value,
+    configurable: true,
+    writable: true,
+  });
+define('document', page);
+define('AudioContext', Context);
+define('Audio', Media);
+// Safari's Audio Session API.
+const session = { type: 'auto' };
+define('navigator', { audioSession: session });
+
+const { setAudioPreferences, toneCue } =
   await import('../components/hub/audio.ts');
+const { tableMusic } = await import('../components/hub/music.ts');
 const errorCue = () => toneCue(180);
 const playCue = () => toneCue(660);
 const settings = (over: Partial<typeof defaultPreferences>) =>
   setAudioPreferences({ ...defaultPreferences, ...over });
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+/** Elements holding a music file now. */
+const loaded = () => Media.all.filter((m) => m.src.startsWith('/audio/music/'));
+const playing = () => loaded().filter((m) => !m.paused);
+const trackOf = (m: Media) => m.src.slice('/audio/music/'.length);
+const context = () => Context.made[0];
+/** The soundtrack's own gain, at the Music level. */
+const master = () => [...context().sources.values()][0].to as Gain;
+const deckGain = (m: Media) => context().sources.get(m)!.gain;
+const only = (list: Media[], element: Media) => {
+  assert.equal(list.length, 1);
+  assert.equal(list[0], element);
+};
 
 void test('a cue returns cleanly where an audio context cannot be made or resumed', async () => {
   // Before any tap no context is made, so the browser logs no warning.
-  settings({ sfx: 60 });
+  settings({ sfx: 60, music: 50 });
   assert.doesNotThrow(errorCue);
+  tableMusic(true);
   assert.equal(Context.made.length, 0);
+  assert.equal(Media.requests.length, 0, 'no music before a tap');
+  tableMusic(false);
 
   Context.failing = true;
   page.dispatchEvent(new Event('pointerdown'));
   assert.equal(Context.made.length, 0, 'not while Web Audio refuses');
   assert.doesNotThrow(errorCue);
   assert.doesNotThrow(playCue);
-  assert.doesNotThrow(() => ambientAudio(true));
-  assert.doesNotThrow(() => ambientAudio(false));
+  assert.doesNotThrow(() => tableMusic(true));
+  assert.doesNotThrow(() => tableMusic(false));
   assert.equal(Context.made.length, 0);
+  assert.equal(Media.requests.length, 0);
 
   // Allowed later: the next cue plays, though resuming is still refused.
   Context.failing = false;
@@ -95,62 +194,281 @@ void test('a cue returns cleanly where an audio context cannot be made or resume
   await new Promise((resolve) => setTimeout(resolve, 5));
   process.off('unhandledRejection', count);
   assert.equal(unhandled, 0);
-  const [context] = Context.made;
-  assert.equal(context.resumes, 1);
+  assert.equal(context().resumes, 1);
   // The cue's own tone is scheduled to stop; nothing runs on.
-  assert.equal(context.oscillators.length, 1);
-  assert.equal(context.continuous.length, 0);
+  assert.equal(context().oscillators.length, 1);
+  assert.ok(context().oscillators.every((o) => o.stopAt !== undefined));
+  context().resume = () => {
+    context().state = 'running';
+    return Promise.resolve();
+  };
 
   // A context whose nodes fail still gives no error.
-  context.createOscillator = () => {
+  context().createOscillator = () => {
     throw new Error('closed');
   };
   assert.doesNotThrow(errorCue);
-  delete (context as Partial<Context>).createOscillator;
+  delete (context() as Partial<Context>).createOscillator;
 });
 
-void test('the ambient bed runs only with atmosphere on and Music above zero', () => {
-  const [context] = Context.made;
-  const running = () => context.continuous.length;
-  const level = () => context.gains[0].gain.targets.at(-1);
+void test('the play order holds every track once per cycle and never repeats a track', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    // A small seeded generator, so every run checks the same orders.
+    let value = seed;
+    const random = () =>
+      ((value = (value * 16807) % 2147483647) - 1) / 2147483646;
+    const order = musicOrder(MUSIC_TRACKS.length, random);
+    const played = Array.from({ length: 12 }, () => order.next());
+    for (let cycle = 0; cycle < 12; cycle += 4)
+      assert.deepEqual(
+        played.slice(cycle, cycle + 4).sort((a, b) => a - b),
+        [0, 1, 2, 3],
+      );
+    for (let i = 1; i < played.length; i++)
+      assert.notEqual(played[i], played[i - 1], `seed ${seed}`);
+  }
+});
 
-  // Atmosphere on, Music at zero: nothing runs.
+void test('the crossfade curves are equal power and never above 1', () => {
+  const { fadeOut, fadeIn } = crossfadeCurves();
+  assert.equal(fadeOut[0], 1);
+  assert.equal(fadeIn[0], 0);
+  assert.ok(Math.abs(fadeOut.at(-1)!) < 1e-6);
+  assert.ok(Math.abs(fadeIn.at(-1)! - 1) < 1e-6);
+  for (let i = 0; i < fadeOut.length; i++) {
+    assert.ok(Math.abs(fadeOut[i] ** 2 + fadeIn[i] ** 2 - 1) <= 0.01);
+    assert.ok(fadeOut[i] <= 1 && fadeIn[i] <= 1);
+  }
+});
+
+void test('at Music zero nothing is fetched; raised, one track plays at the Music level and follows the slider', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  Media.requests = [];
   settings({ music: 0 });
-  ambientAudio(true);
-  assert.equal(running(), 0);
+  tableMusic(true);
+  page.dispatchEvent(new Event('pointerdown'));
+  await settle();
+  assert.equal(Media.requests.length, 0);
+  assert.equal(playing().length, 0);
 
-  // Music raised: the three notes start, at the chosen level.
-  settings({ music: 50 });
-  assert.equal(running(), 3);
-  assert.ok(level()! > 0);
+  settings({ music: 60 });
+  await settle();
+  assert.equal(Media.requests.length, 1, 'one track');
+  const [first] = playing();
+  assert.ok(first, 'a track plays');
+  assert.equal(first.currentTime, 0, 'from its beginning');
+  assert.equal(deckGain(first).value, 1, 'with no added fade');
+  assert.equal(master().gain.value, 0.6);
+  assert.equal(session.type, 'ambient', 'the silent switch silences it');
+
+  // The slider changes the level of the same track, which carries on.
+  first.currentTime = 42;
+  settings({ music: 25 });
+  assert.equal(master().gain.value, 0.25);
+  only(playing(), first);
+  assert.equal(first.currentTime, 42);
+  assert.equal(Media.requests.length, 1);
+
+  // Music to zero fades out and stops fetching.
+  settings({ music: 0 });
+  assert.equal(master().gain.value, 0);
+  t.mock.timers.tick(300);
+  assert.equal(loaded().length, 0);
+  assert.equal(session.type, 'auto');
+  tableMusic(false);
+});
+
+/** Play the current track up to `left` seconds before its end. */
+function advanceTo(track: Media, left: number, t: { mock: typeof mock }) {
+  const step = track.duration - left - track.currentTime;
+  track.currentTime += step;
+  context().currentTime += step;
+  t.mock.timers.tick(Math.ceil(step * 1000) + 1);
+}
+
+void test('tracks follow in shuffled cycles under 2-second equal-power crossfades, two files at most', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   settings({ music: 80 });
-  assert.equal(running(), 3, 'a level change keeps the same three');
+  tableMusic(true);
+  await settle();
+  const order: string[] = [];
+  let most = 0;
+  for (let n = 0; n < 12; n++) {
+    const [now] = playing();
+    assert.ok(now, `track ${n + 1} plays`);
+    order.push(trackOf(now));
+    now.dispatchEvent(new Event('timeupdate'));
+    // The next track loads ahead of its crossfade, not before.
+    advanceTo(now, 40, t);
+    assert.equal(loaded().length, 1);
+    advanceTo(now, 21.9, t);
+    await settle();
+    assert.equal(loaded().length, 2, 'the next track is loading');
+    most = Math.max(most, loaded().length);
+    const [next] = loaded().filter((m) => m !== now);
+    assert.ok(next.paused);
 
-  // Hidden with "mute in background": silent, and back at once.
+    // The crossfade starts 2 seconds before the end.
+    const at = context().currentTime;
+    advanceTo(now, CROSSFADE_SECONDS, t);
+    await settle();
+    assert.ok(!next.paused, 'the next track starts');
+    const left = now.duration - now.currentTime;
+    assert.ok(
+      Math.abs(left - CROSSFADE_SECONDS) <= 0.1,
+      `starts ${left}s early`,
+    );
+    const out = deckGain(now).curves.at(-1)!;
+    const into = deckGain(next).curves.at(-1)!;
+    assert.ok(out.at > at && out.at === into.at);
+    assert.ok(Math.abs(out.seconds - CROSSFADE_SECONDS) <= 0.1);
+    assert.equal(into.seconds, out.seconds);
+    for (let i = 0; i < out.values.length; i++) {
+      assert.ok(Math.abs(out.values[i] ** 2 + into.values[i] ** 2 - 1) <= 0.01);
+      assert.ok(out.values[i] <= 1 && into.values[i] <= 1);
+    }
+    most = Math.max(most, loaded().length);
+
+    // The outgoing track ends with its fade and is let go.
+    now.currentTime = now.duration;
+    context().currentTime += CROSSFADE_SECONDS;
+    t.mock.timers.tick(CROSSFADE_SECONDS * 1000 + 50);
+    await settle();
+    only(loaded(), next);
+    assert.equal(deckGain(next).value, 1);
+  }
+  assert.equal(most, 2, 'never more than two files');
+  const index = order.map((name) =>
+    MUSIC_TRACKS.indexOf(name as (typeof MUSIC_TRACKS)[number]),
+  );
+  // Earlier tests started a cycle, so find where these twelve cross one.
+  const aligned = [0, 1, 2, 3].filter((start) => {
+    for (let cycle = start; cycle + 4 <= 12; cycle += 4)
+      if (
+        index
+          .slice(cycle, cycle + 4)
+          .sort((a, b) => a - b)
+          .join() !== '0,1,2,3'
+      )
+        return false;
+    return true;
+  });
+  assert.ok(aligned.length > 0, `cycles in ${index.join()}`);
+  for (let i = 1; i < index.length; i++)
+    assert.notEqual(index[i], index[i - 1]);
+  // Only two elements were ever made: every track reuses one of them.
+  assert.equal(Media.all.length, 2);
+  tableMusic(false);
+  t.mock.timers.tick(300);
+});
+
+void test('hidden with mute in background the music fades out, and comes back on the same track where it stopped', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  settings({ music: 50, muteInBackground: true });
+  tableMusic(true);
+  await settle();
+  const [track] = playing();
+  track.currentTime = 95;
   page.hidden = true;
   page.dispatchEvent(new Event('visibilitychange'));
-  assert.equal(level(), 0);
-  assert.equal(running(), 3);
+  assert.equal(master().gain.value, 0);
+  t.mock.timers.tick(300);
+  assert.equal(playing().length, 0);
+  assert.equal(loaded().length, 1, 'still loaded');
+
   page.hidden = false;
   page.dispatchEvent(new Event('visibilitychange'));
-  assert.ok(level()! > 0);
+  await settle();
+  only(playing(), track);
+  assert.equal(track.currentTime, 95);
+  assert.equal(master().gain.value, 0.5);
 
-  // Music to zero: all three stop.
-  settings({ music: 0 });
-  assert.equal(running(), 0);
-  assert.equal(level(), 0);
-  settings({ music: 40 });
-  assert.equal(running(), 3);
+  // With mute in background off, hiding changes nothing.
+  settings({ music: 50, muteInBackground: false });
+  page.hidden = true;
+  page.dispatchEvent(new Event('visibilitychange'));
+  t.mock.timers.tick(300);
+  only(playing(), track);
+  page.hidden = false;
+  page.dispatchEvent(new Event('visibilitychange'));
+  tableMusic(false);
+  t.mock.timers.tick(300);
+});
 
-  // Leaving the table: all three stop, and cues still work.
-  ambientAudio(false);
-  assert.equal(running(), 0);
-  assert.equal(level(), 0);
-  const before = context.oscillators.length;
-  playCue();
-  assert.equal(context.oscillators.length, before + 1);
-  assert.equal(running(), 0);
-  // Changing Music away from a table starts nothing.
+void test('leaving the table fades the music out within 0.3 s and fetches nothing more', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  settings({ music: 70 });
+  tableMusic(true);
+  await settle();
+  assert.equal(playing().length, 1);
+  tableMusic(false);
+  assert.equal(master().gain.value, 0);
+  t.mock.timers.tick(300);
+  assert.equal(loaded().length, 0);
+  assert.equal(playing().length, 0);
+  const before = Media.requests.length;
+  // Settings, visibility and taps away from the table start nothing.
   settings({ music: 100 });
-  assert.equal(running(), 0);
+  page.dispatchEvent(new Event('pointerdown'));
+  page.dispatchEvent(new Event('visibilitychange'));
+  t.mock.timers.tick(60_000);
+  await settle();
+  assert.equal(Media.requests.length, before);
+});
+
+void test('a missing track is skipped; with all missing the table is silent and nothing throws or logs', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const logged: unknown[] = [];
+  for (const method of ['error', 'warn', 'log'] as const)
+    t.mock.method(console, method, (...args: unknown[]) => logged.push(args));
+  settings({ music: 70 });
+
+  // One missing: whichever track comes up, playback carries on without it.
+  const gone = `/audio/music/${MUSIC_TRACKS[2]}`;
+  Media.missing.add(gone);
+  for (let round = 0; round < 6; round++) {
+    tableMusic(true);
+    await settle();
+    await settle();
+    const [now] = playing();
+    assert.ok(now, 'a track plays');
+    assert.notEqual(now.src, gone);
+    tableMusic(false);
+    t.mock.timers.tick(300);
+  }
+
+  // All missing: silent, no error, nothing logged.
+  for (const track of MUSIC_TRACKS) Media.missing.add(`/audio/music/${track}`);
+  Media.requests = [];
+  assert.doesNotThrow(() => tableMusic(true));
+  for (let i = 0; i < 6; i++) await settle();
+  assert.equal(playing().length, 0);
+  assert.equal(loaded().length, 0);
+  assert.ok(Media.requests.length <= MUSIC_TRACKS.length, 'each tried once');
+  assert.doesNotThrow(() => settings({ music: 90 }));
+  t.mock.timers.tick(60_000);
+  assert.deepEqual(logged, []);
+  tableMusic(false);
+  t.mock.timers.tick(300);
+  Media.missing.clear();
+});
+
+void test('the soundtrack makes no oscillators', () => {
+  // Only the cues above ever made a tone.
+  assert.equal(context().oscillators.length, 1);
+});
+
+void test('the Storyteller plays the music at a table in person, every device online', () => {
+  // In person, the sandbox included: the Storyteller's device only.
+  assert.equal(playsTableMusic({ host: true, online: null }), true);
+  assert.equal(playsTableMusic({ host: false, online: null }), false);
+  assert.equal(
+    playsTableMusic({ host: false, sandboxHost: true, online: null }),
+    true,
+    'the sandbox, viewed as a seat',
+  );
+  // Online Play: every device.
+  const online = { place: 'square' };
+  assert.equal(playsTableMusic({ host: false, online }), true);
+  assert.equal(playsTableMusic({ host: true, online }), true);
 });

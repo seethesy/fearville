@@ -5,25 +5,16 @@ import {
 
 // The app's one audio context and the settings every sound follows: the
 // Music and Effects volumes and mute in background. Event sounds play
-// through ./sound.ts; the table's music bed is below.
-
-// A quiet, original three-note ambient bed. No third-party audio downloads.
-const BED = [110, 164.81, 220.4];
+// through ./sound.ts and the table's soundtrack through ./music.ts.
 
 let preferences = defaultPreferences;
 let context: AudioContext | undefined;
-let music: GainNode | undefined;
-// The bed's oscillators, while it plays. Empty whenever the table has no
-// atmosphere or Music is at zero, so nothing runs for sound nobody hears.
-let bed: OscillatorNode[] = [];
-let ambient = false;
 // The viewer has tapped, clicked or pressed a key on this page, so the
 // browser lets sound start. Before that no audio context is made: making
 // one would only log the browser's autoplay warning.
 let activated = false;
 const ready = new Set<(context: AudioContext) => void>();
-
-const wanted = () => ambient && preferences.music > 0;
+const changes = new Set<() => void>();
 
 /** The settings sounds follow now. */
 export function audioPreferences() {
@@ -57,15 +48,9 @@ export function audioContext() {
   if (context) return context;
   if (!audioActivated()) return undefined;
   try {
-    const created = new AudioContext();
-    const gain = created.createGain();
-    gain.gain.value = 0;
-    gain.connect(created.destination);
-    context = created;
-    music = gain;
+    context = new AudioContext();
   } catch {
     context = undefined;
-    music = undefined;
     return undefined;
   }
   for (const listener of ready) listener(context);
@@ -95,50 +80,36 @@ export function resumeAudio(): Promise<boolean> {
   }
 }
 
-/** Start, stop and set the level of the bed to match the settings. */
-function mix() {
-  if (!context || !music) return;
-  try {
-    if (wanted() && !bed.length) {
-      bed = BED.map((frequency) => {
-        const oscillator = context!.createOscillator();
-        oscillator.frequency.value = frequency;
-        oscillator.connect(music!);
-        oscillator.start();
-        return oscillator;
-      });
+/**
+ * Calls `listener` whenever something a long-running sound follows may have
+ * changed: the settings, the page's visibility, or the context (made or woken
+ * by a gesture). Returns a function that removes it.
+ */
+export function onAudioChange(listener: () => void) {
+  changes.add(listener);
+  return () => {
+    changes.delete(listener);
+  };
+}
+function changed() {
+  for (const listener of changes) {
+    try {
+      listener();
+    } catch {
+      /* Sound is optional. */
     }
-    music.gain.setTargetAtTime(
-      wanted() && !audioMuted() ? (preferences.music / 100) * 0.035 : 0,
-      context.currentTime,
-      wanted() ? 0.3 : 0.05,
-    );
-    if (!wanted() && bed.length) {
-      // After the short fade, so stopping makes no click.
-      for (const oscillator of bed) oscillator.stop(context.currentTime + 0.3);
-      bed = [];
-    }
-  } catch {
-    bed = [];
   }
 }
 export function setAudioPreferences(value: Preferences) {
   preferences = value;
-  mix();
+  changed();
 }
 /** Make (or wake) the audio context. Call from a tap, click or key press. */
 export function unlockAudio() {
   activated = true;
   if (!audioContext()) return;
   void resumeAudio();
-  mix();
-}
-export function ambientAudio(on: boolean) {
-  ambient = on;
-  // Called from a gesture: the context is unlocked now, so raising Music
-  // later can start the bed without another one.
-  if (on) unlockAudio();
-  else mix();
+  changed();
 }
 
 /**
@@ -173,7 +144,7 @@ export function toneCue(frequency: number) {
 
 // The first gesture makes the context; a later one wakes it after the
 // system suspended it (an iPhone call, another app taking the audio).
-// Showing the page again wakes it too, and the bed follows the visibility.
+// Showing the page again wakes it too, and the music follows the visibility.
 if (typeof document !== 'undefined' && document.addEventListener) {
   const gesture = () => {
     if (!context || context.state !== 'running') unlockAudio();
@@ -182,6 +153,6 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener(type, gesture, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void resumeAudio();
-    mix();
+    changed();
   });
 }

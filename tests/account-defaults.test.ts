@@ -45,3 +45,9 @@ void test('preferences normalize partial input without accepting invalid volumes
   assert.equal(normalizePreferences({ showOnline: false }).showOnline, false);
   assert.equal(defaultPreferences.showOnline, true);
 });
+void test('Music starts at 40 where nothing is saved, and a saved 0 stays 0', () => {
+  assert.equal(defaultPreferences.music, 40);
+  assert.equal(normalizePreferences({}).music, 40);
+  assert.equal(normalizePreferences({ sfx: 20 }).music, 40);
+  assert.equal(normalizePreferences({ music: 0 }).music, 0);
+});
