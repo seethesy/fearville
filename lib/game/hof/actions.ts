@@ -365,9 +365,15 @@ export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
   if (!healthy(me)) {
     const seed = `${g.code}:${g.night}:${me.id}`;
     roles = roles
-      .map((r, i) => ({ r, k: hash(seed + i) }))
+      // The seat number leads the hashed text: hash() ends on the last
+      // character, so keys that differ only there sort in nearly seat order.
+      .map((r, i) => ({ r, k: hash(`${i}:${seed}`) }))
       .sort((a, b) => a.k - b.k)
       .map((x) => x.r);
+    // A scramble that happens to match the true order would pass for the
+    // truth: rotate it so an impaired glimpse is never accurate.
+    if (roles.every((r, i) => r === ordered[i].role) && new Set(roles).size > 1)
+      roles = [...roles.slice(1), roles[0]];
   }
   return {
     id: `${g.night}:${me.id}`,

@@ -5,13 +5,20 @@ import { claimSeats } from './claim-seats.mjs';
 // Storyteller ratings, statistics, and rewind withdrawal, then deletes them.
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
+import { cleanHex } from './clean-handles.mjs';
 import { d1 } from './local-d1.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 const prefix = 'social-' + randomBytes(4).toString('hex');
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'].map((x) => prefix + '-' + x);
 const tokens = ids.map(() => randomBytes(32).toString('base64url'));
 const hash = (s) => createHash('sha256').update(s).digest('hex');
-const suffix = randomBytes(2).toString('hex');
+// Every handle below is built from this suffix.
+const suffix = cleanHex(2, (hex) => [
+  ...['a', 'b', 'c', 'd', 'e', 'f'].map((letter) => 'st_' + letter + hex),
+  'st_muted' + hex,
+  'st_zz' + hex,
+  'nobody_here_' + hex,
+]);
 d1(
   `INSERT INTO accounts(id,name,email,created) VALUES ${ids.map((id, i) => `('${id}','Player ${'ABCDEF'[i]}','${id}@example.invalid',0)`).join(',')};
 INSERT INTO account_sessions(hash,account,expires) VALUES ${ids.map((id, i) => `('${hash(tokens[i])}','${id}',${Date.now() + 600000})`).join(',')};`,
