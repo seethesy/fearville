@@ -285,3 +285,30 @@ void test('the stand-in cues sound while their event has no file, never with one
   assert.equal(context.tones, tones + 2);
   assert.equal(context.played.length, played + 1);
 });
+
+void test('in the app shell: a file plays on the web, a missing one uses the native cue', async () => {
+  const calls: string[] = [];
+  win.FearvilleNative = {
+    version: 1,
+    capabilities: ['audio'],
+    call: async (method: string, args: { kind: string }) => {
+      calls.push(`${method}:${args.kind}`);
+    },
+  };
+  const [context] = Context.made;
+  settings({ sfx: 60 });
+  const tones = context.tones;
+  const played = context.played.length;
+  sound.playSound('night.start', 'shell', { fallback: 'phase' });
+  await settle();
+  assert.equal(context.played.length, played + 1);
+  assert.deepEqual(calls, [], 'no native cue for an event with a file');
+
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  sound.playSound('phase.change', undefined, { fallback: 'phase' });
+  sound.playSound('error.action', undefined, { fallback: 'error' });
+  assert.deepEqual(calls, ['audio.cue:phase', 'audio.cue:error']);
+  assert.equal(context.tones, tones, 'the native cue replaces the tone');
+  delete win.FearvilleNative;
+  assert.deepEqual(errors, []);
+});
