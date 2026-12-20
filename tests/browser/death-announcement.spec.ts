@@ -373,12 +373,7 @@ for (const [label, viewport] of [
       });
       await skipTutorials(page);
       await openFixture(page, 'discussion');
-      const seat = (
-        await page
-          .getByRole('radiogroup', { name: 'Point of view' })
-          .getByRole('radio')
-          .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
-      ).find((n) => n && n !== 'Storyteller')!;
+      const seat = 'Player 1';
       await viewAs(page, seat);
       const announcement = page.getByTestId('death-announcement');
       await expect(announcement).toHaveCount(0);
@@ -393,11 +388,15 @@ for (const [label, viewport] of [
       );
       await announcement.click();
       await expect(announcement).toHaveCount(0);
-      // A reload does not replay it.
+      // A reload does not replay it, on the Storyteller's view the Sandbox
+      // opens on or back on the seat.
       await page.reload();
       await expect(page.locator('.table-header .table-identity')).toHaveText(
-        seat,
+        'STORYTELLER',
       );
+      await page.waitForTimeout(500);
+      await expect(announcement).toHaveCount(0);
+      await viewAs(page, seat);
       await page.waitForTimeout(500);
       await expect(announcement).toHaveCount(0);
       await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -427,6 +426,7 @@ test('an Amnesiac’s kill by day names only the acting player', async ({
   });
   await skipTutorials(page);
   await openFixture(page, 'discussion');
+  await viewAs(page, 'Player 1');
   const announcement = page.getByTestId('death-announcement');
   on = true;
   await refetchView(page);
