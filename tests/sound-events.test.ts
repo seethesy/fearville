@@ -9,7 +9,9 @@ const inventory = readFileSync(
   new URL('../docs/audio/sfx-events.md', import.meta.url),
   'utf8',
 );
-const ids = [...inventory.matchAll(/^\| +`([a-z0-9.]+)` +\|/gm)].map((m) => m[1]);
+const ids = [...inventory.matchAll(/^\| +`([a-z0-9.]+)` +\|/gm)].map(
+  (m) => m[1],
+);
 
 void test('the inventory and the sound player list the same events', () => {
   assert.equal(new Set(ids).size, ids.length, 'an event is listed twice');
