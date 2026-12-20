@@ -57,9 +57,13 @@ same terms as in Safari, with no native change:
   Audio Session API, iOS 16.4 and later), so the switch silences the music
   as it does event sounds, and the music mixes with other apps' audio. It
   restores the previous type when the music stops.
-- **Tap.** The first tap starts the music and readies the second media
-  element with a silent clip, so later tracks start without a tap even where
-  WebKit asks for one per element.
+- **Downloads.** WebKit plays a media file only from a server that answers
+  byte-range requests, and the host's static files answer one with the whole
+  file. The player therefore downloads each track whole (about 10 MB, starting
+  a minute before its crossfade) and plays the downloaded copy.
+- **Tap.** The first tap starts the music and readies both media elements
+  with a silent clip (the first while its track downloads), so tracks start
+  without a further tap even where WebKit asks for one per element.
 
 Needs a device check (Art, on an iPhone): the Storyteller's device plays the
 soundtrack in the shell and stops when the app goes to the background; the

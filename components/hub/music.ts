@@ -13,9 +13,12 @@ import {
   resumeAudio,
 } from './audio.ts';
 
-// The table's soundtrack player. Tracks stream from two media elements (a
+// The table's soundtrack player. Tracks play from two media elements (a
 // decoded 4.5-minute track would be about 95 MB of samples), so at most the
-// playing track and the next one are loaded. Each element feeds its own
+// playing track and the next one are loaded. Each track is downloaded whole
+// (about 10 MB) and the element plays the downloaded copy: the host answers a
+// byte-range request with the whole file, and Safari (iOS and the app shell
+// included) refuses to stream media from a server that serves no ranges. Each element feeds its own
 // Web Audio gain (iOS ignores a media element's volume), and both feed one
 // gain at the Music level. The next track starts two seconds before the
 // current one ends, under an equal-power crossfade. Nothing plays away from
@@ -29,10 +32,14 @@ type Deck = {
   track?: number;
   /** Played once in a gesture, so iOS lets it play again without one. */
   blessed: boolean;
+  /** The downloaded copy of the track the element holds, once it arrived. */
+  url?: string;
+  /** The track's download, while it runs. */
+  download?: AbortController;
 };
 
-/** The next track loads this long before its crossfade. */
-const PREPARE_SECONDS = 20;
+/** The next track starts downloading this long before its crossfade. */
+const PREPARE_SECONDS = 60;
 /** Leaving, Music to zero or hiding fades the music out over this long. */
 const FADE_OUT_MS = 300;
 // A silent clip with no request: playing it in a gesture lets the element
@@ -102,8 +109,14 @@ function deck(context: AudioContext, out: GainNode): Deck {
   context.createMediaElementSource(element).connect(gain);
   gain.connect(out);
   const made: Deck = { element, gain, blessed: false };
-  element.addEventListener('error', () => failed(made));
-  element.addEventListener('ended', () => ended(made));
+  // The silent clip that readies an element is no track: only events of a
+  // downloaded track count.
+  element.addEventListener('error', () => {
+    if (made.url) failed(made);
+  });
+  element.addEventListener('ended', () => {
+    if (made.url) ended(made);
+  });
   element.addEventListener('loadedmetadata', () => step());
   element.addEventListener('timeupdate', () => step());
   return made;
@@ -146,11 +159,50 @@ function curve(deck: Deck, values: Float32Array, at: number, seconds: number) {
 
 // ── Elements ────────────────────────────────────────────────────────────────
 function load(deck: Deck, track: number) {
+  forget(deck);
   deck.track = track;
-  deck.element.src = musicUrl(track);
+  const download = new AbortController();
+  deck.download = download;
+  const mine = () => deck.download === download && deck.track === track;
+  void Promise.resolve()
+    .then(() => fetch(musicUrl(track), { signal: download.signal }))
+    .then((response) => {
+      if (!response.ok) throw new Error(`Track ${response.status}`);
+      return response.blob();
+    })
+    .then(
+      (blob) => {
+        if (!mine()) return;
+        deck.download = undefined;
+        deck.url = URL.createObjectURL(blob);
+        deck.element.src = deck.url;
+        if (deck === current && state === 'playing') play(deck);
+      },
+      () => {
+        if (!mine()) return;
+        deck.download = undefined;
+        failed(deck);
+      },
+    );
 }
 
+/** Stop the deck's download and free its downloaded copy. */
+function forget(deck: Deck) {
+  deck.download?.abort();
+  deck.download = undefined;
+  if (deck.url) {
+    try {
+      URL.revokeObjectURL(deck.url);
+    } catch {
+      /* Freed with the page. */
+    }
+  }
+  deck.url = undefined;
+}
+
+/** Play the deck's track; one still downloading starts once it arrives. */
 function play(deck: Deck) {
+  if (!deck.url) return;
   try {
     void Promise.resolve(deck.element.play()).then(
       () => {
@@ -167,9 +219,10 @@ function play(deck: Deck) {
   }
 }
 
-/** Empty the element, which also stops it fetching. */
+/** Empty the element and drop its download. */
 function release(deck: Deck) {
   deck.track = undefined;
+  forget(deck);
   hold(deck, 0);
   try {
     deck.element.pause();
@@ -181,7 +234,9 @@ function release(deck: Deck) {
 }
 
 function prime(deck: Deck) {
-  if (deck.blessed || deck.track !== undefined) return;
+  // A deck whose track is still downloading holds no file yet, so it can
+  // play the silent clip in this gesture too.
+  if (deck.blessed || deck.url) return;
   try {
     deck.element.src = SILENT_CLIP;
     const idle = () => {
@@ -266,12 +321,14 @@ function begin() {
 /** Check the playing track's position: load the next, start the crossfade. */
 function step() {
   clearTimeout(stepTimer);
-  if (state !== 'playing' || !current || outgoing) return;
+  if (state !== 'playing' || !current?.url || outgoing) return;
   const { duration, currentTime } = current.element;
   const left = duration - currentTime;
   if (!Number.isFinite(left)) return;
   if (left <= CROSSFADE_SECONDS + PREPARE_SECONDS && !next) prepare();
-  if (left <= CROSSFADE_SECONDS + 0.02 && next) {
+  // The crossfade waits for the next track's download; the playing track's
+  // time updates and the download's arrival check again.
+  if (left <= CROSSFADE_SECONDS + 0.02 && next?.url) {
     crossfade(left);
     return;
   }
