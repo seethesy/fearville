@@ -1,5 +1,5 @@
 'use client';
-import { errorCue, playCue } from '@/components/hub/audio';
+import { playSound } from '@/components/hub/sound';
 import { haptic } from '@/lib/native/bridge';
 import { useKeepAwake, useKeepAwakeSetting } from '@/hooks/use-keep-awake';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -60,7 +60,7 @@ export function useTableState() {
   const phase = game?.phase;
   useEffect(() => {
     if (phase && previousPhase.current && previousPhase.current !== phase)
-      playCue();
+      playSound('phase.change', undefined, { fallback: 'phase' });
     previousPhase.current = phase ?? null;
   }, [phase]);
   const [followChoice, setFollowChoice] = useState(true);
@@ -275,7 +275,7 @@ export function useTableState() {
   // A rolled-back prediction flashes red with the error cue, as Night Rite does.
   const rejectCue = () => {
     setFlash(true);
-    errorCue();
+    playSound('error.action', undefined, { fallback: 'error' });
     haptic('error');
     setTimeout(() => setFlash(false), 400);
   };

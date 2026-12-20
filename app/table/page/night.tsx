@@ -22,7 +22,7 @@ import {
   ReopenNightChoice,
   TableNightChoice,
 } from '@/components/table-night-choice';
-import { playCue } from '@/components/hub/audio';
+import { playSound } from '@/components/hub/sound';
 import type { GameView } from '@/lib/game/view';
 import { AiTablePause } from '@/components/ai-table-pause';
 import {
@@ -438,7 +438,8 @@ function VigilCard({
   const phase = rite.puzzle?.phase;
   const previous = useRef(phase);
   useEffect(() => {
-    if (phase === 'turn' && previous.current === 'wait') playCue();
+    if (phase === 'turn' && previous.current === 'wait')
+      playSound('rite.turn.start', undefined, { fallback: 'phase' });
     previous.current = phase;
   }, [phase]);
   return (

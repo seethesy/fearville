@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import type { RiteView, RitePuzzleView } from '@/lib/rite/view';
 import { vigilNames } from '@/lib/rite/types';
-import { errorCue, playCue } from '@/components/hub/audio';
+import { playSound } from '@/components/hub/sound';
 import { haptic } from '@/lib/native/bridge';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { optimisticPuzzle } from '@/lib/rite/optimistic';
@@ -84,7 +84,7 @@ export function NightRite({
   // vibration; the board shows which piece and what blocked it.
   const fail = useCallback((message: string) => {
     setError(message);
-    errorCue();
+    playSound('rite.illegal', undefined, { fallback: 'error' });
     haptic('error');
   }, []);
   const send: Send = async (action, payload = {}) => {
@@ -151,7 +151,8 @@ export function NightRite({
   );
   const previous = useRef<{ ruined?: string; phase?: string }>({});
   useEffect(() => {
-    if (own?.phase === 'turn' && previous.current.phase === 'wait') playCue();
+    if (own?.phase === 'turn' && previous.current.phase === 'wait')
+      playSound('rite.turn.start', undefined, { fallback: 'phase' });
     if (own?.ruined && own.ruined !== previous.current.ruined)
       fail('That action could not be completed.');
     previous.current = { ruined: own?.ruined, phase: own?.phase };

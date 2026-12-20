@@ -64,14 +64,22 @@ Object.defineProperty(globalThis, 'AudioContext', {
   value: Context,
   configurable: true,
 });
-const { ambientAudio, errorCue, playCue, setAudioPreferences } =
+const { ambientAudio, setAudioPreferences, toneCue } =
   await import('../components/hub/audio.ts');
+const errorCue = () => toneCue(180);
+const playCue = () => toneCue(660);
 const settings = (over: Partial<typeof defaultPreferences>) =>
   setAudioPreferences({ ...defaultPreferences, ...over });
 
 void test('a cue returns cleanly where an audio context cannot be made or resumed', async () => {
-  Context.failing = true;
+  // Before any tap no context is made, so the browser logs no warning.
   settings({ sfx: 60 });
+  assert.doesNotThrow(errorCue);
+  assert.equal(Context.made.length, 0);
+
+  Context.failing = true;
+  page.dispatchEvent(new Event('pointerdown'));
+  assert.equal(Context.made.length, 0, 'not while Web Audio refuses');
   assert.doesNotThrow(errorCue);
   assert.doesNotThrow(playCue);
   assert.doesNotThrow(() => ambientAudio(true));
