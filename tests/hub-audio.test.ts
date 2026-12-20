@@ -463,6 +463,11 @@ void test('the Storyteller plays the music at a table in person, every device on
   assert.equal(playsTableMusic({ host: true, online: null }), true);
   assert.equal(playsTableMusic({ host: false, online: null }), false);
   assert.equal(
+    playsTableMusic({ host: true, observer: true, online: {} }),
+    false,
+    'an admin watching plays none',
+  );
+  assert.equal(
     playsTableMusic({ host: false, sandboxHost: true, online: null }),
     true,
     'the sandbox, viewed as a seat',

@@ -2,6 +2,8 @@
 // the crossfade between two of them and the devices that play it. The
 // player that streams the files is components/hub/music.ts.
 
+import { isTableSpeaker } from './speaker.ts';
+
 /** The four tracks in public/audio/music/, as supplied (never re-encoded). */
 export const MUSIC_TRACKS = [
   'lanterns-at-dusk.mp3',
@@ -62,13 +64,16 @@ export function crossfadeCurves(steps = 64) {
 /**
  * Whether this device plays the table's soundtrack. At a table played in
  * person (the sandbox included) the Storyteller's device is the room's one
- * speaker, so a player's phone plays none whatever its Music level. At an
- * Online Play table every device plays its own.
+ * speaker, as for the table's event sounds (./speaker.ts), so a player's
+ * phone plays none whatever its Music level. At an Online Play table every
+ * device plays its own. An admin watching a live table plays none.
  */
 export function playsTableMusic(view: {
   host: boolean;
+  observer?: boolean;
   sandboxHost?: boolean;
   online?: unknown;
 }) {
-  return !!view.online || view.host || !!view.sandboxHost;
+  if (view.observer) return false;
+  return !!view.online || isTableSpeaker(view) || !!view.sandboxHost;
 }
