@@ -25,6 +25,8 @@ import { winnerVerdict } from '@/lib/game/winner';
 import { useMoment, useReducedMotion } from '@/hooks/use-motion';
 import { gameEndTimeline } from './game-end-timing';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
+import { playSound } from '@/components/hub/sound';
+import { isTableSpeaker } from '@/lib/sound/speaker';
 
 // A finished game may show every seat's team: the word beside the colour.
 const TEAM_WORD: Partial<Record<Tone, string>> = {
@@ -77,6 +79,17 @@ export function GameEndPopup({
   const playing = !!entering && !reduced;
   const timeline = gameEndTimeline(recap?.players.length ?? 0);
   const startedAt = useRef(0);
+  // The table hears the winner from the speaker as the entrance starts,
+  // under Reduce motion too.
+  const speaker = isTableSpeaker(game);
+  const side = recap ? winnerVerdict(recap.winner).side : null;
+  useEffect(() => {
+    if (!entering || !speaker || !side) return;
+    playSound(
+      side === 'good' ? 'game.end.good' : 'game.end.evil',
+      `${game.code}:${entering}`,
+    );
+  }, [entering, speaker, side, game.code]);
   useEffect(() => {
     if (!entering) return;
     if (reduced) return finish();
