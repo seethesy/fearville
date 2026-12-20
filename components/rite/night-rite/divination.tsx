@@ -13,7 +13,7 @@ import { OmensTablet } from '../art/surfaces';
 import { Grimoire } from './grimoire';
 import { BubblePicker } from '@/components/bubble-picker';
 import { type Send } from './shell.tsx';
-import { useGlide } from '@/hooks/use-glide';
+import { refuse, useGlide } from '@/hooks/use-glide';
 import { EASE, MOTION, catchingUp, prefersReducedMotion } from '@/lib/motion';
 
 /**
@@ -210,6 +210,7 @@ export function Divination({
   name: (id: string) => string;
 }) {
   const [tab, setTab] = useState('altar');
+  const pressed = useRef<Element | null>(null);
   const altar = puzzle.altar ?? [];
   return (
     <div
@@ -240,7 +241,12 @@ export function Divination({
             {name(puzzle.myKeeper ?? '')}
           </p>
           <RitualRules rules={puzzle.rules} />
-          <div className="altar-scene">
+          <div
+            className="altar-scene"
+            onClickCapture={(event) => {
+              pressed.current = (event.target as Element).closest('button');
+            }}
+          >
             {altar.map((a) => (
               <div className="altar-control" key={a.control}>
                 <h3>{a.control === 'dial' ? 'Moon dial' : a.control}</h3>
@@ -248,13 +254,17 @@ export function Divination({
                   control={a.control}
                   value={a.value}
                   disabled={busy || puzzle.phase !== 'turn' || puzzle.performed}
-                  onChange={(value) =>
+                  onChange={(value) => {
+                    // A refused change nudges the pressed choice in place.
+                    const choice = pressed.current;
                     void send('riteRitualPick', {
                       altar: altar.map((x) =>
                         x.control === a.control ? { ...x, value } : x,
                       ),
-                    })
-                  }
+                    }).then((ok) => {
+                      if (!ok) refuse({ piece: choice });
+                    });
+                  }}
                 />
               </div>
             ))}
@@ -262,7 +272,13 @@ export function Divination({
           <button
             className="primary full"
             disabled={busy || puzzle.phase !== 'turn' || puzzle.performed}
-            onClick={() => void send('riteRitualPerform', { altar })}
+            onClick={(event) => {
+              // A faltering ritual nudges Perform in place; the alert says why.
+              const button = event.currentTarget;
+              void send('riteRitualPerform', { altar }).then((ok) => {
+                if (!ok) refuse({ piece: button });
+              });
+            }}
           >
             {puzzle.performed
               ? 'The ritual is performed'

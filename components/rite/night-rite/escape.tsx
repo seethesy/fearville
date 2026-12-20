@@ -4,7 +4,8 @@ import type { RitePuzzleView } from '@/lib/rite/view';
 import { Wreckage } from '../art';
 import { EscapeFrame } from '../art/surfaces';
 import { type Send } from './shell.tsx';
-import { useGlide } from '@/hooks/use-glide';
+import { refuse, useGlide } from '@/hooks/use-glide';
+import { slideBlocker } from '@/lib/rite/motion';
 export function Escape({
   puzzle,
   send,
@@ -22,9 +23,29 @@ export function Escape({
   // A slide glides, whoever made it; the server's echo of the player's own
   // slide does not play it again.
   useGlide(board);
+  const piece = (id: string) =>
+    board.current?.querySelector(`[data-glide="${CSS.escape(id)}"]`);
   const move = (id: string, x: number, y: number) => {
-    if (active)
-      void send('riteBoardMove', { block: id, x, y, turn: puzzle.turn });
+    // Not this player's turn: the piece nudges in place, nothing outlined.
+    if (!active) {
+      if (!busy) refuse({ piece: piece(id) });
+      return;
+    }
+    // A slide the board blocks nudges toward the blocker and outlines it at
+    // once; the server's refusal still says why.
+    const blocked = slideBlocker(blocks, { block: id, x, y });
+    const local = blocked.dx || blocked.dy;
+    if (local)
+      refuse({
+        piece: piece(id),
+        blocker: blocked.blocker ? piece(blocked.blocker) : null,
+        direction: blocked,
+      });
+    void send('riteBoardMove', { block: id, x, y, turn: puzzle.turn }).then(
+      (ok) => {
+        if (!ok && !local) refuse({ piece: piece(id) });
+      },
+    );
   };
   return (
     <div className="escape-puzzle">

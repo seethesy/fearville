@@ -12,7 +12,7 @@ import { PlaceArt, CharacterArt, ActivityArt } from '../art';
 import { type Send } from './shell.tsx';
 import { StreetViewport } from '../street-viewport';
 import { SectionTabs } from '../section-tabs';
-import { useGlide } from '@/hooks/use-glide';
+import { refuse, useGlide } from '@/hooks/use-glide';
 
 type SphinxView = 'street' | 'clues';
 const SPHINX_VIEWS: { view: SphinxView; label: string }[] = [
@@ -40,12 +40,16 @@ export function Sphinx({
     id: number;
   } | null>(null);
   const editable = ['day', 'turn'].includes(puzzle.phase) && !busy;
+  const pressed = useRef<Element | null>(null);
   const place = (
     location: number,
     kind: 'character' | 'activity',
     id: number,
   ) => {
     if (!editable) return;
+    // Every placement is legal on the board, so a refusal (the window has
+    // closed, a stale map) nudges the pressed spot in place.
+    const spot = pressed.current;
     void send('riteNotes', {
       placements: placements.map((p) =>
         p.location === location
@@ -54,6 +58,8 @@ export function Sphinx({
             ? { ...p, [kind]: -1 }
             : p,
       ),
+    }).then((ok) => {
+      if (!ok) refuse({ piece: spot });
     });
     setToken(null);
   };
@@ -65,7 +71,14 @@ export function Sphinx({
   useGlide(board);
   const colors = ['#d9c5f1', '#f9d6d6', '#d4e4fb', '#fbf0c2', '#dde0e3'];
   return (
-    <div className="sphinx-puzzle sphinx-vigil" data-view={view} ref={board}>
+    <div
+      className="sphinx-puzzle sphinx-vigil"
+      data-view={view}
+      ref={board}
+      onClickCapture={(event) => {
+        pressed.current = (event.target as Element).closest('button');
+      }}
+    >
       <SectionTabs
         label="Sphinx sections"
         className="sphinx-tabs"

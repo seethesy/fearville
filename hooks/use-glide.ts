@@ -218,3 +218,91 @@ export function usePour(
     ).onfinish = () => drop.remove();
   }, [root, vials, colors]);
 }
+
+const outlined = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+/**
+ * Feedback for a refused move, the same whether the app or the server
+ * refused it: the pressed piece nudges a few pixels toward what blocked it
+ * and back in `MOTION.nudge` (toward `direction` when only the board's edge
+ * or the piece's axis stopped it, in place when nothing on the board did),
+ * and the blocker is outlined for `MOTION.blockerOutline`
+ * (`[data-refused-by]`). Under Reduce motion only the outline shows. Pass
+ * only a blocker the player's own board shows.
+ */
+export function refuse({
+  piece,
+  blocker,
+  direction,
+}: {
+  piece?: Element | null;
+  blocker?: Element | null;
+  direction?: { dx: number; dy: number };
+}) {
+  if (blocker instanceof HTMLElement) {
+    clearTimeout(outlined.get(blocker));
+    delete blocker.dataset.refusedBy;
+    void blocker.offsetWidth;
+    blocker.dataset.refusedBy = '';
+    outlined.set(
+      blocker,
+      setTimeout(() => {
+        delete blocker.dataset.refusedBy;
+        outlined.delete(blocker);
+      }, MOTION.blockerOutline),
+    );
+  }
+  if (
+    !(piece instanceof HTMLElement) ||
+    typeof piece.animate !== 'function' ||
+    prefersReducedMotion()
+  )
+    return;
+  let dx = direction?.dx ?? 0,
+    dy = direction?.dy ?? 0;
+  if (blocker) {
+    const a = piece.getBoundingClientRect(),
+      b = blocker.getBoundingClientRect();
+    dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  }
+  const length = Math.hypot(dx, dy);
+  const timing = {
+    duration: MOTION.nudge,
+    easing: EASE.out,
+    composite: 'add' as const,
+  };
+  if (!length) {
+    // Nothing on the board is in the way: a small shake in place.
+    piece.animate(
+      [
+        { transform: 'translateX(0px)' },
+        { transform: 'translateX(-3px)', offset: 0.25 },
+        { transform: 'translateX(3px)', offset: 0.75 },
+        { transform: 'translateX(0px)' },
+      ],
+      timing,
+    );
+    return;
+  }
+  const x = (dx / length) * 6,
+    y = (dy / length) * 6;
+  piece.animate(
+    [
+      { transform: 'translate(0px, 0px)' },
+      { transform: `translate(${x}px, ${y}px)`, offset: 0.4 },
+      { transform: 'translate(0px, 0px)' },
+    ],
+    timing,
+  );
+}
+
+/**
+ * A refused pour inside `root`: the source vial nudges toward the vial that
+ * cannot take it, and that vial is outlined.
+ */
+export function refusePour(root: Element | null, from: string, to: string) {
+  const vial = (id: string) =>
+    root?.querySelector(`[data-vial="${CSS.escape(id)}"]`);
+  refuse({ piece: vial(from), blocker: vial(to) });
+}

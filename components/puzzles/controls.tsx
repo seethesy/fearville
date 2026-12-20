@@ -25,7 +25,8 @@ import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
 import { SectionTabs } from '@/components/rite/section-tabs';
-import { useGlide } from '@/hooks/use-glide';
+import { refuse, refusePour, useGlide } from '@/hooks/use-glide';
+import { slideBlocker } from '@/lib/rite/motion';
 
 type Drag = {
   id: string;
@@ -79,13 +80,30 @@ export function EscapePuzzle({
   const piece = disabled
     ? undefined
     : blocks.find((block) => block.id === selected);
-  const move = (block: Block, delta: number, nudge?: boolean) =>
-    onMove(
-      block.id,
-      block.x + (block.horiz ? delta : 0),
-      block.y + (block.horiz ? 0 : delta),
-      nudge,
-    );
+  /** `from` is the pressed element, inside the board. */
+  const move = (
+    block: Block,
+    delta: number,
+    from: Element,
+    nudge?: boolean,
+  ) => {
+    const x = block.x + (block.horiz ? delta : 0),
+      y = block.y + (block.horiz ? 0 : delta);
+    // A blocked slide nudges toward what stops it and outlines that piece.
+    const blocked = slideBlocker(blocks, { block: block.id, x, y });
+    if (blocked.dx || blocked.dy) {
+      const at = (id: string) =>
+        from
+          .closest('.escape-board')
+          ?.querySelector(`[data-glide="${CSS.escape(id)}"]`);
+      refuse({
+        piece: at(block.id),
+        blocker: blocked.blocker ? at(blocked.blocker) : null,
+        direction: blocked,
+      });
+    }
+    onMove(block.id, x, y, nudge);
+  };
   const range = piece && !offset ? reachable(blocks, piece) : null;
   useGlide(board);
   return (
@@ -165,7 +183,7 @@ export function EscapePuzzle({
                       Math.min(current.max, travel / current.cell),
                     ),
                   );
-                  if (cells) move(block, cells);
+                  if (cells) move(block, cells, event.currentTarget);
                 }}
                 onKeyDown={(event) => {
                   const arrows = block.horiz
@@ -174,7 +192,7 @@ export function EscapePuzzle({
                   const direction = arrows.indexOf(event.key);
                   if (direction < 0) return;
                   event.preventDefault();
-                  move(block, direction ? 1 : -1);
+                  move(block, direction ? 1 : -1, event.currentTarget);
                 }}
               >
                 <Wreckage block={block} />
@@ -207,7 +225,7 @@ export function EscapePuzzle({
                   onClick={(event) => {
                     const arrow = event.currentTarget;
                     const boardElement = arrow.parentElement;
-                    move(piece, step, true);
+                    move(piece, step, arrow, true);
                     // At a blocker this arrow disappears; keep keyboard focus
                     // on the piece rather than dropping it to the page. Leave
                     // focus alone if something else took it in the meantime.
@@ -252,8 +270,9 @@ export function LaboratoryPuzzle({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const number = (id: string) => vials.findIndex((vial) => vial.id === id) + 1;
+  const shelves = useRef<HTMLDivElement>(null);
   return (
-    <div className="lab-puzzle">
+    <div className="lab-puzzle" ref={shelves}>
       <LaboratoryShelves
         vials={vials}
         selected={from}
@@ -263,7 +282,9 @@ export function LaboratoryPuzzle({
         onSelect={(vial) => {
           setPoured('');
           if (from && from !== vial.id) {
-            if (onPour(from, vial.id)) {
+            const legal = onPour(from, vial.id);
+            if (!legal) refusePour(shelves.current, from, vial.id);
+            if (legal) {
               setReceived({ id: vial.id, key: (received?.key ?? 0) + 1 });
               setPoured(
                 `Poured vial ${number(from)} into vial ${number(vial.id)}.`,

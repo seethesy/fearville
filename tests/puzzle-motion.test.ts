@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { glideLeft, glideStart, pourBetween } from '../lib/rite/motion.ts';
+import {
+  glideLeft,
+  glideStart,
+  pourBetween,
+  slideBlocker,
+} from '../lib/rite/motion.ts';
+import type { Block } from '../lib/rite/types.ts';
 
 void test('pourBetween names the vial that lost liquid, the one that gained it and the colour', () => {
   const before = [
@@ -67,4 +73,37 @@ void test('the scripted glides animate only transform and opacity', () => {
           `${file} animates ${property}`,
         );
   }
+});
+
+void test('slideBlocker finds the piece in the way, or none at the edge or across the axis', () => {
+  const blocks = [
+    { id: 'a', kind: 'wood', x: 0, y: 0, len: 2, horiz: true },
+    { id: 'b', kind: 'wood', x: 3, y: 0, len: 2, horiz: false },
+    { id: 'c', kind: 'wood', x: 0, y: 2, len: 3, horiz: false },
+  ] as Block[];
+  // Sliding a right by two runs into b.
+  assert.deepEqual(slideBlocker(blocks, { block: 'a', x: 2, y: 0 }), {
+    blocker: 'b',
+    dx: 1,
+    dy: 0,
+  });
+  // A legal slide has no blocker.
+  assert.deepEqual(slideBlocker(blocks, { block: 'a', x: 1, y: 0 }), {
+    dx: 0,
+    dy: 0,
+  });
+  // The edge stops it, and a push across its axis has nothing in the way.
+  assert.deepEqual(slideBlocker(blocks, { block: 'a', x: -1, y: 0 }), {
+    dx: -1,
+    dy: 0,
+  });
+  assert.deepEqual(slideBlocker(blocks, { block: 'a', x: 0, y: 1 }), {
+    dx: 0,
+    dy: 1,
+  });
+  // Up two rows from row 2, c meets a.
+  assert.deepEqual(
+    slideBlocker(blocks, { block: 'c', x: 0, y: 0 }).blocker,
+    'a',
+  );
 });

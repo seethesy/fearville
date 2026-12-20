@@ -21,10 +21,14 @@ export type Reply = {
   error?: string;
   summary?: string;
 };
+/**
+ * Sends a Rite action. Resolves true when the server accepted it, and false
+ * when it was refused (or a ritual faltered), so the board can show where.
+ */
 export type Send = (
   action: string,
   payload?: Record<string, unknown>,
-) => Promise<void>;
+) => Promise<boolean>;
 export function NightRite({
   game,
   mode = 'play',
@@ -43,8 +47,7 @@ export function NightRite({
     }),
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
-    [busy, setBusy] = useState(false),
-    [flash, setFlash] = useState(false);
+    [busy, setBusy] = useState(false);
   const latest = useRef(reply);
   const [clock, setClock] = useState(() => ({
     now: Date.now(),
@@ -76,15 +79,15 @@ export function NightRite({
       serverNow: game.serverNow,
     });
   }, [game.rite, game.version, game.serverNow, apply]);
+  // A refusal is announced in the alert below, with the error cue and
+  // vibration; the board shows which piece and what blocked it.
   const fail = useCallback((message: string) => {
     setError(message);
-    setFlash(true);
     errorCue();
     haptic('error');
-    setTimeout(() => setFlash(false), 400);
   }, []);
   const send: Send = async (action, payload = {}) => {
-    if (sending.current || !online) return;
+    if (sending.current || !online) return false;
     sending.current = true;
     setBusy(true);
     setError('');
@@ -111,13 +114,20 @@ export function NightRite({
         throw Error(next.error || 'That action could not be completed.');
       apply(next);
       setNotice(next.summary ?? '');
-      if (next.summary?.includes('falters') || next.summary?.includes('ruined'))
+      if (
+        next.summary?.includes('falters') ||
+        next.summary?.includes('ruined')
+      ) {
         fail(next.summary);
-      else if (!game.host) haptic('tap');
+        return false;
+      }
+      if (!game.host) haptic('tap');
+      return true;
     } catch (e) {
       fail(
         e instanceof Error ? e.message : 'That action could not be completed.',
       );
+      return false;
     } finally {
       sending.current = false;
       setPrediction(null);
@@ -152,10 +162,7 @@ export function NightRite({
   )
     return null;
   return (
-    <section
-      className={'night-rite ' + (flash ? 'rite-flash' : '')}
-      aria-label="Night Rite"
-    >
+    <section className="night-rite" aria-label="Night Rite">
       <header className="rite-heading">
         <h2>
           {mode === 'setup'

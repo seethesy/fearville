@@ -1375,3 +1375,15 @@ html[data-first-open='reopen'] body {
   ) {
   transform: none;
 }
+
+/* Refused puzzle moves (refuse in hooks/use-glide.ts). The board does not
+   flash: the pressed piece nudges a few pixels toward what blocked it and
+   back in MOTION.nudge (in place when nothing on the board did), and the
+   blocker is outlined for MOTION.blockerOutline. The outline is a still
+   state, so it shows under Reduce motion too; the nudge does not. The alert
+   under the board still says why. */
+button[data-refused-by][data-refused-by] {
+  z-index: 4;
+  outline: 3px solid var(--destructive);
+  outline-offset: 2px;
+}

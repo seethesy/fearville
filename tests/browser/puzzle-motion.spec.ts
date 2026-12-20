@@ -441,3 +441,229 @@ test.describe('in a vigil', () => {
       .toBe(1);
   });
 });
+
+type Cellular = {
+  id: string;
+  horiz: boolean;
+  x: number;
+  y: number;
+  len: number;
+};
+
+/** The Escape pieces on the board, read from their labels and sizes. */
+async function escapeBoard(scope: Locator): Promise<Cellular[]> {
+  return scope.locator('.escape-piece').evaluateAll((els) =>
+    els.map((el) => {
+      const label = el.getAttribute('aria-label') ?? '';
+      const [, way, column, row] =
+        /(horizontal|vertical), column (\d), row (\d)$/.exec(label) ?? [];
+      const style = (el as HTMLElement).style;
+      const ratio = parseFloat(style.width) / parseFloat(style.height);
+      const horiz = way === 'horizontal';
+      return {
+        id: (el as HTMLElement).dataset.glide ?? '',
+        horiz,
+        x: Number(column) - 1,
+        y: Number(row) - 1,
+        len: Math.round(horiz ? ratio : 1 / ratio),
+      };
+    }),
+  );
+}
+
+/** A piece whose next cell along its axis holds another piece. */
+function blockedPush(board: Cellular[]) {
+  const at = (x: number, y: number) =>
+    board.find((q) =>
+      q.horiz
+        ? q.y === y && x >= q.x && x < q.x + q.len
+        : q.x === x && y >= q.y && y < q.y + q.len,
+    );
+  for (const p of board)
+    for (const [cx, cy, key] of p.horiz
+      ? [
+          [p.x - 1, p.y, 'ArrowLeft'],
+          [p.x + p.len, p.y, 'ArrowRight'],
+        ]
+      : [
+          [p.x, p.y - 1, 'ArrowUp'],
+          [p.x, p.y + p.len, 'ArrowDown'],
+        ]) {
+      const q = at(Number(cx), Number(cy));
+      if (q && q.id !== p.id)
+        return { piece: p.id, key: String(key), blocker: q.id };
+    }
+  throw Error('no blocked push on this board');
+}
+
+const nudgesOf = async (page: Page, glide: string) =>
+  (await played(page)).filter(
+    (entry) => entry.glide === glide && entry.duration === 200,
+  );
+
+for (const [name, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const)
+  test.describe(`${name}, refused moves`, () => {
+    test.use({
+      viewport,
+      hasTouch: name === 'phone',
+      reducedMotion: 'no-preference',
+    });
+
+    test('a blocked Escape slide nudges toward the blocker and outlines it, with no red flash', async ({
+      page,
+    }) => {
+      await recordAnimations(page);
+      await openPuzzle(page, 'board');
+      const board = page.locator('.escape-board');
+      const push = blockedPush(await escapeBoard(board));
+      const piece = board.locator(`[data-glide="${push.piece}"]`);
+      const blocker = board.locator(`[data-glide="${push.blocker}"]`);
+      await piece.focus();
+      await clearPlayed(page);
+      await page.keyboard.press(push.key);
+      await expect(blocker).toHaveAttribute('data-refused-by', '');
+      expect(await nudgesOf(page, push.piece)).toHaveLength(1);
+      // Only the blocker is outlined, and the board itself does not flash.
+      await expect(page.locator('[data-refused-by]')).toHaveCount(1);
+      await expect(page.locator('.rite-flash')).toHaveCount(0);
+      await expect(page.locator('.puzzle-feedback')).toContainText(
+        'That slide is blocked',
+      );
+      await expect(metric(page, 'Moves')).toHaveText('0');
+      // The outline goes after about 0.6 seconds.
+      await expect(blocker).not.toHaveAttribute('data-refused-by', '', {
+        timeout: 2000,
+      });
+    });
+
+    test('a refused pour nudges the source and outlines the vial that cannot take it', async ({
+      page,
+    }) => {
+      await recordAnimations(page);
+      await openPuzzle(page, 'lab');
+      const vials = page.locator('.lab-shelves .vial');
+      const tops = await vials.evaluateAll((els) =>
+        els.map((el) => {
+          const body = (el.getAttribute('aria-label') ?? '').split(': ')[1];
+          const layers = body === 'empty' ? [] : body.split(', ');
+          return {
+            top: layers.at(-1)?.split(' ')[0] ?? '',
+            full: layers.length >= 4,
+            empty: !layers.length,
+          };
+        }),
+      );
+      let pair: [number, number] | null = null;
+      for (const [a, source] of tops.entries())
+        for (const [b, target] of tops.entries())
+          if (
+            !pair &&
+            a !== b &&
+            !source.empty &&
+            !target.empty &&
+            (target.full || target.top !== source.top)
+          )
+            pair = [a, b];
+      expect(pair, 'an impossible pour').not.toBeNull();
+      await vials.nth(pair![0]).click();
+      await clearPlayed(page);
+      await vials.nth(pair![1]).click();
+      await expect(vials.nth(pair![1])).toHaveAttribute('data-refused-by', '');
+      const entries = await played(page);
+      expect(
+        entries.filter(
+          (entry) =>
+            entry.className.startsWith('vial') && entry.duration === 200,
+        ),
+      ).toHaveLength(1);
+      await expect(page.locator('.puzzle-feedback')).toContainText(
+        'That pour is not possible',
+      );
+    });
+  });
+
+test.describe('refused moves under Reduce motion', () => {
+  test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
+
+  test('only the outline shows', async ({ page }) => {
+    await recordAnimations(page);
+    await openPuzzle(page, 'board');
+    const board = page.locator('.escape-board');
+    const push = blockedPush(await escapeBoard(board));
+    await board.locator(`[data-glide="${push.piece}"]`).focus();
+    await page.keyboard.press(push.key);
+    await expect(
+      board.locator(`[data-glide="${push.blocker}"]`),
+    ).toHaveAttribute('data-refused-by', '');
+    expect(await played(page)).toEqual([]);
+  });
+});
+
+test.describe('refused moves in a vigil', () => {
+  test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'no-preference' });
+
+  test('a slide out of turn nudges in place and outlines nothing; a refused slide is still announced', async ({
+    page,
+  }) => {
+    await recordAnimations(page);
+    await skipTutorials(page);
+    await closeNightPopups(page);
+    await openFixture(page, 'rite-board');
+    const pov = page.getByRole('radiogroup', { name: 'Point of view' });
+    await expect(pov.getByRole('radio')).not.toHaveCount(0);
+    const seats = (
+      await pov
+        .getByRole('radio')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+    ).filter((n): n is string => !!n && n !== 'Storyteller');
+    const rite = page.getByRole('region', { name: 'Night Rite' });
+    const pass = rite.getByRole('button', { name: 'Pass' });
+    let waiting = false,
+      turn = false;
+    for (const seat of seats) {
+      if (waiting && turn) break;
+      await viewAs(page, seat);
+      await page.getByRole('button', { name: 'Open puzzle' }).click();
+      const waits = rite.getByText('Waiting for your turn');
+      await expect(pass.or(waits).first()).toBeVisible();
+      const piece = rite.locator('.escape-piece').first();
+      const id = (await piece.getAttribute('data-glide')) ?? '';
+      if (!waiting && (await waits.isVisible())) {
+        waiting = true;
+        await piece.focus();
+        await clearPlayed(page);
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowDown');
+        await expect
+          .poll(async () => (await nudgesOf(page, id)).length)
+          .toBe(2);
+        // A shake in place: sideways only, and nothing is outlined.
+        for (const entry of await nudgesOf(page, id))
+          expect(entry.first).toBe('translateX(0px)');
+        await expect(rite.locator('[data-refused-by]')).toHaveCount(0);
+      }
+      if (!turn && (await pass.isVisible())) {
+        turn = true;
+        // Across its axis: the server refuses, the alert says so, and the
+        // piece nudges the way it was pushed with nothing outlined.
+        const board = await escapeBoard(rite);
+        const across = board.find((p) => p.id === id)!;
+        await piece.click();
+        await clearPlayed(page);
+        await rite
+          .getByRole('button', {
+            name: `Move selected piece ${across.horiz ? '↓' : '→'}`,
+          })
+          .click();
+        await expect(rite.getByRole('alert')).toBeVisible();
+        expect(await nudgesOf(page, id)).toHaveLength(1);
+        await expect(rite.locator('[data-refused-by]')).toHaveCount(0);
+        await expect(page.locator('.night-rite.rite-flash')).toHaveCount(0);
+      }
+    }
+    expect(waiting && turn).toBe(true);
+  });
+});
