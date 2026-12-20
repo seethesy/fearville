@@ -1,5 +1,6 @@
 'use client';
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -13,6 +14,9 @@ import { TableDawn } from '@/components/table-dawn';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { useMoment, useReducedMotion } from '@/hooks/use-motion';
 import { useVoteResultPlaying } from './vote-result.tsx';
+import { playSound, type SoundHandle } from '@/components/hub/sound';
+import { isTableSpeaker } from '@/lib/sound/speaker';
+import { deathSounds, titleSound, type SoundCall } from './sound-keys.ts';
 import {
   MOTION,
   catchingUp,
@@ -138,6 +142,7 @@ function useSkipKey(skip: () => void) {
 export function TableMoments({ game }: { game: GameView }) {
   const rewound = useRewound(game);
   const reduced = useReducedMotion();
+  const speaker = isTableSpeaker(game);
   const title = titleMoment(game);
   const death = deathMoment(game);
   const card = usePhaseMoment(title?.key ?? null, rewound);
@@ -160,12 +165,18 @@ export function TableMoments({ game }: { game: GameView }) {
   return (
     <>
       {showCard && title && (
-        <TitleCard moment={title} reduced={reduced} onEnd={card.end} />
+        <TitleCard
+          moment={title}
+          reduced={reduced}
+          speaker={speaker}
+          onEnd={card.end}
+        />
       )}
       {showDeath && death && (
         <DeathAnnouncement
           moment={death}
           reduced={reduced}
+          speaker={speaker}
           onEnd={announcement.end}
         />
       )}
@@ -175,19 +186,66 @@ export function TableMoments({ game }: { game: GameView }) {
 }
 
 /**
+ * The sound of a moment, on the table's speaker: it starts as the moment
+ * does, once for its event, and plays on under Reduce motion, where the
+ * moment shows still or not at all. Returns the skip: a tap or Escape stops
+ * every sound the moment started (and any still to come) with a short fade.
+ */
+function useMomentSound(
+  speaker: boolean,
+  sounds: () => (SoundCall & { at: number })[],
+) {
+  const handles = useRef<SoundHandle[]>([]);
+  const timers = useRef<number[]>([]);
+  const list = useRef(sounds);
+  useEffect(() => {
+    if (!speaker) return;
+    const playing = handles.current;
+    for (const { event, occurrence, at } of list.current())
+      if (at <= 0) playing.push(playSound(event, occurrence));
+      else
+        timers.current.push(
+          window.setTimeout(
+            () => playing.push(playSound(event, occurrence)),
+            at,
+          ),
+        );
+    const pending = timers.current;
+    return () => {
+      pending.forEach((t) => window.clearTimeout(t));
+      pending.length = 0;
+    };
+  }, [speaker]);
+  return useCallback(() => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current.length = 0;
+    for (const handle of handles.current.splice(0)) handle.stop();
+  }, []);
+}
+
+/**
  * Nightfall or dawn: the sky, the sun and moon trading places and the
  * moment's name, the same words on every device. A tap or Escape skips it;
- * under Reduce motion it never shows.
+ * under Reduce motion it never shows (its sound still plays).
  */
 function TitleCard({
   moment,
   reduced,
+  speaker,
   onEnd,
 }: {
   moment: TitleMoment;
   reduced: boolean;
+  speaker: boolean;
   onEnd: () => void;
 }) {
+  const stopSound = useMomentSound(speaker, () => [
+    { event: titleSound(moment), occurrence: moment.key, at: 0 },
+  ]);
+  const skip = useCallback(() => {
+    stopSound();
+    onEnd();
+  }, [stopSound, onEnd]);
   useEffect(() => {
     if (reduced) {
       onEnd();
@@ -196,7 +254,7 @@ function TitleCard({
     const done = setTimeout(onEnd, MOTION.titleCard);
     return () => clearTimeout(done);
   }, [reduced, onEnd]);
-  useSkipKey(onEnd);
+  useSkipKey(skip);
   if (reduced) return null;
   const night = moment.kind === 'night';
   const [Before, After] = night ? [Sun, Moon] : [Moon, Sun];
@@ -208,7 +266,7 @@ function TitleCard({
       className={`moment-overlay title-card is-${moment.kind}`}
       data-testid="title-card"
       aria-hidden="true"
-      onClick={onEnd}
+      onClick={skip}
     >
       <span className="title-card-sky" />
       <span className="title-card-orb">
@@ -258,20 +316,29 @@ const byLine = (by: NonNullable<DeathMoment['by']>) =>
 function DeathAnnouncement({
   moment,
   reduced,
+  speaker,
   onEnd,
 }: {
   moment: DeathMoment;
   reduced: boolean;
+  speaker: boolean;
   onEnd: () => void;
 }) {
   const count = moment.players.length;
   const length = deathLength(count);
   const slots = useRef<(HTMLSpanElement | null)[]>([]);
+  const stopSound = useMomentSound(speaker, () =>
+    deathSounds(moment, strokeAt),
+  );
+  const skip = useCallback(() => {
+    stopSound();
+    onEnd();
+  }, [stopSound, onEnd]);
   useEffect(() => {
     const done = setTimeout(onEnd, length);
     return () => clearTimeout(done);
   }, [length, onEnd]);
-  useSkipKey(onEnd);
+  useSkipKey(skip);
   // Each portrait starts where its seat shows it, before the first paint.
   useLayoutEffect(() => {
     if (reduced) return;
@@ -302,7 +369,7 @@ function DeathAnnouncement({
       data-testid="death-announcement"
       data-count={Math.min(count, 3)}
       data-still={reduced || undefined}
-      onClick={onEnd}
+      onClick={skip}
       style={
         {
           '--moment-length': `${length}ms`,

@@ -5,6 +5,7 @@ import type { Tutorial } from '@/lib/tutorials/types';
 import type { ShownStep } from '@/lib/tutorials/engine';
 import { TutorialIllustration } from './illustration';
 import { RiteDiagramArt } from './rite-diagram';
+import { playSound } from '@/components/hub/sound';
 
 // Step overlay with a spotlight on the step's target (`data-tutorial`).
 // Modal: focus is trapped in the card, the page behind cannot be used, and
@@ -61,6 +62,13 @@ export function TutorialOverlay({
   const primary = useRef<HTMLButtonElement>(null);
   const titleId = useId(),
     bodyId = useId();
+
+  // A tutorial sounds as it opens on its first step; never on a later step
+  // or when it resumes part-way.
+  const openedAt = useRef(index);
+  useEffect(() => {
+    if (openedAt.current === 0) playSound('tutorial.open');
+  }, []);
 
   // Restore focus to where it was when the tutorial ends.
   useEffect(() => {

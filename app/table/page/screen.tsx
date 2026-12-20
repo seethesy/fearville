@@ -42,6 +42,7 @@ import { StorytellerControls } from './controls.tsx';
 import { TableActionDialog } from './dialog.tsx';
 import { PhaseBanner } from './banner.tsx';
 import { TableMoments } from './moments.tsx';
+import { TableSounds } from './sounds.tsx';
 import { useTonight } from './night.tsx';
 import { useTabChange } from '@/hooks/use-page-motion';
 
@@ -268,6 +269,11 @@ export function TableScreen({
                 </output>
               )}
               <TableMoments key={game.code + game.me} game={game} />
+              <TableSounds
+                key={'sounds:' + game.code + game.me}
+                game={game}
+                at={now + offset}
+              />
               <TabsContent value="cosmetic" data-tutorial="cosmetic-panel">
                 {!game.host && game.phase === 'lobby' && (
                   <>

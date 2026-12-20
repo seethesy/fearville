@@ -8,6 +8,7 @@ import { BubblePicker } from '@/components/bubble-picker';
 import { ActionLabel } from '@/components/action-label';
 import { useDone } from '@/hooks/use-tap';
 import { useMusicElsewhere } from '@/components/table-atmosphere';
+import { playSound } from './sound';
 const VISIBILITY = [
   { value: 'public', label: 'Public' },
   { value: 'friends', label: 'Friends' },
@@ -112,9 +113,10 @@ export function SettingsPanel() {
           <input
             type="checkbox"
             checked={preferences[key]}
-            onChange={(e) =>
-              preview({ ...preferences, [key]: e.target.checked })
-            }
+            onChange={(e) => {
+              preview({ ...preferences, [key]: e.target.checked });
+              playSound('ui.toggle');
+            }}
           />
           <span>{label}</span>
         </label>

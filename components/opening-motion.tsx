@@ -11,6 +11,7 @@ import {
   pageMotionLength,
   type PageMotion,
 } from '@/lib/page-motion';
+import { playSound, type SoundHandle } from '@/components/hub/sound';
 
 const LOGO = '/fearville-logo.png';
 const WORD = 'Fearville'.split('');
@@ -73,6 +74,8 @@ export function OpeningMotion() {
     const timers: number[] = [];
     let frame = 0;
     if (enter) {
+      // The page that arrives knocks; the one that left did not.
+      playSound('page.change');
       const start = performance.now();
       const shownAtFirst = !!document.querySelector('#main-content h1');
       const find = () => {
@@ -120,14 +123,20 @@ export function OpeningMotion() {
     if (root.dataset.firstOpen !== 'ember' || !layer) return;
     let flight: Animation | null = null;
     let timer = 0;
+    let organ: SoundHandle | null = null;
+    // A tap or a key ends the Ember and its organ.
+    const skip = () => {
+      organ?.stop();
+      end();
+    };
     const end = () => {
       if (root.dataset.firstOpen === 'ember')
         root.removeAttribute('data-first-open');
       flight?.cancel();
       window.clearTimeout(timer);
-      layer.removeEventListener('click', end);
+      layer.removeEventListener('click', skip);
       layer.removeEventListener('animationend', finished);
-      window.removeEventListener('keydown', end, true);
+      window.removeEventListener('keydown', skip, true);
     };
     const finished = (event: AnimationEvent) => {
       if (event.target === layer) end();
@@ -136,9 +145,12 @@ export function OpeningMotion() {
       end();
       return;
     }
-    layer.addEventListener('click', end);
+    // The organ lasts as long as the Ember; before the browser allows sound
+    // (most first opens) the Ember plays without it.
+    organ = playSound('app.open');
+    layer.addEventListener('click', skip);
+    window.addEventListener('keydown', skip, true);
     layer.addEventListener('animationend', finished);
-    window.addEventListener('keydown', end, true);
     // Land the logo on the page's own, if the page shows one by then.
     const elapsed = Number(layer.getAnimations()[0]?.currentTime ?? 0);
     const fly = () => {

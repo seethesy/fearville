@@ -15,6 +15,7 @@ import { Divination } from './divination.tsx';
 import { HostVigil } from './vigil.tsx';
 import { InlineFeedback } from '@/components/feedback/inline';
 import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
+import type { SoundEvent } from '@/lib/sound/events';
 export type Reply = {
   rite: RiteView;
   serverNow: number;
@@ -30,6 +31,18 @@ export type Send = (
   action: string,
   payload?: Record<string, unknown>,
 ) => Promise<boolean>;
+/** The sound of each accepted puzzle move, on the acting player's device. */
+const MOVE_SOUNDS: Partial<Record<string, SoundEvent>> = {
+  riteBoardMove: 'rite.move.escape',
+  riteLabPour: 'rite.move.lab',
+  riteNotes: 'rite.move.sphinx',
+  riteGridSubmit: 'rite.move.sphinx',
+  riteRitualPick: 'rite.move.ritual',
+  riteRitualPerform: 'rite.move.ritual',
+};
+/** A ruined lab seen this soon after this device's own failed move is it. */
+const OWN_FAILURE = 1500;
+
 export function NightRite({
   game,
   mode = 'play',
@@ -81,12 +94,23 @@ export function NightRite({
     });
   }, [game.rite, game.version, game.serverNow, apply]);
   // A refusal is announced in the alert below, with the error cue and
-  // vibration; the board shows which piece and what blocked it.
-  const fail = useCallback((message: string) => {
-    setError(message);
-    playSound('rite.illegal', undefined, { fallback: 'error' });
-    haptic('error');
-  }, []);
+  // vibration; the board shows which piece and what blocked it. A failed
+  // attempt (a ruined brew, a faltering ritual) and a ruined lab another
+  // member caused have their own sounds on the same error path.
+  const failedAt = useRef(0);
+  const fail = useCallback(
+    (message: string, event: SoundEvent = 'rite.illegal') => {
+      setError(message);
+      if (
+        event !== 'rite.timeout' ||
+        Date.now() - failedAt.current > OWN_FAILURE
+      )
+        playSound(event, undefined, { fallback: 'error' });
+      if (event !== 'rite.timeout') failedAt.current = Date.now();
+      haptic('error');
+    },
+    [],
+  );
   const send: Send = async (action, payload = {}) => {
     if (sending.current || !online) return false;
     sending.current = true;
@@ -119,10 +143,14 @@ export function NightRite({
         next.summary?.includes('falters') ||
         next.summary?.includes('ruined')
       ) {
-        fail(next.summary);
+        fail(next.summary, 'puzzle.failed');
         return false;
       }
-      if (!game.host) haptic('tap');
+      if (!game.host) {
+        haptic('tap');
+        const move = MOVE_SOUNDS[action];
+        if (move) playSound(move);
+      }
       return true;
     } catch (e) {
       fail(
@@ -149,14 +177,32 @@ export function NightRite({
       ? `rite-solved:${game.code}:${r.epoch}:${r.squad.id}`
       : null,
   );
-  const previous = useRef<{ ruined?: string; phase?: string }>({});
+  const previous = useRef<{
+    ruined?: string;
+    phase?: string;
+    vote?: string;
+    result?: string;
+  } | null>(null);
   useEffect(() => {
-    if (own?.phase === 'turn' && previous.current.phase === 'wait')
+    const was = previous.current;
+    previous.current = {
+      ruined: own?.ruined,
+      phase: own?.phase,
+      vote: own?.vote?.id,
+      result: own?.voteResult?.id,
+    };
+    if (!was) return;
+    if (own?.phase === 'turn' && was.phase === 'wait')
       playSound('rite.turn.start', undefined, { fallback: 'phase' });
-    if (own?.ruined && own.ruined !== previous.current.ruined)
-      fail('That action could not be completed.');
-    previous.current = { ruined: own?.ruined, phase: own?.phase };
-  }, [own, fail]);
+    if (own?.ruined && own.ruined !== was.ruined)
+      fail('That action could not be completed.', 'rite.timeout');
+    // The lab's undo or reset vote, on every device of the vigil.
+    const vigil = r && !r.host ? `${game.code}:${r.epoch}` : '';
+    if (own?.vote && own.vote.id !== was.vote)
+      playSound('rite.vote.open', `${vigil}:${own.vote.id}`);
+    if (own?.voteResult && own.voteResult.id !== was.result)
+      playSound('rite.vote.result', `${vigil}:${own.voteResult.id}:result`);
+  }, [own, fail, r, game.code]);
   if (!game.host && !r) return null;
   // With the Night Rite off, the Storyteller's game shows nothing of it.
   if (mode === 'play' && r?.host && !r.enabled && !r.squads.length) return null;

@@ -5,6 +5,7 @@ import {
   type ConnectionPhase,
 } from '@/lib/game/socket-client';
 import { markCatchUp } from '@/lib/motion';
+import { playSound } from '@/components/hub/sound';
 import type { ViewEnvelope } from '@/lib/game/socket-protocol';
 import type { GameView } from '@/lib/game/view';
 import { sendTableAction, wakeOnReturn } from '@/lib/game/table-transport';
@@ -14,6 +15,9 @@ import {
   type TextRequest,
   type TextTransport,
 } from '@/lib/game/online/text';
+/** A drop shorter than this (a flapping network) makes no sound. */
+const LOST_AFTER = 2000;
+
 export function useTableSocket({
   code,
   me,
@@ -63,6 +67,11 @@ export function useTableSocket({
   );
   useEffect(() => {
     let wasLive = false;
+    // The connection's sounds: lost once a drop has lasted LOST_AFTER, and
+    // restored when that lost connection is live again. The first
+    // connection makes none.
+    let lost = false;
+    let losing = 0;
     const connection = new TableConnection({
       code: code ?? '',
       me: me ?? '',
@@ -74,7 +83,16 @@ export function useTableSocket({
         if (next === 'live') {
           if (wasLive) markCatchUp(300);
           wasLive = true;
-        }
+          window.clearTimeout(losing);
+          losing = 0;
+          if (lost) playSound('connection.restored');
+          lost = false;
+        } else if (wasLive && next !== 'connecting' && !lost && !losing)
+          losing = window.setTimeout(() => {
+            losing = 0;
+            lost = true;
+            playSound('connection.lost');
+          }, LOST_AFTER);
         setPhase(next);
       },
       session: setSession,
@@ -100,6 +118,7 @@ export function useTableSocket({
     connection.start();
     const stopWaking = wakeOnReturn(connection);
     return () => {
+      window.clearTimeout(losing);
       connection.stop();
       if (active.current === connection) active.current = null;
       setConnected(false);

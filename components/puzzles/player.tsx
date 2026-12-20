@@ -16,6 +16,17 @@ import {
 } from './controls';
 import { HowToPlayText } from './how-to-play';
 import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
+import { playSound } from '@/components/hub/sound';
+import type { SoundEvent } from '@/lib/sound/events';
+import type { Pattern } from '@/lib/rite/types';
+
+/** Each puzzle's move sound, as in the Night Rite. */
+const MOVE_SOUND: Record<Pattern, SoundEvent> = {
+  board: 'rite.move.escape',
+  lab: 'rite.move.lab',
+  grid: 'rite.move.sphinx',
+  ritual: 'rite.move.ritual',
+};
 
 type Position = {
   blocks: Block[];
@@ -145,11 +156,18 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     setMoves(count);
     setNotice('');
     setHint('');
+    // The move that solves the puzzle sounds as the solve.
     if (
       (puzzle.pattern === 'board' && boardSolved(next.blocks)) ||
       (puzzle.pattern === 'lab' && labSolved(next.vials))
     )
       complete({ moves: count, checks, hints });
+    else playSound(MOVE_SOUND[puzzle.pattern]);
+  };
+  /** A move the puzzle does not allow: its reason, and the refusal sound. */
+  const refused = (reason: string) => {
+    setNotice(reason);
+    playSound('rite.illegal');
   };
   const check = () => {
     const correct = puzzle.grid
@@ -169,12 +187,14 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
         );
     setChecks(checks + 1);
     if (correct) complete({ moves, checks: checks + 1, hints });
-    else
+    else {
+      playSound('puzzle.failed');
       setNotice(
         puzzle.grid
           ? 'The solution is not consistent with all the clues yet. Revisit your deductions and try again.'
           : 'The ritual falters. Check each omen and apply the inscription in order.',
       );
+    }
   };
   const requestHint = () => {
     let text = '';
@@ -313,7 +333,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
               const blocks = slide(position.blocks, { block, x, y });
               if (blocks) change({ ...position, blocks }, nudge ? block : '');
               else
-                setNotice(
+                refused(
                   'That slide is blocked. Pieces must stay on the board and cannot pass through each other.',
                 );
             }}
@@ -328,7 +348,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
               const vials = pour(position.vials, { from, to });
               if (vials) change({ ...position, vials });
               else
-                setNotice(
+                refused(
                   'That pour is not possible. Use an empty vial or a matching top substance with room remaining.',
                 );
               return !!vials;
