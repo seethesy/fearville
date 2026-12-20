@@ -3,9 +3,11 @@
 // choice made), "Sent to the Storyteller", and the Storyteller's answer once
 // it is in the player's own messages. One layout for every role; the role
 // shows only as its icon beside the title, as the player's own view names it.
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import { Check } from 'lucide-react';
+import { AbilityMark, markLength } from '@/components/ability-mark';
 import { PlayerAvatar } from '@/components/player-avatar';
+import type { AbilityKind } from '@/lib/game/ability-kinds';
 import { useRoleName } from '@/components/role-text';
 import { role as roleDef } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
@@ -36,8 +38,7 @@ export function NightChoiceSent({
   answers,
   playing,
   answerPlaying,
-  mark,
-  markLength = 0,
+  kind,
 }: {
   game: GameView;
   prompt: Prompt;
@@ -48,10 +49,12 @@ export function NightChoiceSent({
   playing: boolean;
   /** The newest answer is arriving on this device. */
   answerPlaying: boolean;
-  /** The ability's mark, drawn on each chosen avatar (or beside the choice). */
-  mark?: (index: number, count: number) => ReactNode;
-  markLength?: number;
+  /** The ability's kind: its mark is drawn on each chosen avatar (or
+   * beside the choice made). None for a masked choice. */
+  kind: AbilityKind | null;
 }) {
+  const mark = (index: number, count: number) =>
+    kind && <AbilityMark kind={kind} index={index} count={count} />;
   const roleName = useRoleName();
   const ids = chosenPlayers(choice);
   const guess = (id: string) => {
@@ -69,7 +72,7 @@ export function NightChoiceSent({
     };
   });
   const made = madeLines(prompt, choice);
-  const time = sentTimeline(players.length, markLength);
+  const time = sentTimeline(players.length, markLength(kind));
   const automatic = !!game.automatic;
   return (
     <div
@@ -92,7 +95,7 @@ export function NightChoiceSent({
             >
               <span className="ability-avatar">
                 <PlayerAvatar avatar={p.avatar} id={p.id} />
-                {!choice.pass && mark?.(i, players.length)}
+                {mark(i, players.length)}
               </span>
               <span className="ability-target-name">{p.name}</span>
               {p.sub && <span className="ability-target-sub">{p.sub}</span>}
@@ -107,7 +110,9 @@ export function NightChoiceSent({
               <p key={line}>{line}</p>
             ))}
           </div>
-          {!players.length && !choice.pass && mark?.(0, 1)}
+          {!players.length && !choice.pass && (
+            <span className="ability-mark-solo">{mark(0, 1)}</span>
+          )}
         </div>
       )}
       <output className="ability-status">

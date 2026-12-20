@@ -1197,6 +1197,8 @@ void test('a self-secret seat’s night choice key never names a role', () => {
         if (!prompt) continue;
         checked++;
         assert.equal(prompt.task, 'choice', `${s.name}: ${kind} ${t.key}`);
+        // Nor does the kind of ability behind its mark.
+        assert.equal(prompt.kind, null, `${s.name}: ${kind} ${t.key}`);
         assert.ok(
           !prompt.task.split(':').some((part) => roles.has(part)),
           `${s.name}: ${kind} ${t.key}`,

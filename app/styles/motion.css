@@ -1116,3 +1116,156 @@ html[data-first-open='reopen'] body {
 [data-reduced-motion='true'] .ability-sent * {
   animation: none !important;
 }
+
+/* Ability marks (components/ability-mark.tsx) on a playing sent card. Each
+   starts at --ability-mark-at and lasts --mark-length (at most 1.3s,
+   MOTION.abilityMark); --mark-i of --mark-n staggers the lens across the
+   chosen players. The look and timing depend on the kind only. */
+.ability-sent[data-play] .ability-mark {
+  --mark-at: var(--ability-mark-at);
+  --mark-slot: calc(var(--mark-length) / var(--mark-n));
+}
+.ability-sent[data-play] .mark-badge {
+  animation: mark-pop calc(var(--mark-length) * 0.35) var(--ease-pop)
+    calc(var(--mark-at) + var(--mark-length) * 0.65) both;
+}
+/* Learn: a lens passes across the chosen players, then the badge. */
+.ability-sent[data-play] .mark-lens {
+  animation: mark-lens-pass var(--mark-slot) linear
+    calc(var(--mark-at) + var(--mark-slot) * var(--mark-i)) both;
+}
+/* Protect: a ring closes around the avatar, then the badge. */
+.ability-sent[data-play] [data-kind='protect'] .mark-ring {
+  animation: mark-ring-close calc(var(--mark-length) * 0.7) var(--ease-out)
+    var(--mark-at) both;
+}
+/* Harm: three strokes, then the avatar dims. */
+.ability-sent[data-play] .mark-strokes i {
+  animation: mark-stroke calc(var(--mark-length) * 0.25) var(--ease-in-out)
+    var(--mark-at) both;
+}
+.ability-sent[data-play] .mark-strokes i:nth-child(2) {
+  animation-delay: calc(var(--mark-at) + var(--mark-length) * 0.18);
+}
+.ability-sent[data-play] .mark-strokes i:nth-child(3) {
+  animation-delay: calc(var(--mark-at) + var(--mark-length) * 0.36);
+}
+.ability-sent[data-play]
+  .ability-avatar:has(.ability-mark[data-kind='harm'])
+  .portrait-stage {
+  animation: mark-dim calc(var(--mark-length) * 0.35) linear
+    calc(var(--ability-mark-at) + var(--mark-length) * 0.65) backwards;
+}
+/* Curse or control: a dashed ring turns in. */
+.ability-sent[data-play] .mark-ring.is-dashed {
+  animation: mark-ring-turn calc(var(--mark-length) * 0.7) var(--ease-out)
+    var(--mark-at) both;
+}
+/* Start-of-game knowledge: the badge's spark turns and pops in. */
+.ability-sent[data-play] [data-kind='start-knowledge'] .mark-badge {
+  animation: mark-spark var(--mark-length) var(--ease-pop) var(--mark-at) both;
+}
+/* Public declaration: three short rays rise above the avatar. */
+.ability-sent[data-play] .mark-rays i {
+  animation: mark-ray calc(var(--mark-length) * 0.4) var(--ease-out)
+    var(--mark-at) both;
+}
+.ability-sent[data-play] .mark-rays i:nth-child(2) {
+  animation-delay: calc(var(--mark-at) + var(--mark-length) * 0.12);
+}
+.ability-sent[data-play] .mark-rays i:nth-child(3) {
+  animation-delay: calc(var(--mark-at) + var(--mark-length) * 0.24);
+}
+/* Triggered: the badge pops in first, then one ring pulses out. */
+.ability-sent[data-play] [data-kind='triggered'] .mark-badge {
+  animation: mark-pop calc(var(--mark-length) * 0.35) var(--ease-pop)
+    var(--mark-at) both;
+}
+.ability-sent[data-play] .mark-pulse {
+  animation: mark-pulse calc(var(--mark-length) * 0.65) var(--ease-out)
+    calc(var(--mark-at) + var(--mark-length) * 0.35) both;
+}
+/* Passive: a thin ring and the badge fade in. */
+.ability-sent[data-play] .mark-ring.is-thin {
+  animation: ability-fade calc(var(--mark-length) * 0.8) linear var(--mark-at)
+    both;
+}
+.ability-sent[data-play] [data-kind='passive'] .mark-badge {
+  animation: ability-fade calc(var(--mark-length) * 0.5) linear
+    calc(var(--mark-at) + var(--mark-length) * 0.5) both;
+}
+@keyframes mark-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes mark-lens-pass {
+  0% {
+    opacity: 0;
+    transform: translateX(-60%);
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+@keyframes mark-ring-close {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes mark-ring-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(1.2);
+  }
+}
+@keyframes mark-stroke {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes mark-dim {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes mark-spark {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-45deg);
+  }
+}
+@keyframes mark-ray {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+@keyframes mark-pulse {
+  from {
+    opacity: 1;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+.reduce-motion .ability-mark *,
+[data-reduced-motion='true'] .ability-mark *,
+.reduce-motion .ability-avatar .portrait-stage,
+[data-reduced-motion='true'] .ability-avatar .portrait-stage {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ability-avatar .portrait-stage {
+    animation: none !important;
+  }
+}

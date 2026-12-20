@@ -11,6 +11,8 @@ import {
 import { EyeOff } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { RoleIcon } from '@/components/role-icon';
+import { AbilityMark } from '@/components/ability-mark';
+import { revealKind } from '@/lib/game/ability-kinds';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { useReducedMotion } from '@/hooks/use-motion';
 import type { GameView } from '@/lib/game/view';
@@ -123,6 +125,11 @@ export function RoleRevealCard({
                     {character.id && (
                       <span className="role-reveal-icon">
                         <RoleIcon role={character.id} />
+                        {/* A role with no night choice card shows its
+                            ability's mark here, still. */}
+                        {revealKind(character.id) && (
+                          <AbilityMark kind={revealKind(character.id)!} />
+                        )}
                       </span>
                     )}
                     <h2>

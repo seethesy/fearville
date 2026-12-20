@@ -1,5 +1,6 @@
 import { resolvedAvatars } from '../avatars.ts';
-import { MASKED_TASK, shownTaskKey } from '../engine/shared.ts';
+import { MASKED_TASK, masksTaskKey, shownTaskKey } from '../engine/shared.ts';
+import { cardKind } from '../ability-kinds.ts';
 import { riteView } from '../../rite/view.ts';
 import {
   SCRIPTS,
@@ -139,6 +140,16 @@ export function view(
         ? {
             // An Amnesiac's task key would name their role.
             task: maskedTaskKey(me, choiceTask.key),
+            // The kind of ability the card belongs to, for its mark: of the
+            // role the player believes they hold, none when it is masked.
+            kind:
+              me && masksTaskKey(me)
+                ? null
+                : cardKind(
+                    choiceTask.role,
+                    choiceTask.role === 'nightmare' &&
+                      !!g.hms?.nightmare?.bound,
+                  ),
             deadline: g.sandbox ? null : nightChoiceDeadlineFor(g, choiceTask),
             conditional: false,
             round: choiceTask.round,

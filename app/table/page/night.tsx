@@ -38,6 +38,7 @@ import {
 } from './tonight.ts';
 import { NightChoiceSent } from './ability-card.tsx';
 import { useMoment, useReducedMotion } from '@/hooks/use-motion';
+import { markLength } from '@/components/ability-mark';
 import { MOTION } from '@/lib/motion';
 import { role } from '@/lib/game/types';
 import { useDeeperPage } from '@/hooks/use-page-motion';
@@ -153,7 +154,7 @@ function useSentCard(game: GameView, tonight: Tonight) {
   const playing = !!sending && sending === tonight.sentMoment && !reduced;
   const length = sentTimeline(
     tonight.sent ? chosenPlayers(tonight.sent).length : 0,
-    0,
+    markLength(tonight.prompt?.kind),
   ).end;
   const answerPlaying = !!answering && !reduced;
   useEffect(() => {
@@ -264,6 +265,7 @@ export function PlayerNight({
               answers={card.answers}
               playing={card.playing}
               answerPlaying={card.answerPlaying}
+              kind={tonight.prompt.kind ?? null}
             />
             {tonight.state === 'choosing' && (
               <div className="night-choice-actions">
