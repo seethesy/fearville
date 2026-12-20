@@ -196,6 +196,32 @@ function prime(deck: Deck) {
   }
 }
 
+// ── Audio session ───────────────────────────────────────────────────────────
+// On iOS (Safari and the app shell) a playing media element moves the page's
+// audio session to playback, which the silent switch does not silence. While
+// the soundtrack plays the session is ambient instead: the switch silences it
+// as it does event sounds. Browsers without the Audio Session API skip this.
+let sessionBefore: string | undefined;
+function audioSession(on: boolean) {
+  const session = (
+    globalThis.navigator as
+      | (Navigator & { audioSession?: { type: string } })
+      | undefined
+  )?.audioSession;
+  if (!session) return;
+  try {
+    if (on && sessionBefore === undefined) {
+      sessionBefore = session.type;
+      session.type = 'ambient';
+    } else if (!on && sessionBefore !== undefined) {
+      session.type = sessionBefore;
+      sessionBefore = undefined;
+    }
+  } catch {
+    /* The default session. */
+  }
+}
+
 // ── Order ───────────────────────────────────────────────────────────────────
 /** The next track to load, skipping any that failed. */
 function pick(avoid?: number) {
@@ -231,6 +257,7 @@ function begin() {
   hold(deck, 1);
   current = deck;
   lastTrack = track;
+  audioSession(true);
   void resumeAudio();
   play(deck);
   step();
@@ -354,6 +381,7 @@ function flushLeaving() {
   clearTimeout(releaseTimer);
   for (const deck of leaving) release(deck);
   leaving = [];
+  if (state === 'off') audioSession(false);
 }
 
 onAudioChange(update);

@@ -1,6 +1,6 @@
-// The table's soundtrack: its tracks, the order they play in and the shape
-// of the crossfade between two of them. The player that streams the files
-// is components/hub/music.ts.
+// The table's soundtrack: its tracks, the order they play in, the shape of
+// the crossfade between two of them and the devices that play it. The
+// player that streams the files is components/hub/music.ts.
 
 /** The four tracks in public/audio/music/, as supplied (never re-encoded). */
 export const MUSIC_TRACKS = [
@@ -57,4 +57,18 @@ export function crossfadeCurves(steps = 64) {
     fadeIn[i] = Math.sin(angle);
   }
   return { fadeOut, fadeIn };
+}
+
+/**
+ * Whether this device plays the table's soundtrack. At a table played in
+ * person (the sandbox included) the Storyteller's device is the room's one
+ * speaker, so a player's phone plays none whatever its Music level. At an
+ * Online Play table every device plays its own.
+ */
+export function playsTableMusic(view: {
+  host: boolean;
+  sandboxHost?: boolean;
+  online?: unknown;
+}) {
+  return !!view.online || view.host || !!view.sandboxHost;
 }

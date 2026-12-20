@@ -6,6 +6,7 @@ import {
   MUSIC_TRACKS,
   crossfadeCurves,
   musicOrder,
+  playsTableMusic,
 } from '../lib/sound/music.ts';
 
 // Stand-ins for Web Audio and media elements. No track is ever loaded: a
@@ -139,6 +140,9 @@ const define = (name: string, value: unknown) =>
 define('document', page);
 define('AudioContext', Context);
 define('Audio', Media);
+// Safari's Audio Session API.
+const session = { type: 'auto' };
+define('navigator', { audioSession: session });
 
 const { setAudioPreferences, toneCue } =
   await import('../components/hub/audio.ts');
@@ -255,6 +259,7 @@ void test('at Music zero nothing is fetched; raised, one track plays at the Musi
   assert.equal(first.currentTime, 0, 'from its beginning');
   assert.equal(deckGain(first).value, 1, 'with no added fade');
   assert.equal(master().gain.value, 0.6);
+  assert.equal(session.type, 'ambient', 'the silent switch silences it');
 
   // The slider changes the level of the same track, which carries on.
   first.currentTime = 42;
@@ -269,6 +274,7 @@ void test('at Music zero nothing is fetched; raised, one track plays at the Musi
   assert.equal(master().gain.value, 0);
   t.mock.timers.tick(300);
   assert.equal(loaded().length, 0);
+  assert.equal(session.type, 'auto');
   tableMusic(false);
 });
 
@@ -450,4 +456,19 @@ void test('a missing track is skipped; with all missing the table is silent and 
 void test('the soundtrack makes no oscillators', () => {
   // Only the cues above ever made a tone.
   assert.equal(context().oscillators.length, 1);
+});
+
+void test('the Storyteller plays the music at a table in person, every device online', () => {
+  // In person, the sandbox included: the Storyteller's device only.
+  assert.equal(playsTableMusic({ host: true, online: null }), true);
+  assert.equal(playsTableMusic({ host: false, online: null }), false);
+  assert.equal(
+    playsTableMusic({ host: false, sandboxHost: true, online: null }),
+    true,
+    'the sandbox, viewed as a seat',
+  );
+  // Online Play: every device.
+  const online = { place: 'square' };
+  assert.equal(playsTableMusic({ host: false, online }), true);
+  assert.equal(playsTableMusic({ host: true, online }), true);
 });

@@ -7,6 +7,7 @@ import { SphinxGlimpse } from '@/components/sphinx-glimpse';
 import { GameEndPopup, SessionRecaps } from '@/components/session-recap';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { TableAtmosphere } from '@/components/table-atmosphere';
+import { playsTableMusic } from '@/lib/sound/music';
 import { SettingsPanel } from '@/components/hub/settings';
 import { BubblePicker } from '@/components/bubble-picker';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
@@ -121,7 +122,10 @@ export function TableScreen({
   return (
     <TableActions.Provider value={socket.fetch}>
       <TableOnline.Provider value={socket.connected}>
-        <TableAtmosphere night={game.phase === 'night'}>
+        <TableAtmosphere
+          night={game.phase === 'night'}
+          music={playsTableMusic(game)}
+        >
           <TableTutorials
             game={game}
             tab={tab}

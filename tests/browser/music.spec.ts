@@ -3,7 +3,13 @@
 // for /audio/music/ are counted by file name, since one track can take
 // several range requests.
 import { expect, test, type Page } from '@playwright/test';
-import { DESKTOP, PHONE, createLobby, skipTutorials } from './support';
+import {
+  DESKTOP,
+  PHONE,
+  createLobby,
+  joinAsGuest,
+  skipTutorials,
+} from './support';
 
 /** The music files a page asks for, by name, from now on. */
 function musicRequests(page: Page) {
@@ -21,6 +27,20 @@ async function saveSettings(page: Page, settings: Record<string, unknown>) {
     data: { action: 'preferences', settings },
   });
   expect(response.ok(), await response.text()).toBe(true);
+}
+
+const ELSEWHERE =
+  'At this table, music plays only on the Storyteller’s device.';
+
+/** Open the table's Settings dialog. */
+async function openSettings(page: Page) {
+  await page
+    .locator('header.table-header')
+    .getByRole('button', { name: 'Settings' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }
 
 /** A tap on the table that changes nothing: the page's first gesture. */
@@ -47,11 +67,7 @@ for (const [width, size] of [
       await page.waitForTimeout(1_000);
       expect([...requested]).toEqual([]);
 
-      await page
-        .locator('header.table-header')
-        .getByRole('button', { name: 'Settings' })
-        .click();
-      const dialog = page.getByRole('dialog', { name: 'Settings' });
+      const dialog = await openSettings(page);
       await dialog.getByRole('slider', { name: 'Music volume' }).fill('60');
       await expect.poll(() => requested.size).toBe(1);
       await page.waitForTimeout(1_000);
@@ -61,3 +77,78 @@ for (const [width, size] of [
     }
   });
 }
+
+for (const [width, size, other] of [
+  ['phone', PHONE, DESKTOP],
+  ['desktop', DESKTOP, PHONE],
+] as const) {
+  test(`in person, with Music at 60 everywhere, only the Storyteller's ${width} requests music`, async ({
+    page,
+    browser,
+  }) => {
+    await skipTutorials(page);
+    await page.setViewportSize(size);
+    const code = await createLobby(page, 'Music Storyteller');
+    await saveSettings(page, { music: 60 });
+    const second = await browser.newContext({ viewport: other });
+    try {
+      const storyteller = musicRequests(page);
+      await page.goto('/table');
+      await tapTable(page);
+      await expect.poll(() => storyteller.size).toBe(1);
+      // The Storyteller's own Music row has no line about another device.
+      const own = await openSettings(page);
+      await expect(
+        own.getByRole('slider', { name: 'Music volume' }),
+      ).toHaveValue('60');
+      await expect(own.getByText(ELSEWHERE)).toHaveCount(0);
+      await page.keyboard.press('Escape');
+
+      const guest = await second.newPage();
+      await skipTutorials(guest);
+      const player = musicRequests(guest);
+      await joinAsGuest(guest, code, 'Music Player');
+      const dialog = await openSettings(guest);
+      const slider = dialog.getByRole('slider', { name: 'Music volume' });
+      await expect(slider).toHaveValue('40');
+      await slider.fill('60');
+      await expect(dialog.getByText(ELSEWHERE)).toBeVisible();
+      await guest.keyboard.press('Escape');
+      await tapTable(guest);
+      await guest.waitForTimeout(1_500);
+      expect([...player], 'a player plays no music in person').toEqual([]);
+    } finally {
+      await second.close();
+      await saveSettings(page, {});
+    }
+  });
+}
+
+test('at an Online Play table every device with Music above 0 plays the soundtrack', async ({
+  page,
+  browser,
+}) => {
+  await skipTutorials(page);
+  await page.setViewportSize(DESKTOP);
+  const code = await createLobby(page, 'Online Music Storyteller', {
+    online: true,
+  });
+  const second = await browser.newContext({ viewport: PHONE });
+  try {
+    const storyteller = musicRequests(page);
+    await page.goto('/table');
+    await tapTable(page);
+    await expect.poll(() => storyteller.size).toBe(1);
+
+    const guest = await second.newPage();
+    await skipTutorials(guest);
+    const player = musicRequests(guest);
+    await joinAsGuest(guest, code, 'Online Music Player');
+    await tapTable(guest);
+    await expect.poll(() => player.size).toBe(1);
+    const dialog = await openSettings(guest);
+    await expect(dialog.getByText(ELSEWHERE)).toHaveCount(0);
+  } finally {
+    await second.close();
+  }
+});
