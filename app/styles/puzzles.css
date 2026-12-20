@@ -258,7 +258,7 @@
 }
 /* Solved: the board fades and a card in the board's palette offers the
    next step. */
-.puzzle-player-complete .puzzle-board {
+.puzzle-player-complete .puzzle-board > :not(.solved-burst) {
   opacity: 0.45;
 }
 .puzzle-player.puzzle-player-complete .puzzle-dock {
@@ -830,7 +830,59 @@
     height: 28px;
   }
 }
+/* Below 1000px the street and the clues are tabs under the tokens. The
+   clues come before Check solution, which stays on screen above the tools
+   while a long clue list scrolls, and the top row with Back stays at the
+   top. */
+.sphinx-tabs {
+  margin: 0 0 8px;
+}
+@media (max-width: 999px) {
+  .sphinx-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .sphinx-main {
+    display: contents;
+  }
+  .sphinx-check {
+    order: 1;
+  }
+  .sphinx-layout[data-view='street'] [data-panel='clues'],
+  .sphinx-layout[data-view='clues'] [data-panel='street'] {
+    display: none;
+  }
+  .sphinx-layout .rite-clues {
+    margin: 0 0 12px;
+  }
+  .puzzle-play .sphinx-layout[data-view='clues'] .sphinx-check {
+    position: sticky;
+    bottom: calc(
+      12px + env(safe-area-inset-bottom) + var(--puzzle-dock-height, 64px)
+    );
+    z-index: 39;
+    margin: 0 -10px;
+    padding: 8px 10px;
+    background: var(--card);
+  }
+  /* A clue reached with the keyboard is not hidden under the top row or
+     Check solution. */
+  .puzzle-play .sphinx-layout[data-view='clues'] .puzzle-clue {
+    scroll-margin: 72px 0 calc(var(--puzzle-dock-height, 64px) + 90px);
+  }
+  .puzzle-play-screen:has(.sphinx-layout[data-view='clues']) .puzzle-play-top {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    margin: calc(-1 * max(8px, env(safe-area-inset-top))) -12px 0;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    background: var(--background);
+  }
+}
 @media (min-width: 1000px) {
+  .sphinx-tabs {
+    display: none;
+  }
   .sphinx-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
@@ -952,17 +1004,99 @@
   .puzzle-player .escape-puzzle {
     padding: 0;
   }
-  /* The Sphinx's tokens, street and Check solution fit above the tools; the
-     clues follow them. */
+  /* The Sphinx's tokens, tabs, street and Check solution fit above the
+     tools. */
   .puzzle-play .puzzle-player .puzzle-street {
-    margin: 8px 0 4px;
-    padding-bottom: 32px;
+    margin: 4px 0;
+    padding-bottom: 18px;
   }
-  .puzzle-play .sphinx-main > .hint {
+  .puzzle-play .puzzle-place .rite-place-art {
+    height: 78px;
+  }
+  .puzzle-play .sphinx-street-panel > .hint {
     margin: 0 0 8px;
   }
   .puzzle-player .escape-frame {
     margin: 4px auto;
+  }
+}
+
+/* Phones: each Ritual section fits between the sticky bar and the tools.
+   The tab names the section, so its heading is read out but not shown; the
+   omens tablet and the inscription tighten, and the grimoire's reader takes
+   the height that is left. */
+@media (max-width: 800px) {
+  .puzzle-play .puzzle-ritual-layout [data-panel] > h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .puzzle-play .puzzle-ritual-bar {
+    margin-bottom: 10px;
+  }
+  .puzzle-play .puzzle-divination .omens-tablet {
+    width: min(100%, 180px);
+  }
+  .puzzle-play
+    .puzzle-divination
+    [data-panel='omens']:not(:has(.puzzle-inscription))
+    .omens-tablet {
+    width: min(100%, 300px);
+  }
+  .puzzle-play .puzzle-inscription {
+    margin-top: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .puzzle-play .puzzle-inscription h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .puzzle-play .puzzle-inscription ol {
+    margin: 6px 0 0;
+    padding-left: 20px;
+    line-height: 1.45;
+  }
+  .puzzle-play .puzzle-inscription summary {
+    padding: 6px 0 0;
+  }
+  .puzzle-play .puzzle-divination .grimoire-heading {
+    gap: 10px;
+    margin: 0 0 6px;
+  }
+  .puzzle-play .puzzle-divination .grimoire-heading .grimoire-cover {
+    width: 34px;
+    height: 40px;
+  }
+  .puzzle-play .puzzle-divination .grimoire-heading h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .puzzle-play .puzzle-divination .grimoire-heading p {
+    font-size: 13px;
+  }
+  .puzzle-play .puzzle-divination .grimoire-reader {
+    max-height: max(220px, calc(100dvh - 590px));
+  }
+  .puzzle-play .puzzle-divination .grimoire-scroll-hint {
+    margin: 6px 0;
+    font-size: 13px;
+  }
+  .puzzle-play .puzzle-altar.altar-scene {
+    margin-top: 0;
+  }
+  .puzzle-play .puzzle-altar.altar-scene {
+    gap: 6px;
+  }
+  .puzzle-play .puzzle-altar .altar-control {
+    margin: 0;
+  }
+  .puzzle-play [data-panel='altar'] > .primary {
+    width: 100%;
+    margin-top: 8px;
   }
 }
 

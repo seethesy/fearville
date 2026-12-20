@@ -243,6 +243,11 @@ function seatAvatar(id: string) {
   return null;
 }
 
+/** The line above a declaration's death: the acting player, and the role
+ * only where their public declaration named it. */
+const byLine = (by: NonNullable<DeathMoment['by']>) =>
+  by.role ? `${by.name} · the ${by.role}` : by.name;
+
 /**
  * A public death: each dead player's portrait and name move from their
  * seat (or rise in) to the centre, and two strokes cross the portrait out,
@@ -284,6 +289,7 @@ function DeathAnnouncement({
     });
   }, [moment, reduced]);
   const dawn = moment.kind === 'dawn';
+  const by = moment.by;
   const names = moment.players.map((p) => p.name);
   const list =
     names.length > 1
@@ -308,10 +314,16 @@ function DeathAnnouncement({
       <output className="sr-only">
         {dawn
           ? `Dawn · Night ${moment.number}. ${list} died during the night.`
-          : `${list} was executed.`}
+          : by
+            ? `${byLine(by)}: ${list} is struck down.`
+            : `${list} was executed.`}
       </output>
       <span className="moment-death-line" aria-hidden="true">
-        {dawn ? `Dawn · Night ${moment.number}` : `Day ${moment.number}`}
+        {dawn
+          ? `Dawn · Night ${moment.number}`
+          : by
+            ? byLine(by)
+            : `Day ${moment.number}`}
       </span>
       <span className="moment-death-row" aria-hidden="true">
         {moment.players.map((player, i) => (
@@ -351,7 +363,7 @@ function DeathAnnouncement({
         ))}
       </span>
       <span className="moment-death-caption" aria-hidden="true">
-        {dawn ? 'Died during the night.' : 'Executed.'}
+        {dawn ? 'Died during the night.' : by ? 'is struck down.' : 'Executed.'}
       </span>
       <span className="moment-death-skip" aria-hidden="true">
         Tap to continue

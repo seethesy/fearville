@@ -15,6 +15,7 @@ import {
   DivinationPuzzle,
 } from './controls';
 import { HowToPlayText } from './how-to-play';
+import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
 
 type Position = {
   blocks: Block[];
@@ -62,12 +63,19 @@ export function PuzzlePlayer(props: PlayerProps) {
 function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   const solvedId = useId();
   const solvedCard = useRef<HTMLElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState(() => startPosition(puzzle));
   const [history, setHistory] = useState<Position[]>([]);
   const [moves, setMoves] = useState(0);
   const [checks, setChecks] = useState(0);
   const [hints, setHints] = useState(0);
   const [solved, setSolved] = useState(false);
+  // When this attempt was solved: names the solve, so each one plays its
+  // solved moment once.
+  const [solvedAt, setSolvedAt] = useState(0);
+  const solving = useSolvedMoment(
+    solved && solvedAt ? `puzzle-solved:${solvedAt}` : null,
+  );
   const [notice, setNotice] = useState('');
   const [hint, setHint] = useState('');
   const [reset, setReset] = useState(0);
@@ -82,6 +90,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     setMoves(0);
     setChecks(0);
     setSolved(false);
+    setSolvedAt(0);
     setHint('');
     setNotice(
       'Original puzzle restored. Hints remain counted for this attempt.',
@@ -90,6 +99,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   };
   const complete = (result: PuzzleResult) => {
     setSolved(true);
+    setSolvedAt(Date.now());
     setNotice('');
     setHint('');
     onComplete?.(result);
@@ -103,6 +113,21 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     card.scrollIntoView?.({ block: 'nearest' });
     card.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }, [solved]);
+  // The tools' height, for a control that must stay on screen just above
+  // them (the Sphinx's Check solution while its clues scroll).
+  useEffect(() => {
+    const element = dock.current;
+    const player = element?.parentElement;
+    if (!element || !player || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() =>
+      player.style.setProperty(
+        '--puzzle-dock-height',
+        `${element.offsetHeight}px`,
+      ),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const change = (next: Position, nudge = '') => {
     if (solved) return;
     let count = moves + 1;
@@ -232,11 +257,14 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     <div
       className={`puzzle-player ${solved ? 'puzzle-player-complete' : ''}`}
       data-pattern={puzzle.pattern}
+      data-solving={solving || undefined}
     >
       <dl className="puzzle-metrics">
         <div>
           <dt>{changes ? 'Changes' : 'Moves'}</dt>
-          <dd>{moves}</dd>
+          <dd>
+            <Tick value={moves} />
+          </dd>
         </div>
         {par !== undefined && (
           <div>
@@ -258,13 +286,16 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
           <div>
             <dt>Placed</dt>
             <dd>
-              {position.placements.reduce(
-                (total, row) =>
-                  total +
-                  Number(row.character >= 0) +
-                  Number(row.activity >= 0),
-                0,
-              )}{' '}
+              <Tick
+                landing
+                value={position.placements.reduce(
+                  (total, row) =>
+                    total +
+                    Number(row.character >= 0) +
+                    Number(row.activity >= 0),
+                  0,
+                )}
+              />{' '}
               / 10
             </dd>
           </div>
@@ -272,6 +303,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
       </dl>
       <HowToPlayText pattern={puzzle.pattern} />
       <div className="puzzle-board">
+        {solving && <SolvedBurst />}
         {puzzle.board && (
           <EscapePuzzle
             key={reset}
@@ -326,7 +358,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
       </div>
       {/* Notices and the tools travel together: on phones they rest on
           the bottom edge, so a hint shows beside the tools that asked. */}
-      <div className="puzzle-dock">
+      <div className="puzzle-dock" ref={dock}>
         <div className="puzzle-notes" aria-live="polite" aria-atomic="true">
           {notice && <p className="puzzle-feedback">{notice}</p>}
           {hint && (
@@ -335,8 +367,14 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             </p>
           )}
         </div>
-        {!solved && (
-          <div className="puzzle-tools">
+        {/* While the solved moment plays, the tools fade out under the
+            rising card. */}
+        {(!solved || solving) && (
+          <div
+            className="puzzle-tools"
+            inert={solving || undefined}
+            aria-hidden={solving || undefined}
+          >
             <button
               type="button"
               className="secondary"
@@ -386,5 +424,24 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * A count that pulses once when it changes (never on the first render). With
+ * `landing` the new count shows as a glide lands, `MOTION.glide` later.
+ */
+function Tick({ value, landing }: { value: number; landing?: boolean }) {
+  const [first] = useState(value);
+  const [changed, setChanged] = useState(false);
+  if (!changed && value !== first) setChanged(true);
+  return (
+    <span
+      key={value}
+      className={changed ? 'metric-tick' : undefined}
+      data-landing={landing || undefined}
+    >
+      {value}
+    </span>
   );
 }

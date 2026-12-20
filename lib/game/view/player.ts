@@ -1,5 +1,6 @@
 import { resolvedAvatars } from '../avatars.ts';
-import { masksTaskKey } from '../engine/shared.ts';
+import { MASKED_TASK, masksTaskKey, shownTaskKey } from '../engine/shared.ts';
+import { cardKind } from '../ability-kinds.ts';
 import { riteView } from '../../rite/view.ts';
 import {
   SCRIPTS,
@@ -139,6 +140,16 @@ export function view(
         ? {
             // An Amnesiac's task key would name their role.
             task: maskedTaskKey(me, choiceTask.key),
+            // The kind of ability the card belongs to, for its mark: of the
+            // role the player believes they hold, none when it is masked.
+            kind:
+              me && masksTaskKey(me)
+                ? null
+                : cardKind(
+                    choiceTask.role,
+                    choiceTask.role === 'nightmare' &&
+                      !!g.hms?.nightmare?.bound,
+                  ),
             deadline: g.sandbox ? null : nightChoiceDeadlineFor(g, choiceTask),
             conditional: false,
             round: choiceTask.round,
@@ -293,6 +304,7 @@ export function view(
       g.phase !== 'night' && g.phase !== 'lobby'
         ? (g.dawnAnnouncement ?? null)
         : null,
+    declaredDeath: declaredDeath(g),
     hostName: g.hostName,
     host: a.host,
     me: a.id,
@@ -496,9 +508,27 @@ export function view(
 // The night choice key a player posts back. Task keys start with the role
 // id, so an Amnesiac, Fractured player or Lost Soul gets an opaque key
 // instead (see the nightChoice command).
-export const AMNESIAC_TASK = 'choice';
+export const AMNESIAC_TASK = MASKED_TASK;
 function maskedTaskKey(me: Player | undefined, key: string) {
-  return me && masksTaskKey(me) ? AMNESIAC_TASK : key;
+  return me ? shownTaskKey(me, key) : key;
+}
+// A Vigilante's kill by day once it is public, for the death announcement
+// every seat plays: the acting player and the target, as the public
+// declaration and death name them, and the role only where the declaration
+// named it (never for an Amnesiac). Shown until the day ends.
+function declaredDeath(g: Game) {
+  const k = g.hms?.declaredKill;
+  if (!k?.died || k.day !== g.day) return null;
+  if (['night', 'lobby', 'ended'].includes(g.phase)) return null;
+  if (g.players.find((p) => p.id === k.target)?.publicAlive !== false)
+    return null;
+  return {
+    id: k.id,
+    player: k.player,
+    by: nameOf(g, k.player),
+    role: k.named ? (role('vigilante')?.name ?? null) : null,
+    target: k.target,
+  };
 }
 // The viewer's own character card. Hidden curses (Drunk, Sinful) never
 // appear; shown curses add their text and tips. An Amnesiac never sees their

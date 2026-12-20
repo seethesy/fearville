@@ -1,6 +1,15 @@
-// One legal move in a Night Rite puzzle changes the board.
-import { expect, test, type Locator } from '@playwright/test';
-import { closeNightPopups, openFixture, skipTutorials } from './support';
+// One legal move in a Night Rite puzzle changes the board, and the vigil
+// boards keep the Puzzle Room's phone layout: the Sphinx's Street and Clues
+// tabs and the Ritual's altar thumbnails.
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import {
+  boxOf,
+  closeNightPopups,
+  openFixture,
+  PHONE,
+  skipTutorials,
+  viewAs,
+} from './support';
 
 type Piece = {
   label: string;
@@ -126,4 +135,112 @@ test('a legal Escape Fearville slide changes the board', async ({ page }) => {
   ).toHaveCount(0);
   // One slide per turn: the turn passes on.
   await expect(pass).toBeHidden();
+});
+
+/** Every seat of the open fixture, as the point of view switcher names it. */
+async function seatNames(page: Page) {
+  const pov = page.getByRole('radiogroup', { name: 'Point of view' });
+  await expect(pov.getByRole('radio')).not.toHaveCount(0);
+  return (
+    await pov
+      .getByRole('radio')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+  ).filter((name): name is string => !!name && name !== 'Storyteller');
+}
+
+async function openVigil(page: Page, fixture: string) {
+  await skipTutorials(page);
+  await closeNightPopups(page);
+  await openFixture(page, fixture);
+  return seatNames(page);
+}
+
+test.describe('vigil boards on a phone', () => {
+  test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
+
+  test('the Sphinx has Street and Clues tabs, and only evil seats hold forged clues', async ({
+    page,
+  }) => {
+    const seats = await openVigil(page, 'rite-grid');
+    const rite = page.getByRole('region', { name: 'Night Rite' });
+    const forged: string[] = [];
+    const plain: string[] = [];
+    for (const seat of seats) {
+      await viewAs(page, seat);
+      await page.getByRole('button', { name: 'Open puzzle' }).click();
+      const tabs = rite.getByRole('group', { name: 'Sphinx sections' });
+      const submit = rite.getByRole('button', { name: 'Submit for tonight' });
+      await expect(tabs).toBeVisible();
+      await expect(
+        rite.getByRole('region', { name: /^Street and token trays/ }),
+      ).toBeVisible();
+      await expect(
+        rite.getByRole('region', { name: 'Clues', exact: true }),
+      ).toBeHidden();
+      await expect(submit).toBeVisible();
+      await tabs.getByRole('button', { name: 'Clues' }).click();
+      const clues = rite.getByRole('region', { name: 'Clues', exact: true });
+      await expect(clues).toBeVisible();
+      await expect(
+        rite.getByRole('region', { name: /^Street and token trays/ }),
+      ).toBeHidden();
+      // Submit for tonight follows either tab.
+      expect((await boxOf(submit)).y).toBeGreaterThan((await boxOf(clues)).y);
+      const extra = clues.getByRole('heading', {
+        name: 'Extra clues · Evil only',
+      });
+      ((await extra.count()) ? forged : plain).push(seat);
+      if (forged.length && plain.length) break;
+    }
+    // Forged clues reach evil seats only, so some seats show them and some
+    // do not (lib/rite/view.ts; tests/rite.test.ts checks who).
+    expect(forged.length, 'a seat with forged clues').toBeGreaterThan(0);
+    expect(plain.length, 'a seat without forged clues').toBeGreaterThan(0);
+  });
+
+  test('each Ritual altar control shows its painting as a thumbnail beside its picker', async ({
+    page,
+  }) => {
+    const seats = await openVigil(page, 'rite-ritual');
+    await viewAs(page, seats[0]);
+    await page.getByRole('button', { name: 'Open puzzle' }).click();
+    const rite = page.getByRole('region', { name: 'Night Rite' });
+    const controls = rite.locator('.altar-scene .altar-control');
+    await expect(controls).toHaveCount(3);
+    for (const control of await controls.all()) {
+      const art = await boxOf(control.locator('.rite-altar-art'));
+      expect(art.width).toBeLessThanOrEqual(72);
+      const pick = await boxOf(
+        control
+          .locator(
+            '.rite-control-buttons, .rite-offering-slots, .rite-art-control > span',
+          )
+          .first(),
+      );
+      expect(pick.x).toBeGreaterThanOrEqual(art.x + art.width);
+    }
+  });
+});
+
+test.describe('vigil boards on a wide screen', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+
+  test('the Sphinx shows its clues under the street with no tabs', async ({
+    page,
+  }) => {
+    const seats = await openVigil(page, 'rite-grid');
+    await viewAs(page, seats[0]);
+    await page.getByRole('button', { name: 'Open puzzle' }).click();
+    const rite = page.getByRole('region', { name: 'Night Rite' });
+    await expect(
+      rite.getByRole('group', { name: 'Sphinx sections' }),
+    ).toBeHidden();
+    const street = await boxOf(
+      rite.getByRole('region', { name: /^Street and token trays/ }),
+    );
+    const clues = await boxOf(
+      rite.getByRole('region', { name: 'Clues', exact: true }),
+    );
+    expect(clues.y).toBeGreaterThan(street.y + street.height);
+  });
 });

@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import type { RiteView, RitePuzzleView } from '@/lib/rite/view';
 import { vigilNames } from '@/lib/rite/types';
@@ -14,6 +14,7 @@ import { Sphinx } from './sphinx.tsx';
 import { Divination } from './divination.tsx';
 import { HostVigil } from './vigil.tsx';
 import { InlineFeedback } from '@/components/feedback/inline';
+import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
 export type Reply = {
   rite: RiteView;
   serverNow: number;
@@ -21,10 +22,14 @@ export type Reply = {
   error?: string;
   summary?: string;
 };
+/**
+ * Sends a Rite action. Resolves true when the server accepted it, and false
+ * when it was refused (or a ritual faltered), so the board can show where.
+ */
 export type Send = (
   action: string,
   payload?: Record<string, unknown>,
-) => Promise<void>;
+) => Promise<boolean>;
 export function NightRite({
   game,
   mode = 'play',
@@ -43,8 +48,7 @@ export function NightRite({
     }),
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
-    [busy, setBusy] = useState(false),
-    [flash, setFlash] = useState(false);
+    [busy, setBusy] = useState(false);
   const latest = useRef(reply);
   const [clock, setClock] = useState(() => ({
     now: Date.now(),
@@ -76,15 +80,15 @@ export function NightRite({
       serverNow: game.serverNow,
     });
   }, [game.rite, game.version, game.serverNow, apply]);
+  // A refusal is announced in the alert below, with the error cue and
+  // vibration; the board shows which piece and what blocked it.
   const fail = useCallback((message: string) => {
     setError(message);
-    setFlash(true);
     errorCue();
     haptic('error');
-    setTimeout(() => setFlash(false), 400);
   }, []);
   const send: Send = async (action, payload = {}) => {
-    if (sending.current || !online) return;
+    if (sending.current || !online) return false;
     sending.current = true;
     setBusy(true);
     setError('');
@@ -111,13 +115,20 @@ export function NightRite({
         throw Error(next.error || 'That action could not be completed.');
       apply(next);
       setNotice(next.summary ?? '');
-      if (next.summary?.includes('falters') || next.summary?.includes('ruined'))
+      if (
+        next.summary?.includes('falters') ||
+        next.summary?.includes('ruined')
+      ) {
         fail(next.summary);
-      else if (!game.host) haptic('tap');
+        return false;
+      }
+      if (!game.host) haptic('tap');
+      return true;
     } catch (e) {
       fail(
         e instanceof Error ? e.message : 'That action could not be completed.',
       );
+      return false;
     } finally {
       sending.current = false;
       setPrediction(null);
@@ -130,6 +141,14 @@ export function NightRite({
   const seconds = deadline
     ? Math.max(0, Math.ceil((deadline - clock.now - clock.offset) / 1000))
     : null;
+  // Every device that shows the vigil's puzzle plays its solved moment once
+  // when it is solved; a load or reconnect into a solved puzzle does not.
+  const solvedHeading = useId();
+  const solving = useSolvedMoment(
+    own?.phase === 'done' && r && !r.host
+      ? `rite-solved:${game.code}:${r.epoch}:${r.squad.id}`
+      : null,
+  );
   const previous = useRef<{ ruined?: string; phase?: string }>({});
   useEffect(() => {
     if (own?.phase === 'turn' && previous.current.phase === 'wait') playCue();
@@ -152,10 +171,7 @@ export function NightRite({
   )
     return null;
   return (
-    <section
-      className={'night-rite ' + (flash ? 'rite-flash' : '')}
-      aria-label="Night Rite"
-    >
+    <section className="night-rite" aria-label="Night Rite">
       <header className="rite-heading">
         <h2>
           {mode === 'setup'
@@ -265,9 +281,14 @@ export function NightRite({
                 )}
                 {own.phase === 'done' && (
                   <>
-                    <p className="rite-state">
-                      Your vigil’s puzzle is complete.
-                    </p>
+                    <section
+                      className="rite-solved"
+                      aria-labelledby={solvedHeading}
+                      data-solving={solving || undefined}
+                    >
+                      <h3 id={solvedHeading}>Solved</h3>
+                      <p>Your vigil’s puzzle is complete.</p>
+                    </section>
                     {/* Rate this puzzle (sampled, dismissible). */}
                     <InlineFeedback
                       context="puzzle"
@@ -276,36 +297,41 @@ export function NightRite({
                     />
                   </>
                 )}
-                {own.type === 'board' && (
-                  <Escape puzzle={own} send={send} busy={busy || !online} />
-                )}
-                {own.type === 'lab' && (
-                  <Laboratory
-                    key={own.turn ?? own.vote?.id ?? own.phase}
-                    puzzle={own}
-                    send={send}
-                    busy={busy || !online}
-                  />
-                )}
-                {own.type === 'grid' && (
-                  <Sphinx
-                    key={r.epoch}
-                    puzzle={own}
-                    send={send}
-                    busy={busy || !online}
-                  />
-                )}
-                {own.type === 'ritual' && (
-                  <Divination
-                    key={JSON.stringify(own.altar)}
-                    puzzle={own}
-                    send={send}
-                    busy={busy || !online}
-                    name={(id) =>
-                      game.players.find((p) => p.id === id)?.name ?? 'Player'
-                    }
-                  />
-                )}
+                <div
+                  className="rite-board"
+                  data-solved={own.phase === 'done' || undefined}
+                  data-solving={solving || undefined}
+                >
+                  {solving && <SolvedBurst />}
+                  {own.type === 'board' && (
+                    <Escape puzzle={own} send={send} busy={busy || !online} />
+                  )}
+                  {own.type === 'lab' && (
+                    <Laboratory
+                      puzzle={own}
+                      send={send}
+                      busy={busy || !online}
+                    />
+                  )}
+                  {own.type === 'grid' && (
+                    <Sphinx
+                      key={r.epoch}
+                      puzzle={own}
+                      send={send}
+                      busy={busy || !online}
+                    />
+                  )}
+                  {own.type === 'ritual' && (
+                    <Divination
+                      puzzle={own}
+                      send={send}
+                      busy={busy || !online}
+                      name={(id) =>
+                        game.players.find((p) => p.id === id)?.name ?? 'Player'
+                      }
+                    />
+                  )}
+                </div>
               </>
             )}
           </>

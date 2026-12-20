@@ -1,5 +1,6 @@
 // The Sphinx's Riddles is solved by tapping tokens onto places,
-// with full names, keyboard support and the clues beside the street.
+// with full names, keyboard support and the clues beside the street (a tab
+// beside it on phones).
 import { expect, test, type Page } from '@playwright/test';
 import {
   box,
@@ -124,7 +125,18 @@ for (const [name, viewport] of [
 
     test('the clue list has no inner scroll box', async ({ page }) => {
       await openPuzzle(page, 'grid', SEED);
-      const clues = page.locator('.rite-clues');
+      // On phones the clues are a tab beside the street.
+      if (name === 'phone')
+        await page
+          .getByRole('group', { name: 'Sphinx sections' })
+          .getByRole('button', { name: 'Clues' })
+          .click();
+      else
+        await expect(
+          page.getByRole('group', { name: 'Sphinx sections' }),
+        ).toBeHidden();
+      const clues = page.getByRole('region', { name: 'Clues', exact: true });
+      await expect(clues).toBeVisible();
       expect(
         await clues.evaluate((el) => [
           getComputedStyle(el).overflowY,

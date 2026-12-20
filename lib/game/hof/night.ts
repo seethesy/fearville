@@ -288,6 +288,7 @@ export function hofBeginNight(g: Game) {
   // A Vigilante declaration or Magistrate pardon left unresolved belongs to
   // the day that ended; it must not hold a later day's execution.
   delete s.vigilante;
+  delete s.declaredKill;
   delete s.magistrate;
   delete s.pardon;
   for (const p of g.players) {

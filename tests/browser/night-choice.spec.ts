@@ -129,13 +129,20 @@ test('a night choice shows the players as neutral bubbles, picked by keyboard', 
   const confirm = dialog.getByRole('button', { name: `Confirm ${picked}` });
   await confirm.focus();
   await page.keyboard.press('Enter');
-  await expect(dialog.locator('output')).toHaveText(
-    'Sent. Waiting for Storyteller confirmation.',
-  );
-  // The sent choice stays checked.
+  // The picker gives way to the chosen player and the sent line.
+  await expect(dialog.locator('output')).toHaveText('Sent to the Storyteller');
+  await expect(choose).toHaveCount(0);
+  await expect(
+    dialog.getByRole('list', { name: 'Your choice' }).getByText(picked),
+  ).toBeVisible();
+  // Change choice opens the picker again with the sent choice checked.
+  await dialog.getByRole('button', { name: 'Change choice' }).click();
   await expect(
     choose.getByRole('radio', { name: picked, exact: true }),
   ).toHaveAttribute('aria-checked', 'true');
+  await expect(dialog.locator('output')).toHaveText(
+    'Sent. Waiting for Storyteller confirmation.',
+  );
 });
 
 test('the point of view switcher is a keyboard bubble picker that fits a phone', async ({
@@ -198,6 +205,9 @@ test('profile privacy and the wallet filter are keyboard bubble pickers that fit
   await expect(page.locator('main select')).toHaveCount(0);
   await expectTouchable(record.getByRole('radio'));
   await expectNoSidewaysScroll(page);
+  // The picker stays disabled until the saved settings load; keys pressed
+  // before then are ignored.
+  await expect(record.locator('[aria-disabled="true"]')).toHaveCount(0);
   await record.getByRole('radio', { name: 'Only me', exact: true }).focus();
   await page.keyboard.press('Home');
   await page.keyboard.press('Enter');

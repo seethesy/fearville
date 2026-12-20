@@ -19,6 +19,7 @@ import {
   nightTaskPlayer,
   openFixture,
   openTab,
+  patchViews,
   skipTutorials,
   viewAs,
 } from './support';
@@ -332,3 +333,105 @@ for (const [label, viewport] of [
       await expect(overlay).toHaveCount(0, { timeout: 6_000 });
     });
   });
+
+/** The table refetches its view when its page is shown again. */
+const refetchView = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+
+// A public ability's kill by day: the same announcement, with the acting
+// player and the role their public declaration named on the line above.
+// The view is patched with the public record (lib/game/view/player.ts
+// declaredDeath); tests/table-moments.test.ts covers when the server sets it.
+for (const [label, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const)
+  test.describe(`a declared kill at ${label} width`, () => {
+    test.use({ viewport });
+
+    test('a Vigilante’s kill by day plays the death announcement with the acting player and the role', async ({
+      page,
+    }) => {
+      let declared: { role: string | null } | null = null;
+      await patchViews(page, (view) => {
+        if (!declared) return;
+        const players = view.players as {
+          id: string;
+          name: string;
+          publicAlive: boolean;
+        }[];
+        const alive = players.filter((p) => p.publicAlive);
+        const [by, target] = alive;
+        target.publicAlive = false;
+        view.declaredDeath = {
+          id: 'kill-1',
+          player: by.id,
+          by: by.name,
+          role: declared.role,
+          target: target.id,
+        };
+      });
+      await skipTutorials(page);
+      await openFixture(page, 'discussion');
+      const seat = 'Player 1';
+      await viewAs(page, seat);
+      const announcement = page.getByTestId('death-announcement');
+      await expect(announcement).toHaveCount(0);
+      declared = { role: 'Vigilante' };
+      await refetchView(page);
+      await expect(announcement).toBeVisible();
+      await expect(announcement.locator('.moment-death-line')).toHaveText(
+        /^Player \d+ · the Vigilante$/,
+      );
+      await expect(announcement.locator('.moment-death-caption')).toHaveText(
+        'is struck down.',
+      );
+      await announcement.click();
+      await expect(announcement).toHaveCount(0);
+      // A reload does not replay it, on the Storyteller's view the Sandbox
+      // opens on or back on the seat.
+      await page.reload();
+      await expect(page.locator('.table-header .table-identity')).toHaveText(
+        'STORYTELLER',
+      );
+      await page.waitForTimeout(500);
+      await expect(announcement).toHaveCount(0);
+      await viewAs(page, seat);
+      await page.waitForTimeout(500);
+      await expect(announcement).toHaveCount(0);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+  });
+
+test('an Amnesiac’s kill by day names only the acting player', async ({
+  page,
+}) => {
+  let on = false;
+  await patchViews(page, (view) => {
+    if (!on) return;
+    const players = view.players as {
+      id: string;
+      name: string;
+      publicAlive: boolean;
+    }[];
+    const [by, target] = players.filter((p) => p.publicAlive);
+    target.publicAlive = false;
+    view.declaredDeath = {
+      id: 'kill-2',
+      player: by.id,
+      by: by.name,
+      role: null,
+      target: target.id,
+    };
+  });
+  await skipTutorials(page);
+  await openFixture(page, 'discussion');
+  await viewAs(page, 'Player 1');
+  const announcement = page.getByTestId('death-announcement');
+  on = true;
+  await refetchView(page);
+  await expect(announcement.locator('.moment-death-line')).toHaveText(
+    /^Player \d+$/,
+  );
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});

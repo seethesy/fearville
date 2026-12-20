@@ -274,6 +274,9 @@
   font-size: 12px;
   line-height: 1.5;
 }
+/* A table panel (the flow panel, the night card) falters when an action is
+   refused. Puzzle boards nudge the refused piece instead
+   (app/styles/motion.css). */
 .rite-flash {
   animation: rite-falter 0.4s ease-out;
 }

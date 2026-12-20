@@ -390,9 +390,10 @@ for (const [label, viewport] of [
       await expect.poll(() => taken).toBe(true);
       closed = true;
       await refetch(page);
-      await expect(tonight(page)).toContainText(
-        'Choice sent. The Storyteller will confirm your action.',
-      );
+      await expect(tonight(page)).toContainText('Sent to the Storyteller');
+      await expect(
+        tonight(page).getByRole('list', { name: 'Your choice' }),
+      ).toContainText(name);
       await expect(tonight(page)).not.toContainText('will decide');
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });

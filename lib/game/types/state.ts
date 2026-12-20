@@ -95,6 +95,10 @@ export type Message = {
   text: string;
   at: number;
   kind: 'chat' | 'info' | 'correction';
+  /** On the Storyteller's private answer to a player's night choice: the
+   * card it answers (`choiceAnswerKey`), so the player's own Tonight card
+   * can show it. */
+  answers?: string;
 };
 export type Log = { id: string; text: string; at: number; public: boolean };
 export type NightChoice = {
@@ -188,6 +192,17 @@ export type HmsState = {
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
   owedSince?: Record<string, number>; // Vengeful: when the owner could first declare (death by day, or the dawn after)
   vigilante?: { player: string; target: string }; // declaration awaiting ruling
+  // A ruled Vigilante kill by day, for its public announcement once the
+  // target dies of it (`died`). `named`: the public declaration named the
+  // Vigilante.
+  declaredKill?: {
+    id: string;
+    player: string;
+    target: string;
+    named: boolean;
+    day: number;
+    died?: boolean;
+  };
   // retired Researcher declarations (saved tables)
   research?: Record<
     string,

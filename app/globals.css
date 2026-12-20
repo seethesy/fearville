@@ -3643,6 +3643,248 @@ h3,
   margin-top: 2px;
   color: var(--muted-foreground);
 }
+/* The role's icon beside the night choice's title. */
+.choice-role {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--input);
+  border-radius: 12px;
+  color: var(--accent-text);
+}
+.choice-role .role-icon {
+  width: 24px;
+  height: 24px;
+}
+/* The sent card (app/table/page/ability-card.tsx): the chosen players with
+   the ability's mark, the sent line, then the Storyteller's answer. */
+.ability-sent {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ability-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+}
+.ability-target {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 96px;
+  min-width: 0;
+  text-align: center;
+}
+.ability-avatar {
+  position: relative;
+  display: inline-grid;
+  width: 56px;
+  height: 56px;
+}
+.ability-avatar .portrait-stage {
+  width: 56px;
+  height: 56px;
+}
+.ability-target-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.ability-target-sub {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.ability-made {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ability-made p {
+  margin: 0;
+  font-weight: 600;
+}
+.ability-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ability-status svg {
+  width: 16px;
+  height: 16px;
+}
+.ability-answer {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.ability-answer p {
+  margin: 0;
+}
+.ability-answer-label {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ability-answer-text {
+  font-size: 1.0625rem;
+  white-space: pre-line;
+}
+/* The eight ability marks (components/ability-mark.tsx), drawn still: on
+   a chosen avatar, beside a choice made, or on the character reveal's
+   icon. The foreground colour only, never a team colour. */
+.ability-mark {
+  position: absolute;
+  inset: 0;
+  color: var(--foreground);
+  pointer-events: none;
+}
+.ability-mark > span {
+  position: absolute;
+  display: block;
+}
+.ability-mark > .mark-badge {
+  right: -6px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--card);
+}
+.mark-badge svg {
+  width: 13px;
+  height: 13px;
+}
+.mark-ring {
+  inset: -6px;
+  border: 2.5px solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--background);
+}
+.mark-ring.is-dashed {
+  border-style: dashed;
+}
+.mark-ring.is-thin {
+  border-width: 1px;
+  opacity: 0.7;
+}
+.mark-pulse {
+  inset: -6px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+}
+/* The lens passes across the chosen players and is gone when still. */
+.mark-lens {
+  inset: 10%;
+  opacity: 0;
+}
+.mark-lens i {
+  position: absolute;
+  inset: 0;
+  border: 3px solid currentColor;
+  border-radius: 50%;
+  background: #ffffff14;
+  box-shadow: 0 0 0 2px var(--background);
+}
+.mark-lens::after {
+  content: '';
+  position: absolute;
+  left: 82%;
+  top: 82%;
+  width: 42%;
+  height: 4px;
+  border-radius: 4px;
+  background: currentColor;
+  rotate: 45deg;
+  transform-origin: left center;
+}
+.mark-strokes {
+  inset: -4%;
+  rotate: -35deg;
+}
+.mark-strokes i {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  height: 4px;
+  border-radius: 4px;
+  background: currentColor;
+  box-shadow: 0 0 0 1.5px var(--background);
+  transform-origin: left center;
+}
+.mark-strokes i:nth-child(1) {
+  top: 28%;
+}
+.mark-strokes i:nth-child(2) {
+  top: 48%;
+}
+.mark-strokes i:nth-child(3) {
+  top: 68%;
+}
+/* Harm dims the chosen avatar (opacity only). */
+.ability-avatar:has(.ability-mark[data-kind='harm']) .portrait-stage {
+  opacity: 0.55;
+}
+.mark-rays {
+  left: 50%;
+  top: -6px;
+  width: 0;
+  height: 0;
+}
+.mark-rays i {
+  position: absolute;
+  left: -1.5px;
+  bottom: 0;
+  width: 3px;
+  height: 9px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: 50% 100%;
+}
+.mark-rays i:nth-child(1) {
+  rotate: -40deg;
+  translate: -12px 6px;
+}
+.mark-rays i:nth-child(3) {
+  rotate: 40deg;
+  translate: 12px 6px;
+}
+.ability-mark-solo {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.role-reveal-icon {
+  position: relative;
+}
+.role-reveal-icon .ability-mark > .mark-badge {
+  right: -2px;
+  bottom: -2px;
+  width: 30px;
+  height: 30px;
+}
+.role-reveal-icon .mark-badge svg {
+  width: 18px;
+  height: 18px;
+}
 .tonight-card .bubble-field {
   margin-bottom: 0;
 }

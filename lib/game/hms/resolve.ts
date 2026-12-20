@@ -11,7 +11,14 @@
 import { type Game, type Command } from '../types.ts';
 import { deliverIntroduction } from '../introductions.ts';
 import { isHof, hofResolve, bodyDoubleFor } from '../hof.ts';
-import { requireThat, person, nameOf, log, message } from '../engine.ts';
+import {
+  requireThat,
+  person,
+  nameOf,
+  log,
+  message,
+  choiceAnswerKey,
+} from '../engine.ts';
 import {
   type Task,
   hms,
@@ -172,9 +179,15 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   const told = H.map((q, i) => g.players.find((x) => x.id === picked[i]) ?? q);
   let info = '';
   let summary = '';
+  // The answer to a choice the player made on their Tonight card names
+  // that card, so it shows there too.
+  const card = g.nightChoiceTasks?.some((x) => x.key === t.key);
   const send = (text: string, minimal = text) => {
     const delivered = lost ? minimal : text;
-    if (!isST) message(g, p.id, delivered, now);
+    if (!isST) {
+      message(g, p.id, delivered, now);
+      if (card) g.messages.at(-1)!.answers = choiceAnswerKey(g, p, t.key);
+    }
     info = delivered;
   };
   // An adopted ability spends the source player's uses.
