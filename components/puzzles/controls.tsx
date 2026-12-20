@@ -24,6 +24,7 @@ import {
 import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
+import { SectionTabs } from '@/components/rite/section-tabs';
 
 type Drag = {
   id: string;
@@ -326,9 +327,13 @@ export function SphinxPuzzle({
   const placedAt = (kind: TokenKind, value: number) =>
     placements.find((row) => row[kind] === value)?.location ?? -1;
   const pickName = pick ? TOKEN_NAMES[pick.kind][pick.value] : '';
+  // Below 1000px the street and the clues are tabs under the tokens, with
+  // Check solution always below them; from 1000px the clues are a column
+  // beside the street and the tabs hide.
+  const [view, setView] = useState<SphinxView>('street');
   return (
     <div className="sphinx-puzzle">
-      <div className="sphinx-layout">
+      <div className="sphinx-layout" data-view={view}>
         <div className="sphinx-main">
           {(['character', 'activity'] as const).map((kind) => (
             <fieldset className="sphinx-tokens" key={kind}>
@@ -360,82 +365,93 @@ export function SphinxPuzzle({
               ? `${pickName} picked. Tap a place to put it there.`
               : 'Tap a character or activity, then a place.'}
           </output>
-          <StreetViewport label="Street, scroll from west to east">
-            <div
-              className="puzzle-street"
-              aria-label="Places ordered from west to east"
-            >
-              {LOCATIONS.map((name, location) => {
-                const row = placements.find(
-                  (placement) => placement.location === location,
-                )!;
-                return (
-                  <div className="puzzle-place" key={name}>
-                    <button
-                      type="button"
-                      className="sphinx-place-target"
-                      disabled={disabled}
-                      aria-label={
-                        pick
-                          ? `Put ${pickName} at the ${name}`
-                          : `${name}: ${row.character >= 0 ? CHARACTERS[row.character] : 'no character'}, ${row.activity >= 0 ? ACTIVITIES[row.activity] : 'no activity'}`
-                      }
-                      onClick={() => {
-                        if (!pick) return;
-                        place(location, pick.kind, pick.value);
-                        setPick(null);
-                      }}
-                    >
-                      <PlaceArt place={location} />
-                      <h3>
-                        <span>{location + 1}</span> {name}
-                      </h3>
-                    </button>
-                    <div className="puzzle-slots">
-                      {(['character', 'activity'] as const).map((kind) =>
-                        row[kind] >= 0 ? (
-                          <button
-                            type="button"
-                            key={kind}
-                            className="sphinx-slot"
-                            disabled={disabled}
-                            aria-label={`Clear ${TOKEN_NAMES[kind][row[kind]]} from the ${name}`}
-                            onClick={() => place(location, kind, -1)}
-                          >
-                            <TokenArt kind={kind} value={row[kind]} />
-                            <span>{TOKEN_NAMES[kind][row[kind]]}</span>
-                          </button>
-                        ) : (
-                          <span
-                            key={kind}
-                            className="sphinx-slot sphinx-slot-empty"
-                          >
-                            {kind === 'character' ? 'Character' : 'Activity'}
-                          </span>
-                        ),
-                      )}
+          <SectionTabs
+            label="Sphinx sections"
+            className="sphinx-tabs"
+            views={SPHINX_VIEWS}
+            view={view}
+            onChange={setView}
+          />
+          <div className="sphinx-street-panel" data-panel="street">
+            <StreetViewport label="Street, scroll from west to east">
+              <div
+                className="puzzle-street"
+                aria-label="Places ordered from west to east"
+              >
+                {LOCATIONS.map((name, location) => {
+                  const row = placements.find(
+                    (placement) => placement.location === location,
+                  )!;
+                  return (
+                    <div className="puzzle-place" key={name}>
+                      <button
+                        type="button"
+                        className="sphinx-place-target"
+                        disabled={disabled}
+                        aria-label={
+                          pick
+                            ? `Put ${pickName} at the ${name}`
+                            : `${name}: ${row.character >= 0 ? CHARACTERS[row.character] : 'no character'}, ${row.activity >= 0 ? ACTIVITIES[row.activity] : 'no activity'}`
+                        }
+                        onClick={() => {
+                          if (!pick) return;
+                          place(location, pick.kind, pick.value);
+                          setPick(null);
+                        }}
+                      >
+                        <PlaceArt place={location} />
+                        <h3>
+                          <span>{location + 1}</span> {name}
+                        </h3>
+                      </button>
+                      <div className="puzzle-slots">
+                        {(['character', 'activity'] as const).map((kind) =>
+                          row[kind] >= 0 ? (
+                            <button
+                              type="button"
+                              key={kind}
+                              className="sphinx-slot"
+                              disabled={disabled}
+                              aria-label={`Clear ${TOKEN_NAMES[kind][row[kind]]} from the ${name}`}
+                              onClick={() => place(location, kind, -1)}
+                            >
+                              <TokenArt kind={kind} value={row[kind]} />
+                              <span>{TOKEN_NAMES[kind][row[kind]]}</span>
+                            </button>
+                          ) : (
+                            <span
+                              key={kind}
+                              className="sphinx-slot sphinx-slot-empty"
+                            >
+                              {kind === 'character' ? 'Character' : 'Activity'}
+                            </span>
+                          ),
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </StreetViewport>
-          <p className="hint">
-            ← West / East → · Moving an assigned character or activity clears
-            its previous place.
-          </p>
-          <button
-            className="primary"
-            disabled={
-              disabled ||
-              placements.some((row) => row.character < 0 || row.activity < 0)
-            }
-            onClick={onCheck}
-          >
-            Check solution
-          </button>
+                  );
+                })}
+              </div>
+            </StreetViewport>
+            <p className="hint">
+              ← West / East → · Moving an assigned character or activity clears
+              its previous place.
+            </p>
+          </div>
+          <div className="sphinx-check">
+            <button
+              className="primary"
+              disabled={
+                disabled ||
+                placements.some((row) => row.character < 0 || row.activity < 0)
+              }
+              onClick={onCheck}
+            >
+              Check solution
+            </button>
+          </div>
         </div>
-        <div className="rite-clues">
+        <section className="rite-clues" data-panel="clues" aria-label="Clues">
           <h3>The Sphinx’s clues</h3>
           {puzzle.clues.map((clue, index) => (
             <label
@@ -458,11 +474,17 @@ export function SphinxPuzzle({
               </span>
             </label>
           ))}
-        </div>
+        </section>
       </div>
     </div>
   );
 }
+
+type SphinxView = 'street' | 'clues';
+const SPHINX_VIEWS: { view: SphinxView; label: string }[] = [
+  { view: 'street', label: 'Street' },
+  { view: 'clues', label: 'Clues' },
+];
 
 type RitualView = 'omens' | 'grimoire' | 'altar';
 const RITUAL_VIEWS: { view: RitualView; label: string }[] = [
@@ -508,19 +530,13 @@ export function DivinationPuzzle({
   return (
     <div className="divination-puzzle puzzle-divination" data-view={view}>
       <div className="puzzle-ritual-bar" ref={bar}>
-        <fieldset className="ritual-tabs puzzle-ritual-tabs">
-          <legend className="sr-only">Ritual sections</legend>
-          {RITUAL_VIEWS.map((entry) => (
-            <button
-              type="button"
-              key={entry.view}
-              aria-pressed={view === entry.view}
-              onClick={() => show(entry.view)}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </fieldset>
+        <SectionTabs
+          label="Ritual sections"
+          className="puzzle-ritual-tabs"
+          views={RITUAL_VIEWS}
+          view={view}
+          onChange={show}
+        />
         <button
           type="button"
           className="puzzle-altar-strip"
