@@ -1068,3 +1068,51 @@ html[data-first-open='reopen'] body {
     animation: none !important;
   }
 }
+
+/* Role ability cards (app/table/page/ability-card.tsx). After Confirm, on
+   the acting player's own device only: the sent card fades in, the chosen
+   players rise in one after another, the ability's mark plays on them
+   (components/ability-mark.tsx), then the sent line rises. Timings come
+   from sentTimeline as --ability-mark-at and --ability-status-at and never
+   depend on the outcome. A newly arrived answer rises in once. Without
+   [data-play] (a reload, Reduce motion) the card is its finished self. */
+.ability-sent[data-play] {
+  animation: ability-fade 200ms linear both;
+}
+.ability-sent[data-play] .ability-target {
+  animation: ability-rise 320ms var(--ease-out) calc(120ms + var(--i) * 90ms)
+    both;
+}
+.ability-sent[data-play] .ability-made {
+  animation: ability-rise 320ms var(--ease-out) 120ms both;
+}
+.ability-sent[data-play] .ability-status {
+  animation: ability-rise 320ms var(--ease-out) var(--ability-status-at) both;
+}
+.ability-answer[data-play] {
+  animation: ability-rise 360ms var(--ease-out) both;
+}
+@keyframes ability-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ability-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ability-sent *,
+  .ability-sent,
+  .ability-mark * {
+    animation: none !important;
+  }
+}
+.reduce-motion .ability-sent,
+.reduce-motion .ability-sent *,
+[data-reduced-motion='true'] .ability-sent,
+[data-reduced-motion='true'] .ability-sent * {
+  animation: none !important;
+}

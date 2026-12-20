@@ -1,5 +1,5 @@
 import { resolvedAvatars } from '../avatars.ts';
-import { masksTaskKey } from '../engine/shared.ts';
+import { MASKED_TASK, shownTaskKey } from '../engine/shared.ts';
 import { riteView } from '../../rite/view.ts';
 import {
   SCRIPTS,
@@ -496,9 +496,9 @@ export function view(
 // The night choice key a player posts back. Task keys start with the role
 // id, so an Amnesiac, Fractured player or Lost Soul gets an opaque key
 // instead (see the nightChoice command).
-export const AMNESIAC_TASK = 'choice';
+export const AMNESIAC_TASK = MASKED_TASK;
 function maskedTaskKey(me: Player | undefined, key: string) {
-  return me && masksTaskKey(me) ? AMNESIAC_TASK : key;
+  return me ? shownTaskKey(me, key) : key;
 }
 // The viewer's own character card. Hidden curses (Drunk, Sinful) never
 // appear; shown curses add their text and tips. An Amnesiac never sees their

@@ -22,7 +22,7 @@ import {
 import { view } from '../lib/game/view.ts';
 import { withoutHiddenChat } from '../lib/game/blocked-chat.ts';
 import { roleRating, teamStrength } from '../lib/game/hof/strength.ts';
-import { execute } from '../lib/game/engine.ts';
+import { choiceAnswerKey, execute } from '../lib/game/engine.ts';
 import { recapOf } from '../lib/game/lobby.ts';
 import { placeCommands } from '../lib/staging/role-set.ts';
 import { setupDecisions } from '../app/table/page/setup-decisions.ts';
@@ -1241,4 +1241,41 @@ void test('blocked senders’ chat leaves the feed and every earlier recap', () 
   assert.ok(seen.includes('old-other') && seen.includes('old-system'));
   // Nothing blocked: the game passes through unchanged.
   assert.equal(withoutHiddenChat(g, []), g);
+});
+
+void test('a night choice’s answer reaches only its own player’s Tonight card', () => {
+  let checked = 0;
+  for (const s of ALL) {
+    if (s.g.phase !== 'night') continue;
+    for (const t of s.g.nightChoiceTasks ?? [])
+      for (const amnesiac of [false, true]) {
+        const g = structuredClone(s.g);
+        const p = g.players.find((q) => q.id === t.player)!;
+        if (amnesiac) p.curse = 'amnesiac';
+        const key = choiceAnswerKey(g, p, t.key);
+        g.messages.push({
+          id: 'answer-sentinel',
+          from: 'host',
+          to: p.id,
+          text: token('message', p.id),
+          at: NOW,
+          kind: 'info',
+          answers: key,
+        });
+        // The key names the role only where the player's own card does.
+        if (amnesiac) assert.ok(key.endsWith(':choice'), `${s.name} ${t.key}`);
+        for (const q of g.players) {
+          const seen = JSON.stringify(
+            view(g, { id: q.id, host: false }, 1, NOW),
+          );
+          assert.equal(
+            seen.includes('answer-sentinel'),
+            q.id === p.id,
+            `${s.name}: ${q.name} and ${t.key}`,
+          );
+        }
+        checked++;
+      }
+  }
+  assert.ok(checked > 0);
 });

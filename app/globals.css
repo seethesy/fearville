@@ -3643,6 +3643,102 @@ h3,
   margin-top: 2px;
   color: var(--muted-foreground);
 }
+/* The role's icon beside the night choice's title. */
+.choice-role {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--input);
+  border-radius: 12px;
+  color: var(--accent-text);
+}
+.choice-role .role-icon {
+  width: 24px;
+  height: 24px;
+}
+/* The sent card (app/table/page/ability-card.tsx): the chosen players with
+   the ability's mark, the sent line, then the Storyteller's answer. */
+.ability-sent {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ability-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+}
+.ability-target {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 96px;
+  min-width: 0;
+  text-align: center;
+}
+.ability-avatar {
+  position: relative;
+  display: inline-grid;
+  width: 56px;
+  height: 56px;
+}
+.ability-avatar .portrait-stage {
+  width: 56px;
+  height: 56px;
+}
+.ability-target-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.ability-target-sub {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.ability-made {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ability-made p {
+  margin: 0;
+  font-weight: 600;
+}
+.ability-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ability-status svg {
+  width: 16px;
+  height: 16px;
+}
+.ability-answer {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.ability-answer p {
+  margin: 0;
+}
+.ability-answer-label {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ability-answer-text {
+  font-size: 1.0625rem;
+  white-space: pre-line;
+}
 .tonight-card .bubble-field {
   margin-bottom: 0;
 }

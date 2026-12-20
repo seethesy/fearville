@@ -25,10 +25,44 @@ import {
 import { playCue } from '@/components/hub/audio';
 import type { GameView } from '@/lib/game/view';
 import { AiTablePause } from '@/components/ai-table-pause';
-import { choiceClock, tonightState, type Prompt } from './tonight.ts';
+import {
+  choiceAnswers,
+  choiceClock,
+  choiceRole,
+  choiceSignature,
+  chosenPlayers,
+  sentTimeline,
+  tonightState,
+  type Prompt,
+  type SentChoice,
+} from './tonight.ts';
+import { NightChoiceSent } from './ability-card.tsx';
+import { useMoment, useReducedMotion } from '@/hooks/use-motion';
+import { MOTION } from '@/lib/motion';
+import { role } from '@/lib/game/types';
 import { useDeeperPage } from '@/hooks/use-page-motion';
 
 type PlayerRite = Extract<NonNullable<GameView['rite']>, { host: false }>;
+
+/** What this tab remembers of tonight's choice, so a reload after the view
+ * drops it still shows the card's end state. The player's own choice only. */
+type Remembered = {
+  scope: string;
+  prompt: Prompt;
+  /** The choice this device sent, by round and task. */
+  sent?: { key: string; choice: SentChoice };
+};
+const TONIGHT_KEY = 'fearville-tonight';
+
+function recall(scope: string): Remembered | null {
+  try {
+    const raw = window.sessionStorage.getItem(TONIGHT_KEY);
+    const stored = raw ? (JSON.parse(raw) as Remembered) : null;
+    return stored?.scope === scope ? stored : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The Tonight card's state and the puzzle screen, kept while the player
  * moves between tabs and reset each night. */
@@ -36,40 +70,104 @@ export function useTonight(game: GameView, now: number) {
   const night = game.phase === 'night' && !game.host;
   const scope = `${game.code}:${game.me}:${game.gameStartedAt}:${game.night}`;
   const current = night ? game.nightChoice : null;
-  const [last, setLast] = useState<{ scope: string; prompt: Prompt } | null>(
-    null,
+  const [last, setLast] = useState<Remembered | null>(() =>
+    typeof window === 'undefined' ? null : recall(scope),
   );
   useEffect(() => {
     // Remember the choice after the view drops it, for the card's end state.
-    // oxlint-disable-next-line react/react-compiler
-    if (current) setLast({ scope, prompt: current });
+    if (current)
+      // oxlint-disable-next-line react/react-compiler
+      setLast((l) => ({
+        scope,
+        prompt: current,
+        sent: l?.scope === scope ? l.sent : undefined,
+      }));
   }, [scope, current]);
+  useEffect(() => {
+    if (!last) return;
+    try {
+      window.sessionStorage.setItem(TONIGHT_KEY, JSON.stringify(last));
+    } catch {
+      /* The card then forgets its end state on a reload. */
+    }
+  }, [last]);
   const [puzzle, setPuzzle] = useState('');
-  // The choice this device sent, by night, round and task.
-  const [sent, setSent] = useState('');
-  const remembered = last?.scope === scope ? last.prompt : null;
-  const prompt = current ?? remembered;
+  // The sent choice the player reopened to change, by night, round and task.
+  const [editing, setEditing] = useState('');
+  const remembered = last?.scope === scope ? last : null;
+  const prompt = current ?? remembered?.prompt ?? null;
   const sentKey = (p: Prompt) => `${scope}:${p.round}:${p.task}`;
+  const local =
+    prompt && remembered?.sent?.key === sentKey(prompt)
+      ? remembered.sent.choice
+      : null;
   const state = night
-    ? tonightState(
-        current,
-        remembered,
-        now,
-        !!prompt && sent === sentKey(prompt),
-      )
+    ? tonightState(current, remembered?.prompt ?? null, now, !!local)
     : ('quiet' as const);
+  // The choice as sent: the server's copy, or this device's while the view
+  // does not carry it (the last player to send).
+  const choice: SentChoice | null = prompt?.choice ?? local;
+  const shown =
+    !!prompt &&
+    !!choice &&
+    (state === 'sent' || (state === 'choosing' && editing !== sentKey(prompt)));
   return {
     state,
     prompt,
+    /** The sent choice the card shows in place of the picker, if any. */
+    sent: shown ? choice : null,
+    /** The event of this card's send, for its one-time animation. */
+    sentMoment:
+      shown && prompt && choice
+        ? `ability:${sentKey(prompt)}:${choiceSignature(choice)}`
+        : null,
     /** A choice is open and nothing has been sent yet. */
     waiting: state === 'choosing' && !current?.choice,
-    /** Record that this device sent `p`. */
-    onSent: (p: Prompt) => setSent(sentKey(p)),
+    /** Record that this device sent `choice` for `p`. */
+    onSent: (p: Prompt, sent: SentChoice) => {
+      setEditing('');
+      setLast({ scope, prompt: p, sent: { key: sentKey(p), choice: sent } });
+    },
+    /** Open the picker again to change a sent choice while it is open. */
+    change: () => prompt && setEditing(sentKey(prompt)),
     puzzleOpen: night && puzzle === scope && !!playerRite(game),
     setPuzzleOpen: (open: boolean) => setPuzzle(open ? scope : ''),
   };
 }
 export type Tonight = ReturnType<typeof useTonight>;
+
+/**
+ * The sent card's moments on this device: the send plays once, when the
+ * player confirms here (never on a reload, a reconnect or another device),
+ * and a newly arrived answer rises in once. Under Reduce motion neither
+ * plays.
+ */
+function useSentCard(game: GameView, tonight: Tonight) {
+  const reduced = useReducedMotion();
+  const [sending, endSend] = useMoment(tonight.sentMoment);
+  const answers = tonight.prompt ? choiceAnswers(game, tonight.prompt) : [];
+  const newest = tonight.sent ? (answers.at(-1)?.id ?? null) : null;
+  const [answering, endAnswer] = useMoment(
+    newest ? `ability-answer:${newest}` : null,
+  );
+  const playing = !!sending && sending === tonight.sentMoment && !reduced;
+  const length = sentTimeline(
+    tonight.sent ? chosenPlayers(tonight.sent).length : 0,
+    0,
+  ).end;
+  const answerPlaying = !!answering && !reduced;
+  useEffect(() => {
+    if (!sending) return;
+    const done = setTimeout(endSend, reduced ? 0 : length);
+    return () => clearTimeout(done);
+  }, [sending, reduced, endSend, length]);
+  useEffect(() => {
+    if (!answering) return;
+    const done = setTimeout(endAnswer, reduced ? 0 : MOTION.expand * 2);
+    return () => clearTimeout(done);
+  }, [answering, reduced, endAnswer]);
+  return { answers, playing, answerPlaying };
+}
 
 const playerRite = (game: GameView): PlayerRite | null =>
   game.rite && !game.rite.host ? game.rite : null;
@@ -117,6 +215,16 @@ export function PlayerNight({
     tonight.state === 'choosing' && deadline !== null
       ? choiceClock(deadline, now, game.timerLength)
       : null;
+  const card = useSentCard(game, tonight);
+  // The sent card replaces the Confirm button: focus moves to the card.
+  const sentShown = !!tonight.sent;
+  useEffect(() => {
+    if (sentShown && card.playing && document.activeElement === document.body)
+      showTonight(cardId);
+  }, [sentShown, card.playing, cardId]);
+  const roleId = tonight.prompt
+    ? choiceRole(tonight.prompt.task, (id) => !!role(id))
+    : null;
   if (tonight.puzzleOpen && rite)
     return (
       <PuzzleScreen
@@ -143,27 +251,48 @@ export function PlayerNight({
       >
         {game.automatic?.reopen ? (
           <ReopenNightChoice game={game} refresh={refresh} />
+        ) : tonight.sent && tonight.prompt ? (
+          <>
+            <ChoiceHead
+              clock={tonight.state === 'choosing' ? clock : null}
+              roleId={roleId}
+            />
+            <NightChoiceSent
+              game={game}
+              prompt={tonight.prompt}
+              choice={tonight.sent}
+              answers={card.answers}
+              playing={card.playing}
+              answerPlaying={card.answerPlaying}
+            />
+            {tonight.state === 'choosing' && (
+              <div className="night-choice-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={tonight.change}
+                >
+                  Change choice
+                </button>
+              </div>
+            )}
+          </>
         ) : tonight.state === 'choosing' && tonight.prompt ? (
           <TableNightChoice
             key={tonight.prompt.round + tonight.prompt.task}
             game={game}
             clock={clock}
+            roleId={roleId}
             prompt={tonight.prompt}
             refresh={refresh}
             onSent={tonight.onSent}
           />
-        ) : tonight.state === 'sent' ? (
-          <>
-            <h2>Your night choice</h2>
-            <p className="muted">
-              {game.automatic
-                ? 'Choice sent.'
-                : 'Choice sent. The Storyteller will confirm your action.'}
-            </p>
-          </>
         ) : tonight.state === 'ended' ? (
           <>
-            <ChoiceHead clock={{ seconds: 0, share: 0, urgent: false }} />
+            <ChoiceHead
+              clock={{ seconds: 0, share: 0, urgent: false }}
+              roleId={roleId}
+            />
             <p className="choice-ended">
               <Hourglass aria-hidden="true" />
               <span>

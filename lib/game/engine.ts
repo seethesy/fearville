@@ -7,6 +7,7 @@ export {
   alignment,
   log,
   message,
+  choiceAnswerKey,
 } from './engine/shared.ts';
 export {
   snapshot,

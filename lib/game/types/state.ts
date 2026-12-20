@@ -95,6 +95,10 @@ export type Message = {
   text: string;
   at: number;
   kind: 'chat' | 'info' | 'correction';
+  /** On the Storyteller's private answer to a player's night choice: the
+   * card it answers (`choiceAnswerKey`), so the player's own Tonight card
+   * can show it. */
+  answers?: string;
 };
 export type Log = { id: string; text: string; at: number; public: boolean };
 export type NightChoice = {
