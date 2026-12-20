@@ -2,9 +2,20 @@ import tailwindcss from '@tailwindcss/postcss';
 import vinext from 'vinext';
 import { defineConfig } from 'vite';
 import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === 'seatbelt';
+
+// The event sound files present, so the app knows which events have one
+// (lib/sound/files.ts). Read once per build or dev-server start.
+function soundFiles() {
+  try {
+    return readdirSync(new URL('./public/audio/sfx/', import.meta.url));
+  } catch {
+    return [];
+  }
+}
 
 export default defineConfig(async () => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
@@ -18,6 +29,7 @@ export default defineConfig(async () => {
 
   return {
     define: {
+      __FEARVILLE_SOUND_FILES__: JSON.stringify(soundFiles()),
       __FEARVILLE_BUILD_ID__: JSON.stringify(
         process.env.GITHUB_SHA ||
           execFileSync('git', ['rev-parse', 'HEAD'], {

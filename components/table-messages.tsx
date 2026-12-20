@@ -10,6 +10,7 @@ import { ReportDialog } from '@/components/social/report-dialog';
 import { useAccount } from '@/components/hub/account-context';
 import { useOlderFeed } from '@/hooks/use-older-feed';
 import { useTableActions } from '@/hooks/use-table-actions';
+import { playSound } from '@/components/hub/sound';
 import { useDeeperPage } from '@/hooks/use-page-motion';
 import { conversationRows, firstLine } from './message-threads';
 
@@ -182,6 +183,9 @@ export function TableMessages({
       nearBottom.current = true;
       await refresh();
     } catch (e) {
+      // A sent message makes no sound (the room must not hear who writes);
+      // a failed one does, on the sender's device.
+      playSound('error.action');
       setError(
         e instanceof Error
           ? e.message

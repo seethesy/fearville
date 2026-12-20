@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useAccount, accountAction } from './account-context';
 import { load, social } from '@/components/social/api';
 import { defaultPrivacy, type Privacy } from '@/lib/social/privacy-options';
@@ -7,6 +7,8 @@ import { RoleTipsToggle } from '@/components/role-tips';
 import { BubblePicker } from '@/components/bubble-picker';
 import { ActionLabel } from '@/components/action-label';
 import { useDone } from '@/hooks/use-tap';
+import { useMusicElsewhere } from '@/components/table-atmosphere';
+import { playSound } from './sound';
 const VISIBILITY = [
   { value: 'public', label: 'Public' },
   { value: 'friends', label: 'Friends' },
@@ -27,6 +29,7 @@ export function SettingsPanel() {
     [message, setMessage] = useState(''),
     [error, setError] = useState('');
   const [done, finish] = useDone();
+  const musicElsewhere = useMusicElsewhere();
   useEffect(() => {
     if (!signedIn) return;
     let live = true;
@@ -64,24 +67,36 @@ export function SettingsPanel() {
     <section className="panel settings-panel">
       <h2>Sound & comfort</h2>
       {(['music', 'sfx'] as const).map((key) => (
-        <label className="mixer-field" key={key}>
-          <span>
-            {key === 'music' ? 'Music' : 'Sound effects'}
-            <output>{preferences[key]}%</output>
-          </span>
-          <input
-            type="range"
-            aria-label={
-              key === 'music' ? 'Music volume' : 'Sound effects volume'
-            }
-            min="0"
-            max="100"
-            value={preferences[key]}
-            onChange={(e) =>
-              preview({ ...preferences, [key]: Number(e.target.value) })
-            }
-          />
-        </label>
+        <Fragment key={key}>
+          <label className="mixer-field">
+            <span>
+              {key === 'music' ? 'Music' : 'Sound effects'}
+              <output>{preferences[key]}%</output>
+            </span>
+            <input
+              type="range"
+              aria-label={
+                key === 'music' ? 'Music volume' : 'Sound effects volume'
+              }
+              aria-describedby={
+                key === 'music' && musicElsewhere
+                  ? 'music-elsewhere'
+                  : undefined
+              }
+              min="0"
+              max="100"
+              value={preferences[key]}
+              onChange={(e) =>
+                preview({ ...preferences, [key]: Number(e.target.value) })
+              }
+            />
+          </label>
+          {key === 'music' && musicElsewhere && (
+            <p className="hint" id="music-elsewhere">
+              At this table, music plays only on the Storyteller’s device.
+            </p>
+          )}
+        </Fragment>
       ))}
       {(
         [
@@ -98,9 +113,10 @@ export function SettingsPanel() {
           <input
             type="checkbox"
             checked={preferences[key]}
-            onChange={(e) =>
-              preview({ ...preferences, [key]: e.target.checked })
-            }
+            onChange={(e) => {
+              preview({ ...preferences, [key]: e.target.checked });
+              playSound('ui.toggle');
+            }}
           />
           <span>{label}</span>
         </label>

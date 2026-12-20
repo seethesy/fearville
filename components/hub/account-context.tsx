@@ -12,6 +12,7 @@ import {
   type Preferences,
 } from '@/lib/accounts/preferences';
 import { setAudioPreferences } from './audio';
+import { preloadSounds } from './sound';
 import { motionSwitchedOff } from '@/lib/motion';
 
 export async function accountAction(body: Record<string, unknown>) {
@@ -73,6 +74,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       preferences.largerText,
     );
     setAudioPreferences(preferences);
+    preloadSounds();
   }, [preferences]);
   // Animations switched off for this browser (the browser tests) stop the
   // CSS ones too: motion.css zeroes its durations under this attribute.

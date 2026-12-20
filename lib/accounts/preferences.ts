@@ -2,7 +2,8 @@ import { UserError } from '../http/response.ts';
 import type { DeathEffectId } from '@/lib/game/cosmetics';
 export const HANDLE_COOLDOWN = 30 * 86400000;
 export const defaultPreferences = {
-  music: 0,
+  // Where nothing is saved the soundtrack is heard; a saved 0 stays 0.
+  music: 40,
   sfx: 60,
   muteInBackground: true,
   reducedMotion: false,

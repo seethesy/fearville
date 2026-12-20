@@ -17,6 +17,7 @@ import { RoleAbility, RoleName } from '@/components/role-text';
 import { useReducedMotion } from '@/hooks/use-motion';
 import type { GameView } from '@/lib/game/view';
 import { MOTION } from '@/lib/motion';
+import { playSound } from '@/components/hub/sound';
 import {
   revealFaceShown,
   revealHidePhase,
@@ -74,6 +75,16 @@ export function RoleRevealCard({
       else setPhase(next.phase);
     }, next.after);
     return () => window.clearTimeout(timer);
+  }, [phase]);
+  // The reveal sounds on this phone as the card turns (at once with less
+  // motion, where it opens face up), once per press; never when the card
+  // mounts already open.
+  const shownPhase = useRef(phase);
+  useEffect(() => {
+    const was = shownPhase.current;
+    shownPhase.current = phase;
+    if (phase === 'turning' || (phase === 'face' && was === 'closed'))
+      playSound('role.reveal');
   }, [phase]);
   // Focus moves to Hide once the face is up; it reads out the character.
   useEffect(() => {

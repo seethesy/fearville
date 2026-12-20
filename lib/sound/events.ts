@@ -1,0 +1,91 @@
+// The sound events the app can ask for, one per row of the inventory in
+// docs/audio/sfx-events.md (tests/sound-events.test.ts keeps the two in
+// step). An event sounds only when public/audio/sfx/ holds a file named
+// after it (`<event>.wav` or `<event>.mp3`); with no file it is silent.
+
+/**
+ * Each event's minimum gap in milliseconds: a repeat of the same event
+ * sooner than this is dropped, so quick taps and puzzle moves do not stack
+ * into noise. Events that happen once per occurrence keep the default.
+ */
+const DEFAULT_GAP = 150;
+
+export const SOUND_EVENTS = {
+  'app.open': DEFAULT_GAP,
+  'page.change': 120,
+  'ui.tap': 80,
+  'ui.toggle': 250,
+  'seat.claim': DEFAULT_GAP,
+  'game.start': DEFAULT_GAP,
+  'role.reveal': DEFAULT_GAP,
+  'night.start': DEFAULT_GAP,
+  'dawn.announce': DEFAULT_GAP,
+  'dusk.start': DEFAULT_GAP,
+  'phase.change': DEFAULT_GAP,
+  'timer.warning': DEFAULT_GAP,
+  'timer.expire': DEFAULT_GAP,
+  'nomination.open': DEFAULT_GAP,
+  'vote.cast.self': DEFAULT_GAP,
+  'vote.cast.public': 250,
+  'ballot.result': DEFAULT_GAP,
+  'execution.confirm': DEFAULT_GAP,
+  'death.public': DEFAULT_GAP,
+  'death.public.second': 100,
+  'death.private': DEFAULT_GAP,
+  'declaration.publish': DEFAULT_GAP,
+  'message.received': 400,
+  'night.choice.request': DEFAULT_GAP,
+  'rite.turn.start': DEFAULT_GAP,
+  'rite.move.escape': 90,
+  'rite.move.lab': 90,
+  'rite.move.sphinx': 90,
+  'rite.move.ritual': 90,
+  'rite.illegal': 300,
+  'rite.timeout': 300,
+  'rite.vote.open': DEFAULT_GAP,
+  'rite.vote.result': DEFAULT_GAP,
+  'puzzle.solved': DEFAULT_GAP,
+  'puzzle.failed': 300,
+  'rite.complete': DEFAULT_GAP,
+  'game.end.good': DEFAULT_GAP,
+  'game.end.evil': DEFAULT_GAP,
+  'game.end.traveler': DEFAULT_GAP,
+  'mvp.vote': DEFAULT_GAP,
+  'tutorial.open': 400,
+  'error.action': 400,
+  'connection.lost': 1000,
+  'connection.restored': 1000,
+  'host.timer.pause': DEFAULT_GAP,
+  'host.task.resolve': DEFAULT_GAP,
+  'host.role.assign': 250,
+  'host.override': DEFAULT_GAP,
+} as const satisfies Record<string, number>;
+
+export type SoundEvent = keyof typeof SOUND_EVENTS;
+
+export function isSoundEvent(name: string): name is SoundEvent {
+  return Object.hasOwn(SOUND_EVENTS, name);
+}
+
+/** The folder, under the site root, that holds the event files. */
+export const SOUND_FOLDER = '/audio/sfx';
+
+/** File types an event file may have, in the order one is preferred. */
+export const SOUND_TYPES = ['wav', 'mp3'] as const;
+
+/**
+ * Which event each file in the sound folder belongs to. Names that are not
+ * `<event>.wav` or `<event>.mp3` for a known event are left out; where an
+ * event has both, the WAV wins (no encoder padding at its start).
+ */
+export function soundFileMap(files: readonly string[]) {
+  const map = new Map<SoundEvent, string>();
+  for (const type of SOUND_TYPES)
+    for (const file of files) {
+      if (!file.endsWith(`.${type}`)) continue;
+      const event = file.slice(0, -type.length - 1);
+      if (isSoundEvent(event) && !map.has(event))
+        map.set(event, `${SOUND_FOLDER}/${file}`);
+    }
+  return map;
+}

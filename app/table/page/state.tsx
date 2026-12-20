@@ -1,5 +1,5 @@
 'use client';
-import { errorCue, playCue } from '@/components/hub/audio';
+import { playSound } from '@/components/hub/sound';
 import { haptic } from '@/lib/native/bridge';
 import { useKeepAwake, useKeepAwakeSetting } from '@/hooks/use-keep-awake';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,6 +9,8 @@ import type { Control, SetupStep } from '@/lib/game/types';
 import { useTableSocket } from '@/hooks/use-table-socket';
 import { MOTION, prefersReducedMotion } from '@/lib/motion';
 import { type Values } from './fields.tsx';
+import { actionSound } from './sound-keys.ts';
+import { isTableSpeaker } from '@/lib/sound/speaker';
 import {
   controlValues,
   pendingKey,
@@ -56,13 +58,6 @@ export function useTableState() {
   // game end). Leaving the table screen unmounts this and releases the lock.
   const { enabled: keepAwake } = useKeepAwakeSetting();
   useKeepAwake(keepAwake && !!game);
-  const previousPhase = useRef<string | null>(null);
-  const phase = game?.phase;
-  useEffect(() => {
-    if (phase && previousPhase.current && previousPhase.current !== phase)
-      playCue();
-    previousPhase.current = phase ?? null;
-  }, [phase]);
   const [followChoice, setFollowChoice] = useState(true);
   const confirmation =
     selected?.action === 'night' &&
@@ -275,7 +270,7 @@ export function useTableState() {
   // A rolled-back prediction flashes red with the error cue, as Night Rite does.
   const rejectCue = () => {
     setFlash(true);
-    errorCue();
+    playSound('error.action', undefined, { fallback: 'error' });
     haptic('error');
     setTimeout(() => setFlash(false), 400);
   };
@@ -329,11 +324,20 @@ export function useTableState() {
       if (data.game) applyGame(data.game);
       else await untilVersion(data.version);
       if (control.action === 'vote' && !prediction) haptic('tap');
+      // On the table's speaker the phase cue answers a press that moved the
+      // phase on.
+      const sound = game && actionSound(control.action, game);
+      if (
+        sound &&
+        (!isTableSpeaker(game) || latestGame.current?.phase === game?.phase)
+      )
+        playSound(sound);
       setNotice(data.summary);
       ok = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Action failed.');
       if (prediction) rejectCue();
+      else playSound('error.action');
     } finally {
       if (prediction)
         setPredictions((old) => old.filter((p) => p.id !== prediction.id));
@@ -395,6 +399,7 @@ export function useTableState() {
         throw Error(data.error || 'Could not assign the character.');
       if (data.game) applyGame(data.game);
       else await untilVersion(data.version);
+      playSound('host.role.assign');
       setNotice(data.summary ?? 'Character assigned.');
     } catch (e) {
       setRoleError(

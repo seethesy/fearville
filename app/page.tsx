@@ -18,6 +18,7 @@ import { Brand, HubShell } from '@/components/hub/shell';
 import { useSwitch } from '@/components/remote-switches';
 import { ActionLabel } from '@/components/action-label';
 import { useDone } from '@/hooks/use-tap';
+import { playSound } from '@/components/hub/sound';
 import {
   Dialog,
   DialogContent,
@@ -134,7 +135,10 @@ export default function Home() {
       }
       if (!r.ok) throw Error(d.error || 'Could not connect.');
       setAiNotice(null);
-      if (action === 'join') await finishJoin();
+      if (action === 'join') {
+        playSound('seat.claim');
+        await finishJoin();
+      }
       location.assign('/table');
     } catch (e) {
       fail(action === 'join' ? 'join' : 'run', e, 'Connection failed.');
