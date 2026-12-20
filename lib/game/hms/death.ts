@@ -218,6 +218,10 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
   if (weaver) weaver.used = true;
   remove();
   kill(g, v, d, c, now);
+  // The Vigilante's declared target died of the declaration itself.
+  const declared = s.declaredKill;
+  if (declared?.target === v.id && !d.redirected && !d.night)
+    declared.died = ['Vigilante', 'a declaration'].includes(d.cause);
   return `${v.name} dies (${d.cause}).${d.night ? ' Night deaths stay private until dawn.' : ''}`;
 }
 export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {

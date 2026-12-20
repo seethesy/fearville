@@ -14,6 +14,7 @@ type MomentGame = Pick<
   | 'day'
   | 'night'
   | 'dawnAnnouncement'
+  | 'declaredDeath'
   | 'execution'
   | 'players'
   | 'active'
@@ -63,10 +64,13 @@ export function titleMoment(game: MomentGame): TitleMoment | null {
 /** One public death announcement, with the dead in the order announced. */
 export type DeathMoment = {
   key: string;
-  kind: 'dawn' | 'execution';
-  /** The night (dawn) or the day (execution) it belongs to. */
+  kind: 'dawn' | 'execution' | 'declaration';
+  /** The night (dawn) or the day (execution, declaration) it belongs to. */
   number: number;
   players: { id: string; name: string; avatar?: string }[];
+  /** A declaration's acting player, and the role its public message named
+   * (none for an Amnesiac). */
+  by?: { name: string; role: string | null };
 };
 
 /**
@@ -87,6 +91,21 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
         ],
       };
   }
+  // A public ability's kill by day (the Vigilante's), once the death is
+  // public: it replaces the dawn's announcement for the rest of the day.
+  const declared = game.declaredDeath;
+  const killed =
+    declared && DAY_PHASES.includes(game.phase)
+      ? game.players.find((p) => p.id === declared.target)
+      : undefined;
+  if (declared && killed)
+    return {
+      key: `death:${gameOf(game)}:declaration:${declared.id}`,
+      kind: 'declaration',
+      number: game.day,
+      players: [{ id: killed.id, name: killed.name, avatar: killed.avatar }],
+      by: { name: declared.by, role: declared.role },
+    };
   const dawn = game.dawnAnnouncement;
   if (!dawn?.names.length || !DAY_PHASES.includes(game.phase)) return null;
   return {

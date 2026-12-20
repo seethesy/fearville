@@ -304,6 +304,7 @@ export function view(
       g.phase !== 'night' && g.phase !== 'lobby'
         ? (g.dawnAnnouncement ?? null)
         : null,
+    declaredDeath: declaredDeath(g),
     hostName: g.hostName,
     host: a.host,
     me: a.id,
@@ -510,6 +511,24 @@ export function view(
 export const AMNESIAC_TASK = MASKED_TASK;
 function maskedTaskKey(me: Player | undefined, key: string) {
   return me ? shownTaskKey(me, key) : key;
+}
+// A Vigilante's kill by day once it is public, for the death announcement
+// every seat plays: the acting player and the target, as the public
+// declaration and death name them, and the role only where the declaration
+// named it (never for an Amnesiac). Shown until the day ends.
+function declaredDeath(g: Game) {
+  const k = g.hms?.declaredKill;
+  if (!k?.died || k.day !== g.day) return null;
+  if (['night', 'lobby', 'ended'].includes(g.phase)) return null;
+  if (g.players.find((p) => p.id === k.target)?.publicAlive !== false)
+    return null;
+  return {
+    id: k.id,
+    player: k.player,
+    by: nameOf(g, k.player),
+    role: k.named ? (role('vigilante')?.name ?? null) : null,
+    target: k.target,
+  };
 }
 // The viewer's own character card. Hidden curses (Drunk, Sinful) never
 // appear; shown curses add their text and tips. An Amnesiac never sees their

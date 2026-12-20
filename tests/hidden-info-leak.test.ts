@@ -1281,3 +1281,54 @@ void test('a night choice’s answer reaches only its own player’s Tonight car
   }
   assert.ok(checked > 0);
 });
+
+void test('a Vigilante’s announced kill carries only what its public declaration and death say, the same for every seat', () => {
+  for (const amnesiac of [false, true]) {
+    const g = buildFixture('discussion', NOW, { script: 'horrorsPlus' });
+    const [vigilante, target] = g.players.filter(
+      (p) => p.alive && role(p.role)?.team === 'townsfolk',
+    );
+    vigilante.role = vigilante.shown = 'vigilante';
+    delete vigilante.curse;
+    delete target.curse;
+    if (amnesiac) vigilante.curse = 'amnesiac';
+    execute(
+      g,
+      { id: vigilante.id, host: false },
+      { action: 'vigilanteDeclare', target: target.id, confirm: true },
+      NOW + 1,
+    );
+    execute(g, HOST, { action: 'vigilante' }, NOW + 2);
+    // Before the death is resolved nobody's view announces it.
+    for (const p of g.players)
+      assert.equal(
+        view(g, { id: p.id, host: false }, 1, NOW).declaredDeath,
+        null,
+      );
+    const death = g.hms!.deathQueue.find((d) => d.player === target.id)!;
+    execute(
+      g,
+      HOST,
+      { action: 'resolveDeath', death: death.id, outcome: 'kill' },
+      NOW + 3,
+    );
+    const seen = g.players.map(
+      (p) => view(g, { id: p.id, host: false }, 1, NOW).declaredDeath,
+    );
+    assert.ok(seen[0]);
+    for (const s of seen) assert.deepEqual(s, seen[0]);
+    assert.deepEqual(Object.keys(seen[0]!).sort(), [
+      'by',
+      'id',
+      'player',
+      'role',
+      'target',
+    ]);
+    assert.equal(seen[0]!.role, amnesiac ? null : 'Vigilante');
+    // The public declaration already names the acting player and the role
+    // (no role for an Amnesiac).
+    const said = g.messages.find((m) => m.to === 'all' && m.from === 'host')!;
+    assert.ok(said.text.startsWith(`${vigilante.name}:`));
+    assert.equal(said.text.includes('Vigilante'), !amnesiac);
+  }
+});

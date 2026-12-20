@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
-import { newGame, newPlayer, type Game } from '../lib/game/types.ts';
+import { newGame, newPlayer, role, type Game } from '../lib/game/types.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { buildFixture } from '../lib/staging/fixtures.ts';
 import { MOTION } from '../lib/motion.ts';
@@ -173,4 +173,83 @@ void test('the banner change belongs to each day phase but Discovery, and to eac
       active: null,
     }),
   );
+});
+
+/** A Horrors day with a Vigilante, the vigilante's seat and a target. */
+function vigilanteDay(curse?: 'amnesiac' | 'drunk') {
+  const g = buildFixture('discussion', NOW, { script: 'horrorsPlus' });
+  const [vigilante, target] = g.players.filter(
+    (p) => p.alive && ['townsfolk'].includes(role(p.role)?.team ?? ''),
+  );
+  vigilante.role = 'vigilante';
+  vigilante.shown = 'vigilante';
+  delete vigilante.curse;
+  if (curse) vigilante.curse = curse;
+  delete target.curse;
+  return { g, vigilante, target };
+}
+
+void test('a Vigilante’s kill by day is announced to every seat with the Vigilante named', () => {
+  const { g, vigilante, target } = vigilanteDay();
+  const seat = g.players.find((p) => p.alive && p.id !== vigilante.id)!;
+  const look = (id = seat.id) =>
+    deathMoment(view(g, { id, host: false }, 1, NOW));
+  const before = look()?.key;
+  execute(
+    g,
+    { id: vigilante.id, host: false },
+    { action: 'vigilanteDeclare', target: target.id, confirm: true },
+    NOW + 1,
+  );
+  execute(g, host, { action: 'vigilante' }, NOW + 2);
+  // Ruled, but the death is the Storyteller's to resolve: nothing yet.
+  assert.equal(look()?.key, before);
+  settle(g, NOW + 3);
+  assert.equal(target.alive, false);
+  const moment = look();
+  assert.equal(moment?.kind, 'declaration');
+  assert.deepEqual(moment?.by, { name: vigilante.name, role: 'Vigilante' });
+  assert.deepEqual(
+    moment?.players.map((p) => p.name),
+    [target.name],
+  );
+  // The same public moment on every seat and the Storyteller's screen.
+  for (const p of g.players) assert.deepEqual(look(p.id), moment);
+  assert.deepEqual(deathMoment(view(g, host, 1, NOW)), moment);
+  // Moving through the day keeps the same event, so nothing replays.
+  execute(g, host, { action: 'advance' }, NOW + 4);
+  assert.equal(look()?.key, moment?.key);
+});
+
+void test('an Amnesiac’s kill names only the acting player, and a kill that fails announces nothing', () => {
+  const amnesiac = vigilanteDay('amnesiac');
+  execute(
+    amnesiac.g,
+    { id: amnesiac.vigilante.id, host: false },
+    { action: 'vigilanteDeclare', target: amnesiac.target.id, confirm: true },
+    NOW + 1,
+  );
+  execute(amnesiac.g, host, { action: 'vigilante' }, NOW + 2);
+  settle(amnesiac.g, NOW + 3);
+  const seen = deathMoment(
+    view(amnesiac.g, { id: amnesiac.target.id, host: false }, 1, NOW),
+  );
+  assert.deepEqual(seen?.by, { name: amnesiac.vigilante.name, role: null });
+
+  // A Drunk Vigilante's declaration has no effect: no announcement.
+  const drunk = vigilanteDay('drunk');
+  const look = () =>
+    deathMoment(view(drunk.g, { id: drunk.target.id, host: false }, 1, NOW));
+  const before = look()?.key;
+  execute(
+    drunk.g,
+    { id: drunk.vigilante.id, host: false },
+    { action: 'vigilanteDeclare', target: drunk.target.id, confirm: true },
+    NOW + 1,
+  );
+  execute(drunk.g, host, { action: 'vigilante' }, NOW + 2);
+  settle(drunk.g, NOW + 3);
+  assert.equal(drunk.target.alive, true);
+  assert.equal(look()?.key, before);
+  assert.notEqual(look()?.kind, 'declaration');
 });

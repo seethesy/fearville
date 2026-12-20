@@ -15,7 +15,7 @@
 //      condition such as the Hag's "if they are Good".
 //   2. The Guardian dies in place of their ward (once per death).
 //   3. Death, then triggers: Executioner, Banshee, Hag, Hunter, Monster.
-import { type Game, type Player, type Command } from '../types.ts';
+import { uuid, type Game, type Player, type Command } from '../types.ts';
 import {
   requireThat,
   person,
@@ -146,6 +146,15 @@ export function hofAction(
         enqueueDeath(g, target.id, amnesiac ? 'a declaration' : 'Vigilante', {
           ready: true,
         });
+        // Announced to the table once the death is public: the acting
+        // player, and the role only when the declaration named it.
+        s.declaredKill = {
+          id: uuid(),
+          player: p.id,
+          target: target.id,
+          named: !amnesiac,
+          day: g.day,
+        };
         log(
           g,
           `${who} declaration against ${target.name} succeeds.`,
