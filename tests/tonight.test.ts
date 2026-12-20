@@ -8,6 +8,7 @@ import {
   choiceSignature,
   chosenPlayers,
   sentTimeline,
+  shownChoice,
   tonightState,
   type Prompt,
 } from '../app/table/page/tonight.ts';
@@ -130,4 +131,22 @@ void test('the sent card’s timing depends only on how many were chosen and the
   assert.ok(sentTimeline(3, 900).status > one.status);
   // No mark: the sent line follows the players.
   assert.equal(sentTimeline(1, 0).status, 440);
+});
+
+void test('a changed choice shows what this device sent until the server catches up', () => {
+  const a = { target: 'a' };
+  const b = { target: 'b' };
+  const before = choiceSignature(a);
+  // Sent B over A: the view still holds A, so B shows.
+  assert.deepEqual(shownChoice(a, { choice: b, before }), b);
+  // The view dropped the choice before the echo: B still shows.
+  assert.deepEqual(shownChoice(null, { choice: b, before }), b);
+  // The echo arrived.
+  assert.deepEqual(shownChoice(b, { choice: b, before }), b);
+  // Another of the player's devices changed it to C afterwards: C shows.
+  const c = { target: 'c' };
+  assert.deepEqual(shownChoice(c, { choice: b, before }), c);
+  // The first send of the night: nothing was held before.
+  assert.deepEqual(shownChoice(null, { choice: a, before: '' }), a);
+  assert.deepEqual(shownChoice(a, null), a);
 });

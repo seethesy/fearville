@@ -32,6 +32,7 @@ import {
   choiceSignature,
   chosenPlayers,
   sentTimeline,
+  shownChoice,
   tonightState,
   type Prompt,
   type SentChoice,
@@ -51,7 +52,12 @@ type Remembered = {
   scope: string;
   prompt: Prompt;
   /** The choice this device sent, by round and task. */
-  sent?: { key: string; choice: SentChoice };
+  sent?: {
+    key: string;
+    choice: SentChoice;
+    /** The server's copy when this device sent, by `choiceSignature`. */
+    before?: string;
+  };
 };
 const TONIGHT_KEY = 'fearville-tonight';
 
@@ -100,14 +106,14 @@ export function useTonight(game: GameView, now: number) {
   const sentKey = (p: Prompt) => `${scope}:${p.round}:${p.task}`;
   const local =
     prompt && remembered?.sent?.key === sentKey(prompt)
-      ? remembered.sent.choice
+      ? remembered.sent
       : null;
   const state = night
     ? tonightState(current, remembered?.prompt ?? null, now, !!local)
     : ('quiet' as const);
-  // The choice as sent: the server's copy, or this device's while the view
-  // does not carry it (the last player to send).
-  const choice: SentChoice | null = prompt?.choice ?? local;
+  // The choice as sent: this device's until the server's copy catches up
+  // (or the view stops carrying it), then the server's.
+  const choice = shownChoice(prompt?.choice, local);
   const shown =
     !!prompt &&
     !!choice &&
@@ -127,7 +133,15 @@ export function useTonight(game: GameView, now: number) {
     /** Record that this device sent `choice` for `p`. */
     onSent: (p: Prompt, sent: SentChoice) => {
       setEditing('');
-      setLast({ scope, prompt: p, sent: { key: sentKey(p), choice: sent } });
+      setLast({
+        scope,
+        prompt: p,
+        sent: {
+          key: sentKey(p),
+          choice: sent,
+          before: p.choice ? choiceSignature(p.choice) : '',
+        },
+      });
     },
     /** Open the picker again to change a sent choice while it is open. */
     change: () => prompt && setEditing(sentKey(prompt)),
@@ -139,8 +153,8 @@ export type Tonight = ReturnType<typeof useTonight>;
 
 /**
  * The sent card's moments on this device: the send plays once, when the
- * player confirms here (never on a reload, a reconnect or another device),
- * and a newly arrived answer rises in once. Under Reduce motion neither
+ * player's choice reaches this tab (never on a reload or a reconnect), and
+ * a newly arrived answer rises in once. Under Reduce motion neither
  * plays.
  */
 function useSentCard(game: GameView, tonight: Tonight) {

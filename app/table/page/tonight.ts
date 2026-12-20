@@ -2,6 +2,10 @@
 // choice the view carries now and the last one it carried this night (the
 // view drops a choice once its timer ends or the Storyteller rules on it).
 import type { GameView } from '@/lib/game/view';
+import {
+  choiceSignature,
+  type SentChoice,
+} from '../../../lib/game/sent-choice.ts';
 export {
   chosenPlayers,
   choiceSignature,
@@ -59,6 +63,24 @@ export function choiceRole(
 ): string | null {
   const id = task.split(':')[0];
   return task.includes(':') && known(id) ? id : null;
+}
+
+/**
+ * The choice the sent card shows. This device's send wins until the server's
+ * copy changes from what it held when the player pressed Confirm (`before`):
+ * until then the view still carries the earlier choice, or none. Once the
+ * server's copy changes it wins, so a change made on another of the player's
+ * devices shows too.
+ */
+export function shownChoice(
+  server: SentChoice | null | undefined,
+  local: { choice: SentChoice; before?: string } | null,
+): SentChoice | null {
+  if (!local) return server ?? null;
+  if (!server) return local.choice;
+  return choiceSignature(server) === (local.before ?? '')
+    ? local.choice
+    : server;
 }
 
 /** The Storyteller's answers to this card, from the player's own messages. */

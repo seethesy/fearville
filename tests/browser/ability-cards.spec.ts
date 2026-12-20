@@ -205,10 +205,15 @@ for (const [label, viewport] of [
       page,
     }) => {
       let as: { task: string; kind: string | null } | null = null;
-      await patchViews(page, (view) => {
-        const choice = view.nightChoice as Record<string, unknown> | null;
-        if (as && choice) Object.assign(choice, as);
-      });
+      // Whole views only: a late socket delta would put the real task back.
+      await patchViews(
+        page,
+        (view) => {
+          const choice = view.nightChoice as Record<string, unknown> | null;
+          if (as && choice) Object.assign(choice, as);
+        },
+        { dropDeltas: true },
+      );
       const monster = await openMonster(page);
       await confirmChoice(page, monster);
       await expect(sentCard(page)).toBeVisible();
