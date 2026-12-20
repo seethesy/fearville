@@ -229,7 +229,9 @@ export function deathSounds(
 
 /**
  * The sound of a table action this device's user just took, once the
- * server has accepted it: the Storyteller's own controls have theirs.
+ * server has accepted it: the Storyteller's own controls have theirs, a
+ * player's own vote has its own, and any other press is a tap. None for a
+ * player's action at night, which the room must not hear.
  */
 export function actionSound(
   action: string,
@@ -255,6 +257,8 @@ export function actionSound(
       )
     )
       return 'host.override';
+    return 'ui.tap';
   }
-  return null;
+  if (game.phase === 'night') return null;
+  return action === 'vote' ? 'vote.cast.self' : 'ui.tap';
 }

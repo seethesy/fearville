@@ -10,6 +10,7 @@ import { useTableSocket } from '@/hooks/use-table-socket';
 import { MOTION, prefersReducedMotion } from '@/lib/motion';
 import { type Values } from './fields.tsx';
 import { actionSound } from './sound-keys.ts';
+import { isTableSpeaker } from '@/lib/sound/speaker';
 import {
   controlValues,
   pendingKey,
@@ -323,14 +324,20 @@ export function useTableState() {
       if (data.game) applyGame(data.game);
       else await untilVersion(data.version);
       if (control.action === 'vote' && !prediction) haptic('tap');
-      // The phase cue answers a press that moved the phase on.
+      // On the table's speaker the phase cue answers a press that moved the
+      // phase on.
       const sound = game && actionSound(control.action, game);
-      if (sound && latestGame.current?.phase === game?.phase) playSound(sound);
+      if (
+        sound &&
+        (!isTableSpeaker(game) || latestGame.current?.phase === game?.phase)
+      )
+        playSound(sound);
       setNotice(data.summary);
       ok = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Action failed.');
       if (prediction) rejectCue();
+      else playSound('error.action');
     } finally {
       if (prediction)
         setPredictions((old) => old.filter((p) => p.id !== prediction.id));

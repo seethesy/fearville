@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from 'react';
 import { PlayerAvatar } from './player-avatar';
 import { SeatChartZoom } from './seat-chart-zoom';
 import type { GameView } from '@/lib/game/view';
+import { playSound } from '@/components/hub/sound';
 import {
   claimTargetRoom,
   lobbyChartSize,
@@ -47,6 +48,7 @@ export function TableSeating({
       const data = (await response.json()) as { error?: string };
       if (!response.ok)
         throw Error(data.error || 'Unable to update your seat.');
+      playSound(action === 'claimSeat' ? 'seat.claim' : 'ui.tap');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Try again.');
     } finally {

@@ -253,3 +253,15 @@ void test('the Storyteller’s own controls have their own sounds', () => {
   assert.equal(actionSound('assignRole', st), 'host.role.assign');
   assert.equal(actionSound('setPlayerStatus', st), 'host.override');
 });
+
+void test('a player’s own accepted press is a tap, their own vote has its own sound, and nothing sounds from a player at night', () => {
+  const day = { host: false, phase: 'voting' as const };
+  assert.equal(actionSound('vote', day), 'vote.cast.self');
+  assert.equal(actionSound('nominate', day), 'ui.tap');
+  assert.equal(actionSound('nominate', { ...day, phase: 'night' }), null);
+  // The Storyteller's other presses are taps on their own device.
+  assert.equal(
+    actionSound('advance', { host: true, phase: 'discussion' }),
+    'ui.tap',
+  );
+});

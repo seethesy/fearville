@@ -80,16 +80,21 @@ export function GameEndPopup({
   const timeline = gameEndTimeline(recap?.players.length ?? 0);
   const startedAt = useRef(0);
   // The table hears the winner from the speaker as the entrance starts,
-  // under Reduce motion too.
+  // under Reduce motion too; a Traveler's phone sounds their own result.
   const speaker = isTableSpeaker(game);
   const side = recap ? winnerVerdict(recap.winner).side : null;
+  const mine = recap?.players.find((p) => p.id === game.me);
+  const traveler = !!mine && toneOf(playerTeam(mine)) === 'traveler';
   useEffect(() => {
-    if (!entering || !speaker || !side) return;
-    playSound(
-      side === 'good' ? 'game.end.good' : 'game.end.evil',
-      `${game.code}:${entering}`,
-    );
-  }, [entering, speaker, side, game.code]);
+    if (!entering) return;
+    const occurrence = `${game.code}:${entering}`;
+    if (speaker && side)
+      playSound(
+        side === 'good' ? 'game.end.good' : 'game.end.evil',
+        occurrence,
+      );
+    else if (!speaker && traveler) playSound('game.end.traveler', occurrence);
+  }, [entering, speaker, side, traveler, game.code]);
   useEffect(() => {
     if (!entering) return;
     if (reduced) return finish();
@@ -153,6 +158,7 @@ export function GameEndPopup({
         : await actionFetch('/api/game', init);
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw Error(data.error || 'Unable to save. Try again.');
+      if (action === 'mvpVote') playSound('mvp.vote');
       if (leaving) {
         dismiss();
         location.assign('/');
