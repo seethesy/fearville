@@ -24,6 +24,17 @@ export const healthy = (p: Player) =>
 // with the role id, so these players see and post back an opaque key.
 export const masksTaskKey = (p: Player) =>
   p.curse === 'amnesiac' || p.curse === 'fractured' || p.role === 'lostsoul';
+/** The night choice key a player sees and posts back. */
+export const MASKED_TASK = 'choice';
+export const shownTaskKey = (p: Player, key: string) =>
+  masksTaskKey(p) ? MASKED_TASK : key;
+/**
+ * Which Tonight card a private answer belongs to: the game, the night and
+ * the task key as its player sees it (masked for an Amnesiac, so the key
+ * never names their role).
+ */
+export const choiceAnswerKey = (g: Game, p: Player, key: string) =>
+  `${g.gameStartedAt ?? 0}:${g.night}:${shownTaskKey(p, key)}`;
 export const evil = (p: Player) =>
   ['minion', 'demon'].includes(role(p.role)?.team || '');
 // Travelers are neutral: neither good nor evil.

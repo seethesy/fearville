@@ -223,7 +223,7 @@ for (const [width, viewport] of [
       );
       await prompt.getByRole('button', { name: 'Confirm' }).click();
       await expect(prompt.getByRole('status')).toHaveText(
-        'Sent. Waiting for Storyteller confirmation.',
+        'Sent to the Storyteller',
       );
 
       // The Storyteller sees the answer and confirms it.

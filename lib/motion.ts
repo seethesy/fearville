@@ -41,6 +41,8 @@ export const MOTION = {
   voteMax: 5000,
   /** Game end: the whole entrance at about 12 players. */
   gameEnd: 2000,
+  /** The longest an ability's mark plays on its sent card. */
+  abilityMark: 1300,
 } as const;
 
 export const EASE = {

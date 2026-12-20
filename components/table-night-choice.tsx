@@ -9,18 +9,41 @@ import { BubblePicker } from '@/components/bubble-picker';
 import type { Sure } from '@/components/bubble-picker-model';
 import { useNotebook } from '@/components/player-notes';
 import type { GameView } from '@/lib/game/view';
+import type { SentChoice } from '@/lib/game/sent-choice';
 import { Checkbox } from '@/components/ui/checkbox';
 import { formatTimer } from '@/lib/game/timer-format';
+import { RoleIcon } from '@/components/role-icon';
+import { useRoleName } from '@/components/role-text';
 
 export type ChoiceClock = { seconds: number; share: number; urgent: boolean };
 
+/** The role's icon beside the night choice's title, named for assistive
+ * technology: the role the player's own view gives the choice. */
+function ChoiceRoleIcon({ id }: { id: string }) {
+  const name = useRoleName()(id, role(id)?.name ?? '');
+  return (
+    <span className="choice-role" data-role={id}>
+      <RoleIcon role={id} />
+      <span className="sr-only">{name}</span>
+    </span>
+  );
+}
+
 /** The night choice's title and countdown: the time left in words and a bar
- * that shortens with it, red at 20 seconds or less. */
-export function ChoiceHead({ clock }: { clock: ChoiceClock | null }) {
+ * that shortens with it, red at 20 seconds or less. `roleId` puts the role's
+ * icon beside the title; a masked choice (an Amnesiac's) passes none. */
+export function ChoiceHead({
+  clock,
+  roleId = null,
+}: {
+  clock: ChoiceClock | null;
+  roleId?: string | null;
+}) {
   const caption = clock?.seconds ? 'left to choose' : 'Time is up';
   return (
     <>
       <div className="choice-head">
+        {roleId && <ChoiceRoleIcon id={roleId} />}
         <h2>Your night choice</h2>
         {clock && (
           <div
@@ -124,15 +147,21 @@ export function TableNightChoice({
   refresh,
   game,
   clock,
+  roleId = null,
   onSent,
 }: {
   game: GameView;
   prompt: NonNullable<GameView['nightChoice']>;
   /** The countdown, or null when the choice has no timer (the Sandbox). */
   clock: ChoiceClock | null;
+  /** The role the choice belongs to, as the player's own view names it. */
+  roleId?: string | null;
   refresh: () => Promise<void>;
-  /** Called once the server has taken the choice. */
-  onSent?: (prompt: NonNullable<GameView['nightChoice']>) => void;
+  /** Called once the server has taken the choice, with what was sent. */
+  onSent?: (
+    prompt: NonNullable<GameView['nightChoice']>,
+    choice: SentChoice,
+  ) => void;
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
@@ -221,6 +250,17 @@ export function TableNightChoice({
     if (expired) return;
     setBusy(true);
     setError('');
+    const choice: SentChoice = pass
+      ? { pass: true }
+      : {
+          target: ids[0],
+          target2: ids[1],
+          target3: ids[2],
+          ...(prompt.text ? { text: question.trim() } : {}),
+          ...(prompt.flag ? { flag } : {}),
+          ...(pickList ? { pick } : {}),
+          ...(prompt.guesses ? { guesses: filledGuesses } : {}),
+        };
     try {
       const r = await actionFetch('/api/game', {
         method: 'POST',
@@ -246,7 +286,7 @@ export function TableNightChoice({
       });
       const d = (await r.json()) as { error?: string };
       if (!r.ok) throw Error(d.error || 'Unable to send. Try again.');
-      onSent?.(prompt);
+      onSent?.(prompt, choice);
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to send. Try again.');
@@ -273,7 +313,7 @@ export function TableNightChoice({
       : undefined;
   return (
     <>
-      <ChoiceHead clock={clock} />
+      <ChoiceHead clock={clock} roleId={roleId} />
       <p className="muted">
         <GlossaryText text={what} />
       </p>

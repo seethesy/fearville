@@ -132,3 +132,67 @@ void test('only the Horror learns Haunt roles; choice lists reject departed seat
     /eligible/,
   );
 });
+
+void test('the Storyteller’s answer names the card it answers, masked for an Amnesiac, and reaches only its player', () => {
+  for (const amnesiac of [false, true]) {
+    const g = setup();
+    if (amnesiac) g.players[1].curse = 'amnesiac';
+    const [basilisk, detective] = g.players;
+    const sent = [
+      [basilisk, [g.players[3].id]],
+      [detective, [g.players[3].id, g.players[4].id]],
+    ] as const;
+    const keys = sent.map(([p, targets]) => {
+      const t = nightChoiceTask(g, p.id)!;
+      const me = { id: p.id, host: false };
+      execute(
+        g,
+        me,
+        {
+          action: 'nightChoice',
+          task: view(g, me, 1, 2).nightChoice!.task,
+          round: t.round,
+          target: targets[0],
+          target2: targets[1],
+        },
+        2,
+      );
+      return t.key;
+    });
+    for (const key of keys) {
+      const choice = g.nightChoices![key];
+      execute(
+        g,
+        host,
+        {
+          action: 'night',
+          task: key,
+          choiceId: choice.id,
+          target: choice.target,
+          target2: choice.target2,
+        },
+        60_000,
+      );
+    }
+    // Each acting player gets their own answer, tagged with their card.
+    const answers = g.messages.filter((m) => m.answers);
+    assert.deepEqual(
+      answers.map((m) => m.to),
+      [basilisk.id, detective.id],
+    );
+    const task = amnesiac ? 'choice' : `detective:${detective.id}`;
+    assert.equal(answers[1].answers, `${g.gameStartedAt ?? 0}:1:${task}`);
+    assert.equal(
+      answers[0].answers,
+      `${g.gameStartedAt ?? 0}:1:basilisk:${basilisk.id}`,
+    );
+    for (const p of g.players) {
+      const seen = view(g, { id: p.id, host: false }, 1, 60_001).messages;
+      assert.deepEqual(
+        seen.filter((m) => m.answers).map((m) => m.to),
+        answers.filter((m) => m.to === p.id).map((m) => m.to),
+        p.name,
+      );
+    }
+  }
+});
