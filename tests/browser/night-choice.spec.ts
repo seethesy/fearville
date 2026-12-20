@@ -205,6 +205,9 @@ test('profile privacy and the wallet filter are keyboard bubble pickers that fit
   await expect(page.locator('main select')).toHaveCount(0);
   await expectTouchable(record.getByRole('radio'));
   await expectNoSidewaysScroll(page);
+  // The picker stays disabled until the saved settings load; keys pressed
+  // before then are ignored.
+  await expect(record.locator('[aria-disabled="true"]')).toHaveCount(0);
   await record.getByRole('radio', { name: 'Only me', exact: true }).focus();
   await page.keyboard.press('Home');
   await page.keyboard.press('Enter');
