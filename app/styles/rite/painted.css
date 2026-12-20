@@ -282,13 +282,16 @@
   background: none;
   min-width: 0;
 }
-.divination-puzzle .ritual-tabs button {
+.divination-puzzle .ritual-tabs button,
+.sphinx-tabs button {
   background: #173028;
   border-color: #88774c;
   color: #e0d4b6;
 }
 .divination-puzzle .ritual-tabs [aria-selected='true'],
-.divination-puzzle .ritual-tabs [aria-pressed='true'] {
+.divination-puzzle .ritual-tabs [aria-pressed='true'],
+.sphinx-tabs [aria-selected='true'],
+.sphinx-tabs [aria-pressed='true'] {
   background: #d3b16b;
   color: #16291f;
   border-color: #efd49a;
@@ -609,6 +612,96 @@
   }
   .grimoire-page .grimoire-entry {
     border-bottom: 0;
+  }
+}
+/* Phones: each altar control's painting is a thumbnail beside its picker,
+   so the whole altar stacks in about one screen. */
+@media (max-width: 800px) {
+  .altar-scene {
+    padding: 6px;
+  }
+  .altar-scene .altar-control {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas:
+      'art name'
+      'art pick';
+    align-items: center;
+    gap: 6px 10px;
+    margin: 6px 0;
+    padding: 6px 10px;
+  }
+  .altar-scene .altar-control:first-child {
+    margin-top: 0;
+  }
+  .altar-scene .altar-control:last-child {
+    margin-bottom: 0;
+  }
+  .altar-scene .altar-control > :is(h3, h4) {
+    grid-area: name;
+    margin: 0;
+  }
+  .altar-scene .altar-control > .rite-altar-art {
+    grid-area: art;
+    width: 64px;
+    height: 64px;
+    margin: 0;
+  }
+  .altar-scene .altar-control > :not(h3, h4, .rite-altar-art) {
+    grid-area: pick;
+  }
+  /* The chalice is one button: its painting and its level side by side. */
+  .altar-scene .altar-control:has(.rite-art-control) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'name'
+      'pick';
+  }
+  .altar-scene .rite-art-control {
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 0;
+    text-align: left;
+  }
+  .altar-scene .rite-art-control > .rite-altar-art {
+    width: 64px;
+    height: 64px;
+  }
+  /* Offerings: the name across the top, then the painting beside the three
+     slots, which stand in a row as the pedestals do, each with its choices
+     stacked. */
+  .altar-scene .altar-control:has(.rite-offering-slots) {
+    grid-template-areas:
+      'name name'
+      'art pick';
+  }
+  .altar-scene .rite-offering-slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .altar-scene .rite-offering-slots .bubble-field {
+    gap: 4px;
+  }
+  .altar-scene .rite-offering-slots .bubble-label {
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .altar-scene .rite-offering-slots .bubble-row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .altar-scene .rite-offering-slots button.bubble {
+    justify-content: center;
+    gap: 2px;
+    font-size: 13px;
+    white-space: nowrap;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 2px;
   }
 }
 @media (min-width: 800px) {

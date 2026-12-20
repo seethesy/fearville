@@ -24,6 +24,9 @@ import {
 import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
+import { SectionTabs } from '@/components/rite/section-tabs';
+import { refuse, refusePour, useGlide } from '@/hooks/use-glide';
+import { slideBlocker } from '@/lib/rite/motion';
 
 type Drag = {
   id: string;
@@ -77,14 +80,32 @@ export function EscapePuzzle({
   const piece = disabled
     ? undefined
     : blocks.find((block) => block.id === selected);
-  const move = (block: Block, delta: number, nudge?: boolean) =>
-    onMove(
-      block.id,
-      block.x + (block.horiz ? delta : 0),
-      block.y + (block.horiz ? 0 : delta),
-      nudge,
-    );
+  /** `from` is the pressed element, inside the board. */
+  const move = (
+    block: Block,
+    delta: number,
+    from: Element,
+    nudge?: boolean,
+  ) => {
+    const x = block.x + (block.horiz ? delta : 0),
+      y = block.y + (block.horiz ? 0 : delta);
+    // A blocked slide nudges toward what stops it and outlines that piece.
+    const blocked = slideBlocker(blocks, { block: block.id, x, y });
+    if (blocked.dx || blocked.dy) {
+      const at = (id: string) =>
+        from
+          .closest('.escape-board')
+          ?.querySelector(`[data-glide="${CSS.escape(id)}"]`);
+      refuse({
+        piece: at(block.id),
+        blocker: blocked.blocker ? at(blocked.blocker) : null,
+        direction: blocked,
+      });
+    }
+    onMove(block.id, x, y, nudge);
+  };
   const range = piece && !offset ? reachable(blocks, piece) : null;
+  useGlide(board);
   return (
     <div className="escape-puzzle">
       <EscapeFrame>
@@ -98,6 +119,8 @@ export function EscapePuzzle({
                 disabled={disabled}
                 aria-label={`${pieceName(block)}, ${block.id}, ${block.horiz ? 'horizontal' : 'vertical'}, column ${block.x + 1}, row ${block.y + 1}`}
                 aria-pressed={selected === block.id}
+                data-glide={block.id}
+                data-glide-at={`${block.x},${block.y}`}
                 style={{
                   left: `${(block.x / 6) * 100}%`,
                   top: `${(block.y / 6) * 100}%`,
@@ -160,7 +183,7 @@ export function EscapePuzzle({
                       Math.min(current.max, travel / current.cell),
                     ),
                   );
-                  if (cells) move(block, cells);
+                  if (cells) move(block, cells, event.currentTarget);
                 }}
                 onKeyDown={(event) => {
                   const arrows = block.horiz
@@ -169,7 +192,7 @@ export function EscapePuzzle({
                   const direction = arrows.indexOf(event.key);
                   if (direction < 0) return;
                   event.preventDefault();
-                  move(block, direction ? 1 : -1);
+                  move(block, direction ? 1 : -1, event.currentTarget);
                 }}
               >
                 <Wreckage block={block} />
@@ -202,7 +225,7 @@ export function EscapePuzzle({
                   onClick={(event) => {
                     const arrow = event.currentTarget;
                     const boardElement = arrow.parentElement;
-                    move(piece, step, true);
+                    move(piece, step, arrow, true);
                     // At a blocker this arrow disappears; keep keyboard focus
                     // on the piece rather than dropping it to the page. Leave
                     // focus alone if something else took it in the meantime.
@@ -247,8 +270,9 @@ export function LaboratoryPuzzle({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const number = (id: string) => vials.findIndex((vial) => vial.id === id) + 1;
+  const shelves = useRef<HTMLDivElement>(null);
   return (
-    <div className="lab-puzzle">
+    <div className="lab-puzzle" ref={shelves}>
       <LaboratoryShelves
         vials={vials}
         selected={from}
@@ -258,7 +282,9 @@ export function LaboratoryPuzzle({
         onSelect={(vial) => {
           setPoured('');
           if (from && from !== vial.id) {
-            if (onPour(from, vial.id)) {
+            const legal = onPour(from, vial.id);
+            if (!legal) refusePour(shelves.current, from, vial.id);
+            if (legal) {
               setReceived({ id: vial.id, key: (received?.key ?? 0) + 1 });
               setPoured(
                 `Poured vial ${number(from)} into vial ${number(vial.id)}.`,
@@ -326,9 +352,16 @@ export function SphinxPuzzle({
   const placedAt = (kind: TokenKind, value: number) =>
     placements.find((row) => row[kind] === value)?.location ?? -1;
   const pickName = pick ? TOKEN_NAMES[pick.kind][pick.value] : '';
+  // Below 1000px the street and the clues are tabs under the tokens, with
+  // Check solution always below them; from 1000px the clues are a column
+  // beside the street and the tabs hide.
+  const [view, setView] = useState<SphinxView>('street');
+  // A placed token flies to its slot from the tray, or from its old place.
+  const board = useRef<HTMLDivElement>(null);
+  useGlide(board);
   return (
-    <div className="sphinx-puzzle">
-      <div className="sphinx-layout">
+    <div className="sphinx-puzzle" ref={board}>
+      <div className="sphinx-layout" data-view={view}>
         <div className="sphinx-main">
           {(['character', 'activity'] as const).map((kind) => (
             <fieldset className="sphinx-tokens" key={kind}>
@@ -346,6 +379,7 @@ export function SphinxPuzzle({
                     disabled={disabled}
                     aria-pressed={picked}
                     aria-label={`${name}${at >= 0 ? `, at the ${LOCATIONS[at]}` : ''}`}
+                    data-glide-from={`${kind}-${value}`}
                     onClick={() => setPick(picked ? null : { kind, value })}
                   >
                     <TokenArt kind={kind} value={value} />
@@ -360,82 +394,96 @@ export function SphinxPuzzle({
               ? `${pickName} picked. Tap a place to put it there.`
               : 'Tap a character or activity, then a place.'}
           </output>
-          <StreetViewport label="Street, scroll from west to east">
-            <div
-              className="puzzle-street"
-              aria-label="Places ordered from west to east"
-            >
-              {LOCATIONS.map((name, location) => {
-                const row = placements.find(
-                  (placement) => placement.location === location,
-                )!;
-                return (
-                  <div className="puzzle-place" key={name}>
-                    <button
-                      type="button"
-                      className="sphinx-place-target"
-                      disabled={disabled}
-                      aria-label={
-                        pick
-                          ? `Put ${pickName} at the ${name}`
-                          : `${name}: ${row.character >= 0 ? CHARACTERS[row.character] : 'no character'}, ${row.activity >= 0 ? ACTIVITIES[row.activity] : 'no activity'}`
-                      }
-                      onClick={() => {
-                        if (!pick) return;
-                        place(location, pick.kind, pick.value);
-                        setPick(null);
-                      }}
-                    >
-                      <PlaceArt place={location} />
-                      <h3>
-                        <span>{location + 1}</span> {name}
-                      </h3>
-                    </button>
-                    <div className="puzzle-slots">
-                      {(['character', 'activity'] as const).map((kind) =>
-                        row[kind] >= 0 ? (
-                          <button
-                            type="button"
-                            key={kind}
-                            className="sphinx-slot"
-                            disabled={disabled}
-                            aria-label={`Clear ${TOKEN_NAMES[kind][row[kind]]} from the ${name}`}
-                            onClick={() => place(location, kind, -1)}
-                          >
-                            <TokenArt kind={kind} value={row[kind]} />
-                            <span>{TOKEN_NAMES[kind][row[kind]]}</span>
-                          </button>
-                        ) : (
-                          <span
-                            key={kind}
-                            className="sphinx-slot sphinx-slot-empty"
-                          >
-                            {kind === 'character' ? 'Character' : 'Activity'}
-                          </span>
-                        ),
-                      )}
+          <SectionTabs
+            label="Sphinx sections"
+            className="sphinx-tabs"
+            views={SPHINX_VIEWS}
+            view={view}
+            onChange={setView}
+          />
+          <div className="sphinx-street-panel" data-panel="street">
+            <StreetViewport label="Street, scroll from west to east">
+              <div
+                className="puzzle-street"
+                aria-label="Places ordered from west to east"
+              >
+                {LOCATIONS.map((name, location) => {
+                  const row = placements.find(
+                    (placement) => placement.location === location,
+                  )!;
+                  return (
+                    <div className="puzzle-place" key={name}>
+                      <button
+                        type="button"
+                        className="sphinx-place-target"
+                        disabled={disabled}
+                        aria-label={
+                          pick
+                            ? `Put ${pickName} at the ${name}`
+                            : `${name}: ${row.character >= 0 ? CHARACTERS[row.character] : 'no character'}, ${row.activity >= 0 ? ACTIVITIES[row.activity] : 'no activity'}`
+                        }
+                        onClick={() => {
+                          if (!pick) return;
+                          place(location, pick.kind, pick.value);
+                          setPick(null);
+                        }}
+                      >
+                        <PlaceArt place={location} />
+                        <h3>
+                          <span>{location + 1}</span> {name}
+                        </h3>
+                      </button>
+                      <div className="puzzle-slots">
+                        {(['character', 'activity'] as const).map((kind) =>
+                          row[kind] >= 0 ? (
+                            <button
+                              type="button"
+                              key={kind}
+                              className="sphinx-slot"
+                              disabled={disabled}
+                              aria-label={`Clear ${TOKEN_NAMES[kind][row[kind]]} from the ${name}`}
+                              data-glide={`${kind}-${row[kind]}`}
+                              data-glide-at={location}
+                              data-glide-ring
+                              onClick={() => place(location, kind, -1)}
+                            >
+                              <TokenArt kind={kind} value={row[kind]} />
+                              <span>{TOKEN_NAMES[kind][row[kind]]}</span>
+                            </button>
+                          ) : (
+                            <span
+                              key={kind}
+                              className="sphinx-slot sphinx-slot-empty"
+                            >
+                              {kind === 'character' ? 'Character' : 'Activity'}
+                            </span>
+                          ),
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </StreetViewport>
-          <p className="hint">
-            ← West / East → · Moving an assigned character or activity clears
-            its previous place.
-          </p>
-          <button
-            className="primary"
-            disabled={
-              disabled ||
-              placements.some((row) => row.character < 0 || row.activity < 0)
-            }
-            onClick={onCheck}
-          >
-            Check solution
-          </button>
+                  );
+                })}
+              </div>
+            </StreetViewport>
+            <p className="hint">
+              ← West / East → · Moving an assigned character or activity clears
+              its previous place.
+            </p>
+          </div>
+          <div className="sphinx-check">
+            <button
+              className="primary"
+              disabled={
+                disabled ||
+                placements.some((row) => row.character < 0 || row.activity < 0)
+              }
+              onClick={onCheck}
+            >
+              Check solution
+            </button>
+          </div>
         </div>
-        <div className="rite-clues">
+        <section className="rite-clues" data-panel="clues" aria-label="Clues">
           <h3>The Sphinx’s clues</h3>
           {puzzle.clues.map((clue, index) => (
             <label
@@ -458,11 +506,17 @@ export function SphinxPuzzle({
               </span>
             </label>
           ))}
-        </div>
+        </section>
       </div>
     </div>
   );
 }
+
+type SphinxView = 'street' | 'clues';
+const SPHINX_VIEWS: { view: SphinxView; label: string }[] = [
+  { view: 'street', label: 'Street' },
+  { view: 'clues', label: 'Clues' },
+];
 
 type RitualView = 'omens' | 'grimoire' | 'altar';
 const RITUAL_VIEWS: { view: RitualView; label: string }[] = [
@@ -508,19 +562,13 @@ export function DivinationPuzzle({
   return (
     <div className="divination-puzzle puzzle-divination" data-view={view}>
       <div className="puzzle-ritual-bar" ref={bar}>
-        <fieldset className="ritual-tabs puzzle-ritual-tabs">
-          <legend className="sr-only">Ritual sections</legend>
-          {RITUAL_VIEWS.map((entry) => (
-            <button
-              type="button"
-              key={entry.view}
-              aria-pressed={view === entry.view}
-              onClick={() => show(entry.view)}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </fieldset>
+        <SectionTabs
+          label="Ritual sections"
+          className="puzzle-ritual-tabs"
+          views={RITUAL_VIEWS}
+          view={view}
+          onChange={show}
+        />
         <button
           type="button"
           className="puzzle-altar-strip"

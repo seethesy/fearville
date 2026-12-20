@@ -1269,3 +1269,233 @@ html[data-first-open='reopen'] body {
     animation: none !important;
   }
 }
+
+/* Puzzle moves (hooks/use-glide.ts, MOTION.glide 320ms). An accepted move
+   glides: an Escape piece lifts, slides to its new place and settles; a
+   Sphinx token lifts as it is picked up, flies to its slot and a ring
+   pulses out from the slot; a pour lifts and tips the source vial while a
+   drop of the liquid travels to the target; a changed altar setting lifts
+   its painting and its chosen fill glides to the new choice. The glides are
+   scripted (Web Animations, transform and opacity only) and skip themselves
+   under Reduce motion; the rules here are the pieces they move and the
+   pick-up lift. The move and placed counts pulse once as a move lands. */
+[data-gliding] {
+  z-index: 5;
+}
+[data-glide-ring],
+.sphinx-slot[data-gliding],
+.town-spots [data-gliding] {
+  position: relative;
+}
+.glide-ring {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid #f3d174;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.town-spots .glide-ring {
+  border-radius: 50%;
+}
+.lab-shelf-rooms {
+  position: relative;
+}
+.pour-drop {
+  position: absolute;
+  z-index: 6;
+  width: 14px;
+  height: 18px;
+  margin-left: -7px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--pour-color);
+  opacity: 0;
+  pointer-events: none;
+}
+/* A single-choice altar row: the chosen fill sits behind its label and
+   glides between choices. */
+.rite-control-buttons button {
+  position: relative;
+  isolation: isolate;
+}
+.rite-control-buttons button[aria-pressed='true']:has(> .altar-fill) {
+  background: transparent;
+}
+.altar-fill {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: #d3b16b;
+  pointer-events: none;
+}
+/* A picked token lifts until it is placed. */
+.sphinx-token,
+.sphinx-puzzle .rite-tray button {
+  transition: transform var(--motion-quick) var(--ease-out);
+}
+.sphinx-token[aria-pressed='true'],
+.sphinx-puzzle .rite-tray button[aria-pressed='true'] {
+  transform: translateY(-3px) scale(1.04);
+}
+.metric-tick {
+  display: inline-block;
+  animation: metric-tick 360ms var(--ease-out);
+}
+.metric-tick[data-landing] {
+  animation-delay: 240ms;
+  animation-fill-mode: backwards;
+}
+@keyframes metric-tick {
+  0% {
+    opacity: 0.4;
+    transform: scale(1.3);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .metric-tick {
+    animation: none;
+  }
+  .sphinx-token[aria-pressed='true'],
+  .sphinx-puzzle .rite-tray button[aria-pressed='true'] {
+    transform: none;
+  }
+}
+:where(.reduce-motion, [data-reduced-motion='true']) .metric-tick {
+  animation: none;
+}
+:where(.reduce-motion, [data-reduced-motion='true'])
+  :is(
+    .sphinx-token[aria-pressed='true'],
+    .sphinx-puzzle .rite-tray button[aria-pressed='true']
+  ) {
+  transform: none;
+}
+
+/* Refused puzzle moves (refuse in hooks/use-glide.ts). The board does not
+   flash: the pressed piece nudges a few pixels toward what blocked it and
+   back in MOTION.nudge (in place when nothing on the board did), and the
+   blocker is outlined for MOTION.blockerOutline. The outline is a still
+   state, so it shows under Reduce motion too; the nudge does not. The alert
+   under the board still says why. */
+button[data-refused-by][data-refused-by] {
+  z-index: 4;
+  outline: 3px solid var(--destructive);
+  outline-offset: 2px;
+}
+
+/* Puzzle solved (useSolvedMoment in components/rite/solved-moment.tsx).
+   Once per solve, in MOTION.solved: the board dims to its solved opacity,
+   two rings burst from its centre, the controls fade out and the Solved card
+   rises in. The end state (dimmed board, card, controls put away) is the
+   solved screen itself, so Reduce motion and a reload show it at once. */
+[data-solving],
+.puzzle-player[data-solving] .puzzle-board {
+  position: relative;
+}
+.solved-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.solved-burst i {
+  grid-area: 1 / 1;
+  width: 96px;
+  height: 96px;
+  border: 3px solid var(--rite-gold);
+  border-radius: 50%;
+  opacity: 0;
+  animation: solved-ring 700ms var(--ease-out) both;
+}
+.solved-burst i + i {
+  animation-delay: 200ms;
+}
+:is(.puzzle-player[data-solving] .puzzle-board, .rite-board[data-solving])
+  > :not(.solved-burst) {
+  animation: solved-dim 400ms var(--ease-out) both;
+}
+.puzzle-player[data-solving] .puzzle-tools,
+.rite-board[data-solving] .rite-buttons {
+  animation: solved-leave 300ms var(--ease-out) both;
+}
+.puzzle-player[data-solving] .puzzle-solved,
+.rite-solved[data-solving] {
+  animation: solved-rise 600ms var(--ease-out) 400ms backwards;
+}
+/* The leaving tools lie under the card that takes their place: over its
+   foot on phones, in the same grid area on wider screens. */
+.puzzle-player.puzzle-player-complete[data-solving] .puzzle-dock {
+  display: grid;
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+}
+@media (min-width: 801px) {
+  .puzzle-play
+    .puzzle-player.puzzle-player-complete[data-solving]
+    .puzzle-dock {
+    display: contents;
+  }
+}
+@keyframes solved-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+@keyframes solved-dim {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes solved-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes solved-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .solved-burst {
+    display: none;
+  }
+  :is(.puzzle-player[data-solving] .puzzle-board, .rite-board[data-solving])
+    > :not(.solved-burst),
+  .puzzle-player[data-solving] .puzzle-tools,
+  .rite-board[data-solving] .rite-buttons,
+  .puzzle-player[data-solving] .puzzle-solved,
+  .rite-solved[data-solving] {
+    animation: none;
+  }
+}
+:where(.reduce-motion, [data-reduced-motion='true']) .solved-burst {
+  display: none;
+}
+:where(.reduce-motion, [data-reduced-motion='true'])
+  :is(
+    :is(.puzzle-player[data-solving] .puzzle-board, .rite-board[data-solving])
+      > :not(.solved-burst),
+    .puzzle-player[data-solving] .puzzle-tools,
+    .rite-board[data-solving] .rite-buttons,
+    .puzzle-player[data-solving] .puzzle-solved,
+    .rite-solved[data-solving]
+  ) {
+  animation: none;
+}

@@ -45,13 +45,13 @@ export function HostVigil({
           {state.type === 'board' ? (
             <Escape
               puzzle={{ type: 'board', phase: 'day', blocks: state.blocks }}
-              send={async () => {}}
+              send={async () => false}
               busy={true}
             />
           ) : (
             <Laboratory
               puzzle={{ type: 'lab', phase: 'day', vials: state.vials }}
-              send={async () => {}}
+              send={async () => false}
               busy={true}
             />
           )}

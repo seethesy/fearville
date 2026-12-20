@@ -1,12 +1,13 @@
 'use client';
 /* Overflow regions need keyboard focus so their contents can be scrolled. */
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex */
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Vial } from '@/lib/rite/types';
 import { RITE_ART } from '@/lib/rite/art-assets';
 import { vialDrawing } from '@/lib/rite/vial-art';
 import { PaintedArt } from './painted';
-import { VialArt, SUBSTANCES } from './laboratory';
+import { VialArt, SUBSTANCES, LIQUIDS } from './laboratory';
+import { usePour } from '@/hooks/use-glide';
 import { SymbolArt } from './divination';
 
 export function EscapeFrame({ children }: { children: ReactNode }) {
@@ -37,8 +38,11 @@ export function LaboratoryShelves({
   /** Marks the vial that just received a pour; `key` restarts the mark. */
   received?: { id: string; key: number };
 }) {
+  // A pour lifts the source vial and carries a drop to the target.
+  const rooms = useRef<HTMLDivElement>(null);
+  usePour(rooms, vials, LIQUIDS);
   return (
-    <div className="lab-shelf-rooms">
+    <div className="lab-shelf-rooms" ref={rooms}>
       {Array.from({ length: Math.ceil(vials.length / 12) }, (_, batch) => (
         <section
           className="lab-viewport"
@@ -58,6 +62,7 @@ export function LaboratoryShelves({
                   key={vial.id}
                   disabled={disabled}
                   aria-pressed={selected === vial.id}
+                  data-vial={vial.id}
                   aria-label={`Vial ${batch * 12 + index + 1}${selected === vial.id ? ', selected source' : ''}: ${vial.layers.map((c) => `${['green', 'red', 'blue', 'purple', 'yellow', 'teal', 'pink', 'ink', 'orange', 'silver'][c]} ${SUBSTANCES[c]}`).join(', ') || 'empty'}`}
                   style={
                     {

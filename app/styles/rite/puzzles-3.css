@@ -56,3 +56,30 @@
     gap: 10px;
   }
 }
+/* A vigil's Sphinx below 1000px: Street and Clues are tabs, with Submit for
+   tonight under either; wider screens show the clues under the street. */
+.sphinx-vigil .sphinx-tabs {
+  margin: 0 0 10px;
+}
+@media (max-width: 999px) {
+  .sphinx-vigil {
+    display: flex;
+    flex-direction: column;
+  }
+  .sphinx-vigil[data-view='street'] [data-panel='clues'],
+  .sphinx-vigil[data-view='clues'] [data-panel='street'] {
+    display: none;
+  }
+  .sphinx-vigil .rite-clues {
+    margin-top: 0;
+  }
+  .sphinx-vigil .sphinx-submit,
+  .sphinx-vigil .sphinx-submit ~ .rite-notice {
+    order: 1;
+  }
+}
+@media (min-width: 1000px) {
+  .sphinx-vigil .sphinx-tabs {
+    display: none;
+  }
+}
