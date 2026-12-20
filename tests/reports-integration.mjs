@@ -4,13 +4,15 @@
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
 import { d1 } from './local-d1.mjs';
+import { cleanHex } from './clean-handles.mjs';
 
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 assert.ok(
   ['localhost', '127.0.0.1'].includes(new URL(base).hostname),
   'Fixtures are local-only.',
 );
-const id = 'rep-' + randomBytes(6).toString('hex');
+// The reported player's handle is made from the end of this id.
+const id = 'rep-' + cleanHex(6, (hex) => ['rp' + ('rep-' + hex).slice(-8)]);
 const S = id + '-s',
   P = id + '-p';
 const token = {

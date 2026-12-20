@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
 import { dealRoles, startPicks } from './start-picks.mjs';
 import { d1 } from './local-d1.mjs';
+import { cleanHex } from './clean-handles.mjs';
 const base = process.env.CT_TEST_URL ?? 'http://localhost:3000';
-const prefix = 'progress-' + randomBytes(4).toString('hex');
+// The handles are made from the end of this prefix.
+const prefix =
+  'progress-' +
+  cleanHex(4, (hex) => Array.from({ length: 7 }, (_, i) => `xp_${hex}_${i}`));
 const ids = Array.from({ length: 7 }, (_, i) => `${prefix}-${i}`);
 const handles = ids.map((_, i) => `xp_${prefix.slice(-8)}_${i}`);
 const accounts = ids.map(() => randomBytes(32).toString('base64url'));

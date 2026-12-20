@@ -21,13 +21,41 @@ const files = fs
   .readdirSync(root, { recursive: true })
   .filter((file) => file.endsWith('.js'));
 files.sort((a, b) => Number(b === 'index.js') - Number(a === 'index.js'));
+// The local runtime closes a connection when the Worker answers before it has
+// read the request body (a rejected credential, a rate limit). The next
+// request a client sends on that connection, or the response itself, then
+// fails with ECONNRESET. Production sits behind Cloudflare's edge, which
+// absorbs this. So the entry module reads each small body to the end before
+// the Worker sees the request; the Worker's branch of it stays buffered.
+const entry = `
+import worker from './index.js';
+export * from './index.js';
+const LIMIT = 65536;
+export default {
+  async fetch(request, env, context) {
+    const length = request.headers.get('content-length');
+    if (request.body && (length === null || Number(length) <= LIMIT))
+      await request.clone().arrayBuffer();
+    return worker.fetch(request, env, context);
+  },
+  scheduled: (controller, env, context) =>
+    worker.scheduled(controller, env, context),
+};
+`;
 const worker = new Miniflare({
   name: 'fearville-api-validation',
-  modules: files.map((file) => ({
-    type: 'ESModule',
-    path: path.join(root, file),
-    contents: fs.readFileSync(path.join(root, file), 'utf8'),
-  })),
+  modules: [
+    {
+      type: 'ESModule',
+      path: path.join(root, 'local-entry.js'),
+      contents: entry,
+    },
+    ...files.map((file) => ({
+      type: 'ESModule',
+      path: path.join(root, file),
+      contents: fs.readFileSync(path.join(root, file), 'utf8'),
+    })),
+  ],
   modulesRoot: root,
   compatibilityDate: '2026-05-15',
   compatibilityFlags: ['nodejs_compat'],

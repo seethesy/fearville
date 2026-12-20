@@ -200,7 +200,12 @@ try {
     name: 'Player 5',
   });
   assert.deepEqual(directory(s.p3).knocks, []);
-  assert.equal(house(s.p5, 'p1').door, 'knocked');
+  // The knocker's own connection is pushed its view separately from the owner's.
+  await when(
+    s.p5,
+    (o) => owned(o, 'p1')?.door === 'knocked',
+    'the knocker sees the door as knocked',
+  );
   // Two approvals at once admit one visit.
   const knock = asked.online.directory.knocks[0].id;
   const answers = await Promise.all([

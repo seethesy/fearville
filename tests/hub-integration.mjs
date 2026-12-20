@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
+import { cleanHex } from './clean-handles.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import { dealRoles, startPicks } from './start-picks.mjs';
-import { isObjectionableHandle } from '../lib/social/moderation.ts';
 import { d1 } from './local-d1.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
-// The test's handle is built from this random suffix, so draw again until
-// the handle passes the offensive-words filter, which also reads leetspeak.
-let suffix;
-do suffix = randomBytes(6).toString('hex');
-while (isObjectionableHandle('hu_' + suffix));
+// The test's handle, and the ones it renames to, are built from this suffix.
+const suffix = cleanHex(6, (hex) =>
+  ['', 'a', 'b', 'x'].map((tail) => 'hu_' + hex + tail),
+);
 const prefix = 'hub-' + suffix;
 const ids = Array.from({ length: 4 }, (_, i) => `${prefix}-${i}`);
 const tokens = ids.map(() => randomBytes(32).toString('base64url'));
