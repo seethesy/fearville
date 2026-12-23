@@ -15,6 +15,7 @@ import {
 } from '../lib/social/records.ts';
 import { FakeTable } from './director-table.ts';
 import { migratedD1 } from './sqlite-d1.ts';
+import { playTurns } from './rite-play.ts';
 
 export const SEATS = [1, 2, 3, 4, 5, 6, 7, 8];
 export const seat = (n: number): Actor => ({ id: seatId(n), host: false });
@@ -156,6 +157,8 @@ export type Plan = {
   until?: (table: FakeTable) => boolean;
   /** Called with the table before each alarm. */
   probe?: (table: FakeTable, now: number) => void;
+  /** Every open device plays its vigil's puzzle on its turn. */
+  rite?: boolean;
 };
 
 const optionsOf = (
@@ -202,6 +205,18 @@ export async function playOut(pilot: Pilot, from: number, plan: Plan) {
         );
         sent = true;
       }
+    if (
+      !sent &&
+      plan.rite &&
+      g.phase === 'night' &&
+      (await playTurns(
+        open,
+        g.night,
+        (n) => seen(table, n, now).rite,
+        (n, c) => table.act(seat(n), c, (now += 100)),
+      ))
+    )
+      continue;
     // A stop that no open device can end is where the play stops.
     if (!sent && pilot.table.game.director?.pause) return now;
     // A seat owed a Vengeful declaration makes it as soon as its device

@@ -201,7 +201,9 @@ void test('the Sinful Villager matters only after a working Detective was wrongl
   const fact = build('detective-pair-mistaken').facts.find(
     (f) => f.ability === 'detective',
   )!;
-  assert.deepEqual(fact.mistaken, [{ seat: 's2', role: 'watchman' }]);
+  assert.deepEqual(fact.mistaken, [
+    { seat: 's2', role: 'watchman', via: 'designated' },
+  ]);
   assert.equal(deriveThreads([fact]).length, 1);
   assert.equal(deriveThreads([{ ...fact, sound: false }]).length, 0);
   assert.equal(deriveThreads([{ ...fact, answer: 'No' }]).length, 0);

@@ -234,6 +234,7 @@ export function PlayerLobby({
               seats: ai.seats,
               minSeats: ai.minSeats,
               online: !!game.online,
+              rite: ai.rite,
             }}
           />
           <p className="muted">

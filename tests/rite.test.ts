@@ -1104,3 +1104,29 @@ void test('the Storyteller places every vigil seat; Shuffle fills teams only whe
     moved.map((p) => p.members.filter((id) => id !== leaver.id)),
   );
 });
+
+void test('at a table the server runs nobody configures, forces, redeals or passes the Rite', () => {
+  const g = game('board');
+  g.automatic = { organizer: 'p0', account: 'organizer-account' };
+  const before = structuredClone(g.rite);
+  const squad = g.rite!.squads[0].id;
+  for (const c of [
+    { action: 'configureRite', config: { ...DEFAULT_CONFIG, enabled: true } },
+    { action: 'riteForce' },
+    { action: 'riteRedeal', squad },
+    { action: 'ritePassTurn', squad },
+  ])
+    for (const actor of [host, as('p0')])
+      assert.throws(() => riteAction(g, actor, c, 300), /table runs itself/);
+  assert.deepEqual(g.rite, before);
+});
+
+void test('vigils are drawn from the seed and the seats alone, never from a role', () => {
+  const ids = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
+  const plans = planVigils(ids, ['board', 'lab'], 'seed');
+  // planVigils is given ids only; the same ids and seed draw the same
+  // vigils, and every seat is in one of two to four.
+  assert.deepEqual(planVigils([...ids], ['board', 'lab'], 'seed'), plans);
+  assert.deepEqual(plans.flatMap((p) => p.members).sort(), ids);
+  assert.ok(plans.every((p) => p.members.length >= 2 && p.members.length <= 4));
+});

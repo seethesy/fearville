@@ -104,6 +104,15 @@ const stored = async (code, path) =>
       .bind(path, code)
       .first()
   )?.value;
+const storedPart = async (code, part, path) =>
+  (
+    await db
+      .prepare(
+        'SELECT json_extract(state,?) AS value FROM session_parts WHERE code=? AND part=?',
+      )
+      .bind(path, code, part)
+      .first()
+  )?.value;
 async function listen(code, token) {
   const response = await worker.dispatchFetch(
     'http://localhost/api/table/socket?code=' + code,
@@ -227,6 +236,35 @@ try {
   assert.equal(lobby.host, false);
   assert.equal(lobby.storyteller.ai, true);
   assert.equal(lobby.storyteller.startIssue, '');
+  // The organizer alone turns the listed Night Rite on, only while the
+  // switches allow it and with the puzzles they allow, and every seat's
+  // view says whether it is on.
+  const setRite = async (token, enabled) =>
+    act(token, {
+      action: 'automaticRite',
+      enabled,
+      version: (await look(token)).version,
+    });
+  const notTheirs = await setRite(first.tokens[1], true);
+  assert.equal(notTheirs.status, 400, JSON.stringify(notTheirs));
+  assert.match(notTheirs.error, /organizer/);
+  assert.equal((await flip('rite', 'off')).status, 200);
+  const riteClosed = await setRite(first.tokens[0], true);
+  assert.equal(riteClosed.status, 400, JSON.stringify(riteClosed));
+  assert.match(riteClosed.error, /Night Rite is unavailable/);
+  assert.equal((await flip('rite', 'on')).status, 200);
+  assert.equal((await flip('rite.lab', 'off')).status, 200);
+  const riteOn = await setRite(first.tokens[0], true);
+  assert.equal(riteOn.status, 200, JSON.stringify(riteOn));
+  assert.equal((await look(first.tokens[1])).storyteller.rite, true);
+  assert.deepEqual(
+    JSON.parse(await storedPart(first.code, 'rite', '$.config.patterns')),
+    ['board'],
+  );
+  const riteOff = await setRite(first.tokens[0], false);
+  assert.equal(riteOff.status, 200, JSON.stringify(riteOff));
+  assert.equal((await look(first.tokens[1])).storyteller.rite, false);
+  assert.equal((await flip('rite.lab', 'on')).status, 200);
   const notMine = await act(first.tokens[1], { action: 'startAutomatic' });
   assert.equal(notMine.status, 400, JSON.stringify(notMine));
   assert.match(notMine.error, /organizer/);
@@ -319,7 +357,7 @@ try {
   );
   assert.equal(
     await stored(second.code, '$.director.policy'),
-    'clue-utility-1',
+    'clue-utility-2',
   );
   assert.equal((await flip('ai.scoring', 'off')).status, 200);
   // The seat with a choice tonight answers it: the table wakes.

@@ -73,6 +73,19 @@ export function anonymiseSeat(
               ),
           )
           .map(walk);
+      } else if (key === 'storyNotes' && Array.isArray(child)) {
+        // A story note that names the seat goes with it, whole.
+        out[key] = child
+          .filter(
+            (n) =>
+              !(
+                n &&
+                typeof n === 'object' &&
+                Array.isArray((n as { seats?: unknown }).seats) &&
+                (n as { seats: unknown[] }).seats.includes(playerId)
+              ),
+          )
+          .map(walk);
       } else if (key === 'before' && typeof child === 'string' && child) {
         out[key] = JSON.stringify(walk(JSON.parse(child)));
       } else out[key] = walk(child);

@@ -93,6 +93,8 @@ function storytellerView(g: Game, a: Actor) {
     seats: AUTOMATIC_MAX_SEATS,
     minSeats: AUTOMATIC_MIN_SEATS,
     casual: true,
+    /** The next game, or this one, plays the Night Rite. */
+    rite: !!g.rite?.config.enabled,
     startIssue: g.phase === 'lobby' ? automaticLobbyIssue(g) : null,
   };
 }
@@ -357,9 +359,13 @@ export function view(
         votes,
         progression: _privateProgression,
         travelerWins,
+        storyNotes,
         ...recap
       }) => ({
         ...recap,
+        // How a game's story turned is for the people who played it.
+        ...(storyNotes &&
+          recap.players.some((p) => p.id === a.id) && { storyNotes }),
         ...(compactRecaps
           ? {
               messages: [],

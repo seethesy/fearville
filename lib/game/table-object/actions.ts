@@ -28,6 +28,7 @@ import type { Pattern } from '../../rite/types';
 import { type TableContext } from './context.ts';
 import { readGeneration } from '../../rite/generation-store';
 import { ORGANIZER_ACTIONS, ORGANIZER_ONLY } from '../storyteller/table.ts';
+import { AUTOMATIC_RITE } from '../storyteller/rite.ts';
 import { matchSecret, startAutomatic, STARTED } from '../storyteller/start.ts';
 import type { DirectorState } from '../storyteller/director.ts';
 import { automaticEnabled, scoringEnabled } from '../../flags/catalog';
@@ -187,6 +188,15 @@ export function actionMethod(
             'Some Night Rite puzzles are unavailable right now. Turn them off and save again.',
           );
       }
+      // The server's Night Rite keeps only the puzzles the switches allow.
+      const ritePatterns = AUTOMATIC_RITE.patterns.filter((p) =>
+        patternEnabled(flags, p),
+      );
+      if (c.action === 'automaticRite' && c.enabled === true)
+        requireThat(
+          riteEnabled(flags) && ritePatterns.length > 0,
+          'The Night Rite is unavailable right now.',
+        );
       // The organizer starts a game at a table the server runs. The deal
       // is worked out here, in the table's queue, from the lobby as it is
       // committed now and a secret made for this start. It is never
@@ -212,6 +222,10 @@ export function actionMethod(
           ? riteAction(g, viewer, c, now)
           : execute(g, viewer, c, now);
       requireThat(summary !== null, 'Choose a Rite action.');
+      if (c.action === 'automaticRite' && g.rite)
+        g.rite.config.patterns = g.rite.config.patterns.filter((p) =>
+          ritePatterns.includes(p),
+        );
       if (finished)
         await syncResult(
           finished,

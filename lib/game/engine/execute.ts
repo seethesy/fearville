@@ -22,6 +22,7 @@ import {
   ORGANIZER_ONLY,
   organizes,
 } from '../storyteller/table.ts';
+import { setAutomaticRite } from '../storyteller/rite.ts';
 // At a table the server runs nobody holds the Storyteller's tools, before
 // a game, during one or after it. A player keeps their own actions; the
 // organizer, who is one of the players, adds the short list in
@@ -47,6 +48,13 @@ export function executeCommand(
     'This seat is no longer available.',
   );
   requireAutomaticPlay(g, actor, c);
+  // The organizer turns the Night Rite on or off for the next game. Only
+  // the server's own Rite exists at such a table, and no seat is placed:
+  // the vigils are drawn when the game starts.
+  if (c.action === 'automaticRite') {
+    requireThat(g.automatic, NO_STORYTELLER);
+    return setAutomaticRite(g, c.enabled === true);
+  }
   // The organizer asks the server to try again after it stopped itself.
   // The command carries nothing: the server starts over from the game as
   // it was last committed and checks everything again.

@@ -6,6 +6,7 @@ import { requireThat } from '../engine.ts';
 import type { Actor, Game } from '../types.ts';
 import { DEAL_WEIGHTS, planDeal, type Deal } from './deal.ts';
 import { enableAutomatic, type DirectorState } from './director.ts';
+import { drawVigils } from './rite.ts';
 import { automaticLobbyIssue, ORGANIZER_ONLY, organizes } from './table.ts';
 
 export const DEAL_FAILED =
@@ -46,8 +47,12 @@ export function startAutomatic(
   requireThat(organizes(g, actor), ORGANIZER_ONLY);
   const issue = automaticLobbyIssue(g);
   requireThat(!issue, issue);
+  // The vigils come from the secret and the seats, before any role is
+  // dealt, so no deal can move a seat from one vigil to another.
+  const lobby = structuredClone(g);
+  drawVigils(lobby, seed, now);
   const plan = planDeal(
-    g,
+    lobby,
     seed,
     now,
     scored ? DEAL_WEIGHTS : UNSCORED,

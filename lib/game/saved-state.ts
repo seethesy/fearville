@@ -24,6 +24,7 @@ const GAME_KEYS = new Set<string>(
     mvpVotes: true,
     decisions: true,
     recaps: true,
+    storyNotes: true,
     nightIntroductions: true,
     nightChoiceDeadlines: true,
     nightChoiceDeadline: true,

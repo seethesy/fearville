@@ -37,6 +37,17 @@ export function riteAction(
   now: number,
 ): string | null {
   if (!c.action.startsWith('rite') && c.action !== 'configureRite') return null;
+  // A table the server runs has nobody who may configure, force, redeal
+  // or pass: its Rite is played as dealt.
+  if (
+    ['configureRite', 'riteForce', 'riteRedeal', 'ritePassTurn'].includes(
+      c.action,
+    )
+  )
+    check(
+      !g.automatic && !g.director,
+      'The table runs itself in this game. That is not available.',
+    );
   if (c.action === 'configureRite') {
     check(actor.host, 'Only the Storyteller can configure the Rite.');
     return configureRite(g, c);

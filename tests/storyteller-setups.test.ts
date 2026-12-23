@@ -7,7 +7,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ROLE_PRESETS } from '../lib/game/hof/presets.ts';
 import { BALANCE_MARGIN, teamStrength } from '../lib/game/hof/strength.ts';
+import { clueOptions } from '../lib/game/storyteller/clues.ts';
 import { standardRoleIds } from '../lib/game/storyteller/coverage.ts';
+import {
+  casesFrom,
+  compare,
+  PERSONALITIES,
+} from '../lib/game/storyteller/lookahead.ts';
 import {
   AUTOMATIC_SETUPS,
   EXCLUDED_ROLES,
@@ -128,15 +134,46 @@ void test('a size outside five to ten has no setup, and a role set is matched by
   assert.equal(setupById('horrors-8-nothing'), undefined);
 });
 
-void test('the committed coverage report is what rehearsing every setup gives now', async () => {
-  const page = readFileSync(
-    new URL('../docs/storyteller-standard-coverage.md', import.meta.url),
-    'utf8',
-  );
-  const { rehearsals, report } = await rehearse();
-  assert.equal(page, report);
+void test('the committed coverage, opportunity and lookahead reports are what rehearsing every setup gives now', async () => {
+  const read = (name: string) =>
+    readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8');
+  const { rehearsals, rite, report, opportunities, lookahead } =
+    await rehearse();
+  assert.equal(read('storyteller-standard-coverage.md'), report);
+  assert.equal(read('storyteller-opportunities.md'), opportunities);
+  assert.equal(read('storyteller-lookahead.md'), lookahead);
+  // The lookahead replays the clues the server really gave: its live rule
+  // picks each one again, and every game with the Rite completed it.
+  for (const r of [...rehearsals, ...rite]) {
+    const steps = r.steps;
+    for (const c of casesFrom({ name: r.secret, source: 'rite', steps })) {
+      const step = steps.find((s) => s.before === c.g)!.step;
+      const picked = compare(c, PERSONALITIES[0]).greedy!.id;
+      const clue = clueOptions(c.g, c.task).candidates.find(
+        (x) => x.id === picked,
+      )!;
+      for (const [key, value] of Object.entries(clue.fields))
+        assert.equal(
+          step.kind === 'night-task' && step.fields[key],
+          value,
+          c.name,
+        );
+    }
+  }
+  for (const r of rite) {
+    assert.equal(r.game.phase, 'ended', `${r.setup.id} ${r.secret}`);
+    assert.equal(r.game.rite?.status, 'complete', `${r.setup.id} ${r.secret}`);
+  }
   // Every rehearsed game ended with a winner.
   assert.ok(rehearsals.length >= AUTOMATIC_SETUPS.length * 2);
-  for (const r of rehearsals)
+  for (const r of rehearsals) {
     assert.equal(r.game.phase, 'ended', `${r.setup.id} ${r.secret}`);
+    // A choice with nothing to tie to records the choice and nothing more.
+    for (const o of r.director?.opportunities ?? [])
+      if (!o.available) {
+        assert.equal(o.eligible, false);
+        assert.equal(o.delivered, false);
+        assert.equal(o.thread, undefined);
+      }
+  }
 });

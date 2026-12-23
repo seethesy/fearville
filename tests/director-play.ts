@@ -12,7 +12,9 @@ import {
 import { nightChoiceDeadlineFor, pendingDeath } from '../lib/game/hms.ts';
 import { lanternsFixture, seatId } from '../lib/game/storyteller/fixture.ts';
 import type { Command, Game } from '../lib/game/types.ts';
+import { view } from '../lib/game/view.ts';
 import { FakeTable, type TableEvent } from './director-table.ts';
+import { playTurns } from './rite-play.ts';
 
 const host = { id: 'host', host: true };
 export const seat = (n: number) => ({ id: seatId(n), host: false });
@@ -68,6 +70,8 @@ export type PlayOptions = {
   until?: (table: FakeTable) => boolean;
   /** The clock to carry on from, when a game is played in parts. */
   from?: number;
+  /** Every vigil member plays the Night Rite's puzzle on their turn. */
+  rite?: boolean;
 };
 
 async function act(
@@ -171,6 +175,17 @@ export async function play(
         continue;
       }
     }
+    if (
+      options.rite &&
+      g.phase === 'night' &&
+      (await playTurns(
+        g.players.map((p) => numberOf(p.id)),
+        g.night,
+        (n) => view(table.game, seat(n), 1, now).rite,
+        (n, c) => act(table, n, c, (now += 100), options),
+      ))
+    )
+      continue;
     const due = [table.wake(now), nextDeadline(g, now)].filter(
       (t): t is number => t !== null,
     );

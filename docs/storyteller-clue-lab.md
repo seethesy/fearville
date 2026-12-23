@@ -2,7 +2,7 @@
 
 # Clue comparison report
 
-Policy `clue-utility-1`, seed `clue-lab`. Every replay is the eight-seat
+Policy `clue-utility-2`, seed `clue-lab`. Every replay is the eight-seat
 Lanterns example with made-up seat ids (`s1` to `s8`): Librarian, Watchman
 (the Detective’s Sinful Villager), Teacher, Drifter, Detective, Carpenter
 (Amnesiac), Gargoyle and Monster. An option is written as its seats and
@@ -16,7 +16,7 @@ is the best score. Both choose among the same legal options.
 - Facts supplied twice: same ranking as `overlap`: yes.
 - Names and storage order changed: same ranking as `overlap`: yes.
 - Clue kept private or made public: `unshared-clue` picks `s2+s4/watchman`, `shared-clue` picks `s2+s4/drifter`.
-- Replays where the policy pick differs from the neutral pick: disjoint, detective-pair-clear, impaired-source, shared-clue.
+- Replays where the policy pick differs from the neutral pick: disjoint, impaired-source, shared-clue.
 
 ## Replays
 
@@ -32,8 +32,8 @@ The Librarian was told seats 2 and 6 hold the Watchman. The Teacher’s Watchman
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
-  - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
+  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### disjoint
 
@@ -47,8 +47,8 @@ The Librarian was told seats 5 and 6 hold the Detective. Nothing connects it to 
 - Changed by the policy: yes. The neutral pick scores 0.020 less.
 - Within 0.050 of the best: 2
 - Best three:
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
-  - `s2+s4/watchman` 0.475: connection 0.00 unrelated; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
+  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/watchman` 0.475: connection 0.00 unrelated; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
 
 ### no-thread
 
@@ -62,9 +62,9 @@ The first clue of the game: nothing has been told yet, so every option scores th
 - Changed by the policy: no
 - Within 0.050 of the best: 24
 - Best three:
-  - `s2+s7/watchman` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
-  - `s6+s7/carpenter` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
-  - `s3+s5/detective` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
+  - `s2+s7/watchman` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
+  - `s6+s7/carpenter` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
+  - `s3+s5/detective` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
 
 ### detective-pair-mistaken
 
@@ -78,9 +78,9 @@ The Detective asked about seats 2 and 4 and was told Yes because of the Sinful V
 - Changed by the policy: no
 - Within 0.050 of the best: 5
 - Best three:
-  - `s2+s7/watchman` 0.705: connection 1.00 develops-thread; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
-  - `s2+s5/watchman` 0.705: connection 1.00 develops-thread; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
-  - `s2+s4/watchman` 0.705: connection 1.00 develops-thread; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s7/watchman` 0.705: connection 1.00 develops-thread; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s5/watchman` 0.705: connection 1.00 develops-thread; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s4/watchman` 0.705: connection 1.00 develops-thread; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
 
 ### detective-pair-clear
 
@@ -89,14 +89,14 @@ The Detective asked about seats 6 and 7 and was told No. No seat is wrongly susp
 - Task: `hoflibrarian:s1` on night 2
 - Facts already delivered: 3
 - Legal options: 24 (digest `e234d0ef4377f1b4`)
-- Neutral pick: `s2+s7/watchman` (0.430)
-- Policy pick: `s6+s7/carpenter` (0.500)
-- Changed by the policy: yes. The neutral pick scores 0.070 less.
-- Within 0.050 of the best: 15
+- Neutral pick: `s2+s7/watchman` (0.700)
+- Policy pick: `s2+s7/watchman` (0.700)
+- Changed by the policy: no
+- Within 0.050 of the best: 5
 - Best three:
-  - `s6+s7/carpenter` 0.500: connection 0.00 unrelated; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type
-  - `s3+s5/detective` 0.500: connection 0.00 unrelated; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type
-  - `s5+s6/detective` 0.500: connection 0.00 unrelated; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type
+  - `s2+s7/watchman` 0.700: connection 0.90 reveals-thread; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s5/watchman` 0.700: connection 0.90 reveals-thread; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s4/watchman` 0.700: connection 0.90 reveals-thread; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type; penalty 0.10 repeated-targets
 
 ### horror-in-pair
 
@@ -110,9 +110,9 @@ The Detective asked about seats 2 and 8 and was told Yes with the Monster in the
 - Changed by the policy: no
 - Within 0.050 of the best: 4
 - Best three:
-  - `s2+s7/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
-  - `s2+s5/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
-  - `s2+s3/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s7/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s5/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s3/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
 
 ### impaired-recipient
 
@@ -136,8 +136,8 @@ The Librarian was feared when told about seats 2 and 6. A clue given to an impai
 - Changed by the policy: yes. The neutral pick scores 0.020 less.
 - Within 0.050 of the best: 2
 - Best three:
-  - `s2+s4/drifter` 0.645: connection 0.50 no-prior-evidence; deduction 0.70 other-role-type; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
-  - `s2+s4/watchman` 0.625: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
+  - `s2+s4/drifter` 0.645: connection 0.50 no-prior-evidence; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/watchman` 0.625: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
 
 ### unavailable-recipient
 
@@ -151,9 +151,9 @@ The Teacher has left the table. They have no night task, and the Librarian’s o
 - Changed by the policy: no
 - Within 0.050 of the best: 15
 - Best three:
-  - `s2+s7/watchman` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
-  - `s6+s7/carpenter` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
-  - `s2+s5/detective` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
+  - `s2+s7/watchman` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
+  - `s6+s7/carpenter` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
+  - `s2+s5/detective` 0.635: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.50 no-recent-choices
 
 ### repeated-targets
 
@@ -167,9 +167,9 @@ Both first-night clues named seat 2. Naming it a third time costs a penalty.
 - Changed by the policy: no
 - Within 0.050 of the best: 4
 - Best three:
-  - `s2+s7/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
-  - `s2+s5/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
-  - `s2+s3/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s7/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s5/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s3/watchman` 0.615: connection 0.70 opens-comparison; deduction 0.90 narrows-own-clue; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type; penalty 0.10 repeated-targets
 
 ### sleeping-roles
 
@@ -193,8 +193,8 @@ The overlap replay with every fact supplied twice and in reverse order. The resu
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
-  - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
+  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### stable-replay
 
@@ -208,8 +208,8 @@ The overlap replay with other names and the seats and messages stored in another
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
-  - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
+  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### changed-private-notes
 
@@ -223,8 +223,8 @@ The overlap replay after players rewrote their private notebooks and the Storyte
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
-  - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
+  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### unshared-clue
 
@@ -238,8 +238,8 @@ The Librarian was told seats 2 and 4 hold the Watchman and has kept it private. 
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
-  - `s2+s4/watchman` 0.595: connection 0.40 repeats-pair; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/watchman` 0.595: connection 0.40 repeats-pair; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
+  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### shared-clue
 
@@ -253,8 +253,8 @@ The same, after the Librarian made the clue public. Repeating it to the Teacher 
 - Changed by the policy: yes. The neutral pick scores 0.110 less.
 - Within 0.050 of the best: 1
 - Best three:
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
-  - `s2+s4/watchman` 0.385: connection 0.40 repeats-pair; deduction 0.10 already-public; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
+  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/watchman` 0.385: connection 0.40 repeats-pair; deduction 0.10 already-public; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
 
 ## Combinations that are not legal clues
 

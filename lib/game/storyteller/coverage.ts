@@ -10,12 +10,18 @@ import { HOF_RETIRED_ROLES, role, scriptRoles } from '../types.ts';
 import type { Game } from '../types.ts';
 import { AUTOMATIC_SCRIPT } from './table.ts';
 import { planDeal, type Deal } from './deal.ts';
+import type { DirectorState } from './director.ts';
 import type { Step } from './effects.ts';
 import { standardLobby } from './fixture.ts';
 import { AUTOMATIC_SETUPS, type AutomaticSetup } from './setups.ts';
 
 /** One server step of a rehearsed game, with the game it was taken from. */
-export type RehearsedStep = { step: Step; before: Game };
+export type RehearsedStep = {
+  step: Step;
+  before: Game;
+  /** The server's state the step was worked out from. */
+  director?: DirectorState;
+};
 /** One rehearsed game: the setup, how the table voted, and what happened. */
 export type Rehearsal = {
   setup: AutomaticSetup;
@@ -25,6 +31,8 @@ export type Rehearsal = {
   steps: RehearsedStep[];
   /** The game as it ended, or as it stood when the play stopped. */
   game: Game;
+  /** The server's state as the table last held it. */
+  director?: DirectorState;
 };
 
 const team = (id: string) => role(id)?.team ?? '';

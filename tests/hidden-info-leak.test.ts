@@ -892,6 +892,7 @@ void test('no view holds the automatic mark, its pause or anything the server de
 // than somebody with no seat.
 
 const ORGANIZER_CONTROLS = [
+  'automaticRite',
   'startAutomatic',
   'directorRetry',
   'cancelRound',
