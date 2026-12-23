@@ -8,10 +8,19 @@ import {
   coverageReport,
   type Rehearsal,
 } from '../lib/game/storyteller/coverage.ts';
+import {
+  casesFrom,
+  labCases,
+  lookaheadReport,
+} from '../lib/game/storyteller/lookahead.ts';
 import { opportunityReport } from '../lib/game/storyteller/opportunities.ts';
-import { AUTOMATIC_SETUPS } from '../lib/game/storyteller/setups.ts';
+import {
+  AUTOMATIC_SETUPS,
+  type AutomaticSetup,
+} from '../lib/game/storyteller/setups.ts';
 import { AUTOMATIC_SCRIPT } from '../lib/game/storyteller/table.ts';
-import { pilot, playOut, start } from './pilot-table.ts';
+import type { FakeTable } from './director-table.ts';
+import { pilot, playOut, seat, start } from './pilot-table.ts';
 
 /** Games per setup and way of voting. */
 export const GAMES_EACH = 4;
@@ -42,7 +51,29 @@ export const opportunitiesOf = (rehearsals: readonly Rehearsal[]) =>
     })),
   );
 
-/** Plays every setup `GAMES_EACH` times each way and returns the reports. */
+const stepsOf = (table: FakeTable) =>
+  table.events.flatMap((e) =>
+    e.kind === 'step'
+      ? [{ step: e.step, before: e.before, director: e.director }]
+      : [],
+  );
+/**
+ * For each table size, the first listed setup with a Librarian or a
+ * Teacher, the roles whose clue is chosen.
+ */
+const hasClue = (s: AutomaticSetup) =>
+  s.roles.some((id) => id === 'hoflibrarian' || id === 'teacher');
+const RITE_SETUPS = AUTOMATIC_SETUPS.filter(
+  (s, i, all) =>
+    hasClue(s) &&
+    all.findIndex((x) => x.players === s.players && hasClue(x)) === i,
+);
+
+/**
+ * Plays every setup `GAMES_EACH` times each way, and one game per table
+ * size with the Night Rite on and every vigil solving its puzzle, and
+ * returns the reports.
+ */
 export async function rehearse(gamesEach = GAMES_EACH) {
   const rehearsals: Rehearsal[] = [];
   for (const setup of AUTOMATIC_SETUPS)
@@ -59,9 +90,7 @@ export async function rehearse(gamesEach = GAMES_EACH) {
           setup,
           executed,
           secret,
-          steps: p.table.events.flatMap((e) =>
-            e.kind === 'step' ? [{ step: e.step, before: e.before }] : [],
-          ),
+          steps: stepsOf(p.table),
           game: p.table.game,
           director: p.table.record,
         });
@@ -72,9 +101,36 @@ export async function rehearse(gamesEach = GAMES_EACH) {
       secretsFor(setup.id, CONCENTRATION_SECRETS, 'spread'),
     ),
   );
+  const rite: Rehearsal[] = [];
+  for (const setup of RITE_SETUPS) {
+    const [secret] = secretsFor(setup.id, 1, 'rehearse-rite');
+    const p = pilot({ seats: setup.players, secret: () => secret });
+    await p.table.act(seat(1), { action: 'automaticRite', enabled: true }, 900);
+    await playOut(p, await start(p, 1_000), { execute: 'others', rite: true });
+    rite.push({
+      setup,
+      executed: 'others',
+      secret,
+      steps: stepsOf(p.table),
+      game: p.table.game,
+      director: p.table.record,
+    });
+  }
+  const played = (r: Rehearsal, source: 'rehearsal' | 'rite') =>
+    casesFrom({
+      name: `${r.setup.id} ${r.secret}`,
+      source,
+      steps: r.steps,
+    });
   return {
     rehearsals,
+    rite,
     report: coverageReport(rehearsals, concentration),
     opportunities: opportunitiesOf(rehearsals),
+    lookahead: lookaheadReport([
+      ...labCases(),
+      ...rehearsals.flatMap((r) => played(r, 'rehearsal')),
+      ...rite.flatMap((r) => played(r, 'rite')),
+    ]),
   };
 }

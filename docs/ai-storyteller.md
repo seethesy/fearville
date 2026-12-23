@@ -21,6 +21,7 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 | `lib/game/storyteller/score.ts`           | The versioned scoring policy, the neutral pick and the ranking of one task's candidates                   |
 | `lib/game/storyteller/pacing.ts`          | The table's tension, read once a night from public signs, and the mode it puts clue choice in             |
 | `lib/game/storyteller/opportunities.ts`   | Each scored clue choice's record (available, eligible, changed, delivered) and the report built from them |
+| `lib/game/storyteller/lookahead.ts`       | Offline only: recorded clue choices replayed under the live rule and a one-step lookahead, and the report |
 | `lib/game/storyteller/recap.ts`           | The story notes of a finished game, built from delivered results before the server's state is dropped     |
 | `lib/game/story-notes.ts`                 | The fixed sentence of each kind of story note, filled with the names the recap shows                      |
 | `lib/game/storyteller/effects.ts`         | The typed steps the server may apply, each through the engine code a Storyteller's command reaches        |
@@ -38,6 +39,7 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 | `scripts/generate-clue-lab.mjs`           | Writes [the comparison report](storyteller-clue-lab.md) from the replays                                  |
 | `scripts/generate-standard-coverage.mjs`  | Writes [the coverage report](storyteller-standard-coverage.md) from the rehearsals (`tests/rehearsal.ts`) |
 | `scripts/generate-opportunity-report.mjs` | Writes [the opportunity report](storyteller-opportunities.md) from the same rehearsals                    |
+| `scripts/generate-lookahead-report.mjs`   | Writes [the lookahead report](storyteller-lookahead.md) from the replays and rehearsals                   |
 
 ## Clue candidates
 
@@ -245,6 +247,48 @@ records go with the rest of the state when the game ends.
 over the rehearsals, by script, when and role. Regenerate it with
 `node --experimental-strip-types scripts/generate-opportunity-report.mjs`
 after changing the policy, pacing, budget or the rehearsals.
+
+### One-step lookahead
+
+`lookahead.ts` is an experiment, never run at a table: nothing a table
+runs imports it. It asks whether looking one clue choice ahead would give
+players better evidence than ranking each choice on its own. For a
+recorded choice (`ChoiceCase`: the clue lab's replays, and each scored
+clue a rehearsal gave, with the game and the server's state it was
+worked out from, `casesFrom`), `compare`:
+
+- ranks the legal clues as the live rule does and takes its pick, story
+  budget included;
+- finds the next scored clue the table would owe (`nextChoice`): later
+  the same night, or on the earliest night a completed Night Rite could
+  refresh the information roles;
+- for each of the best few clues (`SEARCH_BUDGET.shortlist`) ranks that
+  next choice under every reaction (`reactions`): carried on, a named
+  seat executed, the next recipient lost, a named seat gone so its thread
+  is abandoned, the Rite failed. Each reaction has a fixed prior weight
+  (`SAME_NIGHT`, `LATER_NIGHT`, `RITE_COMPLETES`), no weight is 1, and
+  executing the Horror ends the game first;
+- picks by the clue's own score plus `FOLLOW_WEIGHT` times the next
+  choice's expected score, keeping the live pick on ties, and keeps the
+  live pick outright if the search would need more than
+  `SEARCH_BUDGET.rankings` rankings.
+
+It takes night choices, chat, notes and votes off the game before
+anything is ranked, and reads no name or account. `PERSONALITIES` are
+versioned weight sets over the same features, held to the same legal
+clues, story budget and thread limits; the first is the live weights.
+None is used live.
+
+[storyteller-lookahead.md](storyteller-lookahead.md) compares the two
+over every case and personality: picks changed, expected worth and story
+links, the chance that both clues name the same seat, cost in rankings
+and candidates, where branches end, failure cases and a verdict against
+`EVIDENCE_BAR`. A gain that comes from aiming both clues at one player
+does not clear the bar. The verdict never changes the live policy;
+live search or another personality needs its own release decision.
+Regenerate it with
+`node --experimental-strip-types scripts/generate-lookahead-report.mjs`
+after changing the policy, the search or the rehearsals.
 
 ## Comparison report
 
@@ -826,28 +870,29 @@ game.
 
 ## Extension and verification
 
-| Test                                  | Covers                                                                                                                                                                                                                                                     |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/storyteller-clues.test.ts`     | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                                                                                                                                                                       |
-| `tests/storyteller-score.test.ts`     | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report                                                                                                                                                  |
-| `tests/storyteller-threads.test.ts`   | Story threads: comparable results, what is never a lie, one thread per contradiction, offered versus resolved, limits, fading, expiry, corrections, provenance                                                                                             |
-| `tests/storyteller-pacing.test.ts`    | Tension modes on one pool, no flapping at a threshold, public signs only, pinned settings, the spent budget, invariant outcomes, opportunity records and the report                                                                                        |
-| `tests/storyteller-rite.test.ts`      | The Night Rite: a refresh only after a completed Rite, its clue building on an earlier one, the lock and the whole window, no forcing, a missing choice and a restart during the window, the organizer's switch, vigils from the secret, every listed size |
-| `tests/rite-play.ts`                  | Vigil members' devices playing their puzzles from their own views, for the play helpers                                                                                                                                                                    |
-| `tests/storyteller-recap.test.ts`     | Story notes: a whole game's Red Herring, only its players see them, the D1 record, account deletion, provenance, the sentences, the limit                                                                                                                  |
-| `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore                                                                                                                                                        |
-| `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start                                                                                                                                                               |
-| `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing                                                                                                                                                        |
-| `tests/storyteller-cancel.test.ts`    | Cancelling a round: only once no retry is left, the race with more time, nothing left behind, the bound                                                                                                                                                    |
-| `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag                                                                                                                                                     |
-| `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                                                                                                                  |
-| `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                                                                                                                   |
-| `tests/storyteller-standard.test.ts`  | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list                                                                                     |
-| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, every Standard role and curse covered, nothing Plus-only; the coverage and opportunity reports are current                                                                                                          |
-| `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event                                                                                                                                                               |
-| `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                                                                                                                                                                  |
-| `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                                                                                                                |
-| `tests/rehearsal.ts`                  | Plays every listed setup from fixed secrets for [the coverage report](storyteller-standard-coverage.md) and [the opportunity report](storyteller-opportunities.md)                                                                                         |
+| Test                                  | Covers                                                                                                                                                                                                                                                           |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/storyteller-clues.test.ts`     | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                                                                                                                                                                             |
+| `tests/storyteller-score.test.ts`     | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report                                                                                                                                                        |
+| `tests/storyteller-threads.test.ts`   | Story threads: comparable results, what is never a lie, one thread per contradiction, offered versus resolved, limits, fading, expiry, corrections, provenance                                                                                                   |
+| `tests/storyteller-pacing.test.ts`    | Tension modes on one pool, no flapping at a threshold, public signs only, pinned settings, the spent budget, invariant outcomes, opportunity records and the report                                                                                              |
+| `tests/storyteller-rite.test.ts`      | The Night Rite: a refresh only after a completed Rite, its clue building on an earlier one, the lock and the whole window, no forcing, a missing choice and a restart during the window, the organizer's switch, vigils from the secret, every listed size       |
+| `tests/rite-play.ts`                  | Vigil members' devices playing their puzzles from their own views, for the play helpers                                                                                                                                                                          |
+| `tests/storyteller-lookahead.test.ts` | The lookahead: the live rule picks each recorded clue again, no player input or name is read, every reaction is weighted, terminal and no next choice, the budget, personalities on the same limits, the verdict, nothing live uses it                           |
+| `tests/storyteller-recap.test.ts`     | Story notes: a whole game's Red Herring, only its players see them, the D1 record, account deletion, provenance, the sentences, the limit                                                                                                                        |
+| `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore                                                                                                                                                              |
+| `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start                                                                                                                                                                     |
+| `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing                                                                                                                                                              |
+| `tests/storyteller-cancel.test.ts`    | Cancelling a round: only once no retry is left, the race with more time, nothing left behind, the bound                                                                                                                                                          |
+| `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag                                                                                                                                                           |
+| `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                                                                                                                        |
+| `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                                                                                                                         |
+| `tests/storyteller-standard.test.ts`  | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list                                                                                           |
+| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, every Standard role and curse covered, nothing Plus-only; the coverage, opportunity and lookahead reports are current and the lookahead replays the clues given                                                           |
+| `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event                                                                                                                                                                     |
+| `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                                                                                                                                                                        |
+| `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                                                                                                                      |
+| `tests/rehearsal.ts`                  | Plays every listed setup from fixed secrets, and one game per size with the Night Rite, for [the coverage report](storyteller-standard-coverage.md), [the opportunity report](storyteller-opportunities.md) and [the lookahead report](storyteller-lookahead.md) |
 
 `tests/automatic-table-integration.mjs` runs the compiled Worker: the
 switches, a table with no Storyteller's session, eight devices over HTTP
