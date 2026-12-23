@@ -128,15 +128,22 @@ void test('a size outside five to ten has no setup, and a role set is matched by
   assert.equal(setupById('horrors-8-nothing'), undefined);
 });
 
-void test('the committed coverage report is what rehearsing every setup gives now', async () => {
-  const page = readFileSync(
-    new URL('../docs/storyteller-standard-coverage.md', import.meta.url),
-    'utf8',
-  );
-  const { rehearsals, report } = await rehearse();
-  assert.equal(page, report);
+void test('the committed coverage and opportunity reports are what rehearsing every setup gives now', async () => {
+  const read = (name: string) =>
+    readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8');
+  const { rehearsals, report, opportunities } = await rehearse();
+  assert.equal(read('storyteller-standard-coverage.md'), report);
+  assert.equal(read('storyteller-opportunities.md'), opportunities);
   // Every rehearsed game ended with a winner.
   assert.ok(rehearsals.length >= AUTOMATIC_SETUPS.length * 2);
-  for (const r of rehearsals)
+  for (const r of rehearsals) {
     assert.equal(r.game.phase, 'ended', `${r.setup.id} ${r.secret}`);
+    // A choice with nothing to tie to records the choice and nothing more.
+    for (const o of r.director?.opportunities ?? [])
+      if (!o.available) {
+        assert.equal(o.eligible, false);
+        assert.equal(o.delivered, false);
+        assert.equal(o.thread, undefined);
+      }
+  }
 });

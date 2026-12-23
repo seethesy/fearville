@@ -13,25 +13,28 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 
 ## Implementation map
 
-| Path                                     | Responsibility                                                                                            |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `lib/game/storyteller/clues.ts`          | Truthful clue candidates for a working information role, their stable ids and digest, and previews        |
-| `lib/game/storyteller/facts.ts`          | What players have been told, as structured facts with where each came from                                |
-| `lib/game/storyteller/threads.ts`        | The story threads those facts open: Red Herrings, contradictions and revelations, and their limits        |
-| `lib/game/storyteller/score.ts`          | The versioned scoring policy, the neutral pick and the ranking of one task's candidates                   |
-| `lib/game/storyteller/effects.ts`        | The typed steps the server may apply, each through the engine code a Storyteller's command reaches        |
-| `lib/game/storyteller/director.ts`       | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload          |
-| `lib/game/storyteller/table.ts`          | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks         |
-| `lib/game/storyteller/setups.ts`         | The positive list: the setups the server deals, by table size, and the match of a dealt game to one       |
-| `lib/game/storyteller/deal.ts`           | The server's deal: the setup drawn, the pins, the arrangements compared, their clue scores, the copy      |
-| `lib/game/storyteller/start.ts`          | The organizer's start: the lobby check, the match secret, the deal and the hand-over, all or nothing      |
-| `lib/game/table-object/director.ts`      | Runs the server's turns in the table's queue, one commit per step                                         |
-| `lib/social/records.ts`                  | What a starting and a finished game write to D1; a game the server ran is casual with no Storyteller      |
-| `lib/game/storyteller/fixture.ts`        | Lobbies of five to ten made-up seats and the eight-seat Lanterns example, for offline use and tests       |
-| `lib/game/storyteller/lab.ts`            | Named replays of the example and the comparison report built from them                                    |
-| `lib/game/storyteller/coverage.ts`       | The coverage report built from rehearsing every listed setup: results, roles, events, concentration       |
-| `scripts/generate-clue-lab.mjs`          | Writes [the comparison report](storyteller-clue-lab.md) from the replays                                  |
-| `scripts/generate-standard-coverage.mjs` | Writes [the coverage report](storyteller-standard-coverage.md) from the rehearsals (`tests/rehearsal.ts`) |
+| Path                                      | Responsibility                                                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `lib/game/storyteller/clues.ts`           | Truthful clue candidates for a working information role, their stable ids and digest, and previews        |
+| `lib/game/storyteller/facts.ts`           | What players have been told, as structured facts with where each came from                                |
+| `lib/game/storyteller/threads.ts`         | The story threads those facts open: Red Herrings, contradictions and revelations, and their limits        |
+| `lib/game/storyteller/score.ts`           | The versioned scoring policy, the neutral pick and the ranking of one task's candidates                   |
+| `lib/game/storyteller/pacing.ts`          | The table's tension, read once a night from public signs, and the mode it puts clue choice in             |
+| `lib/game/storyteller/opportunities.ts`   | Each scored clue choice's record (available, eligible, changed, delivered) and the report built from them |
+| `lib/game/storyteller/effects.ts`         | The typed steps the server may apply, each through the engine code a Storyteller's command reaches        |
+| `lib/game/storyteller/director.ts`        | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload          |
+| `lib/game/storyteller/table.ts`           | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks         |
+| `lib/game/storyteller/setups.ts`          | The positive list: the setups the server deals, by table size, and the match of a dealt game to one       |
+| `lib/game/storyteller/deal.ts`            | The server's deal: the setup drawn, the pins, the arrangements compared, their clue scores, the copy      |
+| `lib/game/storyteller/start.ts`           | The organizer's start: the lobby check, the match secret, the deal and the hand-over, all or nothing      |
+| `lib/game/table-object/director.ts`       | Runs the server's turns in the table's queue, one commit per step                                         |
+| `lib/social/records.ts`                   | What a starting and a finished game write to D1; a game the server ran is casual with no Storyteller      |
+| `lib/game/storyteller/fixture.ts`         | Lobbies of five to ten made-up seats and the eight-seat Lanterns example, for offline use and tests       |
+| `lib/game/storyteller/lab.ts`             | Named replays of the example and the comparison report built from them                                    |
+| `lib/game/storyteller/coverage.ts`        | The coverage report built from rehearsing every listed setup: results, roles, events, concentration       |
+| `scripts/generate-clue-lab.mjs`           | Writes [the comparison report](storyteller-clue-lab.md) from the replays                                  |
+| `scripts/generate-standard-coverage.mjs`  | Writes [the coverage report](storyteller-standard-coverage.md) from the rehearsals (`tests/rehearsal.ts`) |
+| `scripts/generate-opportunity-report.mjs` | Writes [the opportunity report](storyteller-opportunities.md) from the same rehearsals                    |
 
 ## Clue candidates
 
@@ -151,12 +154,12 @@ feature is a value from 0 to 1 with a reason code.
 | ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Connection  | 30%    | 0.5 plus half the thread's freshness (1.0 when fresh) for developing an open [story thread](#story-threads); 0.9 reveals a new one; 0.7 names the same role as another player's sound clue with some seats in common; 0.4 repeats that clue's exact seats; 0 unrelated, a thread already offered a clue this cycle (`thread-spent`) or a revelation the open limit refuses (`thread-limit`) |
 | Deduction   | 30%    | 0.1 the recipient was already told it, or it is public; 0.9 narrows a clue the recipient already holds; 0.8 names a Villager role; 0.7 names another role type                                                                                                                                                                                                                              |
-| Pacing      | 15%    | 0.5: how tense the table is isn't recorded                                                                                                                                                                                                                                                                                                                                                  |
+| Pacing      | 15%    | Follows the night's [tension mode](#pacing-and-the-story-budget). Buildup: 1.0 opens a comparison, 0.2 develops or reveals a thread. Relief: 1.0 develops or reveals, 0.2 opens a comparison. Any other clue, and every clue on a steady night, 0.5. `clue-utility-1` reads no tension: 0.5                                                                                                 |
 | Opportunity | 15%    | 0.8 the recipient is alive; 0.3 they are dead                                                                                                                                                                                                                                                                                                                                               |
 | Variety     | 10%    | 0.9 minus 0.5 times the share of the last three chosen clues naming the same role type; 0.5 when no clue has been chosen yet                                                                                                                                                                                                                                                                |
 
 - A feature with nothing to read is 0.5 and says so (`no-prior-evidence`,
-  `tension-not-tracked`, `no-recent-choices`).
+  `steady`, `tension-not-tracked`, `no-recent-choices`).
 - A penalty of 0.1 is taken off for each time beyond the first that a seat
   in the candidate was already named in a chosen clue. The result is kept
   between 0 and 1.
@@ -168,10 +171,77 @@ feature is a value from 0 to 1 with a reason code.
 - `closeCalls` lists the options within 0.05 of the best. It is for
   offline study; live play never varies its pick.
 - `Ranking.inputs` is a digest of everything the ranking depends on: the
-  policy, task, option set, seed and canonical facts. Facts supplied twice
-  or in another order give the same digest.
+  policy and the round's settings, task, option set, seed, canonical
+  facts, tension mode and story budget spent per thread. Facts supplied
+  twice or in another order give the same digest.
+- Each scored option names the thread it develops or would open
+  (`ScoredClue.thread`), so a pick can be charged to it.
 - `rankFor(g, task, facts, seed)` ranks beside a game without writing to
   it.
+
+## Pacing and the story budget
+
+`pacing.ts` reads the table's tension once a night, on the server's
+first step of that night, from what every player has seen: never roles,
+names, notes or chat.
+
+| Input    | Share | From 0 to 1                                                                     |
+| -------- | ----- | ------------------------------------------------------------------------------- |
+| Progress | 25%   | How far the publicly living have fallen from the full table toward the last two |
+| Ballots  | 25%   | The last day's closest ballot: 1 on its threshold, 0 two votes or more away     |
+| Losses   | 25%   | Players publicly lost since the last reading; two or more is 1                  |
+| Threads  | 25%   | Open story threads against the number allowed at once                           |
+
+- The first night has no history: the level is 0.5 and the mode steady.
+  Each later night moves the level 40% of the way to that night's
+  reading (`smoothing`).
+- Below 0.40 the table is quiet and the mode is **buildup**; above 0.75
+  it is volatile and the mode is **relief**; otherwise **steady**. A mode
+  is left only once the level has come back by 0.10, and a mode that
+  changed is kept for one whole cycle, so a level hovering at a threshold
+  cannot switch modes back and forth (`modeAfter`).
+- The mode only moves the pacing feature. Nothing else reads it: no
+  timer, vote, death, impairment or win.
+
+A round copies its policy's settings when it starts (`DirectorState.tuning`:
+weights, thread limits, pacing thresholds and story budget) and scores
+with that copy to the end, so a later release cannot change a game in
+play. `clue-utility-1` and the neutral policy pin nothing.
+
+The story budget limits how far a round's clues may stray from the
+neutral picks. A scored pick that differs from the neutral pick spends
+one from the round's budget (6) and one from the budget of the thread it
+develops or opens (2 each). A thread whose budget is spent is scored as
+one already offered a clue this cycle (`thread-budget`). Once the round's
+budget is spent, every clue is the neutral pick: a clue is always given
+and the choice is never left open. The separate budget for story-driven
+kills and impairment is zero.
+
+### Opportunities
+
+Under a scored policy that pins its settings, each Librarian or Teacher
+clue the server gives leaves an `Opportunity` record beside the game:
+when it was made (`first-night`, `post-discussion`, or `refresh` on a
+night information roles learn again after a won Night Rite), the role,
+the tension mode, and
+
+- **available**: the legal options held a clue that develops or reveals
+  a thread or opens a comparison;
+- **eligible**: available, with more than one option and budget left;
+- **changed**: the scored pick differs from the neutral pick (budget
+  spent);
+- **delivered**: the clue given ties to the story, whichever pick it was;
+- the fact it left, so a report can see whether a thread it was offered
+  to was later **resolved** by a recorded public act.
+
+An impaired recipient's clue is recorded as a choice only. Nothing is
+recorded when nothing ties to the story: a quiet game stays quiet. The
+records go with the rest of the state when the game ends.
+
+[storyteller-opportunities.md](storyteller-opportunities.md) counts them
+over the rehearsals, by script, when and role. Regenerate it with
+`node --experimental-strip-types scripts/generate-opportunity-report.mjs`
+after changing the policy, pacing, budget or the rehearsals.
 
 ## Comparison report
 
@@ -398,7 +468,9 @@ setup stays a human table.
 ### The state beside the game
 
 `DirectorState` holds the secret seed, the epoch, the consent revision, the
-budget, the receipts and the delivered facts. It lives in the table
+budget, the receipts and the delivered facts, and under a scored policy
+the round's pinned settings, the latest tension reading, the story
+budget left and the opportunity records. It lives in the table
 object's metadata (`TableMeta.director`), is written in the same storage
 transaction as the game and exists nowhere else: it is in no view, no
 rewind snapshot and no saved copy outside the table object. Automatic
@@ -673,6 +745,7 @@ game.
 | `tests/storyteller-clues.test.ts`     | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                                                                                   |
 | `tests/storyteller-score.test.ts`     | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report                                                              |
 | `tests/storyteller-threads.test.ts`   | Story threads: comparable results, what is never a lie, one thread per contradiction, offered versus resolved, limits, fading, expiry, corrections, provenance         |
+| `tests/storyteller-pacing.test.ts`    | Tension modes on one pool, no flapping at a threshold, public signs only, pinned settings, the spent budget, invariant outcomes, opportunity records and the report    |
 | `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore                                                                    |
 | `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start                                                                           |
 | `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing                                                                    |
@@ -681,11 +754,11 @@ game.
 | `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                              |
 | `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                               |
 | `tests/storyteller-standard.test.ts`  | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list |
-| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, every Standard role and curse covered, nothing Plus-only; the coverage report is current                                        |
+| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, every Standard role and curse covered, nothing Plus-only; the coverage and opportunity reports are current                      |
 | `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event                                                                           |
 | `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                                                                              |
 | `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                            |
-| `tests/rehearsal.ts`                  | Plays every listed setup from fixed secrets for [the coverage report](storyteller-standard-coverage.md)                                                                |
+| `tests/rehearsal.ts`                  | Plays every listed setup from fixed secrets for [the coverage report](storyteller-standard-coverage.md) and [the opportunity report](storyteller-opportunities.md)     |
 
 `tests/automatic-table-integration.mjs` runs the compiled Worker: the
 switches, a table with no Storyteller's session, eight devices over HTTP

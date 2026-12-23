@@ -58,8 +58,14 @@ export const SEED = 'match-secret';
 export type TableEvent =
   | { kind: 'act'; actor: Actor; command: Command; now: number }
   | { kind: 'alarm'; now: number }
-  /** A server step, with the game it was worked out from. */
-  | { kind: 'step'; step: Step; now: number; before: Game };
+  /** A server step, with the game and the state it was worked out from. */
+  | {
+      kind: 'step';
+      step: Step;
+      now: number;
+      before: Game;
+      director: DirectorState;
+    };
 
 export class FakeTable {
   queue = new SerialQueue();
@@ -153,6 +159,7 @@ export class FakeTable {
           step: p.step,
           now: _now,
           before: this.game,
+          director: this.meta.director,
         });
     }
     const meta: TableMeta = { ...this.meta, version: this.meta.version + 1 };

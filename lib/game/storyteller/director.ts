@@ -50,14 +50,20 @@ import {
   type DeliveredFact,
   type StoredFact,
 } from './facts.ts';
+import { categoryOf, STORY_LINKS, type Opportunity } from './opportunities.ts';
+import { readTension, signsOf, type Tension } from './pacing.ts';
 import {
   contextOf,
   FIRST_POLICY,
   NEUTRAL_POLICY,
   neutralPick,
+  POLICIES,
   POLICY_VERSION,
   rankClues,
+  type PolicySpec,
+  type Ranking,
 } from './score.ts';
+import { isOpen, threadBook } from './threads.ts';
 import { setupsFor } from './setups.ts';
 import { AUTOMATIC_SCRIPT } from './table.ts';
 
@@ -128,6 +134,21 @@ export type DirectorState = {
   budget: number;
   receipts: Receipt[];
   facts: StoredFact[];
+  /**
+   * The scored policy's settings as the round began: weights, thread
+   * limits, pacing thresholds and story budget. Later releases do not
+   * change them for this round. Absent under a policy that pins none.
+   */
+  tuning?: PolicySpec;
+  /** The latest night's tension reading, when the policy reads tension. */
+  tension?: Tension;
+  /**
+   * The story budget: scored choices that may still differ from the
+   * neutral pick this round, and those already credited to each thread.
+   */
+  story?: { left: number; threads: Record<string, number> };
+  /** Each scored clue choice made this round (bounded, oldest dropped). */
+  opportunities?: Opportunity[];
   /** The game was reloaded from outside since the last step. */
   replaced?: boolean;
 };
@@ -150,6 +171,8 @@ export type Proposal = {
   step: Step;
   /** What the step delivers, recorded only if it is applied. */
   fact?: DeliveredFact;
+  /** The scored clue choice it makes, recorded only if it is applied. */
+  opportunity?: Opportunity;
   cost: number;
 };
 export type Refusal =
@@ -265,6 +288,8 @@ export function enableAutomatic(
   const policy = scored ? POLICY_VERSION : NEUTRAL_POLICY;
   g.director = { policy, round };
   g.history = [];
+  // The round keeps its own copy of the policy's settings.
+  const tuning = scored ? structuredClone(POLICIES[policy]) : undefined;
   return {
     version: DIRECTOR_VERSION,
     policy,
@@ -275,7 +300,32 @@ export function enableAutomatic(
     budget: LIVE_BUDGET,
     receipts: [],
     facts: [],
+    ...(tuning && { tuning, opportunities: [] }),
+    ...(tuning?.budget && {
+      story: { left: tuning.budget.round, threads: {} },
+    }),
   };
+}
+
+/**
+ * Tonight's tension reading under a policy that reads tension: the one
+ * already taken, or a new one on the first step of a later night. Read
+ * from the game before that step, so a proposal and its commit read the
+ * same. Outside the night, or under a policy that reads none, the last
+ * reading stands.
+ */
+export function tensionFor(g: Game, d: DirectorState): Tension | undefined {
+  const pacing = d.tuning?.pacing;
+  if (!pacing || d.policy === NEUTRAL_POLICY || g.phase !== 'night')
+    return d.tension;
+  if (d.tension && d.tension.cycle >= g.night) return d.tension;
+  const at = contextOf(g);
+  const threads = d.tuning?.threads;
+  const open = threads
+    ? threadBook(d.facts, at, threads).threads.filter(isOpen).length
+    : 0;
+  const limit = threads ? (at.plus ? threads.plus : threads.standard) : 1;
+  return readTension(signsOf(g, { open, limit }), g.night, d.tension, pacing);
 }
 
 // ---------------------------------------------------------------- obligations
@@ -444,17 +494,20 @@ function choiceFields(g: Game, task: Task): StepFields {
   };
 }
 
-type Planned = { step: Step; fact?: DeliveredFact } | { halt: SafeCode };
+type Planned =
+  | { step: Step; fact?: DeliveredFact; opportunity?: Opportunity }
+  | { halt: SafeCode };
 
 // The id of the player's choice a step for `owed` reads, or ''.
 const choiceRead = (g: Game, owed: Owed) =>
   (owed.kind === 'night-task' && g.nightChoices?.[owed.task.key]?.id) || '';
 
 // The step for one night task. A scored clue uses the game's policy. Under
-// the neutral policy, or if scoring fails, the neutral pick among the same
-// legal options stands in. An impaired role's answer is not bound to the
-// truth, so each has a neutral rule over the answers the engine accepts for
-// its field, fixed by the match's secret and this task, never by the story.
+// the neutral policy, if scoring fails, or once the story budget is spent,
+// the neutral pick among the same legal options stands in: a clue is always
+// given. An impaired role's answer is not bound to the truth, so each has a
+// neutral rule over the answers the engine accepts for its field, fixed by
+// the match's secret and this task, never by the story.
 function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
   const fields = choiceFields(g, task);
   const step = (extra: StepFields = {}): Step => ({
@@ -473,35 +526,82 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
   if (!me) return { step: step() };
   const impaired = !healthy(me);
   if (SCORED.includes(task.role)) {
-    if (impaired) return impairedClue(g, d, me, task, key, step);
+    // A round that pins its settings records each scored clue choice.
+    const measured = d.policy !== NEUTRAL_POLICY && !!d.tuning;
+    const mode = tensionFor(g, d)?.mode;
+    const choice = {
+      key,
+      category: categoryOf(g, task.role),
+      role: task.role,
+      ...(mode && { mode }),
+    };
+    if (impaired) {
+      const planned = impairedClue(g, d, me, task, key, step);
+      if ('halt' in planned || !measured || !planned.fact) return planned;
+      return {
+        ...planned,
+        opportunity: {
+          ...choice,
+          impaired: true,
+          available: false,
+          eligible: false,
+          changed: false,
+          delivered: false,
+          link: 'impaired',
+          fact: planned.fact.id,
+        },
+      };
+    }
     const options = clueOptions(g, task.key);
     if (!options.candidates.length) return { halt: 'unsupported-task' };
-    const neutral = () =>
-      neutralPick(
-        options.candidates.map((c) => c.id),
-        d.seed,
-        task.key,
-      );
-    let picked: string | null;
-    try {
-      picked =
-        d.policy === NEUTRAL_POLICY
-          ? neutral()
-          : rankClues({
-              options,
-              facts: d.facts,
-              seed: d.seed,
-              recipientAlive: !!g.players.find((p) => p.id === task.player)
-                ?.alive,
-              policy: d.policy,
-              at: contextOf(g),
-            }).selected;
-    } catch {
-      picked = neutral();
-    }
+    const ids = options.candidates.map((c) => c.id);
+    const neutral = neutralPick(ids, d.seed, task.key);
+    let ranking: Ranking | null = null;
+    if (d.policy !== NEUTRAL_POLICY)
+      try {
+        ranking = rankClues({
+          options,
+          facts: d.facts,
+          seed: d.seed,
+          recipientAlive: me.alive,
+          policy: d.policy,
+          at: contextOf(g),
+          ...(d.tuning && { tuning: d.tuning }),
+          ...(mode && { mode }),
+          ...(d.story && { spent: d.story.threads }),
+        });
+      } catch {
+        ranking = null;
+      }
+    // A pick that differs from the neutral one spends story budget; with
+    // none left the neutral pick is given instead.
+    const budgetLeft = !d.story || d.story.left > 0;
+    const best = ranking?.selected ?? neutral;
+    const picked = best !== neutral && !budgetLeft ? neutral : best;
     const clue = options.candidates.find((c) => c.id === picked);
     if (!clue) return { halt: 'unsupported-task' };
-    return { step: step(clue.fields), fact: clueFact(g, clue) };
+    const fact = clueFact(g, clue);
+    if (!measured || !ranking) return { step: step(clue.fields), fact };
+    const links = new Map(
+      ranking.ranked.map((r) => [r.id, r.features.connection.reason]),
+    );
+    const story = (id: string | null) => (id && links.get(id)) || '';
+    const given = ranking.ranked.find((r) => r.id === picked);
+    const available = ids.some((id) => STORY_LINKS.includes(story(id)));
+    return {
+      step: step(clue.fields),
+      fact,
+      opportunity: {
+        ...choice,
+        available,
+        eligible: available && ids.length > 1 && budgetLeft,
+        changed: picked !== neutral,
+        delivered: STORY_LINKS.includes(story(picked)),
+        link: story(picked),
+        ...(given?.thread && { thread: given.thread }),
+        fact: fact.id,
+      },
+    };
   }
   // A coin fixed by the secret and this task, for a Yes or No the truth
   // does not bind.
@@ -684,6 +784,7 @@ export function propose(
     choice: choiceRead(g, owed),
     step: planned.step,
     ...(planned.fact && { fact: planned.fact }),
+    ...(planned.opportunity && { opportunity: planned.opportunity }),
     cost: 0,
   };
 }
@@ -734,6 +835,21 @@ export function commitProposal(
   const game = structuredClone(g);
   applyStep(game, p.step, now);
   const budget = d.budget - p.cost;
+  const tension = tensionFor(g, d);
+  const o = p.opportunity;
+  // A changed pick spends one from the round and one from its thread.
+  const story =
+    d.story && o?.changed
+      ? {
+          left: d.story.left - 1,
+          threads: o.thread
+            ? {
+                ...d.story.threads,
+                [o.thread]: (d.story.threads[o.thread] ?? 0) + 1,
+              }
+            : d.story.threads,
+        }
+      : d.story;
   const receipt: Receipt = {
     id: digestOf(`${d.seed}\nreceipt\n${p.key}`),
     key: p.key,
@@ -747,6 +863,11 @@ export function commitProposal(
     director: {
       ...d,
       budget,
+      ...(tension && { tension }),
+      ...(story && { story }),
+      ...(o && {
+        opportunities: [...(d.opportunities ?? []), o].slice(-RECEIPT_LIMIT),
+      }),
       receipts: [...d.receipts, receipt].slice(-RECEIPT_LIMIT),
       facts: p.fact
         ? [

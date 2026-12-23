@@ -511,7 +511,7 @@ export type Relation =
   /** That thread was already offered a clue this cycle. */
   | { how: 'spent'; thread: string }
   /** It tells two earlier facts apart (a revelation the open limit allows). */
-  | { how: 'reveals'; pair: [string, string]; seat: string }
+  | { how: 'reveals'; thread: string; pair: [string, string]; seat: string }
   /** It would reveal, but the open limit is full. */
   | { how: 'capped' }
   | { how: 'none' };
@@ -548,6 +548,7 @@ export function relate(
   if (book.threads.filter(isOpen).length >= limit) return { how: 'capped' };
   return {
     how: 'reveals',
+    thread: id,
     pair: [reveal.pair[0].id, reveal.pair[1].id],
     seat: reveal.seat,
   };

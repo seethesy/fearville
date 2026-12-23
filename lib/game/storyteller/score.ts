@@ -1,8 +1,9 @@
 // Ranks the truthful clues for one night task by how useful each would be,
 // given what players have already been told. It never makes a clue legal or
 // true: the candidates arrive already checked, and the ranking only orders
-// them. It reads seats, roles and delivered facts, never names, notebooks,
-// chat or message text, and it draws no random value.
+// them. It reads seats, roles, delivered facts and the table's tension
+// mode, never names, notebooks, chat or message text, and it draws no
+// random value.
 import { isPlusScript, type Game } from '../types.ts';
 import { team } from '../hms.ts';
 import {
@@ -18,6 +19,7 @@ import {
   type DeliveredFact,
   type StoredFact,
 } from './facts.ts';
+import { PACING_SETTINGS, type Mode, type PacingSettings } from './pacing.ts';
 import {
   isEvidence,
   relate,
@@ -28,30 +30,6 @@ import {
   type ThreadSettings,
 } from './threads.ts';
 
-/**
- * Names this exact set of weights, features and tie-breaks: connections
- * read from the story threads ([threads.ts](./threads.ts)).
- */
-export const POLICY_VERSION = 'clue-utility-2';
-/**
- * The first scored policy: one kind of thread (a Detective's wrong Yes)
- * and no pacing. A game dealt under it is still played under it.
- */
-export const FIRST_POLICY = 'clue-utility-1';
-/** What each scored policy reads. */
-export type PolicySpec = {
-  /** Connections come from the thread book, with its settings. */
-  threads?: ThreadSettings;
-};
-export const POLICIES: Record<string, PolicySpec> = {
-  [FIRST_POLICY]: {},
-  [POLICY_VERSION]: { threads: THREAD_SETTINGS },
-};
-/**
- * Names the policy that scores nothing: every pick the rules leave open is
- * the neutral pick among the legal options.
- */
-export const NEUTRAL_POLICY = 'neutral-1';
 export const WEIGHTS = {
   connection: 0.3,
   deduction: 0.3,
@@ -60,6 +38,54 @@ export const WEIGHTS = {
   variety: 0.1,
 } as const;
 export type Feature = keyof typeof WEIGHTS;
+/**
+ * How many scored choices in one round may differ from the neutral pick,
+ * and of them how many may speak to any one story thread.
+ */
+export type StoryBudget = { round: number; thread: number };
+export const STORY_BUDGET: StoryBudget = { round: 6, thread: 2 };
+
+/**
+ * Names this exact set of weights, features and tie-breaks: connections
+ * read from the story threads ([threads.ts](./threads.ts)) and pacing from
+ * the table's tension ([pacing.ts](./pacing.ts)).
+ */
+export const POLICY_VERSION = 'clue-utility-2';
+/**
+ * The first scored policy: one kind of thread (a Detective's wrong Yes),
+ * no pacing and no story budget. A game dealt under it is still played
+ * under it.
+ */
+export const FIRST_POLICY = 'clue-utility-1';
+/**
+ * What a scored policy reads and is limited by. A round copies its
+ * policy's settings when it starts and keeps them to the end, so a later
+ * release cannot change a game in play.
+ */
+export type PolicySpec = {
+  /** What each feature counts for. They add up to 1. */
+  weights: Record<Feature, number>;
+  /** Connections come from the thread book, with its settings. */
+  threads?: ThreadSettings;
+  /** Pacing follows the table's tension mode, with these thresholds. */
+  pacing?: PacingSettings;
+  /** Scored choices that may differ from the neutral pick. */
+  budget?: StoryBudget;
+};
+export const POLICIES: Record<string, PolicySpec> = {
+  [FIRST_POLICY]: { weights: WEIGHTS },
+  [POLICY_VERSION]: {
+    weights: WEIGHTS,
+    threads: THREAD_SETTINGS,
+    pacing: PACING_SETTINGS,
+    budget: STORY_BUDGET,
+  },
+};
+/**
+ * Names the policy that scores nothing: every pick the rules leave open is
+ * the neutral pick among the legal options.
+ */
+export const NEUTRAL_POLICY = 'neutral-1';
 /** A value from 0 to 1 and the reason for it. */
 export type FeatureValue = { value: number; reason: string };
 /** A feature with nothing to go on sits in the middle and says why. */
@@ -84,6 +110,12 @@ export type ScoreInput = {
    * to the latest night a fact names.
    */
   at?: Partial<BookContext>;
+  /** The round's own copy of the policy's settings; the policy's own if absent. */
+  tuning?: PolicySpec;
+  /** The table's tension mode tonight; steady if absent. */
+  mode?: Mode;
+  /** Scored choices already credited to each thread this round, by thread id. */
+  spent?: Readonly<Record<string, number>>;
 };
 export type ScoredClue = {
   id: string;
@@ -91,6 +123,8 @@ export type ScoredClue = {
   features: Record<Feature, FeatureValue>;
   /** Taken off the weighted sum for naming the same seats again. */
   penalty: FeatureValue;
+  /** The story thread it develops or would open, if any. */
+  thread?: string;
 };
 export type Ranking = {
   task: string;
@@ -139,13 +173,15 @@ function connection(c: ClueCandidate, facts: Fact[]): FeatureValue {
 // worth more while it is fresh, telling two earlier facts apart is next,
 // then the comparisons the first policy already rewarded. A thread already
 // offered a clue this cycle earns nothing more until the next.
+// A thread whose story budget is spent is treated like one already offered
+// a clue this cycle.
 function threadConnection(
   c: ClueCandidate,
   facts: Fact[],
   book: ThreadBook,
-  at: BookContext,
+  ctx: Context,
   settings: ThreadSettings,
-): FeatureValue {
+): FeatureValue & { thread?: string } {
   if (!facts.some(isEvidence))
     return { value: NEUTRAL, reason: 'no-prior-evidence' };
   const { seats, role } = c.proposition;
@@ -153,15 +189,21 @@ function threadConnection(
     { seats, role, recipient: c.recipient },
     facts,
     book,
-    at,
+    ctx.at,
     settings,
   );
-  if (rel.how === 'develops')
+  const exhausted =
+    'thread' in rel &&
+    !!ctx.spec.budget &&
+    (ctx.spent[rel.thread] ?? 0) >= ctx.spec.budget.thread;
+  if (rel.how === 'develops' && !exhausted)
     return {
       value: round(0.5 + 0.5 * rel.salience),
       reason: 'develops-thread',
+      thread: rel.thread,
     };
-  if (rel.how === 'reveals') return { value: 0.9, reason: 'reveals-thread' };
+  if (rel.how === 'reveals' && !exhausted)
+    return { value: 0.9, reason: 'reveals-thread', thread: rel.thread };
   const related = facts.filter(
     (f) =>
       isEvidence(f) &&
@@ -173,6 +215,7 @@ function threadConnection(
   if (related.some((f) => !sameSeats(f.seats, seats)))
     return { value: 0.7, reason: 'opens-comparison' };
   if (related.length) return { value: 0.4, reason: 'repeats-pair' };
+  if (exhausted) return { value: 0, reason: 'thread-budget' };
   if (rel.how === 'spent') return { value: 0, reason: 'thread-spent' };
   if (rel.how === 'capped') return { value: 0, reason: 'thread-limit' };
   return { value: 0, reason: 'unrelated' };
@@ -216,6 +259,32 @@ function variety(c: ClueCandidate, facts: Fact[]): FeatureValue {
   };
 }
 
+// What the table's mood asks for. When it is quiet, a clue that opens a
+// new comparison builds the mystery; when it is volatile, a clue that
+// develops or reveals a thread helps players make sense of it. Every other
+// clue, and every clue on a steady night, sits in the middle.
+const CLARIFIES = ['develops-thread', 'reveals-thread'];
+const ASKS = ['opens-comparison'];
+function pacing(link: FeatureValue, ctx: Context): FeatureValue {
+  if (!ctx.spec.pacing)
+    return { value: NEUTRAL, reason: 'tension-not-tracked' };
+  const clarifies = CLARIFIES.includes(link.reason);
+  const asks = ASKS.includes(link.reason);
+  if (ctx.mode === 'buildup')
+    return clarifies
+      ? { value: 0.2, reason: 'buildup-holds-answer' }
+      : asks
+        ? { value: 1, reason: 'buildup-new-question' }
+        : { value: NEUTRAL, reason: 'buildup' };
+  if (ctx.mode === 'relief')
+    return clarifies
+      ? { value: 1, reason: 'relief-clarifies' }
+      : asks
+        ? { value: 0.2, reason: 'relief-new-question' }
+        : { value: NEUTRAL, reason: 'relief' };
+  return { value: NEUTRAL, reason: 'steady' };
+}
+
 function repetition(c: ClueCandidate, facts: Fact[]): FeatureValue {
   const chosen = facts.filter((f) => f.chosen);
   const most = Math.max(
@@ -236,6 +305,8 @@ type Context = {
   spec: PolicySpec;
   book: ThreadBook | null;
   at: BookContext;
+  mode: Mode;
+  spent: Readonly<Record<string, number>>;
 };
 function scoreOne(
   c: ClueCandidate,
@@ -243,14 +314,14 @@ function scoreOne(
   recipientAlive: boolean,
   ctx: Context,
 ): ScoredClue {
+  const { thread, ...connected }: FeatureValue & { thread?: string } =
+    ctx.spec.threads && ctx.book
+      ? threadConnection(c, facts, ctx.book, ctx, ctx.spec.threads)
+      : connection(c, facts);
   const features: Record<Feature, FeatureValue> = {
-    connection:
-      ctx.spec.threads && ctx.book
-        ? threadConnection(c, facts, ctx.book, ctx.at, ctx.spec.threads)
-        : connection(c, facts),
+    connection: connected,
     deduction: deduction(c, facts),
-    // How tense the table is isn't recorded, so pacing has nothing to read.
-    pacing: { value: NEUTRAL, reason: 'tension-not-tracked' },
+    pacing: pacing(connected, ctx),
     opportunity: recipientAlive
       ? { value: 0.8, reason: 'recipient-can-act' }
       : { value: 0.3, reason: 'recipient-dead' },
@@ -259,12 +330,13 @@ function scoreOne(
   const penalty = repetition(c, facts);
   let sum = 0;
   for (const key of Object.keys(WEIGHTS) as Feature[])
-    sum += WEIGHTS[key] * features[key].value;
+    sum += ctx.spec.weights[key] * features[key].value;
   return {
     id: c.id,
     score: round(clamp(sum - penalty.value)),
     features,
     penalty,
+    ...(thread && { thread }),
   };
 }
 
@@ -293,8 +365,8 @@ export function neutralPick(
 export function rankClues(input: ScoreInput): Ranking {
   const { options, seed, recipientAlive } = input;
   const policy = input.policy ?? POLICY_VERSION;
-  const spec = POLICIES[policy];
-  if (!spec) throw new Error('Unknown scoring policy: ' + policy);
+  if (!POLICIES[policy]) throw new Error('Unknown scoring policy: ' + policy);
+  const spec = input.tuning ?? POLICIES[policy];
   // The first policy never kept a withdrawn fact, so it reads none.
   const facts = canonicalFacts(
     spec.threads
@@ -306,10 +378,14 @@ export function rankClues(input: ScoreInput): Ranking {
     plus: !!input.at?.plus,
     departed: [...(input.at?.departed ?? [])].sort(),
   };
+  const mode: Mode = spec.pacing ? (input.mode ?? 'steady') : 'steady';
+  const spent = spec.budget ? (input.spent ?? {}) : {};
   const ctx: Context = {
     spec,
     at,
     book: spec.threads ? threadBook(input.facts, at, spec.threads) : null,
+    mode,
+    spent,
   };
   const ids = options.candidates.map((c) => c.id);
   const ranked = options.candidates
@@ -335,6 +411,9 @@ export function rankClues(input: ScoreInput): Ranking {
         seed,
         recipientAlive,
         [at.cycle, at.plus, at.departed],
+        spec,
+        spec.pacing ? mode : '',
+        Object.entries(spent).sort(([a], [b]) => byText(a, b)),
         facts.map((f) => [
           f.id,
           f.night,
