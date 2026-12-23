@@ -256,6 +256,19 @@ void test('a corrected delivery stays recorded but opens and offers nothing', ()
   const late = book([first, { ...placed, corrected: 9 }], 2);
   assert.equal(late.threads[0].stage, 'open');
   assert.equal(late.corrected, 1);
+  // A reload withdrew the answer and the server gave the same answer again
+  // afterwards: the delivery that stands counts, once.
+  const again = book(
+    [{ ...first, rev: 3, corrected: 9 }, placed, { ...first, rev: 12 }],
+    2,
+  );
+  assert.deepEqual(
+    again.threads,
+    book([{ ...first, rev: 12 }, placed], 2).threads,
+  );
+  assert.deepEqual(kinds(again), ['red-herring']);
+  assert.equal(again.delivered, 2);
+  assert.equal(again.corrected, 0);
 });
 
 void test('a revelation needs two earlier facts and a clue that tells them apart', () => {

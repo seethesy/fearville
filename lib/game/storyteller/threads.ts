@@ -124,12 +124,17 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * Facts in the order they were delivered: by night, then by the revision
- * that delivered them, then by id. Supplied twice, the later copy is
- * ignored.
+ * that delivered them, then by id. Supplied twice, one copy counts: one
+ * never withdrawn if there is one, else the last supplied. A fact a reload
+ * withdrew and the server then delivered again is evidence again.
  */
 export function deliveryOrder<F extends Fact>(facts: readonly F[]): F[] {
   const byId = new Map<string, F>();
-  for (const f of facts) if (!byId.has(f.id)) byId.set(f.id, f);
+  for (const f of facts) {
+    const seen = byId.get(f.id);
+    if (!seen || seen.corrected !== undefined || f.corrected === undefined)
+      byId.set(f.id, f);
+  }
   return [...byId.values()].sort(
     (a, b) =>
       a.night - b.night ||
