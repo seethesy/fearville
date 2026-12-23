@@ -3,7 +3,7 @@
 // true: the candidates arrive already checked, and the ranking only orders
 // them. It reads seats, roles and delivered facts, never names, notebooks,
 // chat or message text, and it draws no random value.
-import type { Game } from '../types.ts';
+import { isPlusScript, type Game } from '../types.ts';
 import { team } from '../hms.ts';
 import {
   clueOptions,
@@ -12,10 +12,41 @@ import {
   type ClueOptions,
   type OptionsRefusal,
 } from './clues.ts';
-import { canonicalFacts, deriveThreads, type DeliveredFact } from './facts.ts';
+import {
+  canonicalFacts,
+  deriveThreads,
+  type DeliveredFact,
+  type StoredFact,
+} from './facts.ts';
+import {
+  isEvidence,
+  relate,
+  threadBook,
+  THREAD_SETTINGS,
+  type BookContext,
+  type ThreadBook,
+  type ThreadSettings,
+} from './threads.ts';
 
-/** Names this exact set of weights, features and tie-breaks. */
-export const POLICY_VERSION = 'clue-utility-1';
+/**
+ * Names this exact set of weights, features and tie-breaks: connections
+ * read from the story threads ([threads.ts](./threads.ts)).
+ */
+export const POLICY_VERSION = 'clue-utility-2';
+/**
+ * The first scored policy: one kind of thread (a Detective's wrong Yes)
+ * and no pacing. A game dealt under it is still played under it.
+ */
+export const FIRST_POLICY = 'clue-utility-1';
+/** What each scored policy reads. */
+export type PolicySpec = {
+  /** Connections come from the thread book, with its settings. */
+  threads?: ThreadSettings;
+};
+export const POLICIES: Record<string, PolicySpec> = {
+  [FIRST_POLICY]: {},
+  [POLICY_VERSION]: { threads: THREAD_SETTINGS },
+};
 /**
  * Names the policy that scores nothing: every pick the rules leave open is
  * the neutral pick among the legal options.
@@ -37,13 +68,22 @@ const NEUTRAL = 0.5;
 export const CLOSE_CALL = 0.05;
 const RECENT_CHOICES = 3;
 
+type Fact = DeliveredFact & Partial<StoredFact>;
 export type ScoreInput = {
   options: ClueOptions;
-  facts: readonly DeliveredFact[];
+  facts: readonly Fact[];
   /** The match's secret seed: breaks exact ties the same way every time. */
   seed: string;
   /** The recipient is alive and can act on what they learn. */
   recipientAlive: boolean;
+  /** The scored policy to rank under; the current one unless named. */
+  policy?: string;
+  /**
+   * The cycle (night count) the task is in, who has left and whether the
+   * table plays Plus: what the thread book is read at. The cycle defaults
+   * to the latest night a fact names.
+   */
+  at?: Partial<BookContext>;
 };
 export type ScoredClue = {
   id: string;
@@ -74,7 +114,7 @@ const overlaps = (a: readonly string[], b: readonly string[]) =>
   a.some((id) => b.includes(id));
 const isClue = (f: DeliveredFact) => f.ability !== 'detective';
 
-function connection(c: ClueCandidate, facts: DeliveredFact[]): FeatureValue {
+function connection(c: ClueCandidate, facts: Fact[]): FeatureValue {
   const sound = facts.filter((f) => f.sound);
   if (!sound.length) return { value: NEUTRAL, reason: 'no-prior-evidence' };
   const { seats, role } = c.proposition;
@@ -95,9 +135,52 @@ function connection(c: ClueCandidate, facts: DeliveredFact[]): FeatureValue {
   return { value: 0, reason: 'unrelated' };
 }
 
+// The same, read from the story threads: developing an open thread is
+// worth more while it is fresh, telling two earlier facts apart is next,
+// then the comparisons the first policy already rewarded. A thread already
+// offered a clue this cycle earns nothing more until the next.
+function threadConnection(
+  c: ClueCandidate,
+  facts: Fact[],
+  book: ThreadBook,
+  at: BookContext,
+  settings: ThreadSettings,
+): FeatureValue {
+  if (!facts.some(isEvidence))
+    return { value: NEUTRAL, reason: 'no-prior-evidence' };
+  const { seats, role } = c.proposition;
+  const rel = relate(
+    { seats, role, recipient: c.recipient },
+    facts,
+    book,
+    at,
+    settings,
+  );
+  if (rel.how === 'develops')
+    return {
+      value: round(0.5 + 0.5 * rel.salience),
+      reason: 'develops-thread',
+    };
+  if (rel.how === 'reveals') return { value: 0.9, reason: 'reveals-thread' };
+  const related = facts.filter(
+    (f) =>
+      isEvidence(f) &&
+      isClue(f) &&
+      f.recipient !== c.recipient &&
+      f.role === role &&
+      overlaps(f.seats, seats),
+  );
+  if (related.some((f) => !sameSeats(f.seats, seats)))
+    return { value: 0.7, reason: 'opens-comparison' };
+  if (related.length) return { value: 0.4, reason: 'repeats-pair' };
+  if (rel.how === 'spent') return { value: 0, reason: 'thread-spent' };
+  if (rel.how === 'capped') return { value: 0, reason: 'thread-limit' };
+  return { value: 0, reason: 'unrelated' };
+}
+
 // What the recipient would newly learn. Their own earlier facts count, and
 // a fact another player was told counts only once it has been made public.
-function deduction(c: ClueCandidate, facts: DeliveredFact[]): FeatureValue {
+function deduction(c: ClueCandidate, facts: Fact[]): FeatureValue {
   const { seats, role } = c.proposition;
   const same = facts.filter(
     (f) => isClue(f) && f.role === role && sameSeats(f.seats, seats),
@@ -121,7 +204,7 @@ function deduction(c: ClueCandidate, facts: DeliveredFact[]): FeatureValue {
     : { value: 0.7, reason: 'other-role-type' };
 }
 
-function variety(c: ClueCandidate, facts: DeliveredFact[]): FeatureValue {
+function variety(c: ClueCandidate, facts: Fact[]): FeatureValue {
   const recent = facts.filter((f) => f.chosen && f.role).slice(-RECENT_CHOICES);
   if (!recent.length) return { value: NEUTRAL, reason: 'no-recent-choices' };
   const kind = team(c.proposition.role);
@@ -133,7 +216,7 @@ function variety(c: ClueCandidate, facts: DeliveredFact[]): FeatureValue {
   };
 }
 
-function repetition(c: ClueCandidate, facts: DeliveredFact[]): FeatureValue {
+function repetition(c: ClueCandidate, facts: Fact[]): FeatureValue {
   const chosen = facts.filter((f) => f.chosen);
   const most = Math.max(
     0,
@@ -149,13 +232,22 @@ function repetition(c: ClueCandidate, facts: DeliveredFact[]): FeatureValue {
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
+type Context = {
+  spec: PolicySpec;
+  book: ThreadBook | null;
+  at: BookContext;
+};
 function scoreOne(
   c: ClueCandidate,
-  facts: DeliveredFact[],
+  facts: Fact[],
   recipientAlive: boolean,
+  ctx: Context,
 ): ScoredClue {
   const features: Record<Feature, FeatureValue> = {
-    connection: connection(c, facts),
+    connection:
+      ctx.spec.threads && ctx.book
+        ? threadConnection(c, facts, ctx.book, ctx.at, ctx.spec.threads)
+        : connection(c, facts),
     deduction: deduction(c, facts),
     // How tense the table is isn't recorded, so pacing has nothing to read.
     pacing: { value: NEUTRAL, reason: 'tension-not-tracked' },
@@ -200,10 +292,28 @@ export function neutralPick(
 
 export function rankClues(input: ScoreInput): Ranking {
   const { options, seed, recipientAlive } = input;
-  const facts = canonicalFacts(input.facts);
+  const policy = input.policy ?? POLICY_VERSION;
+  const spec = POLICIES[policy];
+  if (!spec) throw new Error('Unknown scoring policy: ' + policy);
+  // The first policy never kept a withdrawn fact, so it reads none.
+  const facts = canonicalFacts(
+    spec.threads
+      ? input.facts
+      : input.facts.filter((f) => f.corrected === undefined),
+  );
+  const at: BookContext = {
+    cycle: input.at?.cycle ?? Math.max(1, ...facts.map((f) => f.night)),
+    plus: !!input.at?.plus,
+    departed: [...(input.at?.departed ?? [])].sort(),
+  };
+  const ctx: Context = {
+    spec,
+    at,
+    book: spec.threads ? threadBook(input.facts, at, spec.threads) : null,
+  };
   const ids = options.candidates.map((c) => c.id);
   const ranked = options.candidates
-    .map((c) => scoreOne(c, facts, recipientAlive))
+    .map((c) => scoreOne(c, facts, recipientAlive, ctx))
     .sort(
       (a, b) =>
         b.score - a.score ||
@@ -215,15 +325,16 @@ export function rankClues(input: ScoreInput): Ranking {
     );
   return {
     task: options.task,
-    policy: POLICY_VERSION,
+    policy,
     options: options.digest,
     inputs: digestOf(
       JSON.stringify([
-        POLICY_VERSION,
+        policy,
         options.task,
         options.digest,
         seed,
         recipientAlive,
+        [at.cycle, at.plus, at.departed],
         facts.map((f) => [
           f.id,
           f.night,
@@ -235,7 +346,11 @@ export function rankClues(input: ScoreInput): Ranking {
           f.sound,
           f.chosen,
           !!f.shared,
-          (f.mistaken ?? []).map((m) => [m.seat, m.role]),
+          (f.mistaken ?? []).map((m) => [m.seat, m.role, m.via ?? '']),
+          Object.entries(f.truth ?? {}).sort(([a], [b]) => byText(a, b)),
+          f.asked ?? [],
+          f.rev ?? null,
+          f.corrected ?? null,
         ]),
       ]),
     ),
@@ -257,8 +372,9 @@ export const closeCalls = (r: Ranking) =>
 export function rankFor(
   g: Game,
   task: string,
-  facts: readonly DeliveredFact[],
+  facts: readonly Fact[],
   seed: string,
+  policy: string = POLICY_VERSION,
 ): Ranking {
   const options = clueOptions(g, task);
   const recipient = g.players.find(
@@ -269,5 +385,14 @@ export function rankFor(
     facts,
     seed,
     recipientAlive: !!recipient?.alive,
+    policy,
+    at: contextOf(g),
   });
 }
+
+/** Where a game's thread book is read: its night, who left, its edition. */
+export const contextOf = (g: Game): BookContext => ({
+  cycle: Math.max(1, g.night),
+  plus: isPlusScript(g.script),
+  departed: g.players.filter((p) => p.departed).map((p) => p.id),
+});

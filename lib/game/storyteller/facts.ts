@@ -29,11 +29,53 @@ export type DeliveredFact = {
   shared?: boolean;
   /**
    * A Detective's Yes only: seats that answered for a Horror without being
-   * one, with the role each was dealt. Empty when a real Horror was asked
-   * about.
+   * one, with the role each was dealt and what made it register: the
+   * Detective's designated Sinful Villager, or a Sinful curse. Empty when a
+   * real Horror was asked about.
    */
-  mistaken?: { seat: string; role: string }[];
+  mistaken?: { seat: string; role: string; via?: 'designated' | 'curse' }[];
+  /**
+   * What each seat it is about was dealt when it was delivered. A later
+   * fact about a seat whose role has changed since is not comparable with
+   * it. Hidden: it is kept beside the game only.
+   */
+  truth?: Record<string, string>;
+  /**
+   * The seats the player chose, when the engine answered about other seats
+   * (a redirected ability). Absent when the answer is about the seats chosen.
+   */
+  asked?: string[];
 };
+
+/**
+ * Where a delivered fact came from, recorded with it when the server's step
+ * is applied: the epoch it was applied in, the obligation it answered (the
+ * original action, and the player's choice it read), the receipt of the
+ * applied step and, after a correction, the revision that withdrew it. A
+ * corrected fact is no longer evidence, but its delivery happened and stays
+ * recorded.
+ */
+export type Provenance = {
+  /** The table revision that delivered it. */
+  rev: number;
+  epoch?: number;
+  /** The obligation key of the step that delivered it. */
+  source?: string;
+  /** The id of the player's choice the step read. */
+  choice?: string;
+  /** The receipt id of the applied step. */
+  receipt?: string;
+  /** The revision of the correction that withdrew it. */
+  corrected?: number;
+};
+/** A delivered fact as the server keeps it. */
+export type StoredFact = DeliveredFact & Provenance;
+
+/** What each of `seats` was dealt as the game stands. */
+const truthOf = (g: Game, seats: readonly string[]) =>
+  Object.fromEntries(
+    seats.map((id) => [id, g.players.find((p) => p.id === id)?.role ?? '']),
+  );
 
 /** The fact a delivered clue leaves behind. */
 export function clueFact(g: Game, c: ClueCandidate): DeliveredFact {
@@ -47,6 +89,7 @@ export function clueFact(g: Game, c: ClueCandidate): DeliveredFact {
     role: c.proposition.role,
     sound: !!recipient && healthy(recipient),
     chosen: true,
+    truth: truthOf(g, c.proposition.seats),
   };
 }
 
@@ -73,19 +116,29 @@ export function detectiveFact(
     answer,
     sound: healthy(recipient),
     chosen: false,
+    truth: truthOf(g, seats),
     ...(answer === 'Yes' && {
       mistaken: horror
         ? []
         : pair
             .filter((q) => isSinful(g, q))
-            .map((q) => ({ seat: q.id, role: q.role }))
+            .map((q) => ({
+              seat: q.id,
+              role: q.role,
+              via:
+                q.curse === 'sinful'
+                  ? ('curse' as const)
+                  : ('designated' as const),
+            }))
             .sort((x, y) => (x.seat < y.seat ? -1 : 1)),
     }),
   };
 }
 
 /** The same facts whatever order or how many times they were supplied. */
-export function canonicalFacts(facts: readonly DeliveredFact[]) {
+export function canonicalFacts<F extends DeliveredFact>(
+  facts: readonly F[],
+): F[] {
   const byId = new Map(facts.map((f) => [f.id, f]));
   return [...byId.values()].sort(
     (a, b) => a.night - b.night || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),

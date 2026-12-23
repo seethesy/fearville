@@ -44,8 +44,15 @@ import {
   type StepFields,
   type StepKind,
 } from './effects.ts';
-import { clueFact, detectiveFact, type DeliveredFact } from './facts.ts';
 import {
+  clueFact,
+  detectiveFact,
+  type DeliveredFact,
+  type StoredFact,
+} from './facts.ts';
+import {
+  contextOf,
+  FIRST_POLICY,
   NEUTRAL_POLICY,
   neutralPick,
   POLICY_VERSION,
@@ -59,6 +66,7 @@ export const DIRECTOR_VERSION = 1;
 /** Policies this build can continue a game under. */
 export const SUPPORTED_POLICIES: readonly string[] = [
   POLICY_VERSION,
+  FIRST_POLICY,
   NEUTRAL_POLICY,
 ];
 /** What the server may spend on story-driven kills and impairment. */
@@ -100,10 +108,7 @@ export type Receipt = {
   /** The kind of step that was applied. */
   effect: StepKind;
 };
-export type StoredFact = DeliveredFact & {
-  /** The table revision that delivered it. */
-  rev: number;
-};
+export type { StoredFact } from './facts.ts';
 /**
  * The server's own state for one automatic game. It lives in the table
  * object's storage beside the game and is written in the same commit as
@@ -488,6 +493,8 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
               seed: d.seed,
               recipientAlive: !!g.players.find((p) => p.id === task.player)
                 ?.alive,
+              policy: d.policy,
+              at: contextOf(g),
             }).selected;
     } catch {
       picked = neutral();
@@ -742,7 +749,17 @@ export function commitProposal(
       budget,
       receipts: [...d.receipts, receipt].slice(-RECEIPT_LIMIT),
       facts: p.fact
-        ? [...d.facts, { ...p.fact, rev: revision + 1 }].slice(-FACT_LIMIT)
+        ? [
+            ...d.facts,
+            {
+              ...p.fact,
+              rev: revision + 1,
+              epoch: d.epoch,
+              source: p.key,
+              ...(p.choice && { choice: p.choice }),
+              receipt: receipt.id,
+            },
+          ].slice(-FACT_LIMIT)
         : d.facts,
     },
   };
@@ -961,9 +978,12 @@ export function directorWake(
 /**
  * The state to keep after the game was reloaded from outside the table
  * object (an administrator's revision, or a saved copy that refused the
- * table's write). Receipts and facts of revisions that were thrown away go
- * with them, every earlier proposal becomes stale, and the next turn stops
- * for the organizer. A game that is no longer automatic keeps nothing.
+ * table's write). Receipts of revisions that were thrown away go with
+ * them. Their facts stay, marked corrected: the player was told and the
+ * delivery happened, but a branch that was thrown away is evidence for
+ * nothing and opens no thread. Every earlier proposal becomes stale, and
+ * the next turn stops for the organizer. A game that is no longer
+ * automatic keeps nothing.
  */
 export function directorAfterReload(
   loaded: Game,
@@ -976,7 +996,11 @@ export function directorAfterReload(
     ...previous,
     epoch: previous.epoch + 1,
     receipts: previous.receipts.filter((r) => survives(r.revision)),
-    facts: previous.facts.filter((f) => survives(f.rev)),
+    facts: previous.facts.map((f) =>
+      survives(f.rev) || f.corrected !== undefined
+        ? f
+        : { ...f, corrected: (kept ?? f.rev) + 1 },
+    ),
     replaced: true,
   };
 }

@@ -13,23 +13,24 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 
 ## Implementation map
 
-| Path                                | Responsibility                                                                                       |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `lib/game/storyteller/clues.ts`     | Truthful clue candidates for a working information role, their stable ids and digest, and previews   |
-| `lib/game/storyteller/facts.ts`     | What players have been told, as structured facts, and the threads those facts open                   |
-| `lib/game/storyteller/score.ts`     | The versioned scoring policy, the neutral pick and the ranking of one task's candidates              |
-| `lib/game/storyteller/effects.ts`   | The typed steps the server may apply, each through the engine code a Storyteller's command reaches   |
-| `lib/game/storyteller/director.ts`  | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload     |
-| `lib/game/storyteller/table.ts`     | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks    |
-| `lib/game/storyteller/setups.ts` | The positive list: the setups the server deals, by table size, and the match of a dealt game to one |
-| `lib/game/storyteller/deal.ts` | The server's deal: the setup drawn, the pins, the arrangements compared, their clue scores, the copy |
-| `lib/game/storyteller/start.ts`     | The organizer's start: the lobby check, the match secret, the deal and the hand-over, all or nothing |
-| `lib/game/table-object/director.ts` | Runs the server's turns in the table's queue, one commit per step                                    |
-| `lib/social/records.ts`             | What a starting and a finished game write to D1; a game the server ran is casual with no Storyteller |
-| `lib/game/storyteller/fixture.ts` | Lobbies of five to ten made-up seats and the eight-seat Lanterns example, for offline use and tests |
-| `lib/game/storyteller/lab.ts`       | Named replays of the example and the comparison report built from them                               |
-| `lib/game/storyteller/coverage.ts` | The coverage report built from rehearsing every listed setup: results, roles, events, concentration |
-| `scripts/generate-clue-lab.mjs`     | Writes [the comparison report](storyteller-clue-lab.md) from the replays                             |
+| Path                                     | Responsibility                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `lib/game/storyteller/clues.ts`          | Truthful clue candidates for a working information role, their stable ids and digest, and previews        |
+| `lib/game/storyteller/facts.ts`          | What players have been told, as structured facts with where each came from                                |
+| `lib/game/storyteller/threads.ts`        | The story threads those facts open: Red Herrings, contradictions and revelations, and their limits        |
+| `lib/game/storyteller/score.ts`          | The versioned scoring policy, the neutral pick and the ranking of one task's candidates                   |
+| `lib/game/storyteller/effects.ts`        | The typed steps the server may apply, each through the engine code a Storyteller's command reaches        |
+| `lib/game/storyteller/director.ts`       | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload          |
+| `lib/game/storyteller/table.ts`          | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks         |
+| `lib/game/storyteller/setups.ts`         | The positive list: the setups the server deals, by table size, and the match of a dealt game to one       |
+| `lib/game/storyteller/deal.ts`           | The server's deal: the setup drawn, the pins, the arrangements compared, their clue scores, the copy      |
+| `lib/game/storyteller/start.ts`          | The organizer's start: the lobby check, the match secret, the deal and the hand-over, all or nothing      |
+| `lib/game/table-object/director.ts`      | Runs the server's turns in the table's queue, one commit per step                                         |
+| `lib/social/records.ts`                  | What a starting and a finished game write to D1; a game the server ran is casual with no Storyteller      |
+| `lib/game/storyteller/fixture.ts`        | Lobbies of five to ten made-up seats and the eight-seat Lanterns example, for offline use and tests       |
+| `lib/game/storyteller/lab.ts`            | Named replays of the example and the comparison report built from them                                    |
+| `lib/game/storyteller/coverage.ts`       | The coverage report built from rehearsing every listed setup: results, roles, events, concentration       |
+| `scripts/generate-clue-lab.mjs`          | Writes [the comparison report](storyteller-clue-lab.md) from the replays                                  |
 | `scripts/generate-standard-coverage.mjs` | Writes [the coverage report](storyteller-standard-coverage.md) from the rehearsals (`tests/rehearsal.ts`) |
 
 ## Clue candidates
@@ -77,25 +78,82 @@ names, notebooks or message text.
 - `shared` means the recipient made the fact public. It is never assumed:
   nothing sets it during live play, so a clue another player holds does not
   count as known to the table.
-- `deriveThreads` lists the questions a later clue can speak to. The only
-  kind is a wrongly suspected seat: a working Detective was told Yes about
-  a pair with no Horror in it. The Detective's Sinful Villager is not
-  tracked before that answer exists.
+- A Detective's Yes about a pair with no Horror in it records which seat
+  registered as one and why (`mistaken`, `via`): the Detective's
+  designated Sinful Villager or a Sinful curse. The Detective's Sinful
+  Villager is not tracked before that answer exists.
+- `truth` is what each seat the fact is about was dealt when it was told.
+  It lives beside the game only, like every fact.
+- **Where it came from.** When the server's step is applied, the fact it
+  delivered is stored with its provenance (`StoredFact`): the revision and
+  epoch it was applied in, the obligation it answered (`source`), the id
+  of the player's choice that step read (`choice`) and the receipt of the
+  step. A correction never erases a delivery: after a reload throws
+  revisions away ([Restore and reload](#restore-and-reload)) their facts
+  stay, marked `corrected`, because the players were told. A corrected
+  fact is evidence for nothing.
+- `deriveThreads` is the first policy's reading of the facts: only the
+  Detective's wrong Yes. The current policy reads the story threads below.
+
+## Story threads
+
+`threads.ts` works out, from the delivered facts alone and in the order
+they were delivered, the questions real effects have opened that a later
+truthful clue can speak to (`threadBook`, `bookFor`). The same facts give
+the same threads however often or in whatever order they are supplied,
+and nothing in a thread says what anyone believes.
+
+| Template      | Opens when                                                                                                                            | Speaks to it                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Red Herring   | A working Detective is told Yes about a pair with no Horror in it, because of the designated Sinful Villager or a Sinful curse        | A later clue naming that seat's real role              |
+| Contradiction | Two comparable results cannot both hold and one of them was told to an impaired player                                                | A later clue naming the real role of the seat in doubt |
+| Revelation    | A delivered clue tells two earlier facts apart: a seat both speak of, unsettled before, is settled by it with everything already told | The clue that revealed it                              |
+
+- **Comparable.** The same kind of claim (two clues naming one role, two
+  Detective answers, or a clue naming a Horror and a Detective answer)
+  about the same seats or the holder of the same role, on the same night,
+  with no seat changing role between them (`truth`), the answer about the
+  seats the player chose, and one audience holding both: the same player,
+  or a result made public. Results told privately to different players are
+  never treated as known together. A Yes explained by a registration is a
+  Red Herring, never a contradiction, and two working results that seem
+  to disagree open nothing rather than being explained by a guess.
+- **Stages.** A thread is open, then developed (a later result matches
+  it), then offered (a clue that speaks to it reached a working player);
+  each later fact moves it once. A delivery is an opportunity offered,
+  never a sign that anyone understood. Only a recorded public act
+  resolves a thread: the player who received the offered clue made it
+  public (`shared`). A death, a vote or a nomination never does. A thread
+  whose seat leaves the table is abandoned.
+- **Limits** (`THREAD_SETTINGS`, `threads-1`): two threads open at once at
+  a Standard table and three at a Plus table (more are declined and
+  counted); one clue the server chooses per thread per cycle (a night and
+  its day; `spentIn`); a thread fades by half for each full cycle with
+  nothing new and expires after two; at most twelve kept, closed ones
+  dropped first.
+- **Corrections.** A corrected fact counts as delivered and opens, develops
+  or offers nothing, so a branch that was thrown away seeds no thread.
+- `relate` tells the scorer what a candidate clue would do: develop an open
+  thread, reveal a new one, or neither, and whether the thread was already
+  offered a clue this cycle or the open limit is full.
 
 ## Scoring
 
 `rankClues` orders one task's candidates under the policy named by
-`POLICY_VERSION`. It only orders them: it cannot add, remove or change a
+`POLICY_VERSION` (`clue-utility-2`), or under a policy a game was dealt
+with (`POLICIES`): `clue-utility-1`, the first, reads only the
+Detective's wrong Yes for connections and stays playable for a game
+dealt under it. It only orders them: it cannot add, remove or change a
 candidate, so a clue never becomes true or false to fit a story. Each
 feature is a value from 0 to 1 with a reason code.
 
-| Feature     | Weight | Values                                                                                                                                                                                   |
-| ----------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Connection  | 30%    | 1.0 places the real role of a wrongly suspected seat; 0.7 names the same role as another player's sound clue with some seats in common; 0.4 repeats that clue's exact seats; 0 unrelated |
-| Deduction   | 30%    | 0.1 the recipient was already told it, or it is public; 0.9 narrows a clue the recipient already holds; 0.8 names a Villager role; 0.7 names another role type                           |
-| Pacing      | 15%    | 0.5: how tense the table is isn't recorded                                                                                                                                               |
-| Opportunity | 15%    | 0.8 the recipient is alive; 0.3 they are dead                                                                                                                                            |
-| Variety     | 10%    | 0.9 minus 0.5 times the share of the last three chosen clues naming the same role type; 0.5 when no clue has been chosen yet                                                             |
+| Feature     | Weight | Values                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connection  | 30%    | 0.5 plus half the thread's freshness (1.0 when fresh) for developing an open [story thread](#story-threads); 0.9 reveals a new one; 0.7 names the same role as another player's sound clue with some seats in common; 0.4 repeats that clue's exact seats; 0 unrelated, a thread already offered a clue this cycle (`thread-spent`) or a revelation the open limit refuses (`thread-limit`) |
+| Deduction   | 30%    | 0.1 the recipient was already told it, or it is public; 0.9 narrows a clue the recipient already holds; 0.8 names a Villager role; 0.7 names another role type                                                                                                                                                                                                                              |
+| Pacing      | 15%    | 0.5: how tense the table is isn't recorded                                                                                                                                                                                                                                                                                                                                                  |
+| Opportunity | 15%    | 0.8 the recipient is alive; 0.3 they are dead                                                                                                                                                                                                                                                                                                                                               |
+| Variety     | 10%    | 0.9 minus 0.5 times the share of the last three chosen clues naming the same role type; 0.5 when no clue has been chosen yet                                                                                                                                                                                                                                                                |
 
 - A feature with nothing to read is 0.5 and says so (`no-prior-evidence`,
   `tension-not-tracked`, `no-recent-choices`).
@@ -392,18 +450,18 @@ winner. Players nominate, vote and talk; the table's ordinary timers move
 the day from discovery to discussion, nominations and the review. The
 server reads no chat and no notes, and takes only the steps below.
 
-| Moment                  | Step         | What decides it                                                                                                 |
-| ----------------------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
-| Introductions (night 1) | `night-task` | The engine, at seven seats or more. Dawn waits one more night choice length after they are sent                 |
-| Fractured               | `night-task` | Which of the two roles the player has tonight: the neutral pick. The engine then opens that role's own choice   |
-| Librarian, Teacher      | `night-task` | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                         |
-| Detective, Judge, Apothecary, Watchman, Tracker, Mortician | `night-task` | The engine's truthful answer to the seat's own choice                                         |
-| Carpenter, Gargoyle     | `night-task` | The engine                                                                                                      |
-| Doctor, Basilisk        | `night-task` | The seat's own choice; the engine records the save or the fear                                                  |
-| Monster, Wraith         | `night-task` | The seat's own choice (and the Wraith's hiding); the engine queues the death                                    |
-| A queued death          | `death`      | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
-| Dawn                    | `dawn`       | The engine, then `automaticWinner`: a game that is already won ends at dawn                                     |
-| The day's review        | `day-end`    | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner |
+| Moment                                                     | Step         | What decides it                                                                                                                                                              |
+| ---------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Introductions (night 1)                                    | `night-task` | The engine, at seven seats or more. Dawn waits one more night choice length after they are sent                                                                              |
+| Fractured                                                  | `night-task` | Which of the two roles the player has tonight: the neutral pick. The engine then opens that role's own choice                                                                |
+| Librarian, Teacher                                         | `night-task` | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                                                                                      |
+| Detective, Judge, Apothecary, Watchman, Tracker, Mortician | `night-task` | The engine's truthful answer to the seat's own choice                                                                                                                        |
+| Carpenter, Gargoyle                                        | `night-task` | The engine                                                                                                                                                                   |
+| Doctor, Basilisk                                           | `night-task` | The seat's own choice; the engine records the save or the fear                                                                                                               |
+| Monster, Wraith                                            | `night-task` | The seat's own choice (and the Wraith's hiding); the engine queues the death                                                                                                 |
+| A queued death                                             | `death`      | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
+| Dawn                                                       | `dawn`       | The engine, then `automaticWinner`: a game that is already won ends at dawn                                                                                                  |
+| The day's review                                           | `day-end`    | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner                                                              |
 
 Neutral rules stand in where the story would otherwise decide. Each is
 `neutralPick` over the legal options, fixed by the match's secret seed and
@@ -544,9 +602,10 @@ decides after the timer, and `reopenChoice` is refused.
   never continued on a guess and never handed to a human Storyteller.
 - When the game is reloaded from outside (an administrator's revision, or
   a saved copy that refused the table's write), `directorAfterReload`
-  drops the receipts and facts of the revisions that were thrown away,
-  raises the epoch so earlier proposals are stale, and the next turn
-  pauses with `state-replaced`.
+  drops the receipts of the revisions that were thrown away and marks
+  their facts corrected (they stay recorded as delivered and are evidence
+  for nothing), raises the epoch so earlier proposals are stale, and the
+  next turn pauses with `state-replaced`.
 - `withdrawConsent` forgets what players made public and raises the
   consent revision. Receipts and applied steps are unchanged.
 
@@ -609,23 +668,24 @@ game.
 
 ## Extension and verification
 
-| Test                                  | Covers                                                                                                    |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `tests/storyteller-clues.test.ts`     | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                      |
-| `tests/storyteller-score.test.ts`     | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report |
-| `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore       |
-| `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start              |
-| `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing       |
-| `tests/storyteller-cancel.test.ts`    | Cancelling a round: only once no retry is left, the race with more time, nothing left behind, the bound   |
-| `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag    |
-| `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound |
-| `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery  |
-| `tests/storyteller-standard.test.ts` | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list |
-| `tests/storyteller-setups.test.ts` | The positive list: complete, Balanced, every Standard role and curse covered, nothing Plus-only; the coverage report is current |
-| `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event              |
-| `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                 |
-| `tests/pilot-table.ts` | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views |
-| `tests/rehearsal.ts` | Plays every listed setup from fixed secrets for [the coverage report](storyteller-standard-coverage.md) |
+| Test                                  | Covers                                                                                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/storyteller-clues.test.ts`     | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                                                                                   |
+| `tests/storyteller-score.test.ts`     | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report                                                              |
+| `tests/storyteller-threads.test.ts`   | Story threads: comparable results, what is never a lie, one thread per contradiction, offered versus resolved, limits, fading, expiry, corrections, provenance         |
+| `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore                                                                    |
+| `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start                                                                           |
+| `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing                                                                    |
+| `tests/storyteller-cancel.test.ts`    | Cancelling a round: only once no retry is left, the race with more time, nothing left behind, the bound                                                                |
+| `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag                                                                 |
+| `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                              |
+| `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                               |
+| `tests/storyteller-standard.test.ts`  | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list |
+| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, every Standard role and curse covered, nothing Plus-only; the coverage report is current                                        |
+| `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event                                                                           |
+| `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                                                                              |
+| `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                            |
+| `tests/rehearsal.ts`                  | Plays every listed setup from fixed secrets for [the coverage report](storyteller-standard-coverage.md)                                                                |
 
 `tests/automatic-table-integration.mjs` runs the compiled Worker: the
 switches, a table with no Storyteller's session, eight devices over HTTP

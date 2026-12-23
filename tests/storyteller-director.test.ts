@@ -21,6 +21,7 @@ import {
   seatId,
 } from '../lib/game/storyteller/fixture.ts';
 import { POLICY_VERSION } from '../lib/game/storyteller/score.ts';
+import { bookFor } from '../lib/game/storyteller/threads.ts';
 import type { Game } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { FakeTable, SEED } from './director-table.ts';
@@ -368,11 +369,20 @@ void test('a game reloaded from outside keeps no decision of the revisions it lo
   const stale = proposalAt(table);
   await table.alarm(WINDOW);
   assert.equal(table.director!.receipts.length, 6);
+  const delivered = table.director!.facts.map((f) => f.id);
+  assert.ok(delivered.length > 0);
   // The saved copy refused the table's writes: the game goes back to the
   // revision it holds.
   table.reload(saved, kept);
   assert.deepEqual(table.director!.receipts, []);
-  assert.deepEqual(table.director!.facts, []);
+  // The players were told, so each delivery stays recorded, marked
+  // corrected: it is evidence for nothing and opens no thread.
+  assert.deepEqual(
+    table.director!.facts.map((f) => f.id),
+    delivered,
+  );
+  assert.ok(table.director!.facts.every((f) => f.corrected === kept + 1));
+  assert.deepEqual(bookFor(table.game, table.director!.facts).threads, []);
   // The proposal worked out before the reload cannot be applied to it.
   const out = commitProposal(
     table.game,

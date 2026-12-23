@@ -2,7 +2,7 @@
 
 # Clue comparison report
 
-Policy `clue-utility-1`, seed `clue-lab`. Every replay is the eight-seat
+Policy `clue-utility-2`, seed `clue-lab`. Every replay is the eight-seat
 Lanterns example with made-up seat ids (`s1` to `s8`): Librarian, Watchman
 (the Detective’s Sinful Villager), Teacher, Drifter, Detective, Carpenter
 (Amnesiac), Gargoyle and Monster. An option is written as its seats and
@@ -16,7 +16,7 @@ is the best score. Both choose among the same legal options.
 - Facts supplied twice: same ranking as `overlap`: yes.
 - Names and storage order changed: same ranking as `overlap`: yes.
 - Clue kept private or made public: `unshared-clue` picks `s2+s4/watchman`, `shared-clue` picks `s2+s4/drifter`.
-- Replays where the policy pick differs from the neutral pick: disjoint, detective-pair-clear, impaired-source, shared-clue.
+- Replays where the policy pick differs from the neutral pick: disjoint, impaired-source, shared-clue.
 
 ## Replays
 
@@ -89,14 +89,14 @@ The Detective asked about seats 6 and 7 and was told No. No seat is wrongly susp
 - Task: `hoflibrarian:s1` on night 2
 - Facts already delivered: 3
 - Legal options: 24 (digest `e234d0ef4377f1b4`)
-- Neutral pick: `s2+s7/watchman` (0.430)
-- Policy pick: `s6+s7/carpenter` (0.500)
-- Changed by the policy: yes. The neutral pick scores 0.070 less.
-- Within 0.050 of the best: 15
+- Neutral pick: `s2+s7/watchman` (0.700)
+- Policy pick: `s2+s7/watchman` (0.700)
+- Changed by the policy: no
+- Within 0.050 of the best: 5
 - Best three:
-  - `s6+s7/carpenter` 0.500: connection 0.00 unrelated; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type
-  - `s3+s5/detective` 0.500: connection 0.00 unrelated; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type
-  - `s5+s6/detective` 0.500: connection 0.00 unrelated; deduction 0.80 clears-a-villager; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type
+  - `s2+s7/watchman` 0.700: connection 0.90 reveals-thread; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s5/watchman` 0.700: connection 0.90 reveals-thread; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type; penalty 0.10 repeated-targets
+  - `s2+s4/watchman` 0.700: connection 0.90 reveals-thread; deduction 0.90 narrows-own-clue; pacing 0.50 tension-not-tracked; opportunity 0.80 recipient-can-act; variety 0.65 repeats-role-type; penalty 0.10 repeated-targets
 
 ### horror-in-pair
 
