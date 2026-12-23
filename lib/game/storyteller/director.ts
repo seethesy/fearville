@@ -1114,9 +1114,12 @@ export function directorWake(
  * table's write). Receipts of revisions that were thrown away go with
  * them. Their facts stay, marked corrected: the player was told and the
  * delivery happened, but a branch that was thrown away is evidence for
- * nothing and opens no thread. Every earlier proposal becomes stale, and
- * the next turn stops for the organizer. A game that is no longer
- * automatic keeps nothing.
+ * nothing and opens no thread. The opportunity records of those turns go
+ * too and give back the story budget they spent, so a choice played again
+ * spends it once. A tension reading taken on a
+ * night the game no longer reached is dropped and read again. Every
+ * earlier proposal becomes stale, and the next turn stops for the
+ * organizer. A game that is no longer automatic keeps nothing.
  */
 export function directorAfterReload(
   loaded: Game,
@@ -1125,10 +1128,32 @@ export function directorAfterReload(
 ): DirectorState | undefined {
   if (!loaded.director || !previous) return undefined;
   const survives = (revision: number) => kept === undefined || revision <= kept;
+  const receipts = previous.receipts.filter((r) => survives(r.revision));
+  // The turns thrown away are the latest ones, so their receipts are still
+  // kept: their choices give back what they spent.
+  const gone = new Set(
+    previous.receipts.filter((r) => !survives(r.revision)).map((r) => r.key),
+  );
+  const opportunities = previous.opportunities?.filter((o) => !gone.has(o.key));
+  const undone = (previous.opportunities ?? []).filter(
+    (o) => gone.has(o.key) && o.changed,
+  );
+  const story = previous.story && {
+    left: previous.story.left + undone.length,
+    threads: undone.reduce<Record<string, number>>(
+      (spent, o) =>
+        o.thread ? { ...spent, [o.thread]: (spent[o.thread] ?? 1) - 1 } : spent,
+      previous.story.threads,
+    ),
+  };
+  const { tension, ...rest } = previous;
   return {
-    ...previous,
+    ...rest,
+    ...(tension && tension.cycle <= loaded.night && { tension }),
+    ...(opportunities && { opportunities }),
+    ...(story && { story }),
     epoch: previous.epoch + 1,
-    receipts: previous.receipts.filter((r) => survives(r.revision)),
+    receipts,
     facts: previous.facts.map((f) =>
       survives(f.rev) || f.corrected !== undefined
         ? f

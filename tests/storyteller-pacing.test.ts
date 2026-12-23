@@ -4,6 +4,7 @@ import { clueOptions } from '../lib/game/storyteller/clues.ts';
 import type { ClueCandidate } from '../lib/game/storyteller/clues.ts';
 import {
   commitProposal,
+  directorAfterReload,
   enableAutomatic,
   propose,
   type DirectorState,
@@ -262,6 +263,70 @@ const stepOf = (p: ReturnType<typeof propose>) => {
   assert.ok(p && 'step' in p, JSON.stringify(p));
   return p as Proposal;
 };
+
+void test('a reload gives back the story budget of the turns it threw away and drops a later night’s tension', () => {
+  const g = organizedLanterns();
+  const d = enableAutomatic(g, 'pinned');
+  const receipt = (key: string, revision: number) => ({
+    id: key,
+    key,
+    policy: d.policy,
+    revision,
+    budget: d.budget,
+    effect: 'night-task' as const,
+  });
+  const choice = (key: string, thread?: string) => ({
+    key,
+    category: 'first-night' as const,
+    role: 'hoflibrarian',
+    available: true,
+    eligible: true,
+    changed: true,
+    delivered: true,
+    link: 'develops-thread',
+    ...(thread && { thread }),
+    fact: key,
+  });
+  const read = (cycle: number) => ({
+    cycle,
+    inputs: { progress: 0, ballots: 0, losses: 0, threads: 0 },
+    raw: 0,
+    level: 0,
+    mode: 'steady' as const,
+    since: 0,
+    living: 8,
+  });
+  const before: DirectorState = {
+    ...d,
+    receipts: [receipt('n1/a', 5), receipt('n2/b', 9), receipt('n2/c', 10)],
+    opportunities: [choice('n1/a', 't1'), choice('n2/b', 't1'), choice('n2/c')],
+    story: { left: d.story!.left - 3, threads: { t1: 2 } },
+    tension: read(2),
+  };
+  const loaded = structuredClone(g);
+  loaded.night = 1;
+  const after = directorAfterReload(loaded, before, 6)!;
+  assert.deepEqual(
+    after.receipts.map((r) => r.key),
+    ['n1/a'],
+  );
+  assert.deepEqual(
+    after.opportunities!.map((o) => o.key),
+    ['n1/a'],
+  );
+  assert.deepEqual(after.story, {
+    left: d.tuning!.budget!.round - 1,
+    threads: { t1: 1 },
+  });
+  assert.equal(after.tension, undefined);
+  // Back to the same night, its reading stands; with nothing thrown away
+  // nothing is counted again.
+  loaded.night = 2;
+  assert.deepEqual(directorAfterReload(loaded, before, 6)!.tension, read(2));
+  const all = directorAfterReload(loaded, before, undefined)!;
+  assert.deepEqual(all.story, before.story);
+  assert.deepEqual(all.opportunities, before.opportunities);
+});
 
 void test('with the story budget spent a clue is still given, by the neutral pick', async () => {
   // The first seed whose Teacher clue the policy changes.

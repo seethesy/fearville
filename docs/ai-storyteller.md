@@ -772,8 +772,11 @@ decides after the timer, and `reopenChoice` is refused.
   a saved copy that refused the table's write), `directorAfterReload`
   drops the receipts of the revisions that were thrown away and marks
   their facts corrected (they stay recorded as delivered and are evidence
-  for nothing), raises the epoch so earlier proposals are stale, and the
-  next turn pauses with `state-replaced`.
+  for nothing; if the server delivers the same fact again, that delivery
+  counts), drops their opportunity records and gives back the story
+  budget they spent, drops a tension reading taken on a later night than
+  the reloaded game's, raises the epoch so earlier proposals are stale,
+  and the next turn pauses with `state-replaced`.
 - `withdrawConsent` forgets what players made public and raises the
   consent revision. Receipts and applied steps are unchanged.
 
