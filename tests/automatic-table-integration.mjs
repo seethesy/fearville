@@ -357,7 +357,7 @@ try {
   );
   assert.equal(
     await stored(second.code, '$.director.policy'),
-    'clue-utility-1',
+    'clue-utility-2',
   );
   assert.equal((await flip('ai.scoring', 'off')).status, 200);
   // The seat with a choice tonight answers it: the table wakes.
