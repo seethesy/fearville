@@ -67,6 +67,8 @@ import {
 import { isOpen, threadBook } from './threads.ts';
 import { setupsFor } from './setups.ts';
 import { AUTOMATIC_SCRIPT } from './table.ts';
+import { automaticRiteIssue } from './rite.ts';
+import { riteReady, riteSetupIssues } from '../../rite/engine.ts';
 
 /** The shape of the state kept beside the game. */
 export const DIRECTOR_VERSION = 1;
@@ -207,8 +209,9 @@ const standardRoles = (g: Game) =>
  * size is supported: the setup's roles and curses, the Fractured second
  * role an out-of-play Villager, the Detective's uncursed Sinful Villager
  * exactly when a Detective is in play, the Executioner's target never the
- * Horror and the masks the size needs, with no ranked play, Sandbox, Night
- * Rite or custom counts.
+ * Horror and the masks the size needs, with no ranked play, Sandbox or
+ * custom counts, and no Night Rite but the server's own, every seat in a
+ * vigil.
  */
 export function automaticIssue(g: Game): string {
   const sorted = (ids: readonly string[]) => [...ids].sort().join(',');
@@ -218,7 +221,8 @@ export function automaticIssue(g: Game): string {
     !g.automatic ||
     g.sandbox ||
     g.ranked ||
-    g.rite?.config.enabled ||
+    automaticRiteIssue(g, g.players.length) ||
+    (g.rite?.config.enabled && riteSetupIssues(g).length) ||
     g.roleDistribution ||
     g.cursed !== undefined
   )
@@ -472,6 +476,9 @@ export function obligation(g: Game, now: number): Obligation {
   }
   const shown = introductionsEnd(g);
   if (now < shown) return wait(shown);
+  // The Night Rite's window runs to its end: dawn never closes it early,
+  // and its vigils' results are settled by the dawn that follows.
+  if (!riteReady(g, now)) return wait(g.rite?.windowEnd ?? null);
   return { kind: 'step', key: `${at}/dawn`, owed: { kind: 'dawn' } };
 }
 

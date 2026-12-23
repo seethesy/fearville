@@ -11,6 +11,7 @@ import {
   type Actor,
   type Game,
 } from '../types.ts';
+import { automaticRiteIssue } from './rite.ts';
 
 /** The name players see where a human table shows its Storyteller. */
 export const AUTOMATIC_HOST_NAME = 'AI Storyteller';
@@ -18,13 +19,14 @@ export const AUTOMATIC_HOST_NAME = 'AI Storyteller';
 export const AUTOMATIC_SCRIPT = 'horrors';
 
 /**
- * Everything the organizer may ask for that another seat may not: start a
- * game from a ready lobby, ask the server to try again after it stopped
- * itself, cancel a round whose missing choice never came, and take a
- * finished group back to the lobby. None of them reads or changes a role,
- * a choice or a result.
+ * Everything the organizer may ask for that another seat may not: turn the
+ * Night Rite on or off for the next game, start a game from a ready lobby,
+ * ask the server to try again after it stopped itself, cancel a round whose
+ * missing choice never came, and take a finished group back to the lobby.
+ * None of them reads or changes a role, a choice or a result.
  */
 export const ORGANIZER_ACTIONS: readonly string[] = [
+  'automaticRite',
   'startAutomatic',
   'directorRetry',
   'cancelRound',
@@ -89,6 +91,8 @@ export type TableNotice = {
   minSeats: number;
   /** The table meets in the app (Online Play) and not in person. */
   online: boolean;
+  /** The next game plays the Night Rite. */
+  rite?: boolean;
 };
 
 /** The notice for a table the server runs; null at a table people run. */
@@ -100,6 +104,7 @@ export function tableNotice(g: Game): TableNotice | null {
         seats: AUTOMATIC_MAX_SEATS,
         minSeats: AUTOMATIC_MIN_SEATS,
         online: !!g.online,
+        ...(g.rite?.config.enabled && { rite: true }),
       }
     : null;
 }
@@ -108,7 +113,7 @@ export function tableNotice(g: Game): TableNotice | null {
  * Why a lobby the server runs cannot start a game yet, in words every seat
  * may read, or '' when it can. Only a Horrors of Fearville Standard table
  * of five to ten seats is played, everyone on seats 1 to n: no Sandbox, no
- * Night Rite, no custom role counts and no other size.
+ * Night Rite but the server's own, no custom role counts and no other size.
  */
 export function automaticLobbyIssue(g: Game): string {
   if (!g.automatic) return 'This table has a Storyteller.';
@@ -116,8 +121,6 @@ export function automaticLobbyIssue(g: Game): string {
   if (g.sandbox) return 'A Sandbox table cannot be run by the AI Storyteller.';
   if (g.script !== AUTOMATIC_SCRIPT)
     return 'The AI Storyteller runs Horrors of Fearville only.';
-  if (g.rite?.config.enabled)
-    return 'The AI Storyteller does not run the Night Rite.';
   if (g.roleDistribution || g.cursed !== undefined)
     return 'The AI Storyteller uses the standard role counts.';
   if (!organizerName(g))
@@ -132,5 +135,5 @@ export function automaticLobbyIssue(g: Game): string {
   const seats = players.map((p) => p.seat).sort((a, b) => a - b);
   if (seats.some((seat, i) => seat !== i + 1))
     return `Everyone needs a seat from 1 to ${players.length}, with no empty seat between.`;
-  return '';
+  return automaticRiteIssue(g, players.length);
 }

@@ -78,6 +78,7 @@ void test('the maker of a table the server runs joins it as an ordinary player',
     organizerName: 'Organizer',
     seats: AUTOMATIC_MAX_SEATS,
     minSeats: AUTOMATIC_MIN_SEATS,
+    rite: false,
     casual: true,
     startIssue: 'At least 5 players are needed: 1 is here.',
   });

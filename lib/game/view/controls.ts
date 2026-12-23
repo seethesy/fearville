@@ -204,6 +204,15 @@ type Add = (
 function organizerControls(g: Game, a: Actor, result: Control[], add: Add) {
   if (!organizes(g, a)) return;
   if (g.phase === 'lobby') {
+    const rite = !!g.rite?.config.enabled;
+    add(
+      'automaticRite',
+      rite ? 'Play without the Night Rite' : 'Play the Night Rite',
+      rite
+        ? 'The next game has no puzzles at night.'
+        : 'From the second night every player solves a puzzle with a small vigil, drawn at random when the game starts. If enough vigils finish, spent abilities come back and some characters learn again the next night.',
+      [{ key: 'enabled', label: '', type: 'hidden', value: !rite }],
+    );
     add(
       'startAutomatic',
       'Start the game',

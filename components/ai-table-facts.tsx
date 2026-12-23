@@ -38,6 +38,13 @@ export function AiTableFacts({ notice }: { notice: AiTableNotice }) {
           </>
         )}
       </li>
+      {notice.rite && (
+        <li>
+          <strong>Night Rite.</strong> From the second night everyone solves a
+          puzzle with a vigil drawn at random. If enough vigils finish, spent
+          abilities come back.
+        </li>
+      )}
     </ul>
   );
 }
