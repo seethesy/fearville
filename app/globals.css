@@ -4869,6 +4869,22 @@ h3,
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
+/* The AI Storyteller's story notes: one sentence per row, 1px rules. */
+.recap-story h4 {
+  margin: 0 0 6px;
+}
+.recap-story ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.recap-story li {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.recap-story li:last-child {
+  border-bottom: 1px solid var(--border);
+}
 .recap-seat {
   cursor: pointer;
   width: 138px;

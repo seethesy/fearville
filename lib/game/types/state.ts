@@ -245,6 +245,46 @@ export type Decision = {
   day?: number;
   night?: number;
 };
+/**
+ * One fixed-template line explaining a turn of a game the AI Storyteller
+ * ran, filled from results the server delivered and recorded with their
+ * provenance. It names seats by id and never says what anyone believed.
+ * `seats` lists every seat it names, so it can be dropped with any of them.
+ */
+export type StoryNote =
+  | {
+      /** A Detective's Yes that a registration explains. */
+      kind: 'red-herring';
+      night: number;
+      seats: string[];
+      detective: string;
+      /** The two seats the Yes was about. */
+      asked: string[];
+      /** The seat that registered as a Horror, and the role it was dealt. */
+      seat: string;
+      role: string;
+      via: 'designated' | 'curse';
+    }
+  | {
+      /** Two results that cannot both be true; the second matches the deal. */
+      kind: 'contradiction';
+      night: number;
+      seats: string[];
+      wrong: { recipient: string; night: number };
+      right: { recipient: string; night: number };
+      seat: string;
+      role: string;
+    }
+  | {
+      /** A clue that, read with two earlier ones, places a role on a seat. */
+      kind: 'revelation';
+      night: number;
+      seats: string[];
+      recipient: string;
+      earlier: string[];
+      seat: string;
+      role: string;
+    };
 export type SessionRecap = {
   progression?: import('../../social/progression.ts').ProgressionSnapshot;
   ranked?: boolean;
@@ -277,6 +317,8 @@ export type SessionRecap = {
    * credit, to rate or to count MVP votes from.
    */
   storyteller?: 'ai';
+  /** A finished game the AI Storyteller ran: how its story turned. */
+  storyNotes?: StoryNote[];
 };
 /** A Discovery house: a private conversation some seats are visiting. */
 export type House = {
@@ -472,6 +514,11 @@ export type Game = {
   mvpVotes?: Record<string, string[]>;
   decisions?: Decision[];
   recaps?: SessionRecap[];
+  /**
+   * Set once a game the AI Storyteller ran has finished, for its recap
+   * only: no view, message, decision or log entry carries it.
+   */
+  storyNotes?: StoryNote[];
   nightIntroductions?: Record<string, { id: string; text: string }>;
   nightChoiceDeadlines?: Record<string, number>;
   nightChoiceDeadline?: number;

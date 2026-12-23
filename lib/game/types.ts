@@ -65,6 +65,7 @@ export {
   type NoteMarks,
   type Decision,
   type SessionRecap,
+  type StoryNote,
   type House,
   type HouseVisit,
   type HouseReservation,

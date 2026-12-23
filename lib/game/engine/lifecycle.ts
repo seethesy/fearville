@@ -53,6 +53,7 @@ export function setPhase(g: Game, phase: Phase, at: number, seconds?: number) {
   if (g.phase === 'ended' && phase !== 'ended') {
     delete g.gameEndedAt;
     delete g.mvpVotes;
+    delete g.storyNotes;
   }
   g.phase = phase;
   if (phase === 'ended') {

@@ -16,6 +16,7 @@ import { type Recap, roleColor, gameDuration } from './shared.tsx';
 import { PlayerDetails } from './details.tsx';
 import { RecapRating } from '../social/rate-storyteller';
 import { winnerSentence } from '@/lib/game/winner';
+import { storyLines } from '@/lib/game/story-notes';
 export function SessionRecaps({
   game,
   expanded = false,
@@ -105,6 +106,7 @@ export function SessionRecaps({
               <span>{gameDuration(r)}</span>
             </div>
             <p className="muted">{SCRIPTS[r.script]}</p>
+            <StoryNotes recap={r} />
             <SeatChartZoom
               width={Math.max(520, r.players.length * 57)}
               height={Math.max(520, r.players.length * 57)}
@@ -208,6 +210,22 @@ export function SessionRecaps({
             ))}
         </DialogContent>
       </Dialog>
+    </section>
+  );
+}
+
+/** What the AI Storyteller explains of a game's turns, for its players. */
+function StoryNotes({ recap }: { recap: Recap }) {
+  const lines = storyLines(recap);
+  if (!lines.length) return null;
+  return (
+    <section className="recap-story" aria-label="How the story turned">
+      <h4>How the story turned</h4>
+      <ul>
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
     </section>
   );
 }

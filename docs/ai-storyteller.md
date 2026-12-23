@@ -21,6 +21,8 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 | `lib/game/storyteller/score.ts`           | The versioned scoring policy, the neutral pick and the ranking of one task's candidates                   |
 | `lib/game/storyteller/pacing.ts`          | The table's tension, read once a night from public signs, and the mode it puts clue choice in             |
 | `lib/game/storyteller/opportunities.ts`   | Each scored clue choice's record (available, eligible, changed, delivered) and the report built from them |
+| `lib/game/storyteller/recap.ts`           | The story notes of a finished game, built from delivered results before the server's state is dropped     |
+| `lib/game/story-notes.ts`                 | The fixed sentence of each kind of story note, filled with the names the recap shows                      |
 | `lib/game/storyteller/effects.ts`         | The typed steps the server may apply, each through the engine code a Storyteller's command reaches        |
 | `lib/game/storyteller/director.ts`        | The server's turn: obligations, proposals, the exactly-once commit, receipts, restore and reload          |
 | `lib/game/storyteller/table.ts`           | A table the server runs: its organizer, the organizer's actions, the join notice and lobby checks         |
@@ -711,6 +713,40 @@ game with no Storyteller (`lib/social/records.ts`, `deriveResult`).
   is counted twice. A cancelled or abandoned round is never in the `ended`
   phase and writes nothing.
 
+### Story notes
+
+A finished game's recap can explain up to six turns of its story, under
+**How the story turned**, in plain sentences (`lib/game/story-notes.ts`):
+
+- **A Red Herring:** "Night 2: Ada was told Yes about Ben and Cy. Neither
+  is a Horror: Ben, the Watchman, is the Detective’s Sinful Villager and
+  registers as a Horror to them." A cursed Sinful seat reads "carries the
+  Sinful curse and registers as a Horror" instead.
+- **A contradiction:** whose two results cannot both be true, and whose
+  matches the deal ("Ben was the Watchman"). It never says why the other
+  was wrong.
+- **A revelation:** whose clue, read with whose earlier clues, places the
+  role on a seat.
+
+The server builds them once, when the game reaches a result, from the
+story threads of the results it delivered (`lib/game/storyteller/recap.ts`,
+`storyNotes`), just before its own state is dropped (`finished` in
+`director.ts`). A note needs every result it rests on to have reached its
+player through an applied step and never been withdrawn, and every seat it
+names to be at the table still. The notes read nothing else: no chat, no
+notes, no names, no scores and no guess of what anyone believed. A game a
+person ran, a stopped, cancelled or abandoned round, and a game whose
+results opened no thread have none.
+
+The notes go into the game's recap (`Game.storyNotes`, then `recapOf` in
+`lib/game/lobby.ts` and `games.recap`). They reveal what the full reveal
+already shows, such as the Detective's Sinful Villager, so only the game's
+players see them: the table view leaves them out of every recap the viewer
+was not seated in, and `/api/social/recap` serves a recap only to its
+participants. Deleting an account removes every note that names its seat
+(`anonymiseSeat`), and a recap drops a note naming a seat it no longer
+shows.
+
 ### Switches and recovery
 
 Two switches, both in the admin console's AI Storyteller group
@@ -746,6 +782,7 @@ game.
 | `tests/storyteller-score.test.ts`     | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report                                                              |
 | `tests/storyteller-threads.test.ts`   | Story threads: comparable results, what is never a lie, one thread per contradiction, offered versus resolved, limits, fading, expiry, corrections, provenance         |
 | `tests/storyteller-pacing.test.ts`    | Tension modes on one pool, no flapping at a threshold, public signs only, pinned settings, the spent budget, invariant outcomes, opportunity records and the report    |
+| `tests/storyteller-recap.test.ts`     | Story notes: a whole game's Red Herring, only its players see them, the D1 record, account deletion, provenance, the sentences, the limit |
 | `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore                                                                    |
 | `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start                                                                           |
 | `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing                                                                    |

@@ -357,9 +357,13 @@ export function view(
         votes,
         progression: _privateProgression,
         travelerWins,
+        storyNotes,
         ...recap
       }) => ({
         ...recap,
+        // How a game's story turned is for the people who played it.
+        ...(storyNotes &&
+          recap.players.some((p) => p.id === a.id) && { storyNotes }),
         ...(compactRecaps
           ? {
               messages: [],

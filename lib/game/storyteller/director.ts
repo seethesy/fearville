@@ -51,6 +51,7 @@ import {
   type StoredFact,
 } from './facts.ts';
 import { categoryOf, STORY_LINKS, type Opportunity } from './opportunities.ts';
+import { storyNotes } from './recap.ts';
 import { readTension, signsOf, type Tension } from './pacing.ts';
 import {
   contextOf,
@@ -953,6 +954,10 @@ function abandoned(g: Game, d: DirectorState | undefined, now: number): Turn {
 function finished(g: Game, d: DirectorState | undefined): Turn {
   const game = structuredClone(g);
   delete game.director;
+  // What the recap may tell of the story is kept before the facts go: only
+  // for a game that reached a result, from results with their provenance.
+  const notes = d && g.winner ? storyNotes(g, d.facts, d.tuning?.threads) : [];
+  if (notes.length) game.storyNotes = notes;
   // The table drops this state with the mark.
   return { game, director: d ?? emptyState(g) };
 }

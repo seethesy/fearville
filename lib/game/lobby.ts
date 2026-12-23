@@ -44,6 +44,9 @@ export function recapOf(g: Game, ended: number): SessionRecap {
       : {}),
     ...(g.online ? { square: g.online.transcript } : {}),
     ...(g.automatic ? { storyteller: 'ai' as const } : {}),
+    ...(g.automatic && g.phase === 'ended' && g.storyNotes?.length
+      ? { storyNotes: structuredClone(g.storyNotes) }
+      : {}),
   };
 }
 
