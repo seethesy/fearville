@@ -104,6 +104,15 @@ const stored = async (code, path) =>
       .bind(path, code)
       .first()
   )?.value;
+const storedPart = async (code, part, path) =>
+  (
+    await db
+      .prepare(
+        'SELECT json_extract(state,?) AS value FROM session_parts WHERE code=? AND part=?',
+      )
+      .bind(path, code, part)
+      .first()
+  )?.value;
 async function listen(code, token) {
   const response = await worker.dispatchFetch(
     'http://localhost/api/table/socket?code=' + code,
@@ -249,7 +258,7 @@ try {
   assert.equal(riteOn.status, 200, JSON.stringify(riteOn));
   assert.equal((await look(first.tokens[1])).storyteller.rite, true);
   assert.deepEqual(
-    JSON.parse(await stored(first.code, '$.rite.config.patterns')),
+    JSON.parse(await storedPart(first.code, 'rite', '$.config.patterns')),
     ['board'],
   );
   const riteOff = await setRite(first.tokens[0], false);
