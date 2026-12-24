@@ -38,7 +38,7 @@
     "vinext": "1.4.8"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.37.1",
+    "@cloudflare/vite-plugin": "1.72.4",
     "@cloudflare/workers-types": "4.20260515.1",
     "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "4.2.1",
@@ -51,12 +51,12 @@
     "oxfmt": "0.61.0",
     "oxlint": "1.76.0",
     "oxlint-tsgolint": "7.0.2001",
-    "shadcn": "4.18.0",
+    "shadcn": "4.24.1",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vite": "8.4.4",
     "wrangler": "4.92.0",
-    "ws": "^8.22.0"
+    "ws": "^8.23.1"
   },
   "type": "module"
 }
