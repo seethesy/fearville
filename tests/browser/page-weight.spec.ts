@@ -1,8 +1,9 @@
-// What a page asks for in the background: the published site text every 30
-// seconds while the page is visible (every 5 in edit mode, with the drafts),
-// never while it is hidden.
+// What a page asks for in the background and how heavy its logo is: the
+// published site text every 30 seconds while the page is visible (every 5 in
+// edit mode, with the drafts), never while it is hidden, and logo files under
+// 100 kB.
 import { expect, test, type Page } from '@playwright/test';
-import { skipTutorials } from './support';
+import { openFixture, skipTutorials } from './support';
 
 /** Answer `/api/ui-text` here and record each request's `view` ('' for the
     published text). */
@@ -89,5 +90,39 @@ test('edit mode refreshes the text and the drafts every 5 seconds', async ({
   ]) {
     expect(refreshed).toBeGreaterThanOrEqual(5);
     expect(refreshed).toBeLessThanOrEqual(7);
+  }
+});
+
+test('the home page and a table load a logo under 100 kB', async ({ page }) => {
+  const paths = new Set<string>();
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/fearville-')) paths.add(pathname);
+  });
+  const logosLoaded = () =>
+    page
+      .locator('img[src^="/fearville-"]')
+      .evaluateAll(
+        (all) =>
+          all.length > 0 &&
+          all.every((img) => (img as HTMLImageElement).naturalWidth > 0),
+      );
+  await page.goto('/');
+  await expect.poll(logosLoaded).toBe(true);
+  // The browser fetches the tab and touch icons itself, out of the page's
+  // sight.
+  const icons = await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((all) => all.map((link) => link.getAttribute('href') ?? ''));
+  expect(icons.length).toBeGreaterThanOrEqual(2);
+  await openFixture(page, 'discussion');
+  await expect.poll(logosLoaded).toBe(true);
+
+  expect(paths.size).toBeGreaterThan(0);
+  for (const path of new Set([...paths, ...icons])) {
+    const file = await page.request.get(path);
+    expect(file.ok(), path).toBe(true);
+    expect(file.headers()['content-type'], path).toMatch(/^image\//);
+    expect((await file.body()).length, path).toBeLessThan(100_000);
   }
 });

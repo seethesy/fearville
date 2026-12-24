@@ -1,5 +1,5 @@
 'use client';
-/* oxlint-disable next/no-img-element -- Local supplied logo, shared with favicon. */
+/* oxlint-disable next/no-img-element -- Local supplied logo. */
 import { UiText, useText } from '@/components/ui-text';
 import AppLink from '@/components/app-link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -455,7 +455,7 @@ export default function Home() {
       </header>
       <main id="main-content" className="entry-grid">
         <div className="entry-intro">
-          <img src="/fearville-logo.png" alt="" width="112" height="112" />
+          <img src="/fearville-logo.webp" alt="" width="112" height="112" />
           <p>A social deduction game you play in person, one phone each.</p>
         </div>
         <div className="entry-column">
