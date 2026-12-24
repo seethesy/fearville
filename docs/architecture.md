@@ -121,8 +121,9 @@ Details, retention, alarms and the D1 compatibility projection:
   (60 a minute). Per client IP and account: admin and text-editing writes
   (through `requireAdmin` and `requireTextEditor`). Not limited: `DELETE /api/session` (clears a cookie)
   and the Apple OAuth callback. Over the limit returns 429.
-- `npm run check` (typecheck, oxlint, unit tests, repo map) and CI
-  integration suites ([testing.md](testing.md)).
+- `npm run check` (oxlint with type errors, the affected unit tests, repo
+  map), and CI, which adds `tsc`, every unit test and the integration suites
+  ([testing.md](testing.md)).
 
 **Conventions (from [AGENTS.md](../AGENTS.md), reviewed, not mechanically enforced)**
 

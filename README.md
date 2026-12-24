@@ -11,7 +11,7 @@ Horrors of Fearville (default) and Divine Celestials each come in a Standard scr
 ```sh
 npm ci
 npm run dev        # local setup and database: docs/setup.md
-npm run check      # typecheck + lint + unit tests
+npm run check      # format + lint + affected unit tests
 ```
 
 ## Docs

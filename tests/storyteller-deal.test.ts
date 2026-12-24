@@ -504,7 +504,7 @@ void test('the pattern check flags a deal that prefers where the evil seats are'
   assert.ok(first.seats.most.share > found.evenSeat * 1.3);
 });
 
-void test('every other setup of the list shows no pattern of its own either', () => {
+void test('every other setup of the list shows no pattern of its own either [slow]', () => {
   for (const setup of AUTOMATIC_SETUPS) {
     if (setup.id === LANTERNS_8) continue;
     const deals = secretsFor(setup.id, 600, 'ring-' + setup.id).map(

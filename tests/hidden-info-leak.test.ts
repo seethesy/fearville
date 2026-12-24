@@ -515,7 +515,7 @@ void test('leak scenarios cover both scripts in every phase, with the Night Rite
   assert.ok(ALL.some(({ g }) => g.rite?.status === 'open'));
 });
 
-void test('no view holds another player’s planted secrets or any credential hash', () => {
+void test('no view holds another player’s planted secrets or any credential hash [slow]', () => {
   const leaks: string[] = [];
   for (const s of ALL) {
     const g = planted(s.g);
@@ -524,7 +524,7 @@ void test('no view holds another player’s planted secrets or any credential ha
   assert.equal(leaks.length, 0, report(leaks));
 });
 
-void test('changing another player’s role or night choice changes no view outside ALLOWED_REVEALS', () => {
+void test('changing another player’s role or night choice changes no view outside ALLOWED_REVEALS [slow]', () => {
   const leaks: string[] = [];
   for (const s of ALL) {
     const g = planted(s.g);

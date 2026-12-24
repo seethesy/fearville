@@ -53,13 +53,14 @@ Update docs in the same change as the behaviour they describe.
 
 ## Commands
 
-- `npm run check`: typecheck + lint + unit tests + repo map check + tracker reference check + migration number check. **Run this before committing.**
+- `npm run check`: formats the files you changed, then lint (which reports type errors) + the unit tests your change can affect + repo map check + tracker reference check + migration number check. **Run this before committing**, and commit the files its `format` line names.
+- While working, run only the test files for the code you are changing: `npm run test:unit -- tests/rite.test.ts`. CI runs everything else on the pull request: the full type check (`npm run typecheck`), every unit test, the integration suites and the browser suite.
+- `npm run check -- --full` runs every fast-tier unit test instead of only the affected ones; you rarely need it. Tests whose name ends with `[slow]` are the slow tier. **Don't run** the slow tier (`npm run test:unit -- --slow` or `--all`) unless the issue names one of its files or the user asks ([docs/testing.md](docs/testing.md#unit-tests)).
 - `npm run check:map`: repo map paths, links and folder coverage only (fast; run after doc-only changes).
 - `npm run check:refs`: no Linear keys in tracked files (fast; run after doc-only changes).
 - `npm run check:migrations`: no two files in `drizzle/` share a number (fast; run after adding a migration).
-- `npm run test:unit -- tests/rite.test.ts`: one targeted unit file.
-- **Don't run** `npm test`, `npm run test:integration`, `npm run test:browser`, `npm run build` or the dev server unless the user asks. CI does it.
-- Don't run `npm run format` on the whole repo. CI formats the files you changed.
+- **Don't run** `npm test`, `npm run test:integration`, `npm run test:browser`, `npm run build` or the dev server unless the issue or the user asks. CI does it.
+- Don't run `npm run format` on the whole repo. `npm run check` formats the files you changed.
 
 ## Rules
 

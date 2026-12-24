@@ -134,7 +134,7 @@ void test('a size outside five to ten has no setup, and a role set is matched by
   assert.equal(setupById('horrors-8-nothing'), undefined);
 });
 
-void test('the committed coverage, opportunity and lookahead reports are what rehearsing every setup gives now', async () => {
+void test('the committed coverage, opportunity and lookahead reports are what rehearsing every setup gives now [slow]', async () => {
   const read = (name: string) =>
     readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8');
   const { rehearsals, rite, report, opportunities, lookahead } =
