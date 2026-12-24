@@ -1,5 +1,5 @@
 'use client';
-/* oxlint-disable next/no-img-element -- Local supplied logo, shared with favicon. */
+/* oxlint-disable next/no-img-element -- Local supplied logo. */
 import {
   useEffect,
   useId,
@@ -121,7 +121,7 @@ export function RoleRevealCard({
               aria-hidden={faceShown || undefined}
               inert={faceShown || undefined}
             >
-              <img src="/fearville-logo.png" alt="" width="88" height="88" />
+              <img src="/fearville-logo.webp" alt="" width="88" height="88" />
               <h2>Your character</h2>
               <p className="role-reveal-note">Keep your screen to yourself.</p>
             </div>
