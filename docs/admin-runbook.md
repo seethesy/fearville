@@ -41,7 +41,7 @@ Enable **Edit text** in the admin shell. Click a registered text sample, edit it
 
 The initial registry covers main-menu copy, navigation, lobby/game tab labels, player counts, the footer and walkthrough titles/steps. Rules content, role definitions and arbitrary player-generated text are outside this initial registry. Add stable keys in `lib/ui-text/registry.ts`, wire the shared web UI consumers. Never reuse a retired key; legacy native-specific keys remain reserved for compatibility with saved text versions.
 
-Active web and iPhone clients poll published text every three seconds. Offline clients retain the last loaded values or bundled defaults. The public endpoint exposes only registered current values and version numbers, never audit history or editor identities.
+Active web and iPhone clients ask for published text when a page loads, when it is shown again and every 30 seconds while it is visible (every 5 seconds in edit mode), so a published edit reaches other open pages within about 60 seconds. Offline clients retain the last loaded values or bundled defaults. The public endpoint exposes only registered current values and version numbers, never audit history or editor identities.
 
 ## Moderation queue
 
