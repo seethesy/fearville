@@ -117,7 +117,7 @@ export function RoleRevealCard({
         <div className="role-reveal-card">
           <div className="role-reveal-turn">
             <div
-              className="role-reveal-side notched role-reveal-back"
+              className="role-reveal-side notched"
               aria-hidden={faceShown || undefined}
               inert={faceShown || undefined}
             >

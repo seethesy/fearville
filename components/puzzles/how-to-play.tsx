@@ -50,7 +50,7 @@ export function HowToPlayButton({ pattern }: { pattern: Pattern }) {
         <CircleHelp size={22} aria-hidden="true" />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="puzzle-how-dialog">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>How to play</DialogTitle>
           </DialogHeader>

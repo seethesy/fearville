@@ -611,11 +611,7 @@ export function DivinationPuzzle({
               </div>
             )}
           </section>
-          <section
-            className="puzzle-grimoire"
-            data-panel="grimoire"
-            aria-label="Grimoire"
-          >
+          <section data-panel="grimoire" aria-label="Grimoire">
             <Grimoire book={puzzle.book} />
           </section>
         </div>

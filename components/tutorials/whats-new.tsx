@@ -40,7 +40,7 @@ export function WhatsNewDialog({
   const entries = sortedEntries();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="help-dialog whats-new-dialog">
+      <DialogContent className="whats-new-dialog">
         <DialogHeader>
           <DialogTitle>What’s new</DialogTitle>
           <DialogDescription>What changed in recent updates.</DialogDescription>

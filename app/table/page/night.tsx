@@ -359,7 +359,7 @@ export function PlayerNight({
               <Puzzle />
             </span>
             <strong>Puzzle Room</strong>
-            <span className="secondary puzzle-room-open">Open</span>
+            <span className="secondary">Open</span>
           </AppLink>
         )}
         {game.character && (

@@ -155,11 +155,7 @@ export async function readLook(page: Page): Promise<Look> {
       const ratio = (light + 0.05) / (dark + 0.05);
       const size = parseFloat(style.fontSize);
       const large =
-        size >= 24 ||
-        (size >= 18.66 && Number(style.fontWeight) >= 700) ||
-        // The labels on the mint and red buttons.
-        (size >= 18 &&
-          !!el.closest('.confirmation-yes, .confirmation-no, .danger'));
+        size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
       if (ratio < (large ? 3 : 4.5))
         lowContrast.push(
           `${ratio.toFixed(2)} "${text.slice(0, 40)}" <${el.tagName.toLowerCase()} class="${el.className}">`,

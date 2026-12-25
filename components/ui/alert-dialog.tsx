@@ -102,21 +102,6 @@ function AlertDialogDescription({
   );
 }
 
-/** The answer that goes ahead; red when it ends or removes something. */
-function AlertDialogAction({
-  className,
-  ...props
-}: React.ComponentProps<'button'>) {
-  return (
-    <button
-      type="button"
-      data-slot="alert-dialog-action"
-      className={cn('primary', className)}
-      {...props}
-    />
-  );
-}
-
 function AlertDialogCancel({
   className,
   ...props
@@ -132,7 +117,6 @@ function AlertDialogCancel({
 
 export {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
