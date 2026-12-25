@@ -344,6 +344,12 @@
   background-size: 16.6667% 16.6667%;
   isolation: isolate;
 }
+/* A swipe on the board moves a block and never the page, between the blocks
+   too. A board that only shows a position scrolls with the page. */
+.escape-board:not([data-still]),
+.escape-board:not([data-still]) .escape-piece {
+  touch-action: none;
+}
 .escape-gate {
   position: absolute;
   right: -24px;
@@ -367,7 +373,6 @@
   border: 0 !important;
   min-height: 0 !important;
   min-width: 0 !important;
-  touch-action: none;
   cursor: grab;
   border-radius: 9px;
   box-shadow: none !important;
@@ -377,15 +382,22 @@
   height: 100%;
   display: block;
 }
-.escape-piece.selected {
-  outline: 3px dashed #f3d174;
-  outline-offset: -3px;
-  z-index: 3;
-  filter: brightness(1.2);
+/* A dragged block rides above the others and follows the pointer. */
+.escape-piece.dragging {
+  z-index: 4;
+  cursor: grabbing;
 }
 .escape-piece:focus-visible {
-  outline: 3px solid white;
+  outline: 3px solid #ffd98a;
+  outline-offset: 2px;
   z-index: 3;
+}
+.escape-piece:disabled {
+  opacity: 1;
+}
+/* The red carriage once it has left. */
+.escape-piece[data-gone] {
+  visibility: hidden;
 }
 .lab-shelves {
   display: grid;

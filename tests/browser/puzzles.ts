@@ -1,9 +1,16 @@
 // Shared steps for the Puzzle Room specs.
 import { expect, type Locator, type Page } from '@playwright/test';
-import { boardSize, slide, solveBoard } from '../../lib/rite/board.ts';
+import {
+  boardSize,
+  boardSolved,
+  slide,
+  solveBoard,
+} from '../../lib/rite/board.ts';
 import { solveLab } from '../../lib/rite/lab.ts';
 import { controlLabel, OFFERINGS } from '../../lib/rite/ritual.ts';
 import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
+import { slideBlocker, slideRange } from '../../lib/rite/motion.ts';
+import type { Block, BoardSize } from '../../lib/rite/types.ts';
 
 export const PHONE = { width: 390, height: 844 };
 export const DESKTOP = { width: 1440, height: 900 };
@@ -90,6 +97,155 @@ export function metric(page: Page, label: string) {
     .getByRole('definition');
 }
 
+/** The Escape board inside `scope`: its size, and each block's place and label. */
+export async function readEscape(scope: Page | Locator) {
+  const board = scope.locator('.escape-board');
+  await expect(board).toBeVisible();
+  const name = (await board.getAttribute('aria-label')) ?? '';
+  const size = Number(/(\d) by \1$/.exec(name)?.[1]) as BoardSize;
+  const blocks = await board.locator('.escape-piece').evaluateAll(
+    (els, size) =>
+      els.map((el) => {
+        const { dataset, style } = el as HTMLElement;
+        const [x, y] = dataset.glideAt!.split(',').map(Number);
+        const wide = Math.round((parseFloat(style.width) * size) / 100);
+        const tall = Math.round((parseFloat(style.height) * size) / 100);
+        const label = el.getAttribute('aria-label') ?? '';
+        return {
+          id: dataset.glide!,
+          kind: label.split(',')[0] as Block['kind'],
+          x,
+          y,
+          len: Math.max(wide, tall) as Block['len'],
+          horiz: wide > tall,
+          key: 'key' in dataset,
+          label,
+        };
+      }),
+    size,
+  );
+  return { size, blocks };
+}
+export type EscapeBoardNow = Awaited<ReturnType<typeof readEscape>>;
+export type EscapeBlockNow = EscapeBoardNow['blocks'][number];
+
+/** An Escape block's button. */
+export const escapeBlock = (scope: Page | Locator, id: string) =>
+  scope.locator(`.escape-board [data-glide="${id}"]`);
+
+/** How far each way a block can go, from the rules. */
+export const escapeRoom = (board: EscapeBoardNow, block: Block) =>
+  slideRange(board.blocks, block, board.size);
+
+/**
+ * A block with room to move that does not free the red carriage (which would
+ * end the puzzle), and how many spaces it can go (negative is left or up).
+ */
+export function freeEscapeBlock(board: EscapeBoardNow) {
+  for (const block of board.blocks) {
+    if (block.key) continue;
+    const { min, max } = escapeRoom(board, block);
+    const room = max || min;
+    const step = Math.sign(room);
+    if (!room) continue;
+    const to = block.horiz
+      ? { x: block.x + step, y: block.y }
+      : { x: block.x, y: block.y + step };
+    const after = slide(board.blocks, { block: block.id, ...to }, board.size)!;
+    if (!boardSolved(after)) return { block, room, step, to };
+  }
+  throw Error('no block can move without ending the puzzle');
+}
+
+/** A block that cannot go one way because another is there, and which. */
+export function blockedEscapeBlock(board: EscapeBoardNow) {
+  for (const block of board.blocks)
+    for (const step of [-1, 1]) {
+      const { min, max } = escapeRoom(board, block);
+      if (step < 0 ? min : max) continue;
+      const to = block.horiz
+        ? { x: block.x + step, y: block.y }
+        : { x: block.x, y: block.y + step };
+      const { blocker } = slideBlocker(
+        board.blocks,
+        { block: block.id, ...to },
+        board.size,
+      );
+      if (blocker) return { block, step, blocker };
+    }
+  throw Error('no block is stopped by another');
+}
+
+/** The arrow key that moves a block one space that way along its line. */
+export const escapeKey = (block: Block, step: number) =>
+  block.horiz
+    ? step > 0
+      ? 'ArrowRight'
+      : 'ArrowLeft'
+    : step > 0
+      ? 'ArrowDown'
+      : 'ArrowUp';
+
+/** Pointer driver: real touch through CDP, or the mouse. */
+export async function pointer(page: Page, touch: boolean) {
+  const cdp = touch ? await page.context().newCDPSession(page) : null;
+  const send = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    touchPoints: { x: number; y: number }[],
+  ) => cdp!.send('Input.dispatchTouchEvent', { type, touchPoints });
+  return {
+    async down(x: number, y: number) {
+      if (cdp) return void (await send('touchStart', [{ x, y }]));
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+    },
+    async move(x: number, y: number) {
+      if (cdp) await send('touchMove', [{ x, y }]);
+      else await page.mouse.move(x, y, { steps: 4 });
+    },
+    async up() {
+      if (cdp) await send('touchEnd', []);
+      else await page.mouse.up();
+    },
+  };
+}
+
+/** The element's box once it rests in the middle of the screen. */
+export async function boxInView(locator: Locator) {
+  await locator.evaluate(async (el) => {
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    // A page can still be sliding in under it.
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(({ effect }) => (effect as KeyframeEffect).target?.contains(el))
+        .map((animation) => animation.finished),
+    );
+  });
+  return box(locator);
+}
+
+/** Swipe an Escape block `cells` spaces along its line (part spaces too). */
+export async function swipeEscape(
+  page: Page,
+  board: EscapeBoardNow,
+  block: Block,
+  cells: number,
+  { touch = true, scope = page as Page | Locator } = {},
+) {
+  const cell = (await box(scope.locator('.escape-board'))).width / board.size;
+  const at = await boxInView(escapeBlock(scope, block.id));
+  const x = (at.left + at.right) / 2,
+    y = (at.top + at.bottom) / 2;
+  const drive = await pointer(page, touch);
+  await drive.down(x, y);
+  for (const part of [0.5, 1]) {
+    const by = cell * cells * part;
+    await drive.move(x + (block.horiz ? by : 0), y + (block.horiz ? 0 : by));
+  }
+  await drive.up();
+}
+
 /** Practice puzzles carry their solution for local checks. */
 export async function solveSphinx(page: Page, seed: string) {
   const response = await page.request.post('/api/puzzles', {
@@ -144,9 +300,21 @@ async function practicePuzzle(
   return ((await response.json()) as { puzzle: StandalonePuzzle }).puzzle;
 }
 
+/** Make one Escape move with the arrow keys, one space a press. */
+export async function pressSlide(
+  page: Page,
+  blocks: Block[],
+  step: { block: string; x: number; y: number },
+) {
+  const block = blocks.find((b) => b.id === step.block)!;
+  const delta = block.horiz ? step.x - block.x : step.y - block.y;
+  for (let i = 0; i < Math.abs(delta); i++)
+    await escapeBlock(page, block.id).press(escapeKey(block, delta));
+}
+
 /**
  * Solve the open Puzzle Room puzzle through its own controls: arrow keys on
- * Escape pieces, taps on vials, tokens on the street, settings on the altar.
+ * Escape blocks, taps on vials, tokens on the street, settings on the altar.
  */
 export async function solvePuzzle(
   page: Page,
@@ -157,22 +325,10 @@ export async function solvePuzzle(
   if (pattern === 'grid') return solveSphinx(page, seed);
   const puzzle = await practicePuzzle(page, pattern, seed, difficulty);
   if (puzzle.board) {
-    let blocks = puzzle.board.blocks;
     const size = boardSize(puzzle.board);
-    for (const step of solveBoard(blocks, undefined, undefined, size) ?? []) {
-      const block = blocks.find((b) => b.id === step.block)!;
-      const delta = block.horiz ? step.x - block.x : step.y - block.y;
-      const key = block.horiz
-        ? delta > 0
-          ? 'ArrowRight'
-          : 'ArrowLeft'
-        : delta > 0
-          ? 'ArrowDown'
-          : 'ArrowUp';
-      const piece = page.locator(
-        `.escape-board .escape-piece[data-glide="${block.id}"]`,
-      );
-      for (let i = 0; i < Math.abs(delta); i++) await piece.press(key);
+    let blocks = puzzle.board.blocks;
+    for (const step of solveBoard(blocks, 100000, Infinity, size) ?? []) {
+      await pressSlide(page, blocks, step);
       blocks = slide(blocks, step, size)!;
     }
     return;

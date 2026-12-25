@@ -14,7 +14,7 @@ export const RITE_GUIDES: Tutorial[] = [
     steps: [
       {
         title: 'Free the red carriage',
-        body: 'Wreckage blocks the road out of Fearville. Your vigil wins by sliding the red carriage out through the gap in the fence. Every piece slides only along its length: side-to-side pieces never move up or down, and upright pieces never move sideways.',
+        body: 'Wreckage blocks the road out of Fearville. Swipe a block along its line to move it: side-to-side blocks never move up or down, and upright blocks never move sideways. Your vigil wins as soon as nothing stands between the red carriage and the gap in the fence; the carriage then leaves by itself.',
         diagram: 'escape-goal',
       },
       {

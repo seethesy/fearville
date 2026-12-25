@@ -151,7 +151,7 @@ folder, so import from the entry.
 - `lib/http.ts` → `http/`: `response.ts` (`json`, `errorResponse`, `checkOrigin`; no imports), `credentials.ts` (`hash`, `tokenOf`, `readCookie`, `cookieName`; no imports), `rate-count.ts` (`countAttempt`; database passed in), `rate-limit.ts` (`limited`, `limitedBy`; imports `db/` only). Never import a `lib/<domain>/` folder here (`tests/http-imports.test.ts`).
 - `lib/admin/service.ts` → `service/`: audit/transactions, text, accounts, lobby plans, commands.
 - `lib/tutorials/content.ts` → `content/`: walkthroughs, help sections, Rite guides, host tour/sections, lookup.
-- `components/rite/night-rite.tsx` → `night-rite/`: shell, setup, pattern controls, host vigil. `components/rite/art.tsx` → `art/`: one module per pattern.
+- `components/rite/night-rite.tsx` → `night-rite/`: shell, setup, pattern controls, host vigil. `components/rite/art.tsx` → `art/`: one module per pattern. `components/rite/escape-board.tsx`: the Escape board's control, shared with the Puzzle Room.
 - `components/session-recap.tsx` → `session-recap/`: shared formatting, finish popup, player details, history.
 - `components/player-notes.tsx` → `components/player-notes/`: the Notes tab and its saving (`notebook.tsx`), the Players list (`players.tsx`), the role guess list (`role-list.tsx`), the device copy and live updates to the night choice (`store.ts`). `lib/game/notebook.ts`: guess wording (Maybe, Confirmed) and the server's check of a saved notebook.
 - CSS: `app/globals.css` holds the global rules itself (base UI, control room, social/phone layout, navigation, portraits/cosmetics, finishers, recaps, glossary, tutorials); `app/hub.css` imports `app/styles/hub/`; `app/rite.css` imports `app/styles/rite/`.
