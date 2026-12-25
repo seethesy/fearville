@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   initialState,
   newlySeen,
@@ -95,7 +96,16 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
   const whatsNewSaved = useRef<string[] | null>(null);
   const blocked = Object.values(blockers).some(Boolean);
 
-  // Load progress once per page load.
+  // Before the new page's own requests, which come from its effects.
+  const path = usePathname();
+  const [shownPath, setShownPath] = useState(path);
+  if (path !== shownPath) {
+    setShownPath(path);
+    setDeferred(null);
+    dispatch({ type: 'leave' });
+  }
+
+  // Load progress once per document.
   useEffect(() => {
     let live = true;
     void (async () => {

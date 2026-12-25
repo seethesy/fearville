@@ -30,6 +30,11 @@ export function noteTable(code: string, phase: string) {
   table = { code, phase };
 }
 
+/** Another page opened: its reports name no table. */
+export function forgetTable() {
+  table = undefined;
+}
+
 /** Sends one report of `thrown`, once however often it is noticed. */
 export function reportCrash(thrown: unknown, source: CrashReport['source']) {
   if (!config || reports >= REPORTS_PER_PAGE_LOAD) return;
