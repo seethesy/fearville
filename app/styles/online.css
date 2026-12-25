@@ -74,8 +74,9 @@
 .report-warning {
   margin: 0;
   padding: 12px 14px;
-  border-left: 3px solid var(--primary);
-  background: var(--accent-soft);
+  border-radius: var(--shape-field);
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
@@ -85,13 +86,13 @@
 }
 
 /* The Storyteller's announcement in a conversation's log: the width of the
-   log, outlined in the accent, so it reads as the table's and not as part
+   log, lit in amber, so it reads as the table's and not as part
    of the conversation. */
 .chat-bubble.announcement {
   align-self: stretch;
   max-width: 100%;
-  border: 1px solid var(--primary);
-  background: var(--accent-soft);
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
 }
 /* The Storyteller's controls over the table's conversations, between the
    pane's header and the house directory. */
@@ -147,14 +148,13 @@
   border-bottom: 1px solid var(--border);
   min-width: 0;
 }
-/* The house the viewer is in: the current row, tinted with a 3px rule. */
+/* The house the viewer is in: the current row, lit in amber. */
 .house-room {
   margin-top: 16px;
   padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--primary);
-  border-radius: var(--shape-field);
-  background: var(--accent-soft);
+  border-radius: var(--shape-small);
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
   min-width: 0;
 }
 .house-room .notice {
@@ -216,7 +216,7 @@
 .house-person small {
   margin-left: 8px;
   color: var(--muted-foreground);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .house-actions {
   display: flex;
@@ -245,15 +245,6 @@
   flex: 1 1 12rem;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-/* A request's two answers carry their words beside the icon. */
-.house-answer button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 12px;
-  font-weight: 700;
 }
 @media (max-width: 480px) {
   .houses-head > button,

@@ -104,6 +104,17 @@ async function expectChipsInside(cell: Locator, labels: RegExp[]) {
   expectNoOverlap(boxes);
 }
 
+/** The color a token of app/styles/tokens.css paints. */
+const tokenColor = (page: Page, token: string) =>
+  page.evaluate((name) => {
+    const probe = document.createElement('i');
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, token);
+
 /** Alive and Dead read alike: same type, a glowing dot in green or red. */
 async function expectLifeStyles(page: Page) {
   const read = (state: Locator) =>
@@ -129,8 +140,8 @@ async function expectLifeStyles(page: Page) {
     seats(page).locator('.life-state:not([data-dead])').first(),
   ).toHaveText('Alive');
   expect(dead.type).toBe(alive.type);
-  expect(alive.dot).toBe('rgb(134, 193, 127)');
-  expect(dead.dot).toBe('rgb(224, 103, 90)');
+  expect(alive.dot).toBe(await tokenColor(page, '--good'));
+  expect(dead.dot).toBe(await tokenColor(page, '--evil'));
   expect(alive.glow).not.toBe('none');
   expect(dead.glow).not.toBe('none');
 }

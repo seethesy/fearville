@@ -12,11 +12,11 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   margin: 0;
-  padding: 4px;
+  padding: 5px;
   list-style: none;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
 }
 .setup-steps button {
   display: flex;
@@ -26,21 +26,24 @@
   width: 100%;
   min-height: 44px;
   padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: 0;
+  border-radius: 10px;
   background: transparent;
-  color: var(--muted-foreground);
+  color: var(--soft);
   font-weight: 700;
   font-size: 0.875rem;
   white-space: nowrap;
 }
 .setup-steps button:hover {
-  background: var(--popover);
+  background: var(--well);
 }
+/* The open step is lit; the others stay quiet. */
 .setup-steps button[aria-current='step'] {
-  border-color: var(--primary);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--amber);
+  box-shadow:
+    inset 0 0 0 1.5px var(--gold-line),
+    var(--glow);
+  color: var(--gold);
 }
 .setup-step-mark {
   display: inline-flex;
@@ -48,10 +51,10 @@
 .setup-step-mark svg {
   width: 16px;
   height: 16px;
-  color: #86c17f;
+  color: var(--good);
 }
 .setup-steps button[data-marked] .setup-step-mark svg {
-  color: #f0c886;
+  color: var(--gold);
 }
 .setup-step {
   display: grid;
@@ -92,7 +95,7 @@
     gap: 0;
     min-height: 50px;
     padding: 4px 2px;
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
   }
   .setup-step-number {
     display: none;
@@ -123,10 +126,10 @@
   flex: none;
   width: 20px;
   height: 20px;
-  color: #86c17f;
+  color: var(--good);
 }
 .ready-row[data-marked] .ready-mark {
-  color: #f0c886;
+  color: var(--gold);
 }
 .ready-text {
   display: grid;
@@ -141,18 +144,19 @@
 .ready-row .secondary,
 .ready-edit {
   flex: none;
-  min-height: var(--control-height);
+  min-width: 60px;
+  min-height: var(--control-small);
   padding: 0 14px;
 }
 .ready-edit {
-  border: 1px solid transparent;
-  border-radius: var(--shape-button);
+  border: 0;
+  border-radius: var(--shape-small);
   background: transparent;
-  color: var(--accent-text);
-  font-weight: 700;
+  color: var(--gold);
+  font: 400 1.125rem / 1.15 var(--font-heading);
 }
 .ready-edit:hover {
-  border-color: var(--input);
+  background: var(--well);
 }
 .lobby-ready .actions .primary {
   width: 100%;
@@ -216,10 +220,10 @@
   flex-direction: column;
   gap: 8px;
   margin: 0 0 16px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card);
+  padding: 14px;
+  border-radius: var(--shape-small);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
   min-width: 0;
 }
 .balance-head {
@@ -231,45 +235,45 @@
 .balance-head h3 {
   flex: 1;
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.3125rem;
 }
 .balance-verdict {
-  padding: 2px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: var(--shape-chip);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font-size: 0.8125rem;
   font-weight: 700;
-  color: #e3e0da;
+  color: var(--soft);
 }
 .balance-verdict[data-verdict='Balanced'] {
-  border-color: #5d7a56;
-  background: #2f3d2e;
-  color: #cbe5c3;
+  background: var(--good-deep);
+  box-shadow: inset 0 0 0 1.5px var(--good-line);
+  color: var(--good-text);
 }
 .balance-verdict[data-verdict='Favours Good'],
 .balance-verdict[data-verdict='Favours Evil'] {
-  border-color: #8a4c45;
-  background: #4d3431;
-  color: #eac2b9;
+  background: var(--evil-deep);
+  box-shadow: inset 0 0 0 1.5px var(--evil-line);
+  color: var(--evil-text);
 }
 .balance-lean,
 .balance-travelers {
   margin: 0;
-  font-size: 0.78rem;
-  color: #c4c0ba;
+  font-size: 0.8125rem;
+  color: var(--mute);
 }
 .balance-travelers b {
-  color: #e8c577;
+  color: var(--traveler);
 }
 .balance-team {
-  --team: #86c17f;
+  --team: var(--good);
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
 }
 .balance-team[data-team='evil'] {
-  --team: #e0675a;
+  --team: var(--evil);
 }
 .balance-row {
   display: grid;
@@ -282,19 +286,16 @@
 button.balance-row {
   grid-template-columns: 3.2em minmax(0, 1fr) 2.4em 18px;
   min-height: 44px;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border: 0;
   border-radius: 10px;
-  background: transparent;
+  background: var(--slate);
+  box-shadow: inset 0 0 0 1.5px var(--line);
   color: inherit;
   text-align: left;
 }
-button.balance-row:focus-visible {
-  outline: 2px solid var(--ring, #f28c44);
-  outline-offset: 2px;
-}
 .balance-name {
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--team);
 }
@@ -302,15 +303,15 @@ button.balance-row:focus-visible {
   margin-top: 0;
 }
 .balance-value {
-  text-align: right;
-  font-size: 0.85rem;
-  font-weight: 700;
+  color: var(--bright);
+  font: 700 1.375rem / 1 var(--font-figures);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 .balance-chevron {
   width: 18px;
   height: 18px;
-  color: #c3c0bb;
+  color: var(--mute);
 }
 button.balance-row[aria-expanded='true'] .balance-chevron {
   transform: rotate(180deg);
@@ -322,27 +323,27 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
   margin: 0;
   padding: 0 0 0 calc(3.2em + 10px);
   list-style: none;
-  font-size: 0.75rem;
-  color: #c4c0ba;
+  font-size: 0.8125rem;
+  color: var(--mute);
 }
 .balance-subs li {
   display: inline-flex;
   gap: 4px;
 }
 .balance-subs b {
-  color: #f5f4f1;
+  color: var(--bright);
   font-variant-numeric: tabular-nums;
 }
 .balance-subs li[data-curse],
 .balance-subs li[data-curse] b {
-  color: #c7b3ee;
+  color: var(--curse);
 }
 @media (max-width: 767px) {
   .balance-subs {
     flex-direction: column;
     gap: 6px;
     padding: 4px 8px 8px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
   }
   .balance-subs li {
     display: grid;
@@ -357,7 +358,7 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
     height: 6px;
     overflow: hidden;
     border-radius: 999px;
-    background: var(--border);
+    background: var(--line);
   }
   .balance-sub-meter span {
     display: block;
@@ -365,14 +366,15 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
     background: var(--team);
   }
   .balance-subs li[data-curse] .balance-sub-meter span {
-    background: #ad93dc;
+    background: var(--curse);
   }
 }
 
 /* The Seats step (app/table/page/lobby-seat-grid.tsx): the To place card
    (components/role-assignment-palette.tsx) beside the seats on a PC and above
    them on a phone. Each seat row ends with its role and curse chips, or the
-   Place button for the held one. Chips take the role pills' team colours. */
+   Place button for the held one. Chips take their team's color, and the
+   held one fills with it. */
 .seat-placement {
   display: grid;
   gap: 16px;
@@ -409,8 +411,8 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
   white-space: nowrap;
 }
 .to-place-head .players-count[data-team='curse'] {
-  border-color: #6f5c93;
-  color: #c7b3ee;
+  box-shadow: inset 0 0 0 1.5px var(--curse-line);
+  color: var(--curse);
 }
 .to-place p {
   margin: 0;
@@ -429,7 +431,7 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
 .to-place-done svg {
   width: 18px;
   height: 18px;
-  color: #86c17f;
+  color: var(--good);
 }
 .seat-placement-seats {
   padding: 12px 20px;
@@ -457,61 +459,72 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
   gap: 6px;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--shape-small);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.2;
   text-align: left;
   touch-action: manipulation;
 }
 .place-chip {
-  --tc: #c3c0bb;
-  border: 1.5px solid color-mix(in srgb, var(--tc) 60%, transparent);
-  background: var(--popover);
-  color: var(--foreground);
+  --tc: var(--soft);
+  --tl: var(--edge);
+  --ti: var(--ink);
+  border: 1.5px solid var(--tl);
+  background: var(--well);
+  color: var(--bright);
   cursor: grab;
 }
 .place-chip[data-team='good'] {
-  --tc: #86c17f;
+  --tc: var(--good);
+  --tl: var(--good-line);
+  --ti: var(--good-ink);
 }
 .place-chip[data-team='traveler'] {
-  --tc: #dcae4f;
+  --tc: var(--traveler);
+  --tl: var(--traveler-line);
+  --ti: var(--traveler-ink);
 }
 .place-chip[data-team='evil'] {
-  --tc: #e0675a;
+  --tc: var(--horror);
+  --tl: var(--evil-line);
+  --ti: var(--evil-ink);
 }
 .place-chip[data-team='curse'] {
-  --tc: #ad93dc;
+  --tc: var(--curse);
+  --tl: var(--curse-line);
+  --ti: var(--curse-ink);
 }
 .place-chip svg {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   color: var(--tc);
 }
 .place-chip:hover {
   border-color: var(--tc);
 }
 .place-chip[aria-pressed='true'] {
-  border: 2px solid #f5f4f1;
+  border-color: var(--gold-top);
   background: var(--tc);
-  color: #1d1410;
+  box-shadow: var(--glow);
+  color: var(--ti);
 }
 .place-chip[aria-pressed='true'] svg {
-  color: #1d1410;
+  color: var(--ti);
 }
 /* Where the held chip can go: a dashed gold edge. */
 .place-chip.is-target {
   border-style: dashed;
-  border-color: #f0c886;
+  border-color: var(--gold);
 }
 .place-here {
-  border: 1.5px dashed #f0c886;
-  background: transparent;
-  color: #f0c886;
+  border: 1.5px dashed var(--gold);
+  background: var(--amber-deep);
+  color: var(--gold);
 }
 .place-here:hover {
-  background: var(--accent-soft);
+  background: var(--amber);
 }
 .place-chip:disabled,
 .place-here:disabled {
@@ -523,7 +536,7 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
 }
 .place-empty {
   color: var(--muted-foreground);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 /* A seat the held curse can't go on (not a Villager). */
 .player-row.is-blocked {
@@ -584,10 +597,10 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
   height: 18px;
 }
 .decision-done {
-  color: #86c17f;
+  color: var(--good);
 }
 .decision-open {
-  color: #f0c886;
+  color: var(--gold);
 }
 .decision-cards {
   display: grid;
@@ -623,8 +636,8 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
   height: 13px;
 }
 .decision-chip[data-done] {
-  border-color: #4f7a4a;
-  color: #86c17f;
+  box-shadow: inset 0 0 0 1.5px var(--good-line);
+  color: var(--good);
 }
 .decision-card p {
   margin: 0;
@@ -633,8 +646,8 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #f0c886;
-  font-size: 0.9rem;
+  color: var(--gold);
+  font-size: 0.9375rem;
 }
 .decision-missing svg {
   flex: none;
@@ -649,7 +662,7 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
 }
 .decision-none svg {
   flex: none;
-  color: #86c17f;
+  color: var(--good);
 }
 .decision-none p {
   margin: 0;

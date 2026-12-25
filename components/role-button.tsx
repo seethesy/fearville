@@ -1,9 +1,9 @@
 'use client';
-// A role or curse pill for the Storyteller's pickers: its icon, its name and,
-// on a second line, its overall strength in its team colour (a Traveler's
-// lean instead). Selected, it fills with its colour; there is no check mark.
+// A role or curse tile for the Storyteller's pickers: its icon, its name and
+// its overall strength in its team colour (a Traveler's lean instead).
+// Selected, it fills with its colour; there is no check mark.
 // Its card (./role-card.tsx) opens on hover and on keyboard focus, and from
-// the small info button inside the pill, which never changes the selection
+// the small info button in the tile's corner, which never changes the selection
 // (the only way on a phone). Storyteller-only.
 import {
   useEffect,
@@ -115,7 +115,7 @@ export function RoleButton({
     >
       <button
         type="button"
-        className="role-button"
+        className="role-button notched"
         data-team={team}
         data-blocked={blocked || undefined}
         aria-label={name}
