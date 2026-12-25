@@ -4,15 +4,21 @@
 //   npm run test:browser                        build, migrate, run tests/browser/
 //   npm run test:browser -- --no-build          reuse the existing dist/ build
 //   npm run test:browser -- --build-only        build and migrate into dist/, run nothing
+//   npm run test:browser -- --workers=2         two spec files at a time (default: one)
 //   npm run test:browser -- recap               extra arguments go to `playwright test`
 //
-// Chromium comes from `npx playwright install --only-shell chromium`. Where that download
-// is blocked, set PW_CHROMIUM_EXECUTABLE to a local Chrome/Chromium binary
-// (local runs only; CI installs Playwright's own Chromium).
+// Each Playwright worker has a compiled Worker and a local D1 of its own:
+// fixture tables have fixed codes and rate limits count per server, so two
+// specs on one server would disturb each other.
+//
+// Chromium comes from `npx playwright install --only-shell chromium`. Where
+// that download is blocked, set PW_CHROMIUM_EXECUTABLE to a local
+// Chrome/Chromium binary (local runs only; CI installs Playwright's own).
 //
 // Evidence for failures is written to work/browser-logs/: Playwright traces,
-// screenshots and videos (test-results/), the HTML report (report/) and the
-// Worker's output (server.log). CI uploads that folder when the job fails.
+// screenshots and videos (test-results/), the HTML report (report/) and each
+// Worker's output (server-1.log, ...). CI uploads that folder when the job
+// fails.
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -26,7 +32,13 @@ import {
 const args = process.argv.slice(2);
 const skipBuild = args.includes('--no-build');
 const buildOnly = args.includes('--build-only');
-const passthrough = args.filter((arg) => arg !== '--no-build');
+const workersArg = args.find((arg) => arg.startsWith('--workers='));
+const workers = workersArg ? Number(workersArg.slice('--workers='.length)) : 1;
+if (!Number.isInteger(workers) || workers < 1)
+  throw new Error('--workers takes a whole number of 1 or more.');
+const passthrough = args.filter(
+  (arg) => arg !== '--no-build' && arg !== workersArg,
+);
 const logDir = path.join('work', 'browser-logs');
 rmSync(logDir, { recursive: true, force: true });
 mkdirSync(logDir, { recursive: true });
@@ -34,7 +46,11 @@ mkdirSync(logDir, { recursive: true });
 if (!skipBuild) await buildWithDatabase({ logDir });
 if (buildOnly) process.exit(0);
 const template = builtDatabase() ?? (await migrateDatabase({ logDir }));
-const worker = await startLocalWorker({ logDir, template });
+const servers = await Promise.all(
+  Array.from({ length: workers }, (_, i) =>
+    startLocalWorker({ logDir, name: String(i + 1), template }),
+  ),
+);
 const code = await new Promise((resolve) => {
   const child = spawn(
     process.execPath,
@@ -42,14 +58,17 @@ const code = await new Promise((resolve) => {
     {
       env: {
         ...process.env,
-        BROWSER_TEST_URL: worker.url,
-        CT_D1_URL: worker.sql,
+        BROWSER_TEST_SERVERS: JSON.stringify(
+          servers.map(({ url, sql }) => ({ url, sql })),
+        ),
       },
       stdio: 'inherit',
     },
   );
   child.on('close', (status) => resolve(status ?? 1));
 });
-await worker.stop();
-writeFileSync(path.join(logDir, 'server.log'), worker.log());
+await Promise.all(servers.map((server) => server.stop()));
+servers.forEach((server, i) =>
+  writeFileSync(path.join(logDir, `server-${i + 1}.log`), server.log()),
+);
 process.exit(code);
