@@ -1,3 +1,11 @@
+/* The smallest phones: a vigil's Escape board runs to the edges of the screen,
+   so that its blocks are still 44px across. */
+@media (max-width: 389px) {
+  .rite-board .escape-puzzle .escape-frame {
+    width: auto;
+    margin-inline: -37px;
+  }
+}
 @media (max-width: 420px) {
   .night-rite {
     padding: 12px;
