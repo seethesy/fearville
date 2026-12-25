@@ -23,12 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLiveText } from '@/components/text-context';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Sheet } from '@/components/ui/sheet';
 import {
   REFERENCE_TABS,
   referenceSections,
@@ -457,7 +452,7 @@ export function RulesFloatingButtons() {
           <ArrowDown aria-hidden size={20} />
         </button>
       </div>
-      <Dialog
+      <Sheet
         open={open}
         onOpenChange={setOpen}
         onOpenChangeComplete={(isOpen) => {
@@ -466,21 +461,21 @@ export function RulesFloatingButtons() {
           nav.jump(picked.current, true);
           picked.current = null;
         }}
+        title="Sections"
+        tools={
+          <>
+            <SearchField />
+            <SearchStatus live />
+          </>
+        }
       >
-        <DialogContent className="rules-sheet">
-          <DialogHeader>
-            <DialogTitle>Sections</DialogTitle>
-          </DialogHeader>
-          <SearchField />
-          <SearchStatus live />
-          <SectionLinks
-            onPick={(id) => {
-              picked.current = id;
-              setOpen(false);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
+        <SectionLinks
+          onPick={(id) => {
+            picked.current = id;
+            setOpen(false);
+          }}
+        />
+      </Sheet>
     </div>
   );
 }

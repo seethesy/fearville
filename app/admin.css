@@ -99,10 +99,6 @@
 .editable-text:focus {
   outline: 3px solid #e6c76d;
 }
-.admin-text-dialog {
-  max-height: 90dvh;
-  overflow-y: auto;
-}
 .admin-text-dialog textarea {
   width: 100%;
 }
