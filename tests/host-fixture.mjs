@@ -15,6 +15,8 @@ export async function hostFixtureFetch(url, options = {}) {
   );
   const body = options.body ? JSON.parse(options.body) : {};
   const headers = new Headers(options.headers);
+  // Entry limits count by address: creating a table is limited to 5 a minute.
+  // A suite that opens more gives each its own address.
   if (!headers.has('cf-connecting-ip')) headers.set('cf-connecting-ip', id);
   if (
     new URL(url).pathname === '/api/session' &&
@@ -42,7 +44,6 @@ export async function hostFixtureFetch(url, options = {}) {
       });
     }
     headers.set('X-Account-Authorization', 'Bearer ' + credential);
-    headers.set('cf-connecting-ip', id);
   }
   const response = await fetch(url, { ...options, headers });
   if (

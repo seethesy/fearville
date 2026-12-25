@@ -2,13 +2,14 @@ import { randomBytes } from 'node:crypto';
 import { hostFixtureFetch } from './host-fixture.mjs';
 import { claimSeats } from './claim-seats.mjs';
 import { dealRoles, startPicks } from './start-picks.mjs';
+import { closeNightChoices } from './wait-for.mjs';
 // Divine Celestials over HTTP: script selection, private night choices,
 // Storyteller resolution, the death queue, dawn and private night deaths,
 // then full games to a game end: Standard 5 and 10, Plus 8, 14 and 20.
 // Requires the development server (see README).
 import assert from 'node:assert/strict';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
-// `ip` gives a table's joins their own entry rate-limit bucket.
+// `ip` gives a table's create and joins their own entry rate-limit bucket.
 async function call(path, token, body, ip) {
   const r = await hostFixtureFetch(base + path, {
     method: body ? 'POST' : 'GET',
@@ -24,19 +25,12 @@ async function call(path, token, body, ip) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function table(size, label, script) {
   const ip = `dc-${size}-${randomBytes(6).toString('hex')}`;
-  // Creating is limited to 5 a minute, and the host fixture sends every
-  // create from one address, so the sixth table waits for the next minute.
-  let create;
-  for (let tries = 0; tries < 3; tries++) {
-    create = await call(
-      '/api/session',
-      '',
-      { action: 'create', name: `${label} Host` },
-      ip,
-    );
-    if (create.status !== 429) break;
-    await wait(60_000 - (Date.now() % 60_000) + 1000);
-  }
+  const create = await call(
+    '/api/session',
+    '',
+    { action: 'create', name: `${label} Host` },
+    ip,
+  );
   assert.equal(create.status, 200, JSON.stringify(create.data));
   // Choose the script first: a new table is Horrors of Fearville, which
   // seats only 10.
@@ -182,6 +176,7 @@ async function confirmNext(t, extra = {}) {
     });
   const ids = seats.map((p) => p.id);
   const T = t.tokens;
+  const read = async () => (await call('/api/game', t.host)).data;
   await t.action({
     action: 'configure',
     nightChoice: 5,
@@ -215,7 +210,7 @@ async function confirmNext(t, extra = {}) {
   await choose(1, { target: ids[5] });
   await choose(3, { target: ids[1] });
   await choose(8, { target: ids[3] });
-  await wait(5500);
+  await closeNightChoices(read);
   while (await confirmNext(t));
   const halo = (await call('/api/game', T[2])).data.messages.map((m) => m.text);
   assert.ok(
@@ -253,7 +248,7 @@ async function confirmNext(t, extra = {}) {
     ['plague', 'nightmare', 'medium'],
   );
   await choose(7, { target: ids[2] });
-  await wait(5500);
+  await closeNightChoices(read);
   await confirmNext(t);
   // The plague death waits for the night's death queue.
   assert.equal(

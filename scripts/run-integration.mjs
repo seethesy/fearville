@@ -10,10 +10,13 @@
 // freshly migrated D1 persist directory, so no suite reads or writes another
 // lane's database. Suites run fixture SQL through their lane's server
 // (CT_D1_URL, tests/local-d1.mjs), never on its database files. A free lane
-// takes the longest remaining suite.
+// takes the longest remaining suite, by the times recorded in
+// scripts/integration-times.json.
 //
 // Prints `PASS name` / `FAIL name` plus the first ~30 lines of each failure,
-// and exits non-zero when any suite fails. Full output of failing suites, and
+// then each lane's total, and exits non-zero when any suite fails. In CI a
+// run that passes also prints every suite's seconds as one line of JSON, for
+// scripts/integration-times.mjs to record. Full output of failing suites, and
 // the server log of the lane each ran in, are written to
 // work/integration-logs/ (uploaded as a CI artifact).
 import { spawn } from 'node:child_process';
@@ -24,6 +27,12 @@ import {
   migrateDatabase,
   startLocalWorker,
 } from './local-worker.mjs';
+import {
+  laneSummary,
+  longestFirst,
+  recordedTimes,
+  timesLine,
+} from './integration-times.mjs';
 
 const args = process.argv.slice(2);
 const skipBuild = args.includes('--no-build');
@@ -35,31 +44,7 @@ const filters = args.filter((arg) => !arg.startsWith('--'));
 const logDir = path.join('work', 'integration-logs');
 const started = Date.now();
 
-// Rough CI durations in seconds, measured with 3 lanes. They only set the
-// order suites start in, so the long ones don't all land at the end of one
-// lane; a suite missing here counts as 3 s and still runs.
-const expectedSeconds = {
-  'hms-integration': 42,
-  'houses-integration': 34,
-  'socket-integration': 19,
-  integration: 17,
-  'hof-integration': 16,
-  'load-runner-integration': 15,
-  'introductions-integration': 13,
-  'alarms-integration': 10,
-  'nightmare-integration': 10,
-  'controls-integration': 10,
-  'online-reports-integration': 8,
-  'house-text-integration': 7,
-  'd1-transfer-integration': 6,
-  'table-load-integration': 6,
-  'square-integration': 5,
-  'admin-integration': 4,
-  'progression-integration': 4,
-  'rate-limits-integration': 4,
-};
-
-const suites = readdirSync('tests')
+const found = readdirSync('tests')
   .filter(
     (file) => file === 'integration.mjs' || file.endsWith('-integration.mjs'),
   )
@@ -67,14 +52,10 @@ const suites = readdirSync('tests')
     (file) =>
       !filters.length || filters.some((filter) => file.includes(filter)),
   )
-  .map((file) => file.replace(/\.mjs$/, ''))
-  .sort(
-    (a, b) =>
-      (expectedSeconds[b] ?? 3) - (expectedSeconds[a] ?? 3) ||
-      a.localeCompare(b),
-  );
-if (!suites.length)
+  .map((file) => file.replace(/\.mjs$/, ''));
+if (!found.length)
   throw new Error('No integration suites matched the filters.');
+const suites = longestFirst(found, recordedTimes());
 
 // 1. Build once. 2. Migrate one fresh local D1 as a template. 3. Start one
 // Worker per lane, each on its own copy of the template.
@@ -117,6 +98,9 @@ function runSuite(name, worker) {
 const queue = [...suites];
 const failed = [];
 const failedLanes = new Set();
+/** Measured seconds by suite, and each lane's total. */
+const times = {};
+const laneSeconds = lanes.map(() => 0);
 mkdirSync(logDir, { recursive: true });
 await Promise.all(
   lanes.map(async (worker, index) => {
@@ -125,6 +109,8 @@ await Promise.all(
       const suiteStart = Date.now();
       const result = await runSuite(name, worker);
       const seconds = ((Date.now() - suiteStart) / 1000).toFixed(1);
+      times[name] = Number(seconds);
+      laneSeconds[index] += times[name];
       if (result.code === 0) {
         console.log(`PASS ${name} (${seconds}s)`);
         continue;
@@ -147,6 +133,12 @@ for (const index of failedLanes)
   );
 const total = ((Date.now() - started) / 1000).toFixed(0);
 const passed = suites.length - failed.length;
+// A few chosen suites say nothing about how the lanes share the whole run,
+// and a failing suite stops early, so only a run that passed is recorded.
+if (!filters.length) {
+  for (const line of laneSummary(laneSeconds)) console.log(line);
+  if (process.env.CI && !failed.length) console.log(timesLine(times));
+}
 console.log(
   `integration: ${passed} passed, ${failed.length} failed (${total}s)`,
 );

@@ -1,6 +1,11 @@
-// Poll until a server-side timer has visibly fired, instead of sleeping for
-// its full length. `check` returns a truthy value once the change is
-// observable; that value is returned. Fails after `timeout` ms.
+// Waiting for a table's server-side timers in integration suites, without
+// sleeping for a timer's full length.
+import { d1 } from './local-d1.mjs';
+
+/**
+ * Poll until a server-side change is visible. `check` returns a truthy value
+ * once it is; that value is returned. Fails after `timeout` ms.
+ */
 export async function waitFor(
   check,
   { timeout = 20_000, interval = 250, message = 'Condition' } = {},
@@ -21,7 +26,7 @@ export async function waitFor(
  * `version`, the version from before the timer fired; an action sent with the
  * returned view's version is then not refused as out of date.
  */
-export function nightChoiceWindowClosed(read, version) {
+export function nightChoiceWindowClosed(read, version, options = {}) {
   return waitFor(
     async () => {
       const view = await read();
@@ -31,6 +36,27 @@ export function nightChoiceWindowClosed(read, version) {
         view
       );
     },
-    { message: 'Night-choice window closed' },
+    { message: 'Night-choice window closed', ...options },
   );
+}
+
+/**
+ * Close the players' night-choice window now and resolve with the table's
+ * view once it has closed. `read` gets the table's view over HTTP; `sql` runs
+ * statements on the table's database.
+ *
+ * This edits the table in the local D1 database: a table loads a row whose
+ * version it did not write on the next HTTP read (`currentMethod` in
+ * lib/game/table-object/storage.ts), then handles the lapsed deadline as if
+ * its timer had fired. The Worker itself has no way to shorten a timer.
+ */
+export async function closeNightChoices(read, sql = d1) {
+  // Reading over HTTP first writes what the table still holds back to D1, so
+  // the edit below discards no choice.
+  const { code, serverNow } = await read();
+  const [{ results }] = await sql(
+    `UPDATE sessions SET version=version+1,state=json_set(state,'$.nightChoiceDeadline',${serverNow},'$.nightChoiceDeadlines',json('{}')) WHERE code='${code}' AND json_extract(state,'$.phase')='night' RETURNING version`,
+  );
+  if (!results.length) throw Error(`Table ${code} is not in its night.`);
+  return nightChoiceWindowClosed(read, results[0].version, { interval: 25 });
 }

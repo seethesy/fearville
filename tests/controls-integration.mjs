@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { announcements } from '../components/online/status.ts';
 import { startOnlineWorker } from './online-harness.mjs';
 import { discoveryGame, objectsHold, tableTools } from './online-table.mjs';
+import { closeNightChoices } from './wait-for.mjs';
 
 // Every house message of this suite carries the first word, every Village
 // Square message the second and every announcement the third. Nothing else
@@ -51,8 +52,6 @@ const {
 
 try {
   const game = discoveryGame('742001', 20, 900);
-  // A short window for night choices, so the Night of this suite is brief.
-  game.timers.nightChoice = 2;
   const T = game.online.transcript;
   const tokens = await t.seed(game);
   const players = game.players.map((p) => p.id);
@@ -797,7 +796,10 @@ try {
     });
   }
   // The night's tasks are passed over, and the table wakes.
-  await new Promise((resolve) => setTimeout(resolve, 2200));
+  await closeNightChoices(
+    () => t.view(tokens.host),
+    (sql) => t.db.batch([t.db.prepare(sql)]),
+  );
   for (let i = 0; i < 40; i++) {
     const r = await t.act(tokens.host, {
       action: 'nightSkip',

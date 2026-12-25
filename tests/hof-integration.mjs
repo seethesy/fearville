@@ -5,6 +5,7 @@ import { hostFixtureFetch } from './host-fixture.mjs';
 // Requires the development server (see README).
 import assert from 'node:assert/strict';
 import { claimSeats } from './claim-seats.mjs';
+import { closeNightChoices } from './wait-for.mjs';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call(path, token, body) {
   const r = await hostFixtureFetch(base + path, {
@@ -17,7 +18,6 @@ async function call(path, token, body) {
   });
   return { status: r.status, data: await r.json() };
 }
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Standard Horrors of Fearville seats 10; the eleventh is refused until the
 // Storyteller switches to Plus.
@@ -87,6 +87,7 @@ assert.ok(joined.every((r) => r.status === 200));
 const tokens = joined.map((r) => r.data.token);
 await claimSeats(base, tokens);
 let state;
+const read = async () => (await call('/api/game', host)).data;
 async function action(payload, token = host) {
   state = (await call('/api/game', host)).data;
   const r = await call('/api/game', token, {
@@ -227,7 +228,7 @@ let r = await call('/api/game', T[2], {
   target2: ids[3],
 });
 assert.equal(r.status, 200, JSON.stringify(r.data));
-await wait(5500);
+await closeNightChoices(read);
 assert.equal(
   (await call('/api/game', T[7])).data.glimpse,
   null,
@@ -290,7 +291,7 @@ r = await call('/api/game', T[0], {
   target: ids[4],
 });
 assert.equal(r.status, 200, JSON.stringify(r.data));
-await wait(5500);
+await closeNightChoices(read);
 await resolveAll();
 const watchman = (await call('/api/game', T[0])).data;
 assert.ok(
