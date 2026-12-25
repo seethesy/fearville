@@ -1,10 +1,14 @@
-import { randomBytes, createHash } from 'node:crypto';
 import { remoteQuery } from './remote-database.mjs';
 import {
   assertPausedRefusal,
   assetPaths,
   newGamesPaused,
 } from './deploy-smoke-checks.mjs';
+import {
+  addSmokeAccounts,
+  removeSmokeAccounts,
+  smokeAccounts,
+} from './smoke-accounts.mjs';
 const environment = process.env.DEPLOY_ENVIRONMENT;
 const sha = process.env.DEPLOY_SHA;
 if (
@@ -59,19 +63,14 @@ if (!assets.length) throw Error('The home page links no scripts or styles.');
 for (const path of assets.slice(0, 3)) await get(path);
 // Maintenance can pause new games; a hotfix deploy must still pass then.
 const paused = newGamesPaused(await (await get('/api/flags')).json());
-const prefix = 'release-smoke-' + randomBytes(8).toString('hex');
-const accounts = [prefix + '-host', prefix + '-player'];
-const tokens = accounts.map(() => randomBytes(32).toString('base64url'));
-const hashes = tokens.map((token) =>
-  createHash('sha256').update(token).digest('hex'),
-);
-const expires = Date.now() + 300000;
+const query = (sql, params) => remoteQuery(environment, sql, params);
+const accounts = smokeAccounts(2);
 async function post(account, body) {
   return fetch(base + '/api/session', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Account-Authorization': 'Bearer ' + tokens[account],
+      'X-Account-Authorization': 'Bearer ' + accounts[account].token,
       Origin: base,
     },
     body: JSON.stringify(body),
@@ -109,23 +108,7 @@ async function fullSmoke() {
   );
 }
 try {
-  for (let i = 0; i < 2; i++) {
-    await remoteQuery(
-      environment,
-      'INSERT INTO accounts(id,name,email,created) VALUES (?,?,?,?)',
-      [
-        accounts[i],
-        'Release smoke test',
-        accounts[i] + '@example.invalid',
-        Date.now(),
-      ],
-    );
-    await remoteQuery(
-      environment,
-      'INSERT INTO account_sessions(hash,account,expires) VALUES (?,?,?)',
-      [hashes[i], accounts[i], expires],
-    );
-  }
+  await addSmokeAccounts(query, accounts);
   if (paused) {
     const refused = await post(0, {
       action: 'create',
@@ -139,14 +122,5 @@ try {
     await fullSmoke();
   }
 } finally {
-  await remoteQuery(
-    environment,
-    'DELETE FROM sessions WHERE code IN (SELECT code FROM account_seats WHERE account IN (?,?) AND host=1)',
-    accounts,
-  );
-  await remoteQuery(
-    environment,
-    'DELETE FROM accounts WHERE id IN (?,?)',
-    accounts,
-  );
+  await removeSmokeAccounts(query, accounts);
 }

@@ -16,7 +16,7 @@ const servers = JSON.parse(process.env.BROWSER_TEST_SERVERS) as {
 // tells it which server is its own.
 const server = servers[Number(process.env.TEST_PARALLEL_INDEX ?? 0)];
 const baseURL = server.url;
-// Where `d1` (tests/local-d1.mjs) runs a spec's fixture SQL.
+// Where `d1` (tests/local-d1.ts) runs a spec's fixture SQL.
 process.env.CT_D1_URL = server.sql;
 // Local-only override for machines that cannot download Playwright's Chromium.
 // Video needs Playwright's ffmpeg, which is installed alongside its Chromium,
@@ -31,14 +31,21 @@ export default defineConfig({
   fullyParallel: false,
   workers: servers.length,
   forbidOnly: !!process.env.CI,
-  retries: 0,
+  // CI retries a failed test once and lists it as flaky when it then passes
+  // (docs/testing.md#flaky-tests). Locally a failure is a failure.
+  retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   // CI runs the suite as 6 shards: each writes a blob report that
   // the `browser` job merges into one HTML report. Locally, re-run one shard
-  // with `npm run test:browser -- --shard=2/6`.
+  // with `npm run test:browser -- --shard=2/6`. browser-reporter.mjs names
+  // the failed and flaky tests at the end, one block each.
   reporter: process.env.CI
-    ? [['list'], ['blob', { outputDir: 'work/browser-logs/blob' }]]
+    ? [
+        ['list'],
+        ['./scripts/browser-reporter.mjs'],
+        ['blob', { outputDir: 'work/browser-logs/blob' }],
+      ]
     : [
         ['list'],
         ['html', { outputFolder: 'work/browser-logs/report', open: 'never' }],
@@ -67,6 +74,14 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         launchOptions: executablePath ? { executablePath } : {},
       },
+    },
+    // Safari's engine on an iPhone profile, for the tests whose title carries
+    // the tag (onPhone in tests/browser/support.ts). CI only: run-browser.mjs
+    // runs Chromium alone unless `--project` says otherwise.
+    {
+      name: 'webkit',
+      grep: /@webkit/,
+      use: { ...devices['iPhone 15'] },
     },
   ],
 });

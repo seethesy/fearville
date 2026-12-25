@@ -78,14 +78,17 @@ export function browserShards(count) {
 /**
  * @typedef {{
  *   file: string;
- *   specs: { tests: { results: { duration: number }[] }[] }[];
+ *   specs: {
+ *     tests: { projectName: string; results: { duration: number }[] }[];
+ *   }[];
  *   suites?: Suite[];
  * }} Suite
  */
 
 /**
- * Seconds per spec file in a Playwright JSON report. A test that ran twice
- * counts with its last run.
+ * Seconds per spec file in a Playwright JSON report, in the shards' Chromium:
+ * the merged report also holds the WebKit run, a job of its own. A test that
+ * ran twice counts with its last run.
  * @param {{ suites: Suite[] }} report
  */
 export function specSeconds(report) {
@@ -94,6 +97,7 @@ export function specSeconds(report) {
     sum(
       suite.specs
         .flatMap((spec) => spec.tests)
+        .filter((test) => test.projectName === 'chromium')
         .map((test) => test.results.at(-1)?.duration ?? 0),
     ) + sum((suite.suites ?? []).map(milliseconds));
   /** @type {Record<string, number>} */

@@ -1,0 +1,55 @@
+- main:
+  - region "Sandbox point of view":
+    - strong: /Viewing as Player \d+/
+    - paragraph: Sandbox · timers disabled
+    - text: ""
+    - radiogroup "Point of view":
+      - radio "Storyteller"
+      - radio "Player 1"
+      - radio "Player 2"
+      - radio "Player 3"
+      - radio "Player 4"
+      - radio "Player 5"
+      - radio "Player 6"
+      - radio "Player 7"
+      - radio "Player 8"
+      - radio "Player 9"
+      - radio /Player \d+/
+      - radio /Player \d+/
+      - radio /Player \d+/ [checked]
+  - button "Copy table code QANGTW"
+  - status
+  - heading "Night 2" [level=1]
+  - group: /Horrors of Fearville Plus · \d+ players · \d+ alive/
+  - tabpanel "Game":
+    - region "Tonight":
+      - text: Monster
+      - heading "Your night choice" [level=2]
+      - paragraph: Choose a player to kill tonight.
+      - text: Choose a player
+      - radiogroup "Choose a player":
+        - radio "Player 1"
+        - radio "Player 2"
+        - radio "Player 3"
+        - radio "Player 4"
+        - radio "Player 5"
+        - radio "Player 6"
+        - radio "Player 7"
+        - radio "Player 8"
+        - radio "Player 9"
+        - radio /Player \d+/: "Your note: Succubus, known Haunt"
+        - radio /Player \d+/: "Your note: Gargoyle, known Haunt"
+        - radio /Player \d+/ [disabled]: "Can’t pick: You can’t choose yourself."
+      - status: Select 1 more player.
+      - button "Confirm" [disabled]
+    - link "Puzzle Room Open":
+      - /url: /puzzles
+      - strong: Puzzle Room
+      - text: ""
+    - strong: Your character
+    - button "Reveal my character"
+    - region "Role tips":
+      - button "Hide tips" [expanded]
+      - list:
+        - listitem: If your victim dies, the Storyteller fears one of their living neighbors the next night, so a kill can also silence an information role.
+        - listitem: Coordinate targets and cover stories with your Haunts; a saved victim causes no fear.

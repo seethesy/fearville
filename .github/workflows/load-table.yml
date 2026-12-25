@@ -1,5 +1,8 @@
 name: Staging table load test
+# Weekly with a small load, and by hand with any load (docs/table-load.md).
 on:
+  schedule:
+    - cron: '23 9 * * 2' # Tuesdays 09:23 UTC, night in North America
   workflow_dispatch:
     inputs:
       tables:
@@ -21,10 +24,36 @@ concurrency:
   group: staging-table-load
   cancel-in-progress: false
 jobs:
+  # Without the load account a scheduled run skips the load job and says so. A
+  # run started by hand goes on and fails with the runner's own message.
+  account:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: staging
+    outputs:
+      ready: ${{ steps.account.outputs.ready }}
+    steps:
+      - name: Look for the load account
+        id: account
+        env:
+          FEAR_LOAD_ACCOUNT_TOKEN: ${{ secrets.FEAR_LOAD_ACCOUNT_TOKEN }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -n "$FEAR_LOAD_ACCOUNT_TOKEN" ] || [ "$EVENT" != schedule ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          msg="The staging environment has no FEAR_LOAD_ACCOUNT_TOKEN secret (docs/table-load.md)."
+          echo "::notice title=Load test skipped::$msg"
+          echo "**Load test skipped.** $msg" >> "$GITHUB_STEP_SUMMARY"
   load:
+    needs: account
+    if: needs.account.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: staging
+    permissions:
+      contents: read
+      actions: read # the previous scheduled run's result
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -35,10 +64,22 @@ jobs:
       - name: Measure staging tables
         env:
           FEAR_LOAD_ACCOUNT_TOKEN: ${{ secrets.FEAR_LOAD_ACCOUNT_TOKEN }}
-          LOAD_TABLES: ${{ inputs.tables }}
-          LOAD_PLAYERS: ${{ inputs.players }}
-          LOAD_CYCLES: ${{ inputs.cycles }}
+          # A scheduled run has no inputs and uses these smaller numbers.
+          LOAD_TABLES: ${{ inputs.tables || '2' }}
+          LOAD_PLAYERS: ${{ inputs.players || '18' }}
+          LOAD_CYCLES: ${{ inputs.cycles || '2' }}
         run: node --experimental-strip-types scripts/load-table.mjs --url https://staging.fearville.app --tables "$LOAD_TABLES" --players "$LOAD_PLAYERS" --cycles "$LOAD_CYCLES" --output work/table-load.json
+      - name: Summary
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(gh run list --workflow load-table.yml --event schedule --limit 10 --json databaseId,status \
+            --jq "[.[] | select(.status == \"completed\" and .databaseId != $GITHUB_RUN_ID)][0].databaseId // empty" || true)
+          if [ -n "$previous" ]; then
+            gh run download "$previous" --name staging-table-load --dir work/previous-load || true
+          fi
+          node scripts/load-summary.mjs work/table-load.json work/previous-load/table-load.json
       - name: Upload measurements
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

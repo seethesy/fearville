@@ -11,8 +11,10 @@ import {
   boxOf,
   closeNightPopups,
   controlTime,
+  expectAccessible,
   expectNoSidewaysScroll,
   nightTaskPlayer,
+  onPhone,
   openFixture,
   openTab,
   passTime,
@@ -82,7 +84,7 @@ for (const [label, viewport] of [
     test.use({ viewport });
     const phone = viewport === PHONE;
 
-    test('every player sees the Tonight card first, with the Puzzle Room row when the Night Rite is off', async ({
+    test(`every player sees the Tonight card first, with the Puzzle Room row when the Night Rite is off${onPhone(phone)}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -110,6 +112,7 @@ for (const [label, viewport] of [
       ).toBeVisible();
       await expectTonightFirst(page, phone);
       const withChoice = await layout(page);
+      if (phone) await expectAccessible(page, 'night choice');
 
       // Without one: a card of the same shape in the same place.
       await viewAs(page, quiet);
@@ -145,7 +148,7 @@ for (const [label, viewport] of [
       await expect(page).toHaveURL(/\/puzzles$/);
     });
 
-    test('the vigil’s puzzle opens on its own screen, and a night choice there leads back to the Tonight card', async ({
+    test(`the vigil’s puzzle opens on its own screen, and a night choice there leads back to the Tonight card${onPhone(phone)}`, async ({
       page,
     }) => {
       // Once `ask` is set, the viewer's view carries a night choice.

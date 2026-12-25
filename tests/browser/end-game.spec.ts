@@ -4,9 +4,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   DESKTOP,
+  expectAccessible,
   expectFocusTrapped,
   expectNoSidewaysScroll,
   expectTapHeight,
+  onPhone,
   openFixture,
   openSizedFixture,
   PHONE,
@@ -104,7 +106,7 @@ for (const [width, viewport] of [
   test.describe(`at ${width} width`, () => {
     test.use({ viewport });
 
-    test('the game-end popup names the winner, takes MVP votes and asks for feedback; Return to lobby brings everyone back', async ({
+    test(`the game-end popup names the winner, takes MVP votes and asks for feedback; Return to lobby brings everyone back${onPhone(width === 'phone')}`, async ({
       page,
     }) => {
       // Feedback prompts go to a random sample (lib/feedback/client.ts).
@@ -123,6 +125,7 @@ for (const [width, viewport] of [
       await expect(popup.getByText(TRAVELER)).toBeVisible();
       // MVP voting: the Storyteller has three votes.
       await expect(popup).toContainText('3 of 3 votes remaining.');
+      if (width === 'phone') await expectAccessible(page, 'game end');
       const mvp = popup.getByRole('button', { name: /^Player 2 / });
       await mvp.click();
       await expect(mvp).toHaveAttribute('aria-pressed', 'true');

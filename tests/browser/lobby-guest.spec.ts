@@ -27,7 +27,7 @@ const rosterEntry = (page: Page, name: string) =>
 const yourSeat = (page: Page) =>
   page.getByRole('region', { name: /^(Seat \d+ · you|Choose a seat)$/ });
 
-test('a guest joins with a code and name, claims a seat, changes seat and leaves it', async ({
+test('a guest joins with a code and name, claims a seat, changes seat and leaves it @webkit', async ({
   page,
   browser,
 }) => {

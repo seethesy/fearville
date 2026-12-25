@@ -1,5 +1,6 @@
-// Browser smoke suite: Playwright + Chromium against the compiled
-// Worker with a fresh local D1, started exactly as the integration runner does.
+// Browser smoke suite: Playwright against the compiled Worker with a fresh
+// local D1, started exactly as the integration runner does. It runs in
+// Chromium; CI adds the WebKit project with `--project=webkit`.
 //
 //   npm run test:browser                        build, migrate, run tests/browser/
 //   npm run test:browser -- --no-build          reuse the existing dist/ build
@@ -41,6 +42,8 @@ if (!Number.isInteger(workers) || workers < 1)
 let passthrough = args.filter(
   (arg) => arg !== '--no-build' && arg !== workersArg,
 );
+if (!passthrough.some((arg) => arg.startsWith('--project')))
+  passthrough.push('--project=chromium');
 // A shard of the whole suite runs its own list of spec files
 // (scripts/browser-shards.mjs). With a filter of its own beside it, the shard
 // is Playwright's to split.

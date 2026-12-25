@@ -49,18 +49,18 @@ never state their own access.
 | `components/online/report.tsx`, `components/social/report-dialog.tsx`    | **Report** on a message and **Report someone’s conduct**: the shared report dialog with the message, the reason, a note and what sending keeps                                                        |
 | `components/online/table-controls.tsx`                                   | The Storyteller's controls at the top of the Village Square pane: **Announce to the table**, **Call everyone to the Square** and **Open the houses again**, **Players’ chat** with Restrict and Lift  |
 | `tests/online-access.test.ts`                                            | The phase matrix for every script and identity, transitions, undo, the warning, lost connections                                                                                                      |
-| `tests/online-harness.mjs`, `online-integration.mjs`                     | A local Worker with table sockets: the creation setting, views, connection ids, the alarm-driven warning                                                                                              |
+| `tests/online-harness.ts`, `online-integration.ts`                     | A local Worker with table sockets: the creation setting, views, connection ids, the alarm-driven warning                                                                                              |
 | `tests/square-text.test.ts`                                              | Frames, merging, who may speak, one copy per id, paging, blocks, reading after play, lifetime, account deletion                                                                                       |
-| `tests/square-integration.mjs`                                           | Village Square text at a local Worker: delivery, retries, forged requests, catch-up, two games at one code, deletion                                                                                  |
+| `tests/square-integration.ts`                                           | Village Square text at a local Worker: delivery, retries, forged requests, catch-up, two games at one code, deletion                                                                                  |
 | `tests/houses.test.ts`                                                   | Houses as interleavings of commands: a table of 20, refused and simultaneous moves, requests, blocks, removal, succession, held places around their 30 seconds                                        |
 | `tests/house-return.test.ts`                                             | A tab's decisions after a lost connection: asking once per new connection, a refresh, a place that was not kept                                                                                       |
-| `tests/houses-integration.mjs`                                           | The same over real table sockets at a table of 20, with the alarm that expires a request and a held place                                                                                             |
+| `tests/houses-integration.ts`                                           | The same over real table sockets at a table of 20, with the alarm that expires a request and a held place                                                                                             |
 | `tests/house-text.test.ts`                                               | House text as interleavings: what each tab holds, late packets, blocks, retries, an undo, the proof against tampering                                                                                 |
-| `tests/house-text-integration.mjs`                                       | The same over real table sockets, with searches of every view, frame, D1 table, table storage file and log line                                                                                       |
+| `tests/house-text-integration.ts`                                       | The same over real table sockets, with searches of every view, frame, D1 table, table storage file and log line                                                                                       |
 | `tests/online-reports.test.ts`                                           | Reports as decisions: what proves a house message, which Square message a seat may report, what a row keeps, a repeat, account deletion                                                               |
-| `tests/online-reports-integration.mjs`, `tests/online-table.mjs`         | Reports over real table sockets and the report route: one of three house messages kept, forged copies, a report racing an exit, the queue, deletion                                                   |
+| `tests/online-reports-integration.ts`, `tests/online-table.ts`         | Reports over real table sockets and the report route: one of three house messages kept, forged copies, a report racing an exit, the queue, deletion                                                   |
 | `tests/online-controls.test.ts`                                          | The Storyteller's controls as decisions: an announcement outside every channel, one house closed, the recall and what ends it, a restricted seat that moves and reconnects, forged and stale controls |
-| `tests/controls-integration.mjs`                                         | The same at a table of 20 over real table sockets: simultaneous houses, visible entry, a lost connection, an announcement, closure, recall, a vote, Night, dawn and a recap with no house text        |
+| `tests/controls-integration.ts`                                         | The same at a table of 20 over real table sockets: simultaneous houses, visible entry, a lost connection, an announcement, closure, recall, a vote, Night, dawn and a recap with no house text        |
 | `tests/browser/online-play.spec.ts`                                      | The screens in a browser, a Storyteller on a PC and a player on a phone: the Village Square, a report cancelled, an announcement, the controls, a house talked in and closed                          |
 
 ## Behavior and invariants
@@ -743,7 +743,7 @@ tests/house-return.test.ts tests/square-text.test.ts
 tests/house-text.test.ts tests/online-reports.test.ts
 tests/online-controls.test.ts`; the integration
   suites run with the others in CI. One suite alone: `npx vinext build`,
-  then `node --experimental-strip-types tests/square-integration.mjs` (or
-  `tests/houses-integration.mjs`, `tests/house-text-integration.mjs`,
-  `tests/online-integration.mjs`, `tests/online-reports-integration.mjs`,
-  `tests/controls-integration.mjs`).
+  then `node --experimental-strip-types tests/square-integration.ts` (or
+  `tests/houses-integration.ts`, `tests/house-text-integration.ts`,
+  `tests/online-integration.ts`, `tests/online-reports-integration.ts`,
+  `tests/controls-integration.ts`).

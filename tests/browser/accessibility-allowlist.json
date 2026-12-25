@@ -1,0 +1,8 @@
+[
+  {
+    "screen": "setup",
+    "rule": "label-content-name-mismatch",
+    "selector": ".role-button[data-team='traveler']",
+    "reason": "A Traveler's lean is the button's description, not part of its name: saying the role's name still presses it."
+  }
+]

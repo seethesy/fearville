@@ -23,7 +23,7 @@ jobs:
       - name: Package Worker without deployment
         run: npx wrangler deploy --env staging --dry-run
       - name: Verify local D1 transfer
-        run: node tests/d1-transfer-integration.mjs
+        run: node --experimental-strip-types tests/d1-transfer-integration.ts
   dry-run:
     if: github.event_name == 'workflow_dispatch'
     strategy:
@@ -63,4 +63,4 @@ jobs:
       - name: Package Worker without deployment
         run: npx wrangler deploy --env ${{ matrix.environment }} --dry-run
       - name: Verify local D1 transfer
-        run: node tests/d1-transfer-integration.mjs
+        run: node --experimental-strip-types tests/d1-transfer-integration.ts

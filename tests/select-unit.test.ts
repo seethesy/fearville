@@ -70,9 +70,16 @@ void test('every repository path a unit test reads from disk is in the table', (
   const quoted =
     /(from\s+|(?:readFileSync|readdirSync|statSync|existsSync)\(\s*)?(['"`])([\w./-]+)\2/g;
   const missing: string[] = [];
-  for (const name of readdirSync('tests').filter((n) => n.endsWith('.ts'))) {
-    const file = `tests/${name}`;
+  // The unit tests and the helpers they import, not the integration suites.
+  const files = new Set(
+    readdirSync('tests')
+      .filter((name) => name.endsWith('.test.ts'))
+      .map((name) => `tests/${name}`),
+  );
+  for (const file of files) {
     const source = readFileSync(file, 'utf8');
+    for (const path of importsOf(file, source))
+      if (/^tests\/[^/]+\.ts$/.test(path) && existsSync(path)) files.add(path);
     if (file === self || !/\b(read\w+|stat|exists|glob)Sync\(/.test(source))
       continue;
     // A pattern's folders cannot be read off it, so only ask for an entry.
