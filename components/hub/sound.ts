@@ -5,8 +5,8 @@ import {
   audioActivated,
   audioContext,
   audioMuted,
-  audioPreferences,
   resumeAudio,
+  soundLevel,
   toneCue,
   whenAudioReady,
 } from './audio.ts';
@@ -15,7 +15,7 @@ import {
 // and, for an event that happens once (a night, a vote, a death), a key for
 // that occurrence. The player plays the event's file from public/audio/sfx/
 // at the Effects volume, once per occurrence on this device, and stays
-// silent where the event has no file, Effects is at zero, the page is hidden
+// silent where the event has no file, Effects is at zero or muted, the page is hidden
 // with mute in background on, or the browser does not allow sound yet.
 // Reduce motion does not mute sound.
 
@@ -118,10 +118,10 @@ function decode(event: SoundEvent, context: AudioContext) {
 /**
  * Load every event file in the background, so a short sound starts without
  * a delay. Waits for the page to finish loading and for idle time; with
- * Effects at zero nothing is fetched.
+ * Effects at zero or muted nothing is fetched.
  */
 export function preloadSounds() {
-  if (typeof window === 'undefined' || audioPreferences().sfx <= 0) return;
+  if (typeof window === 'undefined' || soundLevel('sfx') <= 0) return;
   const files = soundUrls();
   if (!files.length) return;
   const start = () => {
@@ -153,7 +153,7 @@ function start(buffer: AudioBuffer, context: AudioContext, level: number) {
 }
 
 function fallbackCue(kind: Cue) {
-  const level = (audioPreferences().sfx / 100) * 0.3;
+  const level = soundLevel('sfx') * 0.3;
   // In the app shell the cue plays natively, which respects the silent switch.
   if (!nativeCue(kind, level)) toneCue(FALLBACK_TONE[kind]);
 }
@@ -182,8 +182,8 @@ export function playSound(
         }),
       );
 
-    const preferences = audioPreferences();
-    if (preferences.sfx <= 0 || audioMuted()) return silent;
+    const level = soundLevel('sfx');
+    if (level <= 0 || audioMuted()) return silent;
     if (!soundUrl(event)) {
       if (options.fallback) fallbackCue(options.fallback);
       return silent;
@@ -191,7 +191,7 @@ export function playSound(
     if (!audioActivated()) return silent;
     const context = audioContext();
     if (!context) return silent;
-    return play(event, context, preferences.sfx / 100, now);
+    return play(event, context, level, now);
   } catch {
     return silent;
   }

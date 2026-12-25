@@ -292,6 +292,34 @@ void test('at Music zero nothing is fetched; raised, one track plays at the Musi
   tableMusic(false);
 });
 
+void test('muted, the track fades out and is held; unmuted, it goes on at the same volume', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  settings({ music: 60, musicMuted: true });
+  Media.requests = [];
+  tableMusic(true);
+  await settle();
+  assert.equal(Media.requests.length, 0, 'nothing is fetched while muted');
+
+  settings({ music: 60 });
+  await settle();
+  const [track] = playing();
+  assert.ok(track);
+  track.currentTime = 42;
+  settings({ music: 60, musicMuted: true });
+  assert.equal(master().gain.value, 0);
+  t.mock.timers.tick(300);
+  assert.equal(playing().length, 0);
+
+  settings({ music: 60 });
+  await settle();
+  only(playing(), track);
+  assert.equal(track.currentTime, 42);
+  assert.equal(master().gain.value, 0.6);
+  assert.equal(Media.requests.length, 1, 'the held track is not fetched again');
+  tableMusic(false);
+  t.mock.timers.tick(300);
+});
+
 /** Play the current track up to `left` seconds before its end. */
 function advanceTo(track: Media, left: number, t: { mock: typeof mock }) {
   const step = track.duration - left - track.currentTime;

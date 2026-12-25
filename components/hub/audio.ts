@@ -1,10 +1,12 @@
 import {
+  audibleVolume,
   defaultPreferences,
   type Preferences,
+  type SoundKind,
 } from '../../lib/accounts/preferences.ts';
 
 // The app's one audio context and the settings every sound follows: the
-// Music and Effects volumes and mute in background. Event sounds play
+// Music and Effects volumes, their mutes and mute in background. Event sounds play
 // through ./sound.ts and the table's soundtrack through ./music.ts.
 
 let preferences = defaultPreferences;
@@ -19,6 +21,11 @@ const changes = new Set<() => void>();
 /** The settings sounds follow now. */
 export function audioPreferences() {
   return preferences;
+}
+
+/** The gain a kind sounds at now, 0 to 1: 0 at volume 0 and while muted. */
+export function soundLevel(kind: SoundKind) {
+  return audibleVolume(preferences, kind) / 100;
 }
 
 /** Hidden with mute in background on: no sound may play. */
@@ -118,7 +125,7 @@ export function unlockAudio() {
  */
 export function toneCue(frequency: number) {
   const current = audioContext();
-  if (!current || audioMuted() || preferences.sfx <= 0) return;
+  if (!current || audioMuted() || soundLevel('sfx') <= 0) return;
   void resumeAudio();
   try {
     const tone = current.createOscillator(),
@@ -128,10 +135,7 @@ export function toneCue(frequency: number) {
       frequency / 2,
       current.currentTime + 0.18,
     );
-    gain.gain.setValueAtTime(
-      (preferences.sfx / 100) * 0.12,
-      current.currentTime,
-    );
+    gain.gain.setValueAtTime(soundLevel('sfx') * 0.12, current.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.0001, current.currentTime + 0.25);
     tone.connect(gain);
     gain.connect(current.destination);

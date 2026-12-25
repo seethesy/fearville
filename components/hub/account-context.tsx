@@ -12,6 +12,7 @@ import {
   type Preferences,
 } from '@/lib/accounts/preferences';
 import { setAudioPreferences } from './audio';
+import { keepDeviceSound, withDeviceSound } from './device-sound';
 import { preloadSounds } from './sound';
 import { motionSwitchedOff } from '@/lib/motion';
 
@@ -55,7 +56,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       const data = (await r.json()) as AccountView;
       setState(data);
       setError('');
-      preview(data.profile?.settings ?? defaultPreferences);
+      preview(
+        data.profile?.settings ??
+          (data.account ? defaultPreferences : withDeviceSound()),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Connection failed.');
     }
@@ -76,6 +80,11 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     setAudioPreferences(preferences);
     preloadSounds();
   }, [preferences]);
+  // Signed out, the volumes and mutes are kept on this device.
+  const guest = !!state && !state.account;
+  useEffect(() => {
+    if (guest) keepDeviceSound(preferences);
+  }, [guest, preferences]);
   // Animations switched off for this browser (the browser tests) stop the
   // CSS ones too: motion.css zeroes its durations under this attribute.
   useEffect(() => {

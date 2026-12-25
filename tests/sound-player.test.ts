@@ -186,6 +186,24 @@ void test('an event with a file plays it at the Effects volume, and not at 0', a
   assert.equal(context.decodes, 1);
 });
 
+void test('muted effects are silent, and unmuted they play at the same volume', async () => {
+  const [context] = Context.made;
+  const before = context.played.length;
+  const tones = context.tones;
+  settings({ sfx: 60, sfxMuted: true });
+  sound.playSound('night.start', 'muted');
+  sound.playSound('phase.change', undefined, { fallback: 'phase' });
+  await settle();
+  assert.equal(context.played.length, before);
+  assert.equal(context.tones, tones);
+
+  settings({ sfx: 60, sfxMuted: false });
+  sound.playSound('night.start', 'unmuted');
+  await settle();
+  assert.equal(context.played.length, before + 1);
+  assert.equal(context.played.at(-1)!.gain?.value, 0.6);
+});
+
 void test('an event with no file is silent and logs nothing', async () => {
   settings({ sfx: 60 });
   const [context] = Context.made;

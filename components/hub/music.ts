@@ -11,6 +11,7 @@ import {
   audioPreferences,
   onAudioChange,
   resumeAudio,
+  soundLevel,
 } from './audio.ts';
 
 // The table's soundtrack player. Tracks play from two media elements (a
@@ -65,7 +66,7 @@ let pauseTimer: ReturnType<typeof setTimeout> | undefined;
 let releaseTimer: ReturnType<typeof setTimeout> | undefined;
 let leaving: Deck[] = [];
 
-const wanted = () => atTable && audioPreferences().music > 0;
+const wanted = () => atTable && soundLevel('music') > 0;
 
 /** Turn the soundtrack on at a table and off when leaving it. */
 export function tableMusic(on: boolean) {
@@ -75,7 +76,8 @@ export function tableMusic(on: boolean) {
 
 function update() {
   if (!wanted()) {
-    if (state !== 'off') stop();
+    if (atTable && audioPreferences().music > 0) mute();
+    else if (state !== 'off') stop();
     return;
   }
   const context = audioContext();
@@ -128,7 +130,7 @@ function level(context: AudioContext) {
   const on = state === 'playing' && wanted() && !audioMuted();
   try {
     master.gain.setTargetAtTime(
-      on ? audioPreferences().music / 100 : 0,
+      on ? soundLevel('music') : 0,
       context.currentTime,
       on ? 0.05 : FADE_OUT_MS / 5000,
     );
@@ -409,6 +411,22 @@ function pause() {
   pauseTimer = setTimeout(() => {
     if (state === 'paused') current?.element.pause();
   }, FADE_OUT_MS);
+}
+
+/**
+ * Muted: fade out and hold the playing track, so unmuting goes on with it.
+ * Nothing is downloaded meanwhile, so a track still arriving is dropped.
+ */
+function mute() {
+  if (state === 'off') return;
+  if (!current?.url) return stop();
+  if (next && !next.url) {
+    release(next);
+    next = undefined;
+  }
+  pause();
+  const context = audioContext();
+  if (context) level(context);
 }
 
 function resume() {
