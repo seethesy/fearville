@@ -44,7 +44,6 @@ export const READS = {
   'tests/expiry.test.ts': ['db/schema.ts', 'drizzle/'],
   'tests/feedback.test.ts': ['drizzle/'],
   'tests/focus-trap.test.ts': ['components/ui/dialog.tsx'],
-  'tests/formatter-lock.test.ts': ['package-lock.json', 'package.json'],
   'tests/hms.test.ts': ['components/role-icon.tsx'],
   'tests/hof-decisions.test.ts': ['docs/horrors-decisions.md', 'lib/game/'],
   'tests/house-text.test.ts': [
@@ -53,6 +52,13 @@ export const READS = {
     'lib/game/table-object/',
   ],
   'tests/http-imports.test.ts': ['db/', 'lib/'],
+  'tests/install-packages.test.ts': [
+    'package-lock.json',
+    'playwright.config.ts',
+    'scripts/local-api-test-server.mjs',
+    'scripts/run-browser.mjs',
+    'tests/browser/',
+  ],
   'tests/lobby-closure.test.ts': ['drizzle/'],
   'tests/no-native-select.test.ts': ['app/', 'components/'],
   'tests/online-reports.test.ts': ['drizzle/'],

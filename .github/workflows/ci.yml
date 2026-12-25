@@ -73,15 +73,13 @@ jobs:
           files=$(node scripts/changed-files.mjs changed.txt)
           [ -z "$files" ] && { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
           # Only the formatter, at the version `npm run check` uses.
-          node scripts/formatter-lock.mjs "$RUNNER_TEMP/oxfmt"
-          npm ci --prefix "$RUNNER_TEMP/oxfmt" --ignore-scripts --no-audit --no-fund --loglevel=error
-          export PATH="$RUNNER_TEMP/oxfmt/node_modules/.bin:$PATH"
+          node scripts/install-packages.mjs formatter
           if [ "$SAME_REPO" != "true" ]; then
             # Forks: check only.
-            printf '%s\n' "$files" | xargs -d '\n' oxfmt --check
+            printf '%s\n' "$files" | xargs -d '\n' npx oxfmt --check
             echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          printf '%s\n' "$files" | xargs -d '\n' oxfmt > /dev/null
+          printf '%s\n' "$files" | xargs -d '\n' npx oxfmt > /dev/null
           if git diff --quiet || [ "$(git log -1 --format=%an)" = "github-actions[bot]" ]; then
             git checkout -- .
             echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0
@@ -210,7 +208,7 @@ jobs:
         with:
           node-version: 22.x
           cache: npm
-      - run: npm ci --no-audit --no-fund --loglevel=error
+      - run: node scripts/install-packages.mjs browser
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: browser-dist
@@ -243,41 +241,6 @@ jobs:
             work/browser-logs/
           retention-days: 7
 
-  # Temporary: times three ways to get a shard ready. Removed once measured.
-  setup-trial:
-    name: setup ${{ matrix.option }} ${{ matrix.n }}
-    needs: [prepare, browser-build]
-    if: github.event_name == 'workflow_dispatch' && !inputs.browser_workers
-    runs-on: ubuntu-latest
-    container: ${{ matrix.option == 'container' && 'mcr.microsoft.com/playwright:v1.66.0-noble' || '' }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        option: [shell, container, full]
-        n: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: 22.x
-          cache: npm
-      - run: npm ci --no-audit --no-fund --loglevel=error
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: browser-dist
-          path: dist/
-      - name: Install headless shell
-        if: matrix.option == 'shell'
-        run: npx playwright install --only-shell chromium
-      - name: Install Chromium and system packages
-        if: matrix.option == 'full'
-        run: npx playwright install --with-deps chromium
-      - name: One spec
-        env:
-          CI: 'true'
-        run: npm run --silent test:browser -- --no-build hub.spec
-
   # The single check to require. Fails if the build or any shard failed.
   browser:
     needs: [prepare, browser-build, browser-shard]
@@ -290,7 +253,7 @@ jobs:
         with:
           node-version: 22.x
           cache: npm
-      - run: npm ci --no-audit --no-fund --loglevel=error
+      - run: node scripts/install-packages.mjs report
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: browser-blob-*
