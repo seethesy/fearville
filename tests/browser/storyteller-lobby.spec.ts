@@ -128,7 +128,11 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
     'Player 5',
   ]);
 
-  // Arrow keys move the focused player one seat; focus stays with them.
+  // Arrow keys move the focused player one seat; focus stays with them. A
+  // move waits for its ack before the next, so a key pressed earlier is lost.
+  await expect(handle(page, 'Player 1', 4)).not.toHaveAttribute(
+    'aria-disabled',
+  );
   await handle(page, 'Player 1', 4).focus();
   await page.keyboard.press('ArrowUp');
   await expect(handle(page, 'Player 1', 3)).toBeFocused();
@@ -145,7 +149,6 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
   ]);
   await page.keyboard.press('ArrowDown');
   await expect(handle(page, 'Player 1', 4)).toBeFocused();
-  // A move waits for its ack before the next.
   await expect(handle(page, 'Player 1', 4)).not.toHaveAttribute(
     'aria-disabled',
   );
