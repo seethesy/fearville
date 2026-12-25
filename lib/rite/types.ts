@@ -58,6 +58,9 @@ export type Block = {
   horiz: boolean;
   key?: boolean;
 };
+/** Squares along each side of an Escape board. */
+export const BOARD_SIZES = [5, 6, 7] as const;
+export type BoardSize = (typeof BOARD_SIZES)[number];
 export type Vial = { id: string; shape: number; layers: number[] };
 export type Triple = { character: number; location: number; activity: number };
 export type Fact = {
@@ -145,6 +148,8 @@ export type Turn = {
 };
 export type BoardState = {
   type: 'board';
+  /** Absent on a board saved with no size of its own: 6 by 6 (`boardSize`). */
+  size?: BoardSize;
   blocks: Block[];
   original: Block[];
   nightStart?: Block[];

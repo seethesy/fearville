@@ -2,7 +2,7 @@
 /* Overflow regions need keyboard focus so their contents can be scrolled. */
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex */
 import { useRef, type CSSProperties, type ReactNode } from 'react';
-import type { Vial } from '@/lib/rite/types';
+import type { BoardSize, Vial } from '@/lib/rite/types';
 import { RITE_ART } from '@/lib/rite/art-assets';
 import { vialDrawing } from '@/lib/rite/vial-art';
 import { PaintedArt } from './painted';
@@ -10,9 +10,16 @@ import { VialArt, SUBSTANCES, LIQUIDS } from './laboratory';
 import { usePour } from '@/hooks/use-glide';
 import { SymbolArt } from './divination';
 
-export function EscapeFrame({ children }: { children: ReactNode }) {
+/** The painted Escape board: `size` squares a side, its gate on the carriage's row. */
+export function EscapeFrame({
+  size = 6,
+  children,
+}: {
+  size?: BoardSize;
+  children: ReactNode;
+}) {
   return (
-    <div className="escape-frame">
+    <div className="escape-frame" data-size={size}>
       <PaintedArt
         art={RITE_ART.surfaces['escape/board-6x6']}
         className="escape-frame-art"

@@ -4,15 +4,19 @@ import {
   DEFAULT_CONFIG,
   type Pattern,
   type Block,
+  type BoardSize,
   type Vial,
   type Triple,
   type Page,
   type Altar,
   type RitualRule,
 } from './types.ts';
+import { boardSize } from './board.ts';
 import { riteSetupIssues } from './engine/setup.ts';
 export type RitePuzzleView = {
   type: 'board' | 'lab' | 'grid' | 'ritual';
+  /** Escape: squares along each side of the board. */
+  size?: BoardSize;
   blocks?: Block[];
   vials?: Vial[];
   phase: 'day' | 'lock' | 'wait' | 'turn' | 'locked' | 'done';
@@ -142,9 +146,10 @@ export function riteView(g: Game, a: Actor, now: number) {
             ? state.blocks
             : state.vials
           : (snapshot ?? state.nightStart ?? state.original);
-    if (state.type === 'board')
+    if (state.type === 'board') {
+      puzzle.size = boardSize(state);
       puzzle.blocks = structuredClone(board as Block[]);
-    else {
+    } else {
       puzzle.vials = structuredClone(board as Vial[]);
       puzzle.canUndo = current && state.history.at(-1)?.night === g.night;
     }

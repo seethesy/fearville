@@ -1,4 +1,5 @@
 import { UserError } from '../http/response.ts';
+import { boardSize } from './board.ts';
 import { preparedPuzzle } from './bank.ts';
 import { generateGrid } from './grid.ts';
 import { generateRitual } from './ritual.ts';
@@ -6,6 +7,7 @@ import {
   PATTERNS,
   type Pattern,
   type Block,
+  type BoardSize,
   type Vial,
   type Clue,
   type Triple,
@@ -26,7 +28,7 @@ export type StandalonePuzzle = {
   difficulty: PuzzleDifficulty;
   seed: string;
   revision: number;
-  board?: { blocks: Block[]; par: number };
+  board?: { size?: BoardSize; blocks: Block[]; par: number };
   lab?: { vials: Vial[]; par: number };
   grid?: { clues: Clue[]; solution: Triple[] };
   ritual?: {
@@ -92,7 +94,11 @@ export function createPuzzle(
   if (pattern === 'board' || pattern === 'lab') {
     const state = preparedPuzzle(pattern, generationSeed, options[pattern]);
     if (state.type === 'board')
-      result.board = { blocks: state.blocks, par: state.par };
+      result.board = {
+        size: boardSize(state),
+        blocks: state.blocks,
+        par: state.par,
+      };
     else result.lab = { vials: state.vials, par: state.par };
   } else if (pattern === 'grid') {
     const state = generateGrid(

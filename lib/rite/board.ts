@@ -1,10 +1,19 @@
 import { UserError } from '../http/response.ts';
 import { rng, shuffle } from './random.ts';
-import type { Block, BoardState } from './types.ts';
+import type { Block, BoardSize, BoardState } from './types.ts';
 import { BOARD_LAYOUTS } from './board-layouts.ts';
 import { generationInteger } from './generation-limits.ts';
 export type Slide = { block: string; x: number; y: number };
-export function slide(blocks: Block[], move: Slide): Block[] | null {
+/** Squares along each side of a board whose own size was never saved. */
+export const DEFAULT_BOARD_SIZE: BoardSize = 6;
+/** A board's squares along each side. A saved board without a size is 6 by 6. */
+export const boardSize = (board: { size?: BoardSize }): BoardSize =>
+  board.size ?? DEFAULT_BOARD_SIZE;
+export function slide(
+  blocks: Block[],
+  move: Slide,
+  size: BoardSize = DEFAULT_BOARD_SIZE,
+): Block[] | null {
   const b = blocks.find((b) => b.id === move.block);
   if (
     !b ||
@@ -16,39 +25,67 @@ export function slide(blocks: Block[], move: Slide): Block[] | null {
     return null;
   const dest = b.horiz ? move.x : move.y,
     start = b.horiz ? b.x : b.y;
-  if (dest < 0 || dest + b.len > 6) return null;
+  if (dest < 0 || dest + b.len > size) return null;
   const occupied = new Set(
     blocks
       .filter((q) => q.id !== b.id)
       .flatMap((q) =>
         Array.from(
           { length: q.len },
-          (_, i) => (q.y + (q.horiz ? 0 : i)) * 6 + q.x + (q.horiz ? i : 0),
+          (_, i) => (q.y + (q.horiz ? 0 : i)) * size + q.x + (q.horiz ? i : 0),
         ),
       ),
   );
   for (let p = Math.min(start, dest); p < Math.max(start, dest) + b.len; p++)
-    if (occupied.has(b.horiz ? b.y * 6 + p : p * 6 + b.x)) return null;
+    if (occupied.has(b.horiz ? b.y * size + p : p * size + b.x)) return null;
   return blocks.map((q) =>
     q.id === b.id ? { ...q, x: move.x, y: move.y } : q,
   );
 }
-export const boardSolved = (blocks: Block[]) =>
-  blocks.some((b) => b.key && b.x + b.len === 6);
-export function boardMoves(blocks: Block[]) {
+/**
+ * Solved: nothing stands between the red carriage and the gate at the end of
+ * its row. The carriage then leaves by itself, which is not a move.
+ */
+export function boardSolved(blocks: Block[]) {
+  const key = blocks.find((b) => b.key);
+  if (!key) return false;
+  const from = key.x + key.len;
+  return blocks.every(
+    (b) =>
+      b.key ||
+      b.x < from ||
+      (b.horiz ? b.y !== key.y : key.y < b.y || key.y >= b.y + b.len),
+  );
+}
+export function boardMoves(
+  blocks: Block[],
+  size: BoardSize = DEFAULT_BOARD_SIZE,
+) {
   const out: { move: Slide; blocks: Block[] }[] = [];
   for (const b of blocks)
-    for (let p = 0; p <= 6 - b.len; p++) {
+    for (let p = 0; p <= size - b.len; p++) {
       const move = { block: b.id, x: b.horiz ? p : b.x, y: b.horiz ? b.y : p };
-      const next = slide(blocks, move);
+      const next = slide(blocks, move, size);
       if (next) out.push({ move, blocks: next });
     }
   return out;
+}
+/** `boardSolved` on a solver's occupancy grid (-1 is a free square). */
+function wayClear(
+  occupied: Int8Array,
+  key: Block,
+  at: number,
+  size: BoardSize,
+) {
+  for (let x = at + key.len; x < size; x++)
+    if (occupied[key.y * size + x] !== -1) return false;
+  return true;
 }
 export function solveBoard(
   blocks: Block[],
   cap = 100000,
   deadline = Infinity,
+  size: BoardSize = DEFAULT_BOARD_SIZE,
 ): Slide[] | null | undefined {
   const start = blocks
     .map((b) => String.fromCharCode(48 + (b.horiz ? b.x : b.y)))
@@ -57,31 +94,33 @@ export function solveBoard(
     parents = [-1],
     steps: (Slide | null)[] = [null],
     seen = new Set([start]);
-  const keyIndex = blocks.findIndex((b) => b.key);
-  const occupied = new Int8Array(36);
+  const keyIndex = blocks.findIndex((b) => b.key),
+    key = blocks[keyIndex];
+  const occupied = new Int8Array(size * size);
   for (let i = 0; i < queue.length; i++) {
     if (i % 64 === 0 && performance.now() >= deadline) return undefined;
     const state = queue[i];
-    if (state.charCodeAt(keyIndex) - 48 + blocks[keyIndex].len === 6) {
-      const path: Slide[] = [];
-      for (let j = i; parents[j] >= 0; j = parents[j]) path.push(steps[j]!);
-      return path.reverse();
-    }
-    if (seen.size > cap) return undefined;
     occupied.fill(-1);
     for (let j = 0; j < blocks.length; j++) {
       const b = blocks[j],
         pos = state.charCodeAt(j) - 48;
       for (let n = 0; n < b.len; n++)
-        occupied[b.horiz ? b.y * 6 + pos + n : (pos + n) * 6 + b.x] = j;
+        occupied[b.horiz ? b.y * size + pos + n : (pos + n) * size + b.x] = j;
     }
+    if (wayClear(occupied, key, state.charCodeAt(keyIndex) - 48, size)) {
+      const path: Slide[] = [];
+      for (let j = i; parents[j] >= 0; j = parents[j]) path.push(steps[j]!);
+      return path.reverse();
+    }
+    if (seen.size > cap) return undefined;
     for (let j = 0; j < blocks.length; j++) {
       const b = blocks[j],
         pos = state.charCodeAt(j) - 48;
       for (const dir of [-1, 1])
-        for (let p = pos + dir; p >= 0 && p + b.len <= 6; p += dir) {
+        for (let p = pos + dir; p >= 0 && p + b.len <= size; p += dir) {
           const edge = dir < 0 ? p : p + b.len - 1;
-          if (occupied[b.horiz ? b.y * 6 + edge : edge * 6 + b.x] !== -1) break;
+          if (occupied[b.horiz ? b.y * size + edge : edge * size + b.x] !== -1)
+            break;
           const next =
             state.slice(0, j) +
             String.fromCharCode(48 + p) +
@@ -151,30 +190,38 @@ export function boardGenerationOptions(options: BoardGenerationOptions = {}) {
   };
 }
 type Field = { states: string[]; dist: Int16Array };
-// Every position reachable from `blocks`, with its optimal distance to escape.
-export function boardField(blocks: Block[], cap = 40000): Field | null {
+// Every position reachable from `blocks`, with its fewest slides to a clear way out.
+export function boardField(
+  blocks: Block[],
+  cap = 40000,
+  size: BoardSize = DEFAULT_BOARD_SIZE,
+): Field | null {
   const start = blocks
     .map((b) => String.fromCharCode(48 + (b.horiz ? b.x : b.y)))
     .join('');
   const states = [start],
     index = new Map([[start, 0]]),
     keyIndex = blocks.findIndex((b) => b.key),
-    occupied = new Int8Array(36);
-  const neighbours = (state: string, visit: (next: string) => void) => {
+    occupied = new Int8Array(size * size);
+  const occupy = (state: string) => {
     occupied.fill(-1);
     for (let j = 0; j < blocks.length; j++) {
       const b = blocks[j],
         pos = state.charCodeAt(j) - 48;
       for (let n = 0; n < b.len; n++)
-        occupied[b.horiz ? b.y * 6 + pos + n : (pos + n) * 6 + b.x] = j;
+        occupied[b.horiz ? b.y * size + pos + n : (pos + n) * size + b.x] = j;
     }
+  };
+  const neighbours = (state: string, visit: (next: string) => void) => {
+    occupy(state);
     for (let j = 0; j < blocks.length; j++) {
       const b = blocks[j],
         pos = state.charCodeAt(j) - 48;
       for (const dir of [-1, 1])
-        for (let p = pos + dir; p >= 0 && p + b.len <= 6; p += dir) {
+        for (let p = pos + dir; p >= 0 && p + b.len <= size; p += dir) {
           const edge = dir < 0 ? p : p + b.len - 1;
-          if (occupied[b.horiz ? b.y * 6 + edge : edge * 6 + b.x] !== -1) break;
+          if (occupied[b.horiz ? b.y * size + edge : edge * size + b.x] !== -1)
+            break;
           visit(
             state.slice(0, j) +
               String.fromCharCode(48 + p) +
@@ -192,12 +239,15 @@ export function boardField(blocks: Block[], cap = 40000): Field | null {
       }
     });
   }
-  // Slides are reversible, so a breadth-first sweep out from every escaped
+  // Slides are reversible, so a breadth-first sweep out from every solved
   // position gives each position its optimal number of slides.
   const dist = new Int16Array(states.length).fill(-1),
     queue: number[] = [];
   states.forEach((s, i) => {
-    if (s.charCodeAt(keyIndex) - 48 + blocks[keyIndex].len === 6) {
+    occupy(s);
+    if (
+      wayClear(occupied, blocks[keyIndex], s.charCodeAt(keyIndex) - 48, size)
+    ) {
       dist[i] = 0;
       queue.push(i);
     }
