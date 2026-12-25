@@ -29,7 +29,7 @@ export const viewport: Viewport = {
 };
 const baseMetadata: Metadata = {
   title: 'Fearville',
-  icons: { icon: '/fearville-logo.png', apple: '/fearville-logo.png' },
+  icons: { icon: '/fearville-icon.png', apple: '/fearville-icon.png' },
   description:
     'An in-person Horrors of Fearville companion for Storytellers and players.',
 };

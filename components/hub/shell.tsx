@@ -1,5 +1,5 @@
 'use client';
-/* oxlint-disable next/no-img-element -- Local supplied logo, shared with favicon. */
+/* oxlint-disable next/no-img-element -- Local supplied logo. */
 import { UiText } from '@/components/ui-text';
 import AppLink from '@/components/app-link';
 import { useState } from 'react';
@@ -34,7 +34,7 @@ const navigation = [
 export function Brand() {
   return (
     <AppLink className="hub-brand" href="/" aria-label="Fearville home">
-      <img src="/fearville-logo.png" alt="" width="44" height="44" />
+      <img src="/fearville-logo.webp" alt="" width="44" height="44" />
       <span>Fearville</span>
     </AppLink>
   );

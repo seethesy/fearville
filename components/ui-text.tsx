@@ -63,6 +63,11 @@ async function textRequest(body: Record<string, unknown>) {
   return data;
 }
 
+/** The server keeps its answer for 30 s, so asking sooner brings nothing new. */
+const POLL_MS = 30_000;
+/** Edit mode shows other editors' drafts and changes sooner. */
+const EDIT_POLL_MS = 5_000;
+
 export function TextProvider({ children }: { children: React.ReactNode }) {
   const { state } = useAccount();
   const accountId = state?.account?.id;
@@ -114,19 +119,22 @@ export function TextProvider({ children }: { children: React.ReactNode }) {
     };
   }, [accountId]);
   const canEdit = role.editor;
+  const editing = edit && canEdit;
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       if (!document.hidden) {
         await refresh();
-        if (edit && canEdit) await refreshDrafts();
+        if (editing) await refreshDrafts();
       }
-      if (!stopped) timer = setTimeout(poll, edit ? 5000 : 3000);
+      // Polls can overlap when the page is shown again: keep one timer.
+      clearTimeout(timer);
+      if (!stopped) timer = setTimeout(poll, editing ? EDIT_POLL_MS : POLL_MS);
     };
     void poll();
     const resume = () => {
-      if (!document.hidden) void refresh();
+      if (!document.hidden) void poll();
     };
     document.addEventListener('visibilitychange', resume);
     return () => {
@@ -134,7 +142,7 @@ export function TextProvider({ children }: { children: React.ReactNode }) {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', resume);
     };
-  }, [refresh, refreshDrafts, edit, canEdit]);
+  }, [refresh, refreshDrafts, editing]);
   const both = async () => {
     await Promise.all([refresh(), refreshDrafts()]);
   };
@@ -143,7 +151,7 @@ export function TextProvider({ children }: { children: React.ReactNode }) {
       value={{
         overrides,
         drafts,
-        edit: edit && canEdit,
+        edit: editing,
         canEdit,
         admin: role.admin,
         setEdit,

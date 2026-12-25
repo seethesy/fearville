@@ -1,5 +1,5 @@
 'use client';
-/* oxlint-disable next/no-img-element -- Local supplied logo, shared with favicon. */
+/* oxlint-disable next/no-img-element -- Local supplied logo. */
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { useAccount } from '@/components/hub/account-context';
 import { useReducedMotion } from '@/hooks/use-motion';
@@ -13,7 +13,7 @@ import {
 } from '@/lib/page-motion';
 import { playSound, type SoundHandle } from '@/components/hub/sound';
 
-const LOGO = '/fearville-logo.png';
+const LOGO = '/fearville-logo.webp';
 const WORD = 'Fearville'.split('');
 /** When the lockup leaves for the page's own mark (motion.css keeps the same). */
 const LEAVE_AT = 1600;
