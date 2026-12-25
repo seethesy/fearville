@@ -4,6 +4,7 @@
 @import './styles/tokens.css';
 @import './styles/fonts.css';
 @import './styles/parts.css';
+@import './styles/role-art.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -2551,13 +2552,6 @@ h3,
   border-radius: var(--shape-field);
 }
 
-.role-icon {
-  width: 1.5em;
-  height: 1.5em;
-  display: inline-block;
-  vertical-align: middle;
-  flex-shrink: 0;
-}
 .role-picker {
   margin-bottom: 1.5rem;
 }

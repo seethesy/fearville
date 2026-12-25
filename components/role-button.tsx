@@ -18,7 +18,7 @@ import { curseRating, hasStrength, roleRating } from '@/lib/game/hof/strength';
 import { curseDef, role } from '@/lib/game/types';
 import { toneOf } from './bubble-picker-model';
 import { RoleCard } from './role-card';
-import { RoleIcon } from './role-icon';
+import { CurseIcon, RoleIcon } from './role-icon';
 import { StrengthPips } from './strength-pips';
 import { useLiveText } from './text-context';
 
@@ -134,9 +134,9 @@ export function RoleButton({
         {...state}
       >
         {r ? (
-          <RoleIcon role={id} />
+          <RoleIcon role={id} tone="team" />
         ) : (
-          <span className="role-button-icon" aria-hidden="true" />
+          <CurseIcon curse={id} tone="team" />
         )}
         <span className="role-button-name" aria-hidden="true">
           {name}

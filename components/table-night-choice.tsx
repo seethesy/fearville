@@ -18,7 +18,8 @@ import { useRoleName } from '@/components/role-text';
 export type ChoiceClock = { seconds: number; share: number; urgent: boolean };
 
 /** The role's icon beside the night choice's title, named for assistive
- * technology: the role the player's own view gives the choice. */
+ * technology: the role the player's own view gives the choice. Neutral, so
+ * the screen looks the same for every role from across the table. */
 function ChoiceRoleIcon({ id }: { id: string }) {
   const name = useRoleName()(id, role(id)?.name ?? '');
   return (

@@ -46,7 +46,8 @@ function SeatStatuses({ player }: { player: Player }) {
   );
 }
 
-/** The role, with the Drunk's shown Villager; never the team. */
+/** The role, with the Drunk's shown Villager; never the team, so its icon is
+ * neutral. */
 function SeatRole({ player }: { player: Player }) {
   return (
     <span className="seat-role">
