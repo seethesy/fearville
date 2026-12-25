@@ -8,7 +8,7 @@
 |---|---|---|
 | 1 | How the shell loads the server-rendered site | **Capacitor 8, option (a):** `server.url` pointed at the hosted site, plus `server.errorPath` for a bundled offline/error page |
 | 2 | iOS sign-in browser | **`ASWebAuthenticationSession`** through a small local plugin (`FearvilleAuth`); Android uses **Custom Tabs** (`@capacitor/browser`) |
-| 3 | How the WebView becomes signed in after the native-code exchange | **`/api/accounts/exchange` sets the HttpOnly `ct_account` cookie** as well as returning `accountToken` |
+| 3 | How the WebView becomes signed in after the native-code exchange | **`/api/accounts/exchange` sets the HttpOnly `ct_account` cookie** and does not return the session token |
 | 4 | Device checks before the shell tickets | **Android checks now** (Art, on Windows with Android Studio). **iOS checks are part of the iOS shell's acceptance.** |
 
 ## Why (a) and not (b) or (c)
@@ -40,11 +40,11 @@ All three options run the same hosted site in the platform WebView (WKWebView / 
   The web app only checks `capabilities`, so older app builds keep working.
 - **Detection:** `isNativeShell()` / `capabilities()` from `lib/native/bridge.ts`. No user-agent sniffing.
 - **Sign-in:** never inside the WebView.
-  1. The web app calls `/api/accounts/start` with a PKCE `nativeChallenge`.
+  1. The web app (`lib/accounts/sign-in.ts`) calls `/api/accounts/start` with a PKCE `nativeChallenge`. The verifier stays in memory for that one attempt.
   2. It calls `FearvilleNative.call('auth.open', { url })`.
   3. **iOS:** `FearvilleAuth.start` runs `ASWebAuthenticationSession` (callback scheme `fearville`, shares Safari cookies) and resolves with the `fearville://signin?code=…` URL. **Android:** Custom Tabs open, and the `fearville://signin` intent arrives through `@capacitor/app`'s `appUrlOpen`.
   4. Either way the web layer receives `{type: 'signin', code}` and POSTs `/api/accounts/exchange` same-origin.
-  5. The response sets the HttpOnly `ct_account` cookie, so the WebView is signed in and page scripts never see the token.
+  5. The response sets the HttpOnly `ct_account` cookie, so the WebView is signed in. The body carries no token, so page scripts never see it.
   6. Sign in with Apple uses the native Apple sheet on iOS (built on the iOS shell).
 - **Deep links:** Universal Links / App Links for invite URLs. The `fearville://` scheme stays for sign-in.
 
