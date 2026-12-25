@@ -8,6 +8,7 @@ import {
   DESKTOP,
   expectAccessible,
   nightTaskPlayer,
+  onPhone,
   openFixture,
   PHONE,
   skipTutorials,
@@ -131,7 +132,7 @@ for (const [width, viewport] of [
   test.describe(`at ${width} width`, () => {
     test.use({ viewport });
 
-    test('the current step leads the night, with who it concerns and its action in view', async ({
+    test(`the current step leads the night, with who it concerns and its action in view${onPhone(width === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -203,7 +204,7 @@ for (const [width, viewport] of [
       await expectStepAboveFold(page);
     });
 
-    test('a player confirms a night choice and the Storyteller rules on it', async ({
+    test(`a player confirms a night choice and the Storyteller rules on it${onPhone(width === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -260,7 +261,7 @@ for (const [width, viewport] of [
       ).toBeVisible();
     });
 
-    test('the Storyteller works through the night order, defers a task, skips one only after confirming, and undoes it', async ({
+    test(`the Storyteller works through the night order, defers a task, skips one only after confirming, and undoes it${onPhone(width === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -398,7 +399,9 @@ for (const [width, viewport] of [
         );
     });
 
-    test('dawn makes the night’s deaths public', async ({ page }) => {
+    test(`dawn makes the night’s deaths public${onPhone(width === 'phone')}`, async ({
+      page,
+    }) => {
       await skipTutorials(page);
       await openFixture(page, 'night-2-no-rite');
       const victim = await nightTaskPlayer(page, 'Judge');

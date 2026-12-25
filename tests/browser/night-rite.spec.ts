@@ -80,7 +80,9 @@ function legalMove(board: Piece[]) {
   return null;
 }
 
-test('a legal Escape Fearville slide changes the board', async ({ page }) => {
+test('a legal Escape Fearville slide changes the board @webkit', async ({
+  page,
+}) => {
   await skipTutorials(page);
   await closeNightPopups(page);
   // Night 2 with only Escape Fearville vigils; the Sandbox Storyteller can
@@ -159,7 +161,7 @@ async function openVigil(page: Page, fixture: string) {
 test.describe('vigil boards on a phone', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
 
-  test('the Sphinx has Street and Clues tabs, and only evil seats hold forged clues', async ({
+  test('the Sphinx has Street and Clues tabs, and only evil seats hold forged clues @webkit', async ({
     page,
   }) => {
     const seats = await openVigil(page, 'rite-grid');

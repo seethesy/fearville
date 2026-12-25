@@ -70,7 +70,7 @@ async function chooseRoles(card: Locator, count: number) {
   await expect(chip(card)).toHaveAttribute('data-done');
 }
 
-test('the Setup step lists each decision in play, empty until made; the first night starts once all are made', async ({
+test('the Setup step lists each decision in play, empty until made; the first night starts once all are made @webkit', async ({
   page,
 }) => {
   test.setTimeout(150_000);

@@ -10,6 +10,7 @@ import {
   expectAccessible,
   expectNoSidewaysScroll,
   expectTapHeight,
+  onPhone,
   openFixture,
   openSizedFixture,
   skipTutorials,
@@ -70,7 +71,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('the circle, the seat card and the Storyteller line come first, then the actions and everyone at the table', async ({
+    test(`the circle, the seat card and the Storyteller line come first, then the actions and everyone at the table${onPhone(label === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);

@@ -76,7 +76,7 @@ async function firstRows(page: Page) {
   });
 }
 
-test('phone: the Storyteller reorders seats by tap and keyboard, an unseated player blocks the start, and Remove and dummy seats live on the Lobby tab', async ({
+test('phone: the Storyteller reorders seats by tap and keyboard, an unseated player blocks the start, and Remove and dummy seats live on the Lobby tab @webkit', async ({
   page,
 }) => {
   test.setTimeout(120_000);

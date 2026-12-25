@@ -12,6 +12,7 @@ import {
   chooseFromDropdown,
   expectAccessible,
   expectNoSidewaysScroll,
+  onPhone,
   openSizedFixture,
   openTab,
   placeRoleSet,
@@ -62,7 +63,7 @@ for (const [label, size] of [
   ['phone', PHONE],
   ['desktop', WIDE],
 ] as const)
-  test(`${label}: the Setup tab runs four steps, marks what is left and unlocks Start as each is met`, async ({
+  test(`${label}: the Setup tab runs four steps, marks what is left and unlocks Start as each is met${onPhone(size === PHONE)}`, async ({
     page,
   }) => {
     test.setTimeout(120_000);

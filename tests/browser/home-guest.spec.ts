@@ -5,6 +5,7 @@ import {
   createLobby,
   expectAccessible,
   expectNoSidewaysScroll,
+  onPhone,
 } from './support';
 import { ownRateLimit } from './puzzles';
 
@@ -37,7 +38,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('the whole guest home fits on one screen, join first', async ({
+    test(`the whole guest home fits on one screen, join first${onPhone(label === 'phone')}`, async ({
       page,
     }) => {
       await page.goto('/');
@@ -131,7 +132,7 @@ for (const [label, viewport] of [
     });
   });
 
-test('a guest joins with a code and a name, and an unknown code is refused beside the form', async ({
+test('a guest joins with a code and a name, and an unknown code is refused beside the form @webkit', async ({
   page,
   browser,
 }) => {

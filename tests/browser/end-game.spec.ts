@@ -8,6 +8,7 @@ import {
   expectFocusTrapped,
   expectNoSidewaysScroll,
   expectTapHeight,
+  onPhone,
   openFixture,
   openSizedFixture,
   PHONE,
@@ -105,7 +106,7 @@ for (const [width, viewport] of [
   test.describe(`at ${width} width`, () => {
     test.use({ viewport });
 
-    test('the game-end popup names the winner, takes MVP votes and asks for feedback; Return to lobby brings everyone back', async ({
+    test(`the game-end popup names the winner, takes MVP votes and asks for feedback; Return to lobby brings everyone back${onPhone(width === 'phone')}`, async ({
       page,
     }) => {
       // Feedback prompts go to a random sample (lib/feedback/client.ts).

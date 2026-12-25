@@ -11,6 +11,7 @@ import {
   expectAccessible,
   expectNoSidewaysScroll,
   expectWithinWidth,
+  onPhone,
   openFixture,
   openTab,
   skipTutorials,
@@ -84,7 +85,7 @@ for (const viewport of [PHONE, WIDE]) {
   test.describe(`at ${viewport.width}px`, () => {
     test.use({ viewport });
 
-    test('notes open on three tabs, and a guess comes from the role list with Maybe or Confirmed', async ({
+    test(`notes open on three tabs, and a guess comes from the role list with Maybe or Confirmed${onPhone(phone)}`, async ({
       page,
     }) => {
       await openNotes(page);
@@ -238,7 +239,7 @@ for (const viewport of [PHONE, WIDE]) {
       await expect(dialog).toContainText('1 ruled out role is hidden.');
     });
 
-    test('Cursed and Feared mark a player on chosen nights, shown on the closed row', async ({
+    test(`Cursed and Feared mark a player on chosen nights, shown on the closed row${onPhone(phone)}`, async ({
       page,
     }) => {
       // Night 2: the night picker offers Night 1 and Night 2.

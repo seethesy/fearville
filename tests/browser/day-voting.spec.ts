@@ -20,6 +20,7 @@ import {
   expectAccessible,
   expectNoSidewaysScroll,
   expectWithinWidth,
+  onPhone,
   openFixture,
   openSizedFixture,
   openTab,
@@ -89,7 +90,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('a player sees the count against the votes needed and votes yes, then no, with one tap', async ({
+    test(`a player sees the count against the votes needed and votes yes, then no, with one tap${onPhone(label === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -167,7 +168,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('the count updates without a reload when anyone votes', async ({
+    test(`the count updates without a reload when anyone votes${onPhone(label === 'phone')}`, async ({
       page,
       context,
     }) => {
