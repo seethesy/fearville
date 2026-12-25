@@ -1,4 +1,5 @@
 'use client';
+import { useCrashReport } from '@/components/crash-reports';
 import { PAGE_ERROR_TITLE, PageErrorPanel } from '@/components/page-error';
 
 // Rendered by vinext in place of the whole document when the root layout or
@@ -6,7 +7,8 @@ import { PAGE_ERROR_TITLE, PageErrorPanel } from '@/components/page-error';
 // no navigation, no site text. The layout's stylesheet is already on the page;
 // importing it here would load it twice on every page. When the layout failed
 // on the server there is none, and `color-scheme` alone keeps the page dark.
-export default function GlobalError() {
+export default function GlobalError({ error }: { error: unknown }) {
+  useCrashReport(error);
   return (
     <html lang="en" className="dark" style={{ colorScheme: 'dark' }}>
       <body>

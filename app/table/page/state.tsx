@@ -3,6 +3,7 @@ import { playSound } from '@/components/hub/sound';
 import { haptic } from '@/lib/native/bridge';
 import { useKeepAwake, useKeepAwakeSetting } from '@/hooks/use-keep-awake';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { noteTable } from '@/lib/crash-reports/client';
 import { newestView } from '@/lib/game/live';
 import type { GameView } from '@/lib/game/view';
 import type { Control, SetupStep } from '@/lib/game/types';
@@ -103,6 +104,8 @@ export function useTableState() {
     const accepted = newestView(latestGame.current, incoming);
     if (accepted === latestGame.current) return;
     latestGame.current = accepted;
+    // Before the view is drawn: a view that cannot be is what gets reported.
+    noteTable(accepted.code, accepted.phase);
     setGame(accepted);
     setOffset(accepted.serverNow - Date.now());
     for (const waiter of versionWaiters.current)

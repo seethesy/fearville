@@ -50,6 +50,10 @@ integration test server's bindings); the staging tools refuse a missing or
 unknown value. Deploys run only in CI:
 [deploy-pipeline.md](deploy-pipeline.md), [cloudflare-deploy.md](cloudflare-deploy.md).
 
+The browser sends crash reports straight to Sentry, the one outside service it
+posts to; `SENTRY_BROWSER_DSN` turns them on per environment
+([crash-reports.md](crash-reports.md)).
+
 ## Clients
 
 - **Web**: the same Worker renders the hub (`app/page.tsx` and sibling routes)
