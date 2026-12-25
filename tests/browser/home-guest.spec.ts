@@ -1,7 +1,11 @@
 // The guest home, at phone and desktop width: one screen with the join form
 // first (code, name, Join), then Host a game, Puzzle Room and How to play.
 import { expect, test, type Page } from '@playwright/test';
-import { createLobby, expectNoSidewaysScroll } from './support';
+import {
+  createLobby,
+  expectAccessible,
+  expectNoSidewaysScroll,
+} from './support';
 import { ownRateLimit } from './puzzles';
 
 const PHONE = { width: 390, height: 844 };
@@ -40,6 +44,7 @@ for (const [label, viewport] of [
       await expect(
         page.getByRole('heading', { level: 1, name: 'Join a game' }),
       ).toBeVisible();
+      if (label === 'phone') await expectAccessible(page, 'home');
 
       // The code field, the name field, Join and the three rows, in that
       // order, all above the bottom of the screen.
@@ -147,6 +152,7 @@ test('a guest joins with a code and a name, and an unknown code is refused besid
     await joinButton(page).click();
     const panel = page.locator('.entry-panel');
     await expect(panel.getByRole('alert')).toHaveText('Session not found.');
+    if (size === PHONE) await expectAccessible(page, 'join');
   }
 
   // A valid code and name join the table; Go on the name submits.

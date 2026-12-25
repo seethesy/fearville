@@ -6,6 +6,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   DESKTOP,
+  expectAccessible,
   nightTaskPlayer,
   openFixture,
   PHONE,
@@ -166,6 +167,7 @@ for (const [width, viewport] of [
       await expect(page.getByRole('button', { name: /Skip/ })).toHaveCount(0);
 
       await expectStepAboveFold(page);
+      if (width === 'phone') await expectAccessible(page, 'night tasks');
 
       // Resolve is the primary button inside the opened task.
       const dialog = await openTask(page, 'Monster');

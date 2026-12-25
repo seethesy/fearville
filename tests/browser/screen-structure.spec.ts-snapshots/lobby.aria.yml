@@ -1,0 +1,63 @@
+- main:
+  - region "Sandbox point of view":
+    - strong: Viewing as Player 3
+    - paragraph: Sandbox · timers disabled
+    - text: ""
+    - radiogroup "Point of view":
+      - radio "Storyteller"
+      - radio "Player 1"
+      - radio "Player 2"
+      - radio "Player 3" [checked]
+      - radio "Player 4"
+      - radio "Player 5"
+      - radio "Player 6"
+      - radio "Player 7"
+      - radio "Player 8"
+      - radio "Player 9"
+      - radio /Player \d+/
+      - radio /Player \d+/
+      - radio /Player \d+/
+  - button "Copy table code QALOBY"
+  - status
+  - heading "Lobby" [level=1]
+  - group: /Horrors of Fearville Plus · \d+ players/
+  - tabpanel "Lobby":
+    - region "The table":
+      - heading "The table" [level=2]
+      - paragraph: Tap an empty seat to move
+      - list:
+        - listitem: "Seat 1: Player 1"
+        - listitem: "Seat 2: Player 2"
+        - listitem: "Seat 3: Player 3 (you)"
+        - listitem: "Seat 4: Player 4"
+        - listitem: "Seat 5: Player 5"
+        - listitem: "Seat 6: Player 6"
+        - listitem: "Seat 7: Player 7"
+        - listitem: "Seat 8: Player 8"
+        - listitem: "Seat 9: Player 9"
+        - listitem: "/Seat \\d+: Player \\d+/"
+        - listitem: "/Seat \\d+: Player \\d+/"
+        - listitem: "/Seat \\d+: Player \\d+/"
+    - region "Seat 3 · you":
+      - heading "Seat 3 · you" [level=2]
+      - paragraph: Waiting for QA Storyteller to deal the roles.
+    - button "Leave seat"
+    - button "Invite a friend"
+    - button "Browse this script’s roles"
+    - region "At the table":
+      - heading "At the table" [level=2]
+      - text: /\d+ of \d+ seated/
+      - list:
+        - listitem: Player 1 Seat 1
+        - listitem: Player 2 Seat 2
+        - listitem: Player 3 (you) Seat 3
+        - listitem: Player 4 Seat 4
+        - listitem: Player 5 Seat 5
+        - listitem: Player 6 Seat 6
+        - listitem: Player 7 Seat 7
+        - listitem: Player 8 Seat 8
+        - listitem: Player 9 Seat 9
+        - listitem: /Player \d+ Seat \d+/
+        - listitem: /Player \d+ Seat \d+/
+        - listitem: /Player \d+ Seat \d+/
+  - button "Leave lobby"

@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   boxOf,
   closeNightPopups,
+  expectAccessible,
   openFixture,
   PHONE,
   skipTutorials,
@@ -207,6 +208,7 @@ test.describe('vigil boards on a phone', () => {
     const rite = page.getByRole('region', { name: 'Night Rite' });
     const controls = rite.locator('.altar-scene .altar-control');
     await expect(controls).toHaveCount(3);
+    await expectAccessible(page, 'night rite');
     for (const control of await controls.all()) {
       const art = await boxOf(control.locator('.rite-altar-art'));
       expect(art.width).toBeLessThanOrEqual(72);

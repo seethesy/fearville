@@ -17,6 +17,7 @@ import {
   SMALL_PHONE,
   boxOf,
   closeNightPopups,
+  expectAccessible,
   expectNoSidewaysScroll,
   expectWithinWidth,
   openFixture,
@@ -114,6 +115,7 @@ for (const [label, viewport] of [
           'false',
         );
       await expect(group(page, 'Waiting')).toContainText('You');
+      if (viewport === PHONE) await expectAccessible(page, 'day vote');
 
       // A live table has no Sandbox toolbar: the nominee, the count and the
       // vote buttons are on a 390×844 phone's first screen.

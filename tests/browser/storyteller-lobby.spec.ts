@@ -13,6 +13,7 @@ import {
   DESKTOP,
   PHONE,
   createLobby,
+  expectAccessible,
   expectNoSidewaysScroll,
   expectTapHeight,
   joinAsGuest,
@@ -94,6 +95,7 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
   expect(at.rows[2], 'the third player shows').toBeLessThan(at.fold);
   await expectNoSidewaysScroll(page);
   await expectTapHeight(handle(page, 'Player 1', 1));
+  await expectAccessible(page, 'lobby storyteller');
 
   // No win hint before the start, though no Horror is placed.
   await expect(page.getByText('No living Horror')).toHaveCount(0);

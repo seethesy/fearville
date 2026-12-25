@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
+  expectAccessible,
   expectNoSidewaysScroll,
   expectTapHeight,
   openFixture,
@@ -101,6 +102,7 @@ for (const [label, viewport] of [
 
       for (const name of ACTIONS) await expectTapHeight(action(page, name));
       await expectNoSidewaysScroll(page);
+      if (label === 'phone') await expectAccessible(page, 'lobby player');
 
       const at = await layout(page);
       // AC: the circle, the seat card and the line naming the Storyteller

@@ -8,6 +8,7 @@ import {
   PHONE,
   boxOf,
   closeNightPopups,
+  expectAccessible,
   expectNoSidewaysScroll,
   expectWithinWidth,
   openFixture,
@@ -97,6 +98,7 @@ for (const viewport of [PHONE, WIDE]) {
       const player = row(page, 'Player 2');
       await player.click();
       await expect(player).toHaveAttribute('aria-expanded', 'true');
+      if (phone) await expectAccessible(page, 'notes');
       const trigger = page.getByRole('button', {
         name: 'Role guess for Player 2: No guess',
       });

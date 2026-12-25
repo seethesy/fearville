@@ -21,6 +21,7 @@ export const READS = {
     'lib/game/hof/night.ts',
     'lib/game/hms/choices.ts',
   ],
+  'tests/accessibility.test.ts': ['tests/browser/'],
   'tests/account-deletion-store.test.ts': ['drizzle/'],
   'tests/admin-browse.test.ts': ['drizzle/'],
   'tests/brand-images.test.ts': ['app/', 'components/', 'lib/', 'public/'],

@@ -7,6 +7,7 @@ import {
   DESKTOP,
   PHONE,
   createLobby,
+  expectAccessible,
   expectWithinWidth,
   skipTutorials,
 } from './support';
@@ -63,6 +64,7 @@ test('Help: lists the tours for a player and the Storyteller, replays one and cl
     help = player.getByRole('dialog', { name: 'Help & tutorials' });
     await expect(help).toBeVisible();
     await expectWithinWidth(help);
+    await expectAccessible(player, 'help');
     const walkthrough = help.getByRole('button', {
       name: /^(Start|Replay) Getting started$/,
     });

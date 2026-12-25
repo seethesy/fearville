@@ -42,6 +42,16 @@ The changed-only mode (`scripts/select-unit.mjs`) follows the imports of every u
 
 Install Chromium once with `npx playwright install chromium`. Where that download is blocked, set `PW_CHROMIUM_EXECUTABLE` to a local Chrome or Chromium binary (local runs only). Failure evidence goes to `work/browser-logs/`: traces, screenshots and videos, the HTML report and the worker's `server.log`.
 
+### Accessibility and structure
+
+Thirteen key screens are scanned once each with axe, at phone size, by the spec that already opens them: `expectAccessible(page, '<screen>')` in `tests/browser/support.ts`, with the screens listed in `tests/browser/accessibility.ts`. A fault of serious or critical impact fails the test and names the axe rule and the element. A fault that has to stay goes in `tests/browser/accessibility-allowlist.json` with its screen, rule, a CSS selector that matches only the faulty elements, and a reason; an entry that matches nothing fails too, so remove it with the fix. The `browser` job's summary prints how many entries are left. Dismiss tutorials before a scan (`skipTutorials`): an overlay hides the page behind it.
+
+`screen-structure.spec.ts` compares the accessibility tree of six screens (lobby, Storyteller setup, night choice, day vote, notes, game end) with the text files in `screen-structure.spec.ts-snapshots/`, all from fixture tables. A heading level, a role or a name that changes fails with a diff; something added passes. After an intended change, update that spec's snapshots and read the diff before committing it:
+
+```sh
+npm run test:browser -- screen-structure --update-snapshots
+```
+
 CI runs it only on pull requests that change what renders pages or serves their APIs, or the suite itself: `app/`, `components/`, `hooks/`, `lib/`, `db/`, `drizzle/`, `public/`, `tests/browser/`, `worker.ts`, `vite.config.ts`, `playwright.config.ts`, `package.json` or `package-lock.json` (`scripts/ci-changes.mjs`, which also decides when `check` and `integration` run: any change outside `docs/` and Markdown, deletions included). It runs as 6 parallel shards: `browser-build` builds `dist/` once and uploads it, six `browser shard i/6` jobs each start their own Worker with a fresh local D1 and run `playwright test --shard=i/6` (one worker per shard, because fixture tables have fixed codes), and the `browser` job merges the shards' blob reports into one HTML report (`browser-report` artifact) and fails if the build or any shard failed. `browser` is the check to require. A failing shard uploads its evidence as `browser-logs-shard-<i>`. Re-run one shard locally with `npm run test:browser -- --shard=2/6`; with `CI` set the suite writes a blob report to `work/browser-logs/blob/` instead of the HTML report.
 
 For API verification on Windows, build first and run `node scripts/local-api-test-server.mjs`. This serves the compiled worker directly at `http://127.0.0.1:3001`, avoiding development proxy restarts. Set `CT_TEST_URL` to that URL when running HTTP suites (`$env:CT_TEST_URL='http://127.0.0.1:3001'` in PowerShell). Start the server with `SQL_PORT` set (for example `3002`) and give the suites `CT_D1_URL` (`http://127.0.0.1:3002`) so their fixture SQL runs inside the server. The fixture database stays local. Use the normal development server for browser checks.

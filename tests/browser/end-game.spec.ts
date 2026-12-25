@@ -4,6 +4,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   DESKTOP,
+  expectAccessible,
   expectFocusTrapped,
   expectNoSidewaysScroll,
   expectTapHeight,
@@ -123,6 +124,7 @@ for (const [width, viewport] of [
       await expect(popup.getByText(TRAVELER)).toBeVisible();
       // MVP voting: the Storyteller has three votes.
       await expect(popup).toContainText('3 of 3 votes remaining.');
+      if (width === 'phone') await expectAccessible(page, 'game end');
       const mvp = popup.getByRole('button', { name: /^Player 2 / });
       await mvp.click();
       await expect(mvp).toHaveAttribute('aria-pressed', 'true');

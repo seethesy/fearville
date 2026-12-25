@@ -10,6 +10,7 @@ import {
   PHONE,
   boxOf,
   closeNightPopups,
+  expectAccessible,
   expectNoSidewaysScroll,
   nightTaskPlayer,
   openFixture,
@@ -108,6 +109,7 @@ for (const [label, viewport] of [
       ).toBeVisible();
       await expectTonightFirst(page, phone);
       const withChoice = await layout(page);
+      if (phone) await expectAccessible(page, 'night choice');
 
       // Without one: a card of the same shape in the same place.
       await viewAs(page, quiet);
