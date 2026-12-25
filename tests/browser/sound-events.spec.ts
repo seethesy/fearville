@@ -4,10 +4,11 @@
 // night prompt vibrates instead. A device plays its own feedback: a tap for
 // a press the server accepts, one knock per tab change, the organ with the
 // first open's Ember, the reveal as the character card turns, and the
-// puzzle's move and refusal sounds, spaced by their minimum gap. No sound
-// files exist in tests, so this checks what each device asks the player
-// for (the `fearville:sound` window event), not what is heard.
+// puzzle's move, refusal and solved sounds, each once. This checks what each
+// device asks the player for (the `fearville:sound` window event), not what
+// is heard.
 import { expect, test, type Page } from '@playwright/test';
+import { MOTION } from '../../lib/motion.ts';
 import {
   DESKTOP,
   PHONE,
@@ -28,6 +29,8 @@ import {
   freeEscapeBlock,
   openPuzzle,
   readEscape,
+  solvePuzzle,
+  type PuzzlePattern,
 } from './puzzles';
 
 type Heard = { event: string; occurrence?: string; at: number };
@@ -307,6 +310,55 @@ for (const [label, viewport] of [
         await page.keyboard.press(escapeKey(stuck.block, stuck.step));
         await expect.poll(() => heard(page)).toEqual(['rite.illegal']);
       });
+    });
+
+    test.describe('a solved puzzle', () => {
+      test.beforeEach(({ context }) => motionOn(context));
+      const SOLVED = 'puzzle.solved';
+
+      for (const pattern of ['lab', 'grid', 'ritual'] as PuzzlePattern[])
+        test(`${pattern}: the solved sound plays once`, async ({ page }) => {
+          await listen(page);
+          await openPuzzle(page, pattern);
+          await solvePuzzle(page, pattern);
+          await expect.poll(() => heard(page)).toContain(SOLVED);
+          await passTime(page, 3_000);
+          const sounds = await heard(page);
+          expect(sounds.filter((e) => e === SOLVED)).toHaveLength(1);
+        });
+
+      for (const motion of ['no-preference', 'reduce'] as const)
+        test(`board: the last slide lands with its own sound, then the solved sound plays once (motion: ${motion})`, async ({
+          page,
+        }) => {
+          await page.emulateMedia({ reducedMotion: motion });
+          await listen(page);
+          await openPuzzle(page, 'board');
+          await solvePuzzle(page, 'board');
+          await passTime(page, 3_000);
+          await expect(
+            page.getByRole('region', { name: 'Solved' }),
+          ).toBeVisible();
+          const { sounds } = await ears(page);
+          expect(sounds.slice(-2).map((s) => s.event)).toEqual([
+            'rite.move.escape',
+            SOLVED,
+          ]);
+          expect(sounds.filter((s) => s.event === SOLVED)).toHaveLength(1);
+          const [landing, solved] = sounds.slice(-2);
+          if (motion === 'no-preference')
+            // The block lands, the centre's glow goes, and the harp starts.
+            expect(solved.at - landing.at).toBeGreaterThanOrEqual(
+              MOTION.glide + MOTION.endingGlow - 50,
+            );
+          // Opening the page again plays neither sound.
+          await page.reload();
+          await expect(
+            page.getByRole('button', { name: 'Hint', exact: true }),
+          ).toBeVisible();
+          await passTime(page, 3_000);
+          expect(await heard(page)).not.toContain(SOLVED);
+        });
     });
 
     test.describe('the first open', () => {

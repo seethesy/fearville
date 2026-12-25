@@ -7,9 +7,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import {
-  catchingUp,
-  claimMoment,
-  markMomentSeen,
+  motionSwitchedOff,
+  newMoment,
   prefersReducedMotion,
 } from '@/lib/motion';
 
@@ -60,18 +59,7 @@ export function useMoment(
   useEffect(() => {
     if (!ready) return;
     const current = key ?? null;
-    if (!baseline.current) {
-      baseline.current = { key: current };
-      if (current) markMomentSeen(current);
-      return;
-    }
-    if (current === baseline.current.key) return;
-    baseline.current = { key: current };
-    if (current && catchingUp()) {
-      markMomentSeen(current);
-      return;
-    }
-    if (!current || !claimMoment(current)) return;
+    if (!newMoment(baseline, current) || motionSwitchedOff()) return;
     // Start on the next frame, so the moment begins from its first state.
     const frame = requestAnimationFrame(() => setPlaying(current));
     return () => cancelAnimationFrame(frame);

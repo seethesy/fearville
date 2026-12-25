@@ -1,4 +1,5 @@
 'use client';
+import type { ReactNode } from 'react';
 import type { RitePuzzleView } from '@/lib/rite/view';
 import { boardSize } from '@/lib/rite/board';
 import { EscapeBoard } from '../escape-board.tsx';
@@ -10,6 +11,7 @@ export function Escape({
   busy,
   watching = false,
   onBlocked,
+  ending,
 }: {
   puzzle: RitePuzzleView;
   send: Send;
@@ -18,6 +20,8 @@ export function Escape({
   watching?: boolean;
   /** The player pushed a block that the board does not let move. */
   onBlocked?: () => void;
+  /** The win scene, drawn over the board. */
+  ending?: ReactNode;
 }) {
   const active = puzzle.phase === 'turn' && !busy;
   return (
@@ -33,6 +37,7 @@ export function Escape({
           send('riteBoardMove', { block, x, y, turn: puzzle.turn })
         }
         onBlocked={onBlocked}
+        ending={ending}
       />
       {!watching && (
         <p className="hint">

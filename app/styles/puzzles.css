@@ -257,8 +257,10 @@
   white-space: nowrap;
 }
 /* Solved: the board fades and a card in the board's palette offers the
-   next step. */
-.puzzle-player-complete .puzzle-board > :not(.solved-burst) {
+   next step. The Escape board keeps its lit frame bright instead (motion.css). */
+.puzzle-player-complete:not([data-pattern='board'])
+  .puzzle-board
+  > :not(.solved-burst) {
   opacity: 0.45;
 }
 .puzzle-player.puzzle-player-complete .puzzle-dock {

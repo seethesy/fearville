@@ -8,6 +8,7 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from 'react';
 import type { Block, BoardSize } from '@/lib/rite/types';
 import { boardSolved, slide, type Slide } from '@/lib/rite/board';
@@ -64,6 +65,7 @@ export function EscapeBoard({
   turn = 'play',
   named = false,
   gather = false,
+  ending,
   onMove,
   onBlocked,
 }: {
@@ -81,6 +83,8 @@ export function EscapeBoard({
    * the block back. For a board where one move ends the turn.
    */
   gather?: boolean;
+  /** The win scene (`EscapeEnding`), drawn inside the frame over the board. */
+  ending?: ReactNode;
   /**
    * `nudge` marks one arrow press, which a caller may join with the one
    * before. A promise of false means the move was refused elsewhere.
@@ -288,6 +292,7 @@ export function EscapeBoard({
             );
           })}
         </div>
+        {ending}
       </EscapeFrame>
       {!still && (
         <p className="sr-only" id={help}>

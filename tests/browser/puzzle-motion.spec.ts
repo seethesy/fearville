@@ -1,7 +1,8 @@
 // Puzzle moves animate: an accepted move glides to its new place in all four
 // puzzles, once per move, in the Puzzle Room and in a vigil, and nothing
 // glides under Reduce motion (hooks/use-glide.ts). A solve plays the solved
-// moment once (components/rite/solved-moment.tsx).
+// moment once (components/rite/solved-moment.tsx); Escape Fearville's own
+// ending is in escape-ending.spec.ts, and in a vigil here.
 import {
   expect,
   test,
@@ -665,7 +666,7 @@ for (const [name, viewport] of [
       reducedMotion: 'no-preference',
     });
 
-    for (const pattern of ['board', 'lab', 'grid', 'ritual'] as PuzzlePattern[])
+    for (const pattern of ['lab', 'grid', 'ritual'] as PuzzlePattern[])
       test(`solving ${PUZZLE_NAMES[pattern]} plays the solved moment once and ends on the Solved card`, async ({
         page,
       }) => {
@@ -702,8 +703,8 @@ for (const [name, viewport] of [
     }) => {
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await recordAnimations(page);
-      await openPuzzle(page, 'board');
-      await solvePuzzle(page, 'board');
+      await openPuzzle(page, 'lab');
+      await solvePuzzle(page, 'lab');
       let solved = await expectSolvedEnd(page);
       await solved.getByRole('button', { name: 'Copy replay link' }).click();
       await expect(solved).toContainText('Replay link copied.');
@@ -716,7 +717,7 @@ for (const [name, viewport] of [
         page.getByRole('button', { name: 'Reset', exact: true }),
       ).toBeVisible();
       await clearStyled(page);
-      await solvePuzzle(page, 'board');
+      await solvePuzzle(page, 'lab');
       await expect(page.locator('.puzzle-player[data-solving]')).toBeAttached();
       solved = await expectSolvedEnd(page);
       expect((await solvedCounts(page))['solved-rise']).toBe(1);
@@ -734,9 +735,9 @@ test.describe('solved under Reduce motion', () => {
 
   test('the board dims and the card shows at once', async ({ page }) => {
     await recordAnimations(page);
-    await openPuzzle(page, 'board');
+    await openPuzzle(page, 'lab');
     await clearStyled(page);
-    await solvePuzzle(page, 'board');
+    await solvePuzzle(page, 'lab');
     await expect(page.getByRole('region', { name: 'Solved' })).toBeVisible();
     await expect(page.locator('[data-solving]')).toHaveCount(0);
     await expect(page.locator('.puzzle-tools')).toHaveCount(0);
@@ -768,17 +769,19 @@ async function vigilSolution(page: Page) {
   const squad = rite.squads.find((s) => s.state.turn && s.state.blocks)!;
   const turn = squad.state.turn!;
   const steps = solveBoard(squad.state.blocks as Block[])!;
+  const members = turn.order.map(
+    (_, i) => turn.order[(turn.cursor + i) % turn.order.length],
+  );
   return {
-    members: squad.members.map(
-      (id) => game.players.find((p) => p.id === id)!.name,
-    ),
+    /** The member whose turn it is, then the others as their turns come. */
+    members: members.map((id) => game.players.find((p) => p.id === id)!.name),
     left: steps.length,
     move: {
       action: 'riteBoardMove',
       version,
       epoch: rite.epoch,
       night: game.night,
-      pov: turn.order[turn.cursor % turn.order.length],
+      pov: members[0],
       ...steps[0],
       turn: turn.token,
     },
@@ -802,10 +805,35 @@ async function openVigil(page: Page, seat: string) {
   ).toBeVisible();
 }
 
+/**
+ * A solved vigil's Escape board: its frame lit, and its carriage gone where
+ * the member's own board shows the way clear. A member who did not make the
+ * last slide still sees the older board, whose carriage stays.
+ */
+async function expectLit(device: Page, clear: boolean) {
+  await expect(device.locator('.escape-frame')).toHaveAttribute(
+    'data-ending',
+    'lit',
+  );
+  await expect(device.locator('.escape-light [data-layer="all"]')).toHaveCSS(
+    'opacity',
+    '1',
+  );
+  await expect(device.locator('.escape-board [data-key]')).toBeVisible({
+    visible: !clear,
+  });
+  expect(
+    (await played(device)).some((p) =>
+      p.className.includes('escape-ending-carriage'),
+    ),
+  ).toBe(clear);
+  await expect(device.locator('.escape-ending')).toHaveCount(0);
+}
+
 test.describe('a solved vigil', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'no-preference' });
 
-  test('each member watching plays the solved moment once, and a reload shows the Solved card without it', async ({
+  test('each member watching plays the ending once, and a reload shows the lit board and the Solved card without it', async ({
     page,
     context,
   }) => {
@@ -819,15 +847,19 @@ test.describe('a solved vigil', () => {
       await postRite(page, next.move);
       next = await vigilSolution(page);
     }
-    expect(next.members.length).toBeGreaterThanOrEqual(2);
-    // Two members watch on two devices.
+    // On two devices: the member who makes the last slide, and one whose turn
+    // is not next either, so their board stays as they last saw it.
+    expect(next.members.length).toBeGreaterThanOrEqual(3);
     await openVigil(page, next.members[0]);
     const other = await context.newPage();
     await skipTutorials(other);
     await closeNightPopups(other);
     await other.goto('/table');
-    await openVigil(other, next.members[1]);
-    for (const device of [page, other]) await clearStyled(device);
+    await openVigil(other, next.members[2]);
+    /** How many times the scene has started on a device. */
+    const endings = async (device: Page) =>
+      (await played(device)).filter((p) => p.className === 'escape-ending-glow')
+        .length;
 
     await postRite(page, next.move);
     for (const device of [page, other]) {
@@ -835,30 +867,27 @@ test.describe('a solved vigil', () => {
       const solved = rite.getByRole('region', { name: 'Solved' });
       await expect(solved).toBeVisible();
       await expect(solved).toContainText('Your vigil’s puzzle is complete.');
-      await expect
-        .poll(async () => (await solvedCounts(device))['solved-rise'])
-        .toBe(1);
-      expect((await solvedCounts(device))['solved-ring']).toBe(2);
-      await expect(device.locator('[data-solving]')).toHaveCount(0);
+      // The result is read out: focus is on its heading.
       await expect(
-        rite.locator('.rite-board > :not(.solved-burst)').first(),
-      ).toHaveCSS('opacity', '0.45');
+        solved.getByRole('heading', { name: 'Solved' }),
+      ).toBeFocused();
+      expect(await endings(device)).toBe(1);
+      await expectLit(device, device === page);
     }
     // Once per solve on each device.
     await passTime(page, 2_000);
-    for (const device of [page, other])
-      expect((await solvedCounts(device))['solved-rise']).toBe(1);
+    for (const device of [page, other]) expect(await endings(device)).toBe(1);
 
     // A reload shows the solved vigil at once.
     await other.reload();
-    await clearStyled(other);
-    await openVigil(other, next.members[1]);
+    await openVigil(other, next.members[2]);
     await expect(
       other
         .getByRole('region', { name: 'Night Rite' })
         .getByRole('region', { name: 'Solved' }),
     ).toBeVisible();
+    await expectLit(other, false);
     await passTime(other, 2_000);
-    expect((await solvedCounts(other))['solved-rise']).toBe(0);
+    expect(await endings(other)).toBe(0);
   });
 });

@@ -53,6 +53,19 @@ export const MOTION = {
   blockerOutline: 600,
   /** A puzzle's solved moment: the board dims, rings, then the Solved card. */
   solved: 1000,
+  /**
+   * Escape Fearville's ending (lib/rite/escape-ending.ts), from the moment
+   * the block that cleared the way has landed. The board's centre glows; as
+   * the glow goes the harp starts and the carriage runs.
+   */
+  endingGlow: 240,
+  /** From the harp's start: the first ripple meets the frame, and the gap to each of the two after it. */
+  endingRipple: 210,
+  endingRippleGap: 170,
+  /** From the harp's start: the carriage is off the screen (the last chime is at 910). */
+  endingCarriage: 900,
+  /** The whole ending, up to the result. */
+  ending: 1600,
 } as const;
 
 export const EASE = {
@@ -127,21 +140,29 @@ export function markMomentSeen(key: string) {
   if (!list.includes(key)) writeSeen([...list, key]);
 }
 
-/**
- * Claim a moment for playing: true at most once per key and tab, and never
- * when animations are switched off. Records the key either way.
- */
-export function claimMoment(key: string) {
-  if (typeof window === 'undefined') return false;
-  const fresh = !momentSeen(key);
-  markMomentSeen(key);
-  return fresh && !motionSwitchedOff();
-}
-
 // A view that catches up after the page was away (a reconnect, or a phone
 // coming back from the background) brings events that already happened:
 // they show their end state instead of playing late.
 let catchingUpUntil = 0;
+
+/**
+ * Whether `key` names a live event this tab has not shown yet, and records it
+ * as shown. `seen` is the caller's own record of the last key: the first key
+ * it is given is the one the page loaded into, so it is past, and so is a key
+ * that changes while the view catches up.
+ */
+export function newMoment(
+  seen: { current: { key: string | null } | null },
+  key: string | null,
+) {
+  const first = !seen.current;
+  if (seen.current?.key === key) return false;
+  seen.current = { key };
+  if (!key) return false;
+  const live = !first && !catchingUp() && !momentSeen(key);
+  markMomentSeen(key);
+  return live;
+}
 
 /** Views in the next `ms` are a catch-up, not live events. */
 export function markCatchUp(ms: number) {

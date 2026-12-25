@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import type { RiteView, RitePuzzleView } from '@/lib/rite/view';
 import { vigilNames } from '@/lib/rite/types';
@@ -13,8 +13,10 @@ import { Laboratory } from './laboratory.tsx';
 import { Sphinx } from './sphinx.tsx';
 import { Divination } from './divination.tsx';
 import { HostVigil } from './vigil.tsx';
-import { InlineFeedback } from '@/components/feedback/inline';
-import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
+import { useVigilSolve, VigilResult } from './result.tsx';
+import { SolvedBurst } from '@/components/rite/solved-moment';
+import { EscapeEnding } from '@/components/rite/escape-ending';
+import { boardSolved } from '@/lib/rite/board';
 import type { SoundEvent } from '@/lib/sound/events';
 export type Reply = {
   rite: RiteView;
@@ -168,13 +170,9 @@ export function NightRite({
   const seconds = deadline
     ? Math.max(0, Math.ceil((deadline - clock.now - clock.offset) / 1000))
     : null;
-  // Every device that shows the vigil's puzzle plays its solved moment once
-  // when it is solved; a load or reconnect into a solved puzzle does not.
-  const solvedHeading = useId();
-  const solving = useSolvedMoment(
-    own?.phase === 'done' && r && !r.host
-      ? `rite-solved:${game.code}:${r.epoch}:${r.squad.id}`
-      : null,
+  const { solving, phase, ending, live } = useVigilSolve(
+    own,
+    r && !r.host ? `${game.code}:${r.epoch}:${r.squad.id}` : '',
   );
   const previous = useRef<{
     ruined?: string;
@@ -325,27 +323,18 @@ export function NightRite({
                   </p>
                 )}
                 {own.phase === 'done' && (
-                  <>
-                    <section
-                      className="rite-solved"
-                      aria-labelledby={solvedHeading}
-                      data-solving={solving || undefined}
-                    >
-                      <h3 id={solvedHeading}>Solved</h3>
-                      <p>Your vigil’s puzzle is complete.</p>
-                    </section>
-                    {/* Rate this puzzle (sampled, dismissible). */}
-                    <InlineFeedback
-                      context="puzzle"
-                      subject={own.type}
-                      occasion={`rite:${game.code}:${r.epoch}:${own.type}`}
-                    />
-                  </>
+                  <VigilResult
+                    own={own}
+                    rite={`${game.code}:${r.epoch}`}
+                    {...{ solving, ending, live }}
+                  />
                 )}
                 <div
                   className="rite-board"
                   data-solved={own.phase === 'done' || undefined}
+                  data-pattern={own.type}
                   data-solving={solving || undefined}
+                  data-ending={ending || undefined}
                 >
                   {solving && <SolvedBurst />}
                   {own.type === 'board' && (
@@ -354,6 +343,14 @@ export function NightRite({
                       send={send}
                       busy={busy || !online}
                       onBlocked={() => fail(REFUSED)}
+                      // Another member's board can be older than the solve:
+                      // the scene shows only what this one holds.
+                      ending={
+                        <EscapeEnding
+                          phase={phase}
+                          clear={boardSolved(own.blocks ?? [])}
+                        />
+                      }
                     />
                   )}
                   {own.type === 'lab' && (

@@ -74,6 +74,7 @@ void test('the scripted glides animate only transform and opacity', () => {
   for (const file of [
     'hooks/use-glide.ts',
     'components/rite/night-rite/divination.tsx',
+    'components/rite/escape-scene.ts',
   ]) {
     const source = readFileSync(file, 'utf8');
     for (const [, keys] of source.matchAll(/\.animate\(\s*\[([\s\S]*?)\]\s*,/g))
