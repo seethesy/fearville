@@ -883,11 +883,6 @@ footer {
   }
 }
 @media (max-width: 600px) {
-  .session-code {
-    margin-left: auto;
-    font-size: 0.8rem;
-  }
-
   .section-heading {
     flex-direction: column;
   }

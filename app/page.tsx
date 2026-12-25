@@ -394,7 +394,7 @@ export default function Home() {
                 <span>
                   Online Play
                   <small>
-                    For a table that meets remotely. Tick this, then Host a game
+                    For a table that meets remotely. Turn this on, then Host a game
                     {aiOffered ? ' or Play with the AI Storyteller' : ''}: the
                     table gets the Village Square, a text chat for everyone at
                     it.
