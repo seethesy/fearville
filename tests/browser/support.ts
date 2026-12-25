@@ -86,25 +86,27 @@ export async function skipTutorials(page: Page) {
   const tutorial = page
     .getByRole('dialog')
     .filter({ has: page.getByRole('button', { name: 'Skip', exact: true }) });
-  const skip = tutorial.getByRole('button', { name: 'Skip', exact: true });
+  const skip = tutorial
+    .getByRole('button', { name: 'Skip', exact: true })
+    .first();
   await page.addLocatorHandler(
     tutorial,
     async () => {
+      // The card follows its spotlight while the table scrolls. Enter
+      // activates the button without waiting for a stable pointer target.
+      // A queued tutorial can replace the current one without a gap.
       for (let queued = 0; queued < 10; queued++) {
-        // A tutorial that closed by itself leaves nothing to press.
-        await skip
-          .first()
-          .click({ timeout: 2_000 })
-          .catch(() => undefined);
-        const gone = await tutorial
-          .first()
-          .waitFor({ state: 'hidden', timeout: 1_000 })
-          .then(
-            () => true,
-            () => false,
-          );
-        if (gone) return;
+        if (!(await skip.isVisible())) return;
+        try {
+          await skip.press('Enter', { timeout: 2_000 });
+        } catch (error) {
+          // A timed game event can close the card before the key press.
+          if (await skip.isVisible()) throw error;
+          return;
+        }
       }
+      if (await skip.isVisible())
+        throw Error('Tutorial queue did not clear after ten skips.');
     },
     { noWaitAfter: true },
   );
