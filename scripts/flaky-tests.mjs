@@ -98,12 +98,28 @@ export function comment(run, failures) {
   ].join('\n');
 }
 
-/** @param {string} path @param {string[]} [options] */
+/** @param {string} path @param {...string} options */
 function gh(path, ...options) {
   return execFileSync('gh', ['api', path, ...options], {
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
+    stdio: 'pipe',
   });
+}
+
+/**
+ * A job's log. It holds colour codes, which `gh` refuses to pass on without
+ * a flag that its older versions do not know.
+ * @param {string} path
+ * @param {typeof gh} [api]
+ */
+export function readLog(path, api = gh) {
+  try {
+    return api(path, '--allow-escape-sequences');
+  } catch (error) {
+    if (!/unknown flag/.test(String(error))) throw error;
+    return api(path);
+  }
 }
 
 function connect(repository) {
@@ -120,12 +136,13 @@ function connect(repository) {
   const jobsOf = (runId, attempt) =>
     get(`actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`).jobs;
 
+  /** Null when the log cannot be read. */
   function failuresOf(job) {
     try {
-      return readFailures(gh(`${at}/actions/jobs/${job.id}/logs`));
-    } catch {
-      console.log(`The log of ${job.name} is not available.`);
-      return [];
+      return readFailures(readLog(`${at}/actions/jobs/${job.id}/logs`));
+    } catch (error) {
+      console.log(`The log of ${job.name} cannot be read. ${String(error)}`);
+      return null;
     }
   }
 
@@ -151,13 +168,15 @@ function connect(repository) {
       const step = job.steps?.find((step) => step.conclusion === 'failure');
       add(
         job,
-        failures.length
+        failures?.length
           ? failures
           : [
               {
                 name: step?.name ?? job.name,
                 where: null,
-                error: 'No failing test in the log.',
+                error: failures
+                  ? 'No failing test in the log.'
+                  : 'The log could not be read.',
               },
             ],
         nightly ? 'nightly' : 'rerun',
@@ -175,7 +194,7 @@ function connect(repository) {
           )
             add(
               job,
-              failuresOf(job).filter((failure) => failure.flaky),
+              (failuresOf(job) ?? []).filter((failure) => failure.flaky),
               'retry',
             );
     return found;
