@@ -8,9 +8,11 @@
 //   --slow      the slow tier only
 //   --all       both tiers
 //   --changed   the fast tier of the files this change can affect
-//   --coverage  also records what the tests cover, for scripts/unit-coverage.mjs
+//   --coverage  also records what the fast tier covers, for
+//               scripts/unit-coverage.mjs
 // Other options go to `node --test`.
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readdirSync, readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { changedFiles } from './changed-files.mjs';
@@ -31,11 +33,6 @@ const unitFiles = readdirSync('tests')
   .filter((name) => name.endsWith('.test.ts'))
   .map((name) => `tests/${name}`);
 let files = given.length ? given : unitFiles;
-// Only files that hold a slow test: loading the rest would take time and
-// run nothing.
-if (tier === '--slow' && !given.length)
-  files = files.filter((file) => readFileSync(file, 'utf8').includes(SLOW));
-
 if (tier === '--changed') {
   const total = files.length;
   const { complete, files: changed } = changedFiles();
@@ -52,30 +49,50 @@ if (tier === '--changed') {
   if (!files.length) process.exit(0);
 }
 
-// Loaded only here: it brings the TypeScript parser with it.
-const coverage = args.includes('--coverage')
-  ? (await import('./unit-coverage.mjs')).coverageOptions()
-  : [];
-
 const slow = SLOW.replace(/[[\]]/g, '\\$&');
-const result = spawnSync(
-  process.execPath,
-  [
-    '--experimental-strip-types',
-    '--disable-warning=ExperimentalWarning',
-    '--test',
-    '--test-reporter=./scripts/quiet-reporter.mjs',
-    '--test-reporter-destination=stdout',
-    ...coverage,
-    // The default leaves one core idle; this process only waits.
-    `--test-concurrency=${availableParallelism()}`,
-    ...(tier === '--fast' || tier === '--changed'
-      ? [`--test-skip-pattern=${slow}`]
-      : []),
-    ...(tier === '--slow' ? [`--test-name-pattern=${slow}`] : []),
-    ...options,
-    ...files,
-  ],
-  { stdio: 'inherit' },
+// Recording takes a test that only computes up to four times as long, so the
+// slow tier runs beside the fast one without it.
+const codes = await Promise.all(
+  args.includes('--coverage')
+    ? [
+        // Loaded only here: it brings the TypeScript parser with it.
+        run('--fast', (await import('./unit-coverage.mjs')).coverageOptions()),
+        ...(tier === '--all' ? [run('--slow')] : []),
+      ]
+    : [run(tier)],
 );
-process.exit(result.status ?? 1);
+process.exit(codes.find((code) => code !== 0) ?? 0);
+
+/**
+ * Runs one tier of the files and resolves to the exit code.
+ * @param {string} tier
+ * @param {string[]} coverage
+ */
+async function run(tier, coverage = []) {
+  const child = spawn(
+    process.execPath,
+    [
+      '--experimental-strip-types',
+      '--disable-warning=ExperimentalWarning',
+      '--test',
+      '--test-reporter=./scripts/quiet-reporter.mjs',
+      '--test-reporter-destination=stdout',
+      ...coverage,
+      // The default leaves one core idle; this process only waits.
+      `--test-concurrency=${availableParallelism()}`,
+      ...(tier === '--fast' || tier === '--changed'
+        ? [`--test-skip-pattern=${slow}`]
+        : []),
+      ...(tier === '--slow' ? [`--test-name-pattern=${slow}`] : []),
+      ...options,
+      // Only files that hold a slow test: loading the rest would take time
+      // and run nothing.
+      ...(tier === '--slow' && !given.length
+        ? files.filter((file) => readFileSync(file, 'utf8').includes(SLOW))
+        : files),
+    ],
+    { stdio: 'inherit' },
+  );
+  const [code] = await once(child, 'close');
+  return code ?? 1;
+}

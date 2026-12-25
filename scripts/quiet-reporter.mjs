@@ -5,9 +5,9 @@ import path from 'node:path';
 
 /** Ends the name of a test in the slow tier (docs/testing.md). */
 export const SLOW = '[slow]';
-// Collecting coverage about doubles the time of a test that only computes.
+// Recording coverage takes a test that only computes up to four times as long.
 const FAST_LIMIT_MS = process.execArgv.includes('--experimental-test-coverage')
-  ? 20_000
+  ? 40_000
   : 10_000;
 
 function tooSlow(data) {

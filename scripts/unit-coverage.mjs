@@ -1,4 +1,4 @@
-// Holds the unit test coverage of the rules code to its floors:
+// Holds the fast unit tier's coverage of the rules code to its floors:
 // `npm run test:coverage`, and the `coverage` step of CI's `check` job.
 // Reads what `scripts/run-unit.mjs --coverage` measured, prints the line and
 // branch percentages of each folder in scripts/coverage-floors.json and exits

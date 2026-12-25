@@ -12,7 +12,7 @@ npm run test:unit                          # every fast-tier unit test
 npm run test:unit -- --changed             # the fast-tier files this change can affect
 npm run test:unit -- --slow                # the slow tier alone
 npm run test:unit -- --all                 # both tiers
-npm run test:coverage                      # both tiers, then the coverage of the rules code
+npm run test:coverage                      # the fast tier, then its coverage of the rules code
 npm run test:model                         # 2,000 generated games against the rules engine, or a replay of one
 npm run test:mutation -- lib/rite/lab.ts   # changes one file of the rules in small ways: does a test notice?
 npm run typecheck                          # the full type check (tsc)
@@ -46,7 +46,7 @@ CI's `check` job collects coverage while it runs the unit tests and holds the ga
 - The floors and what is left out, with the reason, are in `scripts/coverage-floors.json`. Files that hold only types are left out too.
 - A file no unit test loads counts as 0% covered, so a new module without tests lowers its folder's numbers. Node reports nothing about such a file, so its branches are counted from the source (`scripts/unit-coverage.mjs`).
 - When a floor stops a change, add tests for the new code. After adding tests that lift a value, raise its floor to one point below the new value. A floor goes down only when well-tested code is removed.
-- Coverage about doubles the time of a test that only computes, so the 10-second limit of the fast tier is 20 seconds in a run that collects it.
+- Only the fast tier is measured. Recording takes a test that only computes up to four times as long, so the slow tier runs beside it without coverage, and the fast tier's limit of 10 seconds is 40 in a run that collects it.
 
 ### Generated games
 

@@ -1,12 +1,12 @@
 {
   "floors": {
     "lib/game/": {
-      "lines": 96,
-      "branches": 92.8
+      "lines": 94.1,
+      "branches": 93.1
     },
     "lib/rite/": {
       "lines": 97.2,
-      "branches": 94.9
+      "branches": 94.8
     }
   },
   "leftOut": {

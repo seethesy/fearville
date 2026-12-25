@@ -16,7 +16,7 @@
     "test:unit": "node scripts/run-unit.mjs",
     "test:model": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/run-model.mjs",
     "test:mutation": "node scripts/run-mutation.mjs",
-    "test:coverage": "node scripts/run-unit.mjs --all --coverage && node scripts/unit-coverage.mjs",
+    "test:coverage": "node scripts/run-unit.mjs --fast --coverage && node scripts/unit-coverage.mjs",
     "test:integration": "node scripts/run-integration.mjs",
     "test:browser": "node scripts/run-browser.mjs",
     "test": "node scripts/run-unit.mjs --all && node scripts/run-integration.mjs",
