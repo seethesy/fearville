@@ -1,9 +1,9 @@
 // The Storyteller's role and curse buttons in the Setup tab's Roles step:
 // each shows its overall strength (a Traveler its lean), a curse drops the
-// word "curse", a chosen one fills with its colour and no check mark, and
+// word "curse", a chosen tile fills with its colour and no check mark, and
 // every role and curse has a card with its description and, for a role, its
 // four subcategory ratings. On a phone the card opens from the info button
-// inside the pill without changing the choice; on a PC it opens on hover and
+// in the tile's corner without changing the choice; on a PC it opens on hover and
 // keyboard focus. The counts stay as they were, and players never see any of
 // it. Phone (390×844) and desktop (1440×900).
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -25,6 +25,15 @@ const group = (page: Page, name: string) =>
   picker(page).getByRole('group', { name, exact: true });
 const pill = (page: Page, name: string) =>
   picker(page).getByRole('button', { name, exact: true });
+/** The notched fill a tile is drawn with, and the token of one. */
+const fill = (tile: Locator) =>
+  tile.evaluate((el) => getComputedStyle(el).borderImageSource);
+const notch = (page: Page, token: string) =>
+  page.evaluate(
+    (name) =>
+      getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
+    token,
+  );
 const card = (page: Page, name: string) =>
   page.getByRole('note', { name: `${name} card` });
 
@@ -43,7 +52,7 @@ const ratings = (c: Locator) =>
       items.map((li) => li.textContent!.replace(/\s+/g, ' ').trim()),
     );
 
-test('phone: strength on every pill, cards from the info button, filled when chosen and two to a row', async ({
+test('phone: strength on every tile, cards from the info button, filled when chosen and two to a row', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -104,15 +113,11 @@ test('phone: strength on every pill, cards from the info button, filled when cho
 
   // Chosen: pressed, filled with its colour, no check mark; the counts move.
   const doctor = pill(page, 'Doctor');
-  const before = await doctor.evaluate(
-    (el) => getComputedStyle(el).backgroundColor,
-  );
+  const good = await notch(page, '--notch-good');
+  expect(await fill(doctor)).toBe(await notch(page, '--notch'));
   await doctor.click();
   await expect(doctor).toHaveAttribute('aria-pressed', 'true');
-  await expect
-    .poll(() => doctor.evaluate((el) => getComputedStyle(el).backgroundColor))
-    .toBe('rgb(134, 193, 127)');
-  expect(before).not.toBe('rgb(134, 193, 127)');
+  await expect.poll(() => fill(doctor)).toBe(good);
   await expect(doctor.locator('.lucide-check')).toHaveCount(0);
   await expect(
     picker(page).getByRole('heading', { name: /^Villagers · 1 \/ 6$/ }),

@@ -260,12 +260,11 @@ footer {
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1rem;
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
 }
 
 .sandbox-status {
   margin: 2px 0;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--muted-foreground);
 }
 
@@ -278,24 +277,15 @@ footer {
   margin-bottom: 1rem;
 }
 
-.recap-roles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 0.5rem 1rem;
-  margin: 1rem 0;
-}
-
-.recap-roles p,
-.recap-decisions {
-  margin: 0;
-}
-
 .ability-reminder {
   padding: 14px 16px;
   margin-bottom: 12px;
   border-radius: var(--shape-field);
   background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.ability-reminder strong {
+  color: var(--gold);
 }
 
 .ability-reminder p {
@@ -309,39 +299,29 @@ footer {
   margin-bottom: 16px;
 }
 
+/* A status the player has is lit; one they do not have stays quiet. The word
+   says which. */
 .status-bubbles button {
-  display: inline-flex;
-  align-items: center;
   min-height: 44px;
-  padding: 5px 12px;
-  border: 1.5px solid currentColor;
-  border-radius: var(--shape-chip);
-  font-size: 0.8125rem;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--soft);
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
 }
-.status-bubbles button:hover {
-  filter: brightness(1.15);
+.status-bubbles .status-active {
+  background: var(--amber);
+  box-shadow: inset 0 0 0 1.5px var(--gold-line);
+  color: var(--gold);
 }
-.status-bubbles button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.status-active {
-  color: var(--good);
-  background: var(--good-deep);
-}
-
-.status-inactive {
-  color: var(--mute);
-  background: var(--well);
-}
-
-.recap-decisions {
-  display: grid;
-  gap: 0.55rem;
-  padding: 1rem 0 0 1.25rem;
+@media (hover: hover) {
+  .status-bubbles button:hover:not(:disabled) {
+    filter: brightness(1.15);
+  }
 }
 
 @media (max-width: 600px) {
@@ -352,8 +332,8 @@ footer {
 }
 
 .count {
-  font-size: 0.75rem;
-  opacity: 0.7;
+  color: var(--mute);
+  font-size: 0.8125rem;
 }
 .workspace-grid {
   display: grid;
@@ -372,9 +352,9 @@ footer {
   margin-top: 28px;
 }
 .night-list {
-  /* The Storyteller's night order: a timeline whose rail runs through each
-     task's marker. Done tasks carry a check and the word Done, the current
-     step is a tinted block with a 3px rule, and the rest follow plainly. */
+  /* The Storyteller's night order: a dotted path that runs through each
+     task's mark. Done tasks carry a check and the word Done, the current step
+     is lit in amber, and the rest follow quietly. */
   list-style: none;
   padding: 0;
   margin: 16px 0 0;
@@ -385,8 +365,8 @@ footer {
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  min-height: 44px;
-  padding: 10px 0;
+  min-height: 48px;
+  padding: 11px 0;
 }
 .night-list > li::before {
   content: '';
@@ -394,15 +374,14 @@ footer {
   top: 0;
   bottom: 0;
   left: 11px;
-  width: 2px;
-  background: var(--border);
+  border-left: 3px dotted var(--edge);
 }
 .night-list > li:first-child::before {
-  top: 22px;
+  top: 24px;
 }
 .night-list > li:last-child::before {
   bottom: auto;
-  height: 22px;
+  height: 24px;
 }
 .night-list > li:only-child::before {
   display: none;
@@ -411,57 +390,70 @@ footer {
   position: relative;
   display: grid;
   place-items: center;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--input);
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
   border-radius: 50%;
-  background: var(--card);
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 2px var(--edge),
+    0 0 0 3px var(--slate);
 }
 .night-marker svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
+}
+.night-list .upcoming {
+  color: var(--soft);
 }
 .night-list .completed {
-  color: var(--muted-foreground);
+  color: var(--mute);
 }
 .night-list .completed .night-marker {
-  border-color: var(--muted-foreground);
-  background: var(--secondary);
+  background: var(--amber-deep);
+  box-shadow:
+    inset 0 0 0 2px var(--amber-line),
+    0 0 0 3px var(--slate);
+  color: var(--gold);
 }
 .night-name {
   flex: 1;
   min-width: 0;
   padding-top: 1px;
+  font-weight: 600;
 }
 .night-list li small {
   padding-top: 3px;
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  color: var(--mute);
 }
 .night-list .current .night-marker {
   margin-top: 14px;
-  border-color: var(--primary);
-  background: var(--primary);
+  background: radial-gradient(var(--bright), var(--gold-mid) 45%, var(--fire));
+  box-shadow:
+    0 0 0 3px var(--ink),
+    var(--glow);
 }
 .night-list > .current:first-child::before {
-  top: 36px;
+  top: 38px;
 }
 .night-list > .current:last-child::before {
-  height: 36px;
+  height: 38px;
 }
 .night-step {
   flex: 1;
   min-width: 0;
-  padding: 12px 16px 16px;
-  border-left: 3px solid var(--primary);
-  border-radius: 0 var(--shape-field) var(--shape-field) 0;
-  background: var(--accent-soft);
+  padding: 14px 16px 16px;
+  border-radius: var(--shape-panel);
+  background: linear-gradient(var(--amber), var(--amber-deep));
+  box-shadow:
+    inset 0 0 0 2px var(--gold-line),
+    var(--glow);
 }
 .night-step h3 {
   margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.35;
+  font-size: 1.3125rem;
+  line-height: 1.2;
 }
 .night-step p {
   margin: 8px 0 0;
@@ -509,7 +501,7 @@ footer {
   padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--muted-foreground);
+  color: var(--gold);
   font-size: 0.875rem;
   font-weight: 700;
 }
@@ -521,7 +513,7 @@ footer {
   transform: rotate(180deg);
 }
 .night-earlier:hover {
-  color: var(--foreground);
+  color: var(--gold-top);
 }
 /* Skip, inside an opened night task: set apart under Resolve. */
 .night-skip {
@@ -559,11 +551,6 @@ footer {
   margin: 0;
 }
 /* An option's eligibility reason, under its label. */
-.option-text {
-  display: flex;
-  flex-direction: column;
-  white-space: normal;
-}
 .option-reason {
   color: var(--mute);
   font-size: 0.8125rem;
@@ -628,6 +615,7 @@ footer {
 .log-entry small {
   color: var(--mute);
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 .log-entry p {
   font-size: 0.875rem;
@@ -641,31 +629,37 @@ footer {
 }
 .ballots > div {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-.ballots p {
+.ballots > div > strong {
+  color: var(--bright);
+  font: 700 1.625rem / 1 var(--font-figures);
+  font-variant-numeric: tabular-nums;
+}
+.ballots > div > strong small {
+  color: var(--mute);
+  font: 700 0.875rem var(--font-geist-sans);
+}
+.ballots > p {
   margin: 16px 0;
   color: var(--gold);
-}
-.ballots strong {
-  font-family: var(--font-figures);
-  font-size: 1.375rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-.ballots strong small {
-  font-family: var(--font-geist-sans);
-  font-size: 0.875rem;
 }
 .ballot-callout {
   padding: 16px;
   border-radius: var(--shape-field);
   background: var(--amber-deep);
   box-shadow: inset 0 0 0 1.5px var(--amber-line);
-  color: var(--gold-top);
+  color: var(--gold);
+}
+.ballot-callout > p {
+  margin: 0;
+}
+.ballot-callout > button {
+  margin-top: 12px;
 }
 .ballot-status {
   display: flex;
@@ -844,24 +838,33 @@ footer {
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-  background: var(--card);
+  align-items: baseline;
+  gap: 8px 18px;
+  padding: 12px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 1.5px var(--edge),
+    0 6px 10px #0006;
 }
 .vote-count-chip {
-  min-height: 32px;
-  padding: 4px 10px;
-  border: 1px solid var(--input);
-  border-radius: 999px;
-  font-size: 0.8rem;
+  color: var(--soft);
+}
+/* The mark, the count, then its word. */
+.vote-count-chip svg {
+  order: -2;
+}
+.vote-count-chip .figure {
+  order: -1;
+  color: var(--bright);
+  font-size: 1.625rem;
 }
 .vote-count-needed {
-  border-color: var(--primary);
-  color: var(--accent-text);
+  flex-basis: 100%;
+  color: var(--gold);
 }
 .vote-grid {
-  margin: 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -886,10 +889,13 @@ footer {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.vote-grid-name {
+  font-weight: 600;
+}
 .vote-grid-name small,
 .vote-grid-status {
   color: var(--muted-foreground);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 .vote-grid .storyteller-vote {
   display: grid;
@@ -898,19 +904,6 @@ footer {
 }
 .vote-grid .storyteller-vote .error {
   margin: 6px 0 0;
-}
-.vote-actions {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-}
-.secondary-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  width: 100%;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
 }
 .alignment {
   text-transform: uppercase;
@@ -952,9 +945,6 @@ footer {
   }
   .panel {
     padding: 22px;
-  }
-  .code-display {
-    font-size: 2.2rem;
   }
   .actions {
     flex-direction: column;
@@ -1012,14 +1002,14 @@ footer {
 .ai-table-facts li {
   padding: 10px 0;
   border-bottom: 1px solid var(--border);
-  color: var(--muted-foreground);
+  color: var(--soft);
   font-size: 0.875rem;
 }
 .ai-table-facts li:last-child {
   border-bottom: 0;
 }
 .ai-table-facts strong {
-  color: var(--foreground);
+  color: var(--bright);
 }
 .saved-game {
   display: flex;
@@ -2349,7 +2339,6 @@ h3,
 }
 .ballot-vote-row {
   margin: 16px 0;
-  color: var(--text);
 }
 /* On phones, the Storyteller's corrections to a finished vote put the
    name and status on one line and the Yes/No/Abstain choices on their own
@@ -2386,7 +2375,6 @@ h3,
   }
 }
 
-.composition-panel,
 .seating-panel {
   margin-bottom: 1rem;
 }
@@ -2426,6 +2414,14 @@ h3,
 
 .role-picker {
   margin-bottom: 1.5rem;
+}
+.role-picker .role-picker-count {
+  margin: 14px 0 12px;
+}
+.role-picker-count .figure {
+  margin-right: 4px;
+  color: var(--gold);
+  font-size: 1.625rem;
 }
 .role-pick-grid {
   display: grid;
@@ -2488,23 +2484,21 @@ h3,
   margin-top: 12px;
 }
 .seat-chart-controls button {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--shape-small);
   background: var(--button-teal);
-  box-shadow:
-    inset 0 0 0 1.5px var(--edge),
-    0 0 0 2px var(--ink);
-  color: var(--text);
+  box-shadow: var(--button-teal-line);
+  color: var(--bright);
+  font: 400 1.125rem / 1 var(--font-heading);
 }
 .seat-chart-controls button:disabled {
-  opacity: 1;
   filter: grayscale(0.85) brightness(0.62);
 }
 .seat-chart-controls output {
-  font-family: var(--font-figures);
-  font-weight: 700;
+  color: var(--mute);
   font-variant-numeric: tabular-nums;
   color: var(--soft);
   font-size: 1.125rem;
@@ -2535,9 +2529,11 @@ h3,
   content: '';
   position: absolute;
   inset: 18%;
-  border: 2px solid var(--edge);
   border-radius: 50%;
-  background: radial-gradient(circle, var(--amber-deep), var(--slate-end) 78%);
+  background: radial-gradient(circle, var(--amber-deep), var(--well) 70%);
+  box-shadow:
+    inset 0 0 0 2px var(--edge),
+    0 0 0 2px var(--ink);
 }
 .circle-center {
   position: absolute;
@@ -2570,18 +2566,8 @@ h3,
 }
 .circle-seat small {
   display: block;
-  color: var(--gold);
   font-size: 0.8125rem;
-}
-.circle-seat .role-icon {
-  width: 16px;
-  height: 16px;
-}
-.circle-seat.dragging {
-  background: var(--frame-chosen);
-  box-shadow: var(--frame-chosen-line);
-  z-index: 2;
-  cursor: grabbing;
+  color: var(--mute);
 }
 .night-choice-notice {
   position: sticky;
@@ -2604,10 +2590,16 @@ h3,
   }
 }
 
+/* Yes, No and Abstain on the Storyteller's screens: quiet until the vote is
+   cast, then the answer lights as the mint, red or teal button. */
 .vote-choices {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .vote-choice {
   display: inline-flex;
@@ -2616,66 +2608,43 @@ h3,
   gap: 6px;
   min-height: 44px;
   padding: 8px 12px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--shape-button);
+  border: 0;
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--mute);
+  font: 400 1.25rem / 1 var(--font-heading);
 }
-.vote-true svg {
-  color: #69d49a;
-}
-.vote-false svg {
-  color: #ff8c8c;
-}
-.vote-choice[aria-pressed='true'] {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+.vote-choice svg {
+  width: 18px;
+  height: 18px;
 }
 /* One row of Y, N, A for the Storyteller's vote grid. */
 .vote-choices.is-compact {
   display: inline-grid;
   grid-template-columns: repeat(3, 44px);
-  flex-wrap: nowrap;
-  gap: 0;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  gap: 5px;
 }
 .vote-choices.is-compact .vote-choice {
   min-width: 44px;
   padding: 0;
-  border: 1px solid var(--input);
-  border-radius: 0;
-  font-weight: 800;
-}
-.vote-choices.is-compact .vote-choice + .vote-choice {
-  border-left: 0;
-}
-.vote-choices.is-compact .vote-choice:first-child {
-  border-radius: var(--shape-field) 0 0 var(--shape-field);
-}
-.vote-choices.is-compact .vote-choice:last-child {
-  border-radius: 0 var(--shape-field) var(--shape-field) 0;
-}
-.vote-choices.is-compact .vote-choice[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px currentColor;
-}
-.vote-choices.is-compact .vote-choice[aria-pressed='true']:not(:focus-visible) {
-  outline: 0;
-}
-.vote-choices.is-compact .vote-null[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--foreground);
+  font-size: 1.375rem;
 }
 .vote-true[aria-pressed='true'] {
-  background: #153e2c !important;
-  color: #a1f0be !important;
-  border-color: #69d49a !important;
+  background: var(--button-mint);
+  box-shadow: var(--button-gold-line);
+  color: var(--mint-ink);
 }
 .vote-false[aria-pressed='true'] {
-  background: #481e25 !important;
-  color: #ffb5bd !important;
-  border-color: #ff8c8c !important;
+  background: var(--button-red);
+  box-shadow: var(--button-red-line);
+  color: var(--red-text);
+  text-shadow: 0 1px 3px #0009;
+}
+.vote-null[aria-pressed='true'] {
+  background: var(--button-teal);
+  box-shadow: var(--button-teal-line);
+  color: var(--bright);
 }
 .player-notebook {
   display: grid;
@@ -4126,6 +4095,13 @@ h3,
 }
 .open-seat button {
   position: relative;
+  border: 0;
+  border-radius: 10px;
+  background: var(--button-teal);
+  box-shadow: var(--button-teal-line);
+  color: var(--bright);
+  font: 400 1.125rem / 1 var(--font-heading);
+  padding: 7px 10px;
   min-height: 36px;
   padding: 7px 10px;
   border: 0;
@@ -4413,9 +4389,13 @@ h3,
   align-items: center;
   gap: 16px;
 }
+.recap-heading h3 {
+  font: 700 1.0625rem / 1.4 var(--font-geist-sans);
+}
 .recap-heading > span {
-  font-family: var(--font-figures);
-  font-weight: 700;
+  color: var(--soft);
+  font: 700 1.25rem / 1 var(--font-figures);
+  text-align: right;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
   color: var(--soft);
@@ -4431,6 +4411,7 @@ h3,
 /* The AI Storyteller's story notes: one sentence per row, 1px rules. */
 .recap-story h4 {
   margin: 0 0 6px;
+  color: var(--gold);
 }
 .recap-story ul {
   margin: 0 0 12px;
@@ -4450,14 +4431,14 @@ h3,
   border-radius: 12px;
 }
 .recap-seat:hover {
-  background: color-mix(in srgb, var(--soft) 9%, transparent);
+  background: color-mix(in srgb, var(--raised) 70%, transparent);
 }
 .recap-seat .recap-role {
-  padding: 3px 8px;
-  border: 0;
   border-radius: var(--shape-chip);
   background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--edge);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  padding: 4px 8px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .recap-seat .recap-player-name {
@@ -5128,66 +5109,37 @@ button.glossary-trigger:focus-visible {
 }
 
 /* ------------------------------------------------------------------ */
-/* Role presets and the role set, Storyteller only                     */
-/* ------------------------------------------------------------------ */
-.role-set {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.role-set-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
-  gap: 4px 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.85rem;
-}
-.role-set-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-.role-set-list small {
-  color: #c4c0ba;
-  overflow-wrap: anywhere;
-  text-align: right;
-}
-
-/* ------------------------------------------------------------------ */
 /* Role and team strength, Storyteller only                            */
-/* Team colours follow .alignment-tag: Villagers green, Travelers amber, */
-/* Haunts and Horrors red, curses purple.                               */
 /* ------------------------------------------------------------------ */
 .strength-pips,
 .team-strength-meter {
-  --team: #86c17f;
+  --team: var(--good);
 }
 .strength-pips[data-team='traveler'],
 .team-strength-meter[data-team='traveler'] {
-  --team: #dcae4f;
+  --team: var(--traveler);
 }
 .strength-pips[data-team='evil'],
 .team-strength-meter[data-team='evil'] {
-  --team: #e0675a;
+  --team: var(--horror);
 }
 .strength-pips[data-team='curse'],
 .team-strength-meter[data-team='curse'] {
-  --team: #ad93dc;
+  --team: var(--curse);
 }
 .strength-pips {
   display: inline-flex;
-  gap: 3px;
+  gap: 5px;
   align-items: center;
   vertical-align: middle;
 }
 .strength-pips .pip {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
-  border: 1px solid var(--team);
+  border-radius: 1px;
+  background: var(--pip-off, var(--well));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--team) 70%, transparent);
+  transform: rotate(45deg) scale(0.85);
 }
 .strength-pips .pip.on {
   background: var(--team);
@@ -5197,8 +5149,8 @@ button.glossary-trigger:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 0.78rem;
-  color: #c4c0ba;
+  font-size: 0.8125rem;
+  color: var(--mute);
 }
 .team-strength {
   display: flex;
@@ -5209,7 +5161,7 @@ button.glossary-trigger:focus-visible {
 }
 .team-strength p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 .team-strength-verdict {
   display: flex;
@@ -5217,22 +5169,22 @@ button.glossary-trigger:focus-visible {
   gap: 4px 10px;
   align-items: baseline;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  font-size: 0.85rem;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-size: 0.875rem;
 }
 .team-strength-verdict[data-verdict='Balanced'] {
-  background: #2f3d2e;
-  border-color: #5d7a56;
+  background: var(--good-deep);
+  box-shadow: inset 0 0 0 1.5px var(--good-line);
 }
 .team-strength-verdict[data-verdict='Favours Good'],
 .team-strength-verdict[data-verdict='Favours Evil'] {
-  background: #4d3431;
-  border-color: #8a4c45;
+  background: var(--evil-deep);
+  box-shadow: inset 0 0 0 1.5px var(--evil-line);
 }
 .team-strength-verdict span {
-  color: #e3e0da;
+  color: var(--text);
 }
 .team-strength-teams {
   display: grid;
@@ -5245,17 +5197,17 @@ button.glossary-trigger:focus-visible {
   gap: 8px;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card);
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .team-strength-team h4 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 .team-strength-team h4 small {
   font-weight: 500;
-  color: #c4c0ba;
+  color: var(--mute);
 }
 .team-strength-team ul {
   list-style: none;
@@ -5269,15 +5221,15 @@ button.glossary-trigger:focus-visible {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.78rem;
-  color: #c4c0ba;
+  font-size: 0.8125rem;
+  color: var(--mute);
 }
 .team-strength-meter {
   position: relative;
   height: 10px;
   margin-top: 4px;
   border-radius: 999px;
-  background: var(--border);
+  background: var(--line);
 }
 .team-strength-meter .fill {
   display: block;
@@ -5291,23 +5243,24 @@ button.glossary-trigger:focus-visible {
   top: -3px;
   bottom: -3px;
   width: 2px;
-  background: #f5f4f1;
+  background: var(--bright);
 }
 .team-strength-sub {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 2.2em;
   gap: 2px 8px;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .team-strength-sub .value {
+  color: var(--bright);
+  font: 700 1.125rem / 1 var(--font-figures);
   text-align: right;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .team-strength-sub .who {
   grid-column: 1 / -1;
-  color: #c4c0ba;
-  font-size: 0.72rem;
+  color: var(--mute);
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
