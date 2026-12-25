@@ -4925,12 +4925,15 @@ button.glossary-trigger:focus-visible {
 }
 .rite-guide h4 {
   margin: 0 0 4px;
+  color: var(--bright);
+  font-size: 1rem;
+  font-weight: 700;
 }
 .rite-guide p {
   margin: 0;
 }
 .rite-guide .rite-guide-summary {
-  color: var(--muted-foreground);
+  color: var(--mute);
 }
 .rite-guide .rite-diagram {
   max-width: 420px;
