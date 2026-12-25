@@ -1,7 +1,8 @@
 // The sound events the app can ask for, one per row of the inventory in
 // docs/audio/sfx-events.md (tests/sound-events.test.ts keeps the two in
 // step). An event sounds only when public/audio/sfx/ holds a file named
-// after it (`<event>.wav` or `<event>.mp3`); with no file it is silent.
+// after it (`<event>.wav` or `<event>.mp3`); with no file it is silent. An
+// event may also have numbered variants (`<event>.<n>.mp3`) to choose from.
 
 /**
  * Each event's minimum gap in milliseconds: a repeat of the same event
@@ -38,6 +39,7 @@ export const SOUND_EVENTS = {
   'rite.turn.start': DEFAULT_GAP,
   'rite.move.escape': 90,
   'rite.move.lab': 90,
+  'rite.fill.lab': DEFAULT_GAP,
   'rite.move.sphinx': 90,
   'rite.move.ritual': 90,
   'rite.illegal': 300,
@@ -73,19 +75,26 @@ export const SOUND_FOLDER = '/audio/sfx';
 /** File types an event file may have, in the order one is preferred. */
 export const SOUND_TYPES = ['wav', 'mp3'] as const;
 
+/** An event's plain file (`ui.tap`) or a numbered variant (`rite.move.lab.2`). */
+export type SoundName = SoundEvent | `${SoundEvent}.${number}`;
+
+function isSoundName(name: string): name is SoundName {
+  return isSoundEvent(name.replace(/\.[1-9]\d*$/, ''));
+}
+
 /**
- * Which event each file in the sound folder belongs to. Names that are not
- * `<event>.wav` or `<event>.mp3` for a known event are left out; where an
- * event has both, the WAV wins (no encoder padding at its start).
+ * The URL of each sound in the folder. Names that are not `<event>` or
+ * `<event>.<n>` with a known type and a known event are left out; where a
+ * sound has both types, the WAV wins (no encoder padding at its start).
  */
 export function soundFileMap(files: readonly string[]) {
-  const map = new Map<SoundEvent, string>();
+  const map = new Map<SoundName, string>();
   for (const type of SOUND_TYPES)
     for (const file of files) {
       if (!file.endsWith(`.${type}`)) continue;
-      const event = file.slice(0, -type.length - 1);
-      if (isSoundEvent(event) && !map.has(event))
-        map.set(event, `${SOUND_FOLDER}/${file}`);
+      const name = file.slice(0, -type.length - 1);
+      if (isSoundName(name) && !map.has(name))
+        map.set(name, `${SOUND_FOLDER}/${file}`);
     }
   return map;
 }

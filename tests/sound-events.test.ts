@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { SOUND_EVENTS, soundFileMap } from '../lib/sound/events.ts';
 
 // The inventory's first column lists every event ID; the player knows the
@@ -26,9 +26,26 @@ void test('a file belongs to the event it is named after, WAV before MP3', () =>
     'not.an.event.wav',
     'page.change.ogg',
     '.gitkeep',
+    'rite.move.lab.2.mp3',
+    'rite.move.lab.02.mp3',
+    'rite.move.lab.x.mp3',
+    'rite.move.lab.1.2.mp3',
+    'not.an.event.1.mp3',
   ]);
   assert.deepEqual(Object.fromEntries(map), {
     'ui.tap': '/audio/sfx/ui.tap.wav',
     'night.start': '/audio/sfx/night.start.mp3',
+    'rite.move.lab.2': '/audio/sfx/rite.move.lab.2.mp3',
   });
+});
+
+void test('every file in the sound folder has a name the player knows, and every pour has its file', () => {
+  const files = readdirSync(
+    new URL('../public/audio/sfx/', import.meta.url),
+  ).filter((name) => name !== '.gitkeep');
+  const map = soundFileMap(files);
+  assert.equal(map.size, files.length);
+  for (const units of [1, 2, 3, 4, 5])
+    assert.ok(map.has(`rite.move.lab.${units}`), `${units} units`);
+  assert.ok(map.has('rite.fill.lab'));
 });

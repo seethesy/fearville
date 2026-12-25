@@ -4,9 +4,9 @@
 // night prompt vibrates instead. A device plays its own feedback: a tap for
 // a press the server accepts, one knock per tab change, the organ with the
 // first open's Ember, the reveal as the character card turns, and the
-// puzzle's move and refusal sounds, spaced by their minimum gap. No sound
-// files exist in tests, so this checks what each device asks the player
-// for (the `fearville:sound` window event), not what is heard.
+// puzzle's move and refusal sounds, spaced by their minimum gap. This checks
+// what each device asks the player for (the `fearville:sound` window event),
+// not what is heard.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
