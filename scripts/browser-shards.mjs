@@ -7,8 +7,10 @@
 //       what CI's `browser` job runs on the merged JSON report: adds planned
 //       and actual seconds per shard to the job summary, and prints the fresh
 //       seconds per spec as one line of the log
-//   node scripts/browser-shards.mjs --refresh job.log
-//       writes that line of a downloaded log to tests/browser/timings.json
+//   node scripts/browser-shards.mjs --refresh run1.log run2.log run3.log
+//       writes the median of those lines, from the downloaded logs of the job,
+//       to tests/browser/timings.json; CI's machines differ in speed by up to
+//       a third, so several runs give a better split than one
 import {
   appendFileSync,
   readdirSync,
@@ -150,19 +152,41 @@ export function timingsInLog(log) {
   return line ? JSON.parse(line.slice(line.indexOf(MARK) + MARK.length)) : null;
 }
 
+/**
+ * The median of several runs, for the specs of the last one.
+ * @param {Record<string, number>[]} runs
+ */
+export function medianTimings(runs) {
+  return Object.fromEntries(
+    Object.keys(runs.at(-1) ?? {}).map((file) => [
+      file,
+      Math.round(
+        median(runs.map((run) => run[file]).filter((n) => n !== undefined)) *
+          10,
+      ) / 10,
+    ]),
+  );
+}
+
 function main() {
-  const [mode, file, count] = process.argv.slice(2);
-  if (!file || !['--summary', '--refresh'].includes(mode))
-    throw new Error('Use --summary <report.json> <shards> or --refresh <log>.');
-  const text = readFileSync(file, 'utf8');
+  const [mode, ...rest] = process.argv.slice(2);
+  if (!rest.length || !['--summary', '--refresh'].includes(mode))
+    throw new Error(
+      'Use --summary <report.json> <shards> or --refresh <log> [<log> ...].',
+    );
   if (mode === '--refresh') {
-    const seconds = timingsInLog(text);
-    if (!seconds) throw new Error(`${file} has no "${MARK.trim()}" line.`);
+    const runs = rest.map((file) => {
+      const seconds = timingsInLog(readFileSync(file, 'utf8'));
+      if (!seconds) throw new Error(`${file} has no "${MARK.trim()}" line.`);
+      return seconds;
+    });
+    const seconds = medianTimings(runs);
     writeFileSync(TIMINGS, `${JSON.stringify(seconds, null, 2)}\n`);
     console.log(`${TIMINGS}: ${Object.keys(seconds).length} specs`);
     return;
   }
-  const actual = specSeconds(JSON.parse(text));
+  const [file, count] = rest;
+  const actual = specSeconds(JSON.parse(readFileSync(file, 'utf8')));
   const summary = shardSummary(browserShards(Number(count)), actual);
   console.log(`${summary}\n${MARK}${JSON.stringify(actual)}`);
   if (process.env.GITHUB_STEP_SUMMARY)

@@ -115,7 +115,7 @@ The pool must match two other versions: `@cloudflare/vitest-pool-workers` 0.16.6
 
 `deployed-smoke.spec.ts` is the short check that also runs on staging before a commit is promoted to production ([deploy-pipeline.md](deploy-pipeline.md)), through its own `deployed.config.ts`. It may use only what a guest or a temporary account can do: no `/api/staging` fixture, no text that staff can edit, and nothing it leaves behind.
 
-`--workers=2` runs two spec files at a time. `scripts/run-browser.mjs` starts a compiled Worker with a D1 copy of its own for each Playwright worker, and `playwright.config.ts` gives each one its own base URL and SQL endpoint (`CT_D1_URL`), so specs that open the same fixture code at the same moment, or create tables from one address, never meet. The tests of one file stay in order on one server. The default is one worker, locally and in CI.
+`--workers=2` runs two spec files at a time. `scripts/run-browser.mjs` starts a compiled Worker with a D1 copy of its own for each Playwright worker, and `playwright.config.ts` gives each one its own base URL and SQL endpoint (`CT_D1_URL`), so specs that open the same fixture code at the same moment, or create tables from one address, never meet. The tests of one file stay in order on one server. The default is one worker, locally and in CI: over three CI runs each, two workers made the slowest shard's tests 19% faster on average, too little for the extra load on a machine whose speed already varies by up to a third. CI's manual trigger takes another number (`browser_workers`) to time it again.
 
 Install Chromium once with `npx playwright install --only-shell chromium` (headless Chromium alone; leave `--only-shell` out for `--headed` or `--ui`). Where that download is blocked, set `PW_CHROMIUM_EXECUTABLE` to a local Chrome or Chromium binary (local runs only). Failure evidence goes to `work/browser-logs/`: traces, screenshots and videos, the HTML report and each Worker's output (`server-1.log`, ...).
 
@@ -123,11 +123,11 @@ Install Chromium once with `npx playwright install --only-shell chromium` (headl
 
 `tests/browser/timings.json` holds the seconds each spec file takes in CI. `scripts/browser-shards.mjs` splits the files over the shards from it: the longest first, each to the shard with the least time so far. A spec that is not in the file counts as the median and runs in one shard like any other, so a new spec needs no entry, and every shard works out the same split on its own. `npm run test:browser -- --shard=2/6` runs the second list; with a filter beside it (`-g`, a spec name), Playwright splits what the filter leaves.
 
-The `browser` job's summary lists the planned and the actual seconds of each shard, and says so when the slowest one took over 30% longer than the mean. Then refresh the file: the job's log ends the merge step with the fresh seconds per spec on one line, and this writes them to the file, to commit with the change that made them go stale.
+The `browser` job's summary lists the planned and the actual seconds of each shard, and says so when the slowest one took over 30% longer than the mean. Then refresh the file: the job's log ends the merge step with the fresh seconds per spec on one line, and this writes the median of the runs it is given, to commit with the change that made the file go stale. Give it three recent runs: CI's machines differ in speed by up to a third, so the shards of a single run can differ by 20% with a perfect split.
 
 ```sh
-gh api repos/{owner}/{repo}/actions/jobs/<id of the browser job>/logs > work/browser-job.log
-node scripts/browser-shards.mjs --refresh work/browser-job.log
+gh api repos/{owner}/{repo}/actions/jobs/<id of a browser job>/logs > work/run1.log   # and two more
+node scripts/browser-shards.mjs --refresh work/run1.log work/run2.log work/run3.log
 ```
 
 ### Time in browser specs
