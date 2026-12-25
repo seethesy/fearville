@@ -1271,7 +1271,9 @@ html[data-first-open='reopen'] body {
 }
 
 /* Puzzle moves (hooks/use-glide.ts, MOTION.glide 320ms). An accepted move
-   glides: an Escape piece lifts, slides to its new place and settles; a
+   glides: an Escape block goes on from where the finger let go and stops
+   hard in MOTION.slide, with a swoosh behind it and dust where it lands
+   (components/rite/slide-motion.ts); a
    Sphinx token lifts as it is picked up, flies to its slot and a ring
    pulses out from the slot; a pour lifts and tips the source vial while a
    drop of the liquid travels to the target; a changed altar setting lifts
@@ -1311,6 +1313,63 @@ html[data-first-open='reopen'] body {
   background: var(--pour-color);
   opacity: 0;
   pointer-events: none;
+}
+/* The swoosh behind an Escape block: tapered streaks, bright at the end
+   nearest the block and hidden under it. */
+.slide-swoosh,
+.slide-swoosh > b,
+.slide-dust {
+  position: absolute;
+  pointer-events: none;
+}
+.slide-swoosh > b {
+  background: linear-gradient(
+    var(--way),
+    rgb(233 245 234 / 0),
+    rgb(233 245 234 / 0.56) 85%,
+    rgb(233 245 234 / 0)
+  );
+}
+.slide-swoosh:is([data-to='left'], [data-to='right']) > b {
+  top: var(--place);
+  height: var(--thick);
+}
+.slide-swoosh:is([data-to='top'], [data-to='bottom']) > b {
+  left: var(--place);
+  width: var(--thick);
+}
+.slide-swoosh[data-to='right'] {
+  --way: 90deg;
+  transform-origin: right;
+}
+.slide-swoosh[data-to='left'] {
+  --way: 270deg;
+  transform-origin: left;
+}
+.slide-swoosh[data-to='bottom'] {
+  --way: 180deg;
+  transform-origin: bottom;
+}
+.slide-swoosh[data-to='top'] {
+  --way: 0deg;
+  transform-origin: top;
+}
+.slide-swoosh[data-to='right'] > b {
+  inset-inline: var(--short) 0;
+}
+.slide-swoosh[data-to='left'] > b {
+  inset-inline: 0 var(--short);
+}
+.slide-swoosh[data-to='bottom'] > b {
+  inset-block: var(--short) 0;
+}
+.slide-swoosh[data-to='top'] > b {
+  inset-block: 0 var(--short);
+}
+.slide-dust {
+  z-index: 6;
+  border-radius: 50%;
+  background: radial-gradient(#dccda9, #b79f7400 70%);
 }
 /* A single-choice altar row: the chosen fill sits behind its label and
    glides between choices. */
@@ -1596,28 +1655,21 @@ button[data-refused-by][data-refused-by] {
 }
 /* The controls fade out as the scene starts and the result rises in after
    it. */
-.puzzle-player[data-ending] .puzzle-tools,
-.rite-board[data-ending] :is(.rite-buttons, .escape-puzzle > button) {
+.puzzle-player[data-ending] .puzzle-tools {
   animation: solved-leave 300ms var(--ease-out) both;
 }
 .puzzle-solved[data-rising],
 .rite-result[data-rising] .rite-solved {
   animation: solved-rise 200ms var(--ease-out) backwards;
 }
-/* A vigil's result keeps its place above the board while the scene plays, so
-   the lit board does not move when it shows. */
 .rite-result {
   display: contents;
-}
-.rite-result[data-waiting] {
-  visibility: hidden;
 }
 @media (prefers-reduced-motion: reduce) {
   .escape-ending {
     display: none;
   }
   .puzzle-player[data-ending] .puzzle-tools,
-  .rite-board[data-ending] :is(.rite-buttons, .escape-puzzle > button),
   .puzzle-solved[data-rising],
   .rite-result[data-rising] .rite-solved {
     animation: none;
@@ -1626,7 +1678,6 @@ button[data-refused-by][data-refused-by] {
 :where(.reduce-motion, [data-reduced-motion='true'])
   :is(
     .puzzle-player[data-ending] .puzzle-tools,
-    .rite-board[data-ending] :is(.rite-buttons, .escape-puzzle > button),
     .puzzle-solved[data-rising],
     .rite-result[data-rising] .rite-solved
   ) {

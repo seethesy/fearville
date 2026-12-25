@@ -130,7 +130,7 @@
 .rite-board[data-solved] .escape-puzzle > .hint {
   opacity: 0.45;
 }
-.rite-board[data-solved]:not([data-solving], [data-ending]) .rite-buttons {
+.rite-board[data-solved]:not([data-solving]) .rite-buttons {
   visibility: hidden;
 }
 .rite-timer {

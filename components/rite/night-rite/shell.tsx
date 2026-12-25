@@ -6,6 +6,7 @@ import { vigilNames } from '@/lib/rite/types';
 import { playSound } from '@/components/hub/sound';
 import { haptic } from '@/lib/native/bridge';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
+import { slideLength, slideSound } from '@/lib/rite/motion';
 import { optimisticPuzzle } from '@/lib/rite/optimistic';
 import { RiteSetup } from './setup.tsx';
 import { Escape } from './escape.tsx';
@@ -122,10 +123,10 @@ export function NightRite({
     setError('');
     try {
       const current = latest.current;
-      if (current.rite && !current.rite.host && current.rite.puzzle)
-        setPrediction(
-          optimisticPuzzle(current.rite.puzzle, { action, ...payload }),
-        );
+      const before =
+        current.rite && !current.rite.host ? current.rite.puzzle : null;
+      const early = before && optimisticPuzzle(before, { action, ...payload });
+      if (early) setPrediction(early);
       const response = await actionFetch('/api/rite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -152,7 +153,14 @@ export function NightRite({
       if (!game.host) {
         haptic('tap');
         const move = MOVE_SOUNDS[action];
-        if (move) playSound(move);
+        if (move)
+          playSound(
+            move,
+            undefined,
+            before?.blocks && early?.blocks
+              ? slideSound(slideLength(before.blocks, early.blocks))
+              : undefined,
+          );
       }
       return true;
     } catch (e) {
@@ -173,6 +181,13 @@ export function NightRite({
   const { solving, phase, ending, live } = useVigilSolve(
     own,
     r && !r.host ? `${game.code}:${r.epoch}:${r.squad.id}` : '',
+  );
+  const result = own && r && (
+    <VigilResult
+      own={own}
+      rite={`${game.code}:${r.epoch}`}
+      {...{ solving, live }}
+    />
   );
   const previous = useRef<{
     ruined?: string;
@@ -322,19 +337,12 @@ export function NightRite({
                     Plan together by day. Act when night falls.
                   </p>
                 )}
-                {own.phase === 'done' && (
-                  <VigilResult
-                    own={own}
-                    rite={`${game.code}:${r.epoch}`}
-                    {...{ solving, ending, live }}
-                  />
-                )}
+                {own.phase === 'done' && own.type !== 'board' && result}
                 <div
                   className="rite-board"
                   data-solved={own.phase === 'done' || undefined}
                   data-pattern={own.type}
                   data-solving={solving || undefined}
-                  data-ending={ending || undefined}
                 >
                   {solving && <SolvedBurst />}
                   {own.type === 'board' && (
@@ -379,6 +387,12 @@ export function NightRite({
                     />
                   )}
                 </div>
+                {/* Below an Escape board, once its ending is over: the board
+                    stays put while the scene plays on it. */}
+                {own.phase === 'done' &&
+                  own.type === 'board' &&
+                  !ending &&
+                  result}
               </>
             )}
           </>

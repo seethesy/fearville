@@ -107,6 +107,19 @@ const glidesOf = async (page: Page, glide: string) =>
     (entry) => entry.glide === glide && entry.first.startsWith('translate('),
   );
 
+/** The swooshes and the puffs of dust that Escape blocks landed with. */
+const landingsOf = async (page: Page) => {
+  const all = await played(page);
+  return {
+    swooshes: all.filter(
+      (entry) =>
+        entry.className === 'slide-swoosh' &&
+        entry.first.startsWith('translate'),
+    ).length,
+    puffs: all.filter((entry) => entry.className === 'slide-dust').length,
+  };
+};
+
 /** The element's glide is over. */
 async function settled(locator: Locator) {
   await passTime(locator.page(), MOTION.glide);
@@ -128,7 +141,7 @@ for (const [name, viewport] of [
       reducedMotion: 'no-preference',
     });
 
-    test('an Escape slide glides about a third of a second and the move count pulses', async ({
+    test('an Escape slide stops hard with a swoosh and dust, and the move count pulses', async ({
       page,
     }) => {
       await recordAnimations(page);
@@ -142,12 +155,15 @@ for (const [name, viewport] of [
       await expect(metric(page, 'Moves')).toHaveText('1');
       const glides = await glidesOf(page, id);
       expect(glides).toHaveLength(1);
-      expect(glides[0].duration).toBeGreaterThanOrEqual(250);
-      expect(glides[0].duration).toBeLessThanOrEqual(400);
+      expect(glides[0].duration).toBe(MOTION.slide);
+      expect(await landingsOf(page)).toEqual({ swooshes: 1, puffs: 7 });
       await expect(page.locator('.puzzle-metrics .metric-tick')).toHaveCount(1);
       await settled(piece);
       const after = await box(piece);
       expect(after.left !== before.left || after.top !== before.top).toBe(true);
+      // Neither stays on the board.
+      await passTime(page, 1_000);
+      await expect(page.locator('.slide-swoosh, .slide-dust')).toHaveCount(0);
     });
 
     test('ten quick moves all register and the piece ends where they put it', async ({
@@ -441,6 +457,7 @@ test.describe('in a vigil', () => {
     await expect(pass).toBeHidden();
     await passTime(page, 1_000);
     expect(await glidesOf(page, moved)).toHaveLength(1);
+    expect(await landingsOf(page)).toEqual({ swooshes: 1, puffs: 7 });
     await page.unroute('**/api/rite');
 
     // A slide made elsewhere reaches this board from the server and glides

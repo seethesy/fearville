@@ -5,6 +5,12 @@ import { glideLeft, glideStart, pourBetween } from '@/lib/rite/motion';
 import type { Vial } from '@/lib/rite/types';
 
 type Rest = { x: number; y: number; at: string };
+type GlideOptions = {
+  /** An Escape block: a short glide that stops hard, with no lift. */
+  slide?: boolean;
+  /** A piece moved from one `data-glide-at` to another, with motion on. */
+  onGlide?: (id: string, from: string, to: string) => void;
+};
 type Flight = {
   animation: Animation;
   start: { x: number; y: number };
@@ -26,11 +32,15 @@ type Flight = {
  * from where it is. Under Reduce motion, and while the page catches up after
  * being away (`catchingUp()`), pieces change place at once.
  *
- * The glide lifts the piece slightly while it travels; a piece marked
+ * The glide lifts the piece slightly while it travels, except an Escape block
+ * (`slide`), which takes `MOTION.slide` and stops hard; a piece marked
  * `data-glide-ring` pulses a ring out once as it lands. Only transform and opacity
  * move, added to any transform the piece already has (a drag, a lift).
  */
-export function useGlide(root: RefObject<HTMLElement | null>) {
+export function useGlide(
+  root: RefObject<HTMLElement | null>,
+  { slide = false, onGlide }: GlideOptions = {},
+) {
   const rests = useRef(new Map<string, Rest>());
   const flights = useRef(new Map<string, Flight>());
   useLayoutEffect(() => {
@@ -70,12 +80,13 @@ export function useGlide(root: RefObject<HTMLElement | null>) {
       next.set(id, rest);
       const before = rests.current.get(id) ?? rests.current.get('from:' + id);
       if (!before || before.at === at || !play) continue;
+      if (before.at) onGlide?.(id, before.at, at);
       const start = glideStart(before, rest, left);
       if (Math.abs(start.x) < 1 && Math.abs(start.y) < 1) continue;
       flight?.animation.cancel();
       const options = {
-        duration: MOTION.glide,
-        easing: EASE.inOut,
+        duration: slide ? MOTION.slide : MOTION.glide,
+        easing: slide ? EASE.stop : EASE.inOut,
         composite: 'add' as const,
       };
       const animation = element.animate(
@@ -85,15 +96,16 @@ export function useGlide(root: RefObject<HTMLElement | null>) {
         ],
         options,
       );
-      element.animate(
-        [
-          { transform: 'scale(1)' },
-          { transform: 'scale(1.05)', offset: 0.25 },
-          { transform: 'scale(1.05)', offset: 0.75 },
-          { transform: 'scale(1)' },
-        ],
-        { ...options, easing: 'linear' },
-      );
+      if (!slide)
+        element.animate(
+          [
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.05)', offset: 0.25 },
+            { transform: 'scale(1.05)', offset: 0.75 },
+            { transform: 'scale(1)' },
+          ],
+          { ...options, easing: 'linear' },
+        );
       element.dataset.gliding = '';
       flights.current.set(id, { animation, start, element });
       const settle = () => {

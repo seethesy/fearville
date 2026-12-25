@@ -51,6 +51,7 @@ type Source = {
   buffer: unknown;
   started: boolean;
   stopAt?: number;
+  playbackRate: { value: number };
   gain?: Param;
   connect(node: { gain?: Param }): void;
   start(): void;
@@ -87,6 +88,7 @@ class Context {
     const source: Source = {
       buffer: undefined,
       started: false,
+      playbackRate: { value: 1 },
       connect(node) {
         source.gain = node.gain;
       },
@@ -269,6 +271,24 @@ void test('a sound stops early with a short fade', async () => {
   assert.ok(source.stopAt! > context.currentTime);
   assert.ok(source.stopAt! - context.currentTime <= 0.2);
   assert.equal(source.gain?.value, 0);
+});
+
+void test('a repeat that replaces fades out the one before and can play slower', async () => {
+  const [context] = Context.made;
+  const count = context.played.length;
+  sound.playSound('night.start', undefined, { replace: true });
+  await settle();
+  sound.playSound('night.start', undefined, { rate: 0.8, replace: true });
+  const [first, second] = context.played.slice(count);
+  assert.equal(first.playbackRate.value, 1);
+  assert.equal(second.playbackRate.value, 0.8);
+  assert.equal(first.stopAt, 5 + 0.06, 'a fade, not a cut');
+  assert.equal(second.stopAt, undefined);
+  // One dropped for coming too soon leaves the last one playing.
+  sound.playSound('night.start', undefined, { replace: true });
+  assert.equal(context.played.length, count + 2);
+  assert.equal(second.stopAt, undefined);
+  await settle();
 });
 
 void test('the stand-in cues sound while their event has no file, never with one', async () => {

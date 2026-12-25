@@ -45,6 +45,11 @@ export const MOTION = {
   abilityMark: 1300,
   /** A puzzle piece gliding to its new place (a slide, a token, a pour). */
   glide: 320,
+  /** An Escape block gliding from where the finger let go to its space. */
+  slide: 130,
+  /** The swoosh an Escape block leaves, and the longest puff of its dust. */
+  slideSwoosh: 300,
+  slideDust: 550,
   /** The ring that pulses out from a slot as a token lands. */
   glideRing: 420,
   /** A refused piece nudging toward what blocks it, and back. */
@@ -72,6 +77,8 @@ export const EASE = {
   out: 'cubic-bezier(.2,.7,.2,1)',
   inOut: 'cubic-bezier(.5,0,.2,1)',
   pop: 'cubic-bezier(.3,1.5,.5,1)',
+  /** An Escape block: it gathers speed and stops hard. */
+  stop: 'cubic-bezier(.3,0,.9,.6)',
 } as const;
 
 /** localStorage key that turns every animation off (the browser tests set it). */

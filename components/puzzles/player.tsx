@@ -6,6 +6,7 @@ import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { boardSize, boardSolved, slide, solveBoard } from '@/lib/rite/board';
 import { labSolved, pour, solveLab } from '@/lib/rite/lab';
+import { slideLength, slideSound } from '@/lib/rite/motion';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
 import { controlLabel } from '@/lib/rite/ritual';
 import { EscapeBoard } from '@/components/rite/escape-board';
@@ -141,6 +142,13 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  /** The move sound for going from the present position to `next`. */
+  const sound = (next: Position) =>
+    playSound(
+      MOVE_SOUND[puzzle.pattern],
+      undefined,
+      puzzle.board && slideSound(slideLength(position.blocks, next.blocks)),
+    );
   const change = (next: Position, nudge = '') => {
     if (solved) return;
     let count = moves + 1;
@@ -161,7 +169,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     // The pour that solves the laboratory sounds as the solve. The slide that
     // ends an Escape board lands with its own sound before the ending's.
     const labDone = puzzle.pattern === 'lab' && labSolved(next.vials);
-    if (!labDone) playSound(MOVE_SOUND[puzzle.pattern]);
+    if (!labDone) sound(next);
     if (labDone || (puzzle.pattern === 'board' && boardSolved(next.blocks)))
       complete({ moves: count, checks, hints });
   };
@@ -411,6 +419,8 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
               className="secondary"
               disabled={!history.length}
               onClick={() => {
+                // An Escape block slides back, so it sounds like a slide.
+                if (puzzle.board) sound(history[history.length - 1]);
                 setPosition(history[history.length - 1]);
                 setHistory(history.slice(0, -1));
                 setNudging('');

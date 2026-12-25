@@ -7,6 +7,8 @@ import {
   pourBetween,
   settleSwipe,
   slideBlocker,
+  slideLength,
+  slideSound,
   slideRange,
   swipeOffset,
 } from '../lib/rite/motion.ts';
@@ -165,4 +167,20 @@ void test('a push with no room is refused once it is more than a wobble', () => 
   assert.deepEqual(push(30), { cells: 0, blocked: 1 });
   assert.deepEqual(push(-30), { cells: 0, blocked: -1 });
   assert.deepEqual(push(10), { cells: 0, blocked: 0 });
+});
+
+void test('a longer slide sounds longer and deeper than a one-space slide', () => {
+  const at = (x: number): Block[] => [
+    { id: 'a', kind: 'car', x, y: 0, len: 2, horiz: true },
+    { id: 'b', kind: 'car', x: 5, y: 1, len: 3, horiz: false },
+  ];
+  assert.equal(slideLength(at(1), at(1)), 0);
+  assert.equal(slideLength(at(3), at(0)), 3);
+  const rates = [1, 2, 3, 4, 5].map((spaces) => slideSound(spaces).rate);
+  assert.equal(rates[1], 1);
+  assert.deepEqual(
+    rates,
+    rates.toSorted((a, b) => b - a),
+  );
+  assert.ok(rates[0] < 1.2 && rates[4] > 0.7);
 });

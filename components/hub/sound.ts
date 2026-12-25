@@ -30,6 +30,10 @@ export type SoundOptions = {
    * native cue in the app shell, a tone elsewhere. Never with a file.
    */
   fallback?: Cue;
+  /** Playback speed of the file: below 1 it is longer and deeper. */
+  rate?: number;
+  /** Fade out this event's earlier sound, so quick repeats do not pile up. */
+  replace?: boolean;
 };
 
 /** Window event for each sound request the player accepts (tests watch it). */
@@ -41,6 +45,7 @@ const silent: SoundHandle = { stop() {} };
 // only if that takes no longer than this; a late sound is dropped.
 const LATE_MS = 250;
 const STOP_FADE_MS = 120;
+const REPLACE_FADE_MS = 60;
 const FALLBACK_TONE: Record<Cue, number> = { phase: 660, error: 180 };
 
 // ── Played occurrences ──────────────────────────────────────────────────────
@@ -140,11 +145,18 @@ export function preloadSounds() {
 
 // ── Playing ─────────────────────────────────────────────────────────────────
 const lastPlayed = new Map<SoundEvent, number>();
+const replaceable = new Map<SoundEvent, SoundHandle>();
 
-function start(buffer: AudioBuffer, context: AudioContext, level: number) {
+function start(
+  buffer: AudioBuffer,
+  context: AudioContext,
+  level: number,
+  rate: number,
+) {
   const source = context.createBufferSource();
   const gain = context.createGain();
   source.buffer = buffer;
+  source.playbackRate.value = rate;
   gain.gain.value = level;
   source.connect(gain);
   gain.connect(context.destination);
@@ -191,7 +203,18 @@ export function playSound(
     if (!audioActivated()) return silent;
     const context = audioContext();
     if (!context) return silent;
-    return play(event, context, preferences.sfx / 100, now);
+    const handle = play(
+      event,
+      context,
+      preferences.sfx / 100,
+      now,
+      options.rate ?? 1,
+    );
+    if (options.replace) {
+      replaceable.get(event)?.stop(REPLACE_FADE_MS);
+      replaceable.set(event, handle);
+    }
+    return handle;
   } catch {
     return silent;
   }
@@ -202,6 +225,7 @@ function play(
   context: AudioContext,
   level: number,
   asked: number,
+  rate: number,
 ): SoundHandle {
   let stopped = false;
   let playing: ReturnType<typeof start> | undefined;
@@ -209,7 +233,7 @@ function play(
     if (stopped || !buffer || audioMuted()) return;
     if (Date.now() - asked > LATE_MS || context.state !== 'running') return;
     try {
-      playing = start(buffer, context, level);
+      playing = start(buffer, context, level, rate);
     } catch {
       playing = undefined;
     }

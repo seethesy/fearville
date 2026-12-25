@@ -10,8 +10,8 @@
 // frame makes its light one step brighter; the light never dims again.
 import { MOTION } from '../motion.ts';
 
-/** How long the block that cleared the way takes to land. */
-export const ESCAPE_LANDING = MOTION.glide;
+/** How long the block that cleared the way takes to land, and its dust to rise. */
+export const ESCAPE_LANDING = MOTION.slide * 2;
 
 export const ENDING = {
   glow: MOTION.endingGlow,

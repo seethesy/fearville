@@ -20,20 +20,17 @@ export function useVigilSolve(own: RitePuzzleView | null, rite: string) {
   return { solving, ...ending };
 }
 
-/** A solved vigil's result, above its board: the Solved card and the rating. */
+/** A solved vigil's result: the Solved card and the rating. */
 export function VigilResult({
   own,
   rite,
   solving,
-  ending,
   live,
 }: {
   own: RitePuzzleView;
   /** Names the solved puzzle for its rating. */
   rite: string;
   solving: boolean;
-  /** Escape Fearville's ending is still playing: the result waits, unseen. */
-  ending: boolean;
   /** An ending has just played here. */
   live: boolean;
 }) {
@@ -55,11 +52,7 @@ export function VigilResult({
     section.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
   }, [live]);
   return (
-    <div
-      className="rite-result"
-      data-waiting={ending || undefined}
-      data-rising={live || undefined}
-    >
+    <div className="rite-result" data-rising={live || undefined}>
       <section
         className="rite-solved"
         aria-labelledby={heading}

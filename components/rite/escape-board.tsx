@@ -21,9 +21,13 @@ import {
   swipeOffset,
 } from '@/lib/rite/motion';
 import { refuse, useGlide } from '@/hooks/use-glide';
+import { prefersReducedMotion } from '@/lib/motion';
 import { Wreckage } from './art';
 import { EscapeFrame } from './art/surfaces';
+import { landSlide, swoosh } from './slide-motion';
 
+/** A dragged block leaves a swoosh each time it has come this far (spaces). */
+const SWOOSH_EVERY = 0.3;
 /** Gathered key presses are sent this long after the last one. */
 const GATHER_PAUSE = 1000;
 
@@ -42,6 +46,8 @@ type Drag = {
   origin: number;
   since: number;
   cell: number;
+  /** Where along its way (px) the block last left a swoosh. */
+  swooshed: number;
   turn: Turn;
 };
 
@@ -112,8 +118,19 @@ export function EscapeBoard({
   // The way out is judged on this board alone: another member's view of a
   // solved vigil can be older and keeps its carriage.
   const gone = solved && boardSolved(blocks);
-  // A move glides, whoever made it; an echo of the player's own does not.
-  useGlide(board);
+  // A move glides home and raises dust, whoever made it; an echo of the
+  // player's own does not.
+  useGlide(board, {
+    slide: true,
+    onGlide: (id, from, to) => {
+      const block = shown.find((entry) => entry.id === id);
+      const [was, now] = [from, to].map((at) =>
+        at.split(',').reduce((sum, cell) => sum + Number(cell), 0),
+      );
+      if (block && board.current)
+        landSlide(board.current, size, block, now - was);
+    },
+  });
 
   const name = (block: Block) =>
     (block.key ? 'Red carriage' : block.kind) + (named ? `, ${block.id}` : '');
@@ -172,6 +189,7 @@ export function EscapeBoard({
       origin: along(event, block),
       since: event.timeStamp,
       cell: board.current.clientWidth / size,
+      swooshed: 0,
       turn,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -183,6 +201,16 @@ export function EscapeBoard({
     const range = slideRange(shown, block, size);
     const px = swipeOffset(along(event, block) - now.origin, range, now.cell);
     setOffset({ id: block.id, px });
+    const by = (px - now.swooshed) / now.cell;
+    if (
+      Math.abs(by) <= SWOOSH_EVERY ||
+      !board.current ||
+      prefersReducedMotion()
+    )
+      return;
+    now.swooshed = px;
+    const at = (block.horiz ? block.x : block.y) + px / now.cell;
+    swoosh(board.current, size, block, at, by);
   };
   const drop = (event: PointerEvent) => {
     if (drag.current?.pointer !== event.pointerId) return null;

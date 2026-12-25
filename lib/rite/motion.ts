@@ -97,6 +97,25 @@ export const alongLine = (block: Block, cells: number) =>
     ? { block: block.id, x: block.x + cells, y: block.y }
     : { block: block.id, x: block.x, y: block.y + cells };
 
+/** How many spaces the blocks moved between two boards. */
+export const slideLength = (before: Block[], after: Block[]) =>
+  after.reduce((total, block) => {
+    const old = before.find((entry) => entry.id === block.id);
+    return old
+      ? total + Math.abs(block.x - old.x) + Math.abs(block.y - old.y)
+      : total;
+  }, 0);
+
+/**
+ * How the slide sound plays for a move of `spaces`. The file is a slide of
+ * two; a longer one plays slower, so it is longer and deeper, and a quick
+ * next move fades the last one out.
+ */
+export const slideSound = (spaces: number) => ({
+  rate: 0.37 / (0.28 + 0.045 * Math.max(1, spaces)),
+  replace: true,
+});
+
 /** How many spaces a block can move each way before a block or the edge stops it. */
 export function slideRange(
   blocks: Block[],

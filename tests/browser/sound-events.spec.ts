@@ -349,7 +349,7 @@ for (const [label, viewport] of [
           if (motion === 'no-preference')
             // The block lands, the centre's glow goes, and the harp starts.
             expect(solved.at - landing.at).toBeGreaterThanOrEqual(
-              MOTION.glide + MOTION.endingGlow - 50,
+              MOTION.slide * 2 + MOTION.endingGlow - 50,
             );
           // Opening the page again plays neither sound.
           await page.reload();
