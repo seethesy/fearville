@@ -34,6 +34,21 @@ const loaded = (seen: TutorialState['seen'] = {}) =>
     },
   ]);
 
+void test('opening another page ends the tutorial and drops what waits, without marking either seen', () => {
+  const s = run(
+    [
+      { type: 'request', id: 'section.messages' },
+      { type: 'pump', blocked: false },
+      { type: 'request', id: 'section.notes' },
+      { type: 'leave' },
+    ],
+    loaded(),
+  );
+  assert.equal(s.active, null);
+  assert.deepEqual(s.queue, []);
+  assert.deepEqual(s.seen, {});
+});
+
 void test('a tutorial can be started, advanced, backed up and completed', () => {
   const steps = stepsFor(tutorial('section.messages')!, 'web').length;
   let s = run(

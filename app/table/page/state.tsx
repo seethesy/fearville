@@ -100,7 +100,20 @@ export function useTableState() {
   const versionWaiters = useRef(
     new Set<{ version: number; resolve: () => void }>(),
   );
+  // Leaving the page ends its waits, and an answer that comes later is
+  // dropped: nothing of the table is asked for or kept after it.
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    const waiters = versionWaiters.current;
+    return () => {
+      left.current = true;
+      waiters.clear();
+      latestGame.current = null;
+    };
+  }, []);
   const applyGame = useCallback((incoming: GameView) => {
+    if (left.current) return;
     const accepted = newestView(latestGame.current, incoming);
     if (accepted === latestGame.current) return;
     latestGame.current = accepted;
@@ -123,6 +136,7 @@ export function useTableState() {
   }, []);
   const refresh = useCallback(
     (force = true): Promise<void> => {
+      if (left.current) return Promise.resolve();
       if (inFlight.current && !force) return inFlight.current.promise;
       inFlight.current?.controller.abort();
       const number = ++requestNumber.current;

@@ -21,6 +21,7 @@ import { MaintenanceBanner } from '@/components/remote-switches';
 import { CrashReports } from '@/components/crash-reports';
 import { CRASH_CONFIG_META } from '@/lib/crash-reports/config';
 import { currentEnvironment, pageCrashConfig } from '@/lib/runtime/environment';
+import { PageChanges } from '@/components/page-changes';
 import { OpeningMotion } from '@/components/opening-motion';
 import { FIRST_PAINT_SCRIPT } from '@/lib/first-paint';
 export const viewport: Viewport = {
@@ -70,7 +71,9 @@ export default function RootLayout({
           <OpeningMotion />
           <TextProvider>
             <AccountBoundary>
-              <TutorialProvider>{children}</TutorialProvider>
+              <TutorialProvider>
+                <PageChanges>{children}</PageChanges>
+              </TutorialProvider>
             </AccountBoundary>
           </TextProvider>
         </AccountProvider>

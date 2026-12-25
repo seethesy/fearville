@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { GameView } from '@/lib/game/view';
+import { goTo } from '@/lib/page-change';
 import { LogOut } from 'lucide-react';
 import {
   AlertDialog,
@@ -30,7 +31,7 @@ export function LobbyExit({ game }: { game: GameView }) {
       });
       const d = (await r.json()) as { error?: string };
       if (!r.ok) throw Error(d.error || 'Unable to leave.');
-      location.assign('/');
+      goTo('/');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to leave.');
       setBusy(false);

@@ -42,6 +42,7 @@ export type TutorialEvent =
   | { type: 'skip' }
   | { type: 'riteOff'; off: boolean }
   | { type: 'pump'; blocked: boolean }
+  | { type: 'leave' }
   | { type: 'reset' };
 
 export function initialState(platform: Platform = 'web'): TutorialState {
@@ -208,6 +209,9 @@ export function reduce(
       const [next, ...rest] = waiting;
       return { ...state, active: next, queue: rest };
     }
+    // Another page opened: what the last one asked for shows on a later visit.
+    case 'leave':
+      return { ...state, active: null, queue: [] };
     case 'reset':
       return { ...state, seen: {}, active: null, queue: [] };
   }

@@ -98,10 +98,9 @@ for (const [size, viewport] of [
         name: 'Puzzle Room',
       });
       await expect(heading).toBeFocused();
-      // The link marks the new document before its first paint, and the
-      // page fades in once it shows.
+      // The document stays, so only the page fades, once.
       const seen = await motions(page);
-      expect(seen[0]).toMatchObject({ kind: 'fade', where: 'document' });
+      expect(seen).toHaveLength(1);
       const main = seen.find((m) => m.where.includes('shell-main'));
       expect(main?.kind).toBe('fade');
       expect(main!.duration).toBeGreaterThan(0);

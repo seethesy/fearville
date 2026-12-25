@@ -18,6 +18,7 @@ import { Brand, HubShell } from '@/components/hub/shell';
 import { useSwitch } from '@/components/remote-switches';
 import { ActionLabel } from '@/components/action-label';
 import { useDone } from '@/hooks/use-tap';
+import { goTo } from '@/lib/page-change';
 import { playSound } from '@/components/hub/sound';
 import {
   Dialog,
@@ -139,7 +140,7 @@ export default function Home() {
         playSound('seat.claim');
         await finishJoin();
       }
-      location.assign('/table');
+      goTo('/table');
     } catch (e) {
       fail(action === 'join' ? 'join' : 'run', e, 'Connection failed.');
     }
@@ -149,7 +150,7 @@ export default function Home() {
     setError('');
     try {
       await accountAction({ action: 'resume', seat });
-      location.assign('/table');
+      goTo('/table');
     } catch (e) {
       fail('tables', e, 'Could not resume.');
     }

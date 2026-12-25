@@ -27,6 +27,7 @@ import { gameEndTimeline } from './game-end-timing';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { playSound } from '@/components/hub/sound';
 import { isTableSpeaker } from '@/lib/sound/speaker';
+import { goTo } from '@/lib/page-change';
 
 // A finished game may show every seat's team: the word beside the colour.
 const TEAM_WORD: Partial<Record<Tone, string>> = {
@@ -161,7 +162,7 @@ export function GameEndPopup({
       if (action === 'mvpVote') playSound('mvp.vote');
       if (leaving) {
         dismiss();
-        location.assign('/');
+        goTo('/');
         return;
       }
       if (action === 'returnLobby') {

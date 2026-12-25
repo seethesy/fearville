@@ -11,6 +11,7 @@ import {
   when,
   type PublicAccount,
 } from '@/components/social/api';
+import { goTo } from '@/lib/page-change';
 import type { AccountView } from '@/components/account-panel';
 import { AiTableFacts, type AiTableNotice } from '@/components/ai-table-facts';
 import {
@@ -216,7 +217,7 @@ export default function Friends() {
                               // The invitation showed what the table is.
                               ...(i.automatic ? { storyteller: 'ai' } : {}),
                             },
-                            () => location.assign('/table'),
+                            () => goTo('/table'),
                           )
                         }
                       >

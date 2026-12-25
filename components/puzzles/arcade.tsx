@@ -214,6 +214,8 @@ export function PuzzleArcade() {
   // Show the screen the address names: the choosing screen, or the puzzle a
   // replay URL names (generated again unless it is the one already open).
   const follow = useCallback(() => {
+    // A step back to another page is not this screen's to follow.
+    if (window.location.pathname !== '/puzzles') return;
     const wanted = readRequest(window.location.search);
     if (!wanted) {
       request.current?.abort();
