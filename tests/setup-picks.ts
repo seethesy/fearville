@@ -140,7 +140,12 @@ export function storytellerPicks(g: Game) {
       )?.value;
     }
     const sinful = fields.find((f) => f.key === 'redHerring');
-    if (sinful && !values.redHerring)
+    // One saved before the curses were dealt may carry one by now.
+    if (
+      sinful &&
+      (!values.redHerring ||
+        planned.some((id) => values['curse_' + id] === values.redHerring))
+    )
       values.redHerring = villagers.find(
         (id) =>
           !Object.entries(values).some(

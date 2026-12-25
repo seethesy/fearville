@@ -42,6 +42,34 @@ export default {
     worker.scheduled(controller, env, context),
 };
 `;
+// Opened before the Worker starts: Miniflare takes free ports for itself and
+// could otherwise take this one. Callers wait for the Worker before they use it.
+if (process.env.SQL_PORT) {
+  const sqlServer = http.createServer(async (request, response) => {
+    try {
+      if (request.url === '/scheduled') {
+        // Run the Worker's cron handler once, as the hourly trigger does.
+        const outcome = await (await worker.getWorker()).scheduled();
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify(outcome));
+        return;
+      }
+      const statements = splitStatements(await text(request));
+      const db = await worker.getD1Database('DB');
+      const answers = statements.length
+        ? await db.batch(statements.map((statement) => db.prepare(statement)))
+        : [];
+      response.writeHead(200, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify(answers.map(({ results }) => ({ results }))));
+    } catch (error) {
+      response.writeHead(500, { 'Content-Type': 'text/plain' });
+      response.end(error instanceof Error ? error.message : String(error));
+    }
+  });
+  await new Promise((resolve) =>
+    sqlServer.listen(Number(process.env.SQL_PORT), '127.0.0.1', resolve),
+  );
+}
 const worker = new Miniflare({
   name: 'fearville-api-validation',
   modules: [
@@ -75,33 +103,8 @@ const worker = new Miniflare({
   port: Number(process.env.PORT) || 3001,
 });
 console.log('Local production API worker:', String(await worker.ready));
-if (process.env.SQL_PORT) {
-  const db = await worker.getD1Database('DB');
-  const sqlServer = http.createServer(async (request, response) => {
-    try {
-      if (request.url === '/scheduled') {
-        // Run the Worker's cron handler once, as the hourly trigger does.
-        const outcome = await (await worker.getWorker()).scheduled();
-        response.writeHead(200, { 'Content-Type': 'application/json' });
-        response.end(JSON.stringify(outcome));
-        return;
-      }
-      const statements = splitStatements(await text(request));
-      const answers = statements.length
-        ? await db.batch(statements.map((statement) => db.prepare(statement)))
-        : [];
-      response.writeHead(200, { 'Content-Type': 'application/json' });
-      response.end(JSON.stringify(answers.map(({ results }) => ({ results }))));
-    } catch (error) {
-      response.writeHead(500, { 'Content-Type': 'text/plain' });
-      response.end(error instanceof Error ? error.message : String(error));
-    }
-  });
-  await new Promise((resolve) =>
-    sqlServer.listen(Number(process.env.SQL_PORT), '127.0.0.1', resolve),
-  );
+if (process.env.SQL_PORT)
   console.log('Local D1 SQL endpoint: port', process.env.SQL_PORT);
-}
 const shutdown = async () => {
   await worker.dispose();
   process.exit();

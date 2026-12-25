@@ -5,7 +5,8 @@
 //   --full        every fast-tier unit test, not only the affected ones
 //   --no-format   leaves every file as it is
 //   --ci          what CI runs: no formatting, the full type check as well,
-//                 and every unit test of both tiers
+//                 and every unit test of both tiers, with the coverage of
+//                 the rules code held to its floors
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -55,7 +56,11 @@ const steps = [
     name: 'lint',
     args: ['node_modules/oxlint/bin/oxlint', '--quiet', ...lintPaths],
   },
-  { name: 'unit', args: ['scripts/run-unit.mjs', unitTier] },
+  {
+    name: 'unit',
+    args: ['scripts/run-unit.mjs', unitTier, ...(ci ? ['--coverage'] : [])],
+  },
+  ...(ci ? [{ name: 'coverage', args: ['scripts/unit-coverage.mjs'] }] : []),
   { name: 'map', args: ['scripts/check-repo-map.mjs'] },
   { name: 'refs', args: ['scripts/check-tracker-refs.mjs'] },
   { name: 'migrations', args: ['scripts/check-migrations.mjs'] },
@@ -73,7 +78,7 @@ for (const { name, args } of steps) {
   if (result.status === 0) {
     // Each script of ours says how it went in lines that start with its
     // name; tsc and oxlint print nothing.
-    const said = /^(format|unit|repo map|tracker refs|migrations): /;
+    const said = /^(format|unit|coverage|repo map|tracker refs|migrations): /;
     const summary =
       output
         .split('\n')

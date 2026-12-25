@@ -1,0 +1,17 @@
+{
+  "floors": {
+    "lib/game/": {
+      "lines": 94.6,
+      "branches": 93.5
+    },
+    "lib/rite/": {
+      "lines": 96.3,
+      "branches": 94
+    }
+  },
+  "leftOut": {
+    "lib/game/table-object.ts": "runs in the Workers runtime; the table object tests and the integration suites cover it",
+    "lib/game/table-object/": "runs in the Workers runtime; the table object tests and the integration suites cover it",
+    "lib/rite/bank-data.ts": "generated"
+  }
+}

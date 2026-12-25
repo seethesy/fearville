@@ -6,12 +6,15 @@ Agents run `npm run check` before committing and targeted unit files while worki
 npm run check                              # format changed files, lint with type errors, affected unit tests (run this)
 npm run check -- --full                    # the same with every fast-tier unit test
 npm run check -- --no-format               # the same without rewriting any file
-npm run check -- --ci                      # what CI runs: no formatting, plus tsc and both unit tiers
+npm run check -- --ci                      # what CI runs: no formatting, plus tsc, both unit tiers and the coverage floors
 npm run test:unit -- tests/rite.test.ts    # one unit test file, both tiers
 npm run test:unit                          # every fast-tier unit test
 npm run test:unit -- --changed             # the fast-tier files this change can affect
 npm run test:unit -- --slow                # the slow tier alone
 npm run test:unit -- --all                 # both tiers
+npm run test:coverage                      # the fast tier, then its coverage of the rules code
+npm run test:model                         # 2,000 generated games against the rules engine, or a replay of one
+npm run test:mutation -- lib/rite/lab.ts   # changes one file of the rules in small ways: does a test notice?
 npm run typecheck                          # the full type check (tsc)
 npm run test:integration                   # build, migrate local D1, run every HTTP suite
 npm run test:integration -- rite social    # only suites whose name matches
@@ -84,6 +87,49 @@ The changed-only mode (`scripts/select-unit.mjs`) follows the imports of every u
 - **A field dropped, or given another type, a release after the code stopped using it.** Change its line by hand, so the review sees it.
 
 A field that shows only in some states is listed only if one of the tables reaches that state. When a view gains such a field, extend `tests/view-fields.ts` until the command finds it.
+
+### Coverage floors
+
+CI's `check` job collects coverage while it runs the unit tests and holds the game engine (`lib/game/`) and the Night Rite (`lib/rite/`) to a line and a branch floor each. Below a floor the job fails and names the folder, the value and the floor. The job summary shows the percentages and the files no unit test loads. `npm run test:coverage` prints the same summary locally; `npm run check` collects no coverage.
+
+- The floors and what is left out, with the reason, are in `scripts/coverage-floors.json`. Files that hold only types are left out too.
+- A file no unit test loads counts as 0% covered, so a new module without tests lowers its folder's numbers. Node reports nothing about such a file, so its branches are counted from the source (`scripts/unit-coverage.mjs`).
+- When a floor stops a change, add tests for the new code. After adding tests that lift a value, raise its floor to one point below the new value. A floor goes down only when well-tested code is removed.
+- Recording takes a test that only computes up to four times as long. So the slow tier and a few long sweeps (`UNMEASURED` in `scripts/unit-coverage.mjs`) run beside the others without it, and in such a run a fast-tier test has 40 seconds instead of 10. What only those tests reach counts as not covered.
+
+### Generated games
+
+`tests/engine-model.ts` makes up games with [fast-check](https://fast-check.dev) and plays them from the lobby to a game end the way the table object does: each command runs on a copy of the game, after the clock's own changes, and counts only when it succeeds. A game follows the natural course (deal, night choices, night tasks, deaths, votes) and is interrupted at random: controls used with odd values, chats, notes, houses, undo and rewind, jumps of the clock, and commands no app would send. After every command it checks that
+
+- a command fails only with a `UserError`, and a refused one leaves the game as it was;
+- every view renders and carries the table's version, and no player's view holds another player's role, alignment, night choice, notes or private messages, outside the reveals `tests/leak-checks.ts` lists;
+- no two players share a seat;
+- the Storyteller can always move the game on, and it ends once.
+
+`tests/engine-model.test.ts` plays the same few games per script on every run, and plants a leak and a crash to prove that both are found. `npm run test:model` plays 500 games per script with a new seed; Nightly tests (`.github/workflows/nightly-tests.yml`) does so every night, also on a commit an earlier night played, and by manual start, never on a pull request.
+
+A failure names the broken promise, lists the commands that lead to it (the shortest list fast-check found) and gives the command that replays it, for example:
+
+```sh
+npm run test:model -- --script horrors --seed 1 --moves 15 --seats 8 --path 0:0:0:0
+```
+
+The seed and the path only fit the code they were found on: a change to the model, or to how many random ids the engine draws, makes them play another game. So turn a failure into a named test with its own commands, next to the tests of the rule it breaks, before fixing it. A fix that would change a game rule is a decision of its own: file it with the replay command.
+
+### Mutation tests
+
+Coverage says that a line ran, not that a test would notice if it were wrong. [Stryker](https://stryker-mutator.io) changes the rules code in small ways, one at a time (a condition flipped, a call removed, a `+` turned into a `-`), and runs the unit tests that reach the change. The Mutation tests workflow (`.github/workflows/mutation-tests.yml`) does so for `lib/game/engine/`, `lib/game/hms/`, `lib/game/hof/` and `lib/rite/` once a week on `main` and by manual start. It is a report: no score fails it, and neither the check nor a pull request runs it.
+
+How to read the job summary:
+
+- **Missed** is a change that tests ran and none noticed: a candidate for a new assertion, in the test that already covers that rule. Some make no difference to the game (a shortcut that only saves time) and need nothing. The summary lists the 30 that look easiest to catch, with file, line and the change.
+- **No test runs it** is code without a test, as in the coverage report.
+- **Score** is caught changes as a share of caught and missed ones. A change that makes the tests hang counts as caught; one that keeps a test file from loading counts as neither.
+- **Not tried yet** is what the time limit left over. A result is kept and reused until that code or a test file that reaches it changes (not when only a helper of theirs does), so each run goes on where the last one stopped. The first complete picture takes a few runs.
+
+Each folder's artifact (`mutation-engine` and so on) holds the whole report as a page, `index.html`, which shows every change in its place in the code.
+
+`npm run test:mutation -- <file>` does the same for one file, for example to see that a new assertion catches a change; a second run only repeats what the changed tests can affect. `scripts/run-mutation.mjs` decides what takes part. Left out are changes that only empty a text, the slow tier, tests that read the text of the code (Stryker has rewritten it), a few broad sweeps and any test file that takes over ten seconds in the run (the summary names both).
 
 ## Component tests
 
@@ -173,7 +219,7 @@ A test that fails and then passes on the same code is flaky. The policy: a retry
 - **Browser tests retry once in CI**, never locally (`retries` in `playwright.config.ts`). One that passes on the retry counts as passed and is listed under "Flaky in this run" in the `browser` job's summary; one that fails twice fails the job. The unit and integration suites have no retry of their own.
 - **New and changed specs prove themselves.** On a pull request, every spec file it adds or changes runs three more times without a retry (`browser repeat 1/3` to `3/3`), and one failure fails `browser`. At most ten files: with more, the ten with the most changed lines, and the `prepare` job's summary names the rest. A change to `tests/browser/support.ts` alone repeats nothing.
 - **A failed CI run on `main` is retried once.** The Flaky tests workflow (`.github/workflows/flaky-tests.yml`, `scripts/flaky-tests.mjs`) re-runs its failed jobs, never a third time and never on a pull request. When they pass, the commit deploys ([deploy-pipeline.md](deploy-pipeline.md#automatic-retry)) and the tests that failed first go on the list. When they fail again, the run stays red.
-- **Every night that `main` has a new commit**, Nightly tests (`.github/workflows/nightly-tests.yml`) runs the unit tests (both tiers) three times and the integration and browser suites twice, without retries. It is not a required check and holds up no merge or deploy; its failures go on the list.
+- **Every night that `main` has a new commit**, Nightly tests (`.github/workflows/nightly-tests.yml`) runs the unit tests (both tiers) three times and the integration and browser suites twice, without retries. It also plays [generated games](#generated-games), whether or not `main` moved. It is not a required check and holds up no merge or deploy; its failures go on the list. A generated game that fails is not flaky: it found a broken rule, and its job log has the command that replays it.
 
 The list is the GitHub issue "Flaky tests on main": one comment per run with the date, commit, job, test names, places and the first line of each error. It is public, so an error line is cut to 300 characters and loses request bodies, query strings and anything that looks like a token (`publicLine` in `scripts/test-failures.mjs`). Close the issue when every test on it is fixed; the next flake opens it again.
 
