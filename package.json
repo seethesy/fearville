@@ -25,6 +25,7 @@
     "check": "node scripts/check.mjs",
     "check:map": "node scripts/check-repo-map.mjs",
     "check:refs": "node scripts/check-tracker-refs.mjs",
+    "check:colors": "node scripts/check-colors.mjs",
     "check:migrations": "node scripts/check-migrations.mjs"
   },
   "dependencies": {

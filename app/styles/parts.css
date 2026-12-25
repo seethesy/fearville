@@ -1,0 +1,299 @@
+/* The shared parts every screen is built from: the two frames, the four
+   buttons, the icon button, the chip, the text field, the red count, notched
+   tiles and figures. Colors, frames and sizes are the names in tokens.css.
+   docs/design-standards.md says when to use which. */
+
+/* The quiet frame: everything that needs a surface. */
+.panel,
+.frame-quiet {
+  border: 0;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+}
+.panel {
+  padding: 28px;
+}
+/* The gold frame: the one thing on the screen to act on, a popup, or your own
+   row in a list. One at a time. */
+.entry-panel,
+.frame-gold {
+  border: 0;
+  border-radius: var(--shape-gold);
+  background: var(--frame-gold);
+  box-shadow: var(--frame-gold-line);
+}
+.entry-panel {
+  padding: 35px;
+}
+@media (max-width: 800px) {
+  .entry-panel {
+    padding: 24px;
+  }
+}
+/* A chosen tile or row: lit from behind, with a gold line. */
+.frame-chosen {
+  border: 0;
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
+  color: var(--gold);
+}
+/* A square tile in a grid, and the role card: gold corners cut inwards. Put a
+   tile's team fill in `--tile`. Nothing else is notched. */
+.notched {
+  --tile: var(--notch);
+  border: 0 solid transparent;
+  border-image: var(--tile) 24 fill / 20px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Buttons. Gold is the next step, one per screen; teal is any other action;
+   red says no, ends or removes something; mint says yes. */
+.primary,
+.secondary,
+.danger,
+.confirmation-yes,
+.confirmation-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--control-small);
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--shape-small);
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-decoration: none;
+}
+.primary {
+  min-height: var(--control-height);
+  border-radius: var(--shape-button);
+  background: var(--button-gold);
+  box-shadow: var(--button-gold-line);
+  color: var(--gold-ink);
+  font-size: 1.375rem;
+}
+.secondary {
+  background: var(--button-teal);
+  box-shadow: var(--button-teal-line);
+  color: var(--bright);
+}
+.danger,
+.confirmation-no {
+  background: var(--button-red);
+  box-shadow: var(--button-red-line);
+  color: var(--red-text);
+  text-shadow: 0 1px 3px #0009;
+}
+.confirmation-yes {
+  background: var(--button-mint);
+  box-shadow: var(--button-gold-line);
+  color: var(--mint-ink);
+}
+@media (hover: hover) {
+  :is(
+      .primary,
+      .secondary,
+      .danger,
+      .confirmation-yes,
+      .confirmation-no
+    ):hover:not(:disabled, [aria-disabled='true']) {
+    filter: brightness(1.08);
+  }
+}
+/* Not available: the same button in gray, with the reason beside it. */
+:is(.primary, .secondary, .danger, .confirmation-yes, .confirmation-no):is(
+    :disabled,
+    [aria-disabled='true']
+  ):not(.action-pending) {
+  opacity: 1;
+  filter: grayscale(0.85) brightness(0.62);
+}
+/* The spinner sits in the button's own gap. */
+:is(.primary, .secondary, .danger, .confirmation-yes, .confirmation-no)
+  .action-spinner {
+  margin-right: 0;
+}
+.full {
+  width: 100%;
+}
+/* Yes and No side by side. The word is always there; the icon repeats it. */
+.confirmation-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 18px;
+}
+.confirmation-actions button {
+  min-height: 58px;
+  border-radius: var(--shape-button);
+  font-size: 1.375rem;
+}
+.confirmation-actions svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* A bare icon: settings, copy, share, close. */
+.icon-button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: none;
+  color: var(--soft);
+}
+@media (hover: hover) {
+  .icon-button:hover:not(:disabled) {
+    color: var(--bright);
+  }
+}
+.icon-button[aria-pressed='true'],
+.icon-button[aria-expanded='true'] {
+  color: var(--gold);
+}
+
+/* A chip: a status, a role note, a filter. Not a control's only target: give
+   a tappable one 44px. */
+.chip,
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.chip svg {
+  width: 15px;
+  height: 15px;
+}
+.status-pill {
+  white-space: nowrap;
+}
+.chip.is-gold {
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+  color: var(--gold);
+}
+.chip.is-good,
+.status-pill.win {
+  box-shadow: inset 0 0 0 1.5px var(--good-line);
+  color: var(--good);
+}
+.chip.is-evil,
+.status-pill.loss {
+  box-shadow: inset 0 0 0 1.5px var(--evil-line);
+  color: var(--evil);
+}
+.chip.is-curse {
+  box-shadow: inset 0 0 0 1.5px var(--curse-line);
+  color: var(--curse);
+}
+
+/* Text fields. 17px text, so a phone does not zoom in. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+input,
+textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1.5px solid var(--input);
+  border-radius: var(--shape-field);
+  background: var(--field);
+  color: var(--text);
+  font-size: 1.0625rem;
+}
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not(
+    [type='file']
+  ) {
+  min-height: var(--field-height);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--mute);
+}
+
+/* How many things wait, unread messages first. */
+.message-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 50px;
+  background: var(--count);
+  box-shadow: 0 0 0 2px var(--ink);
+  color: var(--count-text);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.unread-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--count);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Figures: scores, counts, clocks, Elo and the table code. Digits share one
+   width, so a running clock does not shake. */
+.figure {
+  font-family: var(--font-figures);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Loading: the shape of the frame that is coming, with no text inside. */
+.frame-loading {
+  border-radius: var(--shape-panel);
+  background: var(--slate);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+/* Supporting lines. */
+.hint {
+  margin: 16px 0 0;
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+.muted {
+  color: var(--soft);
+}
+.error {
+  margin: 18px 0;
+  padding: 14px;
+  border-radius: var(--shape-field);
+  background: var(--evil-deep);
+  box-shadow: inset 0 0 0 1.5px var(--evil-line);
+  color: var(--evil-text);
+}

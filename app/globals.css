@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import './styles/tokens.css';
+@import './styles/fonts.css';
+@import './styles/parts.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -9,19 +12,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -47,83 +37,10 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* The one heading typeface outside the Night Rite. Also drives the
-   `font-heading` utility. Night Rite surfaces keep their serif headings. */
+/* Titles and button labels: one weight, never bold, never a sentence. Also
+   drives the `font-heading` utility. */
 @theme {
   --font-heading: 'Metal Mania', Georgia, serif;
-}
-
-body {
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-}
-
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {
@@ -137,65 +54,13 @@ body {
     @apply font-sans;
   }
 }
-:root,
-.dark {
-  --font-geist-sans: 'Manrope', Arial, Helvetica, sans-serif;
-  /* One dark palette for every screen: hub, table, Night Rite and Puzzle
-     Room. Surfaces step up from the page to panels to raised controls. */
-  --background: #19191c;
-  --foreground: #f5f4f1;
-  --card: #242428;
-  --card-foreground: #f5f4f1;
-  --popover: #2d2d32;
-  --popover-foreground: #f5f4f1;
-  --primary: #ed7a28;
-  --primary-foreground: #19120d;
-  --secondary: #2d2d32;
-  --secondary-foreground: #f5f4f1;
-  --muted: #1c1c20;
-  --muted-foreground: #c3c0bb;
-  --accent: #ed7a28;
-  --accent-foreground: #19120d;
-  --border: #414146;
-  --input: #4d4b52;
-  --ring: #f28c44;
-  --destructive: #ffac9d;
-  --radius: 0.6rem;
-  --sidebar: #242428;
-  --sidebar-foreground: #f5f4f1;
-  --sidebar-primary: #ed7a28;
-  --sidebar-primary-foreground: #19120d;
-  --sidebar-accent: #2d2d32;
-  --sidebar-accent-foreground: #f5f4f1;
-  --sidebar-border: #414146;
-  --sidebar-ring: #f28c44;
-  /* Shared extras: the hover step of the primary button, accent-coloured
-     text, the tinted fill behind a current or selected item, the well
-     inside a text field, and the focus outline. */
-  --primary-hover: #ff9a48;
-  --accent-text: #f6a265;
-  --accent-soft: #3b2b23;
-  --field: #1c1c20;
-  --focus: #ffb374;
-  /* Shapes and control sizes. */
-  --shape-button: 9px;
-  --shape-field: 8px;
-  --shape-panel: 16px;
-  --control-height: 46px;
-  --field-height: 48px;
-}
-@media (max-width: 700px) {
-  :root,
-  .dark {
-    --shape-panel: 12px;
-  }
-}
 body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Manrope', Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans);
   font-size: 16px;
+  font-weight: 500;
   line-height: 1.55;
 }
 button,
@@ -227,9 +92,6 @@ button.action-pending:disabled {
   vertical-align: -0.15em;
   animation: action-spin 0.8s linear infinite;
 }
-.confirmation-yes .action-spinner {
-  margin-right: 0;
-}
 @keyframes action-spin {
   to {
     transform: rotate(360deg);
@@ -251,7 +113,7 @@ textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 a {
   text-underline-offset: 4px;
@@ -305,8 +167,6 @@ h3 {
   letter-spacing: 0.16em;
 }
 .intro h1 {
-  font-family: Georgia, serif;
-  font-weight: 400;
   font-size: clamp(3.5rem, 6vw, 5.75rem);
   line-height: 1.02;
   letter-spacing: -0.055em;
@@ -335,18 +195,6 @@ h3 {
   margin: 5px 0 0;
   max-width: 380px;
 }
-.panel {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--shape-panel);
-  padding: 28px;
-  box-shadow: 0 14px 50px #00000015;
-}
-.entry-panel {
-  padding: 35px;
-  box-shadow: 0 18px 60px #0002;
-  border-top: 3px solid var(--primary);
-}
 .wide-tabs {
   width: 100%;
   min-height: 48px;
@@ -357,105 +205,15 @@ h3 {
   padding-inline: 18px;
   font-size: 0.95rem;
 }
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 20px;
-  font-size: 0.875rem;
-  color: #dbd8d3;
-}
-input,
-textarea {
-  background: var(--field);
-  border: 1px solid var(--input);
-  border-radius: var(--shape-field);
-  color: var(--foreground);
-  padding: 12px;
-  min-width: 0;
-  width: 100%;
-}
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not(
-    [type='file']
-  ) {
-  min-height: var(--field-height);
-}
-input::placeholder,
-textarea::placeholder {
-  color: #a3a0a6;
-}
 .code-input {
   letter-spacing: 0.24em;
   font-size: 1.4rem;
-}
-.primary,
-.secondary,
-.danger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: var(--control-height);
-  padding: 10px 18px;
-  border-radius: var(--shape-button);
-  border: 1px solid transparent;
-  font-family: 'Manrope', Arial, sans-serif;
-  font-size: 0.9rem;
-  font-weight: 700;
-  line-height: 1.4;
-  text-decoration: none;
-}
-.primary {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-foreground);
-  font-weight: 800;
-}
-.primary:hover {
-  background: var(--primary-hover);
-}
-.secondary {
-  background: var(--secondary);
-  border-color: var(--input);
-  color: var(--secondary-foreground);
-}
-.secondary:hover {
-  border-color: var(--primary);
-}
-/* The spinner sits in the button's own gap. */
-.primary .action-spinner,
-.secondary .action-spinner,
-.danger .action-spinner {
-  margin-right: 0;
-}
-.danger {
-  color: #ffb6a8;
-  border-color: #ad7268;
-  background: transparent;
-}
-.full {
-  width: 100%;
-}
-.hint {
-  font-size: 0.875rem;
-  color: #b9b6b0;
-  margin: 16px 0 0;
-}
-.muted {
-  color: #c4c0ba;
 }
 .quiet-link {
   display: inline-block;
   margin-top: 18px;
   color: #dedbd5;
   font-size: 0.875rem;
-}
-.error {
-  color: #ffd1c7;
-  padding: 14px;
-  border-left: 3px solid #d76348;
-  background: #5b3330;
-  margin: 18px 0;
 }
 footer {
   border-top: 1px solid var(--border);
@@ -478,9 +236,6 @@ footer {
   }
   .lead {
     margin-bottom: 10px;
-  }
-  .entry-panel {
-    padding: 24px;
   }
   footer {
     flex-direction: column;
@@ -582,33 +337,6 @@ footer {
 .status-inactive {
   color: #c95757;
   background: color-mix(in srgb, #c95757 9%, transparent);
-}
-
-.confirmation-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-.confirmation-actions button {
-  min-height: 58px;
-  border: 0;
-  border-radius: var(--shape-button);
-  color: white;
-}
-
-.confirmation-actions svg {
-  width: 28px;
-  height: 28px;
-}
-
-.confirmation-no {
-  background: #a83f45;
-}
-
-.confirmation-yes {
-  background: #238657;
 }
 
 .recap-decisions {
@@ -1365,9 +1093,7 @@ footer {
   padding: 50px 0;
 }
 .account-layout h1 {
-  font:
-    2.5rem Georgia,
-    serif;
+  font: 400 2.5rem var(--font-heading);
 }
 /* What a table the AI Storyteller runs is: one fact per row. */
 .ai-table-facts {
@@ -1413,63 +1139,6 @@ footer {
   }
 }
 
-/* Control-room layout with the Tabletop type pairing. Fonts are served locally. */
-@font-face {
-  font-family: 'Cinzel';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/cinzel-400.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Cinzel';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/cinzel-500.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Cinzel';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/cinzel-600.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Cinzel';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/cinzel-700.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Manrope';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/manrope-400.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Manrope';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/manrope-500.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Manrope';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/manrope-600.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'Manrope';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/manrope-700.ttf') format('truetype');
-}
 h1,
 h2,
 h3,
@@ -1481,18 +1150,11 @@ h3,
   font-weight: 400;
   font-synthesis: none;
 }
-/* Night Rite surfaces keep their serif headings (docs/design/README.md),
-   also inside the hub shell (Puzzle Room), where `.hub h3` loads later. */
-.night-rite h3,
-.hub .night-rite h3 {
-  font-family: 'Cinzel', Georgia, serif;
-  font-weight: 500;
-}
 .table-identity,
 .table-script,
 .session-code,
 .edition {
-  font-family: 'Manrope', Arial, sans-serif;
+  font-family: var(--font-geist-sans);
 }
 .intro h1 {
   font-size: clamp(2.8rem, 5vw, 4.7rem);
@@ -1516,10 +1178,7 @@ h3,
   gap: 6px;
   margin-top: 8px;
   color: var(--foreground);
-  font:
-    13px 'Manrope',
-    Arial,
-    sans-serif;
+  font: 500 13px var(--font-geist-sans);
   line-height: 1.4;
 }
 .table-setup strong {
@@ -1548,9 +1207,7 @@ h3,
 
 .table-population {
   order: 3;
-  font:
-    0.875rem 'Manrope',
-    sans-serif;
+  font: 500 0.875rem var(--font-geist-sans);
   color: var(--muted-foreground);
   letter-spacing: 0;
 }
@@ -2109,23 +1766,6 @@ h3,
   justify-content: flex-end;
   gap: 8px;
 }
-.status-pill {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--input);
-  color: #dedbd5;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.status-pill.win {
-  border-color: #6f8f68;
-  color: #cbe5c3;
-}
-.status-pill.loss {
-  border-color: #8f6a63;
-  color: #eac2b9;
-}
 .section-gap {
   margin-top: 28px;
 }
@@ -2161,9 +1801,7 @@ h3,
 .stat-tile strong {
   display: block;
   margin-top: 6px;
-  font:
-    1.7rem Georgia,
-    serif;
+  font: 400 1.7rem var(--font-heading);
   color: var(--accent-text);
 }
 .stat-tile small {
@@ -3049,18 +2687,6 @@ h3,
   box-shadow: 0 0 0 3px #d8a95966;
   z-index: 2;
   cursor: grabbing;
-}
-.message-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 50px;
-  background: #da3646;
-  color: white;
-  font-size: 12px;
-  font-weight: 800;
 }
 .night-choice-notice {
   position: sticky;
@@ -5387,15 +5013,6 @@ button.glossary-trigger:focus-visible {
   border-radius: var(--shape-panel);
   padding: 10px 14px;
   font-size: 0.875rem;
-}
-
-.unread-dot {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #da3646;
 }
 
 .help-section strong .unread-dot {
