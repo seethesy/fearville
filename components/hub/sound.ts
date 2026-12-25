@@ -1,5 +1,9 @@
 import { nativeCue, type Cue } from '../../lib/native/bridge.ts';
-import { SOUND_EVENTS, type SoundEvent } from '../../lib/sound/events.ts';
+import {
+  OVER_MUSIC,
+  SOUND_EVENTS,
+  type SoundEvent,
+} from '../../lib/sound/events.ts';
 import { soundUrl, soundUrls } from '../../lib/sound/files.ts';
 import {
   audioActivated,
@@ -10,6 +14,7 @@ import {
   toneCue,
   whenAudioReady,
 } from './audio.ts';
+import { duckMusic } from './music.ts';
 
 // The event sound player. A caller names an event from lib/sound/events.ts
 // and, for an event that happens once (a night, a vote, a death), a key for
@@ -205,11 +210,13 @@ function play(
 ): SoundHandle {
   let stopped = false;
   let playing: ReturnType<typeof start> | undefined;
+  let unduck: (() => void) | undefined;
   const begin = (buffer: AudioBuffer | null | undefined) => {
     if (stopped || !buffer || audioMuted()) return;
     if (Date.now() - asked > LATE_MS || context.state !== 'running') return;
     try {
       playing = start(buffer, context, level);
+      if (OVER_MUSIC.has(event)) unduck = duckMusic(buffer.duration);
     } catch {
       playing = undefined;
     }
@@ -224,6 +231,7 @@ function play(
     stop(fadeMs = STOP_FADE_MS) {
       stopped = true;
       if (!playing) return;
+      unduck?.();
       try {
         const at = context.currentTime;
         const fade = Math.max(fadeMs, 10) / 1000;

@@ -68,6 +68,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     const timer = setTimeout(() => void refresh(), 0);
     return () => clearTimeout(timer);
   }, [refresh]);
+  const loaded = !!state;
   useEffect(() => {
     document.documentElement.classList.toggle(
       'reduce-motion',
@@ -77,9 +78,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       'larger-text',
       preferences.largerText,
     );
-    setAudioPreferences(preferences);
+    // Until the account answers these are the defaults, not the viewer's own.
+    setAudioPreferences(preferences, loaded);
     preloadSounds();
-  }, [preferences]);
+  }, [preferences, loaded]);
   // Signed out, the volumes and mutes are kept on this device.
   const guest = !!state && !state.account;
   useEffect(() => {

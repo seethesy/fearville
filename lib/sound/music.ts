@@ -1,10 +1,14 @@
-// The table's soundtrack: its tracks, the order they play in, the shape of
-// the crossfade between two of them and the devices that play it. The
-// player that streams the files is components/hub/music.ts.
+// The soundtrack: its tracks, the order they play in, the shape of the
+// crossfade between two of them and the devices that play it at a table. The
+// player is components/hub/music.ts.
 
 import { isTableSpeaker } from './speaker.ts';
 
-/** The four tracks in public/audio/music/, as supplied (never re-encoded). */
+/**
+ * The four tracks in public/audio/music/, as supplied (never re-encoded).
+ * phone/ there holds a smaller copy of each under the same name (128 kbps, at
+ * most 4.5 MB): the one exception, for phones and tablets.
+ */
 export const MUSIC_TRACKS = [
   'lanterns-at-dusk.mp3',
   'three-masks.mp3',
@@ -12,8 +16,14 @@ export const MUSIC_TRACKS = [
   'a-show-of-hands.mp3',
 ] as const;
 
-export const musicUrl = (track: number) =>
-  `/audio/music/${MUSIC_TRACKS[track]}`;
+export const musicUrl = (track: number, small = false) =>
+  `/audio/music/${small ? 'phone/' : ''}${MUSIC_TRACKS[track]}`;
+
+/**
+ * Names the tracks' contents. Devices keep their copies under it, so change
+ * it with the files (tests/music-files.test.ts gives the new value).
+ */
+export const MUSIC_VERSION = 'ba40eb65';
 
 /** Seconds two tracks overlap: the next starts this long before the end. */
 export const CROSSFADE_SECONDS = 2;
@@ -21,12 +31,18 @@ export const CROSSFADE_SECONDS = 2;
 /**
  * The tracks in play order: each cycle holds every track once in a new
  * random order, and a cycle never starts with the track that ended the one
- * before, so no track follows itself.
+ * before, so no track follows itself. `kept` goes on with an earlier order.
  */
-export function musicOrder(count = MUSIC_TRACKS.length, random = Math.random) {
-  let cycle: number[] = [];
-  let last: number | undefined;
+export function musicOrder(
+  count = MUSIC_TRACKS.length,
+  random = Math.random,
+  kept?: { cycle: number[]; last?: number },
+) {
+  let cycle = [...(kept?.cycle ?? [])];
+  let last = kept?.last;
   return {
+    /** The tracks left in this cycle, in order. */
+    left: () => [...cycle],
     next() {
       if (!cycle.length) {
         cycle = Array.from({ length: count }, (_, i) => i);
@@ -43,6 +59,37 @@ export function musicOrder(count = MUSIC_TRACKS.length, random = Math.random) {
       return last;
     },
   };
+}
+
+/** Where the soundtrack was: enough to go on after the page loads anew. */
+export type MusicPlace = {
+  /** The track that played, and the second it had reached. */
+  track?: number;
+  at: number;
+  /** The tracks left in its cycle. */
+  cycle: number[];
+  /** The track that started last, which the next one never repeats. */
+  last?: number;
+};
+
+/** A stored place, or undefined when it does not hold together. */
+export function parseMusicPlace(raw: string | null | undefined) {
+  try {
+    const value = JSON.parse(raw ?? 'null') as Partial<MusicPlace> | null;
+    const track = (n: unknown): n is number =>
+      Number.isInteger(n) && MUSIC_TRACKS[n as number] !== undefined;
+    if (!value || !Array.isArray(value.cycle) || !value.cycle.every(track))
+      return undefined;
+    const at = Number(value.at);
+    return {
+      track: track(value.track) ? value.track : undefined,
+      at: Number.isFinite(at) && at > 0 ? at : 0,
+      cycle: [...new Set(value.cycle)],
+      last: track(value.last) ? value.last : undefined,
+    } satisfies MusicPlace;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

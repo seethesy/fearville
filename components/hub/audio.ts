@@ -7,9 +7,12 @@ import {
 
 // The app's one audio context and the settings every sound follows: the
 // Music and Effects volumes, their mutes and mute in background. Event sounds play
-// through ./sound.ts and the table's soundtrack through ./music.ts.
+// through ./sound.ts and the soundtrack through ./music.ts.
 
 let preferences = defaultPreferences;
+// Until the account has loaded, `preferences` holds the defaults, which may
+// not be what the viewer saved.
+let known = false;
 let context: AudioContext | undefined;
 // The viewer has tapped, clicked or pressed a key on this page, so the
 // browser lets sound start. Before that no audio context is made: making
@@ -21,6 +24,11 @@ const changes = new Set<() => void>();
 /** The settings sounds follow now. */
 export function audioPreferences() {
   return preferences;
+}
+
+/** The settings are the viewer's own, not the defaults the page opens with. */
+export function audioSettingsKnown() {
+  return known;
 }
 
 /** The gain a kind sounds at now, 0 to 1: 0 at volume 0 and while muted. */
@@ -107,8 +115,10 @@ function changed() {
     }
   }
 }
-export function setAudioPreferences(value: Preferences) {
+/** `loaded` is false while `value` is only the defaults the page opens with. */
+export function setAudioPreferences(value: Preferences, loaded = true) {
   preferences = value;
+  known = loaded;
   changed();
 }
 /** Make (or wake) the audio context. Call from a tap, click or key press. */
