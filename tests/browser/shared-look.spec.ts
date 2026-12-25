@@ -1,6 +1,6 @@
 // One look for the whole app: the hub, the table, a Night Rite vigil and the
 // Puzzle Room share their page background, panels, buttons and fields, at
-// phone and desktop width. A puzzle's board keeps its own green and gold.
+// phone and desktop width. Only a puzzle's painted board keeps its own colors.
 import { expect, test, type Page } from '@playwright/test';
 import {
   closeNightPopups,
@@ -122,11 +122,13 @@ test('A Night Rite vigil and the Puzzle Room use the hub look around the board',
   for (const [i, size] of SIZES.entries()) {
     await page.setViewportSize(size);
     await expectSameLook(page, reference[i], `puzzle in play at ${size.width}`);
-    // The frame is a shared panel; the board inside keeps cream text.
-    const cream = await page
-      .locator('.escape-puzzle')
-      .evaluate((el) => getComputedStyle(el).color);
-    expect(cream, 'the board keeps its cream text').toBe('rgb(239, 225, 180)');
+    // Words around the board are the page's text color, as in any frame.
+    const [words, text] = await page.evaluate(() =>
+      ['.escape-puzzle', 'body'].map(
+        (part) => getComputedStyle(document.querySelector(part)!).color,
+      ),
+    );
+    expect(words, 'the text around the board').toBe(text);
   }
 
   // A vigil at the table.

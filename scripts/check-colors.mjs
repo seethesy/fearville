@@ -9,8 +9,8 @@ import { pathToFileURL } from 'node:url';
 /** Files and folders that keep their own colors, and why. */
 const ALLOWED = [
   ['app/styles/tokens.css', 'the palette itself'],
-  ['app/styles/rite/painted.css', 'painted puzzle boards'],
-  ['components/rite/art/', 'painted puzzle boards'],
+  ['app/styles/rite/painted.css', 'ink on the painted grimoire pages'],
+  ['components/rite/art/', 'the liquids in the painted vials'],
 ];
 
 const HEX = String.raw`#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])`;
