@@ -10,7 +10,14 @@ import { VialArt, SUBSTANCES, LIQUIDS } from './laboratory';
 import { usePour } from '@/hooks/use-glide';
 import { SymbolArt } from './divination';
 
-/** The painted Escape board: `size` squares a side, its gate on the carriage's row. */
+const [fiveSquares, sixSquares, sevenSquares] = RITE_ART.boards;
+const ESCAPE_BOARDS = { 5: fiveSquares, 6: sixSquares, 7: sevenSquares };
+
+/**
+ * The painted Escape board: `size` squares a side, its gate on the carriage's
+ * row. The rim differs by size, so the squares' place comes from the art index
+ * and `.escape-board` (painted.css) fills exactly the painted squares.
+ */
 export function EscapeFrame({
   size = 6,
   children,
@@ -18,12 +25,19 @@ export function EscapeFrame({
   size?: BoardSize;
   children: ReactNode;
 }) {
+  const { asset, canvas, play } = ESCAPE_BOARDS[size];
   return (
-    <div className="escape-frame" data-size={size}>
-      <PaintedArt
-        art={RITE_ART.surfaces['escape/board-6x6']}
-        className="escape-frame-art"
-      />
+    <div
+      className="escape-frame"
+      data-size={size}
+      style={
+        {
+          '--escape-rim': (play.x / canvas.width) * 100 + '%',
+          '--escape-play': (play.width / canvas.width) * 100 + '%',
+        } as CSSProperties
+      }
+    >
+      <PaintedArt art={RITE_ART.surfaces[asset]} className="escape-frame-art" />
       {children}
     </div>
   );

@@ -664,8 +664,8 @@ export const RITE_ART = {
       src2x: '/rite/surfaces/escape/board-7x7@2x.webp',
       srcSet:
         '/rite/surfaces/escape/board-7x7.webp 1x, /rite/surfaces/escape/board-7x7@2x.webp 2x',
-      width: 440,
-      height: 440,
+      width: 424,
+      height: 424,
     },
     'escape/board-8x8': {
       src: '/rite/surfaces/escape/board-8x8.webp',
@@ -724,6 +724,14 @@ export const RITE_ART = {
       width: 2105,
       height: 152,
     },
+    'escape/board-5x5': {
+      src: '/rite/surfaces/escape/board-5x5.webp',
+      src2x: '/rite/surfaces/escape/board-5x5@2x.webp',
+      srcSet:
+        '/rite/surfaces/escape/board-5x5.webp 1x, /rite/surfaces/escape/board-5x5@2x.webp 2x',
+      width: 384,
+      height: 384,
+    },
   },
   scenes: {
     'village-portrait': '/rite/scenes/village-portrait.webp',
@@ -763,6 +771,26 @@ export const RITE_ART = {
   },
   boards: [
     {
+      n: 5,
+      canvas: {
+        width: 384,
+        height: 384,
+      },
+      play: {
+        x: 24,
+        y: 24,
+        width: 336,
+        height: 336,
+      },
+      exit: {
+        x: 360,
+        y: 158.4,
+        width: 24,
+        height: 67.2,
+      },
+      asset: 'escape/board-5x5',
+    },
+    {
       n: 6,
       canvas: {
         width: 384,
@@ -785,19 +813,19 @@ export const RITE_ART = {
     {
       n: 7,
       canvas: {
-        width: 440,
-        height: 440,
+        width: 424,
+        height: 424,
       },
       play: {
-        x: 24,
-        y: 24,
+        x: 16,
+        y: 16,
         width: 392,
         height: 392,
       },
       exit: {
-        x: 416,
-        y: 136,
-        width: 24,
+        x: 408,
+        y: 184,
+        width: 16,
         height: 56,
       },
       asset: 'escape/board-7x7',
