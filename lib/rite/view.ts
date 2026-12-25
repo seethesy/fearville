@@ -3,6 +3,7 @@ import {
   vigilNames,
   DEFAULT_CONFIG,
   type Pattern,
+  type Squad,
   type Block,
   type BoardSize,
   type Vial,
@@ -11,7 +12,7 @@ import {
   type Altar,
   type RitualRule,
 } from './types.ts';
-import { boardSize } from './board.ts';
+import { boardSize, settledBoard } from './board.ts';
 import { riteSetupIssues } from './engine/setup.ts';
 export type RitePuzzleView = {
   type: 'board' | 'lab' | 'grid' | 'ritual';
@@ -55,6 +56,9 @@ export type RitePuzzleView = {
   performed?: boolean;
   firstAttemptNight?: number;
 };
+// A read never writes, so a saved board is settled for the view alone.
+const settled = (s: Squad): Squad =>
+  s.state.type === 'board' ? { ...s, state: settledBoard(s.state) } : s;
 export function riteView(g: Game, a: Actor, now: number) {
   const r = g.rite;
   if (a.host)
@@ -68,7 +72,7 @@ export function riteView(g: Game, a: Actor, now: number) {
         g.phase === 'lobby' || r?.status === 'dormant'
           ? riteSetupIssues(g)
           : [],
-      squads: r?.squads ?? [],
+      squads: (r?.squads ?? []).map(settled),
       status: r?.status ?? 'dormant',
       epoch: r?.epoch ?? '',
       lockUntil: r?.lockUntil,
@@ -115,7 +119,7 @@ export function riteView(g: Game, a: Actor, now: number) {
     },
   };
   if (!s || r.pendingRedeal?.includes(s.id)) return { ...base, puzzle: null };
-  const state = s.state;
+  const { state } = settled(s);
   let phase: RitePuzzleView['phase'] = s.completeNight
     ? 'done'
     : r.status === 'complete'

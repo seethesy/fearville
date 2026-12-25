@@ -2,7 +2,7 @@
 // on its turn a device makes the next move of a shortest solution to the
 // board it is shown, and ends a laboratory turn after one pour, as a
 // player taps End turn. Nothing here reads another seat's view or the game.
-import { solveBoard } from '../lib/rite/board.ts';
+import { boardSize, solveBoard } from '../lib/rite/board.ts';
 import { solveLab } from '../lib/rite/lab.ts';
 import type { Command } from '../lib/game/types.ts';
 import type { RitePuzzleView } from '../lib/rite/view.ts';
@@ -25,7 +25,12 @@ export function nextMove(seen: SeatRite, night: number): Command | null {
   if (!own) return null;
   const base = { epoch: own.rite.epoch, night, turn: own.turn };
   if (own.puzzle.type === 'board' && own.puzzle.blocks) {
-    const move = solveBoard(own.puzzle.blocks)?.[0];
+    const move = solveBoard(
+      own.puzzle.blocks,
+      undefined,
+      undefined,
+      boardSize(own.puzzle),
+    )?.[0];
     if (move) return { action: 'riteBoardMove', ...base, ...move };
   }
   if (own.puzzle.type === 'lab' && own.puzzle.vials) {

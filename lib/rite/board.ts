@@ -1,7 +1,12 @@
 import { UserError } from '../http/response.ts';
 import { rng, shuffle } from './random.ts';
-import type { Block, BoardSize, BoardState } from './types.ts';
-import { BOARD_LAYOUTS } from './board-layouts.ts';
+import {
+  BOARD_SIZES,
+  type Block,
+  type BoardSize,
+  type BoardState,
+} from './types.ts';
+import { BOARD_LAYOUTS, randomLayout } from './board-layouts.ts';
 import { generationInteger } from './generation-limits.ts';
 export type Slide = { block: string; x: number; y: number };
 /** Squares along each side of a board whose own size was never saved. */
@@ -56,6 +61,26 @@ export function boardSolved(blocks: Block[]) {
       b.x < from ||
       (b.horiz ? b.y !== key.y : key.y < b.y || key.y >= b.y + b.len),
   );
+}
+/**
+ * A saved board as the rules read it: with its size and, once its row is
+ * clear, solved, whoever cleared it. A board saved without a size counted the
+ * carriage's own run as its last move, so its counts drop by that one. Returns
+ * the same object when there is nothing to change.
+ */
+export function settledBoard(state: BoardState): BoardState {
+  const solved = state.solved || boardSolved(state.blocks);
+  if (state.size !== undefined && solved === state.solved) return state;
+  const extra = state.size === undefined ? 1 : 0;
+  return {
+    ...state,
+    size: boardSize(state),
+    par: Math.max(0, state.par - extra),
+    distance: solved
+      ? 0
+      : state.distance && Math.max(1, state.distance - extra),
+    solved,
+  };
 }
 export function boardMoves(
   blocks: Block[],
@@ -139,29 +164,41 @@ export function solveBoard(
   }
   return null;
 }
+/** The generator's default fewest moves on a 6 by 6 board, least and most. */
 export const BOARD_PAR = [28, 32] as const;
+const DEFAULT_MOVES: Record<BoardSize, readonly [number, number]> = {
+  5: [5, 9],
+  6: BOARD_PAR,
+  7: [8, 20],
+};
 export type BoardGenerationOptions = {
+  size?: BoardSize;
   minMoves?: number;
   maxMoves?: number;
   // Removing blockers changes the dependency graph, rather than merely the
   // appearance of a known layout. Every changed layout is solved again.
+  // Only the 6 by 6 seed layouts use it: other sizes draw fresh layouts.
   maxRemovedBlocks?: number;
   candidateLimit?: number;
   searchLimit?: number;
 };
 export function boardGenerationOptions(options: BoardGenerationOptions = {}) {
+  const size = options.size ?? DEFAULT_BOARD_SIZE;
+  if (!BOARD_SIZES.includes(size))
+    throw new UserError('Choose a board size of 5, 6 or 7.');
   const minMoves = generationInteger(
     options.minMoves,
-    BOARD_PAR[0],
+    DEFAULT_MOVES[size][0],
     1,
     40,
     'Minimum slides',
   );
   return {
+    size,
     minMoves,
     maxMoves: generationInteger(
       options.maxMoves,
-      Math.max(minMoves, BOARD_PAR[1]),
+      Math.max(minMoves, DEFAULT_MOVES[size][1]),
       minMoves,
       40,
       'Maximum slides',
@@ -275,9 +312,12 @@ export function boardCandidate(
   options: BoardGenerationOptions = {},
 ): BoardState | null {
   const settings = boardGenerationOptions(options);
+  const { size } = settings;
   const random = rng(`${seed}:${attempt}`);
   const layout =
-    BOARD_LAYOUTS[Math.floor(random() * BOARD_LAYOUTS.length)].split(' ');
+    size === DEFAULT_BOARD_SIZE
+      ? BOARD_LAYOUTS[Math.floor(random() * BOARD_LAYOUTS.length)].split(' ')
+      : randomLayout(size, random);
   let base: Block[] = layout.map((code, i) => {
     const len = Number(code[2]) as 2 | 3;
     return i === 0
@@ -299,7 +339,10 @@ export function boardCandidate(
           horiz: code[3] === 'h',
         };
   });
-  const removed = Math.floor(random() * (settings.maxRemovedBlocks + 1));
+  const removed =
+    size === DEFAULT_BOARD_SIZE
+      ? Math.floor(random() * (settings.maxRemovedBlocks + 1))
+      : 0;
   let blocks: Block[], target: number;
   if (removed) {
     const remove = new Set(
@@ -312,12 +355,15 @@ export function boardCandidate(
     );
     base = base.filter((b) => !remove.has(b.id));
     // A reversible walk creates additional starts in the changed geometry.
-    // Avoid undoing the immediately preceding move and escaping mid-walk.
+    // Avoid undoing the immediately preceding move and parking the carriage
+    // at the gate; the search below certifies the start the walk ends on.
     let previous = '';
     const walks = 12 + Math.floor(random() * 25);
     for (let i = 0; i < walks; i++) {
-      const moves = boardMoves(base).filter(
-        (m) => m.move.block !== previous && !boardSolved(m.blocks),
+      const moves = boardMoves(base, size).filter(
+        (m) =>
+          m.move.block !== previous &&
+          !m.blocks.some((b) => b.key && b.x + b.len === size),
       );
       if (!moves.length) break;
       const next = moves[Math.floor(random() * moves.length)];
@@ -326,7 +372,7 @@ export function boardCandidate(
     }
     // Enumerating the entire component after removing blockers can explode.
     // A bounded shortest-path search certifies only the selected start.
-    const solution = solveBoard(base, settings.searchLimit);
+    const solution = solveBoard(base, settings.searchLimit, Infinity, size);
     if (!solution || solution.length < settings.minMoves) return null;
     target =
       settings.minMoves +
@@ -338,9 +384,9 @@ export function boardCandidate(
       );
     blocks = base;
     for (const move of solution.slice(0, solution.length - target))
-      blocks = slide(blocks, move)!;
+      blocks = slide(blocks, move, size)!;
   } else {
-    const field = boardField(base, settings.searchLimit);
+    const field = boardField(base, settings.searchLimit, size);
     if (!field) return null;
     const deepest = field.dist.reduce(
       (max, distance) => Math.max(max, distance),
@@ -362,6 +408,7 @@ export function boardCandidate(
   }
   return {
     type: 'board',
+    size,
     blocks,
     original: structuredClone(blocks),
     par: target,

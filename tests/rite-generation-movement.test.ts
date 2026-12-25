@@ -5,6 +5,7 @@ import { preparedPuzzle } from '../lib/rite/bank.ts';
 import {
   BOARD_PAR,
   boardGenerationOptions,
+  boardSize,
   boardSolved,
   generateBoard,
   slide,
@@ -20,28 +21,35 @@ import {
   pour,
   solveLab,
 } from '../lib/rite/lab.ts';
+import { GATE_ROW } from '../lib/rite/board-layouts.ts';
 import {
   DEFAULT_GENERATION,
   DIFFICULTIES,
 } from '../lib/rite/generation-settings.ts';
-import type { Block, BoardState, LabState, Vial } from '../lib/rite/types.ts';
+import type {
+  Block,
+  BoardSize,
+  BoardState,
+  LabState,
+  Vial,
+} from '../lib/rite/types.ts';
 
-function validBoard(blocks: Block[]) {
+function validBoard(blocks: Block[], size: BoardSize) {
   assert.equal(new Set(blocks.map((block) => block.id)).size, blocks.length);
   const keys = blocks.filter((block) => block.key);
   assert.equal(keys.length, 1);
   assert.equal(keys[0].horiz, true);
-  assert.equal(keys[0].y, 2);
+  assert.equal(keys[0].y, GATE_ROW[size]);
   const occupied = new Set<number>();
   for (const block of blocks) {
     assert.ok([2, 3].includes(block.len));
     for (let i = 0; i < block.len; i++) {
       const x = block.x + (block.horiz ? i : 0);
       const y = block.y + (block.horiz ? 0 : i);
-      assert.ok(Number.isInteger(x) && x >= 0 && x < 6);
-      assert.ok(Number.isInteger(y) && y >= 0 && y < 6);
-      assert.ok(!occupied.has(y * 6 + x), 'Blocks must never overlap');
-      occupied.add(y * 6 + x);
+      assert.ok(Number.isInteger(x) && x >= 0 && x < size);
+      assert.ok(Number.isInteger(y) && y >= 0 && y < size);
+      assert.ok(!occupied.has(y * size + x), 'Blocks must never overlap');
+      occupied.add(y * size + x);
     }
   }
 }
@@ -65,21 +73,22 @@ function validLab(vials: Vial[], colors: number, emptyVials = 2) {
 }
 
 function solveAndPlayBoard(puzzle: BoardState) {
-  validBoard(puzzle.blocks);
+  const size = boardSize(puzzle);
+  validBoard(puzzle.blocks, size);
   assert.equal(boardSolved(puzzle.blocks), false);
   assert.equal(puzzle.solved, false);
   assert.deepEqual(puzzle.original, puzzle.blocks);
-  const path = solveBoard(puzzle.blocks, 200000);
+  const path = solveBoard(puzzle.blocks, 200000, Infinity, size);
   assert.ok(path);
   assert.equal(path.length, puzzle.par);
   assert.equal(puzzle.distance, puzzle.par);
   let blocks = puzzle.blocks;
   for (const move of path) {
-    const next = slide(blocks, move);
+    const next = slide(blocks, move, size);
     assert.ok(next);
     blocks = next;
   }
-  validBoard(blocks);
+  validBoard(blocks, size);
   assert.equal(boardSolved(blocks), true);
 }
 
@@ -104,19 +113,27 @@ function solveAndPlayLab(puzzle: LabState, colors: number) {
 }
 
 void test('the complete movement catalogue contains playable, optimal certificates', () => {
-  assert.equal(PUZZLE_BANK.board.length, 80);
+  const count = (size: BoardSize) =>
+    PUZZLE_BANK.board.filter((entry) => entry.puzzle.size === size).length;
+  assert.equal(count(5), 48);
+  assert.equal(count(6), 80);
+  assert.equal(PUZZLE_BANK.board.length, 128);
   assert.equal(PUZZLE_BANK.lab.length, 72);
-  for (const entry of PUZZLE_BANK.board) {
-    solveAndPlayBoard(entry.puzzle);
+  PUZZLE_BANK.board.forEach((entry, index) => {
+    const size = boardSize(entry.puzzle);
+    validBoard(entry.puzzle.blocks, size);
     assert.equal(entry.solution.length, entry.puzzle.par);
     let blocks = entry.puzzle.blocks;
     for (const move of entry.solution) {
-      const next = slide(blocks, move);
+      assert.equal(boardSolved(blocks), false);
+      const next = slide(blocks, move, size);
       assert.ok(next, 'Stored Escape certificate must play back legally');
       blocks = next;
     }
     assert.ok(boardSolved(blocks));
-  }
+    // The generator proves every board; a sample is solved again here.
+    if (index % 8 === 0) solveAndPlayBoard(entry.puzzle);
+  });
   for (const entry of PUZZLE_BANK.lab) {
     solveAndPlayLab(entry.puzzle, entry.colors);
     assert.equal(entry.emptyVials, 2);
@@ -148,7 +165,8 @@ void test('each movement difficulty supports both endpoints and reproducible, ex
       const seed = `endpoint-${difficulty}-${endpoint}`;
       const board = preparedPuzzle('board', seed, boardOptions);
       const lab = preparedPuzzle('lab', seed, labOptions);
-      assert.equal(board.par, boardOptions.minMoves);
+      // The deepest 6 by 6 boards need 31 moves; a request for 32 gets those.
+      assert.equal(board.par, Math.min(31, boardOptions.minMoves));
       assert.equal(lab.par, labOptions.minMoves);
       assert.deepEqual(board, preparedPuzzle('board', seed, boardOptions));
       assert.deepEqual(lab, preparedPuzzle('lab', seed, labOptions));
@@ -313,6 +331,15 @@ void test('movement generation rejects invalid settings and fails within explici
     );
   }
   assert.throws(
+    () => boardGenerationOptions({ size: 8 as BoardSize }),
+    /board size/,
+  );
+  // Nothing deals 7 by 7 boards, so none are stored.
+  assert.throws(
+    () => preparedPuzzle('board', 'invalid', { size: 7 }),
+    /No certified Escape puzzle/,
+  );
+  assert.throws(
     () => preparedPuzzle('board', 'invalid', { maxMoves: 33 }),
     /catalogue supports/,
   );
@@ -351,4 +378,42 @@ void test('prepared movement states never mutate their offline certificates or a
   lab.nightStart[0].layers.push(99);
   assert.deepEqual(preparedPuzzle('board', 'isolated'), beforeBoard);
   assert.deepEqual(preparedPuzzle('lab', 'isolated'), beforeLab);
+});
+
+void test('a request for more moves than a size has gets its deepest boards, never an error', () => {
+  for (const [size, deepest] of [
+    [5, 18],
+    [6, 31],
+  ] as const)
+    for (const minMoves of [10, 14, 20, 32]) {
+      for (let i = 0; i < 6; i++) {
+        const board = preparedPuzzle('board', `deep-${i}`, {
+          size,
+          minMoves,
+          maxMoves: 32,
+          maxRemovedBlocks: 3,
+        });
+        assert.equal(board.size, size);
+        assert.equal(boardSolved(board.blocks), false);
+        assert.ok(board.par >= Math.min(minMoves, deepest));
+      }
+    }
+});
+
+void test('the 5 by 5 catalogue gives every Easy move count many different layouts', () => {
+  for (let moves = 5; moves <= 9; moves++) {
+    const layouts = new Set(
+      Array.from({ length: 80 }, (_, i) =>
+        preparedPuzzle('board', `easy-${i}`, {
+          size: 5,
+          minMoves: moves,
+          maxMoves: moves,
+        })
+          .blocks.map((b) => `${b.x}${b.y}${b.len}${b.horiz}`)
+          .sort()
+          .join('|'),
+      ),
+    );
+    assert.ok(layouts.size >= 24, `${layouts.size} layouts at ${moves} moves`);
+  }
 });

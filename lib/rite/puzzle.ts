@@ -16,6 +16,7 @@ import {
   type RitualRule,
 } from './types.ts';
 import {
+  BOARD_SIZE_BY_LEVEL,
   puzzleDifficulty,
   type PuzzleDifficulty,
   type GenerationSnapshot,
@@ -92,7 +93,13 @@ export function createPuzzle(
   };
   const generationSeed = `puzzle-v1:${pattern}:${difficulty}:${seed}`;
   if (pattern === 'board' || pattern === 'lab') {
-    const state = preparedPuzzle(pattern, generationSeed, options[pattern]);
+    const state = preparedPuzzle(
+      pattern,
+      generationSeed,
+      pattern === 'board'
+        ? { ...options.board, size: BOARD_SIZE_BY_LEVEL[difficulty] }
+        : options.lab,
+    );
     if (state.type === 'board')
       result.board = {
         size: boardSize(state),
