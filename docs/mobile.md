@@ -20,9 +20,21 @@ resources. Signed TestFlight/Play uploads are not set up yet. Mobile builds run 
 
 The deployed entry page is public at https://fearville.app. Do not embed a Sites
 owner bypass token in a shell. APIs enforce account and per-seat credentials.
-System-browser sign-in returns a single-use PKCE code; `native_codes` and
-`/api/accounts/exchange` remain required, and the exchange sets the WebView's
-HttpOnly `ct_account` cookie.
+
+## Sign-in
+
+Where the bridge offers the `auth` capability, the sign-in and Connect buttons
+(`components/account-panel.tsx`) run `signIn` in `lib/accounts/sign-in.ts`: it
+opens the shell's sign-in window (`openSignIn` in `lib/native/bridge.ts`),
+which returns a single-use PKCE code, and posts the code to
+`/api/accounts/exchange`. The exchange sets the WebView's HttpOnly
+`ct_account` cookie and returns no token; the page then reads the account
+again, without a reload. A closed window returns to the buttons with no error.
+Without the capability the page goes to the provider, as in any browser.
+
+An Android shell also has to report a closed Custom Tab: the bridge's
+`auth.open` answers as soon as the tab opens there, so the buttons stay
+disabled until a `signin` event arrives.
 
 ## Sound
 
