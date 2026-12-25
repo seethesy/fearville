@@ -15,6 +15,7 @@ import {
 import { AccountPanel } from '@/components/account-panel';
 import { useAccount, accountAction } from '@/components/hub/account-context';
 import { Brand, HubShell } from '@/components/hub/shell';
+import { Scene } from '@/components/scene';
 import { useSwitch } from '@/components/remote-switches';
 import { ActionLabel } from '@/components/action-label';
 import { useDone } from '@/hooks/use-tap';
@@ -394,7 +395,8 @@ export default function Home() {
                 <span>
                   Online Play
                   <small>
-                    For a table that meets remotely. Turn this on, then Host a game
+                    For a table that meets remotely. Turn this on, then Host a
+                    game
                     {aiOffered ? ' or Play with the AI Storyteller' : ''}: the
                     table gets the Village Square, a text chat for everyone at
                     it.
@@ -439,6 +441,7 @@ export default function Home() {
   // The guest home is one screen: join first, then the other ways in.
   return (
     <div className="hub public-home">
+      <Scene place="gate" />
       <AppLink className="skip-link" href="#main-content">
         Skip to content
       </AppLink>
