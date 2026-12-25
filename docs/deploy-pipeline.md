@@ -16,7 +16,7 @@ Staging then gets a **browser smoke**, the last step before the same run promote
 
 A failed browser smoke fails the staging job, so production is not touched. The run summary names the test and the step it stopped at, and the `staging-browser-smoke` artifact holds screenshots and the console log. It holds no trace, because a trace contains session credentials and this repository is public. The smoke has no production mode. The same spec runs against the local Worker in the browser suite of every pull request that changes what a browser loads ([testing.md](testing.md#browser-smoke-suite)).
 
-Sentry defaults to the projects `fearville-web` and `fearville-server`. Override `SENTRY_WEB_PROJECT`/`SENTRY_SERVER_PROJECT` as GitHub environment variables if needed. Store `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` per environment. Event capture is not wired up yet; this pipeline prepares release/source-map metadata.
+Sentry defaults to the projects `fearville-web` and `fearville-server`. Override `SENTRY_WEB_PROJECT`/`SENTRY_SERVER_PROJECT` as GitHub environment variables if needed. Store `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` per environment. Browser crashes are reported to `fearville-web` under the deployed commit as release, so their stacks resolve through the maps uploaded here ([crash-reports.md](crash-reports.md)). `SENTRY_BROWSER_DSN` in `wrangler.jsonc` says where to, per environment. The Worker sends Sentry nothing: its errors stay in Workers Logs.
 
 OAuth secrets are maintained directly in the selected Worker; deployments preserve them. Staging needs a distinct encryption key. Non-secret origin, environment and admin allowlist come from `wrangler.jsonc`.
 
