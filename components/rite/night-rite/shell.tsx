@@ -40,6 +40,8 @@ const MOVE_SOUNDS: Partial<Record<string, SoundEvent>> = {
   riteRitualPick: 'rite.move.ritual',
   riteRitualPerform: 'rite.move.ritual',
 };
+/** What a refused action says, whether this device or the server refused it. */
+const REFUSED = 'That action could not be completed.';
 /** A ruined lab seen this soon after this device's own failed move is it. */
 const OWN_FAILURE = 1500;
 
@@ -135,8 +137,7 @@ export function NightRite({
         }),
       });
       const next: Reply = await response.json();
-      if (!response.ok)
-        throw Error(next.error || 'That action could not be completed.');
+      if (!response.ok) throw Error(next.error || REFUSED);
       apply(next);
       setNotice(next.summary ?? '');
       if (
@@ -153,9 +154,7 @@ export function NightRite({
       }
       return true;
     } catch (e) {
-      fail(
-        e instanceof Error ? e.message : 'That action could not be completed.',
-      );
+      fail(e instanceof Error ? e.message : REFUSED);
       return false;
     } finally {
       sending.current = false;
@@ -194,8 +193,7 @@ export function NightRite({
     if (!was) return;
     if (own?.phase === 'turn' && was.phase === 'wait')
       playSound('rite.turn.start', undefined, { fallback: 'phase' });
-    if (own?.ruined && own.ruined !== was.ruined)
-      fail('That action could not be completed.', 'rite.timeout');
+    if (own?.ruined && own.ruined !== was.ruined) fail(REFUSED, 'rite.timeout');
     // The lab's undo or reset vote, on every device of the vigil.
     const vigil = r && !r.host ? `${game.code}:${r.epoch}` : '';
     if (own?.vote && own.vote.id !== was.vote)
@@ -351,7 +349,12 @@ export function NightRite({
                 >
                   {solving && <SolvedBurst />}
                   {own.type === 'board' && (
-                    <Escape puzzle={own} send={send} busy={busy || !online} />
+                    <Escape
+                      puzzle={own}
+                      send={send}
+                      busy={busy || !online}
+                      onBlocked={() => fail(REFUSED)}
+                    />
                   )}
                   {own.type === 'lab' && (
                     <Laboratory

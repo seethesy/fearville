@@ -13,13 +13,19 @@ import { MOTION } from '../../lib/motion.ts';
 import { solveBoard } from '../../lib/rite/board.ts';
 import type { Block } from '../../lib/rite/types.ts';
 import {
+  blockedEscapeBlock,
   box,
   DESKTOP,
+  escapeBlock,
+  escapeKey,
+  freeEscapeBlock,
   metric,
   openPuzzle,
   PHONE,
   PUZZLE_NAMES,
+  readEscape,
   solvePuzzle,
+  swipeEscape,
   type PuzzlePattern,
 } from './puzzles';
 import {
@@ -100,22 +106,6 @@ const glidesOf = async (page: Page, glide: string) =>
     (entry) => entry.glide === glide && entry.first.startsWith('translate('),
   );
 
-/** The id of the first Escape piece whose arrows show, after selecting it. */
-async function movableEscapePiece(page: Page) {
-  const pieces = page.locator('.escape-board .escape-piece');
-  for (const piece of await pieces.all()) {
-    await piece.click();
-    const arrow = page.locator('.escape-arrow').first();
-    if (await arrow.count())
-      return {
-        piece,
-        id: (await piece.getAttribute('data-glide')) ?? '',
-        arrow,
-      };
-  }
-  throw Error('no Escape piece can move');
-}
-
 /** The element's glide is over. */
 async function settled(locator: Locator) {
   await passTime(locator.page(), MOTION.glide);
@@ -142,10 +132,12 @@ for (const [name, viewport] of [
     }) => {
       await recordAnimations(page);
       await openPuzzle(page, 'board');
-      const { piece, id, arrow } = await movableEscapePiece(page);
+      const { block, step } = freeEscapeBlock(await readEscape(page));
+      const { id } = block;
+      const piece = escapeBlock(page, id);
       const before = await box(piece);
       await clearPlayed(page);
-      await arrow.click();
+      await piece.press(escapeKey(block, step));
       await expect(metric(page, 'Moves')).toHaveText('1');
       const glides = await glidesOf(page, id);
       expect(glides).toHaveLength(1);
@@ -162,23 +154,18 @@ for (const [name, viewport] of [
     }) => {
       await recordAnimations(page);
       await openPuzzle(page, 'board');
-      const { piece, id, arrow } = await movableEscapePiece(page);
+      const { block, step } = freeEscapeBlock(await readEscape(page));
+      const { id } = block;
+      const piece = escapeBlock(page, id);
       const start = await box(piece);
-      const label = (await arrow.getAttribute('aria-label')) ?? '';
-      const horizontal = /left|right/.test(label);
-      const [there, back] = /right|down/.test(label)
-        ? horizontal
-          ? ['ArrowRight', 'ArrowLeft']
-          : ['ArrowDown', 'ArrowUp']
-        : horizontal
-          ? ['ArrowLeft', 'ArrowRight']
-          : ['ArrowUp', 'ArrowDown'];
+      const [there, back] = [escapeKey(block, step), escapeKey(block, -step)];
       await piece.focus();
       await clearPlayed(page);
       // No waiting between presses: each glide is cut short by the next.
       for (let i = 0; i < 10; i++)
         await page.keyboard.press(i % 2 ? back : there);
-      await expect(metric(page, 'Moves')).toHaveText('10');
+      // Presses in a row on one block are one slide; back at its start, none.
+      await expect(metric(page, 'Moves')).toHaveText('0');
       // Presses that land in one frame glide once from where the piece is.
       expect((await glidesOf(page, id)).length).toBeGreaterThan(0);
       await settled(piece);
@@ -301,8 +288,8 @@ test.describe('reduce motion', () => {
   }) => {
     await recordAnimations(page);
     await openPuzzle(page, 'board');
-    const { arrow } = await movableEscapePiece(page);
-    await arrow.click();
+    const { block, step } = freeEscapeBlock(await readEscape(page));
+    await escapeBlock(page, block.id).press(escapeKey(block, step));
     await expect(metric(page, 'Moves')).toHaveText('1');
     await page.goto('/puzzles?pattern=grid&difficulty=easy&seed=browser-1');
     await page
@@ -439,30 +426,15 @@ test.describe('in a vigil', () => {
         await new Promise((resolve) => setTimeout(resolve, 1200));
       await route.fallback();
     });
-    const pieces = rite.locator('.escape-piece');
-    let moved = '';
-    for (const piece of await pieces.all()) {
-      await piece.click();
-      for (const arrow of ['←', '→', '↑', '↓']) {
-        const id = (await piece.getAttribute('data-glide')) ?? '';
-        const label = (await piece.getAttribute('aria-label')) ?? '';
-        await clearPlayed(page);
-        await rite
-          .getByRole('button', { name: `Move selected piece ${arrow}` })
-          .click();
-        // A legal slide shows at once; a refused one comes back unchanged.
-        const now = await rite
-          .locator(`.escape-piece[data-glide="${id}"]`)
-          .getAttribute('aria-label');
-        if (now !== label) {
-          moved = id;
-          break;
-        }
-        await expect(rite.locator('.rite-error')).toBeVisible();
-      }
-      if (moved) break;
-    }
-    expect(moved, 'a legal slide').not.toBe('');
+    const board = await readEscape(rite);
+    const { block, step } = freeEscapeBlock(board);
+    const moved = block.id;
+    await clearPlayed(page);
+    // Let go short of the space, so the block glides the rest of the way.
+    await swipeEscape(page, board, block, step * 0.7, { scope: rite });
+    await expect(escapeBlock(rite, moved)).not.toHaveAccessibleName(
+      block.label,
+    );
     expect(await glidesOf(page, moved)).toHaveLength(1);
     // The turn passes once the server answers; still one glide.
     await expect(pass).toBeHidden();
@@ -490,60 +462,6 @@ test.describe('in a vigil', () => {
   });
 });
 
-type Cellular = {
-  id: string;
-  horiz: boolean;
-  x: number;
-  y: number;
-  len: number;
-};
-
-/** The Escape pieces on the board, read from their labels and sizes. */
-async function escapeBoard(scope: Locator): Promise<Cellular[]> {
-  return scope.locator('.escape-piece').evaluateAll((els) =>
-    els.map((el) => {
-      const label = el.getAttribute('aria-label') ?? '';
-      const [, way, column, row] =
-        /(horizontal|vertical), column (\d), row (\d)$/.exec(label) ?? [];
-      const style = (el as HTMLElement).style;
-      const ratio = parseFloat(style.width) / parseFloat(style.height);
-      const horiz = way === 'horizontal';
-      return {
-        id: (el as HTMLElement).dataset.glide ?? '',
-        horiz,
-        x: Number(column) - 1,
-        y: Number(row) - 1,
-        len: Math.round(horiz ? ratio : 1 / ratio),
-      };
-    }),
-  );
-}
-
-/** A piece whose next cell along its axis holds another piece. */
-function blockedPush(board: Cellular[]) {
-  const at = (x: number, y: number) =>
-    board.find((q) =>
-      q.horiz
-        ? q.y === y && x >= q.x && x < q.x + q.len
-        : q.x === x && y >= q.y && y < q.y + q.len,
-    );
-  for (const p of board)
-    for (const [cx, cy, key] of p.horiz
-      ? [
-          [p.x - 1, p.y, 'ArrowLeft'],
-          [p.x + p.len, p.y, 'ArrowRight'],
-        ]
-      : [
-          [p.x, p.y - 1, 'ArrowUp'],
-          [p.x, p.y + p.len, 'ArrowDown'],
-        ]) {
-      const q = at(Number(cx), Number(cy));
-      if (q && q.id !== p.id)
-        return { piece: p.id, key: String(key), blocker: q.id };
-    }
-  throw Error('no blocked push on this board');
-}
-
 const nudgesOf = async (page: Page, glide: string) =>
   (await played(page)).filter(
     (entry) => entry.glide === glide && entry.duration === 200,
@@ -565,15 +483,14 @@ for (const [name, viewport] of [
     }) => {
       await recordAnimations(page);
       await openPuzzle(page, 'board');
-      const board = page.locator('.escape-board');
-      const push = blockedPush(await escapeBoard(board));
-      const piece = board.locator(`[data-glide="${push.piece}"]`);
-      const blocker = board.locator(`[data-glide="${push.blocker}"]`);
+      const push = blockedEscapeBlock(await readEscape(page));
+      const piece = escapeBlock(page, push.block.id);
+      const blocker = escapeBlock(page, push.blocker);
       await piece.focus();
       await clearPlayed(page);
-      await page.keyboard.press(push.key);
+      await page.keyboard.press(escapeKey(push.block, push.step));
       await expect(blocker).toHaveAttribute('data-refused-by', '');
-      expect(await nudgesOf(page, push.piece)).toHaveLength(1);
+      expect(await nudgesOf(page, push.block.id)).toHaveLength(1);
       // Only the blocker is outlined, and the board itself does not flash.
       await expect(page.locator('[data-refused-by]')).toHaveCount(1);
       await expect(page.locator('.rite-flash')).toHaveCount(0);
@@ -638,13 +555,13 @@ test.describe('refused moves under Reduce motion', () => {
   test('only the outline shows', async ({ page }) => {
     await recordAnimations(page);
     await openPuzzle(page, 'board');
-    const board = page.locator('.escape-board');
-    const push = blockedPush(await escapeBoard(board));
-    await board.locator(`[data-glide="${push.piece}"]`).focus();
-    await page.keyboard.press(push.key);
-    await expect(
-      board.locator(`[data-glide="${push.blocker}"]`),
-    ).toHaveAttribute('data-refused-by', '');
+    const push = blockedEscapeBlock(await readEscape(page));
+    await escapeBlock(page, push.block.id).focus();
+    await page.keyboard.press(escapeKey(push.block, push.step));
+    await expect(escapeBlock(page, push.blocker)).toHaveAttribute(
+      'data-refused-by',
+      '',
+    );
     expect(await played(page)).toEqual([]);
   });
 });
@@ -652,7 +569,7 @@ test.describe('refused moves under Reduce motion', () => {
 test.describe('refused moves in a vigil', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'no-preference' });
 
-  test('a slide out of turn nudges in place and outlines nothing; a refused slide is still announced', async ({
+  test('a slide out of turn nudges in place and outlines nothing; a blocked slide is still announced', async ({
     page,
   }) => {
     await recordAnimations(page);
@@ -680,10 +597,12 @@ test.describe('refused moves in a vigil', () => {
       const id = (await piece.getAttribute('data-glide')) ?? '';
       if (!waiting && (await waits.isVisible())) {
         waiting = true;
+        const board = await readEscape(rite);
+        const block = board.blocks.find((entry) => entry.id === id)!;
         await piece.focus();
         await clearPlayed(page);
-        await page.keyboard.press('ArrowRight');
-        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press(escapeKey(block, 1));
+        await page.keyboard.press(escapeKey(block, -1));
         await expect
           .poll(async () => (await nudgesOf(page, id)).length)
           .toBe(2);
@@ -694,20 +613,17 @@ test.describe('refused moves in a vigil', () => {
       }
       if (!turn && (await pass.isVisible())) {
         turn = true;
-        // Across its axis: the server refuses, the alert says so, and the
-        // piece nudges the way it was pushed with nothing outlined.
-        const board = await escapeBoard(rite);
-        const across = board.find((p) => p.id === id)!;
-        await piece.click();
+        // The alert says so, and the block nudges toward the one in its way.
+        const push = blockedEscapeBlock(await readEscape(rite));
+        await escapeBlock(rite, push.block.id).focus();
         await clearPlayed(page);
-        await rite
-          .getByRole('button', {
-            name: `Move selected piece ${across.horiz ? '↓' : '→'}`,
-          })
-          .click();
+        await page.keyboard.press(escapeKey(push.block, push.step));
         await expect(rite.getByRole('alert')).toBeVisible();
-        expect(await nudgesOf(page, id)).toHaveLength(1);
-        await expect(rite.locator('[data-refused-by]')).toHaveCount(0);
+        expect(await nudgesOf(page, push.block.id)).toHaveLength(1);
+        await expect(escapeBlock(rite, push.blocker)).toHaveAttribute(
+          'data-refused-by',
+          '',
+        );
         await expect(page.locator('.night-rite.rite-flash')).toHaveCount(0);
       }
     }

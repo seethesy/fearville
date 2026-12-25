@@ -4,16 +4,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
-import { boardSolved, slide, solveBoard } from '@/lib/rite/board';
+import { boardSize, boardSolved, slide, solveBoard } from '@/lib/rite/board';
 import { labSolved, pour, solveLab } from '@/lib/rite/lab';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
 import { controlLabel } from '@/lib/rite/ritual';
-import {
-  EscapePuzzle,
-  LaboratoryPuzzle,
-  SphinxPuzzle,
-  DivinationPuzzle,
-} from './controls';
+import { EscapeBoard } from '@/components/rite/escape-board';
+import { LaboratoryPuzzle, SphinxPuzzle, DivinationPuzzle } from './controls';
 import { HowToPlayText } from './how-to-play';
 import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
 import { playSound } from '@/components/hub/sound';
@@ -90,8 +86,8 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   const [notice, setNotice] = useState('');
   const [hint, setHint] = useState('');
   const [reset, setReset] = useState(0);
-  // Consecutive one-space arrow taps on the same Escape piece count
-  // as one slide, like a drag; this holds that piece's id between taps.
+  // Arrow keys pressed in a row on one Escape block count as one move, like a
+  // swipe; this holds that block's id between presses.
   const [nudging, setNudging] = useState('');
   const par = puzzle.board?.par ?? puzzle.lab?.par;
   const restart = () => {
@@ -201,7 +197,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     // Hint searches have a small wall-clock budget so a difficult position
     // cannot freeze a phone. Generation itself happens on the server.
     if (puzzle.board) {
-      const path = solveBoard(position.blocks, 40000, performance.now() + 100);
+      const path = solveBoard(
+        position.blocks,
+        40000,
+        performance.now() + 100,
+        boardSize(puzzle.board),
+      );
       const move = path?.[0];
       if (move) {
         const block = position.blocks.find((entry) => entry.id === move.block)!;
@@ -325,19 +326,22 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
       <div className="puzzle-board">
         {solving && <SolvedBurst />}
         {puzzle.board && (
-          <EscapePuzzle
-            key={reset}
-            blocks={position.blocks}
-            disabled={solved}
-            onMove={(block, x, y, nudge) => {
-              const blocks = slide(position.blocks, { block, x, y });
-              if (blocks) change({ ...position, blocks }, nudge ? block : '');
-              else
-                refused(
-                  'That slide is blocked. Pieces must stay on the board and cannot pass through each other.',
-                );
-            }}
-          />
+          <div className="escape-puzzle">
+            <EscapeBoard
+              key={reset}
+              named
+              blocks={position.blocks}
+              size={boardSize(puzzle.board)}
+              solved={solved}
+              onMove={(block, x, y, nudge) => {
+                const move = { block, x, y };
+                const size = boardSize(puzzle.board!);
+                const blocks = slide(position.blocks, move, size);
+                if (blocks) change({ ...position, blocks }, nudge ? block : '');
+              }}
+              onBlocked={() => refused('That slide is blocked.')}
+            />
+          </div>
         )}
         {puzzle.lab && (
           <LaboratoryPuzzle

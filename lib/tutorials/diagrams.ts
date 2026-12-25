@@ -18,7 +18,7 @@ export type RiteDiagram =
 // rules apply, so never name a character or a team.
 export const DIAGRAM_ALT: Record<RiteDiagram, string> = {
   'escape-goal':
-    'The painted six by six board. The red carriage sits in the third row, and a dashed arrow leads it right, out through the gap in the fence. A log marked with an up-and-down arrow and a heap of rubble marked with a side-to-side arrow show that each piece slides only along its length.',
+    'The painted six by six board. The red carriage sits in the third row, and a dashed line leads it right, out through the gap in the fence. A log marked up and down and a heap of rubble marked side to side show that each block slides only along its line.',
   'escape-turns':
     'Four seats in a ring around the red carriage: you, then players 2, 3 and 4. Arrows run from seat to seat, and you pass to the next player when your slides are done.',
   'lab-pour':

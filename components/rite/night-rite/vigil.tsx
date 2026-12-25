@@ -2,6 +2,7 @@
 import type { GameView } from '@/lib/game/view';
 import { type Squad } from '@/lib/rite/types';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid';
+import { boardSize } from '@/lib/rite/board';
 import { controlLabel } from '@/lib/rite/ritual';
 import { type Send } from './shell.tsx';
 import { Escape } from './escape.tsx';
@@ -44,9 +45,15 @@ export function HostVigil({
           </p>
           {state.type === 'board' ? (
             <Escape
-              puzzle={{ type: 'board', phase: 'day', blocks: state.blocks }}
+              puzzle={{
+                type: 'board',
+                phase: state.solved ? 'done' : 'day',
+                size: boardSize(state),
+                blocks: state.blocks,
+              }}
               send={async () => false}
               busy={true}
+              watching
             />
           ) : (
             <Laboratory

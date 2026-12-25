@@ -14,7 +14,7 @@ import {
 /** Each puzzle's rules, as the player reads them before and during play. */
 const PUZZLE_RULES: Record<Pattern, string> = {
   board:
-    'Clear a path for the red carriage to the gate. Pieces slide along their length. Drag a piece, or tap it and use the arrows beside it (taps on the same piece add up to one move). Arrow keys also work.',
+    'Clear a path for the red carriage to the gate, and it leaves by itself. Swipe a block along its line to move it. One swipe is one move, however far the block goes.',
   lab: 'Separate the liquids until every vial contains only one substance or is empty. Select a source, then a destination. Pour onto the same substance or into an empty vial; each holds four units.',
   grid: 'Use every character and activity exactly once. Tap a character or activity, then tap a place to put it there; tap a placed token to clear it. Places run west to east. Every clue is truthful; together they identify one solution. Mark a clue when you have used it.',
   ritual:
