@@ -1,5 +1,6 @@
-// Browser smoke suite: Playwright + Chromium against the compiled
-// Worker with a fresh local D1, started exactly as the integration runner does.
+// Browser smoke suite: Playwright against the compiled Worker with a fresh
+// local D1, started exactly as the integration runner does. It runs in
+// Chromium; CI adds the WebKit project with `--project=webkit`.
 //
 //   npm run test:browser                        build, migrate, run tests/browser/
 //   npm run test:browser -- --no-build          reuse the existing dist/ build
@@ -20,6 +21,8 @@ import { startLocalWorker } from './local-worker.mjs';
 const args = process.argv.slice(2);
 const skipBuild = args.includes('--no-build');
 const passthrough = args.filter((arg) => arg !== '--no-build');
+if (!passthrough.some((arg) => arg.startsWith('--project')))
+  passthrough.push('--project=chromium');
 const logDir = path.join('work', 'browser-logs');
 rmSync(logDir, { recursive: true, force: true });
 mkdirSync(logDir, { recursive: true });

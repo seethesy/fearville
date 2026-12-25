@@ -4,6 +4,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   createLobby,
+  expectAccessible,
   expectNoSidewaysScroll,
   joinAsGuest,
   openFixture,
@@ -99,6 +100,7 @@ for (const [label, viewport] of [
       ])
         await expectOnFirstScreen(page, control);
       await expectNoSidewaysScroll(page);
+      if (label === 'phone') await expectAccessible(page, 'play');
 
       // Modes that cannot be opened yet are not on the page.
       const main = page.getByRole('main');

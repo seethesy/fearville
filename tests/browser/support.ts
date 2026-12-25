@@ -1,4 +1,5 @@
 // Shared steps for the browser smoke suite.
+import { AxeBuilder } from '@axe-core/playwright';
 import {
   expect,
   type Locator,
@@ -6,6 +7,7 @@ import {
   type Route,
   type WebSocketRoute,
 } from '@playwright/test';
+import { ALLOWED, judge, type Screen } from './accessibility';
 
 /**
  * Tutorial popups appear on a first visit and cover the table. Skip each one
@@ -81,6 +83,22 @@ export async function openFixture(page: Page, fixture: string) {
   await page.goto('/table');
 }
 
+/**
+ * The `@webkit` tag for the phone run of a test that runs at several widths; a
+ * test with one run ends its title with the tag itself. A tagged test also
+ * runs in WebKit, Safari's engine, on an iPhone profile (the `webkit` project
+ * in playwright.config.ts; CI only). About twenty tests carry it: one or two
+ * for each main thing a player or the Storyteller does on a phone.
+ *
+ * Left out because Linux WebKit cannot run them, not because the app fails:
+ * - Music (music): it cannot be relied on to play the app's audio files.
+ * - The signed-in home (home-signed-in): it does not send the account's
+ *   Secure cookie to the test server, which has no https.
+ * - Moving focus with Tab (end-game, nav-shell, phase-banner, role-buttons):
+ *   WebKit's Tab skips buttons and links, and an iPhone has no Tab key.
+ */
+export const onPhone = (phone: boolean) => (phone ? ' @webkit' : '');
+
 /** Phone and desktop sizes for the hub and Puzzle Room checks. */
 export const PHONE = { width: 390, height: 844 };
 export const DESKTOP = { width: 1280, height: 800 };
@@ -95,6 +113,47 @@ export async function expectNoSidewaysScroll(page: Page) {
       }),
     )
     .toBeLessThanOrEqual(0);
+}
+
+/**
+ * Scan the page as it stands with axe, and fail on faults of serious or
+ * critical impact that accessibility-allowlist.json does not name for this
+ * screen, or on an entry there that no longer matches. Tutorials must be out
+ * of the way first (`skipTutorials`), and the screen loaded.
+ */
+export async function expectAccessible(page: Page, screen: Screen) {
+  const { violations } = await new AxeBuilder({ page })
+    .options({ resultTypes: ['violations'] })
+    .analyze();
+  const found = violations
+    .filter(({ impact }) => impact === 'serious' || impact === 'critical')
+    .flatMap(({ id, impact, help, nodes }) =>
+      nodes.map((node) => ({
+        rule: id,
+        impact: String(impact),
+        help,
+        target: String(node.target.at(-1)),
+      })),
+    );
+  const matches = await page.evaluate(
+    ([targets, selectors]) =>
+      targets.map((target) =>
+        selectors.filter((selector) =>
+          document.querySelector(target)?.matches(selector),
+        ),
+      ),
+    [
+      found.map((fault) => fault.target),
+      ALLOWED.map((entry) => entry.selector),
+    ],
+  );
+  expect(
+    judge(
+      screen,
+      found.map((fault, i) => ({ ...fault, matches: matches[i] })),
+    ),
+    `accessibility faults: ${screen}`,
+  ).toEqual([]);
 }
 
 /** The element's box lies inside the viewport's width. */

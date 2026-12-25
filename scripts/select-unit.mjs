@@ -21,8 +21,13 @@ export const READS = {
     'lib/game/hof/night.ts',
     'lib/game/hms/choices.ts',
   ],
+  'tests/accessibility.test.ts': ['tests/browser/'],
   'tests/account-deletion-store.test.ts': ['drizzle/'],
   'tests/admin-browse.test.ts': ['drizzle/'],
+  'tests/appearance-report.test.ts': [
+    '.github/workflows/appearance.yml',
+    'package.json',
+  ],
   'tests/brand-images.test.ts': ['app/', 'components/', 'lib/', 'public/'],
   'tests/bubble-picker.test.ts': [
     'app/table/page/fields.tsx',

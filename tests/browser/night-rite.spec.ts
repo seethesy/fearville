@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   boxOf,
   closeNightPopups,
+  expectAccessible,
   openFixture,
   PHONE,
   skipTutorials,
@@ -79,7 +80,9 @@ function legalMove(board: Piece[]) {
   return null;
 }
 
-test('a legal Escape Fearville slide changes the board', async ({ page }) => {
+test('a legal Escape Fearville slide changes the board @webkit', async ({
+  page,
+}) => {
   await skipTutorials(page);
   await closeNightPopups(page);
   // Night 2 with only Escape Fearville vigils; the Sandbox Storyteller can
@@ -158,7 +161,7 @@ async function openVigil(page: Page, fixture: string) {
 test.describe('vigil boards on a phone', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
 
-  test('the Sphinx has Street and Clues tabs, and only evil seats hold forged clues', async ({
+  test('the Sphinx has Street and Clues tabs, and only evil seats hold forged clues @webkit', async ({
     page,
   }) => {
     const seats = await openVigil(page, 'rite-grid');
@@ -207,6 +210,7 @@ test.describe('vigil boards on a phone', () => {
     const rite = page.getByRole('region', { name: 'Night Rite' });
     const controls = rite.locator('.altar-scene .altar-control');
     await expect(controls).toHaveCount(3);
+    await expectAccessible(page, 'night rite');
     for (const control of await controls.all()) {
       const art = await boxOf(control.locator('.rite-altar-art'));
       expect(art.width).toBeLessThanOrEqual(72);

@@ -57,5 +57,13 @@ export default defineConfig({
         launchOptions: executablePath ? { executablePath } : {},
       },
     },
+    // Safari's engine on an iPhone profile, for the tests whose title carries
+    // the tag (onPhone in tests/browser/support.ts). CI only: run-browser.mjs
+    // runs Chromium alone unless `--project` says otherwise.
+    {
+      name: 'webkit',
+      grep: /@webkit/,
+      use: { ...devices['iPhone 15'] },
+    },
   ],
 });

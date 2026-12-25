@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { createLobby, skipTutorials } from './support';
 
-test('Storyteller sees a joining player appear without a reload', async ({
+test('Storyteller sees a joining player appear without a reload @webkit', async ({
   page,
   browser,
 }) => {

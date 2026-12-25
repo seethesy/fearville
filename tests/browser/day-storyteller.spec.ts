@@ -12,6 +12,7 @@ import {
   expectNoOverlap,
   expectNoSidewaysScroll,
   expectWithinWidth,
+  onPhone,
   openFixture,
   skipTutorials,
 } from './support';
@@ -60,7 +61,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('the Storyteller sets votes from one row per player under a count bar that stays in view', async ({
+    test(`the Storyteller sets votes from one row per player under a count bar that stays in view${onPhone(label === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);

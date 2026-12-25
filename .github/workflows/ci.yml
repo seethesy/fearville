@@ -233,9 +233,53 @@ jobs:
             work/browser-logs/
           retention-days: 7
 
-  # The single check to require. Fails if the build or any shard failed.
+  # The tests tagged for phones (`onPhone` in tests/browser/support.ts) in
+  # Safari's engine with an iPhone profile. Runs beside the shards.
+  browser-webkit:
+    name: browser webkit (iPhone profile)
+    needs: [prepare, browser-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: browser-dist
+          path: dist/
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Tagged tests on an iPhone profile
+        env:
+          CI: 'true'
+        run: |
+          set -o pipefail
+          npm run --silent test:browser -- --no-build --project=webkit 2>&1 | tee work-browser.log
+      - name: Upload WebKit report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-blob-webkit
+          path: work/browser-logs/blob/
+          retention-days: 1
+      - name: Upload evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-logs-webkit
+          path: |
+            work-browser.log
+            work/browser-logs/
+          retention-days: 7
+
+  # The single check to require. Fails if the build, any shard or the WebKit
+  # run failed.
   browser:
-    needs: [prepare, browser-build, browser-shard]
+    needs: [prepare, browser-build, browser-shard, browser-webkit]
     if: ${{ !cancelled() && needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -258,10 +302,14 @@ jobs:
         run: |
           if ls work/browser-blobs/*.zip > /dev/null 2>&1; then
             npx playwright merge-reports --reporter html,list work/browser-blobs | tee browser-summary.txt
-            { echo '## Browser suite (6 shards)'; echo '```'; tail -n 40 browser-summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            { echo '## Browser suite (6 shards and WebKit)'; echo '```'; tail -n 40 browser-summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           else
             echo 'No shard reports to merge.' | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Known accessibility faults
+        run: |
+          count=$(node -p "require('./tests/browser/accessibility-allowlist.json').length")
+          echo "Accessibility faults on the allow-list: $count" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload merged report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -270,10 +318,11 @@ jobs:
           path: work/browser-logs/report/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Fail if the build or any shard failed
+      - name: Fail if the build, a shard or the WebKit run failed
         env:
           BUILD: ${{ needs.browser-build.result }}
           SHARDS: ${{ needs.browser-shard.result }}
+          WEBKIT: ${{ needs.browser-webkit.result }}
         run: |
-          echo "build: $BUILD, shards: $SHARDS"
-          [ "$BUILD" = success ] && [ "$SHARDS" = success ]
+          echo "build: $BUILD, shards: $SHARDS, webkit: $WEBKIT"
+          [ "$BUILD" = success ] && [ "$SHARDS" = success ] && [ "$WEBKIT" = success ]
