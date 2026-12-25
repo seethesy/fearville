@@ -69,7 +69,7 @@ export default function ProfilePage() {
   const [reporting, setReporting] = useState(false);
   const a = profile?.account;
   return (
-    <HubShell active="Social" title="A face in the town.">
+    <HubShell active="Social" place="far-hills" title="A face in the town.">
       {error && (
         <p className="error" role="alert">
           {error}

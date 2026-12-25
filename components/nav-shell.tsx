@@ -61,6 +61,7 @@ export function NavShell({
   actions,
   user,
   footer,
+  backdrop,
   children,
 }: {
   className?: string;
@@ -79,10 +80,13 @@ export function NavShell({
   /** The signed-in player's avatar and name; PC only. */
   user?: ReactNode;
   footer?: ReactNode;
+  /** The scene behind the page (components/scene.tsx). */
+  backdrop?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className={`shell ${className}`}>
+      {backdrop}
       <AppLink className="skip-link" href="#main-content">
         Skip to content
       </AppLink>

@@ -1,0 +1,160 @@
+// The drawn scene behind each page outside a table: which place a page stands
+// in, that a page load carries the moon on from the page before, how heavy a
+// scene is, and that a page works without its pictures.
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  DESKTOP,
+  motionOn,
+  PHONE,
+  SMALL_PHONE,
+  skipTutorials,
+} from './support';
+
+const scene = (page: Page) => page.locator('.scene');
+
+async function signInDemo(page: Page) {
+  const demo = await page.request.post('/api/staging', {
+    data: { action: 'demo' },
+  });
+  expect(demo.ok(), await demo.text()).toBe(true);
+}
+
+/** Every page with a scene, for a guest and signed in. */
+const GUEST = {
+  '/': 'gate',
+  '/privacy': 'far-hills',
+  '/terms': 'far-hills',
+  '/delete-account': 'far-hills',
+  '/no-such-page': 'far-hills',
+};
+const SIGNED_IN = {
+  '/': 'gate',
+  '/puzzles': 'hill',
+  '/friends': 'campfire',
+  '/rules': 'signpost',
+  '/account': 'lake',
+  '/account?tab=history': 'far-hills',
+  '/account?tab=settings': 'far-hills',
+  '/wallet': 'far-hills',
+  '/shop': 'far-hills',
+  '/profile?handle=stage_qa_player_1': 'far-hills',
+};
+
+/** Contrast faults axe finds, words over a picture included as it can. */
+async function contrastFaults(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withRules(['color-contrast'])
+    .analyze();
+  return violations.flatMap(({ nodes }) =>
+    nodes.map((node) => String(node.target.at(-1))),
+  );
+}
+
+for (const [who, places] of [
+  ['a guest', GUEST],
+  ['a signed-in player', SIGNED_IN],
+] as const)
+  test(`each page of ${who} stands in its own place, of at most 100 kB`, async ({
+    page,
+  }) => {
+    test.slow();
+    await skipTutorials(page);
+    if (places === SIGNED_IN) await signInDemo(page);
+    for (const [path, place] of Object.entries(places)) {
+      await page.setViewportSize(DESKTOP);
+      await page.goto(path);
+      await expect(scene(page), path).toHaveAttribute('data-place', place);
+      const files = await scene(page).evaluate((root) => {
+        const urls = [...root.querySelectorAll('*')].flatMap((el) => [
+          el.getAttribute('src') ?? '',
+          /url\("(.*?)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ??
+            '',
+        ]);
+        return [
+          ...new Set(
+            urls
+              .filter(Boolean)
+              .map((url) => new URL(url, location.href).pathname),
+          ),
+        ];
+      });
+      expect(files.length, path).toBeGreaterThan(2);
+      let weight = 0;
+      for (const file of files) {
+        const art = await page.request.get(file);
+        expect(art.ok(), file).toBe(true);
+        weight += (await art.body()).length;
+      }
+      expect(weight, `${path}: ${files.join(' ')}`).toBeLessThan(100_000);
+      for (const size of [SMALL_PHONE, PHONE, DESKTOP]) {
+        await page.setViewportSize(size);
+        expect(await contrastFaults(page), `${path} at ${size.width}`).toEqual(
+          [],
+        );
+      }
+    }
+  });
+
+test('a page load carries the moon on from the page before', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await motionOn(page);
+  await page.addInitScript(() => {
+    sessionStorage.setItem('fearville-opened', '1');
+    const w = window as unknown as { left: string[]; moon: number[] };
+    w.left = [];
+    w.moon = [];
+    new MutationObserver(() => {
+      const old = document.querySelector('.scene-picture[data-leaving]');
+      const place = old?.getAttribute('data-place');
+      if (place && !w.left.includes(place)) w.left.push(place);
+      const moon = document.querySelector('.scene-moon');
+      if (moon)
+        w.moon.push(
+          ...moon
+            .getAnimations()
+            .map((move) => Number(move.effect?.getTiming().duration)),
+        );
+    }).observe(document, { subtree: true, childList: true });
+  });
+  const seen = () =>
+    page.evaluate(() => {
+      const w = window as unknown as { left: string[]; moon: number[] };
+      return { left: w.left, moon: [...new Set(w.moon)] };
+    });
+  await page.goto('/');
+  await expect(scene(page)).toHaveAttribute('data-place', 'gate');
+  expect(await seen()).toEqual({ left: [], moon: [] });
+  await page.goto('/rules');
+  await expect(scene(page)).toHaveAttribute('data-place', 'signpost');
+  await expect.poll(seen).toEqual({ left: ['gate'], moon: [620] });
+  await expect(page.locator('.scene-picture')).toHaveCount(1);
+
+  // The scene scrolls away with the page; the sky follows at a fifth.
+  const tops = () =>
+    page.evaluate(() =>
+      ['.scene-picture', '.scene-sky'].map(
+        (part) => document.querySelector(part)!.getBoundingClientRect().top,
+      ),
+    );
+  await page.mouse.wheel(0, 200);
+  await expect.poll(async () => Math.round((await tops())[0])).toBe(-200);
+  const sky = (await tops())[1];
+  expect(sky).toBeLessThan(-30);
+  expect(sky).toBeGreaterThan(-60);
+});
+
+test('a page works under the plain night sky when its pictures fail', async ({
+  page,
+}) => {
+  await page.route('**/scenes/*', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator('.scene-picture')).toBeEmpty();
+  await expect(page.locator('.scene-moon')).toBeHidden();
+  await page.getByRole('textbox', { name: 'Session code' }).fill('ABCDEF');
+  await expect(page.getByRole('textbox', { name: 'Session code' })).toHaveValue(
+    'ABCDEF',
+  );
+});

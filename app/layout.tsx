@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './hub.css';
 import './styles/shell.css';
+import './styles/scenes.css';
 import './styles/overlays.css';
 import './rite.css';
 import './admin.css';
