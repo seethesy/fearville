@@ -5,9 +5,11 @@ import { useText } from '@/components/ui-text';
 export default function Shop() {
   const text = useText();
   return (
-    <HubShell active="Account" title={text('shop.title')}>
+    <HubShell active="Profile" title={text('shop.title')}>
       <TrustBalance />
-      <p>{text('shop.soon')}</p>
+      <section className="panel section-gap">
+        <p>{text('shop.soon')}</p>
+      </section>
     </HubShell>
   );
 }

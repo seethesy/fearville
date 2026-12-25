@@ -31,7 +31,7 @@ async function expectTabsApart(page: Page) {
     const box = await boxOf(tab);
     await expectWithinWidth(tab);
     boxes.push([`tab ${name}`, box]);
-    // The visible label text (icons are aria-hidden), measured as a range.
+    // The label, measured as a range; a phone keeps it for screen readers.
     const text = await tab.evaluate((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
@@ -127,7 +127,7 @@ for (const [label, viewport] of [
       await expect(bar).toContainText('6 votes to execute · Enough to execute');
 
       // Scrolled to the last row, the count bar is still in view, clear of a
-      // phone's floating navigation bar.
+      // phone's navigation bar.
       await rows.last().scrollIntoViewIfNeeded();
       await expect(async () => {
         const box = await boxOf(bar);

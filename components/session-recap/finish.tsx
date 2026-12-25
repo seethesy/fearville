@@ -241,7 +241,7 @@ export function GameEndPopup({
               return (
                 <button
                   key={p.id}
-                  className="mvp-candidate"
+                  className="mvp-candidate notched"
                   data-tone={tone}
                   data-arrives={playing ? timeline.players[i] : undefined}
                   data-entrance={playing ? (lost ? 'lost' : 'won') : undefined}

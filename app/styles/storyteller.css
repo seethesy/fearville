@@ -12,10 +12,10 @@
   gap: 8px;
   font-size: 0.875rem;
   white-space: nowrap;
-  --life: #86c17f;
+  --life: var(--good);
 }
 .life-state[data-dead] {
-  --life: #e0675a;
+  --life: var(--evil);
 }
 .life-dot {
   flex: none;
@@ -39,23 +39,24 @@
 .status-chip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
-  border: 1px solid var(--input);
-  border-radius: 999px;
-  color: var(--foreground);
-  font-size: 0.75rem;
+  padding: 3px 9px;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--soft);
+  font-size: 0.8125rem;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .status-chip[data-curse] {
-  border-color: color-mix(in srgb, #ad93dc 60%, transparent);
-  color: #c7b3ee;
+  box-shadow: inset 0 0 0 1.5px var(--curse-line);
+  color: var(--curse);
 }
 .seat-notes {
   flex-basis: 100%;
   color: var(--muted-foreground);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 .seat-role {
@@ -66,8 +67,8 @@
   font-weight: 600;
 }
 .seat-role .role-icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .seat-role-name {
   min-width: 0;
@@ -78,8 +79,8 @@
   font-weight: 400;
 }
 
-/* A row's actions: smaller than a panel's buttons, with room between them.
-   Each one's tap area reaches 44px through its padding box and ::after. */
+/* A row's actions: the teal button, smaller, with room between them. Each
+   one's tap area reaches 44px through its padding box and ::after. */
 .row-action {
   position: relative;
   display: inline-flex;
@@ -87,13 +88,13 @@
   justify-content: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 13px;
-  border: 1px solid var(--input);
-  border-radius: var(--shape-field);
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--button-teal);
+  box-shadow: var(--button-teal-line);
+  color: var(--bright);
+  font: 400 1.0625rem / 1.1 var(--font-heading);
   white-space: nowrap;
 }
 .row-action::after {
@@ -101,8 +102,13 @@
   position: absolute;
   inset: -4px 0;
 }
-.row-action:hover {
-  border-color: var(--primary);
+@media (hover: hover) {
+  .row-action:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+}
+.row-action:disabled:not(.action-pending) {
+  filter: grayscale(0.85) brightness(0.62);
 }
 .row-action svg {
   width: 15px;
@@ -155,14 +161,14 @@
   padding-top: 0;
   padding-bottom: 9px;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .seat-table .seat-number {
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
+  color: var(--soft);
+  font: 700 1.25rem / 1 var(--font-figures);
   font-variant-numeric: tabular-nums;
 }
 .seat-player {
@@ -217,9 +223,9 @@
 }
 .seat-item-head .seat-number {
   flex: none;
-  width: 18px;
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
+  width: 20px;
+  color: var(--soft);
+  font: 700 1.25rem / 1 var(--font-figures);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -265,6 +271,18 @@
 .seat-item-actions .row-action {
   flex: 1;
   min-height: 40px;
+}
+/* The smallest phones: a role's name keeps to one line. */
+@media (max-width: 359px) {
+  .seat-list-panel {
+    padding-inline: 10px;
+  }
+  .seat-item-head {
+    gap: 7px;
+  }
+  .seat-item-head .life-state {
+    gap: 5px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .seat-item-chevron {
@@ -313,12 +331,16 @@
 .control-row:disabled {
   cursor: not-allowed;
 }
-.control-row:disabled .control-tile,
+/* Not available: the row in gray, with its reason at the end. */
+.control-row:disabled .control-tile {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
 .control-row:disabled .control-label {
-  opacity: 0.45;
+  color: var(--mute);
 }
 .control-row:not(:disabled):hover .control-tile {
-  background: var(--accent-soft);
+  background: var(--amber);
 }
 .control-tile {
   display: grid;
@@ -327,11 +349,14 @@
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: var(--secondary);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--gold);
 }
 .control-tile[data-danger] {
-  background: #3a2422;
-  color: var(--destructive);
+  background: var(--evil-deep);
+  box-shadow: inset 0 0 0 1.5px var(--evil-line);
+  color: var(--evil-text);
 }
 .control-tile svg {
   width: 19px;
@@ -348,7 +373,7 @@
   align-items: center;
   gap: 6px;
   color: var(--muted-foreground);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   text-align: right;
 }
 .control-reason svg {
@@ -380,7 +405,7 @@
   height: 17px;
 }
 .puzzle-room-row .control-row:hover .control-tile {
-  background: var(--accent-soft);
+  background: var(--amber);
 }
 
 /* Timers: a row per timer, minus and plus around the time. */
@@ -409,13 +434,14 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--input);
-  border-radius: var(--shape-field);
-  background: var(--secondary);
-  color: var(--foreground);
+  border: 0;
+  border-radius: var(--shape-small);
+  background: var(--button-teal);
+  box-shadow: var(--button-teal-line);
+  color: var(--bright);
 }
 .timer-step:disabled {
-  opacity: 0.45;
+  filter: grayscale(0.85) brightness(0.62);
   cursor: not-allowed;
 }
 .timer-step svg {
@@ -423,9 +449,10 @@
   height: 18px;
 }
 .timer-value {
-  min-width: 52px;
+  min-width: 60px;
+  color: var(--bright);
+  font: 700 1.625rem / 1 var(--font-figures);
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
   text-align: center;
 }
 
@@ -446,7 +473,7 @@
 }
 .decision-row time {
   color: var(--muted-foreground);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 .decision-text {
@@ -502,7 +529,11 @@
   padding: 6px 10px;
   border-bottom-color: transparent;
   border-radius: 10px;
-  background: var(--accent-soft);
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+}
+.thread-row[aria-current='true'] .thread-name strong {
+  color: var(--gold);
 }
 .thread-row .portrait-stage,
 .thread-head .portrait-stage {
@@ -517,8 +548,9 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+  color: var(--gold);
 }
 .thread-everyone svg {
   width: 19px;
@@ -545,7 +577,7 @@
 }
 .thread-name small {
   color: var(--muted-foreground);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .thread-preview {
   color: var(--muted-foreground);
@@ -558,7 +590,7 @@
 .thread-time {
   flex: none;
   color: var(--muted-foreground);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 .thread-row .message-badge {
@@ -614,7 +646,8 @@
   }
 }
 
-/* The Storyteller's day page: the next action's card, then the phase. */
+/* The Storyteller's day page: the next action in the gold frame, then the
+   phase. */
 .day-board {
   display: grid;
   grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
@@ -631,7 +664,6 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  border-top: 3px solid var(--primary);
 }
 .next-action h2 {
   margin: 0;

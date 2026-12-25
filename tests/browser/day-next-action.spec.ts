@@ -128,7 +128,7 @@ async function open(page: Page, fixture: string) {
 
 /**
  * The lowest point on screen a control can sit without scrolling: the top
- * of a phone's floating tab bar, or the bottom of the window.
+ * of a phone's tab bar, or the bottom of the window.
  */
 async function fold(page: Page) {
   const height = page.viewportSize()!.height;

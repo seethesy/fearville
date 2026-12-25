@@ -39,7 +39,7 @@ export default function Terms() {
         <h2>Your account</h2>
         <p>
           Keep your sign-in to yourself. You can delete your account at any time
-          from Account → Settings or at{' '}
+          from Profile → Settings or at{' '}
           <AppLink href="/delete-account">fearville.app/delete-account</AppLink>
           . See the <AppLink href="/privacy">privacy page</AppLink> for what we
           store.

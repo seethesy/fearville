@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './hub.css';
 import './styles/shell.css';
+import './styles/overlays.css';
 import './rite.css';
 import './admin.css';
 import './styles/puzzles.css';
@@ -21,6 +22,7 @@ import { MaintenanceBanner } from '@/components/remote-switches';
 import { CrashReports } from '@/components/crash-reports';
 import { CRASH_CONFIG_META } from '@/lib/crash-reports/config';
 import { currentEnvironment, pageCrashConfig } from '@/lib/runtime/environment';
+import { ShortNotice } from '@/components/short-notice';
 import { OpeningMotion } from '@/components/opening-motion';
 import { FIRST_PAINT_SCRIPT } from '@/lib/first-paint';
 export const viewport: Viewport = {
@@ -74,6 +76,7 @@ export default function RootLayout({
             </AccountBoundary>
           </TextProvider>
         </AccountProvider>
+        <ShortNotice />
       </body>
     </html>
   );

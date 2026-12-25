@@ -51,9 +51,12 @@ export function RolePicker({
           ? 'Tap characters and curses to build the role set, or start from a preset or Randomize above. Save it, then place each role on a seat in the Seats step.'
           : 'Tap characters and curses to build the role set, or start from Randomize above. Save it, then place each role on a seat in the Seats step.'}
       </p>
-      <p>
+      <p className="role-picker-count">
         <strong>
-          {selected.length} / {game.players.length} selected
+          <span className="figure">
+            {selected.length} / {game.players.length}
+          </span>{' '}
+          selected
         </strong>
       </p>
       {!counts && (

@@ -31,7 +31,7 @@ export default function DeleteAccount() {
         <h1>Delete your Fearville account</h1>
         <p>
           You can delete your account at any time, in the app under{' '}
-          <strong>Account → Settings → Delete account</strong>, or on this page.
+          <strong>Profile → Settings → Delete account</strong>, or on this page.
           Deletion takes effect immediately and can’t be undone.
         </p>
         <h2>What is deleted</h2>
@@ -84,7 +84,7 @@ export default function DeleteAccount() {
           <p>
             <AppLink href="/account">Sign in</AppLink> with the Google or Apple
             account you use for Fearville, then come back to this page or use
-            Account → Settings. Guests have no account to delete; their seats
+            Profile → Settings. Guests have no account to delete; their seats
             expire on their own.
           </p>
         )}

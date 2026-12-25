@@ -37,7 +37,7 @@ const chip = (scope: Locator, name: string) =>
   scope.getByRole('button', { name: new RegExp(`^${name}, `) });
 /**
  * Drag a chip onto a seat. The source and the seat are scrolled into the
- * middle of a phone's screen first, clear of the floating tab bar.
+ * middle of a phone's screen first, clear of the tab bar.
  */
 async function drag(source: Locator, seat: Locator) {
   await source.evaluate((el) => el.scrollIntoView({ block: 'center' }));

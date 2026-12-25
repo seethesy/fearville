@@ -69,7 +69,6 @@ export function Sphinx({
   // A placed token flies to its spot from the tray, or from its old place.
   const board = useRef<HTMLDivElement>(null);
   useGlide(board);
-  const colors = ['#d9c5f1', '#f9d6d6', '#d4e4fb', '#fbf0c2', '#dde0e3'];
   return (
     <div
       className="sphinx-puzzle sphinx-vigil"
@@ -111,12 +110,6 @@ export function Sphinx({
                         data-glide-at={location}
                         data-glide-ring
                         className="character-token"
-                        style={{
-                          background:
-                            row.character < 0
-                              ? 'transparent'
-                              : colors[row.character],
-                        }}
                         onClick={() =>
                           token
                             ? place(location, token.kind, token.id)
@@ -179,10 +172,7 @@ export function Sphinx({
                       className={placed ? 'used' : ''}
                       onClick={() => setToken({ kind: 'character', id })}
                     >
-                      <span
-                        className="character-token"
-                        style={{ background: colors[id] }}
-                      >
+                      <span className="character-token">
                         <CharacterArt character={id} />
                       </span>
                       <small>{c}</small>

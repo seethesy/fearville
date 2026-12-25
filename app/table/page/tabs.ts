@@ -1,7 +1,7 @@
 import type { GameView } from '@/lib/game/view';
 
 // The table's tabs for one viewer, in sidebar order, and how a phone's
-// floating bar splits them. Icons are named here so that no two tabs of a
+// bar splits them. Icons are named here so that no two tabs of a
 // viewer share one; header.tsx maps the names to drawings.
 
 export type TabIcon =
@@ -17,9 +17,9 @@ export type TabIcon =
 
 export type TableTab = {
   value: string;
-  /** The label in the sidebar. */
+  /** The label in the sidebar, and the spoken name in a phone's bar. */
   label: string;
-  /** A shorter label for the phone bar, where the full one does not fit. */
+  /** A shorter label for a phone, under More. */
   short?: string;
   /** Official text id that supplies the label. */
   text?: 'lobby.tab' | 'flow.tab';
@@ -112,13 +112,13 @@ export function tableTabs(game: Viewer): TableTab[] {
   return tabs;
 }
 
-/** The most items a phone's floating bar holds in one row. */
+/** The most items a phone's bar holds in one row. */
 export const BAR_ITEMS = 4;
 /** The order of the tabs a phone lists under More. */
 const MORE_ORDER = ['control', 'recap', 'script'];
 
 /**
- * A phone's floating bar. Up to four tabs sit in it. With more, the first
+ * A phone's bar. Up to four tabs sit in it. With more, the first
  * three stay and the rest open from a fourth item, More.
  */
 export function phoneBar(tabs: TableTab[]): {

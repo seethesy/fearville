@@ -1,6 +1,6 @@
 // The table sits in the shared navigation shell: its tabs fill the sidebar
-// on a PC and the floating bar on a phone, where the Storyteller's later
-// tabs open from More. Home, Settings and Help sit together in one style.
+// on a PC and the bar of icons on a phone, where the Storyteller's later tabs
+// open from More. Home, Settings and Help sit together in one style.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FALLBACK_POLL_MS } from '../../lib/game/socket-client.ts';
 import {
@@ -21,7 +21,8 @@ const tabs = (page: Page) =>
 const more = (page: Page) =>
   page.getByRole('button', { name: 'More', exact: true });
 
-/** The visible text of each tab, without counts or badges. */
+/** The words of each tab, without counts or badges: shown in the sidebar and
+    spoken on a phone. */
 const labels = (page: Page) =>
   tabs(page).evaluateAll((all) =>
     all.map((tab) => tab.querySelector('.shell-label')?.textContent ?? ''),
@@ -199,26 +200,31 @@ test('On a phone the Storyteller’s bar holds Game, Seats, Messages and More', 
   await expect(more(page)).toBeVisible();
   expect(await labels(page)).toEqual(['Game', 'Seats', 'Messages']);
 
-  // One floating row of four, each label on one line and at least 12px.
+  // One row of four icons, each named for a screen reader and wide enough to
+  // tap.
   const items = page.locator('.shell-nav > * > .shell-item');
   await expect(items).toHaveCount(4);
-  const row = await items.evaluateAll((all) =>
-    all.map((item) => {
-      const label = item.querySelector('.shell-label')!;
-      const size = parseFloat(getComputedStyle(label).fontSize);
-      return {
-        top: Math.round(item.getBoundingClientRect().top),
-        size,
-        oneLine: label.getBoundingClientRect().height < size * 2,
-        fits: label.scrollWidth <= label.clientWidth,
-      };
-    }),
-  );
-  for (const item of row) {
-    expect(item.top).toBe(row[0].top);
-    expect(item.size).toBeGreaterThanOrEqual(12);
-    expect(item.oneLine).toBe(true);
-    expect(item.fits).toBe(true);
+  for (const [i, name] of ['Game', 'Seats', 'Messages', 'More'].entries())
+    await expect(items.nth(i)).toHaveAccessibleName(new RegExp(`^${name}`));
+  for (const width of [320, PHONE.width]) {
+    await page.setViewportSize({ ...PHONE, width });
+    const row = await items.evaluateAll((all) =>
+      all.map((item) => {
+        const box = item.getBoundingClientRect();
+        return {
+          top: Math.round(box.top),
+          width: box.width,
+          height: box.height,
+          label: getComputedStyle(item.querySelector('.shell-label')!).clipPath,
+        };
+      }),
+    );
+    for (const item of row) {
+      expect(item.top).toBe(row[0].top);
+      expect(item.width).toBeGreaterThanOrEqual(44);
+      expect(item.height).toBeGreaterThanOrEqual(44);
+      expect(item.label, 'icons alone').not.toBe('none');
+    }
   }
   expect((await barLook(page)).position).toBe('fixed');
 
@@ -327,7 +333,7 @@ test('Players have their four tabs in the sidebar on a PC and in the bar on a ph
     await expectNoScrollbar(page, `player at ${size.width}×${size.height}`);
   }
 
-  // On a phone the same four are the floating bar, with no More.
+  // On a phone the same four are the bar, with no More.
   await page.setViewportSize(PHONE);
   await expect(tabs(page)).toHaveCount(4);
   expect((await barLook(page)).position).toBe('fixed');
@@ -378,7 +384,7 @@ test('The table’s sidebar and bar look like the hub’s', async ({ page }) => 
     const where = `at ${size.width}`;
     expect(table.current, `current item ${where}`).toEqual(hub.current);
     expect(table.other, `other item ${where}`).toEqual(hub.other);
-    // The floating bar is the same box in both. The sidebar's list starts
+    // The phone's bar is the same box in both. The sidebar's list starts
     // lower at the table (the seat's lines sit above it) and is as tall as
     // its items, so there only its side, width and drawing are compared.
     const same = (bar: typeof table.bar) =>

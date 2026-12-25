@@ -197,10 +197,7 @@ export function usePour(
     drop.setAttribute('aria-hidden', 'true');
     drop.style.left = `${a.left - origin.left + a.width / 2}px`;
     drop.style.top = `${a.top - origin.top}px`;
-    drop.style.setProperty(
-      '--pour-color',
-      colors[pour.color] ?? 'currentColor',
-    );
+    drop.style.setProperty('--pour-color', colors[pour.color] ?? 'var(--soft)');
     box.appendChild(drop);
     const dx = b.left - a.left + (b.width - a.width) / 2,
       dy = b.top - a.top;

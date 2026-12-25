@@ -232,7 +232,7 @@ export function NightRite({
       </header>
       {seconds !== null && (
         <p className="rite-state" role="timer">
-          {seconds}s remaining
+          <span className="figure">{seconds}s</span> remaining
         </p>
       )}
       {r?.host ? (

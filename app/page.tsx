@@ -331,7 +331,7 @@ export default function Home() {
       <HubShell active="Play" title={text('nav.play')}>
         {saved}
         <div className="play-layout">
-          <section className="panel" aria-labelledby="join-title">
+          <section className="panel frame-gold" aria-labelledby="join-title">
             <h2 id="join-title">Join a game</h2>
             {join}
             {status('join')}
@@ -394,7 +394,8 @@ export default function Home() {
                 <span>
                   Online Play
                   <small>
-                    For a table that meets remotely. Tick this, then Host a game
+                    For a table that meets remotely. Turn this on, then Host a
+                    game
                     {aiOffered ? ' or Play with the AI Storyteller' : ''}: the
                     table gets the Village Square, a text chat for everyone at
                     it.

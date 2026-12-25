@@ -31,7 +31,7 @@ const ACTIONS = ['Leave seat', 'Invite a friend', 'Browse this script’s roles'
  * Where the lobby's parts stand, in px from the top of the page scrolled to
  * the top, as a real table shows them: without the Sandbox's point of view
  * toolbar. `fold` is the bottom of what shows without scrolling: the top of
- * the phone's floating bar, or the bottom of the window.
+ * the phone's bar, or the bottom of the window.
  */
 async function layout(page: Page) {
   return page.evaluate((actions) => {

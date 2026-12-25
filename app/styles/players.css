@@ -16,7 +16,7 @@
 .players-panel {
   display: grid;
   gap: 8px;
-  padding: 18px 20px;
+  padding: 17px;
 }
 .players-heading {
   display: flex;
@@ -26,15 +26,17 @@
 }
 .players-heading h2 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.5625rem;
 }
 .players-count {
   flex: none;
-  padding: 2px 10px;
-  border: 1px solid var(--input);
-  border-radius: 999px;
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--soft);
+  font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -54,7 +56,7 @@
   min-height: 58px;
   padding: 6px 8px;
   margin: 0 -8px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   border-radius: var(--shape-field);
 }
 .player-row:last-child {
@@ -76,13 +78,21 @@
 .player-row > button {
   flex: none;
 }
-/* The player picked to move: the current row's tint and left rule. */
+/* One Remove in every row: red words and a red line, so a long table is not
+   a wall of red. */
+.player-row > .danger {
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--evil-line);
+  color: var(--evil-text);
+  text-shadow: none;
+}
+/* The player picked to move: lit, with a gold line. */
 .player-row.is-picked {
-  background: var(--accent-soft);
-  box-shadow: inset 3px 0 0 var(--primary);
+  background: var(--amber);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
 }
 .player-row.is-over {
-  outline: 3px solid #f0c886;
+  outline: 3px solid var(--gold);
   outline-offset: -3px;
 }
 .player-row.is-dragging {
@@ -97,12 +107,14 @@
   min-width: 56px;
   min-height: 44px;
   padding: 0 12px 0 6px;
-  border: 1px solid var(--input);
-  border-radius: 999px;
-  background: var(--secondary);
-  color: var(--foreground);
+  border: 1.5px solid var(--edge);
+  border-radius: var(--shape-field);
+  background: var(--well);
+  color: var(--bright);
+  font-family: var(--font-figures);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  font-size: 1.1875rem;
   cursor: grab;
   touch-action: manipulation;
 }
@@ -112,36 +124,42 @@
   color: var(--muted-foreground);
 }
 .seat-handle:hover {
-  border-color: var(--primary);
+  border-color: var(--gold);
 }
 .seat-handle[aria-pressed='true'] {
-  border-color: #f0c886;
-  box-shadow: inset 0 0 0 1px #f0c886;
+  border-color: var(--gold);
+  background: var(--amber);
+  box-shadow: inset 0 0 0 1px var(--gold);
+  color: var(--gold-top);
 }
 .seat-handle.is-waiting {
   padding: 0 14px;
   border-style: dashed;
-  color: var(--accent-text);
+  color: var(--gold);
+  font-family: var(--font-geist-sans);
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 .seat-handle[aria-disabled='true'] {
   cursor: not-allowed;
 }
 .seat-handle[aria-disabled='true']:not(.action-pending) {
-  opacity: 0.45;
+  filter: grayscale(0.85) brightness(0.62);
 }
 .seat-number {
   flex: none;
   min-width: 28px;
-  color: var(--muted-foreground);
+  font-family: var(--font-figures);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--mute);
+  font-size: 1.0625rem;
   text-align: right;
 }
 .players-waiting {
   margin-top: 8px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .players-waiting h3 {
   margin: 0;
@@ -151,7 +169,7 @@
   display: grid;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .players-invite p,
 .players-invite .actions {
@@ -164,13 +182,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 28px;
-  padding: 2px 10px;
-  border: 1px solid var(--input);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--foreground);
-  font-size: 0.8rem;
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--soft);
+  font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -179,13 +198,13 @@
 .phase-seated::after {
   content: '';
   position: absolute;
-  inset: -8px -4px;
+  inset: -7px -4px;
 }
 .phase-seated:hover {
-  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
 }
 .phase-seated svg {
   width: 14px;
   height: 14px;
-  color: var(--muted-foreground);
+  color: var(--gold);
 }

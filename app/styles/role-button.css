@@ -1,7 +1,7 @@
-/* Role and curse pills with their card (components/role-button.tsx,
-   components/role-card.tsx), Storyteller only. Team colours follow
-   .alignment-tag: Villagers green, Travelers amber, Haunts and Horrors red,
-   curses purple. A chosen pill fills with its colour, with no check mark. */
+/* Role and curse tiles with their card (components/role-button.tsx,
+   components/role-card.tsx), Storyteller only. Notched square tiles in a
+   grid: the icon, the name and the strength. The team colors the icon, the
+   strength and, once chosen, the whole tile, with no check mark. */
 .role-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -17,134 +17,125 @@
   }
 }
 .role-button-wrap {
-  --tc: #c3c0bb;
+  --tc: var(--soft);
+  --ti: var(--ink);
+  --chosen: var(--notch-lit);
   position: relative;
   min-width: 0;
 }
 .role-button-wrap[data-team='good'] {
-  --tc: #86c17f;
+  --tc: var(--good);
+  --ti: var(--good-ink);
+  --chosen: var(--notch-good);
 }
 .role-button-wrap[data-team='traveler'] {
-  --tc: #dcae4f;
+  --tc: var(--traveler);
+  --ti: var(--traveler-ink);
+  --chosen: var(--notch-traveler);
 }
 .role-button-wrap[data-team='evil'] {
-  --tc: #e0675a;
+  --tc: var(--evil);
+  --ti: var(--evil-ink);
+  --chosen: var(--notch-evil);
 }
 .role-button-wrap[data-team='curse'] {
-  --tc: #ad93dc;
+  --tc: var(--curse);
+  --ti: var(--curse-ink);
+  --chosen: var(--notch-curse);
 }
+/* `.notched` (parts.css) draws the tile from `--tile`. */
 .role-button {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: 'icon name' 'icon meta';
-  align-items: center;
-  column-gap: 8px;
+  grid-template-rows: 32px 1fr 18px;
+  justify-items: center;
+  gap: 4px;
   width: 100%;
-  min-height: 56px;
-  padding: 6px 12px 6px 11px;
-  border: 1.5px solid color-mix(in srgb, var(--tc) 60%, transparent);
-  border-radius: 999px;
-  background: var(--popover);
-  color: var(--foreground);
-  text-align: left;
+  height: 100%;
+  min-height: 104px;
+  padding: 13px 8px 11px;
+  color: var(--bright);
   font-weight: 700;
   font-size: 0.875rem;
-  line-height: 1.25;
+  line-height: 1.15;
+  text-align: center;
 }
-.role-button:hover {
-  border-color: var(--tc);
+@media (hover: hover) {
+  .role-button:hover:not(:disabled, [data-blocked]) {
+    filter: brightness(1.12);
+  }
 }
 .role-button > svg,
 .role-button-icon {
-  grid-area: icon;
-  width: 20px;
-  height: 20px;
+  width: 32px;
+  height: 32px;
   color: var(--tc);
 }
-.role-button-icon {
-  width: 4px;
-}
 .role-button-name {
-  grid-area: name;
-  align-self: end;
-  min-width: 0;
+  align-self: center;
+  max-width: 100%;
   overflow-wrap: anywhere;
 }
 .role-button-meta {
-  grid-area: meta;
-  align-self: start;
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 2px;
   color: var(--tc);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 .role-button-meta .strength-pips {
   --team: var(--tc);
 }
-.role-button[aria-pressed='true'],
-.role-button[aria-checked='true'] {
-  border: 2px solid #f5f4f1;
-  background: var(--tc);
-  color: #1d1410;
+.role-button:is([aria-pressed='true'], [aria-checked='true']) {
+  --tile: var(--chosen);
+  color: var(--ti);
+  filter: brightness(1.06)
+    drop-shadow(0 0 5px color-mix(in srgb, var(--tc) 60%, transparent));
 }
-.role-button[aria-pressed='true'] > svg,
-.role-button[aria-checked='true'] > svg,
-.role-button[aria-pressed='true'] .role-button-meta,
-.role-button[aria-checked='true'] .role-button-meta {
-  color: #1d1410;
+.role-button:is([aria-pressed='true'], [aria-checked='true'])
+  :is(svg, .role-button-meta) {
+  color: var(--ti);
 }
-.role-button[aria-pressed='true'] .strength-pips,
-.role-button[aria-checked='true'] .strength-pips {
-  --team: #1d1410;
+.role-button:is([aria-pressed='true'], [aria-checked='true']) .strength-pips {
+  --team: var(--ti);
+  --pip-off: transparent;
 }
+/* Can't be chosen here: a gray tile, with the reason on its card. */
 .role-button[data-blocked] {
-  border-style: dashed;
-  opacity: 0.6;
+  --tile: var(--notch-off);
+  --tc: var(--mute);
+  color: var(--mute);
   cursor: not-allowed;
 }
-/* The info button sits in the pill's bottom right corner, beside the
-   strength, so the name keeps the whole first line; its target is 44px. */
+/* The info button sits in the tile's top right corner; its target is 44px. */
 .role-button-info {
   position: absolute;
-  right: 8px;
-  bottom: 4px;
+  top: 0;
+  right: 0;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
   background: transparent;
-  color: var(--tc);
-}
-.role-button-info::after {
-  content: '';
-  position: absolute;
-  inset: -10px;
+  color: var(--soft);
 }
 .role-button-info svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
-.role-button[aria-pressed='true'] + .role-button-info,
-.role-button[aria-checked='true'] + .role-button-info {
-  color: #1d1410;
+.role-button:is([aria-pressed='true'], [aria-checked='true'])
+  + .role-button-info {
+  color: var(--ti);
 }
 /* A PC opens the card on hover and focus; the info button is for phones. */
 @media (min-width: 800px) {
-  .role-button {
-    padding: 6px 14px 6px 13px;
-    column-gap: 9px;
-  }
   .role-button-info {
     display: none;
   }
 }
 
-/* The card floats under its pill and lets taps through. */
+/* The card floats under its tile and lets taps through. */
 .role-card {
   position: absolute;
   top: calc(100% + 6px);
@@ -155,11 +146,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--input);
-  border-radius: 12px;
-  background: #303036;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 55%);
+  padding: 14px 16px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow:
+    var(--frame-quiet-line),
+    0 10px 30px rgb(0 0 0 / 55%);
   color: var(--foreground);
   font-size: 0.875rem;
   font-weight: 400;
@@ -185,24 +177,28 @@
   }
 }
 .role-card[data-team='good'] {
-  --tc: #a8d8a2;
-  --tag-bg: #3e4a3b;
-  --tag-fg: #cbe5c3;
+  --tc: var(--good);
+  --tag-bg: var(--good-deep);
+  --tag-line: var(--good-line);
+  --tag-fg: var(--good-text);
 }
 .role-card[data-team='traveler'] {
-  --tc: #e8c577;
-  --tag-bg: #4d4430;
-  --tag-fg: #f0dcae;
+  --tc: var(--traveler);
+  --tag-bg: var(--traveler-deep);
+  --tag-line: var(--traveler-line);
+  --tag-fg: var(--traveler-text);
 }
 .role-card[data-team='evil'] {
-  --tc: #f0958a;
-  --tag-bg: #4d3431;
-  --tag-fg: #eac2b9;
+  --tc: var(--evil);
+  --tag-bg: var(--evil-deep);
+  --tag-line: var(--evil-line);
+  --tag-fg: var(--evil-text);
 }
 .role-card[data-team='curse'] {
-  --tc: #c7b3ee;
-  --tag-bg: #3d3450;
-  --tag-fg: #ddd0f3;
+  --tc: var(--curse);
+  --tag-bg: var(--curse-deep);
+  --tag-line: var(--curse-line);
+  --tag-fg: var(--curse-text);
 }
 .role-card-head {
   display: flex;
@@ -211,22 +207,22 @@
   gap: 8px;
 }
 .role-card-head > svg {
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   color: var(--tc);
 }
 .role-card-head strong {
+  color: var(--bright);
   font-size: 1rem;
 }
 .role-card-team {
-  padding: 1px 7px;
-  border-radius: 4px;
+  padding: 3px 9px;
+  border-radius: var(--shape-chip);
   background: var(--tag-bg);
+  box-shadow: inset 0 0 0 1.5px var(--tag-line);
   color: var(--tag-fg);
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .role-card-strength {
   display: inline-flex;
@@ -244,7 +240,7 @@
 }
 .role-card-note {
   color: var(--muted-foreground);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 .role-card-ratings {
   display: grid;
@@ -253,7 +249,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 .role-card-ratings li {
   display: flex;
@@ -261,16 +257,19 @@
   gap: 8px;
 }
 .role-card-ratings b {
+  color: var(--bright);
+  font: 700 1.125rem / 1 var(--font-figures);
   font-variant-numeric: tabular-nums;
 }
 .role-card-ratings [data-zero] {
-  opacity: 0.6;
+  color: var(--mute);
 }
 .role-card-reason {
   margin: 0;
   padding: 6px 10px;
   border-radius: 8px;
-  background: #4d3431;
-  color: #ffd3c9;
+  background: var(--evil-deep);
+  box-shadow: inset 0 0 0 1.5px var(--evil-line);
+  color: var(--evil-text);
   font-weight: 600;
 }

@@ -114,9 +114,9 @@ export function Laboratory({
             everyone answers or the Rite closes.
           </p>
           {puzzle.vote.canVote && !puzzle.vote.answered && (
-            <div className="rite-buttons">
+            <div className="confirmation-actions">
               <button
-                className="primary"
+                className="confirmation-yes"
                 disabled={busy}
                 onClick={() =>
                   void send('riteLabBallot', {
@@ -128,7 +128,7 @@ export function Laboratory({
                 Yes
               </button>
               <button
-                className="secondary"
+                className="confirmation-no"
                 disabled={busy}
                 onClick={() =>
                   void send('riteLabBallot', {

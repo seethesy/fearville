@@ -281,7 +281,7 @@ export function RiteSetup({
             </fieldset>
           )}
           <div className="rite-buttons">
-            <button className="primary" disabled={busy}>
+            <button className="secondary" disabled={busy}>
               Save Rite setup
             </button>
             <button

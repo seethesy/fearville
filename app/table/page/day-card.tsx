@@ -24,7 +24,7 @@ export function NextActionCard({
     (next.control ? waitingReason(socket.connected, pending) : undefined);
   return (
     <section
-      className="panel next-action"
+      className="panel frame-gold next-action"
       aria-labelledby="next-action-title"
       data-tutorial="next-action"
     >

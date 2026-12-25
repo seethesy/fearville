@@ -143,7 +143,8 @@ export function NotesPlayers({
                       disabled={!ready}
                       onClick={() => setListFor(p.id)}
                     >
-                      {guessed && <RoleIcon role={guessed.id} />}
+                      {/* A guess about another player: never a team color. */}
+                      {guessed && <RoleIcon role={guessed.id} tone="neutral" />}
                       <span className="notes-role-name">
                         {guessed?.name ?? 'No guess'}
                       </span>

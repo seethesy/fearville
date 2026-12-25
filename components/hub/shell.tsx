@@ -29,7 +29,7 @@ const navigation = [
   { href: '/puzzles', label: 'Puzzles', Icon: Puzzle },
   { href: '/friends', label: 'Social', Icon: Users },
   { href: '/rules', label: 'Rules', Icon: BookOpen },
-  { href: '/account', label: 'Account', Icon: UserRound },
+  { href: '/account', label: 'Profile', Icon: UserRound },
 ];
 export function Brand() {
   return (
@@ -79,8 +79,9 @@ export function HubShell({
 }) {
   const { state } = useAccount();
   const account = state?.account;
-  const waiting =
-    !!state?.pending && state.pending.invites + state.pending.requests > 0;
+  const waiting = state?.pending
+    ? state.pending.invites + state.pending.requests
+    : 0;
   return (
     <NavShell
       className={`hub ${className}`}
@@ -94,7 +95,7 @@ export function HubShell({
               Icon={Icon}
               label={<UiText id={'nav.' + label.toLowerCase()} />}
               current={active === label}
-              dot={label === 'Social' && waiting}
+              waiting={label === 'Social' ? waiting : 0}
             />
           ))}
         </nav>

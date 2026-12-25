@@ -77,7 +77,7 @@ export default function Privacy() {
         </p>
         <h2>Deleting your account</h2>
         <p>
-          Delete your account in the app under Account → Settings, or at{' '}
+          Delete your account in the app under Profile → Settings, or at{' '}
           <AppLink href="/delete-account">fearville.app/delete-account</AppLink>
           . Deletion removes your email, name, sign-in links, username, profile,
           photo, settings, friends, invitations, saved seats, tutorial progress,

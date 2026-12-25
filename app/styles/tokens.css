@@ -146,6 +146,9 @@
   --control-height: 54px;
   --control-small: 46px;
   --field-height: 50px;
+  /* The height a phone's bottom bar takes with the safe area under it, and 0
+     on a page or a screen without the bar. */
+  --bar-space: 0px;
 
   /* What a surface, a control or a line is for. The primitives in
      components/ui/ and older rules read these names. */
@@ -172,4 +175,9 @@
   --field: var(--night);
   --ring: #ffd98a;
   --focus: #ffd98a;
+}
+@media (max-width: 800px) {
+  :root:has(.shell-nav):not(:has(.puzzle-room-playing)) {
+    --bar-space: calc(56px + max(10px, env(safe-area-inset-bottom)));
+  }
 }

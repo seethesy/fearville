@@ -1,34 +1,31 @@
 /* Night Rite guide pictures (components/tutorials/rite-scenes.tsx): static
-   scenes drawn with the live puzzle art on a Night Rite surface. They sit
-   outside .night-rite, so they set its colours themselves. */
+   scenes drawn with the live puzzle art, each in a well. Lettering inside a
+   picture shrinks with it: its alt text says the same. */
 .rite-scene {
-  --rite-gold: #d4ae4f;
-  --rite-cream: #efe1b4;
   container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 140px;
-  padding: 12px;
+  padding: 14px;
   overflow: hidden;
-  border: 1px solid #68542d;
-  border-radius: 14px;
-  background: radial-gradient(ellipse at top, #20382b, #0b1718 70%);
-  color: var(--rite-cream);
-  font:
-    12px / 1.3 Georgia,
-    serif;
+  border-radius: var(--shape-panel);
+  background: radial-gradient(ellipse at top, var(--raised), var(--well) 70%);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--text);
+  font-size: 0.8125rem;
+  line-height: 1.3;
 }
 .rite-scene small {
   display: block;
-  color: #cbbf95;
-  font-size: 11px;
+  color: var(--soft);
+  font-size: 0.8125rem;
   line-height: 1.25;
   text-align: center;
 }
 .rite-scene-then {
   flex: 0 0 auto;
-  color: var(--rite-gold);
+  color: var(--gold);
   font-size: 22px;
 }
 
@@ -53,8 +50,8 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: var(--rite-cream);
-  stroke: var(--rite-cream);
+  fill: var(--bright);
+  stroke: var(--bright);
   filter: drop-shadow(0 0 2px #000);
 }
 .rite-scene-marks path {
@@ -66,8 +63,8 @@
   stroke: none;
 }
 .rite-scene-marks .rite-scene-exit {
-  fill: var(--rite-gold);
-  stroke: var(--rite-gold);
+  fill: var(--gold);
+  stroke: var(--gold);
 }
 .rite-scene-exit path {
   stroke-width: 3;
@@ -89,17 +86,17 @@
 }
 .rite-scene-ring-track circle {
   fill: none;
-  stroke: var(--rite-gold);
+  stroke: var(--gold);
   stroke-opacity: 0.45;
   stroke-dasharray: 2 4;
 }
 .rite-scene-ring-track path {
   fill: none;
-  stroke: var(--rite-gold);
+  stroke: var(--gold);
   stroke-width: 1.6;
 }
 .rite-scene-ring-track polygon {
-  fill: var(--rite-gold);
+  fill: var(--gold);
 }
 .rite-scene-seat,
 .rite-scene-pass,
@@ -112,26 +109,29 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 2px solid var(--rite-gold);
   border-radius: 50%;
-  background: #132623;
-  font-size: 13px;
-  font-weight: 700;
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 1.5px var(--edge),
+    0 0 0 2px var(--ink);
+  font: 700 1.0625rem/1 var(--font-figures);
 }
 .rite-scene-seat.is-you {
-  background: var(--rite-gold);
-  color: #18251a;
-  font-size: 11px;
+  background: var(--amber);
+  box-shadow:
+    inset 0 0 0 1.5px var(--gold),
+    0 0 0 2px var(--ink);
+  color: var(--gold);
+  font: 700 0.8125rem/1 var(--font-geist-sans);
 }
 .rite-scene-pass {
-  padding: 1px 7px;
-  border: 1px solid #a5843e;
-  border-radius: 999px;
-  background: #132623;
-  color: #f2d688;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+  color: var(--gold);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 .rite-scene-ring-centre {
   left: 50%;
@@ -182,11 +182,11 @@
 }
 .rite-scene-pour-arrow path {
   fill: none;
-  stroke: var(--rite-gold);
+  stroke: var(--gold);
   stroke-width: 2;
 }
 .rite-scene-pour-arrow polygon {
-  fill: var(--rite-gold);
+  fill: var(--gold);
 }
 
 /* Sphinx: the painted places, street and clue cards. */
@@ -216,8 +216,7 @@
 .rite-scene-place strong {
   max-width: 100%;
   overflow: hidden;
-  font-size: min(10px, 3.6cqw);
-  letter-spacing: 0.02em;
+  font-size: min(13px, 3.6cqw);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -229,13 +228,13 @@
 .rite-scene-person {
   width: 20px;
   height: 20px;
-  border: 2px dashed #c1a46d;
+  border: 2px dashed var(--gold-line);
   border-radius: 50%;
 }
 .rite-scene-activity {
   width: 14px;
   height: 14px;
-  border: 1px solid #ac955e;
+  border: 1.5px dashed var(--edge);
   border-radius: 50%;
 }
 .rite-scene-road {
@@ -248,17 +247,16 @@
 }
 .rite-scene-road span,
 .rite-scene-compass {
-  color: var(--rite-gold);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--gold);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 .rite-scene-road span {
   position: absolute;
   top: 50%;
   padding: 1px 6px;
-  border-radius: 999px;
-  background: #10211de8;
+  border-radius: var(--shape-chip);
+  background: color-mix(in srgb, var(--night) 88%, transparent);
   transform: translateY(-50%);
 }
 .rite-scene-road span:first-of-type {
@@ -276,22 +274,19 @@
 .rite-scene-title {
   display: block;
   margin-bottom: 2px;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  color: var(--gold);
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
 }
 .rite-scene .rite-clue {
   gap: 8px;
   padding: 6px 0;
-  font-size: 12px;
-}
-.rite-scene .rite-clue:last-child {
-  border-bottom: 0;
+  font-size: 0.875rem;
 }
 .rite-scene .rite-clue > b {
   width: 22px;
   height: 22px;
-  font-size: 11px;
+  font-size: 0.875rem;
 }
 .rite-scene-terms {
   display: grid;
@@ -318,7 +313,7 @@
   opacity: 0.45;
 }
 .rite-scene-term-place.is-marked {
-  outline: 2px solid var(--rite-gold);
+  outline: 2px solid var(--gold);
   outline-offset: 1px;
   opacity: 1;
 }
@@ -331,9 +326,9 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--rite-gold);
-  color: #18251a;
-  font-size: 10px;
+  background: var(--gold);
+  color: var(--gold-ink);
+  font: 800 0.75rem/1 var(--font-geist-sans);
   transform: translateX(-50%);
 }
 
@@ -403,7 +398,7 @@
   height: 30px;
 }
 .rite-scene-down {
-  color: #856131;
+  color: var(--parchment-mark);
   font-size: 16px;
 }
 .rite-scene-page .rite-altar-art {
@@ -411,8 +406,8 @@
   height: 48px;
 }
 .rite-scene .rite-scene-page small {
-  color: #36251b;
-  font-size: 12px;
+  color: inherit;
+  font-weight: 700;
 }
 .rite-scene-lookalike {
   display: grid;
@@ -422,9 +417,9 @@
 }
 .rite-scene-lookalike .rite-scene-omen {
   position: relative;
-  border: 1px solid #a5843e;
+  border: 1.5px solid var(--gold-line);
   border-radius: 8px;
-  background: #e3d4ad;
+  background: var(--text);
 }
 .rite-scene-lookalike .rite-symbol {
   width: 30px;

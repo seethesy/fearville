@@ -6,6 +6,7 @@
   --motion-press: 90ms;
   --motion-quick: 150ms;
   --motion-expand: 220ms;
+  --motion-popup: 230ms;
   --motion-page-fade: 190ms;
   --motion-page-slide: 300ms;
   --motion-banner: 560ms;
@@ -18,6 +19,7 @@
     --motion-press: 0ms;
     --motion-quick: 0ms;
     --motion-expand: 0ms;
+    --motion-popup: 0ms;
     --motion-page-fade: 0ms;
     --motion-page-slide: 0ms;
     --motion-banner: 0ms;
@@ -28,6 +30,7 @@
   --motion-press: 0ms;
   --motion-quick: 0ms;
   --motion-expand: 0ms;
+  --motion-popup: 0ms;
   --motion-page-fade: 0ms;
   --motion-page-slide: 0ms;
   --motion-banner: 0ms;
@@ -416,14 +419,21 @@ html[data-first-open='reopen'] body {
   inset: 0;
 }
 .title-card.is-night > .title-card-sky {
-  background: radial-gradient(ellipse at 50% 0, #2a3350, #11131c 60%, #0b0c12);
+  background:
+    radial-gradient(
+      circle at 50% 38%,
+      color-mix(in srgb, var(--gold-top) 17%, transparent),
+      transparent 210px
+    ),
+    linear-gradient(var(--teal-top), var(--slate-end) 62%, var(--night));
 }
 .title-card.is-dawn > .title-card-sky {
   background: radial-gradient(
-    ellipse at 50% 100%,
-    #8a4a1e,
-    #2a1c18 55%,
-    #16161a
+    ellipse 130% 90% at 50% 100%,
+    color-mix(in srgb, var(--gold-end) 85%, var(--amber)),
+    var(--amber) 32%,
+    var(--slate-top) 72%,
+    var(--slate-end)
   );
 }
 .title-card-orb {
@@ -432,7 +442,8 @@ html[data-first-open='reopen'] body {
   width: 72px;
   height: 72px;
   margin-bottom: 6px;
-  color: #f0c886;
+  color: var(--gold-top);
+  filter: drop-shadow(0 0 16px var(--fire));
 }
 .title-card-orb > svg {
   grid-area: 1 / 1;
@@ -446,7 +457,7 @@ html[data-first-open='reopen'] body {
   animation: title-card-orb-in 480ms var(--ease-out) 640ms both;
 }
 .title-card-line {
-  color: var(--muted-foreground);
+  color: var(--soft);
   font-size: 1.125rem;
   animation: moment-rise-10 300ms var(--ease-out) 700ms both;
 }
@@ -454,7 +465,10 @@ html[data-first-open='reopen'] body {
   font-family: var(--font-heading);
   font-size: clamp(4rem, 9vw, 5.5rem);
   line-height: 1.05;
-  color: var(--foreground);
+  color: var(--bright);
+  text-shadow:
+    0 2px 8px var(--night),
+    0 0 24px var(--night);
   animation: moment-rise-14 380ms var(--ease-out) 800ms both;
 }
 @keyframes moment-fade-in {
@@ -516,13 +530,13 @@ html[data-first-open='reopen'] body {
 .moment-death > .moment-death-scrim {
   position: absolute;
   inset: 0;
-  background: rgb(11 11 13 / 0.95);
+  background: color-mix(in srgb, var(--night) 95%, transparent);
   animation:
     moment-fade-in 280ms linear both,
     moment-fade-out 400ms linear calc(var(--moment-exit) + 140ms) forwards;
 }
 .moment-death-line {
-  color: var(--accent-text);
+  color: var(--gold);
   font-size: 1rem;
   animation:
     moment-rise-8 300ms var(--ease-out) 320ms both,
@@ -598,9 +612,9 @@ html[data-first-open='reopen'] body {
   top: calc(50% - 6px);
   height: 12px;
   border-radius: 12px;
-  background: var(--foreground);
+  background: linear-gradient(var(--red-top), var(--red));
   box-shadow:
-    0 0 0 2px var(--background),
+    0 0 0 2px var(--ink),
     0 3px 12px #000c;
 }
 .moment-death-stroke.is-first > i {
@@ -613,6 +627,7 @@ html[data-first-open='reopen'] body {
     calc(var(--stroke) + 180ms) both;
 }
 .moment-death-name {
+  color: var(--bright);
   font-family: var(--font-heading);
   font-size: clamp(2rem, 5vw, 2.6rem);
   line-height: 1.1;
@@ -625,7 +640,7 @@ html[data-first-open='reopen'] body {
   font-size: 1.5rem;
 }
 .moment-death-caption {
-  color: var(--muted-foreground);
+  color: var(--soft);
   font-size: 1.125rem;
   animation:
     moment-rise-8 320ms var(--ease-out) calc(var(--last-stroke) + 560ms) both,
@@ -696,16 +711,17 @@ html[data-first-open='reopen'] body {
   grid-area: 1 / 1;
 }
 .phase-title-ghost {
+  color: var(--bright);
   font-family: var(--font-heading);
-  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
-  line-height: 1.1;
+  font-size: 2.625rem;
+  line-height: 1.05;
   overflow-wrap: anywhere;
   pointer-events: none;
   animation: phase-title-out calc(var(--motion-banner) * 0.3) ease-in both;
 }
 @media (max-width: 800px) {
   .phase-title-ghost {
-    font-size: 1.6rem;
+    font-size: clamp(1.875rem, 9.6vw, 2.625rem);
   }
 }
 .phase-band.is-changing h1 {
@@ -734,6 +750,7 @@ html[data-first-open='reopen'] body {
   translate: none !important;
   width: 100% !important;
   max-width: none !important;
+  max-height: none;
   height: 100dvh;
   display: grid !important;
   place-items: center;
@@ -749,7 +766,7 @@ html[data-first-open='reopen'] body {
 .role-reveal-scrim {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--background) 88%, transparent);
+  background: color-mix(in srgb, var(--night) 88%, transparent);
 }
 .role-reveal-card {
   position: relative;
@@ -769,31 +786,29 @@ html[data-first-open='reopen'] body {
   min-height: min(420px, calc(100dvh - 40px));
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
-  padding: 28px 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--shape-panel);
-  background: var(--card);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.6);
+  padding: 32px 28px;
   text-align: center;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-}
-.role-reveal-back {
-  background: var(--accent-soft);
 }
 .role-reveal-face {
   transform: rotateY(180deg);
 }
 .role-reveal-side h2 {
   margin: 0;
-  font-size: 1.9rem;
+  color: var(--bright);
+  font-size: 2rem;
   overflow-wrap: anywhere;
+}
+.role-reveal-side .alignment {
+  color: var(--soft);
+  font-weight: 700;
 }
 .role-reveal-side p {
   margin: 0;
 }
 .role-reveal-note {
-  color: var(--muted-foreground);
+  color: var(--soft);
   font-size: 0.875rem;
 }
 .role-reveal-details {
@@ -807,14 +822,17 @@ html[data-first-open='reopen'] body {
   place-items: center;
   width: 88px;
   height: 88px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 50%;
-  background: var(--muted);
-  color: var(--accent-text);
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 1.5px var(--gold-line),
+    0 0 0 2px var(--ink);
+  color: var(--gold);
 }
 .role-reveal-icon .role-icon {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
 }
 .role-reveal-face .secondary svg {
   width: 16px;
@@ -899,7 +917,7 @@ html[data-first-open='reopen'] body {
 .vote-result-fill {
   display: block;
   height: 100%;
-  background: #69d49a;
+  background: linear-gradient(var(--mint-top), var(--mint));
   transform-origin: left center;
   transition: transform 280ms var(--ease-out);
 }
@@ -917,10 +935,12 @@ html[data-first-open='reopen'] body {
   gap: 6px;
   min-height: 30px;
   padding: 3px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--secondary);
-  font-size: 0.8rem;
+  border: 0;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--soft);
+  font-size: 0.8125rem;
   opacity: 0;
 }
 .vote-result-voters li[data-shown] {
@@ -932,10 +952,10 @@ html[data-first-open='reopen'] body {
   height: 14px;
 }
 .vote-result-voters [data-answer='yes'] svg {
-  color: #69d49a;
+  color: var(--mint);
 }
 .vote-result-voters [data-answer='no'] svg {
-  color: #ff8c8c;
+  color: var(--red-top);
 }
 .vote-result-name {
   font-weight: 700;
@@ -959,13 +979,17 @@ html[data-first-open='reopen'] body {
   display: inline-block;
   margin-left: 4px;
   padding: 7px 12px 5px;
-  border: 2px solid var(--foreground);
-  border-radius: 8px;
+  border: 2.5px solid currentColor;
+  border-radius: var(--shape-chip);
+  color: var(--bright);
   font: 400 1.5rem/1 var(--font-heading);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   transform: rotate(-4deg);
   animation: vote-stamp 260ms var(--ease-out) both;
+}
+.vote-result-stamp[data-qualifies] {
+  color: var(--red-top);
 }
 .vote-result[data-instant] *,
 .vote-result[data-instant] .vote-result-fill {
@@ -1290,7 +1314,7 @@ html[data-first-open='reopen'] body {
 .glide-ring {
   position: absolute;
   inset: -4px;
-  border: 2px solid #f3d174;
+  border: 2px solid var(--gold);
   border-radius: inherit;
   opacity: 0;
   pointer-events: none;
@@ -1323,10 +1347,11 @@ html[data-first-open='reopen'] body {
 }
 .altar-fill {
   position: absolute;
-  inset: -1px;
+  inset: -1.5px;
   z-index: -1;
   border-radius: inherit;
-  background: #d3b16b;
+  background: var(--amber);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
   pointer-events: none;
 }
 /* A picked token lifts until it is placed. */
@@ -1410,7 +1435,7 @@ button[data-refused-by][data-refused-by] {
   grid-area: 1 / 1;
   width: 96px;
   height: 96px;
-  border: 3px solid var(--rite-gold);
+  border: 3px solid var(--gold);
   border-radius: 50%;
   opacity: 0;
   animation: solved-ring 700ms var(--ease-out) both;
