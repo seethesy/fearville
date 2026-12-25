@@ -756,7 +756,13 @@ for (const [name, viewport] of [
           // The last pour plays to its end first.
           await expect(page.locator('[data-pouring]')).toBeAttached();
           await expect(page.locator('.solved-burst')).toHaveCount(0);
-          await passTime(page, POUR);
+          // In small steps, so no time of the solved moment passes with it.
+          await expect(async () => {
+            await passTime(page, 100);
+            await expect(page.locator('[data-pouring]')).toHaveCount(0, {
+              timeout: 50,
+            });
+          }).toPass({ intervals: [20] });
         }
         // The board dims, two rings burst, the tools fade and the card rises.
         await expect(

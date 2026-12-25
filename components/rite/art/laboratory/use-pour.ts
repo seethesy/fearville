@@ -42,6 +42,7 @@ type PourOptions = {
 export function usePour(options: PourOptions) {
   const last = useRef<{ vials: Vial[]; before: Vial[] | null } | null>(null);
   const playing = useRef<PlayingPour | null>(null);
+  const stopSparks = useRef<(() => void) | null>(null);
   const sounds = useRef<ReturnType<typeof createPourSounds>>(null);
   const rest = useRef(options.onRest);
   useLayoutEffect(() => {
@@ -65,6 +66,7 @@ export function usePour(options: PourOptions) {
     if (!change) {
       current?.cancel();
       playing.current = null;
+      stopSparks.current?.();
       sounds.current?.stop();
       rest.current?.(vials);
       return;
@@ -73,6 +75,9 @@ export function usePour(options: PourOptions) {
     sounds.current ??= createPourSounds();
     playing.current = show(options, change, known.vials, {
       sounds: change.own ? sounds.current : null,
+      sparks: (stop) => {
+        stopSparks.current = stop;
+      },
       home: () => {
         playing.current = null;
         rest.current?.(vials);
@@ -116,8 +121,15 @@ function show(
   before: Vial[],
   {
     sounds,
+    sparks,
     home,
-  }: { sounds: ReturnType<typeof createPourSounds> | null; home: () => void },
+  }: {
+    /** Null on a device that only watches. */
+    sounds: ReturnType<typeof createPourSounds> | null;
+    /** Given how to stop the sparks of a vial that filled. */
+    sparks: (stop: () => void) => void;
+    home: () => void;
+  },
 ): PlayingPour | null {
   const at = (id: string) => {
     const index = before.findIndex((vial) => vial.id === id);
@@ -168,11 +180,13 @@ function show(
       if (!locks) return;
       drawing.filled(to);
       if (!calm)
-        drawing.play(
-          fillSparks(
-            layout.spots[target.index],
-            layout.glass,
-            filled.layers[0],
+        sparks(
+          drawing.play(
+            fillSparks(
+              layout.spots[target.index],
+              layout.glass,
+              filled.layers[0],
+            ),
           ),
         );
     },
