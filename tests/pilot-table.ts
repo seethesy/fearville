@@ -1,4 +1,4 @@
-// A table the server runs, five to ten seats (eight unless asked), with
+// A table the server runs, five to twenty seats (eight unless asked), with
 // what a real table has around it: a database with every migration
 // applied, accounts on some seats and the result sync the table object runs
 // after a commit. Every seat is a device of its own: it reads its own view
@@ -38,6 +38,7 @@ export function pilot(
     secret?: (round: number) => string;
     accounts?: number[];
     seats?: number;
+    plus?: boolean;
   } = {},
 ) {
   const { db, sqlite } = migratedD1();
@@ -53,6 +54,10 @@ export function pilot(
     ),
   ];
   const lobby = standardLobby(seats.length, 1, undefined, accountOf(1));
+  if (options.plus) {
+    lobby.script = 'horrorsPlus';
+    lobby.automatic!.plus = true;
+  }
   sqlite
     .prepare(
       'INSERT INTO sessions (code,state,version,created) VALUES (?,?,1,0)',
@@ -199,6 +204,7 @@ export async function playOut(pilot: Pilot, from: number, plan: Plan) {
             task: choice.task,
             round: choice.round,
             target: ids[0],
+            ...(choice.pick && { pick: choice.pick.options[0].value }),
             ...(choice.count > 1 && { target2: ids[1] }),
           },
           now,

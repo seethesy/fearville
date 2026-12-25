@@ -498,8 +498,7 @@ refused there.
 
 ## The positive list
 
-`setups.ts` is the only list of what the server deals and runs
-(`AUTOMATIC_SETUPS`): a complete Standard role set with its curses for
+Public tables use `AUTOMATIC_SETUPS` in `setups.ts`, a complete Standard role set with its curses for
 each table size from five to ten, three per size. Eight to ten seats use
 the Storyteller's own role presets (Lanterns, Locked doors, Fear and fire,
 `ROLE_PRESETS`) unchanged. Five to seven seats, where the catalogue has no
@@ -525,6 +524,38 @@ say; at seven the ordinary setup and introduction rules apply.
   `node --experimental-strip-types scripts/generate-standard-coverage.mjs`
   after changing the list, the deal or a rule; the setups test fails until
   it is current.
+
+### Controlled Plus tables
+
+Only a fixture with both `automatic.plus` and the Plus script can start
+automatic Plus play. Public creation always selects Standard. Plus has a
+separate list (`PLUS_SETUPS`) with the fifteen Plus presets at eight to
+twelve seats and a Courthouse set for each larger count through twenty.
+Each uses the counts for its size and the same bounded search. A Guardian's
+ward is fixed independently of an Executioner's target. No custom counts,
+Night Rite, Sandbox or ranked games are admitted.
+
+Rebuild the task list after every effect. A Medium wake or a change of
+active role can open a fresh private choice. The player supplies every
+target, pass and Hexer curse. A successful Fractured placement gets an
+unused Villager outside the masks. The Exorcist acts before information.
+The Mayor's two held roles and one mask use the neutral draw. Only the
+server records redirected visits and the original questions behind them.
+
+At the close of nominations a single qualifying leader opens a public
+30-second review, including games with no Magistrate. The clock starts
+when review actually opens. Only submitted declarations are ruled.
+Expiry without a pardon lets execution proceed. A leader killed during
+review is never replaced by a runner-up.
+
+Run `npm run test:unit -- tests/storyteller-plus.test.ts tests/storyteller-plus-deals.test.ts`
+for role chains, admission, result recording and recovery. Run
+`node --experimental-strip-types scripts/profile-plus.mjs` for the
+twenty-seat replay. After three warmups it measures forty local deals
+and replays the Librarian and Teacher proposals and their in-memory
+commits separately. Compare proposal p95 with the 100 ms target.
+The heap sample includes the test harness. Storage and network latency
+are outside the timed intervals.
 
 ## Automatic play
 
@@ -727,7 +758,7 @@ code; it is never forced and never handed to a human Storyteller.
 The server never chooses for a seat: no target, no pass, whether the
 choice is required or optional. A choice a seat was asked for and did not
 send when its timer ended stops the night with a pause of reason `choice`
-(code `choice-missing`). The code lives in `hms/choices.ts`, the server's
+(code `choice-missing`). The code lives in `rules/choices.ts`, the server's
 part in `director.ts`.
 
 - **One new window each.** Every seat that still owes a choice gets a
