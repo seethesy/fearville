@@ -1,8 +1,10 @@
 import AppLink from '@/components/app-link';
+import { Scene } from '@/components/scene';
 // Terms of use and community rules. Linked from sign-in.
 export default function Terms() {
   return (
     <main className="entry">
+      <Scene place="far-hills" />
       <section className="panel">
         <h1>Terms and community rules</h1>
         <p>

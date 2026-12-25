@@ -31,10 +31,14 @@ async function expectTabsApart(page: Page) {
     const box = await boxOf(tab);
     await expectWithinWidth(tab);
     boxes.push([`tab ${name}`, box]);
-    // The label, measured as a range; a phone keeps it for screen readers.
+    // What the tab shows: its label as a range, or on a phone its icon (the
+    // label is there for screen readers only).
     const text = await tab.evaluate((el) => {
       const range = document.createRange();
-      range.selectNodeContents(el);
+      const label = el.querySelector('.shell-label')!;
+      range.selectNodeContents(
+        label.clientWidth > 1 ? label : el.querySelector('svg')!,
+      );
       const r = range.getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };
     });

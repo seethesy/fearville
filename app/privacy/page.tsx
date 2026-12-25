@@ -1,8 +1,10 @@
 import AppLink from '@/components/app-link';
+import { Scene } from '@/components/scene';
 // Keep in sync with docs/privacy-data-inventory.md.
 export default function Privacy() {
   return (
     <main className="entry">
+      <Scene place="far-hills" />
       <section className="panel">
         <h1>Privacy and account data</h1>
         <h2>Accounts</h2>

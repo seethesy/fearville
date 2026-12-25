@@ -3,6 +3,7 @@
 // request deletion; signed-in users can delete here directly.
 import { useState } from 'react';
 import AppLink from '@/components/app-link';
+import { Scene } from '@/components/scene';
 import { useAccount, accountAction } from '@/components/hub/account-context';
 
 export default function DeleteAccount() {
@@ -27,6 +28,7 @@ export default function DeleteAccount() {
   }
   return (
     <main className="entry">
+      <Scene place="far-hills" />
       <section className="panel">
         <h1>Delete your Fearville account</h1>
         <p>
