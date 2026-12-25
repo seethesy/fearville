@@ -9,6 +9,7 @@ import {
   audibleVolume,
   defaultPreferences,
   normalizePreferences,
+  normalizeSound,
   withMute,
   withVolume,
 } from '../lib/accounts/preferences.ts';
@@ -47,6 +48,16 @@ void test('preferences normalize partial input without accepting invalid volumes
   );
   assert.equal(normalizePreferences({ showOnline: false }).showOnline, false);
   assert.equal(defaultPreferences.showOnline, true);
+});
+void test('a save of the volumes and mutes names only those, checked', () => {
+  assert.deepEqual(
+    normalizeSound({ music: 12.7, sfxMuted: true, reducedMotion: true }),
+    { music: 13, sfxMuted: true },
+  );
+  assert.throws(() => normalizeSound({ music: 101 }), /Volume/);
+  assert.throws(() => normalizeSound({ musicMuted: 1 }), /settings/);
+  for (const value of [undefined, null, [], {}, { largerText: true }])
+    assert.throws(() => normalizeSound(value), /settings/);
 });
 void test('Music starts at 40 where nothing is saved, and a saved 0 stays 0', () => {
   assert.equal(defaultPreferences.music, 40);

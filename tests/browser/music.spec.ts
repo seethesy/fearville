@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
+  SMALL_PHONE,
   controlTime,
   createLobby,
   joinAsGuest,
@@ -156,5 +157,88 @@ test('at an Online Play table every device with Music above 0 plays the soundtra
     await expect(dialog.getByText(ELSEWHERE)).toHaveCount(0);
   } finally {
     await second.close();
+  }
+});
+
+test('muting during a track and unmuting it downloads nothing new', async ({
+  page,
+}) => {
+  await controlTime(page);
+  await skipTutorials(page);
+  await page.setViewportSize(PHONE);
+  await createLobby(page, 'Muting Storyteller');
+  await saveSettings(page, { music: 40 });
+  try {
+    let downloads = 0;
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/audio/music/'))
+        downloads++;
+    });
+    await page.goto('/table');
+    await tapTable(page);
+    await expect.poll(() => downloads).toBe(1);
+    const dialog = await openSettings(page);
+    const slider = dialog.getByRole('slider', { name: 'Music volume' });
+    await dialog.getByRole('button', { name: 'Mute music' }).click();
+    await expect(slider).toHaveValue('40');
+    await passTime(page, 5_000);
+    await dialog.getByRole('button', { name: 'Unmute music' }).click();
+    await expect(slider).toHaveValue('40');
+    await passTime(page, 5_000);
+    expect(downloads).toBe(1);
+  } finally {
+    await saveSettings(page, {});
+  }
+});
+
+test('volumes and mutes are kept over a reload without Save, for a guest and signed in', async ({
+  page,
+  browser,
+}) => {
+  await skipTutorials(page);
+  await page.setViewportSize(PHONE);
+  const code = await createLobby(page, 'Keeping Storyteller');
+  await saveSettings(page, { music: 40, sfx: 60 });
+  const second = await browser.newContext({ viewport: SMALL_PHONE });
+  try {
+    await page.goto('/table');
+    const guest = await second.newPage();
+    await skipTutorials(guest);
+    await joinAsGuest(guest, code, 'Keeping Guest');
+    for (const device of [page, guest]) {
+      const dialog = await openSettings(device);
+      const effects = dialog.getByRole('slider', {
+        name: 'Sound effects volume',
+      });
+      if (device === page) {
+        await expect(
+          dialog.getByRole('button', { name: 'Save settings' }),
+        ).toBeEnabled();
+        // Shown but never saved: only Save settings keeps it.
+        await dialog.getByRole('checkbox', { name: 'Larger text' }).check();
+      }
+      for (const value of ['50', '40', '30']) await effects.fill(value);
+      await dialog.getByRole('button', { name: 'Mute music' }).click();
+      await device.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      // At once: the change still waits for the slider to rest.
+      await device.reload();
+      const again = await openSettings(device);
+      await expect(
+        again.getByRole('button', { name: 'Unmute music' }),
+      ).toBeVisible();
+      await expect(
+        again.getByRole('slider', { name: 'Music volume' }),
+      ).toHaveValue('40');
+      await expect(
+        again.getByRole('slider', { name: 'Sound effects volume' }),
+      ).toHaveValue('30');
+      await expect(
+        again.getByRole('checkbox', { name: 'Larger text' }),
+      ).not.toBeChecked();
+    }
+  } finally {
+    await second.close();
+    await saveSettings(page, {});
   }
 });

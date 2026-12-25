@@ -88,3 +88,13 @@ export function normalizePreferences(value: unknown): Preferences {
   }
   return result;
 }
+
+/** The volumes and mutes a request names, checked; it may name some of them. */
+export function normalizeSound(value: unknown): Partial<SoundSettings> {
+  const checked = soundSettings(normalizePreferences(value));
+  const named = Object.entries(checked).filter(
+    ([key]) => (value as Record<string, unknown>)[key] !== undefined,
+  );
+  if (!named.length) throw new UserError('Choose valid settings.');
+  return Object.fromEntries(named);
+}
