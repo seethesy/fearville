@@ -32,7 +32,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | `scripts/`                              | Check/test runners, generators, deploy and staging tooling                                                                                                |
 | `mobile/`                               | Capacitor iOS shell, native plugins, offline assets                                                                                                       |
 | `public/`                               | Static branding, fonts, illustrations, Rite art                                                                                                           |
-| `.github/workflows/`                    | CI, deploy, rollback, staging seed, load test, iOS shell validation, weekly dependency audit, nightly generated games. Actions are pinned to commit hashes (tag in a comment)      |
+| `.github/workflows/`                    | CI, deploy, rollback, staging seed, load test, iOS shell validation, weekly dependency audit, nightly generated games, weekly mutation tests. Actions are pinned to commit hashes (tag in a comment)      |
 | `package.json`, `vite.config.ts`        | Commands and dependencies; Worker build                                                                                                                   |
 | `wrangler.jsonc`, `wrangler.local.json` | Own-account environments; local D1 binding                                                                                                                |
 | `docs/`                                 | Project documentation (indexed below)                                                                                                                     |

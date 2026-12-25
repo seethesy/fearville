@@ -1,0 +1,74 @@
+name: Mutation tests
+
+# Changes the rules code on main in small ways, one at a time, and reports the
+# changes no unit test notices (docs/testing.md, "Mutation tests"). A report
+# only: a low score fails nothing, it never runs on a pull request and it is
+# not a required check. The whole run stays under 60 minutes; what the time
+# limit leaves over is named in the summary and goes first in the next run.
+on:
+  schedule:
+    - cron: '41 5 * * 0' # Sundays 05:41 UTC, Saturday night in North America
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # the results of the previous run
+
+concurrency:
+  group: mutation-tests
+  cancel-in-progress: false
+
+jobs:
+  mutate:
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [engine, hms, hof, rite] # FOLDERS in scripts/run-mutation.mjs
+    runs-on: ubuntu-latest
+    timeout-minutes: 53
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      # An artifact, because a cache nobody reads for a week is deleted.
+      - name: Fetch the previous results
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: mutation-${{ matrix.folder }}
+          FOLDER: work/mutation/${{ matrix.folder }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main")]
+            | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" --name "$NAME" --dir "$FOLDER"
+          else
+            echo 'No earlier results: every change is new.'
+          fi
+      - name: Change the code and run the tests
+        run: npm run --silent test:mutation -- ${{ matrix.folder }} --minutes 45
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-${{ matrix.folder }}
+          path: work/mutation/${{ matrix.folder }}/
+          retention-days: 90
+
+  summary:
+    needs: mutate
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: mutation-*
+          path: work/mutation
+      - name: Scores and missed changes
+        run: node scripts/mutation-report.mjs

@@ -14,6 +14,7 @@ npm run test:unit -- --slow                # the slow tier alone
 npm run test:unit -- --all                 # both tiers
 npm run test:coverage                      # both tiers, then the coverage of the rules code
 npm run test:model                         # 2,000 generated games against the rules engine, or a replay of one
+npm run test:mutation -- lib/rite/lab.ts   # changes one file of the rules in small ways: does a test notice?
 npm run typecheck                          # the full type check (tsc)
 npm run test:integration                   # build, migrate local D1, run every HTTP suite
 npm run test:integration -- rite social    # only suites whose name matches
@@ -65,6 +66,21 @@ npm run test:model -- --script horrors --seed 1 --moves 15 --seats 8 --path 0:0:
 ```
 
 The seed and the path only fit the code they were found on: a change to the model, or to how many random ids the engine draws, makes them play another game. So turn a failure into a named test with its own commands, next to the tests of the rule it breaks, before fixing it. A fix that would change a game rule is a decision of its own: file it with the replay command.
+
+### Mutation tests
+
+Coverage says that a line ran, not that a test would notice if it were wrong. [Stryker](https://stryker-mutator.io) changes the rules code in small ways, one at a time (a condition flipped, a call removed, a `+` turned into a `-`), and runs the unit tests that reach the change. The Mutation tests workflow (`.github/workflows/mutation-tests.yml`) does so for `lib/game/engine/`, `lib/game/hms/`, `lib/game/hof/` and `lib/rite/` once a week on `main` and by manual start. It is a report: no score fails it, and neither the check nor a pull request runs it.
+
+How to read the job summary:
+
+- **Missed** is a change that tests ran and none noticed: a candidate for a new assertion, in the test that already covers that rule. Some make no difference to the game (a shortcut that only saves time) and need nothing. The summary lists the 30 that look easiest to catch, with file, line and the change.
+- **No test runs it** is code without a test, as in the coverage report.
+- **Score** is caught changes as a share of caught and missed ones. A change that makes the tests hang counts as caught; one that keeps a test file from loading counts as neither.
+- **Not tried yet** is what the time limit left over. A result is kept and reused until that code or a test file that reaches it changes (not when only a helper of theirs does), so each run goes on where the last one stopped. The first complete picture takes a few runs.
+
+Each folder's artifact (`mutation-engine` and so on) holds the whole report as a page, `index.html`, which shows every change in its place in the code.
+
+`npm run test:mutation -- <file>` does the same for one file, for example to see that a new assertion catches a change; a second run only repeats what the changed tests can affect. `scripts/run-mutation.mjs` decides what takes part. Left out are changes that only empty a text, the slow tier, tests that read the text of the code (Stryker has rewritten it), a few broad sweeps and any test file that takes over ten seconds in the run (the summary names both).
 
 ## Browser smoke suite
 
