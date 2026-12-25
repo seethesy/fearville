@@ -130,12 +130,13 @@ button.bubble:focus-visible,
   height: 14px;
   flex: none;
 }
-/* Player tiles (a player's night choice): two-line tiles, three across on
-   a phone and four above 800px. The name and the viewer's note each keep to
-   one line and end in an ellipsis. */
+/* Player tiles (a player's night choice): quiet frames of two lines, three
+   across on a phone and four above 800px; the chosen one lights up gold. The
+   name and the viewer's note each keep to one line and end in an ellipsis. */
 .bubble-tiles .bubble-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
 }
 @media (min-width: 801px) {
   .bubble-tiles .bubble-row {
@@ -148,14 +149,35 @@ button.bubble:focus-visible,
   justify-content: center;
   gap: 1px;
   min-width: 0;
-  min-height: 52px;
-  padding: 4px 9px;
-  border-radius: 14px;
+  min-height: 54px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+  color: var(--bright);
+  font-size: 0.9375rem;
+  font-weight: 700;
   line-height: 1.25;
 }
 .bubble-tiles button.bubble[aria-checked='true'] {
-  padding: 3px 8px;
-  font-weight: 700;
+  padding: 5px 11px;
+  border: 0;
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
+  color: var(--gold);
+}
+/* Not to be chosen: a dark, dashed tile with a crossed circle. */
+.bubble-tiles button.bubble[data-blocked] {
+  border: 1.5px dashed var(--line);
+  background: var(--well);
+  box-shadow: none;
+  color: var(--mute);
+}
+@media (hover: hover) {
+  .bubble-tiles button.bubble:hover:not([aria-disabled='true']) {
+    filter: brightness(1.12);
+  }
 }
 .bubble-tiles .bubble-name,
 .bubble-tiles .bubble-sub > span {
@@ -178,7 +200,20 @@ button.bubble:focus-visible,
   min-width: 0;
 }
 .bubble-tiles .bubble-sub {
+  color: var(--soft);
+  font-size: 0.8125rem;
   font-weight: 600;
+}
+/* A narrow phone: closer tiles, so a name such as Player 12 stays whole. */
+@media (max-width: 359px) {
+  .bubble-tiles .bubble-row {
+    gap: 6px;
+  }
+  .bubble-tiles button.bubble,
+  .bubble-tiles button.bubble[aria-checked='true'] {
+    padding: 5px 6px;
+    font-size: 0.875rem;
+  }
 }
 .bubble-sure {
   flex: none;

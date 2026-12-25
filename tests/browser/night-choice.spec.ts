@@ -10,14 +10,12 @@ import {
   openFixture,
   skipTutorials,
 } from './support';
+import { computed } from './look';
 
 test.use({ viewport: PHONE });
 
-// Unchecked neutral bubble (app/styles/bubble-picker.css `.bubble`).
-const NEUTRAL_TINT = 'rgb(45, 45, 50)';
-
 const background = (locator: Locator) =>
-  locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+  locator.evaluate((el) => getComputedStyle(el).backgroundImage);
 
 /** Every bubble fits the phone and is at least 44 px tall. */
 async function expectTouchable(radios: Locator) {
@@ -105,11 +103,12 @@ test('a night choice shows the players as neutral bubbles, picked by keyboard', 
     radios.and(page.locator(':not([aria-disabled])')),
   ).not.toHaveCount(0);
 
-  // One neutral colour, never a team colour.
+  // One neutral frame, never a team colour.
+  const quiet = await computed(page, 'background-image', 'var(--frame-quiet)');
   for (const radio of await radios.all()) {
     await expect(radio).toHaveAttribute('data-tone', 'neutral');
     if ((await radio.getAttribute('aria-disabled')) !== 'true')
-      expect(await background(radio)).toBe(NEUTRAL_TINT);
+      expect(await background(radio)).toBe(quiet);
   }
   await expect(
     dialog.locator(
@@ -126,7 +125,7 @@ test('a night choice shows the players as neutral bubbles, picked by keyboard', 
   await expect(
     dialog.getByRole('status').or(dialog.locator('output')),
   ).toHaveText('Ready. Confirm your choice below.');
-  // Still neutral once chosen (the fill is the neutral accent, not a team).
+  // Still neutral once chosen (lit gold, not a team).
   await expect(
     choose.getByRole('radio', { name: picked, exact: true }),
   ).toHaveAttribute('data-tone', 'neutral');

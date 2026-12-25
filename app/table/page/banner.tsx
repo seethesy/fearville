@@ -78,7 +78,7 @@ export function PhaseBanner({
 
 /** Time left as m:ss inside a ring that empties as the clock runs down. */
 function PhaseRing({ timer, clock }: { timer: PhaseClock; clock: string }) {
-  const circumference = 2 * Math.PI * 24;
+  const circumference = 2 * Math.PI * 26;
   return (
     <div
       className={'phase-ring' + (timer.urgent ? ' timer-urgent' : '')}
@@ -87,12 +87,12 @@ function PhaseRing({ timer, clock }: { timer: PhaseClock; clock: string }) {
       data-tutorial="clock"
     >
       <svg viewBox="0 0 56 56" aria-hidden="true">
-        <circle className="phase-ring-track" cx="28" cy="28" r="24" />
+        <circle className="phase-ring-track" cx="28" cy="28" r="26" />
         <circle
           className="phase-ring-left"
           cx="28"
           cy="28"
-          r="24"
+          r="26"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - timer.left)}
           transform="rotate(-90 28 28)"

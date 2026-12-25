@@ -39,11 +39,13 @@ async function hubLook(page: Page): Promise<Look> {
     panel: [...new Set([...home.panel, ...account.panel])],
     field: [...new Set([...home.field, ...account.field])],
     lowContrast: [...home.lowContrast, ...account.lowContrast],
+    oddGold: [...home.oddGold, ...account.oddGold],
   };
   expect(account.page, 'hub pages share a background').toBe(home.page);
   for (const part of ['primary', 'secondary', 'panel', 'field'] as const)
     expect.soft(reference[part], `hub ${part} has one style`).toHaveLength(1);
   expect.soft(reference.lowContrast, 'hub text contrast').toEqual([]);
+  expect.soft(reference.oddGold, 'hub gold frames').toEqual([]);
   return reference;
 }
 
