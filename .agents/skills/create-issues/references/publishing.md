@@ -1,54 +1,37 @@
-# Publishing and updating issues in Linear
+# Publish and update Linear issues
 
-Read this when the user has asked you to create or change issues. `references/workspace.md`, when present, gives this workspace's actual names and wins over the generic defaults here.
+## Before writing
 
-## Before the first write
+Read the target project's `.agents/skill-context/create-issues.md`. Verify team, project, active statuses, existing labels and assignment rules. Look up both workspace and team labels. Create a new project or other workspace structure only when authorized. Use compatible parts of existing templates. Resolve material questions in chat through `refine-decision`. Keep unresolved work in draft.
 
-Look up the real team, project, statuses and labels. Labels can live at team level, so list them with the team set; a workspace-level search can miss them. Use only values that exist. Creating a label, team, project, cycle or status needs the user's say-so, because those change the workspace for everyone.
+Read the current issues, comments, attachments, direct and inverse relations, and all pages of affected batch membership. Respect exclusions by project identity and title, including links with an excluded endpoint. Defer any operation that would edit an excluded issue or its relations. Check both old and proposed memberships for changes.
 
-If the team has an issue template that fits the work, keep its required sections and fit this skill's format inside it.
+## Reconcile dependencies
 
-## Field defaults
+1. Identify true supplier and consumer pairs from requirements, comments, feature contracts and Dependencies text. Separate required work from links generated for batch membership alone. Historical all-to-all edges are insufficient evidence of a direct prerequisite. When ambiguous, keep the link and flag the uncertainty.
+2. Test the direct dependency graph, the graph between batches, and the result of expanding supplier links for cycles. If grouping introduces a cycle, correct the grouping within scope or hold the affected changes for resolution.
+3. Preserve same-batch prerequisites as text on the actual consumer. For each cross-batch supplier link it to every active member of the receiving batch. Deduplicate. For a moved requirement, use the issue now delivering it. When an issue splits, relate the follow-up to the original and preserve history.
+4. Diff desired links against current ones. Add missing pairs only. Preserve unrelated links, completed history and genuine prerequisites. Remove obsolete links only with authorized scope and evidence. Before removing a same-batch native link, verify the prerequisite was recorded in the description.
+5. Recheck both ends after every membership, scope or dependency change, including follow-ups. Verify the supplier's blocks and each consumer's blocked-by views. Check for cycles again.
 
-| Field | Default |
-|---|---|
-| Team, project | From the request or established context |
-| Status | The team's status for new actionable work (often "Todo"). Use Triage or Backlog only when asked or when project policy says so. On updates, leave status alone unless the change was requested |
-| Assignee | Linear keeps a human assignee who owns the issue. Follow the workspace convention; otherwise leave empty. Name a specific developer only when the issue needs that person's action, such as a decision |
-| Delegate (agent) | Empty. Linear treats the agent as a separate delegate alongside the human assignee. Set one only when the user asks and the issue is Ready |
-| Labels | As `references/workspace.md` says. Where the workspace has no rule: its type label if it uses one, plus `needs-decision` on Decision-pending issues; keep unrelated existing labels |
-| Priority, estimate, cycle, due date | Leave unset unless requested |
-| Parent, relations | Native sub-issue hierarchy and real dependencies |
+### Optional deterministic check
 
-## Order of operations for new issues
+For nontrivial batches, run `python3 scripts/check_batches.py` from the skill directory with a JSON object on stdin. Supply all active issues in the affected batches, using actual keys or descriptive unpublished titles. Use unique batch names qualified by project when necessary. The helper reports desired priorities and relationships without writing to Linear. Send only verified direct prerequisites. Keep the output internal.
 
-1. Create parents before sub-issues, and prerequisites before the issues they block, so you have identifiers to link.
-2. Create each issue, then add relations using the returned identifiers.
-3. Read every issue back and confirm its identifier, labels, parent and relations. Check blocking direction from both ends: if A is blocked by B, then A lists B under "blocked by" and B lists A under "blocks". Direction errors are the commonest mistake and quietly invert the plan.
-4. Replace placeholder references in descriptions ("the server issue") with the real identifiers.
+```json
+{
+  "complexity": {"Calendar": 3, "Reminders": 2},
+  "issues": {"Expose date": "Calendar", "Save time": "Reminders", "Send alert": "Reminders"},
+  "requires": {"Save time": ["Expose date"], "Send alert": ["Save time"]}
+}
+```
 
-## If a batch fails partway
+Here the date issue blocks both reminder issues. The dependency between reminder issues goes only into the alert description.
 
-Stop and report what was created and what was not. Before retrying, search for the titles you already created so the retry does not duplicate them. Finish linking for the issues that exist before creating more.
+## Save and verify
 
-## Updating an existing issue
-
-- Read the issue, its comments and its relations first. Comments often hold the developer's answers.
-- Change only the sections the request touches. Prefer a targeted edit over resending the whole description, so a concurrent edit is not overwritten.
-- Keep developer answers, content a person wrote, and unrelated metadata.
-- Add or remove individual labels; do not replace the whole label set, which drops labels you did not mean to touch.
-- If someone else may have edited the issue while you worked, read it again before writing.
-
-## The decision gate
-
-Mark every Decision-pending issue the way `references/workspace.md` says (a label such as `needs-decision`, or only its open Developer Questions). If the workspace names a label that does not exist, report that the gate is missing and ask before creating it.
-
-A label does nothing by itself. What keeps an undecided issue away from a coding agent is whatever selects issues for agents: a filter, a view, an automation or a person. `references/workspace.md` should name it. Then:
-
-- If you can confirm that mechanism excludes Decision-pending issues, unfinished prerequisites and other non-Ready issues, say so.
-- If you cannot confirm it, say that exclusion is not guaranteed, and do not assign or delegate the issue to an agent.
-- If the workspace has a status meant for work that must not start yet and project policy allows it, use it.
-
-## What you never do when publishing
-
-Mark an implementation issue Done (merge automation or a person owns that, and you should not assume the automation exists). Delegate work that is not Ready. Report a write you have not read back.
+- Create or update only requested changes. Preserve status on existing work, unrelated labels, assignees, estimates, cycles, dates, attachments and human edits. Apply label deltas individually. Re-read before a full-description replacement to avoid overwriting concurrent changes.
+- Set the batch's complexity label and corresponding priority on every affected member. Keep the epic's rating on the project. Use the project's assignment defaults. Leave delegation empty unless explicitly requested for ready work.
+- Create the necessary issues, capture their real keys, then resolve references in the descriptions. Use the native relation operations with the directions above. Put settled decisions from older question sections into Requirements on authorized rewrites. Preserve unresolved source material until answered.
+- Attach each relevant approved mockup or prototype state as an actual PNG to each issue it illustrates. Use sanitized mock data. Label the screen and state and verify the file renders. Use Linear's available upload mechanism, sending raw bytes with the signed headers if requested, then associate the uploaded file with the issue. An artifact or prototype URL alone does not count. Keep any useful interactive link supplementary. Keep assets outside the Git repository.
+- Read back fields, labels, project, actual keys, attachment records and both directions of relations. Report only verified writes. On partial failure, reconcile created records by key or precise title before retrying. Avoid duplicate issues, files or links. State unresolved gaps and finish independent authorized work.

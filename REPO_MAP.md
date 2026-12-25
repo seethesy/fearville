@@ -7,9 +7,10 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 ## Start here
 
 - Agent rules: [AGENTS.md](AGENTS.md). Humans: [README.md](README.md).
-- Agent skills (create-issues, implement-epic, combine-prs, gen-ui-ux mockups, audits, manual-tasks): `.agents/skills/`
-  (`.claude/skills` links there); when to use which:
-  [docs/agents-workflow.md](docs/agents-workflow.md).
+- [Agent skills](AGENTS.md#skill-routing) live in `.agents/skills/` with local rules in `.agents/skill-context/`. See [the workflow](docs/agents-workflow.md) for delivery, `create-skill` for maintenance and `testing-audit` for CI and testing reviews.
+- [Parallel development](docs/agent-guides/parallel-development.md) covers module ownership, file overlap and integration.
+- [Documentation maintenance](docs/agent-guides/documentation-maintenance.md) covers scheduled consolidation and PR follow-up.
+
 - How the system fits together: [docs/architecture.md](docs/architecture.md).
 - How the interface looks and behaves (read before any frontend change):
   [docs/design-standards.md](docs/design-standards.md).
