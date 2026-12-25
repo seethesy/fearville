@@ -84,6 +84,7 @@ export const READS = {
     'app/styles/rite/painted.css',
     'public/rite/',
   ],
+  'tests/role-art.test.ts': ['app/', 'components/'],
   'tests/select-unit.test.ts': ['tests/'],
   'tests/sound-events.test.ts': ['docs/audio/sfx-events.md'],
   'tests/sqlite-d1.ts': ['drizzle/'],

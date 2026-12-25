@@ -11,7 +11,7 @@ import {
 } from '@/lib/game/hof/strength';
 import { curseDef, role } from '@/lib/game/types';
 import { teamName, toneOf } from './bubble-picker-model';
-import { RoleIcon } from './role-icon';
+import { CurseIcon, RoleIcon } from './role-icon';
 import { StrengthPips } from './strength-pips';
 import { useLiveText } from './text-context';
 
@@ -49,6 +49,7 @@ export function RoleCard({
         aria-label={`${k.name} card`}
       >
         <div className="role-card-head">
+          <CurseIcon curse={id} tone="team" />
           <strong>{k.name}</strong>
           <span className="role-card-team">Curse</span>
           {rating && (
@@ -82,7 +83,7 @@ export function RoleCard({
       aria-label={`${name} card`}
     >
       <div className="role-card-head">
-        <RoleIcon role={id} />
+        <RoleIcon role={id} tone="team" />
         <strong>{name}</strong>
         <span className="role-card-team">{teamName(r.team)}</span>
         {rating?.lean ? (

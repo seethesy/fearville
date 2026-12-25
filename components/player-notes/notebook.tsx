@@ -223,7 +223,7 @@ export function PlayerNotes({ game }: { game: GameView }) {
                               })
                             }
                           >
-                            <RoleIcon role={r.id} />
+                            <RoleIcon role={r.id} tone="team" />
                             <strong>{r.name}</strong>
                             <small>{labels[status]}</small>
                           </button>

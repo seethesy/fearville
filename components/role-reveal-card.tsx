@@ -135,7 +135,8 @@ export function RoleRevealCard({
                   <div id={faceId} className="role-reveal-details">
                     {character.id && (
                       <span className="role-reveal-icon">
-                        <RoleIcon role={character.id} />
+                        {/* The viewer's own role, whose team the card names. */}
+                        <RoleIcon role={character.id} tone="team" />
                         {/* A role with no night choice card shows its
                             ability's mark here, still. */}
                         {revealKind(character.id) && (
