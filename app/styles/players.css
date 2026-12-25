@@ -15,6 +15,7 @@
 }
 .players-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 17px;
 }
@@ -207,4 +208,13 @@
   width: 14px;
   height: 14px;
   color: var(--gold);
+}
+/* The narrowest phones: closer parts, so the name keeps its room. */
+@media (max-width: 359px) {
+  .players-panel .player-row {
+    gap: 6px;
+  }
+  .players-panel .player-row > .danger {
+    padding: 8px 10px;
+  }
 }

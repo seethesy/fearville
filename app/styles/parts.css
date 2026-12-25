@@ -332,7 +332,7 @@ input[type='checkbox']:checked::after {
   background: var(--mute);
   clip-path: none;
   opacity: 1;
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-quick) ease;
 }
 .check-setting input[type='checkbox']:checked {
   background: var(--amber-line);

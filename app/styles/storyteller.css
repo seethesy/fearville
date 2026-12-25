@@ -66,10 +66,6 @@
   min-width: 0;
   font-weight: 600;
 }
-.seat-role .role-icon {
-  width: 20px;
-  height: 20px;
-}
 .seat-role-name {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -108,6 +104,7 @@
   }
 }
 .row-action:disabled:not(.action-pending) {
+  opacity: 1;
   filter: grayscale(0.85) brightness(0.62);
 }
 .row-action svg {
@@ -328,10 +325,11 @@
 .control-row:last-child {
   border-bottom: 0;
 }
+/* Not available: the row in gray, with its reason at the end. */
 .control-row:disabled {
+  opacity: 1;
   cursor: not-allowed;
 }
-/* Not available: the row in gray, with its reason at the end. */
 .control-row:disabled .control-tile {
   filter: grayscale(1);
   opacity: 0.6;
@@ -441,6 +439,7 @@
   color: var(--bright);
 }
 .timer-step:disabled {
+  opacity: 1;
   filter: grayscale(0.85) brightness(0.62);
   cursor: not-allowed;
 }

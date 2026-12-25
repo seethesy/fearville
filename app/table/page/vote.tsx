@@ -118,7 +118,7 @@ export function PlayerVote({
                   ? 'Your vote: Yes'
                   : 'Your vote: No'}
           </p>
-          <div className="confirmation-actions vote-buttons">
+          <div className="confirmation-actions">
             {choice('false', 'No', 'confirmation-no')}
             {choice('true', 'Yes', 'confirmation-yes')}
           </div>

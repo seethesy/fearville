@@ -1869,7 +1869,7 @@ h3,
   background: var(--well);
 }
 .rules-reference .rules-index-links a[aria-current],
-.rules-sheet .rules-index-links a[aria-current] {
+.sheet .rules-index-links a[aria-current] {
   background: var(--amber-deep);
   box-shadow: inset 0 0 0 1.5px var(--amber-line);
   color: var(--gold);
@@ -2427,6 +2427,7 @@ h3,
   font: 400 1.125rem / 1 var(--font-heading);
 }
 .seat-chart-controls button:disabled {
+  opacity: 1;
   filter: grayscale(0.85) brightness(0.62);
 }
 .seat-chart-controls output {
