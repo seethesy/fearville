@@ -1,4 +1,5 @@
 import { RITE_ART } from './art-assets.ts';
+import { LAB_UNITS } from './lab.ts';
 
 /**
  * How the laboratory draws a vial's saved shape. Four liquid layers only read
@@ -12,7 +13,7 @@ export const DRAWN_VIAL_SHAPE = [0, 0, 6, 4, 4, 0, 6] as const;
 /**
  * Where the liquid sits in each drawn shape, in the 60×106 vial box: a clip
  * just inside the painted glass, the bottom of the lowest layer and each
- * layer's height. The wide jar's body is short and its shoulders curve in
+ * layer's height in a vial of four units. The wide jar's body is short and its shoulders curve in
  * under the rim, so its layers are thinner and stay below the rim.
  */
 const LIQUID: Record<number, { clip: string; bottom: number; layer: number }> =
@@ -34,9 +35,14 @@ const LIQUID: Record<number, { clip: string; bottom: number; layer: number }> =
     },
   };
 
-export function vialDrawing(shape: number) {
+/**
+ * How to draw a vial of `shape` that holds `units`. A full vial fills to the
+ * same level whatever it holds, so each layer is that level's equal share.
+ */
+export function vialDrawing(shape: number, units = LAB_UNITS) {
   const drawn = DRAWN_VIAL_SHAPE[shape] ?? 0;
   const { clip, bottom, layer } = LIQUID[drawn];
+  const height = (layer * LAB_UNITS) / units;
   return {
     shape: drawn,
     /** The glass outline, for the selected vial's ring. */
@@ -47,8 +53,8 @@ export function vialDrawing(shape: number) {
     baseline: RITE_ART.vialBottoms[drawn],
     /** The top edge and height of the layer at `index` (0 is the lowest). */
     layer: (index: number) => ({
-      y: bottom - (index + 1) * layer,
-      height: layer,
+      y: bottom - (index + 1) * height,
+      height,
     }),
   };
 }

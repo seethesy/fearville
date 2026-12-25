@@ -202,3 +202,25 @@ void test('every saved vial shape draws as wide glass where four layers all show
     }
   }
 });
+
+void test('a full vial reaches the same level whatever it holds, and a partial one its share of it', () => {
+  for (let shape = 0; shape < DRAWN_VIAL_SHAPE.length; shape++) {
+    const four = vialDrawing(shape);
+    const bottom = four.layer(0).y + four.layer(0).height;
+    const level = four.layer(3).y;
+    for (const units of [3, 4, 5, 6]) {
+      const { layer } = vialDrawing(shape, units);
+      const near = (actual: number, expected: number) =>
+        assert.ok(
+          Math.abs(actual - expected) < 1e-9,
+          `shape ${shape} of ${units}: ${actual}, not ${expected}`,
+        );
+      for (let filled = 1; filled <= units; filled++) {
+        const { y, height } = layer(filled - 1);
+        near(bottom - y, ((bottom - level) * filled) / units);
+        near(height, (bottom - level) / units);
+      }
+    }
+    assert.deepEqual(vialDrawing(shape, 4).layer(2), four.layer(2));
+  }
+});
