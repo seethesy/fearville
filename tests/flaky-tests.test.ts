@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { comment, decide } from '../scripts/flaky-tests.mjs';
+import { comment, decide, readLog } from '../scripts/flaky-tests.mjs';
 
 const failed = {
   workflow: 'CI',
@@ -112,4 +112,23 @@ void test('a run with nothing flaky has no comment, and a long list is cut', () 
   assert.match(text, /Failed in the nightly repeats:/);
   assert.equal(text.match(/^- /gm)?.length, 20);
   assert.match(text, /And 3 more in the run's logs\.$/);
+});
+
+void test('a log is read with its colour codes, by a gh that wants the flag for it and one that does not know it', () => {
+  const log = '\u001b[31mFAIL\u001b[39m a player votes';
+  const current = (_path: string, ...options: string[]) => {
+    if (!options.includes('--allow-escape-sequences'))
+      throw new Error('the response contains terminal escape sequences');
+    return log;
+  };
+  const older = (_path: string, ...options: string[]) => {
+    if (options.length) throw new Error(`unknown flag: ${options[0]}`);
+    return log;
+  };
+  const absent = () => {
+    throw new Error('gh: Not Found (HTTP 404)');
+  };
+  assert.equal(readLog('logs', current), log);
+  assert.equal(readLog('logs', older), log);
+  assert.throws(() => readLog('logs', absent), /Not Found/);
 });
