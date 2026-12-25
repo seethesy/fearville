@@ -1,10 +1,3 @@
-@font-face {
-  font-family: 'Metal Mania';
-  src: url('/fonts/MetalMania-Regular.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
 h1,
 h2,
 .table-wordmark,
@@ -40,7 +33,7 @@ h2,
   margin: 0 0 18px;
 }
 .hub h4 {
-  font-family: 'Manrope', Arial, sans-serif;
+  font-family: var(--font-geist-sans);
 }
 .hub p {
   line-height: 1.7;
@@ -98,15 +91,6 @@ h2,
 }
 .hub-title .muted {
   margin: 0;
-}
-.icon-button {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 1px solid var(--input);
-  border-radius: 12px;
-  flex-shrink: 0;
 }
 .hub .stack {
   display: grid;

@@ -1,0 +1,175 @@
+/* Every color, typeface, frame, shape and control size of the app, once. One
+   dark palette serves every screen, puzzles and admin included. This is the
+   only stylesheet that writes a color out: the others read these names
+   (`npm run check:colors`; docs/design-standards.md, Visual foundations). */
+:root,
+.dark {
+  color-scheme: dark;
+
+  /* The night: outlines around art and frames, the page, wells. */
+  --ink: #0b0f10;
+  --night: #050b0e;
+  --well: #0b1a1f;
+  /* Frame fills, top to bottom, and a flat step between them. */
+  --slate-top: #163038;
+  --slate-end: #0a1a20;
+  --slate: #10262d;
+  --plate-top: #1c3d46;
+  --plate-end: #0a1d23;
+  --raised: #1a3740;
+  /* Rules inside a frame, and the outline of a quiet frame, chip or field. */
+  --line: #3b5a61;
+  --edge: #4d7078;
+  /* Text, brightest to dimmest. Nothing a person reads is dimmer than mute. */
+  --bright: #fff6df;
+  --text: #f3ecd6;
+  --soft: #d5dfda;
+  --mute: #a9bcbd;
+
+  /* Lantern light: lit, chosen, yours or next. */
+  --gold: #ffc870;
+  --fire: #ff9a3a;
+  --gold-line: #d6a252;
+  --gold-top: #ffe2a0;
+  --gold-mid: #f4b358;
+  --gold-end: #c9772c;
+  --gold-ink: #241405;
+  /* Amber fills: behind a current or chosen item, and its outline. */
+  --amber-deep: #3a2813;
+  --amber: #5a3a1a;
+  --amber-line: #a8742a;
+
+  /* The teal button. */
+  --teal-top: #2b525c;
+  --teal-end: #132e35;
+  --teal-line: #7fa1a6;
+  /* Yes is mint and No is red, always beside the word or a letter. */
+  --mint-top: #c4ece2;
+  --mint: #74b9ac;
+  --mint-end: #357a72;
+  --mint-ink: #062420;
+  --mint-deep: #12332f;
+  --red-top: #e8765a;
+  --red: #b23a2a;
+  --red-end: #6c1a14;
+  --red-text: #fff1e2;
+  /* A count of things waiting; its white figure passes 4.5 to 1. */
+  --count: #c93a22;
+  --count-text: #ffffff;
+
+  /* Teams: the color itself, its outline, its dark fill, and the darkest
+     step, for a drawing on a tile filled with the color. `--evil` is the
+     lighter red for words; `--horror` fills and draws. */
+  --good: #93bf85;
+  --good-line: #567f52;
+  --good-deep: #2c4634;
+  --good-ink: #0d1b15;
+  --traveler: #d5b05f;
+  --traveler-line: #8f7136;
+  --traveler-deep: #46391f;
+  --traveler-ink: #181206;
+  --evil: #de7e6f;
+  --horror: #d16e5f;
+  --evil-line: #8d443a;
+  --evil-deep: #4a2622;
+  --evil-ink: #1a0b09;
+  --curse: #a994d7;
+  --curse-line: #6c5c96;
+  --curse-deep: #383055;
+  --curse-ink: #130e20;
+  /* The same colors light enough for words on their own dark fill. */
+  --good-text: #cfe5c6;
+  --traveler-text: #f0dcae;
+  --evil-text: #f3c4ba;
+  --curse-text: #d8ccf2;
+
+  /* The veil over a page behind a popup. */
+  --veil: #020708c9;
+
+  /* Frames: `background` and `box-shadow` of the shared parts
+     (app/styles/parts.css). An ink line sits outside the colored one. */
+  --frame-quiet: linear-gradient(var(--slate-top), var(--slate-end));
+  --frame-quiet-line:
+    inset 0 0 0 1.5px var(--edge), 0 0 0 2px var(--ink), 0 5px 12px #0006;
+  --frame-gold: linear-gradient(var(--plate-top), var(--plate-end));
+  --frame-gold-line:
+    inset 0 0 0 2px var(--gold-line), 0 0 0 2px var(--ink), 0 6px 14px #0008;
+  /* Chosen or lit: the gold outline and its glow. */
+  --frame-chosen: linear-gradient(#27505a, #10292f);
+  --frame-chosen-line:
+    inset 0 0 0 2.5px var(--gold), 0 0 0 2px var(--ink), 0 0 14px #ff9a3a90;
+  --glow: 0 0 14px #ff9a3a90;
+  --button-gold: linear-gradient(
+    var(--gold-top),
+    var(--gold-mid) 55%,
+    var(--gold-end)
+  );
+  --button-gold-line:
+    inset 0 0 0 1px #fff3d099, inset 0 -3px 5px #8a4a1450,
+    0 0 0 2.5px var(--ink), 0 4px 9px #0007;
+  --button-teal: linear-gradient(var(--teal-top), var(--teal-end));
+  --button-teal-line:
+    inset 0 0 0 1.5px var(--teal-line), 0 0 0 2.5px var(--ink), 0 4px 9px #0006;
+  --button-mint: linear-gradient(
+    var(--mint-top),
+    var(--mint) 55%,
+    var(--mint-end)
+  );
+  --button-red: linear-gradient(var(--red-top), var(--red) 55%, var(--red-end));
+  --button-red-line:
+    inset 0 0 0 1px #ffb8a066, 0 0 0 2.5px var(--ink), 0 4px 9px #0007;
+
+  /* Notched corners, for square tiles in a grid and the role card only: a
+     9-slice `border-image` (`.notched` in app/styles/parts.css). */
+  --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%231f424c'/%3E%3Cstop offset='1' stop-color='%230c2027'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe9b4'/%3E%3Cstop offset='.5' stop-color='%23d6a252'/%3E%3Cstop offset='1' stop-color='%2380562a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='2.6'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%23d6b46a' stroke-opacity='.4'/%3E%3C/svg%3E");
+  /* Not available, lit amber, solid gold, and filled with a team. */
+  --notch-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%230f2228'/%3E%3Cstop offset='1' stop-color='%2308161b'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235f7a80'/%3E%3Cstop offset='1' stop-color='%232f484f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='2.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%235f7a80' stroke-opacity='0.25'/%3E%3C/svg%3E");
+  --notch-lit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237a4f1f'/%3E%3Cstop offset='1' stop-color='%2333200d'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%23ffe2a0' stroke-opacity='0.5'/%3E%3C/svg%3E");
+  --notch-good: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%239ec591'/%3E%3Cstop offset='1' stop-color='%23678b66'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230b0f10' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  --notch-traveler: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9b86f'/%3E%3Cstop offset='1' stop-color='%2394814c'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230b0f10' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  --notch-evil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d67c6f'/%3E%3Cstop offset='1' stop-color='%2391544c'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230b0f10' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  --notch-curse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23b29fdb'/%3E%3Cstop offset='1' stop-color='%23766e9d'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230b0f10' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  --notch-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe2a0'/%3E%3Cstop offset='1' stop-color='%23e0983f'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%237a4a14' stroke-opacity='0.5'/%3E%3C/svg%3E");
+
+  /* Typefaces. */
+  --font-geist-sans: 'Manrope', Arial, Helvetica, sans-serif;
+  --font-figures: 'Grenze Gotisch', Georgia, serif;
+
+  /* Shapes and control sizes. */
+  --shape-button: 14px;
+  --shape-small: 12px;
+  --shape-field: 11px;
+  --shape-panel: 14px;
+  --shape-gold: 16px;
+  --shape-chip: 7px;
+  --radius: 0.75rem;
+  --control-height: 54px;
+  --control-small: 46px;
+  --field-height: 50px;
+
+  /* What a surface, a control or a line is for. The primitives in
+     components/ui/ and older rules read these names. */
+  --background: var(--night);
+  --foreground: var(--text);
+  --card: var(--slate);
+  --card-foreground: var(--text);
+  --popover: var(--slate-top);
+  --popover-foreground: var(--text);
+  --primary: var(--gold);
+  --primary-foreground: var(--gold-ink);
+  --primary-hover: var(--gold-top);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--bright);
+  --muted: var(--well);
+  --muted-foreground: var(--mute);
+  --accent: var(--gold);
+  --accent-foreground: var(--gold-ink);
+  --accent-text: var(--gold);
+  --accent-soft: var(--amber-deep);
+  --destructive: var(--evil);
+  --border: var(--line);
+  --input: var(--edge);
+  --field: var(--night);
+  --ring: #ffd98a;
+  --focus: #ffd98a;
+}
