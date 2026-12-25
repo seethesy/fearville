@@ -70,6 +70,8 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  /* The tab primitive fades every property; the bar and sidebar switch. */
+  transition: none;
   -webkit-tap-highlight-color: transparent;
 }
 .shell-item svg,

@@ -4542,6 +4542,9 @@ h3,
   font-weight: 600;
   hyphens: auto;
 }
+.mvp-candidate[data-tone='evil'] .mvp-role {
+  color: var(--evil-text);
+}
 .mvp-team {
   color: var(--soft);
 }
