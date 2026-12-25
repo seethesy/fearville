@@ -11,6 +11,7 @@ Own-account build configuration and durable-data transfer are documented in [clo
 - Agents and local machines never deploy. Deploys run in CI only.
 - Build and deploy only with `CLOUDFLARE_ENV` / `--env` set to `staging` or `production`. The top-level `wrangler.jsonc` vars mark the default build as `ENVIRONMENT=local`, which enables the staging tools; a deployed Worker with a missing or unknown `ENVIRONMENT` refuses them.
 - Migrations in `drizzle/` are **additive only** (new tables, new nullable columns). A destructive change needs two deploys: first stop reading/writing the old field, then remove it in a later release.
+- Table view and API fields are additive too, because phones keep pages from before a deploy open. To rename or remove a field, or change its type, stop using it in one release and keep sending it as it was; drop it in a later one. For the table views `tests/view-fields.test.ts` holds this ([testing.md](testing.md#view-fields)).
 - `npm run build` produces `dist/`; don't commit it.
 - A release with changes players will notice adds a What's new entry at the top of `lib/tutorials/whats-new-entries.ts` in the same PR (date and a few plain-language points; see [features.md](features.md#whats-new)). Players see an unread dot on Help after the deploy.
 

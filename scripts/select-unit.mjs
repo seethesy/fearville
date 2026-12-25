@@ -108,6 +108,7 @@ export const READS = {
     'components/tutorials/',
   ],
   'tests/ui-accessibility.test.ts': ['REPO_MAP.md', 'app/', 'components/'],
+  'tests/view-fields.test.ts': ['tests/view-fields.txt'],
 };
 
 // How every test runs: a change here can affect any of them, and no import

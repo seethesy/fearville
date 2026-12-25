@@ -68,7 +68,7 @@ Update docs in the same change as the behaviour they describe.
 - **Never deploy, never run mobile builds (`xcodebuild`, Gradle), never edit secret values or credential files.** Non-secret `.env.example` documentation may be updated for a ticket.
 - **A merge to `main` is a production release.** CI deploys every green main commit to staging, then production, with no manual approval ([docs/deploy-pipeline.md](docs/deploy-pipeline.md)). Merge only what is ready for players.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
-- API and view-model changes are additive: add optional fields; never rename or remove a field in the same release.
+- API and view-model changes are additive: add optional fields; never rename or remove a field in the same release. `tests/view-fields.test.ts` fails when a table view loses a field, changes its type or gains one; add a new field to its snapshot with `node --experimental-strip-types scripts/generate-view-fields.mjs` ([docs/testing.md](docs/testing.md#view-fields)).
 - **Hidden information** (roles, alignments, night actions, notes, private messages, tokens) never goes into another player's view, push payloads, logs, or error reports. `lib/game/view.ts` builds each player's view.
 - **Frontend code follows [docs/design-standards.md](docs/design-standards.md).** Before writing or changing anything a player, Storyteller or guest sees (pages and CSS under `app/`, `components/`, UI hooks in `hooks/`), read the rows that apply and follow them: tokens and classes to use, components to reuse, navigation, states, accessibility and the explicit exclusions.
 - Rate-limit new write endpoints with `limited()` from `lib/http.ts`.
