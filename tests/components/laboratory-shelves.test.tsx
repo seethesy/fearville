@@ -4,7 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { LaboratoryShelves } from '@/components/rite/art/laboratory/shelves';
-import { SHELF_OVERHANG } from '@/components/rite/art/laboratory/shelf';
+import {
+  SHELF_MARGIN,
+  SHELF_OVERHANG,
+} from '@/components/rite/art/laboratory/shelf';
 import { MOTION_OFF_KEY } from '@/lib/motion';
 import type { Vial } from '@/lib/rite/types';
 
@@ -76,7 +79,9 @@ function drawnAbove(vial: HTMLElement, rest: DOMRect, above: number) {
   const pixel = canvas()
     .getContext('2d')!
     .getImageData(
-      Math.round((rest.left - room.left + rest.width / 2) * scale),
+      Math.round(
+        (rest.left - room.left + rest.width / 2 + SHELF_MARGIN) * scale,
+      ),
       Math.round((rest.top - room.top + 14 - above + SHELF_OVERHANG) * scale),
       1,
       1,

@@ -76,6 +76,8 @@ export type PourMotion = {
   poseAt: (ms: number) => PourPose;
 };
 
+/** The pouring lip is held this far to the side of the target's middle. */
+const BESIDE = 6;
 /** How long liquid takes from the lip to the target. */
 const FALL = 95;
 /** The source stays tipped this long after its last drop. */
@@ -119,14 +121,15 @@ export function rowsUpTo(layers: readonly number[], amount: number): VialRow[] {
 
 /**
  * Which side of the target the source tips from: its own side, unless the
- * tipped vial would leave the field there and the other side has more room.
+ * vial, tipped as far as `tilt`, would leave the field there and the other
+ * side has more room.
  */
-function pourSide(g: PourGeometry): 1 | -1 {
+function pourSide(g: PourGeometry, tilt: number): 1 | -1 {
   const centre = g.target.x + g.width / 2,
-    room = g.height * 0.72,
-    middle = g.field / 2;
-  if (g.source.x <= g.target.x) return centre > Math.min(room, middle) ? 1 : -1;
-  return g.field - centre > Math.min(room, middle) ? -1 : 1;
+    reach = g.height * Math.sin(tilt) + g.width * Math.cos(tilt) + BESIDE,
+    room = Math.min(reach, g.field / 2);
+  if (g.source.x <= g.target.x) return centre >= room ? 1 : -1;
+  return g.field - centre >= room ? -1 : 1;
 }
 
 function pourTimes(distance: number, units: number): PourTimes {
@@ -148,7 +151,14 @@ export function pourMotion(input: PourInput): PourMotion {
   const { geometry: g, source, target, units } = input;
   const lip = g.lip ?? 3,
     foot = g.foot ?? 1.5,
-    side = pourSide(g),
+    side = pourSide(
+      g,
+      pourAngle(
+        g.width,
+        g.height - foot - lip,
+        (source.length - units) * g.unit,
+      ),
+    ),
     color = source[source.length - 1],
     after = [...target, ...Array<number>(units).fill(color)],
     centre = g.target.x + g.width / 2,
@@ -156,7 +166,7 @@ export function pourMotion(input: PourInput): PourMotion {
     pivot = { x: side > 0 ? g.width - 1 : 1, y: lip },
     rest = { x: g.source.x + pivot.x, y: g.source.y + lip },
     held = { x: rest.x, y: rest.y - (g.lift ?? 0) },
-    over = { x: centre - side * 6, y: g.target.y - 9 },
+    over = { x: centre - side * BESIDE, y: g.target.y - 9 },
     distance = Math.hypot(over.x - held.x, over.y - held.y),
     times = pourTimes(distance, units),
     { travel, pour } = times,

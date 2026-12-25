@@ -9,6 +9,8 @@ import { onLiquidPicture } from './liquids';
 
 /** The canvas reaches this far above the field, for what rises off a vial. */
 export const SHELF_OVERHANG = 70;
+/** And this far to each side, for a tipped vial near the edge. */
+export const SHELF_MARGIN = 12;
 /** The swirling light needs no more than this many frames a second. */
 const SWIRL_RATE = 30;
 
@@ -112,7 +114,7 @@ export function createShelf(
     if (next === size) return;
     size = next;
     resting.clear();
-    canvas.width = Math.round(field.width * density);
+    canvas.width = Math.round((field.width + 2 * SHELF_MARGIN) * density);
     canvas.height = Math.round((field.height + SHELF_OVERHANG) * density);
   };
 
@@ -225,7 +227,14 @@ export function createShelf(
     resize(layout);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(density, 0, 0, density, 0, SHELF_OVERHANG * density);
+    ctx.setTransform(
+      density,
+      0,
+      0,
+      density,
+      SHELF_MARGIN * density,
+      SHELF_OVERHANG * density,
+    );
     // A step may start another movement, which plays from the next frame on.
     const running = movements;
     movements = [];

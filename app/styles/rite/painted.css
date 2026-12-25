@@ -76,7 +76,6 @@
 }
 .lab-canvas {
   position: absolute;
-  left: 0;
   max-width: none;
   pointer-events: none;
 }

@@ -4,7 +4,7 @@ import type { Vial } from '@/lib/rite/types';
 import { RITE_ART } from '@/lib/rite/art-assets';
 import { pour, vialLocked, vialUnits, type Pour } from '@/lib/rite/lab';
 import { vialName } from '@/lib/rite/vials';
-import { SHELF_OVERHANG, type ShelfVial } from './shelf';
+import { SHELF_MARGIN, SHELF_OVERHANG, type ShelfVial } from './shelf';
 import { usePour } from './use-pour';
 import { useShelf, useShelfLayout } from './use-shelf';
 
@@ -117,7 +117,8 @@ export function LaboratoryShelves({
           aria-hidden="true"
           style={{
             top: -SHELF_OVERHANG,
-            width: layout.field.width,
+            left: -SHELF_MARGIN,
+            width: layout.field.width + 2 * SHELF_MARGIN,
             height: layout.field.height + SHELF_OVERHANG,
           }}
         />
