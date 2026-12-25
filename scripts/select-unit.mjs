@@ -3,7 +3,7 @@
 // imports a changed file, directly or through other modules, or reads one
 // from disk (READS). When that cannot be told, every file is picked; CI runs
 // them all on the pull request anyway.
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path/posix';
 
 /**
@@ -60,6 +60,8 @@ export const READS = {
     'components/rite/night-rite/divination.tsx',
     'hooks/use-glide.ts',
   ],
+  // Loads the table object, whose imports leave out the extension.
+  'tests/real-table.ts': ['db/', 'lib/'],
   'tests/rite-art.test.ts': [
     'app/styles/puzzles.css',
     'app/styles/rite/painted.css',
@@ -136,9 +138,12 @@ export function importsOf(file, source) {
   );
 }
 
+// An import without an extension can name a folder, which has no source.
 /** @param {string} path */
 function readSource(path) {
-  return existsSync(path) ? readFileSync(path, 'utf8') : null;
+  return statSync(path, { throwIfNoEntry: false })?.isFile()
+    ? readFileSync(path, 'utf8')
+    : null;
 }
 
 /**

@@ -595,7 +595,10 @@ impairment is zero.
    rule, stops the game instead of guessing.
 2. `propose` works out the step. A clue uses the pinned scorer over the
    stored facts. Under the neutral policy, or if scoring throws, the
-   neutral pick among the same legal options stands in.
+   neutral pick among the same legal options stands in. What was thrown,
+   here or by a step the engine refuses, goes back with the turn as
+   `faults` for the table object to log
+   ([server-foundations](server-foundations.md#http-helpers)).
 3. `commitProposal` checks the proposal against the table as it now
    stands: round, epoch, consent revision, policy, table revision, phase,
    night and day, the obligation's key and the id of the player's choice it

@@ -1,3 +1,4 @@
+import { logTableFault } from '../../http/response.ts';
 import { endSessions, type CommsContext } from '../online.ts';
 import type { Actor } from '../types';
 import type { SeatCache } from './seats.ts';
@@ -70,5 +71,7 @@ export function sessionsEndedMethod(
         this.background = false;
       }
     })
-    .catch(() => undefined);
+    .catch((error) =>
+      logTableFault(error, 'GameTable.sessionsEnded', this.meta?.code),
+    );
 }

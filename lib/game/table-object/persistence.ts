@@ -1,4 +1,4 @@
-import { UserError } from '../../http/response.ts';
+import { logTableFault, UserError } from '../../http/response.ts';
 import { database } from '@/db';
 import { readD1, saveD1 } from '../store';
 import { inheritStored } from '../part-store';
@@ -251,8 +251,9 @@ export function settleLaterMethod(this: TableContext): void {
           await this.flushProjection();
           await this.flushEffects();
           await this.schedule();
-        } catch {
-          /* Retried by the alarm; see flushProjectionMethod. */
+        } catch (error) {
+          // Retried by the alarm; see flushProjectionMethod.
+          logTableFault(error, 'GameTable.save', this.meta?.code);
         }
       }),
     ),

@@ -3,7 +3,7 @@ import { adminAllowlist } from '@/lib/admin/access';
 import { state } from '@/lib/flags/catalog';
 import { readFlags } from '@/lib/flags/flags';
 import { enforceKills } from '@/lib/flags/game';
-import { errorResponse } from '@/lib/http';
+import { errorResponse, logTableFault } from '@/lib/http';
 import { requireThat } from '../engine';
 import { channelAccess, requireAccess } from '../online.ts';
 import { keepSquareText, squarePage } from '../online/square-store.ts';
@@ -159,7 +159,7 @@ async function say(
       await deliver.call(this, code!, request, message, socket);
     } catch (error) {
       // Logged as any other fault of the table is; the sender gets its answer.
-      errorResponse(error, 'GameTable.text.deliver');
+      logTableFault(error, 'GameTable.text.deliver', code);
     }
   return message;
 }

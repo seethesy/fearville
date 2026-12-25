@@ -1,4 +1,4 @@
-import { hash, errorResponse } from '@/lib/http';
+import { hash, errorResponse, logTableFault } from '@/lib/http';
 import { requireThat } from '../engine';
 import { tableView } from '../visible-view';
 import { view } from '../view';
@@ -27,7 +27,8 @@ export function publishMethod(
   this.ctx.waitUntil(
     this.pushes
       .run(() => this.broadcast(game, version, cause, committedAt, actorHash))
-      .catch(() => {
+      .catch((error) => {
+        logTableFault(error, 'GameTable.push', game.code);
         for (const socket of this.ctx.getWebSockets())
           try {
             socket.close(1011, 'Reconnect to the table.');
@@ -130,7 +131,8 @@ export async function broadcastMethod(
           }),
       );
       socket.serializeAttachment({ ...seat, hash: fingerprint });
-    } catch {
+    } catch (error) {
+      logTableFault(error, 'GameTable.push.seat', game.code);
       try {
         socket.close(1011, 'Reconnect to the table.');
       } catch {
