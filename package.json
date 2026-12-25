@@ -17,6 +17,7 @@
     "test:integration": "node scripts/run-integration.mjs",
     "test:browser": "node scripts/run-browser.mjs",
     "test:components": "vitest run --config tests/components/vitest.config.ts",
+    "test:table-object": "vitest run --config tests/table-object/vitest.config.ts",
     "test": "node scripts/run-unit.mjs --all && node scripts/run-integration.mjs",
     "check": "node scripts/check.mjs",
     "check:map": "node scripts/check-repo-map.mjs",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
+    "@cloudflare/vitest-pool-workers": "0.16.6",
     "@cloudflare/workers-types": "4.20260515.1",
     "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "4.2.1",

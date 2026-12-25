@@ -148,6 +148,11 @@ jobs:
         run: |
           set -o pipefail
           npm run --silent test:integration 2>&1 | tee integration.log
+      # The table object inside the Workers runtime
+      # (docs/testing.md#table-object-tests). Also runs when a suite failed.
+      - name: Table object tests
+        if: ${{ !cancelled() }}
+        run: npm run --silent test:table-object
       - name: Failure summary
         if: failure()
         run: node scripts/ci-summary.mjs integration.log

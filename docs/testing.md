@@ -18,6 +18,8 @@ npm run test:integration -- rite social    # only suites whose name matches
 npm run test:integration -- --lanes=1      # one server, suites one at a time
 npm run test:components -- role-picker     # one component's tests in a real browser
 npm run test:components                    # every component test
+npm run test:table-object -- alarm         # one file of the table object's tests
+npm run test:table-object                  # every table object test
 npm run test:browser                       # build, migrate local D1, run the Playwright smoke suite
 npm test                                   # unit + integration
 ```
@@ -28,6 +30,7 @@ npm test                                   # unit + integration
 | --- | --- | --- |
 | A rule, a calculation or a server module: anything in `lib/` | Unit (`tests/*.test.ts`, `node:test`) | `check`; the affected files in `npm run check` |
 | One component's states, taps and keys, with its data passed in | Component (`tests/components/*.test.tsx`, Vitest in Chromium) | `browser` |
+| The live table's object from inside: alarms, eviction, sockets, limits and its D1 copy | Table object (`tests/table-object/*.test.ts`, Vitest in the Workers runtime) | `integration` |
 | HTTP routes, permissions, D1 and what several clients see | Integration (`tests/*-integration.mjs`) | `integration` |
 | A screen, a flow across pages, a live table on two phones, layout | Browser suite (`tests/browser/*.spec.ts`, Playwright) | `browser` |
 
@@ -61,6 +64,19 @@ The changed-only mode (`scripts/select-unit.mjs`) follows the imports of every u
 - Find elements by role and name as the browser suite does, and wait with `await expect.element(...)`, which keeps looking for 3 seconds. A test that needs a route, a socket or a second player belongs in another tier.
 
 `npm run check` does not run these tests; run the file of a component when you change that component. CI's `component tests` job runs all of them on pull requests that change the interface, and `browser` fails when it fails. `PW_CHROMIUM_EXECUTABLE` works as it does for the browser suite.
+
+## Table object tests
+
+`npm run test:table-object` runs Vitest inside the Workers runtime through `@cloudflare/vitest-pool-workers`: the tests share one isolate with the real `GameTable` object and a local D1 database, with no build and no HTTP server. Name a part of a file name to run that file alone. `tests/table-object/vitest.config.ts` reads `wrangler.local.json` and adds the `GAME_TABLE` binding, and `setup.ts` applies every migration in `drizzle/` to each file's own empty database.
+
+- `openTable` (`table.ts`) opens a table from a staging fixture, with credentials for the Storyteller and two seats; `openVote` opens one whose vote nobody has answered; `connect` opens a connection to it.
+- A test never waits for a clock. It moves the date (`vi.useFakeTimers({ toFake: ['Date'], now })`) and runs the alarm at once (`runDurableObjectAlarm`).
+- `table.stored()` reads what the object wrote to its own storage and `table.copy()` what D1 holds. Only `saved-copy.test.ts` depends on the D1 copy, so a broken D1 write fails that file and no other.
+- `abortAllDurableObjects()` puts every object out of memory, as an eviction does.
+
+What only a client can see (a route's answer, two phones in step) stays in the integration suites. `npm run check` does not run these tests; CI runs them in the `integration` job after the suites.
+
+The pool must match two other versions: `@cloudflare/vitest-pool-workers` 0.16.6 is the release built on the pinned `wrangler`, so the tests run on the same runtime as the local server and the integration suites, and it needs Vitest 4.1. Newer releases are published as `@cloudflare/vitest-plugin`; move to it when `wrangler` is updated.
 
 ## Browser smoke suite
 
