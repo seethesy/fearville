@@ -439,6 +439,7 @@ rite.puzzle.rules[].amount: number
 rite.puzzle.rules[].control: string
 rite.puzzle.rules[].kind: string
 rite.puzzle.rules[].source: string
+rite.puzzle.size: number
 rite.puzzle.submission: array
 rite.puzzle.submission[]: object
 rite.puzzle.submission[].activity: number
@@ -924,6 +925,7 @@ rite.squads[].state.rituals{}.target: array
 rite.squads[].state.rituals{}.target[]: object
 rite.squads[].state.rituals{}.target[].control: string
 rite.squads[].state.rituals{}.target[].value: number
+rite.squads[].state.size: number
 rite.squads[].state.solution: array
 rite.squads[].state.solution[]: object
 rite.squads[].state.solution[].activity: number

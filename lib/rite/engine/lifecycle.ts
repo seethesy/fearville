@@ -1,12 +1,20 @@
 import { uuid, type Game } from '../../game/types.ts';
-import type { GridState, Squad } from '../types.ts';
+import type { BoardState, GridState, LabState, Squad } from '../types.ts';
 import { preparedPuzzle } from '../bank.ts';
+import { settledBoard } from '../board.ts';
+import { NIGHT_RITE_BOARD_SIZE } from '../generation-settings.ts';
 import { sameSolution } from '../grid.ts';
 import { check } from './setup.ts';
-import { finishVote, nextTurn, presentMembers, turnOrder } from './night.ts';
+import {
+  finishVote,
+  nextTurn,
+  presentMembers,
+  settleBoards,
+  turnOrder,
+} from './night.ts';
 export function tickRite(g: Game, now: number) {
   const r = g.rite;
-  let changed = false;
+  let changed = !!r && settleBoards(r);
   // Existing sessions may still carry turn and window deadlines from the
   // former timed Rite. Migrate them once so a live puzzle reopens immediately.
   if (
@@ -82,14 +90,17 @@ export function tickRite(g: Game, now: number) {
         (r.status === 'dormant' || r.pendingRedeal?.includes(p.id)),
     )) {
       const key = `${plan.id}:${plan.kind}:${plan.members.length}`;
-      if (r.prepared[key]) continue;
-      const candidate = preparedPuzzle(
-        plan.kind as 'board' | 'lab',
-        `${r.seed}:${plan.id}`,
-        r.generation?.settings.profiles[r.generation.settings.nightDifficulty][
-          plan.kind as 'board' | 'lab'
-        ],
-      );
+      if (r.prepared[key] && !clearWhenDealt(r.prepared[key])) continue;
+      const profile =
+        r.generation?.settings.profiles[r.generation.settings.nightDifficulty];
+      const seed = `${r.seed}:${plan.id}`;
+      const candidate =
+        plan.kind === 'board'
+          ? preparedPuzzle('board', seed, {
+              ...profile?.board,
+              size: NIGHT_RITE_BOARD_SIZE,
+            })
+          : preparedPuzzle('lab', seed, profile?.lab);
       changed = true;
       r.prepared[key] = candidate;
       delete r.preparing[key];
@@ -117,6 +128,10 @@ export function tickRite(g: Game, now: number) {
   }
   return changed;
 }
+// A saved board that waits with its row clear would open already solved, so a
+// new one takes its place.
+const clearWhenDealt = (state: BoardState | LabState) =>
+  state.type === 'board' && settledBoard(state).solved;
 export function riteReady(g: Game, now: number) {
   const r = g.rite;
   if (!r?.config.enabled || r.status !== 'open') return true;
@@ -141,6 +156,7 @@ export function resolveRite(g: Game, now: number, force = false) {
   if (!r?.config.enabled || r.status !== 'open' || r.resolvedNight >= g.night)
     return;
   check(force || riteReady(g, now), 'The Night Rite window is still open.');
+  settleBoards(r);
   for (const s of r.squads) {
     if (s.completeNight) continue;
     const state = s.state;

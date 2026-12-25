@@ -6,7 +6,7 @@ import {
   type Command,
   type Game,
 } from '../../game/types.ts';
-import { slide, boardSolved, solveBoard } from '../board.ts';
+import { slide, boardSize, boardSolved, solveBoard } from '../board.ts';
 import { pour, labSolved, solveLab } from '../lab.ts';
 import { validTriples, validPlacements } from '../grid.ts';
 import { validAltar } from '../ritual.ts';
@@ -17,6 +17,7 @@ import {
   deal,
   turnPlayer,
   recordMove,
+  settleBoards,
   voters,
 } from './night.ts';
 export const REFRESH_INFO = {
@@ -54,6 +55,7 @@ export function riteAction(
   }
   const r = g.rite;
   check(r?.config.enabled, 'The Night Rite is disabled.');
+  settleBoards(r);
   if (
     c.action === 'riteRedeal' ||
     c.action === 'riteForce' ||
@@ -204,16 +206,21 @@ export function riteAction(
   }
   if (c.action === 'riteBoardMove') {
     check(state.type === 'board', failure);
-    const next = slide(state.blocks, {
-      block: String(c.block),
-      x: Number(c.x),
-      y: Number(c.y),
-    });
+    const size = boardSize(state);
+    const next = slide(
+      state.blocks,
+      {
+        block: String(c.block),
+        x: Number(c.x),
+        y: Number(c.y),
+      },
+      size,
+    );
     check(next, failure);
     state.blocks = next;
     state.solved = boardSolved(next);
     state.distance =
-      solveBoard(next, 1500, performance.now() + 4)?.length ?? null;
+      solveBoard(next, 1500, performance.now() + 4, size)?.length ?? null;
     nextTurn(
       g,
       s,

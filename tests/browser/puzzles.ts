@@ -1,6 +1,6 @@
 // Shared steps for the Puzzle Room specs.
 import { expect, type Locator, type Page } from '@playwright/test';
-import { slide, solveBoard } from '../../lib/rite/board.ts';
+import { boardSize, slide, solveBoard } from '../../lib/rite/board.ts';
 import { solveLab } from '../../lib/rite/lab.ts';
 import { controlLabel, OFFERINGS } from '../../lib/rite/ritual.ts';
 import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
@@ -158,7 +158,8 @@ export async function solvePuzzle(
   const puzzle = await practicePuzzle(page, pattern, seed, difficulty);
   if (puzzle.board) {
     let blocks = puzzle.board.blocks;
-    for (const step of solveBoard(blocks) ?? []) {
+    const size = boardSize(puzzle.board);
+    for (const step of solveBoard(blocks, undefined, undefined, size) ?? []) {
       const block = blocks.find((b) => b.id === step.block)!;
       const delta = block.horiz ? step.x - block.x : step.y - block.y;
       const key = block.horiz
@@ -172,7 +173,7 @@ export async function solvePuzzle(
         `.escape-board .escape-piece[data-glide="${block.id}"]`,
       );
       for (let i = 0; i < Math.abs(delta); i++) await piece.press(key);
-      blocks = slide(blocks, step)!;
+      blocks = slide(blocks, step, size)!;
     }
     return;
   }

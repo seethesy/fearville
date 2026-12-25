@@ -1,7 +1,10 @@
-// Seed layouts for Escape Fearville. Each was found by a randomized search and
-// lies in a connected cluster of positions whose farthest point is at least 29
-// slides from escape. The generator walks the whole cluster and deals a random
-// position that is 28-32 optimal slides from escape, then re-skins every
+import type { BoardSize } from './types.ts';
+/** The carriage's row, and the gate's: the same on every board of a size. */
+export const GATE_ROW: Record<BoardSize, number> = { 5: 2, 6: 2, 7: 3 };
+// Seed layouts for a 6 by 6 board. Each was found by a randomized search and
+// lies in a connected cluster of positions whose farthest point is at least 28
+// slides from a clear row. The generator walks the whole cluster and deals a random
+// position that is 28-32 optimal slides from a clear row, then re-skins every
 // block, so there are about 30,000 distinct starts. Format: one entry per block, key carriage first, as
 // <x><y><length><h|v>.
 export const BOARD_LAYOUTS = [
@@ -102,3 +105,41 @@ export const BOARD_LAYOUTS = [
   '022h 512v 423v 143h 132h 152h 402h 452h 212v 202h 532v 312h 002v',
   '022h 403v 322v 243h 432h 252h 042v 113h 103h 542v 512v 222v',
 ];
+
+// How many blocks a random layout aims for, carriage included, least and most.
+const BLOCK_COUNT: Record<BoardSize, readonly [number, number]> = {
+  5: [8, 10],
+  6: [10, 13],
+  7: [14, 18],
+};
+/**
+ * A random layout in the format of `BOARD_LAYOUTS`. The number of tries is
+ * fixed, so a seed always gives the same layout. The caller solves it: many
+ * layouts are too easy, and some cannot be solved.
+ */
+export function randomLayout(size: BoardSize, random: () => number): string[] {
+  const row = GATE_ROW[size],
+    keyX = Math.floor(random() * 2),
+    [least, most] = BLOCK_COUNT[size],
+    count = least + Math.floor(random() * (most - least + 1)),
+    taken = new Set([row * size + keyX, row * size + keyX + 1]),
+    layout = [`${keyX}${row}2h`];
+  for (let tries = 0; tries < 200 && layout.length < count; tries++) {
+    const len = random() < 0.7 ? 2 : 3,
+      horiz = random() < 0.5,
+      x = Math.floor(random() * (horiz ? size - len + 1 : size)),
+      y = Math.floor(random() * (horiz ? size : size - len + 1));
+    // Neither could ever leave the carriage's way: a block lying in its row,
+    // or an upright one too long to stand wholly above or below that row.
+    if (horiz ? y === row : x > keyX && len > Math.max(row, size - 1 - row))
+      continue;
+    const cells = Array.from(
+      { length: len },
+      (_, i) => (y + (horiz ? 0 : i)) * size + x + (horiz ? i : 0),
+    );
+    if (cells.some((cell) => taken.has(cell))) continue;
+    for (const cell of cells) taken.add(cell);
+    layout.push(`${x}${y}${len}${horiz ? 'h' : 'v'}`);
+  }
+  return layout;
+}

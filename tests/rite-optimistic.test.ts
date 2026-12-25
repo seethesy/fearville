@@ -27,6 +27,13 @@ void test('own board and laboratory moves predict immediately without changing t
     }),
     board,
   );
+  // The board's own size decides how far a piece may go.
+  const small: RitePuzzleView = { ...board, size: 5 };
+  const toEdge = { action: 'riteBoardMove', block: 'key', x: 4, y: 2 };
+  assert.equal(optimisticPuzzle(small, toEdge), small);
+  assert.equal(optimisticPuzzle(board, toEdge).blocks![0].x, 4);
+  const large: RitePuzzleView = { ...board, size: 7 };
+  assert.equal(optimisticPuzzle(large, { ...toEdge, x: 5 }).blocks![0].x, 5);
   const lab: RitePuzzleView = {
     type: 'lab',
     phase: 'turn',

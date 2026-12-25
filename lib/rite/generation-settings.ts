@@ -1,10 +1,22 @@
 import { UserError } from '../http/response.ts';
 import type { BoardGenerationOptions } from './board.ts';
 import type { LabGenerationOptions } from './lab.ts';
-import type { Pattern } from './types.ts';
+import type { BoardSize, Pattern } from './types.ts';
 
 export const DIFFICULTIES = ['easy', 'standard', 'hard'] as const;
 export type PuzzleDifficulty = (typeof DIFFICULTIES)[number];
+/**
+ * The Escape board each Puzzle Room level deals: the one place a level's size
+ * is set. A size may ask for more moves than its boards have; it then deals
+ * its deepest ones (`preparedPuzzle`).
+ */
+export const BOARD_SIZE_BY_LEVEL: Record<PuzzleDifficulty, BoardSize> = {
+  easy: 5,
+  standard: 6,
+  hard: 6,
+};
+/** The Escape board a vigil gets, whatever its difficulty. */
+export const NIGHT_RITE_BOARD_SIZE: BoardSize = 6;
 export type GenerationProfile = {
   board: { minMoves: number; maxMoves: number; maxRemovedBlocks: number };
   lab: { minMoves: number; maxMoves: number; colors: number };

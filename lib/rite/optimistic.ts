@@ -1,4 +1,4 @@
-import { slide } from './board.ts';
+import { boardSize, slide } from './board.ts';
 import { pour } from './lab.ts';
 import type { Command } from '../game/types.ts';
 import type { RitePuzzleView } from './view.ts';
@@ -9,11 +9,15 @@ export function optimisticPuzzle(
   command: Command,
 ): RitePuzzleView {
   if (command.action === 'riteBoardMove' && puzzle.blocks) {
-    const blocks = slide(puzzle.blocks, {
-      block: String(command.block),
-      x: Number(command.x),
-      y: Number(command.y),
-    });
+    const blocks = slide(
+      puzzle.blocks,
+      {
+        block: String(command.block),
+        x: Number(command.x),
+        y: Number(command.y),
+      },
+      boardSize(puzzle),
+    );
     return blocks ? { ...puzzle, blocks } : puzzle;
   }
   if (command.action === 'riteLabPour' && puzzle.vials) {

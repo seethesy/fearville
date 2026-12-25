@@ -5,9 +5,11 @@ import {
   type BoardState,
   type LabState,
   type Block,
+  type RiteState,
   type Vial,
 } from '../types.ts';
 import { rng, shuffle } from '../random.ts';
+import { settledBoard } from '../board.ts';
 import { solveLab } from '../lab.ts';
 import { generateGrid } from '../grid.ts';
 import { generateRitual } from '../ritual.ts';
@@ -86,6 +88,21 @@ export function beginRiteNight(g: Game, at: number) {
       token: uuid(),
     };
   }
+}
+/**
+ * Every dealt board as the rules read it (`settledBoard`), so one whose row is
+ * already clear is solved with no further move. Returns whether any changed.
+ */
+export function settleBoards(r: RiteState) {
+  let changed = false;
+  for (const s of r.squads) {
+    if (s.state.type !== 'board') continue;
+    const state = settledBoard(s.state);
+    if (state === s.state) continue;
+    s.state = state;
+    changed = true;
+  }
+  return changed;
 }
 export function boardOf(s: BoardState | LabState): Block[] | Vial[] {
   return s.type === 'board' ? s.blocks : s.vials;
@@ -167,6 +184,7 @@ export function finishVote(g: Game, s: Squad, at: number) {
 export function riteMemberLeft(g: Game, id: string, now: number) {
   const r = g.rite;
   if (r?.status !== 'open' || g.phase !== 'night') return;
+  settleBoards(r);
   for (const s of r.squads) {
     const state = s.state;
     if (
