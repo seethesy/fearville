@@ -3,23 +3,26 @@ import { rng, shuffle } from './random.ts';
 import type { Vial, LabState } from './types.ts';
 import { generationInteger } from './generation-limits.ts';
 export type Pour = { from: string; to: string };
+/** The units a vial holds when its board does not say. */
+export const LAB_UNITS = 4;
+export const vialUnits = (vial: Pick<Vial, 'units'>) => vial.units ?? LAB_UNITS;
+/** A vial full of one liquid is finished: nothing pours out of it. */
+export const vialLocked = (vial: Vial) =>
+  vial.layers.length >= vialUnits(vial) &&
+  vial.layers.every((color) => color === vial.layers[0]);
 export function pour(vials: Vial[], move: Pour): Vial[] | null {
   const from = vials.find((v) => v.id === move.from),
     to = vials.find((v) => v.id === move.to);
-  if (
-    !from ||
-    !to ||
-    from === to ||
-    !from.layers.length ||
-    to.layers.length >= 4
-  )
+  if (!from || !to || from === to || !from.layers.length || vialLocked(from))
     return null;
+  const room = vialUnits(to) - to.layers.length;
+  if (room <= 0) return null;
   const color = from.layers.at(-1)!;
   if (to.layers.length && to.layers.at(-1) !== color) return null;
   let run = 0;
   for (let i = from.layers.length - 1; i >= 0 && from.layers[i] === color; i--)
     run++;
-  const n = Math.min(run, 4 - to.layers.length);
+  const n = Math.min(run, room);
   return vials.map((v) =>
     v.id === from.id
       ? { ...v, layers: v.layers.slice(0, -n) }
@@ -28,28 +31,52 @@ export function pour(vials: Vial[], move: Pour): Vial[] | null {
         : v,
   );
 }
-export const labSolved = (vials: Vial[]) =>
-  vials.every((v) => v.layers.every((c) => c === v.layers[0]));
+/** Solved once every liquid is gathered in a single vial of its own. */
+export function labSolved(vials: Vial[]) {
+  const gathered = new Set<number>();
+  for (const { layers } of vials) {
+    if (!layers.length) continue;
+    if (gathered.has(layers[0]) || layers.some((c) => c !== layers[0]))
+      return false;
+    gathered.add(layers[0]);
+  }
+  return true;
+}
 // Liquids as letters: a vial is a string, bottom first.
 const enc = (layers: number[]) =>
   layers.map((c) => String.fromCharCode(97 + c)).join('');
+/**
+ * A lower bound on the pours left, 0 exactly when the lab is solved. Every
+ * liquid ends as one run at the bottom of its own vial. A pour joins at most
+ * one run to another, and only a pour into an empty vial, which joins none,
+ * gives a liquid its first run at a bottom. So each run beyond one per
+ * liquid, and each liquid with no run at a bottom, costs a pour of its own.
+ */
 function heuristic(state: string[]) {
-  // A vial is done once it holds a single liquid (labSolved), and each pour
-  // removes at most one boundary between unlike liquids: a lower bound.
-  let n = 0;
+  let runs = 0,
+    seen = 0,
+    grounded = 0;
   for (const v of state)
-    for (let i = 1; i < v.length; i++) if (v[i] !== v[i - 1]) n++;
-  return n;
+    for (let i = 0; i < v.length; i++) {
+      const bit = 1 << (v.charCodeAt(i) - 97);
+      seen |= bit;
+      if (!i) grounded |= bit;
+      if (!i || v[i] !== v[i - 1]) runs++;
+    }
+  for (let missing = seen & ~grounded; missing; missing &= missing - 1) runs++;
+  for (; seen; seen &= seen - 1) runs--;
+  return runs;
 }
 export function solveLab(
   vials: Vial[],
   cap = 60000,
   deadline = Infinity,
 ): Pour[] | null | undefined {
-  // A* with an admissible boundary heuristic. Canonical keys (sorted vial
+  // A* with an admissible heuristic. Canonical keys (sorted vial
   // contents) remove shape and empty-vial permutations, while each node
   // records the real vial identifiers of the pour that reached it.
-  const ids = vials.map((v) => v.id);
+  const ids = vials.map((v) => v.id),
+    units = vialUnits(vials[0] ?? {});
   const states: string[][] = [vials.map((v) => enc(v.layers))];
   const parent = [-1],
     moves: [number, number][] = [[-1, -1]],
@@ -96,7 +123,7 @@ export function solveLab(
       g = depth[node];
     if (best.get(key(state)) !== g) continue;
     if (f[node] === g) {
-      // h = 0: every vial holds a single liquid, so the lab is solved.
+      // h = 0: every liquid has a vial of its own, so the lab is solved.
       const path: Pour[] = [];
       for (let n = node; parent[n] >= 0; n = parent[n])
         path.push({ from: ids[moves[n][0]], to: ids[moves[n][1]] });
@@ -112,13 +139,13 @@ export function solveLab(
       while (run < v.length && v[v.length - 1 - run] === top) run++;
       for (let j = 0; j < state.length; j++) {
         const w = state[j];
-        if (j === i || w.length >= 4) continue;
+        if (j === i || w.length >= units) continue;
         if (!w.length) {
           // Moving a whole single-liquid vial into an empty one changes
           // nothing, and every empty vial is alike, so try only the first.
           if (run === v.length || j !== firstEmpty) continue;
         } else if (w[w.length - 1] !== top) continue;
-        const n = Math.min(run, 4 - w.length);
+        const n = Math.min(run, units - w.length);
         const next = state.slice();
         next[i] = v.slice(0, v.length - n);
         next[j] = w + top.repeat(n);

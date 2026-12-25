@@ -58,7 +58,13 @@ export type Block = {
   horiz: boolean;
   key?: boolean;
 };
-export type Vial = { id: string; shape: number; layers: number[] };
+export type Vial = {
+  id: string;
+  shape: number;
+  layers: number[];
+  /** How many units it holds: 4 when absent. The same for a whole board. */
+  units?: number;
+};
 export type Triple = { character: number; location: number; activity: number };
 export type Fact = {
   a: 'character' | 'location' | 'activity';
