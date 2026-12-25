@@ -225,6 +225,6 @@ control in `lib/game/view/` (or `hms-view/`, `hof-view/`).
 | `tests/hms.test.ts`, `tests/hof.test.ts`                                                                                                               | Script rules                                   |
 | `tests/saved-state.test.ts`, `tests/game-parts.test.ts`                                                                                                | Saved tables and part storage                  |
 | `tests/concurrency.test.ts`, `tests/scoped-update.test.ts`, `tests/socket-client.test.ts`                                                              | Concurrent writes and transport                |
-| `tests/integration.mjs`, `tests/hof-integration.mjs`, `tests/hms-integration.mjs`, `tests/socket-integration.mjs`, `tests/concurrency-integration.mjs` | HTTP suites (CI; see [testing.md](testing.md)) |
+| `tests/integration.ts`, `tests/hof-integration.ts`, `tests/hms-integration.ts`, `tests/socket-integration.ts`, `tests/concurrency-integration.ts` | HTTP suites (CI; see [testing.md](testing.md)) |
 
 Run one file: `npm run test:unit -- tests/engine.test.ts`.

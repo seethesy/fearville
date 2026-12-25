@@ -75,4 +75,4 @@ Answers to feedback and bug report forms (`feedback_submissions`: star ratings, 
 
 - In-app: **Account → Settings → Delete account** on web and in the apps (type DELETE).
 - Web: https://fearville.app/delete-account (the URL for Google Play's account-deletion field).
-- Code: `lib/accounts/deletion.ts`. Test: `tests/account-deletion-integration.mjs`.
+- Code: `lib/accounts/deletion.ts`. Test: `tests/account-deletion-integration.ts`.

@@ -1,12 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keepScreenAwake } from '../lib/native/keep-awake.ts';
-import { defaultPreferences, normalizePreferences } from '../lib/accounts/preferences.ts';
+import {
+  defaultPreferences,
+  normalizePreferences,
+} from '../lib/accounts/preferences.ts';
 
 const g = globalThis as Record<string, unknown>;
-const original = { window: g.window, navigator: g.navigator, document: g.document };
+const original = {
+  window: g.window,
+  navigator: g.navigator,
+  document: g.document,
+};
 const set = (name: string, value: unknown) =>
-  Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  Object.defineProperty(globalThis, name, {
+    value,
+    configurable: true,
+    writable: true,
+  });
 test.afterEach(() => {
   for (const [name, value] of Object.entries(original)) set(name, value);
 });
@@ -77,7 +88,13 @@ void test('unsupported browsers and denied requests are skipped silently', async
   const stop = keepScreenAwake();
   await tick();
   stop();
-  set('navigator', { wakeLock: { request: async () => { throw new Error('NotAllowedError'); } } });
+  set('navigator', {
+    wakeLock: {
+      request: async () => {
+        throw new Error('NotAllowedError');
+      },
+    },
+  });
   const stopDenied = keepScreenAwake();
   await tick();
   assert.doesNotThrow(stopDenied);
@@ -85,15 +102,23 @@ void test('unsupported browsers and denied requests are skipped silently', async
 
 void test('app shell: uses native keep-awake instead of the Wake Lock API', async () => {
   const calls: unknown[] = [];
-  set('window', Object.assign(new EventTarget(), {
-    FearvilleNative: {
-      version: 1,
-      capabilities: ['keepAwake'],
-      call: async (method: string, args: unknown) => calls.push([method, args]),
-    },
-  }));
+  set(
+    'window',
+    Object.assign(new EventTarget(), {
+      FearvilleNative: {
+        version: 1,
+        capabilities: ['keepAwake'],
+        call: async (method: string, args: unknown) =>
+          calls.push([method, args]),
+      },
+    }),
+  );
   fakeDocument();
-  set('navigator', { wakeLock: { request: async () => assert.fail('native keep-awake replaces Wake Lock') } });
+  set('navigator', {
+    wakeLock: {
+      request: async () => assert.fail('native keep-awake replaces Wake Lock'),
+    },
+  });
   const stop = keepScreenAwake();
   await tick();
   stop();

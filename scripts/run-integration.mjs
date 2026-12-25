@@ -9,7 +9,7 @@
 // suites). Each lane has its own compiled Worker on its own port and its own
 // freshly migrated D1 persist directory, so no suite reads or writes another
 // lane's database. Suites run fixture SQL through their lane's server
-// (CT_D1_URL, tests/local-d1.mjs), never on its database files. A free lane
+// (CT_D1_URL, tests/local-d1.ts), never on its database files. A free lane
 // takes the longest remaining suite, by the times recorded in
 // scripts/integration-times.json.
 //
@@ -44,18 +44,27 @@ const filters = args.filter((arg) => !arg.startsWith('--'));
 const logDir = path.join('work', 'integration-logs');
 const started = Date.now();
 
-const found = readdirSync('tests')
-  .filter(
-    (file) => file === 'integration.mjs' || file.endsWith('-integration.mjs'),
-  )
-  .filter(
-    (file) =>
-      !filters.length || filters.some((filter) => file.includes(filter)),
-  )
-  .map((file) => file.replace(/\.mjs$/, ''));
-if (!found.length)
-  throw new Error('No integration suites matched the filters.');
-const suites = longestFirst(found, recordedTimes());
+/** Each suite's file, by its name. */
+const files = new Map(
+  readdirSync('tests')
+    .filter((file) => /^(?:[\w-]+-)?integration\.(?:ts|mjs)$/.test(file))
+    .filter(
+      (file) =>
+        !filters.length || filters.some((filter) => file.includes(filter)),
+    )
+    .map((file) => [path.parse(file).name, path.join('tests', file)]),
+);
+if (!files.size) throw new Error('No integration suites matched the filters.');
+const suites = longestFirst([...files.keys()], recordedTimes());
+
+// A TypeScript suite runs as the unit tests do; its cases are node:test cases.
+const nodeFlags = [
+  '--experimental-strip-types',
+  '--disable-warning=ExperimentalWarning',
+  '--test-reporter=./scripts/integration-reporter.mjs',
+  // A failed case may leave a socket open.
+  '--test-force-exit',
+];
 
 // 1. Build once. 2. Migrate one fresh local D1 as a template. 3. Start one
 // Worker per lane, each on its own copy of the template.
@@ -70,7 +79,7 @@ const lanes = await Promise.all(
 
 function runSuite(name, worker) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [path.join('tests', `${name}.mjs`)], {
+    const child = spawn(process.execPath, [...nodeFlags, files.get(name)], {
       env: {
         ...process.env,
         CT_TEST_URL: worker.url,

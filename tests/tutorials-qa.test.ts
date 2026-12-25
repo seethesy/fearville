@@ -4,7 +4,7 @@
 // engine and `view()` (the /api/game payload), then run the same trigger,
 // suppression, Help and queue logic the table uses (TableTutorials and the
 // TutorialProvider). The HTTP payload checks live in
-// tests/tutorials-qa-integration.mjs.
+// tests/tutorials-qa-integration.ts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
