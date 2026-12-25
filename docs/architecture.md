@@ -91,6 +91,10 @@ client ─► app/api/game/route.ts ─► authMember()      (lib/game/store.ts,
 3. Each viewer receives a filtered view built by `lib/game/view.ts`; hidden
    information never leaves the server unfiltered.
 
+The table object is tested in the Workers runtime itself, with direct access
+to its storage, alarm and sockets ([testing.md](testing.md#table-object-tests)),
+and over HTTP and WebSocket by the integration suites.
+
 Details, retention, alarms and the D1 compatibility projection:
 [realtime.md](realtime.md). Domain map: [game-engine.md](game-engine.md).
 

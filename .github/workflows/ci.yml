@@ -2,7 +2,8 @@ name: CI
 
 # Full checks run here, not in agent sessions (see AGENTS.md).
 # Required status checks for branch protection: `check`, `integration` and
-# `browser` (the merged result of the six browser shards).
+# `browser` (the merged result of the six browser shards and the component
+# tests).
 on:
   pull_request:
   push:
@@ -163,6 +164,11 @@ jobs:
         run: |
           set -o pipefail
           npm run --silent test:integration 2>&1 | tee integration.log
+      # The table object inside the Workers runtime
+      # (docs/testing.md#table-object-tests). Also runs when a suite failed.
+      - name: Table object tests
+        if: ${{ !cancelled() }}
+        run: npm run --silent test:table-object
       - name: Failure summary
         if: failure()
         run: node scripts/ci-summary.mjs integration.log
@@ -254,6 +260,26 @@ jobs:
             work/browser-logs/
           retention-days: 7
 
+  # Single components rendered in Chromium, with no build or Worker
+  # (docs/testing.md#component-tests). Part of `browser` below.
+  components:
+    name: component tests
+    needs: prepare
+    if: needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Component tests
+        run: npm run --silent test:components
+
   # The tests tagged for phones (`onPhone` in tests/browser/support.ts) in
   # Safari's engine with an iPhone profile. Runs beside the shards.
   browser-webkit:
@@ -344,11 +370,17 @@ jobs:
             work/browser-logs/
           retention-days: 7
 
-  # The single check to require. Fails if the build, any shard, the WebKit run
-  # or any repeat failed. A test that passed on its retry is listed in the
-  # summary and does not fail it.
+  # The single check to require. Fails if the build, any shard, the WebKit run,
+  # the component tests or any repeat failed. A test that passed on its retry
+  # is listed in the summary and does not fail it.
   browser:
-    needs: [prepare, browser-build, browser-shard, browser-webkit, browser-repeat]
+    needs:
+      - prepare
+      - browser-build
+      - browser-shard
+      - browser-webkit
+      - browser-repeat
+      - components
     if: ${{ !cancelled() && needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -389,12 +421,13 @@ jobs:
           path: work/browser-logs/report/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Fail if the build, a shard, the WebKit run or a repeat failed
+      - name: Fail if the build, a shard, the WebKit run, the component tests or a repeat failed
         env:
           BUILD: ${{ needs.browser-build.result }}
           SHARDS: ${{ needs.browser-shard.result }}
           WEBKIT: ${{ needs.browser-webkit.result }}
+          COMPONENTS: ${{ needs.components.result }}
           REPEATS: ${{ needs.browser-repeat.result }}
         run: |
-          echo "build: $BUILD, shards: $SHARDS, webkit: $WEBKIT, repeats of changed specs: $REPEATS"
-          [ "$BUILD" = success ] && [ "$SHARDS" = success ] && [ "$WEBKIT" = success ] && { [ "$REPEATS" = success ] || [ "$REPEATS" = skipped ]; }
+          echo "build: $BUILD, shards: $SHARDS, webkit: $WEBKIT, component tests: $COMPONENTS, repeats of changed specs: $REPEATS"
+          [ "$BUILD" = success ] && [ "$SHARDS" = success ] && [ "$WEBKIT" = success ] && [ "$COMPONENTS" = success ] && { [ "$REPEATS" = success ] || [ "$REPEATS" = skipped ]; }

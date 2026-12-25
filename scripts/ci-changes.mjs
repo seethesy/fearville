@@ -2,8 +2,8 @@
 // modified, renamed or deleted, one per line in changed.txt).
 // `code`: anything besides docs runs `check` and `integration`; on main they
 // always run.
-// `ui`: anything that renders pages or serves their APIs, or the browser
-// suite itself, runs the browser smoke suite.
+// `ui`: anything that renders pages or serves their APIs, or the browser or
+// component tests themselves, runs the browser suite and the component tests.
 //
 // `specs`: the browser specs a pull request adds or changes, which run three
 // more times; at most ten, the ones with the most changed lines. They come
@@ -21,7 +21,7 @@ import { pathToFileURL } from 'node:url';
 
 const DOCS = /^(docs\/|Claude outputs\/)|\.md$/;
 const UI =
-  /^(app|components|hooks|lib|db|drizzle|public|tests\/browser)\/|^(worker\.ts|vite\.config\.ts|playwright\.config\.ts|package\.json|package-lock\.json)$/;
+  /^(app|components|hooks|lib|db|drizzle|public|tests\/browser|tests\/components)\/|^(worker\.ts|vite\.config\.ts|playwright\.config\.ts|package\.json|package-lock\.json)$/;
 
 const SPEC = /^tests\/browser\/[\w./-]+\.spec\.ts$/;
 const MOST_SPECS = 10;
