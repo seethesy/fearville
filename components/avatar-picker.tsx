@@ -25,7 +25,9 @@ export async function portrait(file: File) {
     const context = canvas.getContext('2d');
     if (!context) throw Error('Your browser could not prepare this photo.');
     const side = Math.min(bitmap.width, bitmap.height);
-    context.fillStyle = '#202b34';
+    context.fillStyle = getComputedStyle(
+      document.documentElement,
+    ).getPropertyValue('--slate-top');
     context.fillRect(0, 0, 128, 128);
     context.drawImage(
       bitmap,

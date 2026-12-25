@@ -122,6 +122,12 @@
   .action-spinner {
   margin-right: 0;
 }
+/* The small size, in a row, a card or a popup's foot. */
+.button-small {
+  min-height: var(--control-small);
+  border-radius: var(--shape-small);
+  font-size: 1.125rem;
+}
 .full {
   width: 100%;
 }
@@ -162,6 +168,32 @@
 }
 .icon-button[aria-pressed='true'],
 .icon-button[aria-expanded='true'] {
+  color: var(--gold);
+}
+
+/* A row of titles over a line. The current one is gold and its line is lit. */
+.tab-row {
+  display: flex;
+}
+.tab-row > button {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px;
+  border: 0;
+  border-bottom: 2.5px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--soft);
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.tab-row > button:is(.active, [aria-pressed='true'], [data-active]) {
+  border-bottom-color: var(--fire);
+  background: none;
+  box-shadow: 0 8px 10px -9px var(--fire);
   color: var(--gold);
 }
 
@@ -237,6 +269,171 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not(
 input::placeholder,
 textarea::placeholder {
   color: var(--mute);
+}
+
+select {
+  min-height: var(--control-small);
+  padding: 8px 12px;
+  border: 1.5px solid var(--input);
+  border-radius: var(--shape-field);
+  background: var(--field);
+  color: var(--text);
+  font-size: 1rem;
+}
+select:disabled {
+  opacity: 0.55;
+}
+
+/* A checkbox: a dark well with a light outline when off, lantern gold with a
+   dark check when on. */
+input[type='checkbox'] {
+  position: relative;
+  flex-shrink: 0;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  box-shadow: inset 0 0 0 2px var(--teal-line);
+  cursor: pointer;
+}
+input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  background: var(--gold-ink);
+  clip-path: polygon(14% 44%, 0 60%, 40% 96%, 100% 22%, 85% 6%, 39% 66%);
+  opacity: 0;
+}
+input[type='checkbox']:checked {
+  background: linear-gradient(var(--gold-top), var(--gold-mid));
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 10px color-mix(in srgb, var(--fire) 45%, transparent);
+}
+input[type='checkbox']:checked::after {
+  opacity: 1;
+}
+/* A setting that is on or off at once is a switch: the knob moves to the
+   right and lights up. */
+.check-setting input[type='checkbox'] {
+  width: 50px;
+  height: 30px;
+  border-radius: 50px;
+}
+.check-setting input[type='checkbox']::after {
+  inset: 4px auto auto 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--mute);
+  clip-path: none;
+  opacity: 1;
+  transition: transform 0.15s ease;
+}
+.check-setting input[type='checkbox']:checked {
+  background: var(--amber-line);
+  box-shadow:
+    inset 0 0 0 2px var(--gold),
+    0 0 10px color-mix(in srgb, var(--fire) 45%, transparent);
+}
+.check-setting input[type='checkbox']:checked::after {
+  background: var(--bright);
+  transform: translateX(20px);
+}
+input[type='checkbox']:disabled {
+  filter: grayscale(0.85) brightness(0.62);
+  cursor: not-allowed;
+}
+
+/* A slider: `--fill` is how far it is filled, as a percentage. */
+input[type='range'] {
+  --track: linear-gradient(
+    90deg,
+    var(--gold-mid) var(--fill, 0%),
+    var(--well) var(--fill, 0%)
+  );
+  appearance: none;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 50px;
+  background: var(--track);
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+input[type='range']::-moz-range-track {
+  height: 10px;
+  border-radius: 50px;
+  background: var(--track);
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -8px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 38% 32%,
+    var(--bright),
+    var(--gold-top) 60%,
+    var(--gold-line)
+  );
+}
+input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--gold-top);
+}
+input[type='range']:disabled {
+  filter: grayscale(1) brightness(0.6);
+  cursor: not-allowed;
+}
+
+/* A bar that fills up: a level's XP. */
+progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50px;
+  background: var(--night);
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+progress::-webkit-progress-bar {
+  background: var(--night);
+}
+progress::-webkit-progress-value {
+  border-radius: 50px;
+  background: linear-gradient(90deg, var(--fire), var(--gold));
+}
+progress::-moz-progress-bar {
+  border-radius: 50px;
+  background: linear-gradient(90deg, var(--fire), var(--gold));
+}
+/* High contrast mode paints no backgrounds, so the browser draws these. */
+@media (forced-colors: active) {
+  input[type='checkbox'],
+  input[type='range'],
+  progress {
+    appearance: auto;
+  }
+  input[type='checkbox']::after {
+    display: none;
+  }
 }
 
 /* How many things wait, unread messages first. */

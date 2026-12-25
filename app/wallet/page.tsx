@@ -112,7 +112,7 @@ export default function Wallet() {
           <AccountPanel />
         </>
       ) : (
-        <section className="wallet-panel">
+        <section className="panel wallet-panel">
           <h2 aria-live="polite">
             {view
               ? text('wallet.balance', { amount: view.balance })

@@ -331,7 +331,7 @@ export default function Home() {
       <HubShell active="Play" title={text('nav.play')}>
         {saved}
         <div className="play-layout">
-          <section className="panel" aria-labelledby="join-title">
+          <section className="panel frame-gold" aria-labelledby="join-title">
             <h2 id="join-title">Join a game</h2>
             {join}
             {status('join')}

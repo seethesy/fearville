@@ -7,7 +7,9 @@ export default function Shop() {
   return (
     <HubShell active="Account" title={text('shop.title')}>
       <TrustBalance />
-      <p>{text('shop.soon')}</p>
+      <section className="panel section-gap">
+        <p>{text('shop.soon')}</p>
+      </section>
     </HubShell>
   );
 }

@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import { useAccount, accountAction } from './account-context';
 import { load, social } from '@/components/social/api';
 import { defaultPrivacy, type Privacy } from '@/lib/social/privacy-options';
@@ -86,6 +86,7 @@ export function SettingsPanel() {
               min="0"
               max="100"
               value={preferences[key]}
+              style={{ '--fill': `${preferences[key]}%` } as CSSProperties}
               onChange={(e) =>
                 preview({ ...preferences, [key]: Number(e.target.value) })
               }
