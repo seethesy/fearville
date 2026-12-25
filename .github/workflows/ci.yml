@@ -45,9 +45,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
           fetch-depth: 0
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: 22.x # satisfies engines (>=22.13)
+      # No setup-node: the scripts here and the formatter run on the Node of the
+      # runner image, and this job holds up every other one.
       - name: Changed files
         id: changes
         run: |
@@ -73,10 +72,9 @@ jobs:
           # line, so names with spaces reach oxfmt intact.
           files=$(node scripts/changed-files.mjs changed.txt)
           [ -z "$files" ] && { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          # Only the formatter, at the version `npm run check` uses. That
-          # package and everything it depends on are pinned to exact versions.
-          version=$(node -p "require('./package.json').devDependencies.oxfmt")
-          npm install --prefix "$RUNNER_TEMP/oxfmt" --ignore-scripts --no-audit --no-fund --loglevel=error "oxfmt@$version"
+          # Only the formatter, at the version `npm run check` uses.
+          node scripts/formatter-lock.mjs "$RUNNER_TEMP/oxfmt"
+          npm ci --prefix "$RUNNER_TEMP/oxfmt" --ignore-scripts --no-audit --no-fund --loglevel=error
           export PATH="$RUNNER_TEMP/oxfmt/node_modules/.bin:$PATH"
           if [ "$SAME_REPO" != "true" ]; then
             # Forks: check only.
