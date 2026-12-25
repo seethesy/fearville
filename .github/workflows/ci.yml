@@ -42,7 +42,6 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22.x # satisfies engines (>=22.13)
-          cache: npm
       - name: Changed files
         id: changes
         run: |
@@ -68,13 +67,17 @@ jobs:
           # line, so names with spaces reach oxfmt intact.
           files=$(node scripts/changed-files.mjs changed.txt)
           [ -z "$files" ] && { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          npm ci --no-audit --no-fund --loglevel=error
+          # Only the formatter, at the version `npm run check` uses. That
+          # package and everything it depends on are pinned to exact versions.
+          version=$(node -p "require('./package.json').devDependencies.oxfmt")
+          npm install --prefix "$RUNNER_TEMP/oxfmt" --ignore-scripts --no-audit --no-fund --loglevel=error "oxfmt@$version"
+          export PATH="$RUNNER_TEMP/oxfmt/node_modules/.bin:$PATH"
           if [ "$SAME_REPO" != "true" ]; then
             # Forks: check only.
-            printf '%s\n' "$files" | xargs -d '\n' npx oxfmt --check
+            printf '%s\n' "$files" | xargs -d '\n' oxfmt --check
             echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          printf '%s\n' "$files" | xargs -d '\n' npx oxfmt > /dev/null
+          printf '%s\n' "$files" | xargs -d '\n' oxfmt > /dev/null
           if git diff --quiet || [ "$(git log -1 --format=%an)" = "github-actions[bot]" ]; then
             git checkout -- .
             echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0
@@ -179,8 +182,8 @@ jobs:
           node-version: 22.x
           cache: npm
       - run: npm ci --no-audit --no-fund --loglevel=error
-      - name: Build the Worker once for every shard
-        run: npm run --silent build
+      - name: Build the Worker and migrate a database once for every shard
+        run: npm run --silent test:browser -- --build-only
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: browser-dist
@@ -208,8 +211,10 @@ jobs:
         with:
           name: browser-dist
           path: dist/
+      # The headless shell of the installed @playwright/test and the ffmpeg its
+      # videos need. The runner image already has the libraries Chromium loads.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --only-shell chromium
       - name: Browser suite, shard ${{ matrix.shard }}/6
         env:
           CI: 'true'

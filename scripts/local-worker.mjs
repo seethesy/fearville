@@ -2,18 +2,28 @@
 // D1 database. Shared by the integration runner (scripts/run-integration.mjs)
 // and the browser smoke suite (scripts/run-browser.mjs).
 //
-//   buildWorker({ logDir });                        once
+//   buildWorker({ logDir });                              once
 //   const template = await migrateDatabase({ logDir });   once
 //   const worker = await startLocalWorker({ logDir, template });
 //   ... use worker.url, and worker.sql as CT_D1_URL ...
 //   await worker.stop();
 //
 // Each started worker gets its own port and its own D1 persist directory (a
-// copy of the migrated template, or migrated itself without one), so several
-// can run side by side. `startLocalWorker({ build: true })` builds first. A failing build, migration or start prints `FAIL <step>` plus the
-// last ~30 lines, writes the full output to `<logDir>/<step>.log` and exits 1.
+// copy of the migrated template), so several can run side by side. A failing
+// build, migration or start prints `FAIL <step>` plus the last ~30 lines,
+// writes the full output to `<logDir>/<step>.log` and exits 1.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -91,7 +101,7 @@ function temporaryPersist() {
  * applied migration as success. Applying them takes Wrangler several
  * seconds, so side-by-side workers copy one migrated template instead.
  */
-export async function migrateDatabase({ logDir, name = '' }) {
+export async function migrateDatabase({ logDir }) {
   mkdirSync(logDir, { recursive: true });
   const persist = temporaryPersist();
   await quiet(
@@ -107,31 +117,60 @@ export async function migrateDatabase({ logDir, name = '' }) {
       '--persist-to',
       persist,
     ],
-    `migrations${name ? `-${name}` : ''}`,
+    'migrations',
     logDir,
   );
   return persist;
 }
 
+// A migrated database kept with the build, so a run that reuses the build does
+// not wait for Wrangler. Only dist/client and dist/server are ever deployed.
+const BUILT_DATABASE = path.join('dist', 'test-d1');
+const MADE_FROM = path.join(BUILT_DATABASE, 'migrations.sha256');
+
+/** Changes whenever a migration is added or edited. */
+function migrationsHash() {
+  const hash = createHash('sha256');
+  for (const file of readdirSync('drizzle').sort())
+    if (file.endsWith('.sql'))
+      hash.update(file).update(readFileSync(path.join('drizzle', file)));
+  return hash.digest('hex');
+}
+
 /**
- * Serve dist/ on a free port from a fresh D1 persist directory: a copy of
- * `template` (from `migrateDatabase`) when given, else newly migrated. `name` keeps the step logs of side-by-side workers apart
- * (`migrations-<name>.log`, `server-<name>.log`).
+ * Build the Worker into dist/ and, at the same time, migrate a database and
+ * keep it there as a template for `startLocalWorker` ({@link builtDatabase}).
  */
-export async function startLocalWorker({
-  build = false,
-  logDir,
-  name = '',
-  template,
-}) {
+export async function buildWithDatabase({ logDir }) {
+  const migrated = migrateDatabase({ logDir });
+  buildWorker({ logDir });
+  const template = await migrated;
+  rmSync(BUILT_DATABASE, { recursive: true, force: true });
+  cpSync(template, BUILT_DATABASE, { recursive: true });
+  writeFileSync(MADE_FROM, migrationsHash());
+}
+
+/**
+ * The migrated database kept with the build, or undefined when there is none
+ * or the migrations have changed since.
+ */
+export function builtDatabase() {
+  return existsSync(MADE_FROM) &&
+    readFileSync(MADE_FROM, 'utf8') === migrationsHash()
+    ? BUILT_DATABASE
+    : undefined;
+}
+
+/**
+ * Serve dist/ on a free port from its own copy of `template`, a migrated D1
+ * persist directory. `name` keeps the logs of side-by-side workers apart
+ * (`server-<name>.log`).
+ */
+export async function startLocalWorker({ logDir, name = '', template }) {
   mkdirSync(logDir, { recursive: true });
-  if (build) buildWorker({ logDir });
   const suffix = name ? `-${name}` : '';
-  let persist;
-  if (template) {
-    persist = temporaryPersist();
-    cpSync(template, persist, { recursive: true });
-  } else persist = await migrateDatabase({ logDir, name });
+  const persist = temporaryPersist();
+  cpSync(template, persist, { recursive: true });
 
   // Start the compiled worker on a free port, with its SQL endpoint on another.
   const port = await freePort();
