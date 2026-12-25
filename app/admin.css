@@ -138,6 +138,20 @@ button.editable-text {
   min-height: 0;
 }
 
+/* The current page keeps the size of its neighbours. */
+.admin-shell nav .primary {
+  min-height: var(--control-small);
+  border-radius: var(--shape-small);
+  font-size: 1.125rem;
+}
+.admin-shell button:not([class]) {
+  color: var(--gold);
+}
+.admin-browse-grid select {
+  width: 100%;
+  min-width: 0;
+}
+
 /* Banner shown while the admin browses the normal UI. */
 .admin-view-bar {
   position: sticky;
