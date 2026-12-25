@@ -41,7 +41,10 @@ try {
       {
         env: {
           ...env,
-          BROWSER_TEST_URL: 'https://staging.fearville.app',
+          // One server, without the SQL endpoint a local one has.
+          BROWSER_TEST_SERVERS: JSON.stringify([
+            { url: 'https://staging.fearville.app', sql: '' },
+          ]),
           SMOKE_ACCOUNT_TOKEN: accounts[0].token,
         },
         stdio: 'inherit',

@@ -110,6 +110,13 @@ async function expectReports(page: Page, reports: Report[], count: number) {
   expect(reports).toHaveLength(count);
 }
 
+/** What the page printed for each error nothing caught, as it happens. */
+function thrownErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  return errors;
+}
+
 const errorTitle = (page: Page) =>
   page.getByRole('heading', { level: 1, name: 'Something went wrong.' });
 
@@ -245,11 +252,18 @@ test('a report from a table names the table and the phase, and nothing of the ga
 
 test('a page that keeps failing stops after ten reports', async ({ page }) => {
   const { reports } = await standInForSentry(page);
+  const errors = thrownErrors(page);
   await page.goto('/privacy');
   await throwErrors(page, 'Again', 11);
   await expect.poll(() => reports.length).toBe(10);
   await throwErrors(page, 'And again');
-  await page.waitForTimeout(500);
+  await expect.poll(() => errors.at(-1)).toBe('And again 0');
+  // What the page itself sends to the same address after that error arrives
+  // next, so no report is on its way.
+  await page.evaluate(() =>
+    fetch('https://sentry.test/after', { method: 'POST', body: '\n\n"after"' }),
+  );
+  expect(reports.pop()).toBe('after');
   expect(reports).toHaveLength(10);
 
   // A new page load starts again.
@@ -267,8 +281,7 @@ test('without an address to send to, an error causes no request', async ({
   ).toHaveCount(0);
   const { origin } = new URL(page.url());
   const requests: string[] = [];
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = thrownErrors(page);
   await page.waitForLoadState('networkidle');
   page.on('request', (request) => {
     // The site's own polling goes on.
@@ -277,6 +290,7 @@ test('without an address to send to, an error causes no request', async ({
   });
   await throwErrors(page, 'Unreported');
   await expect.poll(() => errors).toEqual(['Unreported 0']);
-  await page.waitForTimeout(500);
-  expect(requests).toEqual([]);
+  // The first request after the error is one the page is told to make.
+  await page.evaluate(() => fetch('/privacy?after'));
+  expect(requests).toEqual([`${origin}/privacy?after`]);
 });

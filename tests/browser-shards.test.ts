@@ -58,10 +58,19 @@ void test('a spec without a timing counts as the median and runs once; a timing 
 });
 
 const run = (...durations: number[]) => ({
-  tests: [{ results: durations.map((duration) => ({ duration })) }],
+  tests: [
+    {
+      projectName: 'chromium',
+      results: durations.map((duration) => ({ duration })),
+    },
+  ],
+});
+/** The same test in the WebKit job, whose report is merged with the shards'. */
+const onWebKit = (duration: number) => ({
+  tests: [{ projectName: 'webkit', results: [{ duration }] }],
 });
 
-void test('a report adds up each spec’s tests, nested ones too, with the last run of a repeated test', () => {
+void test('a report adds up each spec’s tests, nested ones too, with the last run of a repeated test and without the WebKit job', () => {
   assert.deepEqual(
     specSeconds({
       suites: [
@@ -70,7 +79,7 @@ void test('a report adds up each spec’s tests, nested ones too, with the last 
           specs: [run(1_000)],
           suites: [{ file: 'b.spec.ts', specs: [run(9_000, 2_240), run()] }],
         },
-        { file: 'a.spec.ts', specs: [run(500)] },
+        { file: 'a.spec.ts', specs: [run(500), onWebKit(7_000)] },
       ],
     }),
     { 'a.spec.ts': 0.5, 'b.spec.ts': 3.2 },

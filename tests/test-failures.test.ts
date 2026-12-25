@@ -58,7 +58,7 @@ node:internal/deps/undici/undici:15503
             ^
 
 TypeError: fetch failed
-    at async call (file:///home/runner/work/fearville/fearville/tests/accounts-integration.mjs:23:20)
+    at async call (file:///home/runner/work/fearville/fearville/tests/accounts-integration.ts:23:20)
   [cause]: Error: read ECONNRESET
 
 PASS admin-integration (7.0s)
@@ -67,11 +67,43 @@ integration: 38 passed, 1 failed (95s)`;
     {
       flaky: false,
       name: 'accounts-integration',
-      where: 'tests/accounts-integration.mjs:23',
+      where: 'tests/accounts-integration.ts:23',
       error: 'TypeError: fetch failed',
     },
   ]);
   assert.deepEqual(readFailures('PASS square-integration (7.5s)'), []);
+});
+
+void test('failing cases of a suite are read by name, without a second entry for the suite', () => {
+  const log = `FAIL feedback-integration (3.2s)
+Ran in lane2; its server log is work/integration-logs/server-lane2.log.
+FAIL feedback-integration: Feedback › a guest sends feedback (once)
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+500 !== 200
+
+    at TestContext.<anonymous> (file:///home/runner/work/fearville/fearville/tests/feedback-integration.ts:41:12)
+
+FAIL feedback-integration: a refused form keeps its text
+Error: no answer
+
+PASS integration (7.0s)
+integration: 38 passed, 1 failed (95s)`;
+  assert.deepEqual(readFailures(asJobLog(log)), [
+    {
+      flaky: false,
+      name: 'feedback-integration: Feedback › a guest sends feedback (once)',
+      where: 'tests/feedback-integration.ts:41',
+      error:
+        'AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:',
+    },
+    {
+      flaky: false,
+      name: 'feedback-integration: a refused form keeps its text',
+      where: 'tests/feedback-integration.ts',
+      error: 'Error: no answer',
+    },
+  ]);
 });
 
 const BROWSER = `  1) [chromium] › tests/browser/day-voting.spec.ts:41:5 › a player votes ────

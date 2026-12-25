@@ -75,7 +75,7 @@ void test('the comment names the date, commit, job, tests and errors, each test 
       why: 'rerun',
       job: 'integration',
       name: 'accounts-integration',
-      where: 'tests/accounts-integration.mjs:23',
+      where: 'tests/accounts-integration.ts:23',
       error: 'TypeError: fetch failed',
     },
     vote,
@@ -89,7 +89,7 @@ Failed, then passed when the job ran again:
 
 Job \`integration\`
 
-- \`accounts-integration\`, \`tests/accounts-integration.mjs:23\`: \`TypeError: fetch failed\`
+- \`accounts-integration\`, \`tests/accounts-integration.ts:23\`: \`TypeError: fetch failed\`
 
 Browser tests that failed, then passed on their retry:
 

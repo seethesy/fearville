@@ -16,7 +16,7 @@ const servers = JSON.parse(process.env.BROWSER_TEST_SERVERS) as {
 // tells it which server is its own.
 const server = servers[Number(process.env.TEST_PARALLEL_INDEX ?? 0)];
 const baseURL = server.url;
-// Where `d1` (tests/local-d1.mjs) runs a spec's fixture SQL.
+// Where `d1` (tests/local-d1.ts) runs a spec's fixture SQL.
 process.env.CT_D1_URL = server.sql;
 // Local-only override for machines that cannot download Playwright's Chromium.
 // Video needs Playwright's ffmpeg, which is installed alongside its Chromium,

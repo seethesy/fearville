@@ -26,7 +26,7 @@ export const JOBS = {
   // Format a pull request.
   formatter: ['oxfmt'],
   // Run browser specs against the built Worker. Wrangler brings Miniflare.
-  browser: ['@playwright/test', 'wrangler'],
+  browser: ['@axe-core/playwright', '@playwright/test', 'wrangler'],
   // Merge the reports of the browser shards.
   report: ['@playwright/test'],
 };

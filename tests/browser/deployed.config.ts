@@ -6,7 +6,10 @@
 import { defineConfig } from '@playwright/test';
 import suite from '../../playwright.config.ts';
 
-if (process.env.BROWSER_TEST_URL !== 'https://staging.fearville.app')
+if (
+  suite.use?.baseURL !== 'https://staging.fearville.app' ||
+  suite.workers !== 1
+)
   throw Error('The deployed smoke runs against staging only.');
 
 export default defineConfig({

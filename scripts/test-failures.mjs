@@ -1,6 +1,7 @@
 // Reads the failing tests back out of a test log: the `FAIL name (file)`
 // blocks of scripts/quiet-reporter.mjs, scripts/run-integration.mjs and
-// scripts/browser-reporter.mjs, and the last one's `FLAKY` blocks.
+// scripts/browser-reporter.mjs, the last one's `FLAKY` blocks, and the
+// `FAIL suite: case` blocks of scripts/integration-reporter.mjs.
 import { stripVTControlCharacters } from 'node:util';
 
 // GitHub starts every line of a downloaded job log with the time.
@@ -8,6 +9,8 @@ const TIME = /^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z ?/;
 const HEADER = /^(FAIL|FLAKY) (.+)$/;
 // The next test, a runner's own summary line or a GitHub command.
 const END = /^(FAIL|FLAKY|PASS) |^\w[\w ]*: (\d+ passed|ok\b|FAILED)|^##\[/;
+// An integration suite is named after its file.
+const CASE = /^((?:[\w-]+-)?integration): /;
 const ERROR = /^\w*Error( \[\w+\])?: /;
 const LONGEST = 300;
 
@@ -30,18 +33,20 @@ export function publicLine(line) {
 
 /** @param {string} header @param {string[]} block */
 function readName(header, block) {
-  const [, name, place] = /^(.+) \(([^()]+)\)$/.exec(header) ?? [];
-  // An integration suite is named after its file and followed by its time.
-  const file = /^[\d.]+s$/.test(place ?? '')
-    ? `tests/${name}.mjs`
-    : /^tests\/\S+$/.test(place ?? '')
-      ? place
-      : null;
-  if (!file) return { name: header, where: null };
-  if (/:\d+$/.test(file)) return { name, where: file };
-  const frame = block.find((line) => line.includes(`${file}:`));
-  const line = frame?.split(`${file}:`)[1].match(/^\d+/)?.[0];
-  return { name, where: line ? `${file}:${line}` : file };
+  /** @param {string} file The place of the stack line in it, if there is one. */
+  const inFile = (file) => {
+    const frame = block.find((line) => line.includes(`${file}:`));
+    const line = frame?.split(`${file}:`)[1].match(/^\d+/)?.[0];
+    return line ? `${file}:${line}` : file;
+  };
+  const [, name, place = ''] = /^(.+) \(([^()]+)\)$/.exec(header) ?? [];
+  if (/^tests\/\S+:\d+$/.test(place)) return { name, where: place };
+  if (/^tests\/\S+$/.test(place)) return { name, where: inFile(place) };
+  // A suite that failed outside its cases, followed by its time.
+  if (/^[\d.]+s$/.test(place))
+    return { name, where: inFile(`tests/${name}.ts`) };
+  const suite = CASE.exec(header)?.[1];
+  return { name: header, where: suite ? inFile(`tests/${suite}.ts`) : null };
 }
 
 /**
@@ -59,6 +64,9 @@ export function readFailures(log) {
     if (!header) return;
     const rest = lines.slice(index + 1);
     const end = rest.findIndex((next) => END.test(next));
+    // A suite's own line only adds its time to the cases listed under it.
+    const suite = /^(\S+) \([\d.]+s\)$/.exec(header)?.[1];
+    if (suite && rest[end]?.startsWith(`FAIL ${suite}: `)) return;
     const block = (end < 0 ? rest : rest.slice(0, end)).map((next) =>
       next.trim(),
     );

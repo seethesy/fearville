@@ -19,7 +19,7 @@ import {
   removeSmokeAccounts,
   smokeAccounts,
 } from '../../scripts/smoke-accounts.mjs';
-import { d1 } from '../local-d1.mjs';
+import { d1 } from '../local-d1.ts';
 import { DESKTOP, PHONE, skipTutorials } from './support';
 
 /** Set on staging, where the runner adds and removes the account. */
