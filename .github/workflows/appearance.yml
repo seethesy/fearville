@@ -1,0 +1,112 @@
+name: Appearance report
+
+# Which key screens look different from main (docs/testing.md#appearance-report).
+# A report, not a gate: it never fails a pull request and is not part of CI's
+# `browser` check. A push to main stores the pictures later pull requests are
+# compared with. No picture is committed.
+on:
+  pull_request:
+    # What changes a screen: the same paths as `ui` in scripts/ci-changes.mjs,
+    # and the report itself.
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'hooks/**'
+      - 'lib/**'
+      - 'db/**'
+      - 'drizzle/**'
+      - 'public/**'
+      - 'tests/browser/**'
+      - 'worker.ts'
+      - 'vite.config.ts'
+      - 'playwright.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/appearance-report.mjs'
+      - '.github/workflows/appearance.yml'
+  push:
+    branches: [main]
+
+concurrency:
+  group: appearance-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read # the pictures of an earlier run on main
+
+jobs:
+  screens:
+    name: appearance report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Fonts and rendering are the same on both sides only inside one image.
+    # Its version is @playwright/test's (tests/appearance-report.test.ts).
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      CAPTURE: npm run --silent test:browser -- --no-build --config=tests/browser/appearance.config.ts
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - run: npm run --silent build
+
+      - name: Capture the baseline
+        if: github.event_name == 'push'
+        run: $CAPTURE --update-snapshots
+      - name: Store the baseline
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: appearance-baseline
+          path: work/appearance/main/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Find the newest baseline
+        id: baseline
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The image has no `gh`.
+        run: |
+          curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/appearance.yml/runs?branch=main&event=push&status=success&per_page=1" > runs.json || echo '{}' > runs.json
+          echo "run=$(node -p "require('./runs.json').workflow_runs?.[0]?.id ?? ''")" >> "$GITHUB_OUTPUT"
+      - name: Fetch it
+        id: fetch
+        if: steps.baseline.outputs.run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: appearance-baseline
+          path: work/appearance/main/
+          run-id: ${{ steps.baseline.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Compare
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          FOUND: ${{ steps.fetch.outcome }}
+        run: |
+          # Without a baseline, two captures of this branch show whether the
+          # screens come out the same twice.
+          [ "$FOUND" = success ] || $CAPTURE --update-snapshots
+          $CAPTURE --update-snapshots=none
+      - name: Report
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          FOUND: ${{ steps.fetch.outcome }}
+        run: node scripts/appearance-report.mjs work/appearance/results.json $([ "$FOUND" = success ] || echo --no-baseline)
+      - name: Upload the pictures of changed screens
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: appearance-changes
+          path: work/appearance/changed/
+          if-no-files-found: ignore
+          retention-days: 14
