@@ -58,6 +58,34 @@ export async function openPuzzle(
   await expectPlaying(page, pattern);
 }
 
+/**
+ * Open the Puzzle Room on a laboratory board of the spec's own, whatever the
+ * difficulties deal: each vial as letters, bottom first, `a` for liquid 0.
+ */
+export async function openLabBoard(
+  page: Page,
+  shelves: readonly string[],
+  units: number,
+) {
+  const vials: Vial[] = shelves.map((liquids, i) => ({
+    id: `v${i}`,
+    shape: 0,
+    layers: Array.from(liquids, (letter) => letter.charCodeAt(0) - 97),
+    units,
+  }));
+  const puzzle: StandalonePuzzle = {
+    pattern: 'lab',
+    difficulty: 'hard',
+    seed: 'board',
+    revision: 1,
+    lab: { vials, par: solveLab(vials)?.length ?? 0 },
+  };
+  await page.route('**/api/puzzles', (route) =>
+    route.fulfill({ json: { puzzle } }),
+  );
+  await openPuzzle(page, 'lab', 'board', 'hard');
+}
+
 /** Tap a puzzle's card on the choosing screen; its playing screen opens. */
 export async function startFromCard(page: Page, pattern: PuzzlePattern) {
   await page

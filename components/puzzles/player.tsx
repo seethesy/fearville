@@ -5,7 +5,7 @@ import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { boardSolved, slide, solveBoard } from '@/lib/rite/board';
-import { labSolved, pour, solveLab } from '@/lib/rite/lab';
+import { labSolved, pour, solveLab, type Pour } from '@/lib/rite/lab';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
 import { controlLabel } from '@/lib/rite/ritual';
 import {
@@ -89,6 +89,8 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   );
   const [notice, setNotice] = useState('');
   const [hint, setHint] = useState('');
+  // The pour the hint proposes, marked on the shelves while the hint shows.
+  const [hintedPour, setHintedPour] = useState<Pour>();
   const [reset, setReset] = useState(0);
   // Consecutive one-space arrow taps on the same Escape piece count
   // as one slide, like a drag; this holds that piece's id between taps.
@@ -215,9 +217,10 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     } else if (puzzle.lab) {
       const path = solveLab(position.vials, 25000, performance.now() + 100);
       const move = path?.[0];
-      if (move)
-        text = `Pour vial ${position.vials.findIndex((vial) => vial.id === move.from) + 1} into vial ${position.vials.findIndex((vial) => vial.id === move.to) + 1}. This is the next step on a solution path.`;
-      else {
+      if (move) {
+        text = `Pour vial ${position.vials.findIndex((vial) => vial.id === move.from) + 1} into vial ${position.vials.findIndex((vial) => vial.id === move.to) + 1}, marked with arrows.`;
+        setHintedPour(move);
+      } else {
         setNotice(
           path === null
             ? 'This arrangement has no solution. Undo a pour or reset to the original puzzle.'
@@ -344,6 +347,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             key={reset}
             vials={position.vials}
             disabled={solved}
+            hinted={hint ? hintedPour : undefined}
             onPour={(from, to) => {
               const vials = pour(position.vials, { from, to });
               if (vials) change({ ...position, vials });

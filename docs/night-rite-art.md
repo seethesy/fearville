@@ -1,11 +1,14 @@
 # Night Rite artwork
 
-The approved painted assets are shared by the Night Rite and the standalone puzzle room. Runtime images live in `public/rite/`; `lib/rite/art-assets.ts` is the generated index. Labels, actions, puzzle state and rules stay in the application. The import adds 191 optimized WebP files, approximately 14.5 MiB in total; each screen loads only the images it displays.
+The approved painted assets are shared by the Night Rite and the standalone puzzle room. Runtime images live in `public/rite/`; `lib/rite/art-assets.ts` is the generated index. Labels, actions, puzzle state and rules stay in the application. Each screen loads only the images it displays.
 
 ## Registration and responsive layout
 
 - **Escape:** the active game remains 6×6. The painted 384px board has a 24px rim and 336px play area. The inner board occupies 6.25%–93.75% of its frame on both axes, so the existing percentage-based pieces and pointer measurements line up with the painted grid. Matching 7×7 and 8×8 images are included for future engine support.
-- **Laboratory:** `LaboratoryShelves` uses container queries to switch the room and its shelf anchors together. Vials keep the painted 60×106 glass, but only the three shapes whose body is wide from bottom to top are drawn: the straight jar, the cylinder and the wide jar. `lib/rite/vial-art.ts` maps each saved `Vial.shape` onto one of them (conical flask and bottle to the straight jar, test tube to the cylinder, round flask to the wide jar), so saved and generated puzzles keep their data, and gives each drawn shape a liquid clip just inside the glass and a layer height (17 units, 12.5 in the wide jar, whose short body keeps all four layers below its rim). Those heights are for a vial of four units; a vial that holds more or fewer fills to the same level, so its layers are thinner or taller. Each layer also has a static glow in its own colour (ink lifted so it shows on the dark room), drawn as a blurred copy behind the liquid so it never covers a neighbouring layer. The shelf baseline and the selected outline follow the drawn shape. `VialArt` is decorative: the shelf's button names the vial and a guide scene names its picture. Each rendered vial gets a React-generated clip ID; multiple vigils can safely reuse vial identifiers. Extra vials form another room rather than dropping game data or inventing a third painted shelf. Very narrow screens can scroll the shelves while keeping 44px targets.
+- **Laboratory:** `LaboratoryShelves` (`components/rite/art/laboratory/shelves.tsx`) draws the whole board on one canvas over a painted room, with a clear button over each vial that names it and takes the taps. CSS alone sets the field's height, so nothing moves when the drawing starts; on phones the Puzzle Room gives the board all the height its screen has left. `shelfLayout` in `lib/rite/vial-layout.ts` fits the board into the measured field: four vials to a shelf in a narrow field and six from 640px, or fewer, longer shelves where the liquids would get too thin, all vials one size and each target at least 44px wide. It then scales the room (`RITE_ART.lab`: portrait with two or three shelves, or landscape) until its painted shelves carry the vials. A vial's drawing follows its button's own transform, so a lift, a nudge and the outline of a refused pour move and mark both.
+  - `glass.ts` draws one vial: its liquids (picture over flat color, so a layer shows before its picture has loaded) and the glass. Liquid can be a part of a unit and stays level while the vial tilts (`lib/rite/liquid-surface.ts`). `full-vial.ts` draws a corked vial; `age`, the seconds since it filled, plays the cork going in. `liquids.ts` holds the ten colors and loads only the pictures a board needs.
+  - `shelf.ts` redraws only on a change, and frame by frame while something moves. `Shelf.play(movement)` plays a movement over the shelf (it says how the vials it involves look and draws above the rest), and `Shelf.filled(id)` starts a vial's `age`. `useShelf` returns the `Shelf`. Under Reduce motion and `.cosmetic-motion-off` the light in a full vial rests.
+  - `Vial.shape` stays in saved boards and does not change the drawing. `VialArt` is one vial's still picture for a guide.
 - **Sphinx:** locations keep their west-to-east order. The street and trays scroll together in the Night Rite. The standalone room retains its native selection controls and clue marking, with a painted street, tray frames and token previews. The tray corners use border-image slicing rather than scaling the ornament with the whole panel.
 - **Divination:** three Omens sets sit in the tablet's three pale bands. Altar controls use the chamber as scenery behind opaque readable cards. The symbols and all 28 setting illustrations remain separate assets.
 
@@ -23,11 +26,11 @@ The Night Rite guides (Rules section, `/rules`, Help and the night 1 tutorial ca
 
 ## Regenerating exports
 
-Run `scripts/import-rite-art.mjs` with the approved `fearville-puzzle-assets` and `fearville-background-assets` source pack directories:
+Run `scripts/import-rite-art.mjs` with the approved `fearville-puzzle-assets` and `fearville-background-assets` source pack directories, and a laboratory pack: `liquid-0.webp` to `liquid-9.webp`, `laboratory-two-shelves.webp` and `laboratory-three-shelves.webp`, copied as they are (the files in `public/rite/` serve):
 
 ```powershell
 $env:FEARVILLE_SHARP_MODULE = '<path to a separately installed Sharp module>'
-node scripts/import-rite-art.mjs --sprites '<sprite pack>' --surfaces '<surface pack>'
+node scripts/import-rite-art.mjs --sprites '<sprite pack>' --surfaces '<surface pack>' --laboratory '<laboratory pack>'
 ```
 
 Sharp is an authoring tool, not an app dependency. The importer preserves transparency, creates explicit density variants, and regenerates the index and provenance manifest. Do not hand-edit generated exports or add source atlases and review screenshots to the repository. Run `npm run check` before committing an import or a consuming component change.

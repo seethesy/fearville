@@ -13,7 +13,6 @@
 /* The frame is a shared panel. A puzzle's play surface inside it keeps the
    Night Rite palette: cream text and gold marks over its green scene. */
 .escape-puzzle,
-.lab-puzzle,
 .sphinx-puzzle,
 .divination-puzzle {
   color: var(--rite-cream);
@@ -386,43 +385,6 @@
 .escape-piece:focus-visible {
   outline: 3px solid white;
   z-index: 3;
-}
-.lab-shelves {
-  display: grid;
-  /* Twelve vials: two shelves of six. */
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 22px 8px;
-  background: linear-gradient(
-    transparent 44%,
-    #805b32 44%,
-    #3e2f1e 48%,
-    transparent 49%,
-    transparent 94%,
-    #805b32 94%,
-    #3e2f1e 98%,
-    transparent 99%
-  );
-  padding: 24px 0 10px;
-}
-.lab-shelves .vial {
-  background: transparent !important;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-  border-radius: 8px;
-  transition: transform 0.15s;
-}
-.vial svg {
-  width: 100%;
-  display: block;
-}
-.vial.selected {
-  transform: translateY(-5px);
-  outline: 2px dashed #d8b655;
-  box-shadow: 0 0 15px #dec65355;
-}
-.vial:disabled {
-  opacity: 0.85;
 }
 .rite-vote-sheet {
   position: relative;

@@ -1,5 +1,5 @@
 // Import the approved painted art; no image generation or game data is involved.
-// node scripts/import-rite-art.mjs --sprites <sprite-pack> --surfaces <surface-pack>
+// node scripts/import-rite-art.mjs --sprites <sprite-pack> --surfaces <surface-pack> --laboratory <laboratory-pack>
 // Supply Sharp outside app dependencies with FEARVILLE_SHARP_MODULE if needed.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -8,12 +8,13 @@ import { createHash } from 'node:crypto';
 
 const args = process.argv.slice(2);
 const option = (name) => args[args.indexOf(name) + 1];
-if (!args.includes('--sprites') || !args.includes('--surfaces'))
+if (!['--sprites', '--surfaces', '--laboratory'].every((n) => args.includes(n)))
   throw Error(
-    'Pass --sprites <approved sprite pack> --surfaces <approved surface pack>.',
+    'Pass --sprites <approved sprite pack> --surfaces <approved surface pack> --laboratory <approved laboratory pack>.',
   );
 const spriteRoot = path.resolve(option('--sprites'));
 const surfaceRoot = path.resolve(option('--surfaces'));
+const laboratoryRoot = path.resolve(option('--laboratory'));
 const require = createRequire(import.meta.url);
 const sharp = require(process.env.FEARVILLE_SHARP_MODULE || 'sharp');
 const destination = path.resolve('public/rite');
@@ -42,8 +43,26 @@ async function exportImage(source, relative, width, height, lossless = true) {
   });
   return '/rite/' + relative;
 }
+/** Copies a picture that is already an optimized WebP, byte for byte. */
+async function copyImage(source, relative) {
+  const data = await readFile(source);
+  const { width, height } = await sharp(data).metadata();
+  const target = path.join(destination, relative);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, data);
+  imported.push({
+    file: '/rite/' + relative,
+    width,
+    height,
+    bytes: data.length,
+    sourceSha256: createHash('sha256').update(data).digest('hex'),
+  });
+  return { src: '/rite/' + relative, width, height };
+}
 const spriteMap = {};
 for (const asset of sprites.assets) {
+  // The laboratory draws its glass and takes its liquids from its own pack.
+  if (asset.name.startsWith('laboratory/')) continue;
   const variants = [];
   for (const scale of [1, 2]) {
     const name = 'sprites/' + asset.name + (scale === 2 ? '@2x' : '') + '.webp';
@@ -110,6 +129,7 @@ for (const [name, source] of Object.entries({
 }
 const sceneMap = {};
 for (const [key, scene] of Object.entries(surfaces.scenes)) {
+  if (key === 'laboratory-portrait') continue;
   const { width, height } = scene.nativeSize;
   // Fit within the native painting, with no synthetic resolution increase.
   const w = key.endsWith('portrait') ? 900 : 1600,
@@ -123,16 +143,39 @@ for (const [key, scene] of Object.entries(surfaces.scenes)) {
   );
   sceneMap[key] = src;
 }
+const liquids = [];
+for (let i = 0; i < 10; i++) {
+  const name = 'liquid-' + i + '.webp';
+  liquids.push(
+    (await copyImage(path.join(laboratoryRoot, name), 'liquids/' + name)).src,
+  );
+}
+/** Where each laboratory scene's shelves stand, as parts of its height. */
+const lab = {};
+for (const [key, shelfBaselines] of Object.entries({
+  two: [0.4075, 0.7377],
+  three: [0.3064, 0.5542, 0.802],
+})) {
+  const scene = 'laboratory-' + key + '-shelves';
+  const { src, width, height } = await copyImage(
+    path.join(laboratoryRoot, scene + '.webp'),
+    'scenes/' + scene + '.webp',
+  );
+  sceneMap[scene] = src;
+  lab[key] = { scene, shelfBaselines, width, height };
+}
+lab.landscape = {
+  scene: surfaces.laboratory.landscape.scene,
+  shelfBaselines: surfaces.laboratory.landscape.shelfBaselines,
+  width: 1600,
+  height: 900,
+};
 const data = {
   sprites: spriteMap,
   surfaces: surfaceMap,
   scenes: sceneMap,
-  vialPaths: sprites.vials.shapes.map((shape) => shape.path),
-  vialBottoms: surfaces.laboratory.visibleVialBottoms,
-  lab: {
-    portrait: surfaces.laboratory.portrait,
-    landscape: surfaces.laboratory.landscape,
-  },
+  liquids,
+  lab,
   boards: surfaces.escape.boards.map(({ n, canvas, play, exit, withGrid }) => ({
     n,
     canvas,

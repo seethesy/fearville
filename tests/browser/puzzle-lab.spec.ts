@@ -1,4 +1,5 @@
-// Alchemist's Laboratory vials are large enough to tap on phones,
+// Alchemist's Laboratory: the largest board shows whole on a phone's screen
+// with the tools, its vials are large enough to tap,
 // a selected vial lifts off the shelf, a pour marks the receiving vial, and a
 // vial full of one liquid is locked.
 import { expect, test, type Page } from '@playwright/test';
@@ -8,10 +9,12 @@ import {
   box,
   DESKTOP,
   metric,
+  openLabBoard,
   openPuzzle,
   PHONE,
   readShelves,
 } from './puzzles';
+import { expectNoSidewaysScroll, motionOn } from './support';
 
 /** A pour that `pour` (lib/rite/lab.ts) refuses, from a vial that can be picked. */
 function illegalPour(vials: Vial[]) {
@@ -39,6 +42,50 @@ async function hintedPour(page: Page) {
   return { from: Number(m![1]) - 1, to: Number(m![2]) - 1 };
 }
 
+/** Ten liquids of six units in twelve vials, the most a board can hold. */
+const LARGEST = [
+  ...'jfajcg jfgaii gihedc dhjeei bjcbcj hdfhbf'.split(' '),
+  ...'bidaeh daecdh fbeafc ggigab'.split(' '),
+  '',
+  '',
+];
+
+for (const viewport of [PHONE, { width: 320, height: 640 }])
+  test.describe(`${viewport.width}px wide`, () => {
+    test.use({ viewport, hasTouch: true });
+
+    test('the largest board shows whole with its tools, and every vial has its own target', async ({
+      page,
+    }) => {
+      await openLabBoard(page, LARGEST, 6);
+      await expectNoSidewaysScroll(page);
+      const tools = await box(page.locator('.puzzle-tools'));
+      expect(tools.bottom).toBeLessThanOrEqual(viewport.height);
+      const shelves = await box(page.locator('.lab-shelves'));
+      expect(shelves.bottom).toBeLessThanOrEqual(tools.top);
+      const vials = await Promise.all(
+        (await page.locator('.lab-shelves .vial').all()).map(box),
+      );
+      expect(vials).toHaveLength(12);
+      vials.forEach((a, i) => {
+        expect(a.width).toBeGreaterThanOrEqual(44);
+        expect(a.height).toBeGreaterThanOrEqual(44);
+        expect(a.top).toBeGreaterThanOrEqual(shelves.top);
+        expect(a.bottom).toBeLessThanOrEqual(shelves.bottom);
+        expect(a.left).toBeGreaterThanOrEqual(0);
+        expect(a.right).toBeLessThanOrEqual(viewport.width);
+        for (const b of vials.slice(i + 1))
+          expect(
+            a.right <= b.left || a.bottom <= b.top || b.bottom <= a.top,
+          ).toBe(true);
+      });
+      // A notice covers the line under the shelves and moves nothing.
+      await page.getByRole('button', { name: 'Hint', exact: true }).click();
+      await expect(page.locator('.puzzle-hint')).toContainText(/Pour vial \d+/);
+      expect(await box(page.locator('.lab-shelves'))).toEqual(shelves);
+    });
+  });
+
 for (const [name, viewport, motion] of [
   ['phone', PHONE, 'no-preference'],
   ['phone, reduced motion', PHONE, 'reduce'],
@@ -50,6 +97,7 @@ for (const [name, viewport, motion] of [
     test('selection lifts the vial and a pour marks the receiver', async ({
       page,
     }) => {
+      if (motion !== 'reduce') await motionOn(page);
       await openPuzzle(page, 'lab', 'browser-1', 'hard');
       const shelf = page.locator('.lab-shelves .vial');
       if (viewport === PHONE)
