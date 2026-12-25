@@ -103,7 +103,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 - `npm run check` (`scripts/check.mjs`): formats the changed files
   (`scripts/format-changed.mjs`), then lint with type errors, the unit tests
   the change can affect (`scripts/select-unit.mjs`), this map's validator, the
-  tracker reference check and the migration number check. CI adds the full
+  tracker reference check and the migration check. CI adds the full
   type check and every unit test.
 - `npm run check:map`: only the map validator (`scripts/check-repo-map.mjs`):
   links and backticked paths in this file, AGENTS.md, README.md and `docs/`
@@ -111,8 +111,8 @@ linked files. Behaviour and rationale live in the linked docs, not here.
   `components/` appears on this page. CI runs it on every pull request.
 - `npm run check:refs`: no Linear keys (`FEAR-n`) in tracked files
   (`scripts/check-tracker-refs.mjs`). CI runs it on every pull request.
-- `npm run check:migrations`: no two files in `drizzle/` share a number
-  (`scripts/check-migrations.mjs`).
+- `npm run check:migrations`: no two files in `drizzle/` share a number, and
+  their SQL only adds (`scripts/check-migrations.mjs`).
 - One unit file: `npm run test:unit -- tests/<name>.test.ts`. Integration
   suites and the browser smoke suite (`npm run test:browser`) run in CI
   ([docs/testing.md](docs/testing.md)).

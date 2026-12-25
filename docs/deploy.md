@@ -37,3 +37,11 @@ edit an applied SQL file.
   Those files stay as they are; the journal lists them in file-name order.
   `npm run check:migrations` (part of `npm run check` and CI) fails when any
   other number is used by two files.
+- The same command reads the SQL and fails on `DROP TABLE`, `DROP COLUMN`,
+  `ALTER TABLE ... RENAME` of a table or a column, `DELETE FROM`, a table
+  rebuild (a `__new_` table renamed over the old one, which is how the
+  generator changes a column) and `ADD COLUMN ... NOT NULL` without a
+  `DEFAULT`. Trigger bodies and `UPDATE` are not judged.
+- A deliberate destructive step, the second deploy of the rule above, starts
+  its file with the line `-- destructive: <reason>`. The check then passes and
+  prints the file, its statements and the reason for the reviewer.
