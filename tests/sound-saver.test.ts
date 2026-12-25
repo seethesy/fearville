@@ -113,6 +113,16 @@ void test('a guest and an account that takes no writes send nothing', async (t) 
   assert.deepEqual(sent, []);
 });
 
+void test('a change nothing can save holds for the document, for that account', (t) => {
+  const { saver } = open(t);
+  saver.loaded('viewed', false, saver.version());
+  assert.equal(saver.loaded('viewed', false, saver.version()), false);
+  saver.change(at(20));
+  assert.equal(saver.loaded('viewed', false, saver.version()), true);
+  assert.equal(saver.loaded('other', false, saver.version()), false);
+  assert.equal(saver.loaded('other', false, saver.version()), false);
+});
+
 void test('a failed save is tried again a few times; a refused one never', async (t) => {
   const { saver, sent, wait, answer } = open(t);
   saver.loaded('a', true, saver.version());

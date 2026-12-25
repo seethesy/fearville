@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname } from 'next/navigation';
+import { useAccount } from '@/components/hub/account-context';
 import {
   initialState,
   newlySeen,
@@ -105,10 +106,22 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'leave' });
   }
 
-  // Load progress once per document.
+  // Load progress once per document, and again when another account, or
+  // none, is signed in: signing in inside the app loads no document.
+  const viewer = useAccount().state?.account?.id ?? null;
+  const loadedFor = useRef(viewer);
   useEffect(() => {
     let live = true;
     void (async () => {
+      if (loadedFor.current !== viewer) {
+        loadedFor.current = viewer;
+        persisted.current = null;
+        whatsNewSaved.current = null;
+        outbox.current = [];
+        setAccount(null);
+        setWhatsNewSeen([]);
+        dispatch({ type: 'reset' });
+      }
       let signedIn = false,
         seen: SeenItem[] = [];
       try {
@@ -140,7 +153,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [viewer]);
 
   // Persist newly seen tutorials.
   useEffect(() => {

@@ -183,6 +183,56 @@ test('twenty changes, some before the last one finished, end on the last tab pre
   expect(loads).toEqual([]);
 });
 
+test('an answer that arrives after another tab was pressed does not move the viewer', async ({
+  page,
+}) => {
+  await open(page, '/puzzles');
+  const loads = documents(page);
+  // The puzzle arrives while Rules is still on its way.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(pageContent, async (route) => {
+    await held;
+    await route.continue().catch(() => {});
+  });
+  let answerPuzzle = () => {};
+  const answered = new Promise<void>((resolve) => (answerPuzzle = resolve));
+  await page.route('**/api/puzzles', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    await answered;
+    await route.continue();
+  });
+  const asked = page.waitForRequest(
+    (r) => r.url().endsWith('/api/puzzles') && r.method() === 'POST',
+  );
+  await page.locator('.puzzle-card').first().click();
+  await asked;
+  await link(page, 'Rules').click();
+  const answer = page.waitForResponse('**/api/puzzles');
+  answerPuzzle();
+  await (await answer).finished();
+  release();
+  await expectTab(page, TABS[3]);
+
+  // A new table's answer comes once another page is open.
+  await link(page, 'Play').click();
+  await expectTab(page, TABS[0]);
+  let answerTable = () => {};
+  const made = new Promise<void>((resolve) => (answerTable = resolve));
+  await page.route('**/api/session', async (route) => {
+    await made;
+    await route.fulfill({ json: {} });
+  });
+  await page.getByRole('button', { name: 'Storytell a private table' }).click();
+  await link(page, 'Rules').click();
+  await expectTab(page, TABS[3]);
+  answerTable();
+  await passTime(page, CHANGE_LIMIT);
+  await expectTab(page, TABS[3]);
+  expect(await kept(page)).toBe(true);
+  expect(loads).toEqual([]);
+});
+
 test('leaving a table by a tab closes its socket and keeps nothing of it', async ({
   page,
 }) => {

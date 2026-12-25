@@ -18,7 +18,7 @@ import {
   type RecentGame,
 } from '@/components/social/record';
 import { load, when } from '@/components/social/api';
-import { goTo, keepAddress } from '@/lib/page-change';
+import { goFromHere, keepAddress } from '@/lib/page-change';
 import { ReportDialog } from '@/components/social/report-dialog';
 import {
   AlertDialog,
@@ -82,11 +82,12 @@ export default function Account() {
     };
   }, [accountId]);
   async function act(action: string, seat?: string) {
+    const go = goFromHere();
     setBusy(true);
     setError('');
     try {
       await accountAction({ action, seat, confirm });
-      if (action === 'resume') goTo('/table');
+      if (action === 'resume') go('/table');
       else if (action === 'signout' || action === 'delete')
         location.assign('/');
       else await refresh();

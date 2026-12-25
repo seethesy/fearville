@@ -54,6 +54,7 @@ let shownPath = '';
 let shownSearch = '';
 let waiting: { href: string; how: Arrival; timer: number } | null = null;
 let arrivedAt = -Infinity;
+let arrivals = 0;
 
 /** Whether a link to `url` changes the page in place. */
 export function opensInPlace(url: URL, origin: string) {
@@ -114,14 +115,45 @@ export function goTo(path: string) {
   openAgain('link');
 }
 
+/** The viewer has pressed on to another page, which has not shown yet. */
+export function changingPage() {
+  return waiting !== null;
+}
+
+/**
+ * `goTo` for code that waits for an answer first. Take it before the wait: it
+ * moves the viewer only if they are still on this page and going nowhere else.
+ */
+export function goFromHere() {
+  const from = arrivals;
+  return (path: string) => {
+    if (from === arrivals && !changingPage()) goTo(path);
+  };
+}
+
 function openAgain(how: Arrival) {
   waiting = { href: window.location.href, how, timer: 0 };
   changer?.again();
 }
 
-/** Change the address of the page on screen, which already shows it. */
-export function keepAddress(href: string) {
-  window.history.replaceState(null, '', href);
+/**
+ * Change the address of the page on screen, which already shows it. Not while
+ * another page is on its way: the router drops a change under way when
+ * history is written, and the address may already be the new page's.
+ */
+export function keepAddress(href: string | URL, state: unknown = null) {
+  if (changingPage()) return;
+  window.history.replaceState(state, '', href);
+  shownSearch = window.location.search;
+}
+
+/**
+ * Give what the page now shows an address of its own, for Back. The viewer
+ * asked for it, so it replaces a change under way.
+ */
+export function addAddress(href: string | URL, state: unknown = null) {
+  stopWaiting();
+  window.history.pushState(state, '', href);
   shownSearch = window.location.search;
 }
 
@@ -130,6 +162,7 @@ export function pageShown(path: string): Arrival {
   shownPath = path;
   shownSearch = window.location.search;
   arrivedAt = performance.now();
+  arrivals++;
   const how = waiting?.how ?? 'link';
   // An earlier change can still land after a newer press; the newer goes on.
   if (waiting && new URL(waiting.href).pathname === path) stopWaiting();

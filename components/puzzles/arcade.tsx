@@ -12,6 +12,7 @@ import {
 import { useConfirmed, useDone } from '@/hooks/use-tap';
 import { ActionLabel } from '@/components/action-label';
 import AppLink from '@/components/app-link';
+import { addAddress, changingPage, keepAddress } from '@/lib/page-change';
 import { HubShell } from '@/components/hub/shell';
 import { BubblePicker } from '@/components/bubble-picker';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
@@ -282,14 +283,15 @@ export function PuzzleArcade() {
   const open = async (kind: Pattern) => {
     const wanted = { pattern: kind, difficulty, seed };
     const next = await generate(wanted, kind);
-    if (!next) return;
+    // The viewer has pressed on to another page meanwhile.
+    if (!next || changingPage()) return;
     rememberDifficulty(next.difficulty);
     setSolvedId('');
     setSeed('');
     setSeedOpen(false);
     focusNext.current = 'title';
     setView({ ...wanted, seed: next.seed, revision: next.revision });
-    window.history.pushState({ [FROM_CHOOSER]: true }, '', puzzleUrl(next));
+    addAddress(puzzleUrl(next), { [FROM_CHOOSER]: true });
   };
   const back = () => {
     if (window.history.state?.[FROM_CHOOSER]) {
@@ -297,7 +299,7 @@ export function PuzzleArcade() {
       return;
     }
     // Arrived on the puzzle's URL: go to choosing without leaving the site.
-    window.history.pushState(null, '', '/puzzles');
+    addAddress('/puzzles');
     follow();
   };
   const nextPuzzle = async (current: StandalonePuzzle) => {
@@ -307,6 +309,7 @@ export function PuzzleArcade() {
     );
     if (!next) return;
     await finishNext();
+    if (changingPage()) return;
     focusNext.current = 'title';
     setView({
       pattern: next.pattern,
@@ -314,7 +317,7 @@ export function PuzzleArcade() {
       seed: next.seed,
       revision: next.revision,
     });
-    window.history.replaceState(window.history.state, '', puzzleUrl(next));
+    keepAddress(puzzleUrl(next), window.history.state);
   };
   const recordCompletion = (result: PuzzleResult) => {
     if (!puzzle) return;

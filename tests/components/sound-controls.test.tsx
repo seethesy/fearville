@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { AccountProvider } from '@/components/hub/account-context';
+import { AccountProvider, useAccount } from '@/components/hub/account-context';
 import { SoundControls } from '@/components/sound-controls';
 import { TableAtmosphere } from '@/components/table-atmosphere';
 import { defaultPreferences } from '@/lib/accounts/preferences';
@@ -178,4 +178,47 @@ test('at 320px with Larger text both controls fit and are large enough to touch'
     expect(track.right).toBeLessThanOrEqual(target.left);
     expect(target.right).toBeLessThanOrEqual(320);
   }
+});
+
+test('an account read that began before a change does not undo it', async () => {
+  settings = { largerText: false };
+  function Comfort() {
+    const { preferences, preview, refresh } = useAccount();
+    return (
+      <>
+        <button onClick={() => preview({ ...preferences, largerText: true })}>
+          Larger
+        </button>
+        <button onClick={() => void refresh().then(() => setReads())}>
+          Read
+        </button>
+        <output>{preferences.largerText ? 'larger' : 'normal'}</output>
+      </>
+    );
+  }
+  let reads = 0;
+  const setReads = () => reads++;
+  await open(
+    <>
+      <Comfort />
+      <SoundControls />
+    </>,
+  );
+  await expect.element(music).toHaveValue('40');
+  const answer = globalThis.fetch;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const response = await answer(url, init);
+    await held;
+    return response;
+  });
+  await button('Read').click();
+  await button('Larger').click();
+  release();
+  await expect.poll(() => reads).toBe(1);
+  await expect.element(page.getByText('larger', { exact: true })).toBeVisible();
+  // A read that begins later shows what the account holds.
+  await button('Read').click();
+  await expect.element(page.getByText('normal', { exact: true })).toBeVisible();
 });

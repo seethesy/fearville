@@ -70,13 +70,20 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [saver] = useState(() => soundSaver(sendSound));
   // The settings as last set, for changes that arrive between two renders.
   const latest = useRef(defaultPreferences);
+  // Counts settings changed or saved here, and orders the reads: a read that
+  // began before a change must not undo it, nor an earlier read a later one.
+  const touched = useRef(0);
+  const reads = useRef({ asked: 0, shown: 0 });
+  const owner = useRef<string | null | undefined>(undefined);
   const apply = useCallback((settings: Preferences) => {
     latest.current = settings;
     setPreferences(settings);
   }, []);
   const preview = useCallback(
-    (settings: Preferences) =>
-      apply({ ...settings, ...soundSettings(latest.current) }),
+    (settings: Preferences) => {
+      touched.current++;
+      apply({ ...settings, ...soundSettings(latest.current) });
+    },
     [apply],
   );
   const changeSound = useCallback(
@@ -94,11 +101,14 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       await saver.inOrder(() =>
         accountAction({ action: 'preferences', settings }),
       );
+      touched.current++;
     },
     [saver],
   );
   const refresh = useCallback(async () => {
     const began = saver.version();
+    const before = touched.current;
+    const read = ++reads.current.asked;
     try {
       const r = await fetch('/api/accounts', { cache: 'no-store' });
       if (!r.ok) {
@@ -108,6 +118,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         );
       }
       const data = (await r.json()) as AccountView;
+      if (read < reads.current.shown) return;
+      reads.current.shown = read;
       setState(data);
       setError('');
       const loaded =
@@ -116,10 +128,17 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       // An admin, and an account an admin browses as, take no writes.
       const canSave =
         !!data.account && data.account.role !== 'admin' && !data.adminView;
-      const newer = saver.loaded(data.account?.id ?? null, canSave, began);
-      apply(newer ? { ...loaded, ...soundSettings(latest.current) } : loaded);
+      const id = data.account?.id ?? null;
+      const same = owner.current === undefined || owner.current === id;
+      owner.current = id;
+      const newer = saver.loaded(id, canSave, began);
+      apply({
+        ...(same && touched.current !== before ? latest.current : loaded),
+        ...soundSettings(newer ? latest.current : loaded),
+      });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Connection failed.');
+      if (read > reads.current.shown)
+        setError(e instanceof Error ? e.message : 'Connection failed.');
     }
   }, [apply, saver]);
   useEffect(() => {

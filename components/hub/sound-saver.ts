@@ -22,6 +22,8 @@ export function soundSaver(
   // Undefined until the first load: a change made before it still counts.
   let owner: string | null | undefined;
   let writable = false;
+  // Changed where nothing can be saved: it holds until the document goes.
+  let held = false;
   // Counts changes and finished saves. A load that began at another count
   // may carry volumes from before them.
   let version = 0;
@@ -59,7 +61,10 @@ export function soundSaver(
     change(sound: SoundSettings) {
       version++;
       retries = 0;
-      if (owner !== undefined && !writable) return;
+      if (owner !== undefined && !writable) {
+        held = true;
+        return;
+      }
       unsaved = sound;
       schedule(SAVE_DELAY);
     },
@@ -69,10 +74,13 @@ export function soundSaver(
      * writes. True when the volumes on screen are newer than the loaded ones.
      */
     loaded(id: string | null, canSave: boolean, began: number) {
-      if (owner !== undefined && owner !== id) unsaved = undefined;
+      if (owner !== undefined && owner !== id) {
+        unsaved = undefined;
+        held = false;
+      }
       const newer =
         (owner === undefined || owner === id) &&
-        (!!unsaved || version !== began);
+        (!!unsaved || held || version !== began);
       owner = id;
       writable = canSave;
       if (!canSave) unsaved = undefined;
