@@ -900,7 +900,7 @@ game.
 | `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                                                                                                                      |
 | `tests/rehearsal.ts`                  | Plays every listed setup from fixed secrets, and one game per size with the Night Rite, for [the coverage report](storyteller-standard-coverage.md), [the opportunity report](storyteller-opportunities.md) and [the lookahead report](storyteller-lookahead.md) |
 
-`tests/automatic-table-integration.mjs` runs the compiled Worker: the
+`tests/automatic-table-integration.ts` runs the compiled Worker: the
 switches, a table with no Storyteller's session, eight devices over HTTP
 and sockets (one of the sizes the list allows), the organizer's start and the casual game it saves. It plays
 no whole game, because the night and day clocks run in real time.

@@ -6,7 +6,7 @@
 // does in production, so pages hydrate (browser suite).
 // SQL_PORT opens a loopback endpoint that runs POSTed SQL on the Worker's D1
 // and answers with one `{ results }` per statement. Test suites reach the
-// database through it (tests/local-d1.mjs): a second process that opens the
+// database through it (tests/local-d1.ts): a second process that opens the
 // same SQLite file collides with the Worker's own writes (SQLITE_BUSY).
 // A POST to `/scheduled` on that port runs the Worker's cron handler once.
 import { Miniflare } from 'miniflare';

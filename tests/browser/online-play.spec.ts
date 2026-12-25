@@ -21,9 +21,8 @@ import {
   openTab,
   skipTutorials,
 } from './support';
-import { dealRoles, startPicks } from '../start-picks.mjs';
-
-type View = { version: number; phase: string } & Record<string, unknown>;
+import type { GameView } from '../../lib/game/view.ts';
+import { dealRoles, startPicks } from '../start-picks.ts';
 
 /** Each write comes from its own address, so no limit is waited out. */
 const address = () => ({
@@ -34,14 +33,14 @@ const address = () => ({
 async function act(
   request: APIRequestContext,
   command: Record<string, unknown>,
-): Promise<View> {
-  const now = (await (await request.get('/api/game')).json()) as View;
+): Promise<GameView> {
+  const now = (await (await request.get('/api/game')).json()) as GameView;
   const response = await request.post('/api/game', {
     data: { ...command, version: now.version },
     headers: address(),
   });
   expect(response.ok(), await response.text()).toBe(true);
-  return ((await response.json()) as { game: View }).game;
+  return ((await response.json()) as { game: GameView }).game;
 }
 
 const square = (page: Page) =>
@@ -182,7 +181,9 @@ test('during Discovery a player talks in their own house, the Storyteller reads 
       await act(other.request, { action: 'claimSeat', seat });
     }
     // The Storyteller deals, starts the game and brings the first dawn.
-    let state = (await (await page.request.get('/api/game')).json()) as View;
+    let state = (await (
+      await page.request.get('/api/game')
+    ).json()) as GameView;
     const storyteller = async (command: Record<string, unknown>) => {
       state = await act(page.request, command);
       return state;
@@ -205,7 +206,7 @@ test('during Discovery a player talks in their own house, the Storyteller reads 
         async () => {
           const now = (await (
             await page.request.get('/api/game')
-          ).json()) as View;
+          ).json()) as GameView;
           const dawn = await page.request.post('/api/game', {
             data: { action: 'dawn', override: true, version: now.version },
             headers: address(),
@@ -215,7 +216,7 @@ test('during Discovery a player talks in their own house, the Storyteller reads 
         { timeout: 15_000, intervals: [1_000] },
       )
       .toBe('dawn');
-    state = (await (await page.request.get('/api/game')).json()) as View;
+    state = (await (await page.request.get('/api/game')).json()) as GameView;
     expect(state.phase).toBe('discovery');
 
     // The guest opens their house: it is listed for the whole table, and

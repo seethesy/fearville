@@ -22,6 +22,20 @@ function fileOf(data) {
     : '';
 }
 
+/** The error a test threw, without node:test's own wrapper. */
+export function causeOf(error) {
+  return error?.cause ?? error;
+}
+
+/** The first 30 lines of a failed test's error. */
+export function errorText(error) {
+  const cause = causeOf(error);
+  return String(cause?.stack ?? cause?.message ?? cause ?? 'failed')
+    .split('\n')
+    .slice(0, 30)
+    .join('\n');
+}
+
 export default async function* quietReporter(source) {
   let passed = 0;
   let failed = 0;
@@ -43,17 +57,9 @@ export default async function* quietReporter(source) {
       } else passed++;
     } else if (event.type === 'test:fail' && data.details?.type !== 'suite') {
       failed++;
-      const error = data.details?.error;
-      const cause = error?.cause ?? error;
       const where = fileOf(data);
-      const message = String(
-        cause?.stack ?? cause?.message ?? cause ?? 'failed',
-      )
-        .split('\n')
-        .slice(0, 30)
-        .join('\n');
       failures.push(
-        `FAIL ${data.name}${where ? ` (${where})` : ''}\n${message}\n`,
+        `FAIL ${data.name}${where ? ` (${where})` : ''}\n${errorText(data.details?.error)}\n`,
       );
     } else if (
       event.type === 'test:diagnostic' &&
