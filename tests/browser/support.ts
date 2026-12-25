@@ -493,3 +493,43 @@ export async function patchViews(
     });
   });
 }
+
+/**
+ * Make the table page throw the next time it renders, as a bug in it would:
+ * every view it reads has a player that is not there, and the table's socket,
+ * which would bring a sound one, stays closed. Returns the way back.
+ */
+export async function breakTable(page: Page) {
+  const reads = '**/api/game?*',
+    socket = /\/api\/table\/socket/;
+  let broken = true;
+  await page.route(reads, async (route: Route) => {
+    if (!broken || route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const view = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, json: { ...view, players: [null] } });
+  });
+  await page.routeWebSocket(socket, (ws: WebSocketRoute) => {
+    if (broken) void ws.close();
+    else ws.connectToServer();
+  });
+  return () => {
+    broken = false;
+  };
+}
+
+/**
+ * Make the site's own frame throw as well as the page in it: the account the
+ * navigation shell shows has a name that cannot be shown.
+ */
+export async function breakShell(page: Page) {
+  await page.route('**/api/accounts', async (route: Route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const state = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({
+      response,
+      json: { ...state, account: { id: 'a', role: 'player', name: {} } },
+    });
+  });
+}
