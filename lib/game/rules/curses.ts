@@ -92,6 +92,10 @@ export function openRoleChoice(g: Game, p: Player, r: string, now: number) {
     g.nightChoiceTasks?.some((x) => x.key === t.key)
   )
     return;
+  // A changed role supersedes the old card for this seat. Keep the
+  // submitted pick in the record, never apply it to the replacement.
+  if (g.director && g.automatic?.plus)
+    g.nightChoiceTasks = g.nightChoiceTasks?.filter((x) => x.player !== p.id);
   (g.nightChoiceTasks ??= []).push(t);
   (g.nightChoiceDeadlines ??= {})[t.key] =
     now + (g.timers.nightChoice ?? 60) * 1000;

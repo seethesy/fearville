@@ -61,7 +61,16 @@ export const pardonPending = (g: Game) => isHof(g) && !!g.hms?.magistrate;
 export function aboutToBeExecuted(g: Game) {
   if (!isHof(g) || !isDay(g) || g.active || g.execution) return '';
   if (pardonedToday(g) || pardonPending(g)) return '';
-  return candidate(g).target;
+  const target = candidate(g).target;
+  if (
+    g.director &&
+    g.script === 'horrorsPlus' &&
+    (g.phase !== 'dayReview' ||
+      !g.deadline ||
+      !g.players.some((p) => p.id === target && p.alive && !p.departed))
+  )
+    return '';
+  return target;
 }
 // The public words of a pardon. An Amnesiac never names their role.
 export const pardonWords = (p: Player, target: string) =>

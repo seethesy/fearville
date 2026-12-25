@@ -58,6 +58,8 @@ export function certifiedRite(config: RiteConfig): boolean {
 export function automaticRiteIssue(g: Game, seats: number): string {
   const r = g.rite;
   if (!r?.config.enabled) return '';
+  if (g.script === 'horrorsPlus')
+    return 'Automatic Plus tables do not support the Night Rite.';
   if (!certifiedRite(r.config))
     return 'The AI Storyteller runs only its own Night Rite.';
   if (!AUTOMATIC_RITE_SEATS.includes(seats))

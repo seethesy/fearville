@@ -10,7 +10,7 @@ import {
   setPhase,
   tasks,
 } from '../engine.ts';
-import { hmsResolve, pendingDeath, resolveDeath } from '../hms.ts';
+import { hmsAction, hmsResolve, pendingDeath, resolveDeath } from '../hms.ts';
 import { settleOnline } from '../online.ts';
 import { uuid, type Command, type Game } from '../types.ts';
 
@@ -20,6 +20,12 @@ export type Step =
   | { kind: 'night-task'; task: string; fields: StepFields }
   | { kind: 'death'; death: string; fields: StepFields }
   | { kind: 'dawn' }
+  | {
+      kind: 'declaration';
+      action: 'magistrate' | 'vigilante';
+      player: string;
+      target: string;
+    }
   | { kind: 'day-end' };
 export type StepKind = Step['kind'];
 
@@ -83,6 +89,27 @@ export function applyStep(g: Game, step: Step, now: number): string {
         g.winner = winner;
         setPhase(g, 'ended', now);
       }
+      break;
+    }
+    case 'declaration': {
+      // Never use the host's transcription path. Only the exact pending
+      // declaration is authorized, with the engine's own outcome.
+      const pending = g.hms?.[step.action];
+      requireThat(
+        pending &&
+          pending.player === step.player &&
+          pending.target === step.target,
+        'The declaration changed.',
+      );
+      const result = hmsAction(
+        g,
+        { id: 'host', host: true },
+        command(step.action),
+        now,
+      );
+      requireThat(result !== null, 'The declaration is unavailable.');
+      involved.push(pending.player, pending.target);
+      summary = result;
       break;
     }
     case 'day-end':

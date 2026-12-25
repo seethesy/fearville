@@ -170,6 +170,7 @@ export function hofControls(
   const amnesiac = me.curse === 'amnesiac';
   if (
     day &&
+    (!g.director || g.phase !== 'dayReview' || !!g.deadline) &&
     actsAs(me) === 'vigilante' &&
     (me.alive || isWoken(g, me)) &&
     !me.used &&

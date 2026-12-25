@@ -55,6 +55,15 @@ export function hofAction(
   now: number,
 ): string | null {
   const s = hms(g);
+  if (
+    g.director &&
+    g.phase === 'dayReview' &&
+    ['magistrateDeclare', 'vigilanteDeclare'].includes(c.action)
+  )
+    requireThat(
+      g.deadline && now < g.deadline,
+      'The execution review has ended.',
+    );
   if (c.action === 'hagDeclare') return declare(g, actor, c, now);
   switch (c.action) {
     case 'bodyguardAccept':

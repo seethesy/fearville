@@ -34,6 +34,8 @@ export function setPhase(g: Game, phase: Phase, at: number, seconds?: number) {
     g.players.forEach((p) => (p.publicAlive = p.alive));
     rulesFor(g).finish?.(g, at);
   }
+  if (phase === 'dayReview' && g.director)
+    seconds = rulesFor(g).reviewSeconds?.(g) || seconds;
   g.remaining = g.sandbox ? 0 : (seconds ?? g.timers[phase] ?? 0);
   g.deadline = g.sandbox ? null : g.remaining ? at + g.remaining * 1000 : null;
   log(g, phaseName[phase] + (g.day ? ' · Day ' + g.day : ''), at, true);

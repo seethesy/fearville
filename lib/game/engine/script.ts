@@ -63,6 +63,7 @@ export interface ScriptRules {
     now: number,
   ): string | null;
   dawn?(g: Game, now: number): void;
+  reviewSeconds?(g: Game): number;
   tally?(g: Game, b: Nomination, at: number, corrected?: string): void;
   pardoned?(g: Game): boolean;
   pardonPending?(g: Game): boolean;

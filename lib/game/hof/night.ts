@@ -758,9 +758,9 @@ export function hofResolve(
       if (fine) liftCurse(g, target, ctx.now);
       const text =
         given === 'none'
-          ? `${target.name}: no curse.`
-          : `${target.name} was cursed: ${curseLabel(given)}. The curse is lifted.`;
-      send(text, `${target.name}: ${curseLabel(given)}.`);
+          ? `${named(0)}: no curse.`
+          : `${named(0)} was cursed: ${curseLabel(given)}. The curse is lifted.`;
+      send(text, `${named(0)}: ${curseLabel(given)}.`);
       return fine && actual !== 'none'
         ? `Exorcist lifts ${target.name}’s ${curseLabel(actual)} curse.`
         : `Exorcist visits ${target.name}: ${curseLabel(given)}.${impaired}`;

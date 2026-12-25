@@ -32,7 +32,12 @@ export function finishDay(g: Game, now: number): string {
   const top = candidate(g).target;
   const shielded = !!top && top === polestarShielded(g);
   const leader = rulesFor(g).pardoned?.(g) || shielded ? '' : top;
-  if (leader && !g.execution) {
+  // A declared kill may have removed the leader during review. The
+  // ballot never transfers to a runner-up.
+  const eligible =
+    !g.director ||
+    g.players.some((p) => p.id === leader && p.alive && !p.departed);
+  if (leader && eligible && !g.execution) {
     const result = hmsAction(
       g,
       { id: 'host', host: true },

@@ -1,6 +1,6 @@
 import { isWoken } from './shared.ts';
 import { HOF_ROLES, HOF_RETIRED_ROLES } from '../types.ts';
-import { requireThat } from '../engine/shared.ts';
+import { candidate, requireThat } from '../engine/shared.ts';
 import type { ScriptRules } from '../engine/script.ts';
 import { automaticWinner } from '../rules/winner.ts';
 import { hofSetupChecks, hofStartState } from '../rules/setup.ts';
@@ -57,6 +57,9 @@ export const horrors: ScriptRules = {
   afterKill: hofAfterKill,
   action: hofAction,
   dawn: hofDawn,
+  // The clock cannot tell the table whether a pardon is possible.
+  reviewSeconds: (g) =>
+    g.director && g.script === 'horrorsPlus' && candidate(g).target ? 30 : 0,
   tally: succubusVote,
   pardoned: pardonedToday,
   pardonPending,

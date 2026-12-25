@@ -95,14 +95,14 @@ export function nightChoiceTask(g: Game, player?: string) {
   );
   if (!task) return null;
   const spec = choiceSpec(g, task)!;
+  const round = g.nightChoiceRound ?? `${g.gameStartedAt ?? 0}:${g.night}`;
+  const opened = g.automatic?.plus && g.nightChoiceDeadlines?.[task.key];
   return {
     ...task,
     // A renewed window is its own round: a reply to an earlier one, or to
     // the ordinary window, no longer fits.
     round:
-      choiceWindow(g, task.key)?.id ??
-      g.nightChoiceRound ??
-      `${g.gameStartedAt ?? 0}:${g.night}`,
+      choiceWindow(g, task.key)?.id ?? (opened ? round + ':' + opened : round),
     count: spec.count,
     min: spec.min,
     text: spec.text,
@@ -169,7 +169,8 @@ export function tick(g: Game, now: number) {
         setPhase(g, 'nomination', at);
         break;
       case 'nomination':
-        setPhase(g, 'dayReview', at);
+        // A late alarm still owes the table the full review.
+        setPhase(g, 'dayReview', rulesFor(g).reviewSeconds?.(g) ? now : at);
         break;
       case 'defense':
         setPhase(g, 'voting', at);
