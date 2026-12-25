@@ -37,7 +37,9 @@ export function Record({ stats }: { stats: Stats }) {
     <>
       <div className="progression-card">
         <div>
-          <h2>Level {p.level}</h2>
+          <h2>
+            Level <span className="figure">{p.level}</span>
+          </h2>
           <span>{number(p.xp)} total XP</span>
         </div>
         <div className="level-meter">

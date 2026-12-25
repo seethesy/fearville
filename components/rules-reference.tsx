@@ -467,7 +467,7 @@ export function RulesReference({
                   <button
                     key={tab.id}
                     type="button"
-                    className={tabs.active === tab.id ? 'primary' : 'secondary'}
+                    className="secondary"
                     aria-pressed={tabs.active === tab.id}
                     onClick={() => tabs.onSelect(tab.id)}
                   >

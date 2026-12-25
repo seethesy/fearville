@@ -107,7 +107,7 @@ export default function Account() {
       }
     >
       <TrustBalance />
-      <fieldset className="account-tabs" aria-label="Account sections">
+      <fieldset className="account-tabs tab-row" aria-label="Account sections">
         <button
           className={tab === 'profile' ? 'active' : ''}
           onClick={() => selectTab('profile')}
@@ -180,7 +180,7 @@ export default function Account() {
                         </small>
                       </div>
                       <button
-                        className="primary"
+                        className="secondary"
                         disabled={busy}
                         onClick={() => void act('resume', s.id)}
                       >
@@ -209,7 +209,7 @@ export default function Account() {
                   </p>
                   {view.ratings.length ? (
                     view.ratings.map((r, i) => (
-                      <article className="friend-row" key={i}>
+                      <article className="friend-row rating-row" key={i}>
                         <div>
                           <strong>{'★'.repeat(r.stars)}</strong>
                           <small>
