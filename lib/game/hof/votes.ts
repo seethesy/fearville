@@ -1,12 +1,12 @@
 // Horrors of Fearville roles that turn on votes and executions:
 // the Succubus takes a player's votes, the Magistrate pardons the player
 // about to be executed, and the Juror wins by voting players out. The Ghoul's
-// second kill reads g.execution (see targetCount in hms/shared.ts).
+// second kill reads g.execution (see targetCount in rules/shared.ts).
 import { type Game, type Player, type Nomination } from '../types.ts';
-import { nameOf, log, message, candidate, healthy } from '../engine.ts';
-import { hms, actsAs } from '../hms.ts';
+import { nameOf, log, message, candidate, healthy } from '../engine/shared.ts';
+import { hms, actsAs } from '../rules/shared.ts';
 import { isHof, isDay, roleName, isWoken } from './shared.ts';
-import { winTraveler } from './death.ts';
+import { winTraveler } from './traveler.ts';
 // ---------------------------------------------------------------- Succubus
 
 // The Succubus's working visit for today, if any.
@@ -61,7 +61,16 @@ export const pardonPending = (g: Game) => isHof(g) && !!g.hms?.magistrate;
 export function aboutToBeExecuted(g: Game) {
   if (!isHof(g) || !isDay(g) || g.active || g.execution) return '';
   if (pardonedToday(g) || pardonPending(g)) return '';
-  return candidate(g).target;
+  const target = candidate(g).target;
+  if (
+    g.director &&
+    g.script === 'horrorsPlus' &&
+    (g.phase !== 'dayReview' ||
+      !g.deadline ||
+      !g.players.some((p) => p.id === target && p.alive && !p.departed))
+  )
+    return '';
+  return target;
 }
 // The public words of a pardon. An Amnesiac never names their role.
 export const pardonWords = (p: Player, target: string) =>

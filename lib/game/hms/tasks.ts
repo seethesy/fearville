@@ -9,18 +9,12 @@ import { refreshedInfoRoles } from '../../rite/engine.ts';
 //      Nightmare execution, the Vengeful curse.
 // Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
 // death handling only for tables saved mid-game.
-import {
-  role,
-  HMS_FIRST,
-  HMS_OTHER,
-  type Game,
-  type Player,
-} from '../types.ts';
-import { isHof, hofTasks, hofActs } from '../hof.ts';
-import { nameOf } from '../engine.ts';
+import { HMS_FIRST, HMS_OTHER, type Game, type Player } from '../types.ts';
+import { nameOf } from '../engine/shared.ts';
 import {
   type Task,
-  ST,
+  taskFor,
+  hofActs,
   hms,
   ONCE,
   GRANTABLE,
@@ -29,20 +23,9 @@ import {
   stActor,
   seats,
   heldMarks,
-} from './shared.ts';
+} from '../rules/shared.ts';
 // ---------------------------------------------------------------- tasks
 
-export function taskFor(r: string, p: Player, done: string[]): Task {
-  return {
-    key: r + ':' + p.id,
-    role: r,
-    player: p.id,
-    name:
-      (p.id === ST ? 'Storyteller (Zealot)' : role(r)?.name + ' · ' + p.name) +
-      (p.role === 'lostsoul' && p.acts === r ? ' (Lost Soul)' : ''),
-    done: done.includes(r + ':' + p.id),
-  };
-}
 export function canAct(g: Game, p: Player, r: string) {
   const s = hms(g);
   // An adopted ability's limited uses are the source player's.
@@ -89,7 +72,6 @@ export function canAct(g: Game, p: Player, r: string) {
   );
 }
 export function hmsTasks(g: Game): Task[] {
-  if (isHof(g)) return hofTasks(g);
   const s = hms(g);
   const order =
     g.night === 1 ? HMS_FIRST : [...refreshedInfoRoles(g), ...HMS_OTHER];

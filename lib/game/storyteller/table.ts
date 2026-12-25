@@ -4,8 +4,8 @@
 import { assignAvatars, availableAvatar } from '../avatars.ts';
 import type { DeathEffectId } from '../cosmetics.ts';
 import {
-  AUTOMATIC_MAX_SEATS,
-  AUTOMATIC_MIN_SEATS,
+  minPlayers,
+  seatLimit,
   newGame,
   newPlayer,
   type Actor,
@@ -15,8 +15,10 @@ import { automaticRiteIssue } from './rite.ts';
 
 /** The name players see where a human table shows its Storyteller. */
 export const AUTOMATIC_HOST_NAME = 'AI Storyteller';
-/** The only script a table the server runs is played with. */
+/** Public lobbies always start on Standard. */
 export const AUTOMATIC_SCRIPT = 'horrors';
+export const automaticScript = (g: Game) =>
+  g.automatic?.plus ? 'horrorsPlus' : AUTOMATIC_SCRIPT;
 
 /**
  * Everything the organizer may ask for that another seat may not: turn the
@@ -101,8 +103,8 @@ export function tableNotice(g: Game): TableNotice | null {
     ? {
         storyteller: 'ai',
         casual: true,
-        seats: AUTOMATIC_MAX_SEATS,
-        minSeats: AUTOMATIC_MIN_SEATS,
+        seats: seatLimit(g),
+        minSeats: minPlayers(automaticScript(g)),
         online: !!g.online,
         ...(g.rite?.config.enabled && { rite: true }),
       }
@@ -111,15 +113,16 @@ export function tableNotice(g: Game): TableNotice | null {
 
 /**
  * Why a lobby the server runs cannot start a game yet, in words every seat
- * may read, or '' when it can. Only a Horrors of Fearville Standard table
- * of five to ten seats is played, everyone on seats 1 to n: no Sandbox, no
- * Night Rite but the server's own, no custom role counts and no other size.
+ * may read, or '' when it can. Public tables use Standard. Controlled
+ * Plus fixtures must opt in separately and have no Night Rite.
  */
 export function automaticLobbyIssue(g: Game): string {
   if (!g.automatic) return 'This table has a Storyteller.';
   if (g.phase !== 'lobby') return 'The game has already started.';
+  if (g.automatic.plus && g.ranked)
+    return 'The AI Storyteller runs casual games only.';
   if (g.sandbox) return 'A Sandbox table cannot be run by the AI Storyteller.';
-  if (g.script !== AUTOMATIC_SCRIPT)
+  if (g.script !== automaticScript(g))
     return 'The AI Storyteller runs Horrors of Fearville only.';
   if (g.roleDistribution || g.cursed !== undefined)
     return 'The AI Storyteller uses the standard role counts.';
@@ -128,10 +131,13 @@ export function automaticLobbyIssue(g: Game): string {
   const players = g.players.filter((p) => !p.departed);
   if (players.some((p) => p.dummy)) return 'Every seat needs a real player.';
   const here = `${players.length} ${players.length === 1 ? 'is' : 'are'} here`;
-  if (players.length < AUTOMATIC_MIN_SEATS)
-    return `At least ${AUTOMATIC_MIN_SEATS} players are needed: ${here}.`;
-  if (players.length > AUTOMATIC_MAX_SEATS)
-    return `At most ${AUTOMATIC_MAX_SEATS} players can play: ${here}.`;
+  const min = minPlayers(g.script),
+    max = seatLimit(g);
+  if (players.length < min)
+    return `At least ${min} players are needed: ${here}.`;
+  if (players.length > max) return `At most ${max} players can play: ${here}.`;
+  if (players.length !== g.players.length && g.script === 'horrorsPlus')
+    return 'A seat has left the table.';
   const seats = players.map((p) => p.seat).sort((a, b) => a - b);
   if (seats.some((seat, i) => seat !== i + 1))
     return `Everyone needs a seat from 1 to ${players.length}, with no empty seat between.`;

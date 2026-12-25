@@ -69,6 +69,8 @@ export type DealPins = {
   sinfulSeat: number;
   /** The role the Executioner's target holds, or '' without an Executioner. */
   chargeRole: string;
+  /** The Guardian's ward is drawn independently of every other pick. */
+  wardRole?: string;
   /** The Horror's masks: Villager roles nobody holds. None below seven seats. */
   masks: string[];
 };
@@ -125,8 +127,9 @@ function shuffled<T>(items: readonly T[], seed: string, label: string): T[] {
 export function chooseSetup(
   seed: string,
   players: number,
+  script: string = AUTOMATIC_SCRIPT,
 ): AutomaticSetup | null {
-  const list = setupsFor(players);
+  const list = setupsFor(players, script);
   return list.length ? list[draw(seed, 'setup', list.length)] : null;
 }
 
@@ -134,8 +137,9 @@ export function chooseSetup(
 export function spareVillagers(
   held: readonly string[],
   players: number,
+  script: string = AUTOMATIC_SCRIPT,
 ): string[] {
-  return scriptRoles(AUTOMATIC_SCRIPT)
+  return scriptRoles(script)
     .filter(
       (r) =>
         r.team === 'townsfolk' &&
@@ -158,8 +162,12 @@ export function spareVillagers(
  * any three Villager roles nobody holds as the masks, at seven seats or
  * more. Null for a size with no setup.
  */
-export function dealPins(seed: string, players: number): DealPins | null {
-  const setup = chooseSetup(seed, players);
+export function dealPins(
+  seed: string,
+  players: number,
+  script: string = AUTOMATIC_SCRIPT,
+): DealPins | null {
+  const setup = chooseSetup(seed, players, script);
   if (!setup) return null;
   const seats = seatsOf(players);
   const villagers = setup.roles
@@ -179,7 +187,7 @@ export function dealPins(seed: string, players: number): DealPins | null {
   }
   let fracturedRole = '';
   if (setup.curses.includes('fractured')) {
-    const spare = spareVillagers(setup.roles, players);
+    const spare = spareVillagers(setup.roles, players, script);
     fracturedRole = spare[draw(seed, 'fractured-role', spare.length)];
   }
   let sinfulRole = '';
@@ -197,7 +205,14 @@ export function dealPins(seed: string, players: number): DealPins | null {
       .sort(byText);
     chargeRole = targets[draw(seed, 'charge-role', targets.length)];
   }
-  const spare = spareVillagers([...setup.roles, fracturedRole], players);
+  const spare = spareVillagers(
+    [...setup.roles, fracturedRole],
+    players,
+    script,
+  );
+  const wards = setup.roles
+    .filter((id) => id !== 'guardian' && team(id) !== 'demon')
+    .sort(byText);
   const masks = shuffled(spare, seed, 'masks').slice(0, masksFor(players));
   return {
     setup: setup.id,
@@ -206,6 +221,9 @@ export function dealPins(seed: string, players: number): DealPins | null {
     sinfulRole,
     sinfulSeat,
     chargeRole,
+    ...(setup.roles.includes('guardian') && {
+      wardRole: wards[draw(seed, 'guardian-ward', wards.length)],
+    }),
     masks,
   };
 }
@@ -258,6 +276,7 @@ export function applyDeal(g: Game, deal: Deal, now: number) {
   const setup = setupById(deal.setup);
   if (
     !setup ||
+    !setupsFor(seated.length, g.script).includes(setup) ||
     seated.length !== setup.players ||
     seated.some((p, i) => p.seat !== i + 1 || p.departed) ||
     deal.roles.length !== setup.players
@@ -291,6 +310,8 @@ export function applyDeal(g: Game, deal: Deal, now: number) {
     const executioner = holder('executioner');
     if (executioner) start['charge_' + executioner] = holder(deal.chargeRole);
   }
+  if (deal.wardRole)
+    start['charge_' + holder('guardian')] = holder(deal.wardRole);
   deal.masks.forEach((mask, i) => (start['bluff' + (i + 1)] = mask));
   send(start);
 }
@@ -313,7 +334,8 @@ const same = (a: readonly string[], b: readonly string[]) =>
  */
 export function dealtAs(g: Game, deal: Deal): boolean {
   const setup = setupById(deal.setup);
-  if (!setup) return false;
+  if (!setup || !setupsFor(g.players.length, g.script).includes(setup))
+    return false;
   const seated = seatOrder(g);
   const players = setup.players;
   const cursed = seated.filter((p) => p.curse);
@@ -322,6 +344,17 @@ export function dealtAs(g: Game, deal: Deal): boolean {
   const detective =
     deal.roles.includes('detective') || deal.fracturedRole === 'detective';
   const sinful = deal.sinfulSeat ? seated[deal.sinfulSeat - 1] : undefined;
+  const guardian = seated.find((p) => p.role === 'guardian');
+  const ward = guardian && seated.find((p) => p.id === guardian.charge);
+  if (
+    guardian
+      ? !ward ||
+        ward.id === guardian.id ||
+        ward.role !== deal.wardRole ||
+        team(ward.role) === 'demon'
+      : deal.wardRole
+  )
+    return false;
   const executioner = seated.find((p) => p.role === 'executioner');
   const charge = executioner
     ? seated.find((p) => p.id === executioner.charge)
@@ -419,7 +452,8 @@ export function planDeal(
   weights: DealWeights = DEAL_WEIGHTS,
   candidates: readonly Deal[] = dealCandidates(
     seed,
-    lobby.players.filter((p) => !p.departed).length,
+    lobby.players.length,
+    dealPins(seed, lobby.players.length, lobby.script),
   ),
 ): { chosen: ScoredDeal; dealt: Game; compared: ScoredDeal[] } | null {
   const scored: (ScoredDeal & { dealt: Game })[] = [];

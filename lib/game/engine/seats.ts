@@ -20,7 +20,7 @@ import {
   nightChoiceDeadlineFor,
   openChoiceWindow,
   validateChoice,
-} from '../hms.ts';
+} from '../rules/choices.ts';
 import { savedGame } from '../saved-state.ts';
 import { moveToSeat, seatsForMove } from '../seat-order.ts';
 import {

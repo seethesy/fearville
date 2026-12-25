@@ -1,8 +1,7 @@
 // Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { actsAs, stActor, team, usageHolder } from '../hms.ts';
-import { isHof } from '../hof.ts';
-import { hofControls, declarationControls } from '../hof-view.ts';
+import { actsAs, stActor, team, usageHolder } from '../rules/shared.ts';
+import { declarationControls } from '../rules/fields.ts';
 import { check, select, none } from './fields.ts';
 export function hmsControls(
   g: Game,
@@ -16,7 +15,6 @@ export function hmsControls(
     danger?: boolean,
   ) => void,
 ) {
-  if (isHof(g)) return hofControls(g, a, ps, add);
   // The Vengeful curse's declaration.
   declarationControls(g, a, ps, add);
   const s = g.hms;

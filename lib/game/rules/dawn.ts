@@ -1,0 +1,33 @@
+import { rulesFor } from '../engine/script.ts';
+import type { Game } from '../types.ts';
+import { requireThat } from '../engine/shared.ts';
+import { hms, team, fearedToDawn } from './shared.ts';
+
+export function hmsDawn(g: Game, now: number) {
+  const s = hms(g);
+  requireThat(!s.deathQueue.length, 'Resolve every queued death before dawn.');
+  rulesFor(g).dawn?.(g, now);
+  // Fear that lasts until this dawn ends now.
+  const ending = (s.fearUntilDawn ?? []).filter((e) => e.night <= g.night);
+  s.fearUntilDawn = (s.fearUntilDawn ?? []).filter((e) => e.night > g.night);
+  if (!s.fearUntilDawn.length) delete s.fearUntilDawn;
+  for (const e of ending) {
+    const q = g.players.find((x) => x.id === e.player);
+    if (q)
+      q.poisoned =
+        (!!q.poisonUntil && q.poisonUntil > g.night) ||
+        fearedToDawn(g, q, g.night + 1);
+  }
+  // A Fractured player's role for tonight ends at dawn (both scripts).
+  for (const p of g.players) delete p.fracturedTonight;
+}
+export function hmsWinHints(g: Game) {
+  const alive = g.players.filter((p) => p.alive);
+  const travelers = rulesFor(g).winHints?.(g) ?? [];
+  const horror = alive.some((p) => team(p.role) === 'demon');
+  const hints: string[] = [];
+  if (!horror) hints.push('No living Horror: good wins.');
+  if (alive.length <= 2 && horror)
+    hints.push('Two or fewer living players with a living Horror: evil wins.');
+  return [...hints, ...travelers];
+}

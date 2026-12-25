@@ -27,7 +27,7 @@ import {
   nightChoiceWindowDeadline,
 } from '../hms.ts';
 import { isRated } from '../../social/progression.ts';
-import { fracturedRoles } from '../hof.ts';
+import { fracturedRoles } from '../rules/setup.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';

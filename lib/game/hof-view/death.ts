@@ -6,14 +6,15 @@ import {
   type DeathItem,
   type Player,
 } from '../types.ts';
-import { healthy } from '../engine.ts';
-import { team, preventedBy } from '../hms.ts';
+import { healthy } from '../engine/shared.ts';
+import { team } from '../rules/shared.ts';
+import { preventedBy } from '../rules/death.ts';
 import {
   guardianFor,
   hunterTriggers,
   monsterFearOptions,
-  jurorNotes,
-} from '../hof.ts';
+} from '../hof/death.ts';
+import { jurorNotes } from '../hof/votes.ts';
 import { check, select, none } from './fields.ts';
 export function hofDeathFields(
   g: Game,

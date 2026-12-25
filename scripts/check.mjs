@@ -61,6 +61,7 @@ const steps = [
     args: ['scripts/run-unit.mjs', unitTier, ...(ci ? ['--coverage'] : [])],
   },
   ...(ci ? [{ name: 'coverage', args: ['scripts/unit-coverage.mjs'] }] : []),
+  { name: 'game imports', args: ['scripts/check-game-imports.mjs'] },
   { name: 'map', args: ['scripts/check-repo-map.mjs'] },
   { name: 'refs', args: ['scripts/check-tracker-refs.mjs'] },
   { name: 'migrations', args: ['scripts/check-migrations.mjs'] },

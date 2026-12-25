@@ -485,6 +485,8 @@ export type ChoiceWindow = {
  * the Storyteller's view or tools, and nobody takes their place.
  */
 export type AutomaticTable = {
+  /** Explicit server-side opt-in for controlled Plus games only. */
+  plus?: true;
   /** The organizer's seat. Empty once they have left the table. */
   organizer: string;
   /** The account the organizer's rights belong to. Never in a view. */

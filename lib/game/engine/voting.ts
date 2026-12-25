@@ -1,19 +1,8 @@
+import { rulesFor } from './script.ts';
+export { candidate } from './shared.ts';
 import { type Game } from '../types.ts';
 import { requireThat, log, nameOf } from './shared.ts';
-import { snapshot, setPhase } from './lifecycle.ts';
-import { succubusVote } from '../hof.ts';
-export function candidate(g: Game) {
-  const eligible = g.ballots.filter(
-    (b) => b.count !== undefined && b.count >= b.threshold,
-  );
-  const max = Math.max(0, ...eligible.map((b) => b.count!));
-  const top = eligible.filter((b) => b.count === max);
-  return {
-    target: top.length === 1 ? top[0].target : '',
-    count: max,
-    tied: top.length > 1,
-  };
-}
+import { snapshot, setPhase } from './phase.ts';
 /**
  * Yes votes a nominee needs to qualify for execution: half the living
  * players, rounded up. The tally applies it when voting closes, so a death
@@ -52,7 +41,7 @@ export function tally(g: Game, at: number) {
   for (const p of eligibleVoters(g))
     if (!Object.hasOwn(b.votes, p.id)) b.votes[p.id] = null;
   // Horrors of Fearville Plus: the Succubus's target votes as the Succubus.
-  succubusVote(g, b, at);
+  rulesFor(g).tally?.(g, b, at);
   b.invalid = [];
   b.spentGhosts = [];
   b.threshold = voteThreshold(g);

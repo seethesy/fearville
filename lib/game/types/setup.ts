@@ -189,13 +189,13 @@ export const AUTOMATIC_MIN_SEATS = 5;
 export const AUTOMATIC_MAX_SEATS = 10;
 /** The highest seat number a table has: the script's cap, or the most seats a table the server runs has. */
 export const seatLimit = (g: Pick<Game, 'script' | 'automatic'>) =>
-  g.automatic ? AUTOMATIC_MAX_SEATS : maxPlayers(g.script);
+  g.automatic && !g.automatic.plus ? AUTOMATIC_MAX_SEATS : maxPlayers(g.script);
 // Joining, invites and Sandbox dummies stop at the table's cap.
 export const tableFull = (g: Pick<Game, 'script' | 'players' | 'automatic'>) =>
   g.players.length >= seatLimit(g);
 export const tableFullText = (g: Pick<Game, 'script' | 'automatic'>) =>
   g.automatic
-    ? `This table is full: the AI Storyteller seats up to ${AUTOMATIC_MAX_SEATS} players.`
+    ? `This table is full: the AI Storyteller seats up to ${seatLimit(g)} players.`
     : `This table is full: ${SCRIPTS[(g.script ?? 'horrors') as RoleScript] ?? 'this script'} seats up to ${maxPlayers(g.script)} players.`;
 export const scriptRoles = (script?: string) => {
   const all = isCelestialsScript(script) ? HMS_ROLES : HOF_ROLES;

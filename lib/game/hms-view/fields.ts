@@ -1,6 +1,6 @@
 // Storyteller and player controls for Divine Celestials.
 import { HMS_ROLES, type Game, type Field, type Option } from '../types.ts';
-import { team } from '../hms.ts';
+import { team } from '../rules/shared.ts';
 export const select = (
   key: string,
   label: string,

@@ -1,3 +1,4 @@
+import { rulesFor } from './script.ts';
 import {
   uuid,
   phaseName,
@@ -6,17 +7,13 @@ import {
   type Command,
   type Phase,
 } from '../types.ts';
-import {
-  hmsAction,
-  pendingDeath,
-  requireNoPendingDeath,
-  polestarShielded,
-} from '../hms.ts';
+import { hmsAction } from '../rules/actions.ts';
+import { pendingDeath, requireNoPendingDeath } from '../rules/night.ts';
+import { polestarShielded } from '../rules/shared.ts';
 import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
 import { winnerSentence } from '../winner.ts';
-import { pardonedToday, pardonPending } from '../hof.ts';
 /**
  * Confirms the day's outcome. An execution that queues a death returns for
  * that death to be resolved first; called again, it checks for a winner and
@@ -27,15 +24,20 @@ export function finishDay(g: Game, now: number): string {
 
   requireNoPendingDeath(g);
   requireThat(
-    !pardonPending(g),
+    !rulesFor(g).pardonPending?.(g),
     'Resolve the Magistrate’s pardon before confirming the day outcome.',
   );
   // A Magistrate's pardon stops every execution today; so does
   // the Polestar's shield when its player leads the vote.
   const top = candidate(g).target;
   const shielded = !!top && top === polestarShielded(g);
-  const leader = pardonedToday(g) || shielded ? '' : top;
-  if (leader && !g.execution) {
+  const leader = rulesFor(g).pardoned?.(g) || shielded ? '' : top;
+  // A declared kill may have removed the leader during review. The
+  // ballot never transfers to a runner-up.
+  const eligible =
+    !g.director ||
+    g.players.some((p) => p.id === leader && p.alive && !p.departed);
+  if (leader && eligible && !g.execution) {
     const result = hmsAction(
       g,
       { id: 'host', host: true },
@@ -55,7 +57,7 @@ export function finishDay(g: Game, now: number): string {
   return (
     (g.execution
       ? ''
-      : pardonedToday(g)
+      : rulesFor(g).pardoned?.(g)
         ? 'Pardoned: no execution today. '
         : shielded
           ? 'The Polestar’s shield holds: no execution today. '

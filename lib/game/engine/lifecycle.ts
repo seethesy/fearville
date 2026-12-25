@@ -1,23 +1,25 @@
+import { rulesFor } from './script.ts';
+import { snapshot, setPhase } from './phase.ts';
+export { snapshot, setPhase, UNSAVED } from './phase.ts';
 import {
   role,
   uuid,
   phaseName,
   type Game,
   type Player,
-  type Phase,
   type SetupCheck,
 } from '../types.ts';
+import { hmsTasks } from '../rules/tasks.ts';
 import {
-  hmsTasks,
   choiceTasks,
   choiceSpec,
   choiceWindow,
   nightChoiceDeadlineFor,
-  hmsSetupChecks,
-  hmsBeginNight,
-  hmsWinHints,
-} from '../hms.ts';
-import { isHof, hofFinish, CHARGED } from '../hof.ts';
+} from '../rules/choices.ts';
+import { hmsSetupChecks } from '../rules/start.ts';
+import { hmsBeginNight } from '../rules/night.ts';
+import { hmsWinHints } from '../rules/dawn.ts';
+import { CHARGED } from '../rules/identity.ts';
 import {
   beginRiteNight,
   tickRite,
@@ -28,43 +30,6 @@ import { unseatedText } from '../seat-order.ts';
 import { log, nameOf } from './shared.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
 import { onlineDeadlines, tickOnline } from '../online.ts';
-/**
- * The fields a snapshot leaves out, so a restore leaves them as they are:
- * the running record of the table, what players wrote for themselves,
- * finished games, and who is in which conversation.
- */
-export const UNSAVED: ReadonlySet<string> = new Set<keyof Game>([
-  'history',
-  'messages',
-  'log',
-  'notebooks',
-  'recaps',
-  'online',
-]);
-export function snapshot(g: Game, text: string, at: number) {
-  // Automatic play has no rewind, so it keeps no snapshots.
-  if (g.director) return;
-  const state = Object.fromEntries(
-    Object.entries(g).filter(([key]) => !UNSAVED.has(key)),
-  );
-  g.history.push({ id: uuid(), text, at, before: JSON.stringify(state) });
-}
-export function setPhase(g: Game, phase: Phase, at: number, seconds?: number) {
-  if (g.phase === 'ended' && phase !== 'ended') {
-    delete g.gameEndedAt;
-    delete g.mvpVotes;
-    delete g.storyNotes;
-  }
-  g.phase = phase;
-  if (phase === 'ended') {
-    g.gameEndedAt ??= at;
-    g.players.forEach((p) => (p.publicAlive = p.alive));
-    if (isHof(g)) hofFinish(g, at);
-  }
-  g.remaining = g.sandbox ? 0 : (seconds ?? g.timers[phase] ?? 0);
-  g.deadline = g.sandbox ? null : g.remaining ? at + g.remaining * 1000 : null;
-  log(g, phaseName[phase] + (g.day ? ' · Day ' + g.day : ''), at, true);
-}
 // The Guardian Angel only ever learns their ward's role, never who it is.
 const chargeReminder = (r: string, target: Player) =>
   r === 'guardianangel'
@@ -130,14 +95,14 @@ export function nightChoiceTask(g: Game, player?: string) {
   );
   if (!task) return null;
   const spec = choiceSpec(g, task)!;
+  const round = g.nightChoiceRound ?? `${g.gameStartedAt ?? 0}:${g.night}`;
+  const opened = g.automatic?.plus && g.nightChoiceDeadlines?.[task.key];
   return {
     ...task,
     // A renewed window is its own round: a reply to an earlier one, or to
     // the ordinary window, no longer fits.
     round:
-      choiceWindow(g, task.key)?.id ??
-      g.nightChoiceRound ??
-      `${g.gameStartedAt ?? 0}:${g.night}`,
+      choiceWindow(g, task.key)?.id ?? (opened ? round + ':' + opened : round),
     count: spec.count,
     min: spec.min,
     text: spec.text,
@@ -178,9 +143,7 @@ export function winHints(g: Game) {
   return hmsWinHints(g);
 }
 export function automaticWinner(g: Game) {
-  const alive = g.players.filter((p) => p.alive);
-  if (!alive.some((p) => role(p.role)?.team === 'demon')) return 'Good';
-  return alive.length <= 2 ? 'Evil' : '';
+  return rulesFor(g).winner(g);
 }
 export function death(g: Game, p: Player, at: number, reason: string) {
   if (!p.alive) return;
@@ -206,7 +169,8 @@ export function tick(g: Game, now: number) {
         setPhase(g, 'nomination', at);
         break;
       case 'nomination':
-        setPhase(g, 'dayReview', at);
+        // A late alarm still owes the table the full review.
+        setPhase(g, 'dayReview', rulesFor(g).reviewSeconds?.(g) ? now : at);
         break;
       case 'defense':
         setPhase(g, 'voting', at);

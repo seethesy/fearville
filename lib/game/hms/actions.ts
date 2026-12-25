@@ -1,91 +1,28 @@
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
-import { role, scriptRoles, type Game, type Command } from '../types.ts';
-import { isHof, hofAction, pardonedToday, pardonPending } from '../hof.ts';
-import {
-  requireThat,
-  person,
-  nameOf,
-  log,
-  message,
-  candidate,
-} from '../engine.ts';
+import type { Game, Command } from '../types.ts';
+import { requireThat, person, nameOf, log, message } from '../engine/shared.ts';
 import {
   hms,
   clean,
-  team,
-  roleName,
   stActor,
   ok,
-  enforce,
   actsAs,
-  polestarShielded,
   usageHolder,
-} from './shared.ts';
-import { enqueueDeath, requireNoPendingDeath } from './night.ts';
-import { resolveDeath } from './death.ts';
-// Day and anytime actions. Returns null when the action is not an HMS one.
-export function hmsAction(
+} from '../rules/shared.ts';
+import { enqueueDeath, requireNoPendingDeath } from '../rules/night.ts';
+import { declare } from '../rules/vengeful.ts';
+import { isDay } from '../rules/identity.ts';
+
+export function celestialAction(
   g: Game,
   actor: { id: string; host: boolean },
   c: Command,
   now: number,
 ): string | null {
+  if (c.action === 'hagDeclare') return declare(g, actor, c, now);
   const s = hms(g);
-  // Divine Celestials shares the Vengeful curse's declaration.
-  if (isHof(g) || c.action === 'hagDeclare') {
-    const result = hofAction(g, actor, c, now);
-    if (result !== null) return result;
-  }
   const me = actor.host ? null : person(g, actor.id);
-  const day = [
-    'discovery',
-    'discussion',
-    'nomination',
-    'defense',
-    'voting',
-    'dayReview',
-  ].includes(g.phase);
+  const day = isDay(g);
   switch (c.action) {
-    case 'resolveDeath':
-      requireThat(actor.host, 'Only the Storyteller can do that.');
-      return resolveDeath(g, c, now);
-    case 'soberFools': {
-      requireThat(actor.host, 'Only the Storyteller can do that.');
-      const fools = g.players.filter(
-        (p) =>
-          team(p.role) === 'outsider' &&
-          p.shown !== p.role &&
-          p.role !== 'lostsoul',
-      );
-      const lost = g.players.filter(
-        (p) => p.role === 'lostsoul' && p.shown !== 'lostsoul',
-      );
-      for (const p of [...fools, ...lost]) {
-        p.shown = p.role;
-        p.drunk = p.role === 'dazed' || p.role === 'lostsoul';
-        message(
-          g,
-          p.id,
-          `You have sobered up. Your real character is ${roleName(p.role)}.\n${role(p.role)?.description}`,
-          now,
-        );
-      }
-      log(
-        g,
-        `Fools sobered up: ${[...fools, ...lost].map((p) => p.name).join(', ') || 'none'}.`,
-        now,
-      );
-      return 'The Fools learn their real characters.';
-    }
     case 'astrophage': {
       const p = actor.host ? stActor(g) : me;
       requireThat(
@@ -194,43 +131,6 @@ export function hmsAction(
         ? `If a neighbor dies, you ask to redirect it to ${nameOf(g, t)}.`
         : 'Preference cleared.';
     }
-    case 'execute': {
-      requireThat(actor.host, 'Only the Storyteller can do that.');
-      requireThat(
-        g.phase === 'dayReview' && !g.execution,
-        'Execution is decided once, in the day review.',
-      );
-      requireNoPendingDeath(g);
-      requireThat(
-        !pardonPending(g),
-        'Resolve the Magistrate’s pardon before executing.',
-      );
-      enforce(
-        !pardonedToday(g),
-        'The Magistrate pardoned today’s execution: nobody is executed today.',
-        c,
-      );
-      const target = clean(c.target);
-      const p = person(g, target);
-      requireThat(p.alive, 'Choose a living player.');
-      // The Polestar's player can't be executed today, and if they
-      // lead the vote nobody is.
-      const shielded = polestarShielded(g);
-      enforce(
-        !shielded || (shielded !== p.id && candidate(g).target !== shielded),
-        `The Polestar shielded ${nameOf(g, shielded)} today: ${shielded === p.id ? 'they can’t be executed' : 'they lead the vote, so nobody is executed'}.`,
-        c,
-      );
-      g.execution = p.id;
-      enqueueDeath(g, p.id, 'execution');
-      log(g, `${p.name} is executed.`, now, true);
-      return `Execute ${p.name}. Resolve the death now.`;
-    }
   }
   return null;
-}
-export function scriptRoleOptions(g: Game, t?: string) {
-  return scriptRoles(g.script)
-    .filter((r) => !t || r.team === t)
-    .map((r) => ({ value: r.id, label: r.name }));
 }

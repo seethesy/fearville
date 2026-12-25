@@ -1,0 +1,89 @@
+import { isWoken } from './shared.ts';
+import { HOF_ROLES, HOF_RETIRED_ROLES } from '../types.ts';
+import { candidate, requireThat } from '../engine/shared.ts';
+import type { ScriptRules } from '../engine/script.ts';
+import { automaticWinner } from '../rules/winner.ts';
+import { hofSetupChecks, hofStartState } from '../rules/setup.ts';
+import { targetCount, clean } from '../rules/shared.ts';
+import {
+  hofTasks,
+  hofChoiceSpec,
+  hofResolve,
+  hofBeginNight,
+  bodyDoubleFor,
+} from './night.ts';
+import { hofAction, sphinxGlimpse } from './actions.ts';
+import {
+  hofDawn,
+  hofFinish,
+  hofWinHints,
+  guardianFor,
+  bodyguardFor,
+  hofAfterKill,
+  validateHofTriggers,
+  hofPrevented,
+} from './death.ts';
+import { succubusVote, pardonedToday, pardonPending } from './votes.ts';
+import { hofControls } from '../hof-view/controls.ts';
+import { hofDeathFields } from '../hof-view/death.ts';
+import { hofNightFields } from '../hof-view/night.ts';
+
+export const horrors: ScriptRules = {
+  setupChecks: hofSetupChecks,
+  start: hofStartState,
+  retiredRoles: HOF_RETIRED_ROLES,
+  tasks: hofTasks,
+  beginNight: hofBeginNight,
+  keepVisits: true,
+  redirect: bodyDoubleFor,
+  choice(g, t) {
+    const p = g.players.find((q) => q.id === t.player);
+    if (!p || p.departed) return null;
+    return hofChoiceSpec(g, t, p, {
+      count: targetCount(t.role, g, p),
+      text: false,
+      guesses: null,
+      members: [],
+      optional: false,
+    });
+  },
+  resolve(g, t, c, now, ctx) {
+    return hofResolve(g, t, c, { ...ctx, now, send: (text) => ctx.send(text) });
+  },
+  prevent: hofPrevented,
+  guardian: guardianFor,
+  bodyguard: bodyguardFor,
+  validateDeath: validateHofTriggers,
+  afterKill: hofAfterKill,
+  action: hofAction,
+  dawn: hofDawn,
+  // The clock cannot tell the table whether a pardon is possible.
+  reviewSeconds: (g) =>
+    g.director && g.script === 'horrorsPlus' && candidate(g).target ? 30 : 0,
+  tally: succubusVote,
+  pardoned: pardonedToday,
+  pardonPending,
+  finish: hofFinish,
+  winHints: hofWinHints,
+  winner: automaticWinner,
+  roles: HOF_ROLES,
+  detective: true,
+  presets: true,
+  automaticClues: true,
+  woken: isWoken,
+  glimpse: sphinxGlimpse,
+  controls: hofControls,
+  nightFields: hofNightFields,
+  deathFields: hofDeathFields,
+  editSeat(g, p, c) {
+    p.feared = !!c.feared;
+    const charge = clean(c.charge);
+    if (['executioner', 'guardian'].includes(p.role)) {
+      requireThat(
+        !charge || g.players.some((q) => q.id === charge && q.id !== p.id),
+        'Choose another player.',
+      );
+      p.charge = charge;
+    } else delete p.charge;
+  },
+};

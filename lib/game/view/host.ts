@@ -1,3 +1,4 @@
+import { rulesFor } from '../engine/script.ts';
 import {
   role,
   scriptRoles,
@@ -20,14 +21,8 @@ import {
 import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath, choiceSpec, ST, type Task } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import {
-  isHof,
-  bluffsNeeded,
-  pardonedToday,
-  pardonPending,
-  CHARGED,
-  detectiveInPlay,
-} from '../hof.ts';
+import { bluffsNeeded } from '../rules/setup.ts';
+import { CHARGED, detectiveInPlay } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
 import {
   curseVerdict,
@@ -35,7 +30,7 @@ import {
   chargeVerdict,
   fracturedRoleVerdict,
   pickConflict,
-} from '../hof/picks.ts';
+} from '../rules/picks.ts';
 import {
   type AddControl,
   input,
@@ -295,7 +290,7 @@ export function hostPhaseControls(
           );
         }
         if (
-          isHof(g) &&
+          rulesFor(g).detective &&
           (cursed || g.players.some((p) => p.role === 'detective'))
         ) {
           // A Villager carrying a curse is not uncursed: the server
@@ -455,7 +450,7 @@ export function hostPhaseControls(
         dayStep.dayReview!,
         (g.execution
           ? `Executed today: ${nameOf(g, g.execution)}.`
-          : pardonedToday(g)
+          : rulesFor(g).pardoned?.(g)
             ? `Pardoned today: ${nameOf(g, g.hms!.pardon!.target)}. Nobody is executed today.`
             : candidate(g).target
               ? `Ballot leader: ${nameOf(g, candidate(g).target)}. Their execution and all win conditions will be calculated automatically.`
@@ -463,7 +458,7 @@ export function hostPhaseControls(
           ' Confirm to apply the automatic result.',
         [],
       );
-      if (pardonPending(g))
+      if (rulesFor(g).pardonPending?.(g))
         result[result.length - 1].reason =
           'Resolve the Magistrate’s pardon first.';
     }

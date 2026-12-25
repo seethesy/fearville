@@ -1,0 +1,128 @@
+import { rulesFor } from '../engine/script.ts';
+// Storyteller and player controls for Divine Celestials.
+import { role, type Game, type Field, type Option } from '../types.ts';
+import { nameOf, healthy } from '../engine/shared.ts';
+import {
+  hms,
+  actorOf,
+  targetCount,
+  TARGETING,
+  nightmareRedirect,
+  ST,
+  isGood,
+  targetLifeVerdict,
+  type Task,
+} from '../rules/shared.ts';
+import { withVerdict } from '../eligibility.ts';
+
+import { select, none } from './fields.ts';
+export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
+  const s = hms(g);
+  const choice = g.nightChoices?.[t.key];
+  const fields: Field[] = [];
+  const notes: string[] = [];
+  const r = t.role;
+  const p = t.player ? actorOf(g, t.player) : null;
+  // Players this ability can't choose are greyed out with the reason.
+  // Where tonight's Nightmare redirect lands is never greyed out: the haunted
+  // player didn't choose it.
+  const landing =
+    r !== 'nightmare' && p && s.nightmare?.bound === p.id
+      ? nightmareRedirect(g)
+      : undefined;
+  const targets = ps.map((o) =>
+    o.value === landing
+      ? o
+      : withVerdict(
+          o,
+          targetLifeVerdict(
+            r,
+            g.players.find((q) => q.id === o.value)!,
+          ),
+        ),
+  );
+  if (p && p.id !== ST)
+    notes.push(
+      healthy(p)
+        ? 'Acting player is healthy.'
+        : 'Acting player is feared or drunk: their ability fails, but you may still give (false) information.',
+    );
+  if (p && p.id !== ST) rulesFor(g).curseNotes?.(p, notes);
+  if (p?.role === 'lostsoul')
+    notes.push(
+      `${p.name} is a Lost Soul acting as the ${role(r)?.name} without knowing it.`,
+    );
+  const count = targetCount(r, g, p);
+  const chosen = [choice?.target, choice?.target2, choice?.target3].slice(
+    0,
+    count,
+  );
+  // Tonight's Nightmare redirect replaces the first pick (a pass
+  // stays a pass). For a Werewolf, the slot the Nightmare chose.
+  const redirect = nightmareRedirect(g);
+  const slot = Math.min((s.nightmareRedirectSlot ?? 1) - 1, count - 1);
+  if (
+    count &&
+    r !== 'nightmare' &&
+    s.nightmare?.bound === p?.id &&
+    redirect &&
+    chosen[slot] &&
+    !choice?.pass
+  )
+    chosen[slot] = redirect;
+  if (count) {
+    const once =
+      [
+        'gravedigger',
+        'priest',
+        'necromancer',
+        'medium',
+        'exorcist',
+        'hexer',
+      ].includes(r) ||
+      r === 'werewolf' ||
+      (r === 'nightmare' && !!s.nightmare?.bound);
+    for (let i = 0; i < count; i++)
+      fields.push(
+        select(
+          ['target', 'target2', 'target3'][i],
+          count === 1
+            ? 'Chosen player' + (once ? ' (blank to pass)' : '')
+            : `Chosen player ${i + 1}`,
+          none.concat(targets),
+          chosen[i] ?? '',
+        ),
+      );
+    // A Good visitor to the Black Hole's player is feared first.
+    const hole = s.blackhole;
+    if (
+      hole?.night === g.night &&
+      TARGETING.includes(r) &&
+      p &&
+      p.id !== ST &&
+      isGood(p) &&
+      chosen.includes(hole.target)
+    )
+      notes.push(
+        `${nameOf(g, hole.target)} is the Black Hole’s player: ${p.name} is feared before this resolves, so their ability fails or gives false information.`,
+      );
+    if (TARGETING.includes(r) && r !== 'nightmare') {
+      const n = s.nightmare;
+      if (n && n.bound === p?.id && redirect)
+        notes.push(
+          `The Nightmare (${nameOf(g, n.player)}) sends this visit to ${nameOf(g, redirect)} tonight. The player isn’t told.`,
+        );
+      else if (n && n.bound === p?.id && !n.used)
+        notes.push(
+          `The Nightmare (${nameOf(g, n.player)}) haunts this player and may redirect their visit once on a later night.`,
+        );
+    }
+  }
+  if (choice?.pass) notes.push('The player passed.');
+  rulesFor(g).nightFields(g, t, ps, fields, notes, chosen);
+  if (choice && count && !choice.pass)
+    notes.push(
+      `Player selected ${chosen.map((id) => nameOf(g, id ?? '')).join(', ')}.`,
+    );
+  return { fields, description: notes.join(' ') };
+}

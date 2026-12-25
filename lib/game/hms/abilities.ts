@@ -8,17 +8,14 @@
 //      Nightmare execution, the Vengeful curse.
 // Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
 // death handling only for tables saved mid-game.
+import { role, uuid, type Game, type Player, type Command } from '../types.ts';
 import {
-  role,
-  uuid,
-  type Game,
-  type Player,
-  type Command,
-  type HmsState,
-  type NightChoice,
-} from '../types.ts';
-import { isHof, resolveFractured, curseVisit, openRoleChoice } from '../hof.ts';
-import { requireThat, person, nameOf, message } from '../engine.ts';
+  resolveFractured,
+  curseVisit,
+  openRoleChoice,
+} from '../rules/curses.ts';
+import type { ResolveAbilityContext } from '../engine/script.ts';
+import { requireThat, person, nameOf, message } from '../engine/shared.ts';
 import {
   type Task,
   clean,
@@ -34,27 +31,9 @@ import {
   livingNeighbors,
   seatNeighbors,
   registersEvil,
-} from './shared.ts';
-import { enqueueDeath, visit } from './night.ts';
+} from '../rules/shared.ts';
+import { enqueueDeath, visit } from '../rules/night.ts';
 import { suggestions } from './suggestions.ts';
-export type ResolveAbilityContext = {
-  r: string;
-  hits: string[];
-  s: HmsState;
-  p: Player;
-  fine: boolean;
-  send: (text: string, minimal?: string) => void;
-  H: Player[];
-  told: Player[]; // the targets the player chose, before any redirect
-  summary: string;
-  readonly info: string;
-  choice: NightChoice | undefined;
-  isST: boolean;
-  pass: boolean;
-  once: () => void;
-  holder: Player; // whose limited uses this ability spends
-  count: number;
-};
 // Whether the Medium can give a dead Villager this role's ability tonight:
 // an active night ability whose limited uses are not spent.
 function grantableTonight(g: Game, target: Player, r: string) {
@@ -663,8 +642,6 @@ export function resolveAbility(
   now: number,
   context: ResolveAbilityContext,
 ): string {
-  // hofResolve has resolved Horrors of Fearville abilities already.
-  if (isHof(g)) return context.summary;
   const { p, send } = context;
   switch (context.r) {
     case 'fractured':

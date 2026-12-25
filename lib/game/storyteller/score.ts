@@ -354,12 +354,17 @@ export function neutralPick(
   seed: string,
   task: string,
 ): string | null {
-  return (
-    [...ids].sort(
-      (a, b) =>
-        byText(drawOf(seed, task, a), drawOf(seed, task, b)) || byText(a, b),
-    )[0] ?? null
-  );
+  // Only the minimum is needed, even for thousands of legal pairs.
+  let best: string | null = null;
+  let lowest = '';
+  for (const id of ids) {
+    const draw = drawOf(seed, task, id);
+    if (best === null || draw < lowest || (draw === lowest && id < best)) {
+      best = id;
+      lowest = draw;
+    }
+  }
+  return best;
 }
 
 export function rankClues(input: ScoreInput): Ranking {

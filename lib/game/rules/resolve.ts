@@ -1,16 +1,6 @@
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
+import { rulesFor } from '../engine/script.ts';
 import { type Game, type Command } from '../types.ts';
 import { deliverIntroduction } from '../introductions.ts';
-import { isHof, hofResolve, bodyDoubleFor } from '../hof.ts';
 import {
   requireThat,
   person,
@@ -18,7 +8,7 @@ import {
   log,
   message,
   choiceAnswerKey,
-} from '../engine.ts';
+} from '../engine/shared.ts';
 import {
   type Task,
   hms,
@@ -38,7 +28,6 @@ import {
 } from './shared.ts';
 import { checkPick } from '../eligibility.ts';
 import { requireNoPendingDeath, enqueueDeath, visit } from './night.ts';
-import { resolveAbility } from './abilities.ts';
 // Resolve the current night task. Returns the Storyteller summary.
 export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   const s = hms(g);
@@ -144,13 +133,12 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
         .join(', ')}.`;
     // Horrors of Fearville: an Evil visit to the Body Double's player goes to
     // the Body Double instead. The player is not told.
-    if (isHof(g))
-      hits.forEach((h, i) => {
-        const bd = bodyDoubleFor(g, p, r, h);
-        if (!bd) return;
-        hits[i] = bd.id;
-        doubleNote += ` Body Double: the visit to ${nameOf(g, h)} goes to ${bd.name} instead.`;
-      });
+    hits.forEach((h, i) => {
+      const bd = rulesFor(g).redirect?.(g, p, r, h);
+      if (!bd) return;
+      hits[i] = bd.id;
+      doubleNote += ` Body Double: the visit to ${nameOf(g, h)} goes to ${bd.name} instead.`;
+    });
     // A Wraith may choose not to be detected visiting.
     const hidden = r === 'wraith' && c.hidden === true;
     // Choosing where the haunted player's visit goes isn't a visit.
@@ -196,21 +184,10 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     if (isST) s.stUsed = true;
     else holder.used = true;
   };
-  if (isHof(g))
-    summary = hofResolve(g, t, c, {
-      p,
-      H,
-      shown: chosen.map((h) => g.players.find((q) => q.id === h)!),
-      choice,
-      fine,
-      pass,
-      send: (text) => send(text),
-      once,
-      now,
-    });
-  summary = resolveAbility(g, t, c, now, {
+  summary = rulesFor(g).resolve(g, t, c, now, {
     r,
     hits,
+    shown: chosen.map((h) => g.players.find((q) => q.id === h)!),
     s,
     p,
     fine,

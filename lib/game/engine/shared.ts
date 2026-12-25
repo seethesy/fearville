@@ -82,3 +82,15 @@ export function enforce(condition: unknown, message: string, c: Command) {
     message + ' Use a Storyteller override if needed.',
   );
 }
+export function candidate(g: Game) {
+  const eligible = g.ballots.filter(
+    (b) => b.count !== undefined && b.count >= b.threshold,
+  );
+  const max = Math.max(0, ...eligible.map((b) => b.count!));
+  const top = eligible.filter((b) => b.count === max);
+  return {
+    target: top.length === 1 ? top[0].target : '',
+    count: max,
+    tied: top.length > 1,
+  };
+}

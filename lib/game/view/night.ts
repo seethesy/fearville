@@ -4,8 +4,8 @@ import { masksTaskKey, shownTaskKey } from '../engine/shared.ts';
 import { cardKind } from '../ability-kinds.ts';
 import { role, type Game, type Actor, type Player } from '../types.ts';
 import { tasks, nameOf, healthy, type nightChoiceTask } from '../engine.ts';
-import { isMoon, ST, nightChoiceDeadlineFor, pendingDeath } from '../hms.ts';
-import { sphinxGlimpse, isWoken } from '../hof.ts';
+import { ST, nightChoiceDeadlineFor, pendingDeath } from '../hms.ts';
+import { rulesFor } from '../engine/script.ts';
 /** The night choice open for a viewer (`nightChoiceTask`). */
 export type ChoiceTask = ReturnType<typeof nightChoiceTask>;
 /** The night's cards: a player's own, or the Storyteller's current step. */
@@ -19,7 +19,7 @@ export function nightFields(
   return {
     // Horrors of Fearville: the Gargoyle's glimpse of every role, shown until
     // the night-choice timer ends.
-    glimpse: a.host ? null : sphinxGlimpse(g, me, now),
+    glimpse: a.host ? null : (rulesFor(g).glimpse?.(g, me, now) ?? null),
     nightIntroduction:
       !a.host && me && !me.departed && g.phase === 'night' && g.night === 1
         ? (g.nightIntroductions?.[a.id] ?? null)
@@ -108,7 +108,7 @@ function nightConfirmation(g: Game, a: Actor) {
     playerName: actingPlayer?.name ?? '',
     impaired:
       !!actingPlayer &&
-      ((!actingPlayer.alive && !isWoken(g, actingPlayer)) ||
+      ((!actingPlayer.alive && !rulesFor(g).woken?.(g, actingPlayer)) ||
         !healthy(actingPlayer)),
     ability: role(currentTask.role)?.description ?? '',
     statuses:
@@ -138,7 +138,7 @@ function statusToggles(g: Game, p: Player) {
       name: 'Protected',
       active: !!p.protected,
     },
-    ...(isMoon(g)
+    ...(rulesFor(g).deathMarks
       ? [
           {
             key: 'marked',
@@ -147,7 +147,7 @@ function statusToggles(g: Game, p: Player) {
           },
         ]
       : []),
-    ...(isMoon(g) && g.hms?.nightmare
+    ...(rulesFor(g).deathMarks && g.hms?.nightmare
       ? [
           {
             key: 'haunted',

@@ -16,7 +16,10 @@ import {
 } from '../lib/game/types.ts';
 import { choiceSpec, enqueueDeath, hms, taskFor } from '../lib/game/hms.ts';
 import { hmsNightFields } from '../lib/game/hms-view.ts';
-import { AUTOMATIC_SETUPS } from '../lib/game/storyteller/setups.ts';
+import {
+  AUTOMATIC_SETUPS,
+  PLUS_SETUPS,
+} from '../lib/game/storyteller/setups.ts';
 import { controls } from '../lib/game/view.ts';
 
 const source = (path: string) =>
@@ -46,8 +49,10 @@ const sorted = (ids: readonly string[]) => [...ids].sort();
 
 void test('every roster entry and curse has a status and a rule in the right script', () => {
   const active = catalog.filter(([, status]) => status !== 'Retired');
-  // The Standard row is every role the server deals, which is every active
-  // Standard role, and every curse.
+  // Check each list against its own coverage row.
+  const controlled = catalog.find(([, status]) => status === 'Controlled')!;
+  const plusRoles = new Set(PLUS_SETUPS.flatMap((s) => s.roles));
+  for (const id of split(controlled[2])) assert.ok(plusRoles.has(id), id);
   const standard = catalog.find(([, status]) => status === 'Standard')!;
   assert.deepEqual(
     sorted(split(standard[2])),
@@ -79,7 +84,7 @@ void test('every roster entry and curse has a status and a rule in the right scr
     sorted(HOF_RETIRED_ROLES.map((r) => r.id)),
   );
   for (const [scope, status, roles, curses] of catalog) {
-    assert.ok(['Standard', 'Unsupported', 'Retired'].includes(status));
+    assert.ok(['Standard', 'Controlled', 'Retired'].includes(status));
     assert.equal(status === 'Retired', scope === 'Saved');
     for (const task of [
       ...split(roles),
@@ -277,14 +282,20 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'engine/execute': ['key'],
     'engine/setup': ['team', 'key', "'charge_' + p.id"],
     'engine/status': ["'shown_' + p.id", "'acts_' + p.id", "'charge_' + p.id"],
-    'hof/setup': [
+    'rules/setup': [
       "'curse_' + k.id",
       "'charge_' + p.id",
       "'charge_' + holder.id",
     ],
     'hof/actions': ["'player' + i", "'role' + i"],
-    'hms/resolve': ['k'],
+    'rules/resolve': ['k'],
     'hms/death': [
+      'zealotRole',
+      'redGiantFear',
+      'celestialDrunk',
+      "'link_' + m",
+    ],
+    'rules/death': [
       'fateweaver',
       'zealotRole',
       'redGiantFear',
@@ -302,11 +313,17 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'hof/night',
     'hof/death',
     'hof/actions',
-    'hof/setup',
-    'hms/choices',
-    'hms/resolve',
-    'hms/actions',
+    'rules/setup',
+    'rules/choices',
+    'rules/vengeful',
+    'rules/curses',
+    'hof/plugin',
     'hms/death',
+    'hms/choices',
+    'rules/resolve',
+    'rules/actions',
+    'hms/actions',
+    'rules/death',
     'types/state',
     'table-object/actions',
     '../rite/engine/actions',

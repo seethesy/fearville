@@ -1,36 +1,30 @@
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
+import { hexable, placeCurse } from '../rules/curses.ts';
+import { hofCharacterText } from '../rules/setup.ts';
 import { role, type Game, type Player } from '../types.ts';
-import {
-  isHof,
-  hofDawn,
-  hofWinHints,
-  hexable,
-  placeCurse,
-  hofCharacterText,
-} from '../hof.ts';
-import {
-  requireThat,
-  person,
-  nameOf,
-  log,
-  message,
-  alignment,
-} from '../engine.ts';
-import { hms, roleName, team, fearedToDawn } from './shared.ts';
-// ---------------------------------------------------------------- dawn & day
+import { person, nameOf, log, message, alignment } from '../engine/shared.ts';
+import { hms, roleName, team } from '../rules/shared.ts';
+import { enqueueDeath } from '../rules/night.ts';
 
-export function hmsDawn(g: Game, now: number) {
+export function celestialNight(g: Game) {
   const s = hms(g);
-  requireThat(!s.deathQueue.length, 'Resolve every queued death before dawn.');
+  // An infection on a player who has since died expires.
+  if (
+    s.infected &&
+    !g.players.some((p) => p.id === s.infected!.target && p.alive)
+  )
+    delete s.infected;
+  // An invoked Prophet and their neighbor face death tonight. Each
+  // is a night death attempt, resolved with the night's other deaths.
+  if (s.prophecy && s.prophecy.night <= g.night) {
+    for (const id of s.prophecy.players)
+      if (g.players.some((p) => p.id === id && p.alive))
+        enqueueDeath(g, id, 'the prophecy', { night: true, ready: false });
+    delete s.prophecy;
+  }
+}
+
+export function celestialDawn(g: Game, now: number) {
+  const s = hms(g);
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
     // The Gravedigger adopts the ability, keeping their own role,
@@ -108,17 +102,6 @@ export function hmsDawn(g: Game, now: number) {
     );
   }
   s.dawnChanges = [];
-  // Fear that lasts until this dawn ends now.
-  const ending = (s.fearUntilDawn ?? []).filter((e) => e.night <= g.night);
-  s.fearUntilDawn = (s.fearUntilDawn ?? []).filter((e) => e.night > g.night);
-  if (!s.fearUntilDawn.length) delete s.fearUntilDawn;
-  for (const e of ending) {
-    const q = g.players.find((x) => x.id === e.player);
-    if (q)
-      q.poisoned =
-        (!!q.poisonUntil && q.poisonUntil > g.night) ||
-        fearedToDawn(g, q, g.night + 1);
-  }
   // Grim Reaper marks take effect at dawn; marks on the dead fall away.
   for (const id of s.pendingMarks ?? []) {
     const q = g.players.find((x) => x.id === id);
@@ -151,9 +134,6 @@ export function hmsDawn(g: Game, now: number) {
     );
     delete s.channel;
   }
-  // A Fractured player's role for tonight ends at dawn (both scripts).
-  for (const p of g.players) delete p.fracturedTonight;
-  if (isHof(g)) hofDawn(g, now);
 }
 // The Gravedigger's private message on adopting an ability. An Amnesiac
 // never learns a role's name, so neither the adopted ability nor their own is
@@ -165,14 +145,4 @@ function copyText(p: Player, adopted: string) {
   const own =
     p.curse === 'fractured' ? '' : ` You are still the ${roleName(p.role)}.`;
   return `${ability}${own}\n${role(adopted)?.description}`;
-}
-export function hmsWinHints(g: Game) {
-  const alive = g.players.filter((p) => p.alive);
-  const travelers = isHof(g) ? hofWinHints(g) : [];
-  const horror = alive.some((p) => team(p.role) === 'demon');
-  const hints: string[] = [];
-  if (!horror) hints.push('No living Horror: good wins.');
-  if (alive.length <= 2 && horror)
-    hints.push('Two or fewer living players with a living Horror: evil wins.');
-  return [...hints, ...travelers];
 }

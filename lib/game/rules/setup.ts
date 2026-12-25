@@ -1,0 +1,443 @@
+import { rulesFor } from '../engine/script.ts';
+import {
+  setupCounts,
+  cursedCount,
+  TEAM_ORDER,
+  TEAM_NAMES,
+  CURSES,
+  SCRIPTS,
+  sizeText,
+  scriptRoles,
+  dealShortage,
+  isPlusScript,
+  plusScript,
+  fitsTable,
+  role,
+  curseDef,
+  type Game,
+  type Player,
+  type Command,
+  type Team,
+  type SetupCheck,
+  type SetupStep,
+} from '../types.ts';
+import { nameOf, message, requireThat, alignment } from '../engine/shared.ts';
+import { hms, team } from './shared.ts';
+import { isScriptRole, clean, detectiveInPlay, CHARGED } from './identity.ts';
+import { checkPick } from '../eligibility.ts';
+import {
+  curseVerdict,
+  sinfulVerdict,
+  chargeVerdict,
+  fracturedRoleVerdict,
+  pickConflict,
+} from './picks.ts';
+// ---------------------------------------------------------------- setup
+
+// Saved seats may keep their retired character. A correction or setup
+// override must never introduce one into play, even as a shown role or mask.
+export function checkHofRetired(g: Game, ids: string[]) {
+  const retired = rulesFor(g).retiredRoles;
+  if (retired)
+    requireThat(
+      !retired.some((r) => ids.includes(r.id)),
+      'Choose an active character. A retired character is for saved games only.',
+    );
+}
+
+// Horror masks (g.bluffs): three distinct out-of-play good characters, or as many as remain
+// at very large tables.
+const bluffUsed = (g: Game, id: string) =>
+  g.players.some(
+    (p) =>
+      p.role === id || p.shown === id || p.acts === id || p.fractured === id,
+  );
+// How many Horror bluffs the table needs: none below 7 players, else three,
+// or as many out-of-play good characters as remain.
+export function bluffsNeeded(g: Game, good: string[]) {
+  if (g.players.length < 7) return 0;
+  return Math.min(3, good.filter((id) => !bluffUsed(g, id)).length);
+}
+export function bluffIssue(g: Game, good: string[]) {
+  if (g.players.length < 7) return '';
+  const used = (id: string) => bluffUsed(g, id);
+  const need = bluffsNeeded(g, good);
+  const ok =
+    g.bluffs.length >= need &&
+    g.bluffs.length <= 3 &&
+    new Set(g.bluffs).size === g.bluffs.length &&
+    g.bluffs.every((id) => good.includes(id) && !used(id));
+  if (ok) return '';
+  return need === 3
+    ? 'Choose three distinct, out-of-play good characters as Horror masks.'
+    : `Choose ${need} distinct, out-of-play good character${need === 1 ? '' : 's'} as Horror masks (only ${need} remain).`;
+}
+// Horrors of Fearville has no Fools team.
+export const HOF_TEAMS = TEAM_ORDER.filter((t) => t !== 'outsider');
+export const countText = (
+  expected: Record<Team, number>,
+  cursed = 0,
+  teams = HOF_TEAMS,
+) =>
+  'Expected ' +
+  teams
+    .map(
+      (t) =>
+        `${expected[t]} ${expected[t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' && cursed ? ` (${cursed} Cursed)` : ''}`,
+    )
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' and $1') +
+  '.';
+/**
+ * Every unmet setup requirement of either script, each with the setup step
+ * where the Storyteller fixes it.
+ */
+export function hofSetupChecks(g: Game): SetupCheck[] {
+  const checks: SetupCheck[] = [];
+  const add = (step: SetupStep, text: string) => checks.push({ step, text });
+  const expected = setupCounts(g);
+  if (!expected)
+    return [
+      {
+        step: 'roles',
+        // An oversized Standard table is told to switch to Plus.
+        text: sizeText(g),
+      },
+    ];
+  const shortage = dealShortage(g);
+  if (shortage) add('roles', shortage);
+  const ids = g.players.map((p) => p.role);
+  if (g.players.some((p) => !isScriptRole(g, p.role)))
+    add(
+      'seats',
+      `Assign a ${SCRIPTS[g.script ?? 'horrors']} character to every seat.`,
+    );
+  // Standard tables use only Standard roles.
+  if (!isPlusScript(g.script))
+    for (const p of g.players)
+      if (role(p.role)?.plus)
+        add(
+          'seats',
+          `${p.name}’s ${role(p.role)!.name} is a ${SCRIPTS[plusScript(g.script)]} role. Choose a Standard character or switch to Plus.`,
+        );
+  if (
+    TEAM_ORDER.some(
+      (t) => ids.filter((id) => team(id) === t).length !== expected[t],
+    )
+  )
+    add(
+      // A role set with the right counts only needs placing on seats.
+      roleSetFits(g, expected) ? 'seats' : 'roles',
+      countText(
+        expected,
+        cursedCount(g),
+        // Divine Celestials has no Travelers.
+        HOF_TEAMS.filter((t) =>
+          scriptRoles(g.script).some((r) => r.team === t),
+        ),
+      ),
+    );
+  if (new Set(ids).size !== ids.length)
+    add('seats', 'Characters must be unique at setup.');
+  // Restricted roles need a minimum player count.
+  for (const p of g.players) {
+    const min = role(p.role)?.minPlayers;
+    if (min && g.players.length < min)
+      add(
+        'seats',
+        `The ${role(p.role)!.name} needs ${min} or more players. Choose another character for ${p.name}.`,
+      );
+  }
+  for (const p of g.players) {
+    if (p.shown && p.shown !== p.role)
+      add('seats', `${p.name} should be shown their own character.`);
+    // The Storyteller always chooses these; nothing fills them in.
+    if (CHARGED.includes(p.role)) {
+      const kind = p.role === 'executioner' ? 'target' : 'ward';
+      const who = `${p.name} (${role(p.role)!.name})`;
+      const charge = g.players.find((q) => q.id === p.charge);
+      if (!charge) add('setup', `Choose a ${kind} for ${who}.`);
+      else if (p.role === 'guardianangel') {
+        if (charge.id === p.id || team(charge.role) !== 'townsfolk')
+          add('setup', `${who} needs another Villager as their ward.`);
+      } else if (charge.id === p.id || team(charge.role) === 'demon')
+        add(
+          'setup',
+          `${who} needs a ${kind} who is not the Horror or themself.`,
+        );
+    }
+  }
+  // The role set names the curses to place, as many as the Cursed count.
+  // Without a role set, only curses already on seats count as chosen, so a
+  // table with none starts at Roles.
+  const chosen =
+    g.roleSet?.curses.length ?? g.players.filter((p) => p.curse).length;
+  const cursed = cursedCount(g);
+  if (chosen !== cursed)
+    add(
+      'roles',
+      cursed
+        ? `Choose ${cursed} curse${cursed === 1 ? '' : 's'} for the role set (${chosen} chosen).`
+        : 'This setup has no cursed Villagers: take the curses out of the role set.',
+    );
+  for (const check of curseChecks(g)) checks.push(check);
+  const issue = bluffIssue(
+    g,
+    scriptRoles(g.script)
+      .filter(
+        (r) =>
+          ['townsfolk', 'outsider'].includes(r.team) &&
+          fitsTable(r, g.players.length),
+      )
+      .map((r) => r.id),
+  );
+  if (issue) add('setup', issue);
+  return checks;
+}
+export const hofSetupIssues = (g: Game) => hofSetupChecks(g).map((c) => c.text);
+// A role set whose teams have the table's counts.
+function roleSetFits(g: Game, expected: Record<Team, number>) {
+  const set = g.roleSet?.roles;
+  return (
+    !!set &&
+    TEAM_ORDER.every(
+      (t) => set.filter((id) => team(id) === t).length === expected[t],
+    )
+  );
+}
+// Curses: exactly the Cursed column's number, each on a different
+// Villager, placed in the Seats step; the Fractured player's second role and
+// the Detective's Sinful Villager are Setup step picks. The Storyteller
+// places and picks every one; nothing is placed at random.
+export function curseChecks(g: Game): SetupCheck[] {
+  const checks: SetupCheck[] = [];
+  const add = (step: SetupStep, text: string) => checks.push({ step, text });
+  const want = cursedCount(g);
+  const cursed = g.players.filter((p) => p.curse);
+  for (const p of cursed)
+    if (!curseDef(p.curse) || team(p.role) !== 'townsfolk')
+      add('seats', `Only Villagers can be cursed: remove ${p.name}’s curse.`);
+  if (cursed.length !== want)
+    add(
+      'seats',
+      want
+        ? `Place exactly ${want} curse${want === 1 ? '' : 's'} on different Villagers (${cursed.length} placed).`
+        : 'This setup has no cursed Villagers: remove the curses.',
+    );
+  if (new Set(cursed.map((p) => p.curse)).size !== cursed.length)
+    add('seats', 'Each curse can be placed only once.');
+  for (const p of cursed.filter((p) => p.curse === 'fractured')) {
+    const second = p.fractured ?? '';
+    if (
+      team(second) !== 'townsfolk' ||
+      !scriptRoles(g.script).some(
+        (r) => r.id === second && fitsTable(r, g.players.length),
+      ) ||
+      g.players.some((q) => q.role === second)
+    )
+      add(
+        'setup',
+        `Choose an out-of-play Villager role as ${p.name}’s second role (Fractured).`,
+      );
+  }
+  if (detectiveInPlay(g)) {
+    const sinful = g.players.find((p) => p.id === g.redHerring);
+    if (!sinful || team(sinful.role) !== 'townsfolk' || sinful.curse)
+      add(
+        'setup',
+        'Choose an uncursed Villager as the Detective’s Sinful Villager.',
+      );
+  }
+  return checks;
+}
+// The start form names the Villager who carries each curse (curse_<id>) and
+// the Fractured player's second role (fracturedRole). The start command then
+// refuses to deal roles while curseChecks (part of hofSetupIssues) remain,
+// unless the Storyteller uses a rules override, as for every setup issue.
+export function hofApplyCurses(g: Game, c: Command) {
+  if (CURSES.some((k) => 'curse_' + k.id in c)) {
+    for (const p of g.players) {
+      delete p.curse;
+      delete p.fractured;
+    }
+    for (const k of CURSES) {
+      const id = clean(c['curse_' + k.id]);
+      if (!id) continue;
+      const p = g.players.find((q) => q.id === id);
+      requireThat(p, 'Choose a player for each curse.');
+      requireThat(
+        !p.curse,
+        `${p.name} already carries a curse. Each Villager carries at most one.`,
+      );
+      p.curse = k.id;
+    }
+  }
+  const fractured = g.players.find((p) => p.curse === 'fractured');
+  const second = clean(c.fracturedRole);
+  if (fractured && second) fractured.fractured = second;
+}
+// A Fractured player's two roles, in name order so the order reveals nothing.
+export const fracturedRoles = (p: Player) =>
+  [p.role, p.fractured ?? '']
+    .map((id) => role(id))
+    .filter((r) => !!r)
+    .sort((a, b) => a.name.localeCompare(b.name));
+// The private character message for a player with a shown curse, or null
+// for everyone else. An Amnesiac never sees their role's name. Both scripts
+// use curses.
+export function hofCharacterText(_g: Game, p: Player): string | null {
+  const side = `Your alignment is ${alignment(p)}.`;
+  if (p.curse === 'amnesiac')
+    return `You are Amnesiac: you never learn your role’s name. ${side}\n${curseDef('amnesiac')!.description}`;
+  if (p.curse === 'fractured' && p.fractured) {
+    const [a, b] = fracturedRoles(p);
+    return (
+      `You are Fractured. Your two roles are the ${a.name} and the ${b.name}; only one of them is truly yours. Each night, the Storyteller tells you which one you have. ${side}\n` +
+      `${a.name}: ${a.description}\n${b.name}: ${b.description}`
+    );
+  }
+  if (p.curse === 'vengeful') {
+    const r = role(p.shown || p.role);
+    return `Your character is ${r?.name}. ${side}\n${r?.description}\nYou are Vengeful: ${curseDef('vengeful')!.description}`;
+  }
+  return null;
+}
+export function hofStartState(g: Game, c: Command) {
+  for (const p of g.players) {
+    delete p.acts;
+    // Limited uses and a copied ability belong to one game.
+    delete p.uses;
+    delete p.copy;
+    p.drunk = false;
+    p.feared = false;
+    delete p.fearNight;
+    delete p.fracturedTonight;
+    if (p.curse !== 'fractured') delete p.fractured;
+    if (CHARGED.includes(p.role))
+      p.charge = clean(c['charge_' + p.id]) || p.charge;
+    else delete p.charge;
+  }
+  if (!detectiveInPlay(g)) g.redHerring = '';
+  g.hms = undefined;
+  const s = hms(g);
+  s.history = [];
+  s.saves = [];
+  s.hag = {};
+  s.executed = [];
+  s.travelerWins = [];
+}
+export function hofAnnounceCharges(g: Game, now: number) {
+  for (const p of g.players) {
+    if (p.role === 'executioner' && p.charge)
+      message(
+        g,
+        p.id,
+        `Your execution target is ${nameOf(g, p.charge)}. You win if they are executed.`,
+        now,
+      );
+    if (p.role === 'guardian' && p.charge)
+      message(
+        g,
+        p.id,
+        `Your ward is ${nameOf(g, p.charge)}. If they are meant to die, you die in their place. You win if they live to the end of the game.`,
+        now,
+      );
+    // The Guardian Angel learns their ward's role in their night 1 slot.
+  }
+}
+// ---------------------------------------------------------------- picks
+
+/**
+ * The curse and Sinful picks a start command makes, over the saved ones: any
+ * curse_<id> key replaces every saved curse, as hofApplyCurses does.
+ */
+export function startPickValues(g: Game, c: Command) {
+  const values: Record<string, string> = {};
+  const replace = CURSES.some((k) => 'curse_' + k.id in c);
+  for (const k of CURSES)
+    values['curse_' + k.id] = replace
+      ? clean(c['curse_' + k.id])
+      : (g.players.find((p) => p.curse === k.id)?.id ?? '');
+  values.redHerring = clean(c.redHerring) || g.redHerring;
+  return values;
+}
+
+/**
+ * Reject a start command's picks that break a rule, with the reason the
+ * greyed-out option shows. Soft rules pass with the Storyteller override.
+ */
+export function hofCheckPicks(g: Game, c: Command) {
+  const values = startPickValues(g, c);
+  const named = (id: string) => {
+    const p = g.players.find((q) => q.id === id);
+    requireThat(p, 'Choose a player at this table.');
+    return p;
+  };
+  // Two curses on one player: the later curse is the refused pick, so the
+  // reason names the earlier one, as the dialog shows once one is chosen.
+  const earlier: Record<string, string> = {};
+  for (const k of CURSES) {
+    const id = clean(c['curse_' + k.id]);
+    if (!id) continue;
+    const p = named(id);
+    checkPick(
+      curseVerdict(p) ?? pickConflict('curse_' + k.id, id, p.name, earlier),
+      c,
+    );
+    earlier['curse_' + k.id] = id;
+  }
+  const sinful = clean(c.redHerring);
+  if (sinful) {
+    const p = named(sinful);
+    checkPick(
+      sinfulVerdict(p) ?? pickConflict('redHerring', sinful, p.name, values),
+      c,
+    );
+  }
+  const second = clean(c.fracturedRole);
+  if (second) checkPick(fracturedRoleVerdict(g, second), c);
+  for (const holder of g.players.filter((p) => CHARGED.includes(p.role))) {
+    const id = clean(c['charge_' + holder.id]);
+    if (id) checkPick(chargeVerdict(holder, named(id)), c);
+  }
+}
+
+/**
+ * Required setup picks still empty after the start command's picks are
+ * applied. The override never skips these: dealing needs every one.
+ */
+export function missingSetupPicks(g: Game) {
+  const missing: string[] = [];
+  // Curses and charged roles are in both scripts.
+  {
+    for (const p of g.players) {
+      if (CHARGED.includes(p.role) && !g.players.some((q) => q.id === p.charge))
+        missing.push(
+          `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : p.role === 'guardian' ? 'Guardian ward' : 'Guardian Angel ward'}`,
+        );
+      if (p.curse === 'fractured' && !p.fractured)
+        missing.push(`${p.name}’s second role (Fractured)`);
+    }
+    if (detectiveInPlay(g) && !g.players.some((p) => p.id === g.redHerring))
+      missing.push('the Detective’s Sinful Villager');
+  }
+  if (!g.players.some((p) => p.role === 'atheist')) {
+    const need = bluffsNeeded(
+      g,
+      scriptRoles(g.script)
+        .filter(
+          (r) =>
+            ['townsfolk', 'outsider'].includes(r.team) && r.id !== 'atheist',
+        )
+        .map((r) => r.id),
+    );
+    const short = need - new Set(g.bluffs.filter(Boolean)).size;
+    if (short > 0)
+      missing.push(short === 1 ? 'a Horror mask' : `${short} Horror masks`);
+  }
+  return missing;
+}
+
+/** The start command's error while a required pick is empty. */
+export const missingPicksText = (missing: string[]) =>
+  `Choose every required pick before dealing roles: ${missing.join(', ')}.`;

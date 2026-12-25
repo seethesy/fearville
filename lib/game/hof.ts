@@ -1,3 +1,4 @@
+import './scripts.ts';
 export {
   isHof,
   isSinful,

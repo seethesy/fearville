@@ -1,3 +1,4 @@
+import { rulesFor } from '../engine/script.ts';
 // The server's turn at a table it runs: find the one thing the game is
 // owed next, propose a legal step for it, check the proposal against the
 // table as it now stands and apply it once. Everything here is a pure
@@ -17,12 +18,14 @@ import {
   type Task,
 } from '../hms.ts';
 import {
+  bodyDoubleFor,
+  hexable,
+  mayorGoodRoles,
   bluffsNeeded,
   carpenterGap,
   detectiveAnswer,
   detectiveInPlay,
   hunterTriggers,
-  isHof,
   monsterFearOptions,
 } from '../hof.ts';
 import { abandonGame } from '../lobby.ts';
@@ -66,7 +69,7 @@ import {
 } from './score.ts';
 import { isOpen, threadBook } from './threads.ts';
 import { setupsFor } from './setups.ts';
-import { AUTOMATIC_SCRIPT } from './table.ts';
+import { automaticScript, AUTOMATIC_SCRIPT } from './table.ts';
 import { automaticRiteIssue } from './rite.ts';
 import { riteReady, riteSetupIssues } from '../../rite/engine.ts';
 
@@ -207,8 +210,8 @@ export type Turn = {
 // ---------------------------------------------------------------- starting
 
 /** The active roles of the script a table of `g`'s size may hold. */
-const standardRoles = (g: Game) =>
-  scriptRoles(AUTOMATIC_SCRIPT).filter(
+const activeRoles = (g: Game) =>
+  scriptRoles(g.script).filter(
     (r) =>
       fitsTable(r, g.players.length) &&
       !HOF_RETIRED_ROLES.some((x) => x.id === r.id),
@@ -226,7 +229,8 @@ const standardRoles = (g: Game) =>
  */
 export function automaticIssue(g: Game): string {
   const sorted = (ids: readonly string[]) => [...ids].sort().join(',');
-  if (!isHof(g) || g.script !== AUTOMATIC_SCRIPT) return 'script';
+  if (!rulesFor(g).automaticClues || g.script !== automaticScript(g))
+    return 'script';
   // Only a table made for the server to run, never one people run.
   if (
     !g.automatic ||
@@ -241,11 +245,11 @@ export function automaticIssue(g: Game): string {
   if (g.phase !== 'night' || g.night !== 1 || g.done.length) return 'phase';
   const players = g.players;
   if (
-    !setupsFor(players.length).length ||
+    !setupsFor(players.length, g.script).length ||
     players.some((p) => p.departed || !p.alive)
   )
     return 'seats';
-  const setup = setupsFor(players.length).find(
+  const setup = setupsFor(players.length, g.script).find(
     (s) => sorted(s.roles) === sorted(players.map((p) => p.role)),
   );
   if (!setup) return 'roles';
@@ -255,7 +259,7 @@ export function automaticIssue(g: Game): string {
     cursed.some((p) => team(p.role) !== 'townsfolk')
   )
     return 'curses';
-  const villagers = standardRoles(g)
+  const villagers = activeRoles(g)
     .filter((r) => r.team === 'townsfolk')
     .map((r) => r.id);
   const held = (id: string) => players.some((p) => p.role === id);
@@ -269,7 +273,9 @@ export function automaticIssue(g: Game): string {
       : g.redHerring
   )
     return 'sinful-villager';
-  for (const p of players.filter((p) => p.role === 'executioner')) {
+  for (const p of players.filter(
+    (p) => p.role === 'executioner' || p.role === 'guardian',
+  )) {
     const charge = players.find((q) => q.id === p.charge);
     if (!charge || charge.id === p.id || team(charge.role) === 'demon')
       return 'target';
@@ -349,10 +355,8 @@ export function tensionFor(g: Game, d: DirectorState): Tension | undefined {
 const INTRODUCTIONS = ['minioninfo', 'demoninfo'];
 const SCORED = ['hoflibrarian', 'teacher'];
 /**
- * Every night task of a Standard table: the introductions, the queued
- * deaths, a Fractured player's role for the night and each active Standard
- * role's own slot. Anything else, such as a Plus role on a saved game,
- * stops the game instead of being guessed at.
+ * Standard tasks and the additional night slots with explicit Plus rulings.
+ * A new Plus role needs its own ruling before it can run.
  */
 const SUPPORTED_TASKS: readonly string[] = [
   ...INTRODUCTIONS,
@@ -361,6 +365,15 @@ const SUPPORTED_TASKS: readonly string[] = [
   ...scriptRoles(AUTOMATIC_SCRIPT)
     .filter((r) => !HOF_RETIRED_ROLES.some((x) => x.id === r.id))
     .map((r) => r.id),
+];
+const PLUS_TASKS = [
+  'mayor',
+  'hexer',
+  'hofmedium',
+  'bodydouble',
+  'succubus',
+  'ghoul',
+  'exorcist',
 ];
 const DAY: readonly Phase[] = [
   'discovery',
@@ -376,6 +389,7 @@ export type Owed =
   | { kind: 'night-task'; task: Task }
   | { kind: 'death'; death: DeathItem }
   | { kind: 'dawn' }
+  | Extract<Step, { kind: 'declaration' }>
   | { kind: 'day-end' };
 export type Obligation =
   /** Nothing to do before `until` (or until something else changes). */
@@ -438,6 +452,20 @@ export function obligation(g: Game, now: number): Obligation {
         key: `${at}/death/${death.id}`,
         owed: { kind: 'death', death },
       };
+    if (g.script === 'horrorsPlus') {
+      for (const action of ['magistrate', 'vigilante'] as const) {
+        const pending = g.hms?.[action];
+        if (pending)
+          return {
+            kind: 'step',
+            key:
+              at + '/' + action + '/' + pending.player + '/' + pending.target,
+            owed: { kind: 'declaration', action, ...pending },
+          };
+      }
+      if (g.phase === 'dayReview' && g.deadline && now < g.deadline)
+        return wait(g.deadline);
+    }
     // Nominations, votes and the day's timers belong to the players and
     // the clock. The server acts again once the review is reached: first
     // to carry out the vote, then, with any execution settled, to end the
@@ -477,7 +505,10 @@ export function obligation(g: Game, now: number): Obligation {
     };
   const task = tasks(g).find((t) => !t.done);
   if (task) {
-    if (!SUPPORTED_TASKS.includes(task.role))
+    if (
+      !SUPPORTED_TASKS.includes(task.role) &&
+      !(g.script === 'horrorsPlus' && PLUS_TASKS.includes(task.role))
+    )
       return { kind: 'halt', code: 'unsupported-task' };
     return {
       kind: 'step',
@@ -485,7 +516,13 @@ export function obligation(g: Game, now: number): Obligation {
       owed: { kind: 'night-task', task },
     };
   }
-  const shown = introductionsEnd(g);
+  // The Medium can reopen the Gargoyle's private glimpse without
+  // creating a choice to wait for.
+  const glimpse = g.hms?.woken?.target;
+  const shown = Math.max(
+    introductionsEnd(g),
+    glimpse ? (g.nightChoiceDeadlines?.['sphinx:' + glimpse] ?? 0) : 0,
+  );
   if (now < shown) return wait(shown);
   // The Night Rite's window runs to its end: dawn never closes it early,
   // and its vigils' results are settled by the dawn that follows.
@@ -533,6 +570,12 @@ const choiceRead = (g: Game, owed: Owed) =>
 // neutral rule over the answers the engine accepts for its field, fixed by
 // the match's secret and this task, never by the story.
 function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
+  if (
+    g.script === 'horrorsPlus' &&
+    choiceSpec(g, task) &&
+    !g.nightChoices?.[task.key]
+  )
+    return { halt: 'step-refused' };
   const fields = choiceFields(g, task);
   const step = (extra: StepFields = {}): Step => ({
     kind: 'night-task',
@@ -549,6 +592,8 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
   }
   if (!me) return { step: step() };
   const impaired = !healthy(me);
+  if (PLUS_TASKS.includes(task.role))
+    return planPlus(g, task, me, fields, step, pick);
   if (SCORED.includes(task.role)) {
     // A round that pins its settings records each scored clue choice.
     const measured = d.policy !== NEUTRAL_POLICY && !!d.tuning;
@@ -629,6 +674,18 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
       },
     };
   }
+  return planAnswer(g, task, me, fields, step, pick);
+}
+
+function planAnswer(
+  g: Game,
+  task: Task,
+  me: Player,
+  fields: StepFields,
+  step: (extra?: StepFields) => Step,
+  pick: (ids: readonly string[]) => string | null,
+): Planned {
+  const impaired = !healthy(me);
   // A coin fixed by the secret and this task, for a Yes or No the truth
   // does not bind.
   const coin = () => pick(['No', 'Yes']) as 'Yes' | 'No';
@@ -652,11 +709,12 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
         g.players.find((p) => p.id === id),
       );
       if (!a || !b) return { halt: 'step-refused' };
-      const answer = impaired ? coin() : detectiveAnswer(g, a, b);
-      return {
-        step: step(impaired ? { info: answer } : {}),
-        fact: detectiveFact(g, me, a, b, answer),
-      };
+      const first = bodyDoubleFor(g, me, task.role, a.id) ?? a;
+      const second = bodyDoubleFor(g, me, task.role, b.id) ?? b;
+      const answer = impaired ? coin() : detectiveAnswer(g, first, second);
+      const fact = detectiveFact(g, me, first, second, answer);
+      if (first !== a || second !== b) fact.asked = [a.id, b.id].sort();
+      return { step: step(impaired ? { info: answer } : {}), fact };
     }
     case 'judge':
     case 'apothecary':
@@ -667,7 +725,7 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
     case 'mortician': {
       // The recorded visits, or one role of the script by name.
       if (!impaired || fields.pass) return { step: step() };
-      const names = standardRoles(g).map((r) => r.name);
+      const names = activeRoles(g).map((r) => r.name);
       const info = pick(['', ...names]);
       return { step: step(info ? { info } : {}) };
     }
@@ -694,6 +752,54 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
   // answer at all.
   if (impaired) return { halt: 'unsupported-task' };
   return { step: step() };
+}
+
+function planPlus(
+  g: Game,
+  task: Task,
+  me: Player,
+  fields: StepFields,
+  step: (extra?: StepFields) => Step,
+  pick: (ids: readonly string[]) => string | null,
+): Planned {
+  const impaired = !healthy(me);
+  switch (task.role) {
+    case 'mayor': {
+      const held = mayorGoodRoles(g, me);
+      const good1 = pick(held);
+      const good2 = pick(held.filter((r) => r !== good1));
+      const mask = pick(g.bluffs.filter((r) => !held.includes(r)));
+      if (!good1 || !good2 || !mask) return { halt: 'unsupported-task' };
+      return { step: step({ good1, good2, mask }) };
+    }
+    case 'hexer': {
+      if (fields.pass || fields.curse !== 'fractured' || impaired)
+        return { step: step() };
+      const id = String(fields.target);
+      const target =
+        bodyDoubleFor(g, me, task.role, id) ??
+        g.players.find((p) => p.id === id);
+      if (!target || !hexable(g, target)) return { step: step() };
+      const spare = activeRoles(g).filter(
+        (r) =>
+          r.team === 'townsfolk' &&
+          !g.bluffs.includes(r.id) &&
+          !g.players.some((p) => p.role === r.id || p.fractured === r.id),
+      );
+      const fracturedRole = pick(spare.map((r) => r.id));
+      return fracturedRole
+        ? { step: step({ fracturedRole }) }
+        : { halt: 'unsupported-task' };
+    }
+    case 'hofmedium':
+    case 'bodydouble':
+    case 'succubus':
+    case 'ghoul':
+    case 'exorcist':
+      return { step: step() };
+    default:
+      return { halt: 'unsupported-task' };
+  }
 }
 
 // A clue for an impaired Librarian or Teacher: the neutral pick among every
@@ -723,10 +829,10 @@ function impairedClue(
     const pair = seatNeighbors(g, me)
       .map((q) => q.id)
       .sort();
-    for (const r of standardRoles(g)) add(pair, r.id, { reveal: r.id });
+    for (const r of activeRoles(g)) add(pair, r.id, { reveal: r.id });
   } else {
     const others = seats(g).filter((q) => q.id !== me.id);
-    const villagers = standardRoles(g).filter((r) => r.team === 'townsfolk');
+    const villagers = activeRoles(g).filter((r) => r.team === 'townsfolk');
     for (const [i, a] of others.entries())
       for (const b of others.slice(i + 1))
         for (const r of villagers)
@@ -795,7 +901,7 @@ export function propose(
       ? planTask(g, d, owed.task, o.key)
       : owed.kind === 'death'
         ? planDeath(g, d, owed.death, o.key)
-        : { step: { kind: owed.kind } };
+        : { step: owed };
   if ('halt' in planned) return planned;
   return {
     round: d.round,

@@ -15,6 +15,7 @@
 //      condition such as the Hag's "if they are Good".
 //   2. The Guardian dies in place of their ward (once per death).
 //   3. Death, then triggers: Executioner, Banshee, Hag, Hunter, Monster.
+import { declare } from '../rules/vengeful.ts';
 import { uuid, type Game, type Player, type Command } from '../types.ts';
 import {
   requireThat,
@@ -23,18 +24,17 @@ import {
   log,
   message,
   healthy,
-} from '../engine.ts';
-import { hms, seats, enqueueDeath, actsAs } from '../hms.ts';
+} from '../engine/shared.ts';
+import { hms, seats, actsAs } from '../rules/shared.ts';
+import { enqueueDeath } from '../rules/night.ts';
 import {
   clean,
   isDay,
   enforce,
   isHofRole,
   roleName,
-  running,
   isHof,
   hash,
-  checkedAlignment,
   isWoken,
 } from './shared.ts';
 import {
@@ -55,6 +55,16 @@ export function hofAction(
   now: number,
 ): string | null {
   const s = hms(g);
+  if (
+    g.director &&
+    g.phase === 'dayReview' &&
+    ['magistrateDeclare', 'vigilanteDeclare'].includes(c.action)
+  )
+    requireThat(
+      g.deadline && now < g.deadline,
+      'The execution review has ended.',
+    );
+  if (c.action === 'hagDeclare') return declare(g, actor, c, now);
   switch (c.action) {
     case 'bodyguardAccept':
     case 'bodyguardDecline': {
@@ -261,84 +271,6 @@ export function hofAction(
       return actor.host
         ? `Declaration recorded: ${correct ? 'correct' : 'wrong'}. The Researcher learns the result at the end of the game.`
         : 'Declaration made. You learn the result at the end of the game.';
-    }
-    // The Hag (retired, kept for saved tables) and the Vengeful curse
-    // share the owed declaration in s.hag.
-    case 'hagDeclare': {
-      requireThat(running(g), 'The game is not running.');
-      const owner = actor.host ? person(g, c.player) : person(g, actor.id);
-      const vengeful = owner.curse === 'vengeful';
-      requireThat(
-        (owner.role === 'hag' || vengeful) && s.hag && owner.id in s.hag,
-        'This player has no declaration to make.',
-      );
-      // Declarations are public and made by day, even one owed from an
-      // earlier night's death.
-      requireThat(isDay(g), 'Wait until morning to make your declaration.');
-      const target = person(g, c.target);
-      requireThat(
-        target.alive && target.id !== owner.id && !target.departed,
-        'Choose another living player.',
-      );
-      const working = s.hag[owner.id];
-      delete s.hag[owner.id];
-      delete s.owedSince?.[owner.id];
-      if (vengeful) {
-        message(
-          g,
-          'all',
-          `${owner.name}: “I am Vengeful and I declare that ${target.name} will die.”`,
-          now,
-        );
-        // A Good target dies at once; a Sinful Villager registers as Evil.
-        if (checkedAlignment(g, target) === 'good') {
-          enqueueDeath(g, target.id, 'Vengeful', {
-            ready: true,
-            night: false,
-            by: 'vengeful',
-          });
-          log(g, `Vengeful ${owner.name} declares ${target.name}.`, now);
-          return actor.host
-            ? `${target.name} is Good and dies now. Resolve the death.`
-            : 'Declaration made.';
-        }
-        log(
-          g,
-          `${target.name} survives ${owner.name}’s Vengeful declaration: they are not Good.`,
-          now,
-          true,
-        );
-        return actor.host
-          ? `${target.name} survives: they are not Good.`
-          : 'Declaration made.';
-      }
-      const hag = owner;
-      const ready = g.phase === 'night' && g.done.includes('deaths');
-      const spare = !working
-        ? 'the Hag’s ability is impaired'
-        : checkedAlignment(g, target) !== 'good'
-          ? 'they are not Good'
-          : '';
-      enqueueDeath(g, target.id, 'Hag', {
-        ready,
-        night: true,
-        by: 'hag',
-        ...(spare ? { spare } : {}),
-      });
-      message(
-        g,
-        'all',
-        `${hag.name}: “I am the Hag and I declare that ${target.name} will die.”`,
-        now,
-      );
-      log(
-        g,
-        `Hag ${hag.name} declares ${target.name}. They may die tonight${spare ? ` (suggested: survives, ${spare})` : ''}.`,
-        now,
-      );
-      return actor.host
-        ? `${target.name} is queued to die tonight${spare ? `; suggested to survive because ${spare}` : ''}.`
-        : 'Declaration made.';
     }
   }
   return null;
