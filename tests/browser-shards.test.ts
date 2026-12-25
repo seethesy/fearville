@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   assignShards,
+  medianTimings,
   shardSummary,
   specSeconds,
   timingsInLog,
@@ -103,4 +104,15 @@ void test('fresh timings are read from the last such line of a job log', () => {
   ].join('\r\n');
   assert.deepEqual(timingsInLog(log), { 'a.spec.ts': 2.5 });
   assert.equal(timingsInLog('nothing here'), null);
+});
+
+void test('several runs give the median of each spec that the last one ran', () => {
+  assert.deepEqual(
+    medianTimings([
+      { 'a.spec.ts': 9, 'gone.spec.ts': 4 },
+      { 'a.spec.ts': 5, 'b.spec.ts': 2 },
+      { 'a.spec.ts': 6, 'b.spec.ts': 3 },
+    ]),
+    { 'a.spec.ts': 6, 'b.spec.ts': 2.5 },
+  );
 });
