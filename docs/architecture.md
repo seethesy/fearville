@@ -61,7 +61,7 @@ posts to; `SENTRY_BROWSER_DSN` turns them on per environment
 - **iOS**: a Capacitor shell in [mobile/](../mobile/README.md) loads the hosted
   web UI; native features go through `lib/native/` bridges. Decision record:
   [mobile-shell-decision.md](mobile-shell-decision.md). There is no Android shell yet.
-  Event sounds and the table's soundtrack play from the web layer in the
+  Event sounds and the soundtrack play from the web layer in the
   shell as in Safari, and need no native change
   ([mobile.md](mobile.md#sound)).
 

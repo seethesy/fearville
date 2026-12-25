@@ -15,6 +15,7 @@ import './styles/motion.css';
 import { TextProvider } from '@/components/ui-text';
 import { AccountBoundary } from '@/components/admin/boundary';
 import { AccountProvider } from '@/components/hub/account-context';
+import { Soundtrack } from '@/components/hub/soundtrack';
 import { TutorialProvider } from '@/components/tutorials/provider';
 import { NativeShell } from '@/components/native-shell';
 import { MaintenanceBanner } from '@/components/remote-switches';
@@ -69,6 +70,7 @@ export default function RootLayout({
         )}
         <AccountProvider>
           <OpeningMotion />
+          <Soundtrack />
           <TextProvider>
             <AccountBoundary>
               <TutorialProvider>

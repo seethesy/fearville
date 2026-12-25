@@ -126,6 +126,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     const timer = setTimeout(() => void refresh(), 0);
     return () => clearTimeout(timer);
   }, [refresh]);
+  const loaded = !!state;
   useEffect(() => {
     document.documentElement.classList.toggle(
       'reduce-motion',
@@ -135,9 +136,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       'larger-text',
       preferences.largerText,
     );
-    setAudioPreferences(preferences);
+    // Until the account answers these are the defaults, not the viewer's own.
+    setAudioPreferences(preferences, loaded);
     preloadSounds();
-  }, [preferences]);
+  }, [preferences, loaded]);
   // A volume changed just before the page is hidden or left is sent then, and
   // one that could not be sent goes once the connection is back.
   useEffect(() => {

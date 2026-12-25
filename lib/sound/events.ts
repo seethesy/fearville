@@ -63,6 +63,39 @@ export const SOUND_EVENTS = {
 
 export type SoundEvent = keyof typeof SOUND_EVENTS;
 
+/**
+ * The events the soundtrack dips under, so they are heard clearly over it:
+ * outcomes, reveals and calls to act. Taps, page knocks, puzzle moves and the
+ * like are left out, or the music would keep dipping.
+ */
+export const OVER_MUSIC: ReadonlySet<SoundEvent> = new Set<SoundEvent>([
+  'app.open',
+  'game.start',
+  'role.reveal',
+  'night.start',
+  'dawn.announce',
+  'dusk.start',
+  'phase.change',
+  'timer.warning',
+  'timer.expire',
+  'nomination.open',
+  'ballot.result',
+  'execution.confirm',
+  'death.public',
+  'death.public.second',
+  'declaration.publish',
+  'rite.turn.start',
+  'rite.timeout',
+  'rite.vote.open',
+  'rite.vote.result',
+  'puzzle.solved',
+  'puzzle.failed',
+  'rite.complete',
+  'game.end.good',
+  'game.end.evil',
+  'game.end.traveler',
+]);
+
 export function isSoundEvent(name: string): name is SoundEvent {
   return Object.hasOwn(SOUND_EVENTS, name);
 }
