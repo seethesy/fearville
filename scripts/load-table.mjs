@@ -303,7 +303,7 @@ async function riteBurst(table) {
     if (!puzzle || puzzle.phase !== 'turn') return [];
     let move;
     if (puzzle.type === 'board')
-      move = move = boardMoves(puzzle.blocks, puzzle.size)[0]?.move;
+      move = boardMoves(puzzle.blocks, puzzle.size)[0]?.move;
     if (puzzle.type === 'lab') {
       outer: for (const from of puzzle.vials)
         for (const to of puzzle.vials)

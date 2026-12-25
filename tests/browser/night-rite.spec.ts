@@ -1,6 +1,7 @@
 // One legal move in a Night Rite puzzle changes the board, an Escape vigil
-// answers swipes and keys as the Puzzle Room does, and the vigil boards keep the Puzzle Room's phone layout: the Sphinx's Street and Clues
-// tabs and the Ritual's altar thumbnails.
+// answers swipes and keys as the Puzzle Room does, and the vigil boards keep
+// the Puzzle Room's phone layout: the Sphinx's Street and Clues tabs and the
+// Ritual's altar thumbnails.
 import { expect, test, type Page } from '@playwright/test';
 import {
   boxOf,
