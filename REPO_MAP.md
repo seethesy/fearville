@@ -147,7 +147,7 @@ folder, so import from the entry.
   - `types.ts`: `DEFAULT_CONFIG` (opening night, `lockSeconds`, `windowSeconds` = puzzle window, threshold) and patterns.
   - `engine.ts` → `engine/`: setup/configuration, night dealing and turn order/handoff (`nextTurn`), lifecycle/deadlines, actions (`riteAction`).
   - `view.ts`: player view of a puzzle. Patterns: `board.ts` (Escape Fearville), `grid.ts` (The Sphinx's Riddles), `ritual.ts` (Ritual of Divination), `lab.ts` (Alchemist's Laboratory; `vials.ts` holds a vial's spoken name and what a tap on it does, with its hooks in `hooks/use-vials.ts`).
-  - `grid.ts` → `grid/`: vocabulary, solver, difficulty, prose, clue makers, generation/validation. `bank.ts` reads generated `bank-data.ts`.
+  - `grid.ts` → `grid/`: vocabulary, solver, difficulty, prose, clue makers, generation/validation. `bank.ts` reads generated `bank-data.ts` (Laboratory boards as short text, `lab-code.ts`).
 - `lib/http.ts` → `http/`: `response.ts` (`json`, `errorResponse`, `checkOrigin`; no imports), `credentials.ts` (`hash`, `tokenOf`, `readCookie`, `cookieName`; no imports), `rate-count.ts` (`countAttempt`; database passed in), `rate-limit.ts` (`limited`, `limitedBy`; imports `db/` only). Never import a `lib/<domain>/` folder here (`tests/http-imports.test.ts`).
 - `lib/admin/service.ts` → `service/`: audit/transactions, text, accounts, lobby plans, commands.
 - `lib/tutorials/content.ts` → `content/`: walkthroughs, help sections, Rite guides, host tour/sections, lookup.

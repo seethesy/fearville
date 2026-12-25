@@ -1,6 +1,7 @@
 import { uuid, type Game } from '../../game/types.ts';
 import type { GridState, Squad } from '../types.ts';
 import { preparedPuzzle } from '../bank.ts';
+import { nightLabOptions } from '../generation-settings.ts';
 import { sameSolution } from '../grid.ts';
 import { check } from './setup.ts';
 import { finishVote, nextTurn, presentMembers, turnOrder } from './night.ts';
@@ -75,6 +76,8 @@ export function tickRite(g: Game, now: number) {
     // Select from puzzles certified offline. Refreshes never run generators.
     r.prepared ??= {};
     r.preparing ??= {};
+    const profile =
+      r.generation?.settings.profiles[r.generation.settings.nightDifficulty];
     for (const plan of r.plans.filter(
       (p) =>
         (p.kind === 'board' || p.kind === 'lab') &&
@@ -86,9 +89,7 @@ export function tickRite(g: Game, now: number) {
       const candidate = preparedPuzzle(
         plan.kind as 'board' | 'lab',
         `${r.seed}:${plan.id}`,
-        r.generation?.settings.profiles[r.generation.settings.nightDifficulty][
-          plan.kind as 'board' | 'lab'
-        ],
+        plan.kind === 'lab' ? nightLabOptions(profile) : profile?.board,
       );
       changed = true;
       r.prepared[key] = candidate;

@@ -1,13 +1,22 @@
 import { UserError } from '../http/response.ts';
 import type { BoardGenerationOptions } from './board.ts';
-import type { LabGenerationOptions } from './lab.ts';
+import {
+  LAB_SIZES,
+  LAB_UNITS,
+  NIGHT_LAB_SIZE,
+  STORED_LAB_SIZES,
+  labSizesText,
+  storedLabSize,
+  type LabGenerationOptions,
+  type LabSize,
+} from './lab.ts';
 import type { Pattern } from './types.ts';
 
 export const DIFFICULTIES = ['easy', 'standard', 'hard'] as const;
 export type PuzzleDifficulty = (typeof DIFFICULTIES)[number];
 export type GenerationProfile = {
   board: { minMoves: number; maxMoves: number; maxRemovedBlocks: number };
-  lab: { minMoves: number; maxMoves: number; colors: number };
+  lab: LabSize;
   grid: { candidateCount: number; targetRounds: number };
   ritual: { linkedRules: number; ruleDepth: number };
 };
@@ -26,28 +35,34 @@ export const DEFAULT_GENERATION: GenerationSettings = {
   profiles: {
     easy: {
       board: { minMoves: 5, maxMoves: 9, maxRemovedBlocks: 3 },
-      lab: { minMoves: 5, maxMoves: 9, colors: 4 },
+      lab: { ...LAB_SIZES[1] },
       grid: { candidateCount: 16, targetRounds: 1 },
       ritual: { linkedRules: 0, ruleDepth: 0 },
     },
     standard: {
       board: { minMoves: 14, maxMoves: 20, maxRemovedBlocks: 1 },
-      lab: { minMoves: 14, maxMoves: 20, colors: 7 },
+      lab: { ...LAB_SIZES[3] },
       grid: { candidateCount: 24, targetRounds: 2 },
       ritual: { linkedRules: 1, ruleDepth: 2 },
     },
     hard: {
       board: { minMoves: 28, maxMoves: 32, maxRemovedBlocks: 0 },
-      lab: { minMoves: 28, maxMoves: 32, colors: 10 },
+      lab: { ...LAB_SIZES[5] },
       grid: { candidateCount: 40, targetRounds: 4 },
       ritual: { linkedRules: 2, ruleDepth: 3 },
     },
   },
 };
-export const TUNING_FIELDS: Record<
-  Pattern,
-  { key: string; label: string; min: number; max: number; step?: number }[]
-> = {
+export type TuningField = {
+  key: string;
+  label: string;
+  min: number;
+  max: number;
+  /** The value of a published revision that does not name this field. */
+  absent?: number;
+};
+const LAB_MAX_POURS = Math.max(...STORED_LAB_SIZES.map((s) => s.maxMoves));
+export const TUNING_FIELDS: Record<Pattern, TuningField[]> = {
   board: [
     { key: 'minMoves', label: 'Minimum optimal slides', min: 1, max: 32 },
     { key: 'maxMoves', label: 'Maximum optimal slides', min: 1, max: 32 },
@@ -59,14 +74,25 @@ export const TUNING_FIELDS: Record<
     },
   ],
   lab: [
-    { key: 'minMoves', label: 'Minimum optimal pours', min: 1, max: 32 },
-    { key: 'maxMoves', label: 'Maximum optimal pours', min: 1, max: 32 },
     {
-      key: 'colors',
-      label: 'Liquid colors (4, 7, or 10)',
-      min: 4,
-      max: 10,
-      step: 3,
+      key: 'minMoves',
+      label: 'Minimum optimal pours',
+      min: 1,
+      max: LAB_MAX_POURS,
+    },
+    {
+      key: 'maxMoves',
+      label: 'Maximum optimal pours',
+      min: 1,
+      max: LAB_MAX_POURS,
+    },
+    { key: 'colors', label: 'Liquids', min: 3, max: 10 },
+    {
+      key: 'units',
+      label: 'Units per vial',
+      min: 3,
+      max: 6,
+      absent: LAB_UNITS,
     },
   ],
   grid: [
@@ -88,6 +114,18 @@ function record(value: unknown): Record<string, unknown> {
     throw new UserError('Choose valid generation settings.');
   return value as Record<string, unknown>;
 }
+/** Refuses a laboratory that no stored board can supply. */
+function checkLab(level: PuzzleDifficulty, lab: LabSize) {
+  const size = storedLabSize(lab.colors, lab.units);
+  if (!size)
+    throw new UserError(
+      `${level}: no stored laboratory has ${lab.colors} liquids of ${lab.units} units. Choose ${labSizesText()}.`,
+    );
+  if (lab.maxMoves > size.maxMoves)
+    throw new UserError(
+      `${level}: ${lab.colors} liquids of ${lab.units} units support at most ${size.maxMoves} optimal pours. Lower the pour range or choose a larger laboratory.`,
+    );
+}
 export function generationSettings(value: unknown): GenerationSettings {
   const raw = record(value);
   if (raw.version !== 1)
@@ -100,16 +138,16 @@ export function generationSettings(value: unknown): GenerationSettings {
     for (const pattern of Object.keys(TUNING_FIELDS) as Pattern[]) {
       const values = record(profile[pattern]);
       for (const field of TUNING_FIELDS[pattern]) {
-        const n = values[field.key];
+        const n =
+          values[field.key] === undefined ? field.absent : values[field.key];
         if (
           typeof n !== 'number' ||
           !Number.isInteger(n) ||
           n < field.min ||
-          n > field.max ||
-          (n - field.min) % (field.step ?? 1)
+          n > field.max
         )
           throw new UserError(
-            `${level}: ${field.label} must be between ${field.min} and ${field.max}${field.step ? ` in steps of ${field.step}` : ''}.`,
+            `${level}: ${field.label} must be between ${field.min} and ${field.max}.`,
           );
         (result.profiles[level][pattern] as Record<string, number>)[field.key] =
           n;
@@ -123,12 +161,7 @@ export function generationSettings(value: unknown): GenerationSettings {
         throw new UserError(
           `${level}: minimum ${kind} moves must not exceed maximum moves.`,
         );
-    const lab = result.profiles[level].lab;
-    const supportedPar = lab.colors === 4 ? 9 : lab.colors === 7 ? 20 : 32;
-    if (lab.maxMoves > supportedPar)
-      throw new UserError(
-        `${level}: ${lab.colors} liquid colors support at most ${supportedPar} optimal pours. Increase the colors or lower the move range.`,
-      );
+    checkLab(level, result.profiles[level].lab);
     const ritual = result.profiles[level].ritual;
     if (ritual.linkedRules > Math.max(0, ritual.ruleDepth - 1))
       throw new UserError(
@@ -147,10 +180,11 @@ export function generationSettings(value: unknown): GenerationSettings {
       next.grid.targetRounds < previous.grid.targetRounds ||
       next.ritual.linkedRules < previous.ritual.linkedRules ||
       next.ritual.ruleDepth < previous.ritual.ruleDepth ||
-      next.lab.colors < previous.lab.colors
+      next.lab.colors * next.lab.units <
+        previous.lab.colors * previous.lab.units
     )
       throw new UserError(
-        'Reasoning complexity and liquid colors must not decrease at higher difficulties.',
+        'Reasoning complexity and total liquid (liquids times units per vial) must not decrease at higher difficulties.',
       );
   }
   return result;
@@ -168,4 +202,20 @@ export function movementOptions(
   kind: 'board' | 'lab',
 ): BoardGenerationOptions | LabGenerationOptions {
   return { ...profile[kind] };
+}
+/**
+ * The laboratory a table's vigil gets: always the one size its board, turns
+ * and vials are laid out for. The night difficulty sets only the pour range,
+ * held to what that size can reach.
+ */
+export function nightLabOptions(
+  profile?: GenerationProfile,
+): LabGenerationOptions {
+  const { colors, units, minMoves, maxMoves } = NIGHT_LAB_SIZE;
+  return {
+    colors,
+    units,
+    minMoves: Math.min(profile?.lab.minMoves ?? minMoves, maxMoves),
+    maxMoves: Math.min(profile?.lab.maxMoves ?? maxMoves, maxMoves),
+  };
 }
