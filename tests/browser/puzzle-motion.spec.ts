@@ -9,6 +9,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
+import { MOTION } from '../../lib/motion.ts';
 import { solveBoard } from '../../lib/rite/board.ts';
 import type { Block } from '../../lib/rite/types.ts';
 import {
@@ -23,7 +24,10 @@ import {
 } from './puzzles';
 import {
   closeNightPopups,
+  controlTime,
+  motionOn,
   openFixture,
+  passTime,
   skipTutorials,
   viewAs,
 } from './support';
@@ -41,8 +45,8 @@ type Played = {
  * opacity, and its length.
  */
 async function recordAnimations(page: Page | BrowserContext) {
+  await motionOn(page);
   await page.addInitScript(() => {
-    localStorage.removeItem('fearville-motion');
     const played: unknown[] = [];
     (window as unknown as { played: unknown[] }).played = played;
     // CSS animations too, by name (the solved moment is one).
@@ -112,11 +116,15 @@ async function movableEscapePiece(page: Page) {
   throw Error('no Escape piece can move');
 }
 
+/** The element's glide is over. */
 async function settled(locator: Locator) {
+  await passTime(locator.page(), MOTION.glide);
   await expect
     .poll(() => locator.evaluate((el) => el.getAnimations().length))
     .toBe(0);
 }
+
+test.beforeEach(({ page }) => controlTime(page));
 
 for (const [name, viewport] of [
   ['phone', PHONE],
@@ -210,6 +218,7 @@ for (const [name, viewport] of [
           ),
         )
         .toBe(true);
+      await passTime(page, MOTION.glideRing);
       await expect(slot.locator('.glide-ring')).toHaveCount(0);
       // Moving it on flies it from the Garden.
       await page
@@ -246,6 +255,7 @@ for (const [name, viewport] of [
             entry.className.startsWith('vial') && entry.duration === 320,
         ).length,
       ).toBe(2);
+      await passTime(page, MOTION.glide);
       await expect(page.locator('.pour-drop')).toHaveCount(0);
     });
 
@@ -456,7 +466,7 @@ test.describe('in a vigil', () => {
     expect(await glidesOf(page, moved)).toHaveLength(1);
     // The turn passes once the server answers; still one glide.
     await expect(pass).toBeHidden();
-    await page.waitForTimeout(500);
+    await passTime(page, 1_000);
     expect(await glidesOf(page, moved)).toHaveLength(1);
     await page.unroute('**/api/rite');
 
@@ -572,9 +582,8 @@ for (const [name, viewport] of [
       );
       await expect(metric(page, 'Moves')).toHaveText('0');
       // The outline goes after about 0.6 seconds.
-      await expect(blocker).not.toHaveAttribute('data-refused-by', '', {
-        timeout: 2000,
-      });
+      await passTime(page, MOTION.blockerOutline);
+      await expect(blocker).not.toHaveAttribute('data-refused-by', '');
     });
 
     test('a refused pour nudges the source and outlines the vial that cannot take it', async ({
@@ -715,6 +724,12 @@ const solvedCounts = async (page: Page) => {
 
 /** The solved moment's end: the card, a dimmed board, the tools put away. */
 async function expectSolvedEnd(scope: Page) {
+  // Half way the rings have burst and the card is rising; then it is over.
+  await passTime(scope, MOTION.solved / 2);
+  await expect
+    .poll(async () => (await solvedCounts(scope))['solved-rise'])
+    .toBe(1);
+  await passTime(scope, MOTION.solved / 2);
   const solved = scope.getByRole('region', { name: 'Solved' });
   await expect(solved).toBeVisible();
   await expect(scope.locator('[data-solving]')).toHaveCount(0);
@@ -758,7 +773,7 @@ for (const [name, viewport] of [
         expect(counts['solved-leave']).toBe(1);
         expect(counts['solved-dim']).toBeGreaterThanOrEqual(1);
         // Once: nothing plays again while the card stays.
-        await page.waitForTimeout(600);
+        await passTime(page, 2_000);
         expect(await solvedCounts(page)).toEqual(counts);
         await expect(
           solved.getByRole('heading', { name: 'Solved' }),
@@ -812,7 +827,7 @@ test.describe('solved under Reduce motion', () => {
     await expect(
       page.locator('.puzzle-board > :not(.solved-burst)').first(),
     ).toHaveCSS('opacity', '0.45');
-    await page.waitForTimeout(300);
+    await passTime(page, 2_000);
     expect(await solvedCounts(page)).toEqual(
       Object.fromEntries(SOLVED.map((name) => [name, 0])),
     );
@@ -914,7 +929,7 @@ test.describe('a solved vigil', () => {
       ).toHaveCSS('opacity', '0.45');
     }
     // Once per solve on each device.
-    await page.waitForTimeout(600);
+    await passTime(page, 2_000);
     for (const device of [page, other])
       expect((await solvedCounts(device))['solved-rise']).toBe(1);
 
@@ -927,7 +942,7 @@ test.describe('a solved vigil', () => {
         .getByRole('region', { name: 'Night Rite' })
         .getByRole('region', { name: 'Solved' }),
     ).toBeVisible();
-    await other.waitForTimeout(600);
+    await passTime(other, 2_000);
     expect((await solvedCounts(other))['solved-rise']).toBe(0);
   });
 });

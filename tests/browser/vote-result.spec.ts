@@ -14,8 +14,11 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
+  controlTime,
+  motionOn,
   openFixture,
   openSizedFixture,
+  passTime,
   skipTutorials,
   viewAs,
   withTimer,
@@ -38,12 +41,31 @@ const verdict = (page: Page) => result(page).locator('.vote-result-verdict');
 const nextStep = (page: Page) =>
   page.locator('.next-action').getByRole('button');
 
-/** Animations on for this page: the suite switches them off by default. */
-async function motionOn(page: Page) {
-  await page.addInitScript(() =>
-    window.localStorage.removeItem('fearville-motion'),
-  );
+/**
+ * Records, in the page's own time, how long the verdict comes after the
+ * count opens, so a slow test runner cannot stretch it.
+ */
+async function timeVerdict(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { verdictAfter?: number };
+    let opened = 0;
+    new MutationObserver(() => {
+      const panel = document.querySelector('.vote-result');
+      if (!panel) return;
+      opened ||= performance.now();
+      if (panel.querySelector('.vote-result-verdict')?.textContent)
+        w.verdictAfter ??= performance.now() - opened;
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
 }
+const verdictAfter = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { verdictAfter?: number }).verdictAfter ?? NaN,
+  );
 
 /** The Storyteller closes voting, as the Close voting button does. */
 async function closeVoting(request: APIRequestContext) {
@@ -77,6 +99,8 @@ async function shownCounts(page: Page) {
 
 async function openVote(page: Page, seats?: number) {
   await motionOn(page);
+  await controlTime(page);
+  await timeVerdict(page);
   await skipTutorials(page);
   await closeNightPopups(page);
   if (seats) await openSizedFixture(page, 'voting-no-rite', { seats });
@@ -97,7 +121,6 @@ for (const [label, viewport] of [
       await openVote(page);
       const final = await closeVoting(page.request);
       await expect(result(page)).toBeVisible();
-      const started = Date.now();
       // The step that acts on the result waits for the verdict.
       await expect(nextStep(page)).toBeDisabled();
       await expect(
@@ -106,13 +129,13 @@ for (const [label, viewport] of [
       // Part way through, some answers are out and some are still to come.
       await expect(answers(page).first()).toBeAttached();
       expect(await answers(page).count()).toBeLessThan(final.voters);
+      await passTime(page, 5_000);
       await expect(verdict(page)).toContainText(
         final.yes >= final.threshold
           ? 'Qualifies for execution.'
           : 'Does not qualify for execution.',
-        { timeout: 6_000 },
       );
-      expect(Date.now() - started).toBeLessThan(5_500);
+      expect(await verdictAfter(page)).toBeLessThan(5_000);
       expect(await shownCounts(page)).toEqual({
         yes: final.yes,
         no: final.no,
@@ -125,7 +148,8 @@ for (const [label, viewport] of [
       expect(fill).toMatch(/^matrix/);
       await expect(nextStep(page)).toBeEnabled();
       // Then today's page after a vote: the finished ballot.
-      await expect(result(page)).toBeHidden({ timeout: 4_000 });
+      await passTime(page, 2_000);
+      await expect(result(page)).toBeHidden();
       await expect(page.locator('.ballots')).toContainText(`${final.yes} yes`);
     });
 
@@ -192,9 +216,8 @@ for (const [label, viewport] of [
         page.getByRole('heading', { name: 'Execute Player 2?' }),
       ).toBeVisible();
       await expect(result(page)).toBeVisible();
-      await expect(verdict(page)).toContainText('qualify for execution.', {
-        timeout: 6_000,
-      });
+      await passTime(page, 5_000);
+      await expect(verdict(page)).toContainText('qualify for execution.');
       expect(await shownCounts(page)).toEqual({
         yes: final.yes,
         no: final.no,
@@ -232,11 +255,9 @@ test.describe('twenty seats', () => {
     const final = await closeVoting(page.request);
     expect(final.voters).toBe(19);
     await expect(result(page)).toBeVisible();
-    const started = Date.now();
-    await expect(verdict(page)).toContainText('qualify for execution.', {
-      timeout: 6_000,
-    });
-    expect(Date.now() - started).toBeLessThan(5_500);
+    await passTime(page, 5_000);
+    await expect(verdict(page)).toContainText('qualify for execution.');
+    expect(await verdictAfter(page)).toBeLessThan(5_000);
     expect(await shownCounts(page)).toEqual({ yes: final.yes, no: final.no });
   });
 });

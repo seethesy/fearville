@@ -1,11 +1,78 @@
 // Shared steps for the browser smoke suite.
 import {
   expect,
+  type BrowserContext,
   type Locator,
   type Page,
   type Route,
   type WebSocketRoute,
 } from '@playwright/test';
+import { OPENED_KEY } from '../../lib/first-paint.ts';
+import { MOTION, MOTION_OFF_KEY } from '../../lib/motion.ts';
+
+/**
+ * Turn the app's animations on for every page this page or browser opens
+ * from now on (playwright.config.ts starts each spec with them off). The
+ * session counts as already open, so the opening animation does not cover
+ * the page for its two seconds; first-open.spec.ts checks that one.
+ */
+export async function motionOn(target: Page | BrowserContext) {
+  await target.addInitScript(
+    ({ off, opened }) => {
+      localStorage.removeItem(off);
+      sessionStorage.setItem(opened, '1');
+    },
+    { off: MOTION_OFF_KEY, opened: OPENED_KEY },
+  );
+}
+
+/**
+ * Put the page's time in the spec's hands, before the page opens: from then
+ * on {@link passTime} moves it. Until it is moved it runs at its usual pace.
+ * One clock serves every page of a browser context, a second tab included.
+ */
+export async function controlTime(page: Page) {
+  await page.clock.install();
+}
+
+/**
+ * Let `ms` milliseconds pass at once on every page of the browser context
+ * ({@link controlTime} first): each timer and animation frame due in that
+ * time runs, in order, `Date` and `performance.now` move on, and CSS and
+ * scripted animations already playing move on as far. The server's time does
+ * not move.
+ */
+export async function passTime(page: Page, ms: number) {
+  await Promise.all(
+    page
+      .context()
+      .pages()
+      .map((open) =>
+        open.evaluate((by) => {
+          for (const animation of document.getAnimations()) {
+            if (animation.playState !== 'running') continue;
+            const at = Number(animation.currentTime) + by;
+            const end = animation.effect?.getComputedTiming().endTime;
+            if (at >= Number(end)) animation.finish();
+            else animation.currentTime = at;
+          }
+        }, ms),
+      ),
+  );
+  await page.clock.runFor(ms);
+}
+
+/**
+ * An accepted dialog shows Done for a moment and then closes. The moment
+ * starts when the server answers, so time passes until the dialog is gone.
+ * Needs {@link controlTime}.
+ */
+export async function closesAfterDone(dialog: Locator) {
+  await expect(async () => {
+    await passTime(dialog.page(), MOTION.done);
+    await expect(dialog).toBeHidden({ timeout: 100 });
+  }).toPass({ intervals: [50, 100, 100, 250], timeout: 15_000 });
+}
 
 /**
  * Tutorial popups appear on a first visit and cover the table. Skip each one
