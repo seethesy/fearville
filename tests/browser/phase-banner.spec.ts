@@ -9,6 +9,10 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
+  closesAfterDone,
+  controlTime,
+  motionOn,
+  passTime,
   skipTutorials,
   viewAs,
   withTimer,
@@ -197,7 +201,11 @@ for (const [label, viewport] of [
   ['desktop', DESKTOP],
 ] as const)
   test.describe(`${label}, with animations`, () => {
-    test.use({ viewport, storageState: { cookies: [], origins: [] } });
+    test.use({ viewport });
+    test.beforeEach(async ({ page, context }) => {
+      await motionOn(context);
+      await controlTime(page);
+    });
 
     test('Discussion to Nominations rises the new title in on the Storyteller’s and a player’s device, and a reload shows it still', async ({
       page,
@@ -217,9 +225,11 @@ for (const [label, viewport] of [
         [page, player].map(async (device) => {
           await expect(ghost(device)).toHaveText('Discussion');
           await expect(heading(device)).toHaveText('Nominations');
-          await expect(ghost(device)).toHaveCount(0, { timeout: 1_500 });
         }),
       );
+      await passTime(page, 600);
+      for (const device of [page, player])
+        await expect(ghost(device)).toHaveCount(0);
       await player.reload();
       await expect(heading(player)).toHaveText('Nominations');
       await expect(ghost(player)).toHaveCount(0);
@@ -257,6 +267,7 @@ for (const [label, viewport] of [
       await dialog
         .getByRole('button', { name: 'Resolve death · Player 2' })
         .click();
+      await closesAfterDone(dialog);
       await page.getByTestId('death-announcement').click();
       await page.getByRole('button', { name: 'Start the night' }).click();
       await expect(page.getByTestId('title-card')).toBeVisible();

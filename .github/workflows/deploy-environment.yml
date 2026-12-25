@@ -111,6 +111,30 @@ jobs:
             }
             console.log("Healthy: " + env.DEPLOY_ENVIRONMENT + " runs " + env.DEPLOY_SHA);
           '
+      # The last check before the same run promotes this commit to production.
+      - name: Install Chromium for the browser smoke
+        if: inputs.environment == 'staging'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Browser smoke on staging
+        id: browser_smoke
+        if: inputs.environment == 'staging'
+        timeout-minutes: 4
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/deploy-browser-smoke.mjs
+      # Screenshots and the console log only: this repository is public, and a
+      # trace would hold the smoke's session credentials.
+      - name: Upload browser smoke evidence
+        if: failure() && steps.browser_smoke.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: staging-browser-smoke
+          path: |
+            work/deployed-smoke/**/*.png
+            work/deployed-smoke/**/console.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Report failure
         if: failure()
         env:
@@ -136,5 +160,5 @@ jobs:
             echo "Commit: $DEPLOY_SHA"
             echo "Result: $RESULT"
             echo "Migrations: tracked additive D1 migrations applied before deploy."
-            echo "Smoke: expected SHA/environment, D1, Durable Object, sandbox create/resume and multiplayer create/join, then a final /api/health check."
+            echo "Smoke: expected SHA/environment, D1, Durable Object, sandbox create/resume and multiplayer create/join, a final /api/health check, and on staging a browser smoke."
           } >> "$GITHUB_STEP_SUMMARY"

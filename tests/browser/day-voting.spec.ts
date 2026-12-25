@@ -17,8 +17,10 @@ import {
   SMALL_PHONE,
   boxOf,
   closeNightPopups,
+  expectAccessible,
   expectNoSidewaysScroll,
   expectWithinWidth,
+  onPhone,
   openFixture,
   openSizedFixture,
   openTab,
@@ -88,7 +90,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('a player sees the count against the votes needed and votes yes, then no, with one tap', async ({
+    test(`a player sees the count against the votes needed and votes yes, then no, with one tap${onPhone(label === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -114,6 +116,7 @@ for (const [label, viewport] of [
           'false',
         );
       await expect(group(page, 'Waiting')).toContainText('You');
+      if (viewport === PHONE) await expectAccessible(page, 'day vote');
 
       // A live table has no Sandbox toolbar: the nominee, the count and the
       // vote buttons are on a 390×844 phone's first screen.
@@ -165,7 +168,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('the count updates without a reload when anyone votes', async ({
+    test(`the count updates without a reload when anyone votes${onPhone(label === 'phone')}`, async ({
       page,
       context,
     }) => {

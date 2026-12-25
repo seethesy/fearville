@@ -12,9 +12,12 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
+  controlTime,
+  motionOn,
   nightTaskPlayer,
   openFixture,
   openTab,
+  passTime,
   skipTutorials,
   viewAs,
 } from './support';
@@ -81,19 +84,10 @@ const TABLE = [
 /** Private arrivals vibrate and never sound. */
 const PRIVATE = ['message.received', 'night.choice.request', 'death.private'];
 
-/** Animations on: the title card is a moment, and the browser tests
- * otherwise start past every moment. */
-async function motionOn(page: Page) {
-  await page.addInitScript(() =>
-    window.localStorage.removeItem('fearville-motion'),
-  );
-}
-
 /** A second device at the same Sandbox table, seeing it as `seat`. */
 async function playerDevice(owner: Page, seat: string) {
   const page = await owner.context().newPage();
   await listen(page);
-  await motionOn(page);
   await skipTutorials(page);
   await closeNightPopups(page);
   await page.goto('/table');
@@ -169,15 +163,16 @@ for (const [label, viewport] of [
 ] as const)
   test.describe(label, () => {
     test.use({ viewport });
+    test.beforeEach(({ page }) => controlTime(page));
 
     test.describe('the table', () => {
-      test.use({ storageState: { cookies: [], origins: [] } });
+      // The title card is a moment, and every spec starts past the moments.
+      test.beforeEach(({ context }) => motionOn(context));
 
       test('nightfall sounds on the Storyteller’s device with its title card and on no player’s; a reload does not replay it', async ({
         page,
       }) => {
         await listen(page);
-        await motionOn(page);
         await skipTutorials(page);
         await closeNightPopups(page);
         await openFixture(page, 'nomination');
@@ -216,7 +211,7 @@ for (const [label, viewport] of [
         // A reload during the night replays nothing.
         await page.reload();
         await expect(heading(page)).toHaveText('Night 2');
-        await page.waitForTimeout(800);
+        await passTime(page, 3_000);
         expect(await heard(page)).not.toContain('night.start');
         await player.close();
       });
@@ -240,9 +235,10 @@ for (const [label, viewport] of [
         await forget(player);
         await startNight(page);
         await expect(card(player)).toBeVisible();
+        await passTime(player, 2_500);
         await expect(
           player.getByRole('region', { name: 'Tonight' }),
-        ).toBeVisible({ timeout: 6_000 });
+        ).toBeVisible();
         await expect
           .poll(async () => (await ears(player)).vibrations)
           .toBeGreaterThan(0);
@@ -276,7 +272,7 @@ for (const [label, viewport] of [
           page.getByRole('heading', { name: 'Player 5 is nominated' }),
         ).toBeVisible();
         await expect.poll(() => heard(page)).toContain('ui.tap');
-        await page.waitForTimeout(500);
+        await passTime(page, 1_000);
         // One tap, and the phase change is the table's, not this phone's.
         expect(await heard(page)).toEqual(['ui.tap']);
       });
@@ -290,11 +286,11 @@ for (const [label, viewport] of [
         await openTab(page, 'Seats');
         await openTab(page, 'Game');
         // Past the knock's minimum gap, which drops a change sooner.
-        await page.waitForTimeout(300);
+        await passTime(page, 300);
         await forget(page);
         await openTab(page, 'Seats');
         await expect.poll(() => heard(page)).toEqual(['page.change']);
-        await page.waitForTimeout(500);
+        await passTime(page, 1_000);
         expect(await heard(page)).toEqual(['page.change']);
       });
 
@@ -322,7 +318,7 @@ for (const [label, viewport] of [
         await page.reload();
         await viewAs(page, 'Player 3');
         await expect(reveal).toBeVisible();
-        await page.waitForTimeout(500);
+        await passTime(page, 1_000);
         expect(await heard(page)).not.toContain('role.reveal');
       });
 
@@ -355,7 +351,7 @@ for (const [label, viewport] of [
         // A piece with no room ahead is refused, once for the press.
         const stuck = board.find((p) => !p.key && forwardRoom(board, p) === 0);
         expect(stuck, 'a piece with no room ahead').toBeTruthy();
-        await page.waitForTimeout(400);
+        await passTime(page, 400);
         await pieceById(page, stuck!.id).focus();
         await forget(page);
         await page.keyboard.press(stuck!.horiz ? 'ArrowRight' : 'ArrowDown');
@@ -370,7 +366,6 @@ for (const [label, viewport] of [
         page,
       }) => {
         await listen(page);
-        await motionOn(page);
         await page.goto('/');
         await expect(page.locator('.first-open')).toBeVisible();
         await expect.poll(() => heard(page)).toContain('app.open');
@@ -378,7 +373,7 @@ for (const [label, viewport] of [
         await expect(
           page.getByRole('textbox', { name: 'Session code' }),
         ).toBeVisible();
-        await page.waitForTimeout(500);
+        await passTime(page, 1_000);
         expect(await heard(page)).not.toContain('app.open');
       });
     });

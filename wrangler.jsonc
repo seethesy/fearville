@@ -24,7 +24,7 @@
   "env": {
     "staging": {
       "name": "fearville-staging",
-      "vars": { "ENVIRONMENT": "staging", "APP_ORIGIN": "https://staging.fearville.app", "ADMIN_EMAIL_ALLOWLIST": "sybertechlabs@gmail.com", "SENTRY_ENVIRONMENT": "staging", "APNS_ENVIRONMENT": "sandbox" },
+      "vars": { "ENVIRONMENT": "staging", "APP_ORIGIN": "https://staging.fearville.app", "ADMIN_EMAIL_ALLOWLIST": "sybertechlabs@gmail.com", "SENTRY_ENVIRONMENT": "staging", "SENTRY_BROWSER_DSN": "https://09929471a2ac966c52ef0fa7f99a6725@o4512244722696192.ingest.us.sentry.io/4512244878409728", "APNS_ENVIRONMENT": "sandbox" },
       "durable_objects": { "bindings": [{ "name": "ENVIRONMENT_PROBE", "class_name": "EnvironmentProbe" }, { "name": "GAME_TABLE", "class_name": "GameTable" }] },
       "migrations": [{ "tag": "environment-probe-v1", "new_sqlite_classes": ["EnvironmentProbe"] }, { "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
       "triggers": { "crons": ["17 * * * *"] },
@@ -44,7 +44,7 @@
     },
     "production": {
       "name": "fearville-production",
-      "vars": { "ENVIRONMENT": "production", "APP_ORIGIN": "https://fearville.app", "ADMIN_EMAIL_ALLOWLIST": "sybertechlabs@gmail.com", "SENTRY_ENVIRONMENT": "production", "APNS_ENVIRONMENT": "production" },
+      "vars": { "ENVIRONMENT": "production", "APP_ORIGIN": "https://fearville.app", "ADMIN_EMAIL_ALLOWLIST": "sybertechlabs@gmail.com", "SENTRY_ENVIRONMENT": "production", "SENTRY_BROWSER_DSN": "https://09929471a2ac966c52ef0fa7f99a6725@o4512244722696192.ingest.us.sentry.io/4512244878409728", "APNS_ENVIRONMENT": "production" },
       "durable_objects": { "bindings": [{ "name": "ENVIRONMENT_PROBE", "class_name": "EnvironmentProbe" }, { "name": "GAME_TABLE", "class_name": "GameTable" }] },
       "migrations": [{ "tag": "environment-probe-v1", "new_sqlite_classes": ["EnvironmentProbe"] }, { "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
       "triggers": { "crons": ["17 * * * *"] },

@@ -6,6 +6,7 @@ import {
   PHONE,
   closeNightPopups,
   expectWithinWidth,
+  onPhone,
   openFixture,
   skipTutorials,
   viewAs,
@@ -18,7 +19,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('a living player nominates once and is refused a second time', async ({
+    test(`a living player nominates once and is refused a second time${onPhone(label === 'phone')}`, async ({
       page,
       context,
     }) => {

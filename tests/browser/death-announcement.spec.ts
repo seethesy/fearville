@@ -16,16 +16,23 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
+  closesAfterDone,
+  controlTime,
+  motionOn,
   nightTaskPlayer,
   openFixture,
   openTab,
+  passTime,
   patchViews,
   skipTutorials,
   viewAs,
 } from './support';
 
 // This spec checks the animations, so it starts with them switched on.
-test.use({ storageState: { cookies: [], origins: [] } });
+test.beforeEach(async ({ page, context }) => {
+  await motionOn(context);
+  await controlTime(page);
+});
 
 const card = (page: Page) => page.getByTestId('title-card');
 const announcement = (page: Page) => page.getByTestId('death-announcement');
@@ -76,7 +83,7 @@ async function readyDawn(page: Page, victim: string) {
     .getByRole('radio', { name: victim, exact: true })
     .click();
   await monster.getByRole('button', { name: /^Resolve Monster · / }).click();
-  await expect(monster).toBeHidden();
+  await closesAfterDone(monster);
   for (const name of ['Succubus', 'Judge', 'Tracker']) {
     const dialog = await openTask(page, name);
     await dialog
@@ -86,13 +93,13 @@ async function readyDawn(page: Page, victim: string) {
       .getByRole('alertdialog', { name: new RegExp(`^Skip ${name}`) })
       .getByRole('button', { name: 'Skip task' })
       .click();
-    await expect(dialog).toBeHidden();
+    await closesAfterDone(dialog);
   }
   const deaths = await openTask(page, 'Resolve night deaths');
   await deaths
     .getByRole('button', { name: 'Resolve Resolve night deaths' })
     .click();
-  await expect(deaths).toBeHidden();
+  await closesAfterDone(deaths);
   await page.getByRole('button', { name: `Resolve death · ${victim}` }).click();
   const death = page.getByRole('dialog', { name: `Resolve death · ${victim}` });
   await death
@@ -104,7 +111,7 @@ async function readyDawn(page: Page, victim: string) {
   await death
     .getByRole('button', { name: `Resolve death · ${victim}` })
     .click();
-  await expect(death).toBeHidden();
+  await closesAfterDone(death);
 }
 
 /** The Execution review: the vote's leader, Player 2, is executed. */
@@ -116,7 +123,7 @@ async function execute(page: Page) {
   await dialog
     .getByRole('button', { name: 'Resolve death · Player 2' })
     .click();
-  await expect(dialog).toBeHidden();
+  await closesAfterDone(dialog);
 }
 
 type Announcement = { names: string[]; playerIds?: string[] } | null;
@@ -199,8 +206,9 @@ for (const [label, viewport] of [
         await expect(announcement(device)).toHaveCount(0);
         await expect(dawnDialog(device)).toHaveCount(0);
       }
+      await passTime(page, 2_500);
       for (const device of [page, player]) {
-        await expect(announcement(device)).toBeVisible({ timeout: 4_000 });
+        await expect(announcement(device)).toBeVisible();
         await expect(announcement(device)).toContainText(victim);
         await expect(announcement(device)).toContainText(
           'Died during the night.',
@@ -218,7 +226,8 @@ for (const [label, viewport] of [
       await expect(dawnDialog(page)).toContainText(victim);
 
       // About 4.8 s, then the dawn dialog with today's words.
-      await expect(announcement(player)).toHaveCount(0, { timeout: 6_000 });
+      await passTime(player, 4_800);
+      await expect(announcement(player)).toHaveCount(0);
       const dawn = dawnDialog(player);
       await expect(dawn.getByRole('heading', { name: victim })).toBeVisible();
       await expect(dawn).toContainText('Died during the night.');
@@ -229,7 +238,7 @@ for (const [label, viewport] of [
       await expect(dawnDialog(player)).toBeVisible();
       await expect(card(player)).toHaveCount(0);
       await expect(announcement(player)).toHaveCount(0);
-      await player.waitForTimeout(800);
+      await passTime(player, 3_000);
       await expect(card(player)).toHaveCount(0);
       await expect(announcement(player)).toHaveCount(0);
       await player.close();
@@ -280,7 +289,8 @@ for (const [label, viewport] of [
       }
       await announcement(page).click();
       await expect(announcement(page)).toHaveCount(0);
-      await expect(announcement(player)).toHaveCount(0, { timeout: 6_000 });
+      await passTime(player, 4_800);
+      await expect(announcement(player)).toHaveCount(0);
 
       await page.getByRole('button', { name: 'Start the night' }).click();
       for (const device of [page, player])
@@ -298,7 +308,7 @@ for (const [label, viewport] of [
         .getByRole('button', { name: 'Undo', exact: true })
         .click();
       await expect(heading(late)).toHaveText('Execution review');
-      await late.waitForTimeout(800);
+      await passTime(late, 3_000);
       await expect(card(late)).toHaveCount(0);
       await expect(announcement(late)).toHaveCount(0);
       for (const device of [player, late]) await device.close();
@@ -330,7 +340,8 @@ for (const [label, viewport] of [
           .evaluate((el) => getComputedStyle(el).opacity),
       ).toBe('0');
       // Dismissed after the same time, or with a tap.
-      await expect(overlay).toHaveCount(0, { timeout: 6_000 });
+      await passTime(page, 4_800);
+      await expect(overlay).toHaveCount(0);
     });
   });
 
@@ -394,10 +405,10 @@ for (const [label, viewport] of [
       await expect(page.locator('.table-header .table-identity')).toHaveText(
         'STORYTELLER',
       );
-      await page.waitForTimeout(500);
+      await passTime(page, 1_000);
       await expect(announcement).toHaveCount(0);
       await viewAs(page, seat);
-      await page.waitForTimeout(500);
+      await passTime(page, 1_000);
       await expect(announcement).toHaveCount(0);
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });

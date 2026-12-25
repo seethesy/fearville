@@ -2,7 +2,8 @@ name: CI
 
 # Full checks run here, not in agent sessions (see AGENTS.md).
 # Required status checks for branch protection: `check`, `integration` and
-# `browser` (the merged result of the six browser shards).
+# `browser` (the merged result of the six browser shards and the component
+# tests).
 on:
   pull_request:
   push:
@@ -10,11 +11,17 @@ on:
   # Re-run after the formatter pushes a commit: pushes made with GITHUB_TOKEN
   # don't trigger workflows, but a dispatch does, so the new head gets checks.
   workflow_dispatch:
+    inputs:
+      browser_workers:
+        description: Playwright workers per browser shard, to time a number other than the usual one
+        type: string
+        default: ''
 
 # Keyed on the branch name, so the formatter's dispatch run shares the PR's
-# group and cancels the run on the commit it replaced.
+# group and cancels the run on the commit it replaced. A run that times a
+# number of browser workers has a group of its own and cancels nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}${{ inputs.browser_workers && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -22,8 +29,10 @@ permissions:
 
 jobs:
   # Decides whether code changed and auto-formats changed files.
-  # Docs-only changes skip `check` and `integration` (a skipped required check
-  # counts as passing, unlike `paths-ignore`, which would leave it pending).
+  # Docs-only pull requests skip `check` and `integration` (a skipped required
+  # check counts as passing, unlike `paths-ignore`, which would leave it
+  # pending). Main always runs both, and the browser suite when something it
+  # covers changed: Deploy waits for all three (docs/deploy-pipeline.md).
   prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -33,42 +42,50 @@ jobs:
     outputs:
       code: ${{ steps.changes.outputs.code }}
       ui: ${{ steps.changes.outputs.ui }}
+      specs: ${{ steps.changes.outputs.specs }}
       formatted: ${{ steps.format.outputs.pushed }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
           fetch-depth: 0
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: 22.x # satisfies engines (>=22.13)
-          cache: npm
+      # No setup-node: the scripts here and the formatter run on the Node of the
+      # runner image, and this job holds up every other one.
       - name: Changed files
         id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.ref_name }}" = "main" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"; echo "ui=false" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          base=$(git merge-base origin/main HEAD)
-          # Every change, deletions included, so a PR that only removes
+          # Every change, deletions included, so a commit that only removes
           # files still runs the checks. Paths are printed unquoted.
-          git -c core.quotePath=false diff --name-only "$base" HEAD > changed.txt
-          node scripts/ci-changes.mjs changed.txt
+          changed() { git -c core.quotePath=false diff --name-only "$1" HEAD > changed.txt; }
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            # Since the last commit on main whose CI passed, so a change whose
+            # browser suite failed or was cancelled is tested with the next
+            # merge. No such commit in this history, or no answer: everything runs.
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""') || base=
+            if [ -n "$base" ] && git merge-base --is-ancestor "$base" HEAD; then changed "$base"; fi
+            node scripts/ci-changes.mjs changed.txt --main
+          else
+            base=$(git merge-base origin/main HEAD)
+            changed "$base"
+            git diff --numstat --no-renames --diff-filter=d "$base" HEAD -- 'tests/browser/*.spec.ts' > specs.txt
+            node scripts/ci-changes.mjs changed.txt specs.txt
+          fi
       - name: Auto-format changed files
         id: format
-        if: github.event_name != 'push'
+        if: github.ref_name != 'main'
         env:
           GH_TOKEN: ${{ github.token }}
           SAME_REPO: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          # Dispatches on main have no PR changed-file list.
-          [ -f changed.txt ] || { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
           # The same files `npm run check` formats before a push, one path per
           # line, so names with spaces reach oxfmt intact.
           files=$(node scripts/changed-files.mjs changed.txt)
           [ -z "$files" ] && { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          npm ci --no-audit --no-fund --loglevel=error
+          # Only the formatter, at the version `npm run check` uses.
+          node scripts/install-packages.mjs formatter
           if [ "$SAME_REPO" != "true" ]; then
             # Forks: check only.
             printf '%s\n' "$files" | xargs -d '\n' npx oxfmt --check
@@ -147,6 +164,11 @@ jobs:
         run: |
           set -o pipefail
           npm run --silent test:integration 2>&1 | tee integration.log
+      # The table object inside the Workers runtime
+      # (docs/testing.md#table-object-tests). Also runs when a suite failed.
+      - name: Table object tests
+        if: ${{ !cancelled() }}
+        run: npm run --silent test:table-object
       - name: Failure summary
         if: failure()
         run: node scripts/ci-summary.mjs integration.log
@@ -161,11 +183,13 @@ jobs:
           retention-days: 7
 
   # Browser suite (sharded): Playwright + Chromium against
-  # the compiled Worker. Runs only on PRs that touch app/, components/ or
-  # hooks/; skipped otherwise (a skipped job counts as passing).
+  # the compiled Worker. Runs on pull requests and on main when something it
+  # covers changed (scripts/ci-changes.mjs); skipped otherwise (a skipped job
+  # counts as passing).
   # One build, six shards in parallel (each with its own Worker and fresh
-  # local D1, so fixed fixture codes never clash), then one `browser` job that
-  # merges the shard reports and fails if any shard failed. Require `browser`
+  # local D1, so fixed fixture codes never clash), the tagged tests in WebKit,
+  # the changed specs three more times, then one `browser` job that merges the
+  # shard and WebKit reports and fails if any of them failed. Require `browser`
   # in branch protection, not the shard jobs.
   browser-build:
     needs: prepare
@@ -179,8 +203,8 @@ jobs:
           node-version: 22.x
           cache: npm
       - run: npm ci --no-audit --no-fund --loglevel=error
-      - name: Build the Worker once for every shard
-        run: npm run --silent build
+      - name: Build the Worker and migrate a database once for every shard
+        run: npm run --silent test:browser -- --build-only
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: browser-dist
@@ -203,19 +227,22 @@ jobs:
         with:
           node-version: 22.x
           cache: npm
-      - run: npm ci --no-audit --no-fund --loglevel=error
+      - run: node scripts/install-packages.mjs browser
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: browser-dist
           path: dist/
+      # The headless shell of the installed @playwright/test and the ffmpeg its
+      # videos need. The runner image already has the libraries Chromium loads.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --only-shell chromium
       - name: Browser suite, shard ${{ matrix.shard }}/6
         env:
           CI: 'true'
+          WORKERS: ${{ inputs.browser_workers || '1' }}
         run: |
           set -o pipefail
-          npm run --silent test:browser -- --no-build --shard=${{ matrix.shard }}/6 2>&1 | tee work-browser.log
+          npm run --silent test:browser -- --no-build --workers="$WORKERS" --shard=${{ matrix.shard }}/6 2>&1 | tee work-browser.log
       - name: Upload shard report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -233,10 +260,12 @@ jobs:
             work/browser-logs/
           retention-days: 7
 
-  # The single check to require. Fails if the build or any shard failed.
-  browser:
-    needs: [prepare, browser-build, browser-shard]
-    if: ${{ !cancelled() && needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true' }}
+  # Single components rendered in Chromium, with no build or Worker
+  # (docs/testing.md#component-tests). Part of `browser` below.
+  components:
+    name: component tests
+    needs: prepare
+    if: needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -246,6 +275,122 @@ jobs:
           node-version: 22.x
           cache: npm
       - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Component tests
+        run: npm run --silent test:components
+
+  # The tests tagged for phones (`onPhone` in tests/browser/support.ts) in
+  # Safari's engine with an iPhone profile. Runs beside the shards.
+  browser-webkit:
+    name: browser webkit (iPhone profile)
+    needs: [prepare, browser-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: browser-dist
+          path: dist/
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Tagged tests on an iPhone profile
+        env:
+          CI: 'true'
+        run: |
+          set -o pipefail
+          npm run --silent test:browser -- --no-build --project=webkit 2>&1 | tee work-browser.log
+      - name: Upload WebKit report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-blob-webkit
+          path: work/browser-logs/blob/
+          retention-days: 1
+      - name: Upload evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-logs-webkit
+          path: |
+            work-browser.log
+            work/browser-logs/
+          retention-days: 7
+
+  # The specs a pull request adds or changes, three more times without a
+  # retry, so a flaky test shows before it merges. Each run has its own Worker
+  # and database, like a shard.
+  browser-repeat:
+    name: browser repeat ${{ matrix.run }}/3
+    needs: [prepare, browser-build]
+    if: needs.prepare.outputs.specs != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: browser-dist
+          path: dist/
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Changed browser specs, run ${{ matrix.run }}/3
+        env:
+          CI: 'true'
+          SPECS: ${{ needs.prepare.outputs.specs }}
+        run: |
+          set -o pipefail
+          # One path per word; scripts/ci-changes.mjs lets no other character in.
+          npm run --silent test:browser -- --no-build --retries=0 $SPECS 2>&1 | tee work-browser.log
+      - name: Failure summary
+        if: failure()
+        run: node scripts/ci-summary.mjs work-browser.log
+      - name: Upload evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-logs-repeat-${{ matrix.run }}
+          path: |
+            work-browser.log
+            work/browser-logs/
+          retention-days: 7
+
+  # The single check to require. Fails if the build, any shard, the WebKit run,
+  # the component tests or any repeat failed. A test that passed on its retry
+  # is listed in the summary and does not fail it.
+  browser:
+    needs:
+      - prepare
+      - browser-build
+      - browser-shard
+      - browser-webkit
+      - browser-repeat
+      - components
+    if: ${{ !cancelled() && needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: node scripts/install-packages.mjs report
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: browser-blob-*
@@ -255,13 +400,19 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: work/browser-logs/report
           PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: work/browser-report.json
         run: |
           if ls work/browser-blobs/*.zip > /dev/null 2>&1; then
-            npx playwright merge-reports --reporter html,list work/browser-blobs | tee browser-summary.txt
-            { echo '## Browser suite (6 shards)'; echo '```'; tail -n 40 browser-summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            npx playwright merge-reports --reporter html,list,json,./scripts/browser-reporter.mjs work/browser-blobs | tee browser-summary.txt
+            node scripts/browser-summary.mjs browser-summary.txt
+            node scripts/browser-shards.mjs --summary work/browser-report.json 6
           else
             echo 'No shard reports to merge.' | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Known accessibility faults
+        run: |
+          count=$(node -p "require('./tests/browser/accessibility-allowlist.json').length")
+          echo "Accessibility faults on the allow-list: $count" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload merged report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -270,10 +421,13 @@ jobs:
           path: work/browser-logs/report/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Fail if the build or any shard failed
+      - name: Fail if the build, a shard, the WebKit run, the component tests or a repeat failed
         env:
           BUILD: ${{ needs.browser-build.result }}
           SHARDS: ${{ needs.browser-shard.result }}
+          WEBKIT: ${{ needs.browser-webkit.result }}
+          COMPONENTS: ${{ needs.components.result }}
+          REPEATS: ${{ needs.browser-repeat.result }}
         run: |
-          echo "build: $BUILD, shards: $SHARDS"
-          [ "$BUILD" = success ] && [ "$SHARDS" = success ]
+          echo "build: $BUILD, shards: $SHARDS, webkit: $WEBKIT, component tests: $COMPONENTS, repeats of changed specs: $REPEATS"
+          [ "$BUILD" = success ] && [ "$SHARDS" = success ] && [ "$WEBKIT" = success ] && [ "$COMPONENTS" = success ] && { [ "$REPEATS" = success ] || [ "$REPEATS" = skipped ]; }

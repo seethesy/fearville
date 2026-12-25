@@ -4,13 +4,14 @@
 // can hold an action's frame (a slow round trip) or answer it with a
 // rejection, without changing the server.
 import { expect, test, type WebSocketRoute } from '@playwright/test';
-import { openFixture, skipTutorials } from './support';
+import { controlTime, openFixture, passTime, skipTutorials } from './support';
 
 type Mode = 'pass' | 'hold' | 'reject';
 
 test('a one-tap action shows Sending… until its ack, and a rejection shows the error', async ({
   page,
 }) => {
+  await controlTime(page);
   await skipTutorials(page);
   let mode: Mode = 'pass';
   const held: { release?: () => void } = {};
@@ -60,7 +61,7 @@ test('a one-tap action shows Sending… until its ack, and a rejection shows the
   await expect(sending).toBeVisible();
   await expect(sending).toHaveAttribute('aria-busy', 'true');
   await expect(sending).toHaveClass(/action-pending/);
-  await page.waitForTimeout(1000);
+  await passTime(page, 1_000);
   await expect(sending).toBeVisible();
   await expect(title).toHaveText(before);
   expect(held.release, 'the advance frame was not held').toBeDefined();

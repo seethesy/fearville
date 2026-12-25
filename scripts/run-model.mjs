@@ -74,6 +74,8 @@ else {
       `${SCRIPTS[script]}: ${path ? 'that game' : `${numbers.runs} games`}, ${commands} commands, every promise kept (seed ${numbers.seed}, ${seconds}s)`,
     );
   } catch (error) {
+    // The header scripts/test-failures.mjs looks for in a job's log.
+    console.error(`FAIL generated ${script} games (tests/engine-model.ts)`);
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
   }

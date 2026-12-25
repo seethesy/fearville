@@ -9,6 +9,7 @@ import {
   base64url,
   type JWTVerifyGetKey,
 } from 'jose';
+export { challenge, random } from './pkce.ts';
 export type Provider = 'google' | 'apple';
 export function providerName(value: unknown): Provider {
   if (value !== 'google' && value !== 'apple')
@@ -79,14 +80,4 @@ export async function encryptToken(token: string, key: string) {
 export async function decryptToken(token: string, key: string) {
   const { plaintext } = await compactDecrypt(token, base64url.decode(key));
   return new TextDecoder().decode(plaintext);
-}
-export async function challenge(value: string) {
-  return base64url.encode(
-    new Uint8Array(
-      await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)),
-    ),
-  );
-}
-export function random() {
-  return base64url.encode(crypto.getRandomValues(new Uint8Array(32)));
 }

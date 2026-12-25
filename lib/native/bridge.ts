@@ -235,3 +235,48 @@ export async function nativeKeepAwake(on: boolean) {
   if (!hasCapability('keepAwake')) return false;
   return (await call('keepAwake', 'keepAwake.set', { on })).ok;
 }
+
+// ── Sign-in ─────────────────────────────────────────────────────────────────
+
+/** How the shell's sign-in window ended. `code` is valid once, for a minute. */
+export type SignInWindow =
+  | { status: 'returned'; code: string }
+  | { status: 'failed'; error?: string }
+  | { status: 'closed' };
+
+/**
+ * Open the shell's sign-in window and wait for its result. The code or the
+ * error arrives as a 'signin' event, before or after the call answers; the
+ * call itself answers false when the player closed the window.
+ */
+export async function openSignIn(url: string): Promise<SignInWindow> {
+  if (!hasCapability('auth')) return { status: 'failed' };
+  let settle!: (result: SignInWindow) => void;
+  const result = new Promise<SignInWindow>((resolve) => {
+    settle = resolve; // Only the first result counts.
+  });
+  const returned = (event: Event) => {
+    const detail = (
+      event as CustomEvent<{
+        type?: string;
+        code?: string | null;
+        error?: string | null;
+      }>
+    ).detail;
+    if (detail?.type !== 'signin') return;
+    settle(
+      detail.code && !detail.error
+        ? { status: 'returned', code: detail.code }
+        : { status: 'failed', error: detail.error ?? undefined },
+    );
+  };
+  window.addEventListener(NATIVE_EVENT, returned);
+  try {
+    const opened = await call('auth', 'auth.open', { url });
+    if (!opened.ok) settle({ status: 'failed' });
+    else if (opened.value === false) settle({ status: 'closed' });
+    return await result;
+  } finally {
+    window.removeEventListener(NATIVE_EVENT, returned);
+  }
+}

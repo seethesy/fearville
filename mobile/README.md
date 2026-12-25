@@ -2,7 +2,7 @@
 
 Capacitor 8.5.3 loads the hosted site (`server.url`) with a bundled error page (`server.errorPath`), following `docs/mobile-shell-decision.md`. The iOS shell is checked in under `ios/App/`; Android is still a prototype.
 
-The staging site must include the adapter (`lib/native/capacitor.ts`, mounted by `components/native-shell.tsx`) and the exchange cookie change.
+The staging site must include the adapter (`lib/native/capacitor.ts`, mounted by `components/native-shell.tsx`) and the in-app sign-in (`lib/accounts/sign-in.ts`).
 
 ## Android (Windows is fine)
 
@@ -66,8 +66,8 @@ configurations. Re-run `sync:ios` after changing plugins or bundled web assets.
 policy plugin. SceneDelegate instantiates this controller and handles both
 cold-launch and resumed Universal Links. Google uses
 `ASWebAuthenticationSession`, which captures `fearville://signin` directly;
-no custom URL Type is needed. The existing web adapter exchanges the code
-same-origin, and the server sets the HttpOnly `ct_account` cookie.
+no custom URL Type is needed. The page (`lib/accounts/sign-in.ts`) exchanges the
+code same-origin, and the server sets the HttpOnly `ct_account` cookie.
 
 The Worker serves `/.well-known/apple-app-site-association` as JSON without a
 redirect. Each host associates only its own bundle ID, for `/table?code=…` and
@@ -117,20 +117,11 @@ app version/build, iPhone/iOS version, environment, and pass/fail evidence:
 Open the WebView console: `chrome://inspect` on the PC for Android, Safari → Develop for iOS. For iOS console checks, use the Debug configuration, which loads staging and enables the inspector. Staging/TestFlight and Release disable WebView inspection and native bridge logging.
 
 1. **Plugins.** `FearvilleNative.capabilities` lists `haptics`, `share`, `keepAwake`, `lifecycle` and `auth`. `FearvilleNative.call('haptics.play', {kind: 'tap'})` buzzes.
-2. **Google sign-in.** Paste into the console:
-   ```js
-   const v = crypto.randomUUID() + crypto.randomUUID();
-   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
-   const c = btoa(String.fromCharCode(...d)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-   addEventListener('fearville:native', async (e) => {
-     if (e.detail.type !== 'signin') return;
-     const r = await fetch('/api/accounts/exchange', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: e.detail.code, verifier: v }) });
-     console.log('exchange', r.status, (await (await fetch('/api/accounts')).json()).account);
-   });
-   const s = await (await fetch('/api/accounts/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: 'google', nativeChallenge: c }) })).json();
-   FearvilleNative.call('auth.open', { url: s.url });
-   ```
-   Complete Google sign-in. The console should print `exchange 200` and your account. That shows the cookie signed the WebView in.
+2. **Google sign-in.** While signed out, tap **Sign in**, then **Continue with Google**.
+   - The system's sign-in window opens over the app, not Safari. Finish signing in: the window closes and the app shows your account without a reload. That shows the cookie signed the WebView in.
+   - Close the app fully and open it again: you are still signed in.
+   - Sign out, tap **Continue with Google** again and close the window with **Cancel**: the buttons are back, with no error, and a second try works.
+   - In **Settings**, under **Account & connections**, tap **Connect Apple** and finish: the button reads **Connected to Apple**.
 3. **Offline.** Turn on airplane mode and launch the app. "Can't reach Fearville" and Retry appear. Turn the network back on and tap Retry: staging loads.
 
 Record results in the Android or iOS shell's Linear issue.

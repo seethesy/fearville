@@ -1,0 +1,137 @@
+name: Nightly tests
+
+# Repeats every suite on main without retries to find flaky tests before they
+# stop a merge or a deploy: the unit tests (both tiers) three times, the
+# integration and browser suites twice. Skips a commit an earlier night already
+# tested. Also plays generated games against the rules engine, on every commit:
+# each night's are new ones. Not a required check. Flaky tests (flaky-tests.yml)
+# records the failures on the "Flaky tests on main" issue.
+on:
+  schedule:
+    - cron: '41 7 * * *' # 07:41 UTC, night in North America
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-tests
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.last.outputs.run }}
+    steps:
+      - name: Has main moved since the last finished night?
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly-tests.yml/runs?branch=main&status=completed&per_page=50" --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")][0].head_sha // ""')
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "$GITHUB_SHA" ]; then run=false; else run=true; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Last tested: ${last:-none}. Now: $GITHUB_SHA. Run: $run." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  unit:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Every unit test, three times
+        run: |
+          failed=0
+          for run in 1 2 3; do npm run --silent test:unit -- --all || failed=1; done
+          exit $failed
+
+  integration:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Integration suites, twice
+        run: |
+          failed=0
+          npm run --silent test:integration || failed=1
+          npm run --silent test:integration -- --no-build || failed=1
+          exit $failed
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nightly-integration-logs
+          path: work/integration-logs/
+          retention-days: 7
+
+  browser:
+    name: browser shard ${{ matrix.shard }}/6
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      # Two whole runs, each with a fresh Worker and database, rather than
+      # `--repeat-each`: the fixture tables have fixed codes.
+      - name: Browser suite twice, shard ${{ matrix.shard }}/6
+        env:
+          CI: 'true'
+          SHARD: ${{ matrix.shard }}/6
+        run: |
+          failed=0
+          npm run --silent test:browser -- --retries=0 --shard="$SHARD" || failed=1
+          mv work/browser-logs work/browser-logs-first
+          npm run --silent test:browser -- --no-build --retries=0 --shard="$SHARD" || failed=1
+          exit $failed
+      - name: Upload evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nightly-browser-logs-${{ matrix.shard }}
+          path: |
+            work/browser-logs-first/
+            work/browser-logs/
+          retention-days: 7
+
+  games:
+    name: generated games
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: 2,000 generated games with a new seed
+        run: npm run --silent test:model

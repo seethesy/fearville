@@ -19,6 +19,8 @@
     "test:coverage": "node scripts/run-unit.mjs --fast --coverage && node scripts/unit-coverage.mjs",
     "test:integration": "node scripts/run-integration.mjs",
     "test:browser": "node scripts/run-browser.mjs",
+    "test:components": "vitest run --config tests/components/vitest.config.ts",
+    "test:table-object": "vitest run --config tests/table-object/vitest.config.ts",
     "test": "node scripts/run-unit.mjs --all && node scripts/run-integration.mjs",
     "check": "node scripts/check.mjs",
     "check:map": "node scripts/check-repo-map.mjs",
@@ -27,6 +29,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",
+    "@sentry/browser": "11.29.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "drizzle-orm": "0.45.2",
@@ -41,7 +44,9 @@
     "vinext": "1.4.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@cloudflare/vite-plugin": "1.37.1",
+    "@cloudflare/vitest-pool-workers": "0.16.6",
     "@cloudflare/workers-types": "4.20260515.1",
     "@playwright/test": "1.66.0",
     "@stryker-mutator/core": "10.2.0",
@@ -52,6 +57,7 @@
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.2",
     "@vitejs/plugin-rsc": "0.5.38",
+    "@vitest/browser-playwright": "4.1.12",
     "drizzle-kit": "0.31.10",
     "fast-check": "5.0.1",
     "mutation-testing-elements": "3.8.4",
@@ -62,6 +68,8 @@
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vite": "8.4.4",
+    "vitest": "4.1.12",
+    "vitest-browser-react": "2.3.0",
     "wrangler": "4.92.0",
     "ws": "^8.22.0"
   },

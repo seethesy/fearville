@@ -176,6 +176,8 @@ export type Proposal = {
   fact?: DeliveredFact;
   /** The scored clue choice it makes, recorded only if it is applied. */
   opportunity?: Opportunity;
+  /** The clue is the neutral one because ranking the clues threw. */
+  unranked?: { error: unknown };
   cost: number;
 };
 export type Refusal =
@@ -191,7 +193,16 @@ export type Refusal =
   | 'stale-choice'
   | 'duplicate'
   | 'over-budget';
-export type Turn = { game: Game; director: DirectorState };
+export type Turn = {
+  game: Game;
+  director: DirectorState;
+  /**
+   * What was thrown while the turn was worked out and did not end it: a step
+   * that could not be taken, or a clue ranking the neutral pick stood in
+   * for. For the table object to log; never committed or shown.
+   */
+  faults?: { at: 'step' | 'ranking'; error: unknown }[];
+};
 
 // ---------------------------------------------------------------- starting
 
@@ -503,7 +514,12 @@ function choiceFields(g: Game, task: Task): StepFields {
 }
 
 type Planned =
-  | { step: Step; fact?: DeliveredFact; opportunity?: Opportunity }
+  | {
+      step: Step;
+      fact?: DeliveredFact;
+      opportunity?: Opportunity;
+      unranked?: { error: unknown };
+    }
   | { halt: SafeCode };
 
 // The id of the player's choice a step for `owed` reads, or ''.
@@ -565,6 +581,7 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
     const ids = options.candidates.map((c) => c.id);
     const neutral = neutralPick(ids, d.seed, task.key);
     let ranking: Ranking | null = null;
+    let unranked: { error: unknown } | undefined;
     if (d.policy !== NEUTRAL_POLICY)
       try {
         ranking = rankClues({
@@ -578,8 +595,8 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
           ...(mode && { mode }),
           ...(d.story && { spent: d.story.threads }),
         });
-      } catch {
-        ranking = null;
+      } catch (error) {
+        unranked = { error };
       }
     // A pick that differs from the neutral one spends story budget; with
     // none left the neutral pick is given instead.
@@ -589,7 +606,8 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
     const clue = options.candidates.find((c) => c.id === picked);
     if (!clue) return { halt: 'unsupported-task' };
     const fact = clueFact(g, clue);
-    if (!measured || !ranking) return { step: step(clue.fields), fact };
+    if (!measured || !ranking)
+      return { step: step(clue.fields), fact, ...(unranked && { unranked }) };
     const links = new Map(
       ranking.ranked.map((r) => [r.id, r.features.connection.reason]),
     );
@@ -793,6 +811,7 @@ export function propose(
     step: planned.step,
     ...(planned.fact && { fact: planned.fact }),
     ...(planned.opportunity && { opportunity: planned.opportunity }),
+    ...(planned.unranked && { unranked: planned.unranked }),
     cost: 0,
   };
 }
@@ -1047,33 +1066,45 @@ export function directorTurn(
   // never continued on a guess.
   if (broken) return paused(g, d, 'sealed', broken, now);
   if (d!.replaced) return paused(g, d, 'integrity', 'state-replaced', now);
+  // Whatever is thrown on the way goes back with the turn.
+  const faults: NonNullable<Turn['faults']> = [];
+  const withFaults = (turn: Turn): Turn =>
+    faults.length ? { ...turn, faults } : turn;
+  const stopped = (error: unknown): Turn => {
+    faults.push({ at: 'step', error });
+    return withFaults(paused(g, d, 'integrity', 'step-refused', now));
+  };
   let proposal: ReturnType<typeof propose>;
   try {
     proposal = propose(g, d!, revision, now);
-  } catch {
-    return paused(g, d, 'integrity', 'step-refused', now);
+  } catch (error) {
+    return stopped(error);
   }
   if (!proposal) return null;
   if ('ask' in proposal) return asked(g, d!, proposal.ask, now);
   if ('halt' in proposal) return paused(g, d, 'integrity', proposal.halt, now);
+  if (proposal.unranked)
+    faults.push({ at: 'ranking', error: proposal.unranked.error });
   try {
     const done = commitProposal(g, d!, proposal, revision, now);
     if ('refused' in done)
-      return paused(
-        g,
-        d,
-        'integrity',
-        done.refused === 'duplicate' ? 'no-progress' : 'step-refused',
-        now,
+      return withFaults(
+        paused(
+          g,
+          d,
+          'integrity',
+          done.refused === 'duplicate' ? 'no-progress' : 'step-refused',
+          now,
+        ),
       );
     // A step was taken, so an earlier request to try again has worked.
     if (done.game.director?.retried) {
       const { retried: _retried, ...mark } = done.game.director;
       done.game.director = mark;
     }
-    return done;
-  } catch {
-    return paused(g, d, 'integrity', 'step-refused', now);
+    return withFaults(done);
+  } catch (error) {
+    return stopped(error);
   }
 }
 

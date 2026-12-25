@@ -53,5 +53,187 @@
     "typescript/no-require-imports": "error",
     "typescript/no-unnecessary-type-constraint": "error",
     "typescript/no-unsafe-function-type": "error"
-  }
+  },
+  "overrides": [
+    // The size one function may reach: 60 branches (`complexity`) and 400
+    // lines. The entries under this one are the functions already past it. Each
+    // names one file and holds that file's own number: the function's size
+    // rounded up to the next 20 branches that leave 5 free, or to the next 100
+    // lines. AGENTS.md (Rules) says when a number may change.
+    {
+      "files": ["app/**", "components/**", "hooks/**", "lib/**"],
+      // Generated data.
+      "excludeFiles": ["lib/rite/art-assets.ts", "lib/rite/bank-data.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 60 }],
+        "max-lines-per-function": ["error", { "max": 400 }]
+      }
+    },
+    {
+      // `POST` takes every request to make, join, change or leave a table, and one
+      // order of checks holds for all of them.
+      "files": ["app/api/session/route.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 80 }]
+      }
+    },
+    {
+      // `Home` holds the whole home page: joining, making a table and the way back
+      // to a seat share one form state.
+      "files": ["app/page.tsx"],
+      "rules": {
+        "max-lines-per-function": ["error", { "max": 500 }]
+      }
+    },
+    {
+      // `TableActionDialog` is the one dialog every table action opens, with a
+      // branch for each action that needs its own text or fields.
+      "files": ["app/table/page/dialog.tsx"],
+      "rules": {
+        "complexity": ["error", { "max": 80 }],
+        "max-lines-per-function": ["error", { "max": 500 }]
+      }
+    },
+    {
+      // `useTableState` keeps the socket, the polling and the predicted actions of
+      // a table in step; they share its refs.
+      "files": ["app/table/page/state.tsx"],
+      "rules": {
+        "max-lines-per-function": ["error", { "max": 500 }]
+      }
+    },
+    {
+      // `FormEditor` holds the list, the draft and the preview of a feedback form.
+      "files": ["components/admin/feedback.tsx"],
+      "rules": {
+        "max-lines-per-function": ["error", { "max": 500 }]
+      }
+    },
+    {
+      // `Houses` shows the whole house directory, whose doors, visits and calls
+      // read one state.
+      "files": ["components/online/houses.tsx"],
+      "rules": {
+        "max-lines-per-function": ["error", { "max": 500 }]
+      }
+    },
+    {
+      // `PuzzleArcade` holds both Puzzle Room screens, which share the open puzzle
+      // and its history entry.
+      "files": ["components/puzzles/arcade.tsx"],
+      "rules": {
+        "max-lines-per-function": ["error", { "max": 500 }]
+      }
+    },
+    {
+      // `NightRite` frames every vigil: setup, the Storyteller's side and each
+      // puzzle's board branch here.
+      "files": ["components/rite/night-rite/shell.tsx"],
+      "rules": {
+        "complexity": ["error", { "max": 100 }]
+      }
+    },
+    {
+      // `TableMessages` holds the conversation list and the open thread, for the
+      // Storyteller and for players.
+      "files": ["components/table-messages.tsx"],
+      "rules": {
+        "complexity": ["error", { "max": 80 }],
+        "max-lines-per-function": ["error", { "max": 600 }]
+      }
+    },
+    {
+      // `TableNightChoice` draws every kind of night choice: targets, guesses, a
+      // list, text and a yes or no.
+      "files": ["components/table-night-choice.tsx"],
+      "rules": {
+        "complexity": ["error", { "max": 100 }]
+      }
+    },
+    {
+      // `TablePlayers` holds the seat list and its three ways to move a seat.
+      "files": ["components/table-players.tsx"],
+      "rules": {
+        "max-lines-per-function": ["error", { "max": 500 }]
+      }
+    },
+    {
+      // `executeSeatCommand` handles every command a seat may send, one branch
+      // each.
+      "files": ["lib/game/engine/seats.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 100 }]
+      }
+    },
+    {
+      // `setupCommand` handles every setup command, one case each.
+      "files": ["lib/game/engine/setup.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 80 }]
+      }
+    },
+    {
+      // `statusCommand` handles every status a Storyteller sets on a seat, and the
+      // start of a game, one case each.
+      "files": ["lib/game/engine/status.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 80 }]
+      }
+    },
+    {
+      // `hmsNightFields` builds the Storyteller's night fields for every Divine
+      // Celestials role.
+      "files": ["lib/game/hms-view/night.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 140 }]
+      }
+    },
+    {
+      // `hofNightFields` builds the Storyteller's night fields for every Horrors
+      // of Fearville role.
+      "files": ["lib/game/hof-view/night.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 120 }]
+      }
+    },
+    {
+      // `hofAction` handles every Horrors of Fearville day declaration and ruling,
+      // one case each.
+      "files": ["lib/game/hof/actions.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 80 }]
+      }
+    },
+    {
+      // `hofResolve` resolves every Horrors of Fearville night ability, one case
+      // for each role.
+      "files": ["lib/game/hof/night.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 100 }]
+      }
+    },
+    {
+      // `run` takes every action a table receives through the same checks, commit
+      // and reply.
+      "files": ["lib/game/table-object/actions.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 100 }]
+      }
+    },
+    {
+      // `riteAction` handles every Night Rite action, one branch each.
+      "files": ["lib/rite/engine/actions.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 100 }]
+      }
+    },
+    {
+      // `riteView` builds the Night Rite view of the Storyteller and of each kind
+      // of vigil.
+      "files": ["lib/rite/view.ts"],
+      "rules": {
+        "complexity": ["error", { "max": 100 }]
+      }
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 // `npm run check`: the fast local check. Formats the files this change
 // touches, then lint (which reports type errors), the unit tests the change
-// can affect, repo map, tracker references, migration numbers.
+// can affect, repo map, tracker references, migrations.
 // Prints one line per step; output is shown only for a failing step.
 //   --full        every fast-tier unit test, not only the affected ones
 //   --no-format   leaves every file as it is

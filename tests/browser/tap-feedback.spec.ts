@@ -17,7 +17,11 @@ import {
   PHONE,
   boxOf,
   closeNightPopups,
+  closesAfterDone,
+  controlTime,
+  motionOn,
   openFixture,
+  passTime,
   seatRow,
   skipTutorials,
   viewAs,
@@ -85,9 +89,8 @@ for (const [label, viewport] of [
 
       test.beforeEach(async ({ page }) => {
         // Turn the motion switch back on (playwright.config.ts sets it off).
-        await page.addInitScript(() =>
-          localStorage.removeItem('fearville-motion'),
-        );
+        await motionOn(page);
+        await controlTime(page);
         if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
         await skipTutorials(page);
         await closeNightPopups(page);
@@ -120,7 +123,7 @@ for (const [label, viewport] of [
         const box = await boxOf(yes);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
-        await page.waitForTimeout(200);
+        await passTime(page, 200);
         const pressed = await yes.evaluate(
           (el) => getComputedStyle(el).transform,
         );
@@ -204,7 +207,7 @@ for (const [label, viewport] of [
           await expect(done).toBeVisible();
           await expect(done).toBeDisabled();
         }
-        await expect(edit).toBeHidden();
+        await closesAfterDone(edit);
         expect(await sawDone(page)).toBe(!reduced);
         await expect(row.locator('.life-state')).toHaveText('Dead');
 

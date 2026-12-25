@@ -3,6 +3,8 @@ import AppLink from '@/components/app-link';
 import { useEffect, useState } from 'react';
 import type { ProfileDefaults } from '@/lib/accounts/preferences';
 import { TrustBalance } from '@/components/trust-balance';
+import { useAccount } from '@/components/hub/account-context';
+import { signIn } from '@/lib/accounts/sign-in';
 export type AccountView = {
   account: {
     role?: 'admin' | 'player';
@@ -30,15 +32,20 @@ export type AccountView = {
   /** Present while the admin browses the normal UI. */
   adminView?: { viewer: string };
 };
+async function readAccount() {
+  const r = await fetch('/api/accounts', { cache: 'no-store' });
+  return r.ok ? ((await r.json()) as AccountView) : null;
+}
 export function AccountPanel({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<AccountView | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const { refresh } = useAccount();
   useEffect(() => {
     let live = true;
-    void fetch('/api/accounts')
-      .then(async (r) => {
-        if (r.ok && live) setState((await r.json()) as AccountView);
+    void readAccount()
+      .then((view) => {
+        if (view && live) setState(view);
       })
       .catch(() => {
         if (live)
@@ -50,23 +57,24 @@ export function AccountPanel({ compact = false }: { compact?: boolean }) {
       live = false;
     };
   }, []);
-  async function signin(provider: string) {
+  async function signin(provider: 'google' | 'apple') {
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/accounts/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, link: !!state?.account }),
-      });
-      const data = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !data.url)
-        throw Error(data.error || 'Could not start sign-in.');
-      location.assign(data.url);
+      const outcome = await signIn(provider, !!state?.account);
+      // The browser is leaving for the provider: the buttons stay disabled.
+      if (outcome === 'leaving') return;
+      if (outcome === 'signed-in') {
+        // The page around this panel reads the shared account state.
+        const [view] = await Promise.all([readAccount(), refresh()]);
+        if (!view?.account)
+          throw Error('Could not load your account. Please try again.');
+        setState(view);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Sign-in failed.');
-      setBusy(false);
     }
+    setBusy(false);
   }
   return (
     <div className="account-panel">

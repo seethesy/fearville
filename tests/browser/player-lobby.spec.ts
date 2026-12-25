@@ -7,8 +7,10 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
+  expectAccessible,
   expectNoSidewaysScroll,
   expectTapHeight,
+  onPhone,
   openFixture,
   openSizedFixture,
   skipTutorials,
@@ -69,7 +71,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('the circle, the seat card and the Storyteller line come first, then the actions and everyone at the table', async ({
+    test(`the circle, the seat card and the Storyteller line come first, then the actions and everyone at the table${onPhone(label === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -101,6 +103,7 @@ for (const [label, viewport] of [
 
       for (const name of ACTIONS) await expectTapHeight(action(page, name));
       await expectNoSidewaysScroll(page);
+      if (label === 'phone') await expectAccessible(page, 'lobby player');
 
       const at = await layout(page);
       // AC: the circle, the seat card and the line naming the Storyteller

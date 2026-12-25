@@ -1,8 +1,9 @@
 // Hidden information must never reach a viewer who should not have it.
-// `view()` gates every field inline, so a new field leaks by default if its
-// gate is forgotten. This test builds both scripts in every phase, plants
-// unique sentinel values in each player's secrets, and checks every seat, the
-// Storyteller and an admin observer two ways:
+// `view()` is put together from groups of fields (lib/game/view/), each with
+// its own guards, so a new field leaks by default if its group forgets one.
+// This test builds both scripts in every phase, plants unique sentinel values
+// in each player's secrets, and checks every seat, the Storyteller and an admin
+// observer two ways:
 //   1. Sentinels: no serialized view holds another player's notebook, night
 //      choice, private message, introduction, Storyteller note or log, or any
 //      credential hash.

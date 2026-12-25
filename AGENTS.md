@@ -53,12 +53,14 @@ Update docs in the same change as the behaviour they describe.
 
 ## Commands
 
-- `npm run check`: formats the files you changed, then lint (which reports type errors) + the unit tests your change can affect + repo map check + tracker reference check + migration number check. **Run this before committing**, and commit the files its `format` line names.
-- While working, run only the test files for the code you are changing: `npm run test:unit -- tests/rite.test.ts`. CI runs everything else on the pull request: the full type check (`npm run typecheck`), every unit test, the integration suites and the browser suite.
+- `npm run check`: formats the files you changed, then lint (which reports type errors) + the unit tests your change can affect + repo map check + tracker reference check + migration check. **Run this before committing**, and commit the files its `format` line names.
+- While working, run only the test files for the code you are changing: `npm run test:unit -- tests/rite.test.ts`. CI runs everything else on the pull request: the full type check (`npm run typecheck`), every unit test, the integration suites, the table object tests, the component tests and the browser suite.
 - `npm run check -- --full` runs every fast-tier unit test instead of only the affected ones; you rarely need it. Tests whose name ends with `[slow]` are the slow tier. **Don't run** the slow tier (`npm run test:unit -- --slow` or `--all`) unless the issue names one of its files or the user asks ([docs/testing.md](docs/testing.md#unit-tests)).
+- `npm run test:components -- role-picker`: one component's tests in a real browser, in a few seconds and with no app running. Run a component's file (`tests/components/`) when you change that component, not the whole tier; `npm run check` does not run them. Where Playwright's own Chromium is missing, set `PW_CHROMIUM_EXECUTABLE` ([docs/testing.md](docs/testing.md#component-tests)).
+- `npm run test:table-object -- alarm`: one file of the live table object's tests (`tests/table-object/`), inside the Workers runtime. Run the file that covers what you change in `lib/game/table-object/`; `npm run check` does not run them ([docs/testing.md](docs/testing.md#table-object-tests)).
 - `npm run check:map`: repo map paths, links and folder coverage only (fast; run after doc-only changes).
 - `npm run check:refs`: no Linear keys in tracked files (fast; run after doc-only changes).
-- `npm run check:migrations`: no two files in `drizzle/` share a number (fast; run after adding a migration).
+- `npm run check:migrations`: no two files in `drizzle/` share a number, and none drops, renames, rebuilds or deletes (fast; run after adding a migration). The second release of a removal marks its file with a first line `-- destructive: <reason>` ([docs/deploy.md](docs/deploy.md#creating-a-migration)).
 - **Don't run** `npm test`, `npm run test:integration`, `npm run test:browser`, `npm run build` or the dev server unless the issue or the user asks. CI does it.
 - Don't run `npm run format` on the whole repo. `npm run check` formats the files you changed.
 
@@ -68,12 +70,13 @@ Update docs in the same change as the behaviour they describe.
 - **Never deploy, never run mobile builds (`xcodebuild`, Gradle), never edit secret values or credential files.** Non-secret `.env.example` documentation may be updated for a ticket.
 - **A merge to `main` is a production release.** CI deploys every green main commit to staging, then production, with no manual approval ([docs/deploy-pipeline.md](docs/deploy-pipeline.md)). Merge only what is ready for players.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
-- API and view-model changes are additive: add optional fields; never rename or remove a field in the same release.
+- API and view-model changes are additive: add optional fields; never rename or remove a field in the same release. `tests/view-fields.test.ts` fails when a table view loses a field, changes its type or gains one; add a new field to its snapshot with `node --experimental-strip-types scripts/generate-view-fields.mjs` ([docs/testing.md](docs/testing.md#view-fields)).
 - **Hidden information** (roles, alignments, night actions, notes, private messages, tokens) never goes into another player's view, push payloads, logs, or error reports. `lib/game/view.ts` builds each player's view.
 - **Frontend code follows [docs/design-standards.md](docs/design-standards.md).** Before writing or changing anything a player, Storyteller or guest sees (pages and CSS under `app/`, `components/`, UI hooks in `hooks/`), read the rows that apply and follow them: tokens and classes to use, components to reuse, navigation, states, accessibility and the explicit exclusions.
 - Rate-limit new write endpoints with `limited()` from `lib/http.ts`.
 - Generated files carry a `GENERATED` header. Regenerate them; never hand-edit.
-- Keep changes scoped to the ticket. Tickets list likely files; start there.
+- Keep changes scoped to the ticket. Tickets list likely files; start there. A new role, card, dialog or calculation gets its own function or component, and taking out the part a ticket extends belongs to that ticket.
+- **Functions stay under 60 branches and 400 lines** in `app/`, `components/`, `hooks/` and `lib/`; lint fails on a larger one and names it. A function already past a limit has its own number in `.oxlintrc.json` (`overrides`, one entry per file). When yours reaches the limit, take a part out. Raise a file's number only when taking a part out would make the code worse, with the reason in the comment beside it, and never raise the shared limit or cover a folder. The pull request that makes such a function smaller lowers its number, or removes the entry once the function is under the shared limit.
 - **No tracker keys or history in the tree.** Code, comments, tests, docs, skills and config never name Linear issues or projects (`FEAR-123`, `P-FEAR-123`), epic or batch names (the `epic-*` and `batch-*` title prefixes), PR numbers, or decision records, and never narrate history ("added in", "formerly", "since the X change", dated change notes). Say what the code does and why, as it stands now. Tracker links go only in Linear, commit messages and PR bodies. `npm run check:refs` (part of `npm run check` and CI) fails on any key except the `FEAR-123` placeholder. User-facing What's new entries are content, not history, and stay.
 
 ## After pushing

@@ -21,6 +21,22 @@ function fileOf(data) {
     : '';
 }
 
+/** The error a test threw, without node:test's own wrapper. */
+export function causeOf(error) {
+  return error?.cause ?? error;
+}
+
+/**
+ * The first 30 lines of a failed test's error. A generated game's error is the
+ * list of commands that lead to it (tests/engine-model.ts), so it stays whole.
+ */
+export function errorText(error) {
+  const cause = causeOf(error);
+  const text = String(cause?.stack ?? cause?.message ?? cause ?? 'failed');
+  if (/^Replay: /m.test(text)) return text;
+  return text.split('\n').slice(0, 30).join('\n');
+}
+
 /** `limit` is the seconds a test outside the slow tier may take. */
 export default async function* quietReporter(
   source,
@@ -46,17 +62,9 @@ export default async function* quietReporter(
       } else passed++;
     } else if (event.type === 'test:fail' && data.details?.type !== 'suite') {
       failed++;
-      const error = data.details?.error;
-      const cause = error?.cause ?? error;
       const where = fileOf(data);
-      const text = String(cause?.stack ?? cause?.message ?? cause ?? 'failed');
-      // A generated game's failure is the list of commands that lead to it
-      // (tests/engine-model.ts), so it is printed whole.
-      const message = /^Replay: /m.test(text)
-        ? text
-        : text.split('\n').slice(0, 30).join('\n');
       failures.push(
-        `FAIL ${data.name}${where ? ` (${where})` : ''}\n${message}\n`,
+        `FAIL ${data.name}${where ? ` (${where})` : ''}\n${errorText(data.details?.error)}\n`,
       );
     } else if (
       event.type === 'test:diagnostic' &&
