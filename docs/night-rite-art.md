@@ -1,10 +1,10 @@
 # Night Rite artwork
 
-The approved painted assets are shared by the Night Rite and the standalone puzzle room. Runtime images live in `public/rite/`; `lib/rite/art-assets.ts` is the generated index. Labels, actions, puzzle state and rules stay in the application. The import adds 191 optimized WebP files, approximately 14.5 MiB in total; each screen loads only the images it displays.
+The approved painted assets are shared by the Night Rite and the standalone puzzle room. Runtime images live in `public/rite/`; `lib/rite/art-assets.ts` is the generated index. Labels, actions, puzzle state and rules stay in the application. The import adds 193 optimized WebP files, approximately 13.8 MiB in total; each screen loads only the images it displays.
 
 ## Registration and responsive layout
 
-- **Escape:** the active game remains 6×6. The painted 384px board has a 24px rim and 336px play area. The inner board occupies 6.25%–93.75% of its frame on both axes, so the existing percentage-based pieces and pointer measurements line up with the painted grid. Matching 7×7 and 8×8 images are included for future engine support.
+- **Escape:** boards are painted at 5×5, 6×6 and 7×7, with the gate on the carriage's row: the third row on 5×5 and 6×6, the fourth on 7×7. `RITE_ART.boards` records each board's painted squares (`play`) and gate (`exit`). `EscapeFrame` picks the art by `size` and passes the rim and the width of the squares to CSS as `--escape-rim` and `--escape-play`, so `.escape-board` covers exactly the painted squares and pieces placed by percentage line up at every size. The 5×5 and 6×6 boards have a 24px rim in 384px (6.25%). The 7×7 board has a 16px rim in 424px (3.77%), which gives 40px squares in a 303px frame and 44px squares in a 334px frame. The painted 8×8 board is not used.
 - **Laboratory:** `LaboratoryShelves` uses container queries to switch the room and its shelf anchors together. Vials keep the painted 60×106 glass, but only the three shapes whose body is wide from bottom to top are drawn: the straight jar, the cylinder and the wide jar. `lib/rite/vial-art.ts` maps each saved `Vial.shape` onto one of them (conical flask and bottle to the straight jar, test tube to the cylinder, round flask to the wide jar), so saved and generated puzzles keep their data, and gives each drawn shape a liquid clip just inside the glass and a layer height (17 units, 12.5 in the wide jar, whose short body keeps all four layers below its rim). Each layer also has a static glow in its own colour (ink lifted so it shows on the dark room), drawn as a blurred copy behind the liquid so it never covers a neighbouring layer. The shelf baseline and the selected outline follow the drawn shape. Each rendered vial gets a React-generated clip ID; multiple vigils can safely reuse vial identifiers. Extra vials form another room rather than dropping game data or inventing a third painted shelf. Very narrow screens can scroll the shelves while keeping 44px targets.
 - **Sphinx:** locations keep their west-to-east order. The street and trays scroll together in the Night Rite. The standalone room retains its native selection controls and clue marking, with a painted street, tray frames and token previews. The tray corners use border-image slicing rather than scaling the ornament with the whole panel.
 - **Divination:** three Omens sets sit in the tablet's three pale bands. Altar controls use the chamber as scenery behind opaque readable cards. The symbols and all 28 setting illustrations remain separate assets.
@@ -29,5 +29,15 @@ Run `scripts/import-rite-art.mjs` with the approved `fearville-puzzle-assets` an
 $env:FEARVILLE_SHARP_MODULE = '<path to a separately installed Sharp module>'
 node scripts/import-rite-art.mjs --sprites '<sprite pack>' --surfaces '<surface pack>'
 ```
+
+A small pack can add or replace a few images without the original packs. The importer then changes only the images its `manifest.json` names, with their entries in the index and the manifest:
+
+```powershell
+node scripts/import-rite-art.mjs --supplement '<small pack>'
+```
+
+The pack lists each image with one source at 2x and its size at 1x, plus the squares and the gate for an Escape board (the shape is described at `importSupplement`). Its exports are lossy WebP at quality 88, so a 5×5 or 7×7 board weighs about 100 KB at 2x. Run the supplement again after a full import, which does not know its images.
+
+The `escape-art` supplement holds the 5×5 and 7×7 boards. Its `make.py` (Python with Pillow and numpy) makes the sources from copies of the app's lossless 2x exports, which are in its `base` folder: it takes the painted cell lines out of the stone of the painted 6×6 and 7×7 boards, covers the old gate with a stretch of the same frame, narrows the 7×7 rim from 48px to 32px, and draws the new lines and the gate at the painted lines' colour and strength. `escape-art` is kept with the project's shared files (`puzzle-epics/escape-art/`), not in the repository.
 
 Sharp is an authoring tool, not an app dependency. The importer preserves transparency, creates explicit density variants, and regenerates the index and provenance manifest. Do not hand-edit generated exports or add source atlases and review screenshots to the repository. Run `npm run check` before committing an import or a consuming component change.

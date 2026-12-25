@@ -23,10 +23,11 @@
 .escape-puzzle .escape-frame .escape-board,
 .rite-scene .escape-frame .escape-board {
   position: absolute;
-  left: 6.25%;
-  top: 6.25%;
-  width: 87.5%;
-  height: 87.5%;
+  /* The painted squares of this board size, set by EscapeFrame. */
+  left: var(--escape-rim);
+  top: var(--escape-rim);
+  width: var(--escape-play);
+  height: var(--escape-play);
   border: 0;
   padding: 0;
   background: none;
