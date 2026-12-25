@@ -11,6 +11,7 @@ Own-account build configuration and durable-data transfer are documented in [clo
 - Agents and local machines never deploy. Deploys run in CI only.
 - Build and deploy only with `CLOUDFLARE_ENV` / `--env` set to `staging` or `production`. The top-level `wrangler.jsonc` vars mark the default build as `ENVIRONMENT=local`, which enables the staging tools; a deployed Worker with a missing or unknown `ENVIRONMENT` refuses them.
 - Migrations in `drizzle/` are **additive only** (new tables, new nullable columns). A destructive change needs two deploys: first stop reading/writing the old field, then remove it in a later release.
+- Table view and API fields are additive too, because phones keep pages from before a deploy open. To rename or remove a field, or change its type, stop using it in one release and keep sending it as it was; drop it in a later one. For the table views `tests/view-fields.test.ts` holds this ([testing.md](testing.md#view-fields)).
 - `npm run build` produces `dist/`; don't commit it.
 - A release with changes players will notice adds a What's new entry at the top of `lib/tutorials/whats-new-entries.ts` in the same PR (date and a few plain-language points; see [features.md](features.md#whats-new)). Players see an unread dot on Help after the deploy.
 
@@ -37,3 +38,11 @@ edit an applied SQL file.
   Those files stay as they are; the journal lists them in file-name order.
   `npm run check:migrations` (part of `npm run check` and CI) fails when any
   other number is used by two files.
+- The same command reads the SQL and fails on `DROP TABLE`, `DROP COLUMN`,
+  `ALTER TABLE ... RENAME` of a table or a column, `DELETE FROM`, a table
+  rebuild (a `__new_` table renamed over the old one, which is how the
+  generator changes a column) and `ADD COLUMN ... NOT NULL` without a
+  `DEFAULT`. Trigger bodies and `UPDATE` are not judged.
+- A deliberate destructive step, the second deploy of the rule above, starts
+  its file with the line `-- destructive: <reason>`. The check then passes and
+  prints the file, its statements and the reason for the reviewer.
