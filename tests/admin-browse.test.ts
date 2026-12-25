@@ -77,7 +77,7 @@ void test('browse requests are validated', () => {
   assert.throws(() => browseRequest({ op: 'nope' }));
 });
 
-void test('every state builds for each script at the edge seat counts', () => {
+void test('every state builds for each script at the edge seat counts [slow]', () => {
   const now = Date.now();
   for (const f of FIXTURES)
     for (const script of fixtureScripts(f.id))
