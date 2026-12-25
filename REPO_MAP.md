@@ -90,7 +90,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | System overview, data ownership, constraints | [docs/architecture.md](docs/architecture.md)                                                                                                 |
 | Live table backend, alarms, retention        | [docs/realtime.md](docs/realtime.md)                                                                                                         |
-| Deploys, migrations, rollback                | [docs/deploy.md](docs/deploy.md), [docs/deploy-pipeline.md](docs/deploy-pipeline.md), [docs/cloudflare-deploy.md](docs/cloudflare-deploy.md) |
+| Deploys, smoke checks, migrations, rollback  | [docs/deploy.md](docs/deploy.md), [docs/deploy-pipeline.md](docs/deploy-pipeline.md), [docs/cloudflare-deploy.md](docs/cloudflare-deploy.md) |
 | Staging environment and sign-in              | [docs/staging.md](docs/staging.md), [docs/staging-sign-in-setup.md](docs/staging-sign-in-setup.md)                                           |
 | Load testing a staging table                 | [docs/table-load.md](docs/table-load.md)                                                                                                     |
 | Personal data collected                      | [docs/privacy-data-inventory.md](docs/privacy-data-inventory.md)                                                                             |
