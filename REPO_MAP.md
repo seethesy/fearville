@@ -28,7 +28,7 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 | `lib/`                                  | Domain and server logic, one folder per domain below                                                                                                      |
 | `db/`                                   | D1 accessor (`db/index.ts`) and Drizzle schema (`db/schema.ts`)                                                                                           |
 | `drizzle/`                              | Numbered additive SQL migrations                                                                                                                          |
-| `tests/`                                | `*.test.ts` unit (node:test), `*-integration.mjs` HTTP suites, `browser/` Playwright smoke suite (`playwright.config.ts`)                                 |
+| `tests/`                                | `*.test.ts` unit (node:test), `*-integration.mjs` HTTP suites, `components/` one component in a real browser (Vitest), `browser/` Playwright smoke suite (`playwright.config.ts`) |
 | `scripts/`                              | Check/test runners, generators, deploy and staging tooling                                                                                                |
 | `mobile/`                               | Capacitor iOS shell, native plugins, offline assets                                                                                                       |
 | `public/`                               | Static branding, fonts, illustrations, Rite art                                                                                                           |

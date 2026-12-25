@@ -23,6 +23,7 @@ void test('server, bundler and dependency changes run the browser suite', () => 
     'drizzle/0001_x.sql',
     'public/icon.svg',
     'tests/browser/lobby.spec.ts',
+    'tests/components/role-picker.test.tsx',
     'worker.ts',
     'vite.config.ts',
     'playwright.config.ts',

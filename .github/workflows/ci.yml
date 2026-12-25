@@ -2,7 +2,8 @@ name: CI
 
 # Full checks run here, not in agent sessions (see AGENTS.md).
 # Required status checks for branch protection: `check`, `integration` and
-# `browser` (the merged result of the six browser shards).
+# `browser` (the merged result of the six browser shards and the component
+# tests).
 on:
   pull_request:
   push:
@@ -233,9 +234,30 @@ jobs:
             work/browser-logs/
           retention-days: 7
 
-  # The single check to require. Fails if the build or any shard failed.
+  # Single components rendered in Chromium, with no build or Worker
+  # (docs/testing.md#component-tests). Part of `browser` below.
+  components:
+    name: component tests
+    needs: prepare
+    if: needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Component tests
+        run: npm run --silent test:components
+
+  # The single check to require. Fails if the build, any shard or the
+  # component tests failed.
   browser:
-    needs: [prepare, browser-build, browser-shard]
+    needs: [prepare, browser-build, browser-shard, components]
     if: ${{ !cancelled() && needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -270,10 +292,11 @@ jobs:
           path: work/browser-logs/report/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Fail if the build or any shard failed
+      - name: Fail if the build, any shard or the component tests failed
         env:
           BUILD: ${{ needs.browser-build.result }}
           SHARDS: ${{ needs.browser-shard.result }}
+          COMPONENTS: ${{ needs.components.result }}
         run: |
-          echo "build: $BUILD, shards: $SHARDS"
-          [ "$BUILD" = success ] && [ "$SHARDS" = success ]
+          echo "build: $BUILD, shards: $SHARDS, component tests: $COMPONENTS"
+          [ "$BUILD" = success ] && [ "$SHARDS" = success ] && [ "$COMPONENTS" = success ]
