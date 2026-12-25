@@ -3,6 +3,7 @@ import {
   successfulMainCI,
   productionCandidate,
   autoPromote,
+  deployRequest,
 } from './deployment-policy.mjs';
 const repository = process.env.GITHUB_REPOSITORY;
 const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
@@ -27,29 +28,17 @@ async function github(path) {
   return response.json();
 }
 const main = (await github('git/ref/heads/main')).object.sha;
-const automatic = process.env.GITHUB_EVENT_NAME === 'workflow_run';
-const environment = automatic
-  ? 'staging'
-  : (event.inputs?.environment ?? 'staging');
-const sha = automatic
-  ? event.workflow_run?.head_sha
-  : event.inputs?.sha?.trim() || main;
-if (
-  !['staging', 'production'].includes(environment) ||
-  !/^[a-f0-9]{40}$/.test(sha ?? '')
-)
-  throw Error('Invalid deployment inputs.');
-if (
-  automatic &&
-  (event.workflow_run.head_branch !== 'main' ||
-    event.workflow_run.event !== 'push' ||
-    event.workflow_run.head_repository?.full_name !== repository ||
-    event.workflow_run.conclusion !== 'success' ||
-    sha !== main)
-) {
+const request = deployRequest({
+  name: process.env.GITHUB_EVENT_NAME,
+  event,
+  main,
+  repository,
+});
+if (!request) {
   console.log('Skipped non-main, unsuccessful or superseded CI run.');
   appendFileSync(process.env.GITHUB_OUTPUT, 'sha=\npromote=false\n');
 } else {
+  const { environment, sha, follow } = request;
   const comparison = await github(`compare/${sha}...${main}`);
   if (!['identical', 'ahead'].includes(comparison.status))
     throw Error('The requested commit is not in main history.');
@@ -70,7 +59,7 @@ if (
   }
   if (!validated)
     throw Error(
-      'The exact main commit must have successful check and integration jobs.',
+      'The exact main commit must have successful check and integration jobs, and a browser job that passed or had nothing to test.',
     );
   if (environment === 'production') {
     const response = await fetch('https://staging.fearville.app/api/health', {
@@ -86,9 +75,9 @@ if (
         'Production requires cutover readiness and this exact healthy staging SHA.',
       );
   }
-  // Manual dispatches deploy only the chosen environment.
+  // Other dispatches deploy only the chosen environment.
   const promote =
-    automatic &&
+    follow &&
     autoPromote(
       process.env.PRODUCTION_CUTOVER_READY,
       process.env.PRODUCTION_AUTO_DEPLOY,
@@ -99,8 +88,6 @@ if (
   );
   console.log(
     `Validated ${environment} deployment of ${sha}` +
-      (automatic
-        ? `; production promotion ${promote ? 'on' : 'paused'}.`
-        : '.'),
+      (follow ? `; production promotion ${promote ? 'on' : 'paused'}.` : '.'),
   );
 }

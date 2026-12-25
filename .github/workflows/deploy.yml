@@ -1,6 +1,9 @@
 name: Deploy
 # Every main commit with successful CI deploys staging, then production
-# (docs/deploy-pipeline.md). Manual dispatch redeploys one environment.
+# (docs/deploy-pipeline.md). Manual dispatch redeploys one environment. The
+# flaky-test workflow dispatches with `promote` when a main CI run passed on
+# its automatic retry: GitHub starts no `workflow_run` for a run that
+# GITHUB_TOKEN restarted.
 on:
   workflow_run:
     workflows: ['CI']
@@ -17,6 +20,10 @@ on:
         description: 'Full tested main SHA; empty selects current main'
         required: false
         type: string
+      promote:
+        description: 'Staging, then production, as after a green merge (newest main commit only)'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -60,7 +67,7 @@ jobs:
       environment: ${{ needs.resolve.outputs.environment }}
       sha: ${{ needs.resolve.outputs.sha }}
     secrets: inherit
-  # Automatic runs only: promote the SHA staging just passed with.
+  # Automatic runs and `promote` only: promote the SHA staging just passed with.
   production:
     needs: [resolve, deploy]
     if: needs.resolve.outputs.promote == 'true'
