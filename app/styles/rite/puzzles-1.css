@@ -99,7 +99,8 @@
   border-radius: var(--shape-field);
 }
 /* A solved vigil: the Solved card (the Puzzle Room's, in the board's
-   palette) above the dimmed board, whose controls are put away. */
+   palette) above the dimmed board, whose controls are put away. The Escape
+   board keeps its lit frame bright and dims only its blocks (motion.css). */
 .rite-solved {
   display: grid;
   gap: 6px;
@@ -125,10 +126,11 @@
 .rite-board {
   min-width: 0;
 }
-.rite-board[data-solved] > :not(.solved-burst) {
+.rite-board[data-solved]:not([data-pattern='board']) > :not(.solved-burst),
+.rite-board[data-solved] .escape-puzzle > .hint {
   opacity: 0.45;
 }
-.rite-board[data-solved]:not([data-solving]) .rite-buttons {
+.rite-board[data-solved]:not([data-solving], [data-ending]) .rite-buttons {
   visibility: hidden;
 }
 .rite-timer {

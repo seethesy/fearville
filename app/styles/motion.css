@@ -1499,3 +1499,136 @@ button[data-refused-by][data-refused-by] {
   ) {
   animation: none;
 }
+
+/* Escape Fearville's ending (components/rite/escape-ending.tsx), in place of
+   the solved moment above, in MOTION.ending. The frame carries the phase in
+   `data-ending`: landing (the last block glides home), playing, then lit,
+   which is the still end state that Reduce motion and a reload show at once.
+   Where the viewer's own board shows the way clear, the carriage is gone and
+   the blocks left behind are dimmed. The light stays at full strength until
+   the puzzle is left or started again. */
+.escape-light {
+  position: absolute;
+  inset: var(--light-margin, -16%);
+  z-index: 7;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.escape-light canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.escape-frame[data-ending='landing'] .escape-light canvas,
+.escape-light canvas[data-layer='sides'] {
+  opacity: 0;
+}
+/* The light reaches past the board; it never makes the window scroll
+   sideways. */
+.shell-body:has(.escape-light) {
+  overflow-x: clip;
+}
+.escape-frame[data-ending='playing'] .escape-piece {
+  pointer-events: none;
+}
+.escape-frame[data-ending='landing'][data-way-clear] [data-key] {
+  visibility: visible;
+}
+.escape-frame[data-way-clear]:is([data-ending='playing'], [data-ending='lit'])
+  [data-key] {
+  visibility: hidden;
+}
+.escape-frame[data-way-clear]:is([data-ending='playing'], [data-ending='lit'])
+  .escape-piece:not([data-key]) {
+  opacity: 0.6;
+}
+/* What leaves the board plays over the whole screen, under dialogs. */
+.escape-ending {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+}
+.escape-ending > div {
+  position: absolute;
+  inset: 0;
+}
+.escape-ending > div > * {
+  position: absolute;
+  max-width: none;
+}
+.escape-ending :is(i, canvas) {
+  opacity: 0;
+}
+.escape-ending-carriage > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.escape-ending-glow,
+.escape-ending-glint,
+.escape-ending-dust {
+  border-radius: 50%;
+}
+.escape-ending-glow {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 226 158 / 0.55),
+    rgb(255 226 158 / 0.3) 30%,
+    rgb(255 194 96 / 0.1) 62%,
+    rgb(255 194 96 / 0)
+  );
+}
+.escape-ending-glint {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 250 232),
+    rgb(255 244 212 / 0.95) 14%,
+    rgb(255 226 158 / 0.34) 30%,
+    rgb(255 194 96 / 0)
+  );
+}
+.escape-ending-dust {
+  background: radial-gradient(#e6d6b0, #b79f7400 70%);
+}
+/* The controls fade out as the scene starts and the result rises in after
+   it. */
+.puzzle-player[data-ending] .puzzle-tools,
+.rite-board[data-ending] :is(.rite-buttons, .escape-puzzle > button) {
+  animation: solved-leave 300ms var(--ease-out) both;
+}
+.puzzle-solved[data-rising],
+.rite-result[data-rising] .rite-solved {
+  animation: solved-rise 200ms var(--ease-out) backwards;
+}
+/* A vigil's result keeps its place above the board while the scene plays, so
+   the lit board does not move when it shows. */
+.rite-result {
+  display: contents;
+}
+.rite-result[data-waiting] {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .escape-ending {
+    display: none;
+  }
+  .puzzle-player[data-ending] .puzzle-tools,
+  .rite-board[data-ending] :is(.rite-buttons, .escape-puzzle > button),
+  .puzzle-solved[data-rising],
+  .rite-result[data-rising] .rite-solved {
+    animation: none;
+  }
+}
+:where(.reduce-motion, [data-reduced-motion='true'])
+  :is(
+    .puzzle-player[data-ending] .puzzle-tools,
+    .rite-board[data-ending] :is(.rite-buttons, .escape-puzzle > button),
+    .puzzle-solved[data-rising],
+    .rite-result[data-rising] .rite-solved
+  ) {
+  animation: none;
+}

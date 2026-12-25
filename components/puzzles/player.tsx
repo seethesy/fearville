@@ -16,6 +16,7 @@ import {
 } from './controls';
 import { HowToPlayText } from './how-to-play';
 import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
+import { EscapeEnding, useEscapeEnding } from '@/components/rite/escape-ending';
 import { playSound } from '@/components/hub/sound';
 import type { SoundEvent } from '@/lib/sound/events';
 import type { Pattern } from '@/lib/rite/types';
@@ -84,9 +85,14 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   // When this attempt was solved: names the solve, so each one plays its
   // solved moment once.
   const [solvedAt, setSolvedAt] = useState(0);
-  const solving = useSolvedMoment(
-    solved && solvedAt ? `puzzle-solved:${solvedAt}` : null,
+  const solve = solved && solvedAt ? `puzzle-solved:${solvedAt}` : null;
+  const solving = useSolvedMoment(puzzle.board ? null : solve);
+  // Escape Fearville plays its own ending, and shows its result after it.
+  const { phase, ending, live } = useEscapeEnding(
+    puzzle.board ? solve : null,
+    puzzle.board && position.blocks,
   );
+  const result = solved && !ending;
   const [notice, setNotice] = useState('');
   const [hint, setHint] = useState('');
   const [reset, setReset] = useState(0);
@@ -118,12 +124,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   // The Solved card takes the tools' place: bring it into view and move
   // focus to its heading, so the result is read out.
   useEffect(() => {
-    if (!solved) return;
+    if (!result) return;
     const card = solvedCard.current;
     if (!card) return;
     card.scrollIntoView?.({ block: 'nearest' });
     card.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-  }, [solved]);
+  }, [result]);
   // The tools' height, for a control that must stay on screen just above
   // them (the Sphinx's Check solution while its clues scroll).
   useEffect(() => {
@@ -156,13 +162,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     setMoves(count);
     setNotice('');
     setHint('');
-    // The move that solves the puzzle sounds as the solve.
-    if (
-      (puzzle.pattern === 'board' && boardSolved(next.blocks)) ||
-      (puzzle.pattern === 'lab' && labSolved(next.vials))
-    )
+    // The pour that solves the laboratory sounds as the solve. The slide that
+    // ends an Escape board lands with its own sound before the ending's.
+    const labDone = puzzle.pattern === 'lab' && labSolved(next.vials);
+    if (!labDone) playSound(MOVE_SOUND[puzzle.pattern]);
+    if (labDone || (puzzle.pattern === 'board' && boardSolved(next.blocks)))
       complete({ moves: count, checks, hints });
-    else playSound(MOVE_SOUND[puzzle.pattern]);
   };
   /** A move the puzzle does not allow: its reason, and the refusal sound. */
   const refused = (reason: string) => {
@@ -275,9 +280,10 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     : `${moves} ${moves === 1 ? 'move' : 'moves'}${moves === par ? ', the best possible' : ''}, ${hintCount}.`;
   return (
     <div
-      className={`puzzle-player ${solved ? 'puzzle-player-complete' : ''}`}
+      className={`puzzle-player ${result ? 'puzzle-player-complete' : ''}`}
       data-pattern={puzzle.pattern}
       data-solving={solving || undefined}
+      data-ending={ending || undefined}
     >
       <dl className="puzzle-metrics">
         <div>
@@ -388,12 +394,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
           )}
         </div>
         {/* While the solved moment plays, the tools fade out under the
-            rising card. */}
-        {(!solved || solving) && (
+            rising card; an Escape board's fade before its card shows. */}
+        {(!result || solving) && (
           <div
             className="puzzle-tools"
-            inert={solving || undefined}
-            aria-hidden={solving || undefined}
+            inert={solving || ending || undefined}
+            aria-hidden={solving || ending || undefined}
           >
             <button
               type="button"
@@ -421,9 +427,10 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
           </div>
         )}
       </div>
-      {solved && (
+      {result && (
         <section
           className="puzzle-solved"
+          data-rising={live || undefined}
           aria-labelledby={solvedId}
           ref={solvedCard}
         >
