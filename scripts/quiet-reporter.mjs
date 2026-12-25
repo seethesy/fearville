@@ -5,7 +5,10 @@ import path from 'node:path';
 
 /** Ends the name of a test in the slow tier (docs/testing.md). */
 export const SLOW = '[slow]';
-const FAST_LIMIT_MS = 10_000;
+// Collecting coverage about doubles the time of a test that only computes.
+const FAST_LIMIT_MS = process.execArgv.includes('--experimental-test-coverage')
+  ? 20_000
+  : 10_000;
 
 function tooSlow(data) {
   // A nested test is part of the top-level test that names its tier.

@@ -6,12 +6,13 @@ Agents run `npm run check` before committing and targeted unit files while worki
 npm run check                              # format changed files, lint with type errors, affected unit tests (run this)
 npm run check -- --full                    # the same with every fast-tier unit test
 npm run check -- --no-format               # the same without rewriting any file
-npm run check -- --ci                      # what CI runs: no formatting, plus tsc and both unit tiers
+npm run check -- --ci                      # what CI runs: no formatting, plus tsc, both unit tiers and the coverage floors
 npm run test:unit -- tests/rite.test.ts    # one unit test file, both tiers
 npm run test:unit                          # every fast-tier unit test
 npm run test:unit -- --changed             # the fast-tier files this change can affect
 npm run test:unit -- --slow                # the slow tier alone
 npm run test:unit -- --all                 # both tiers
+npm run test:coverage                      # both tiers, then the coverage of the rules code
 npm run typecheck                          # the full type check (tsc)
 npm run test:integration                   # build, migrate local D1, run every HTTP suite
 npm run test:integration -- rite social    # only suites whose name matches
@@ -35,6 +36,15 @@ npm test                                   # unit + integration
 A test whose name ends with `[slow]` is in the slow tier; every other one is in the fast tier. CI's `check` job runs both tiers on every pull request and on `main`; the local check never runs the slow tier. Agents don't run it either, unless an issue names one of its files or the user asks. Naming a file runs all of it, both tiers. A test outside the slow tier that takes longer than 10 seconds fails the run (`scripts/quiet-reporter.mjs`): make it faster, or add `[slow]` to the end of its name.
 
 The changed-only mode (`scripts/select-unit.mjs`) follows the imports of every unit test file and runs the files that changed or that reach a changed file, and prints how many it picked. Files that tests read from disk (committed reports, stylesheets, component sources, `drizzle/`) are listed in its `READS` table; a test that starts reading another file adds it there, and `tests/select-unit.test.ts` fails when a quoted path is missing. A change that neither the imports nor the table can place (`package.json`, a config file, the test runner itself), or a clone without `origin/main`, runs the whole fast tier, and the line says why. A test the selection misses still runs in CI.
+
+### Coverage floors
+
+CI's `check` job collects coverage while it runs the unit tests and holds the game engine (`lib/game/`) and the Night Rite (`lib/rite/`) to a line and a branch floor each. Below a floor the job fails and names the folder, the value and the floor. The job summary shows the percentages and the files no unit test loads. `npm run test:coverage` prints the same summary locally; `npm run check` collects no coverage.
+
+- The floors and what is left out, with the reason, are in `scripts/coverage-floors.json`. Files that hold only types are left out too.
+- A file no unit test loads counts as 0% covered, so a new module without tests lowers its folder's numbers. Node reports nothing about such a file, so its branches are counted from the source (`scripts/unit-coverage.mjs`).
+- When a floor stops a change, add tests for the new code. After adding tests that lift a value, raise its floor to one point below the new value. A floor goes down only when well-tested code is removed.
+- Coverage about doubles the time of a test that only computes, so the 10-second limit of the fast tier is 20 seconds in a run that collects it.
 
 ## Browser smoke suite
 

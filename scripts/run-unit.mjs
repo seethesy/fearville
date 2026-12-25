@@ -8,6 +8,7 @@
 //   --slow      the slow tier only
 //   --all       both tiers
 //   --changed   the fast tier of the files this change can affect
+//   --coverage  also records what the tests cover, for scripts/unit-coverage.mjs
 // Other options go to `node --test`.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -20,7 +21,7 @@ const TIERS = ['--fast', '--slow', '--all', '--changed'];
 const args = process.argv.slice(2);
 const given = args.filter((arg) => !arg.startsWith('-'));
 const options = args.filter(
-  (arg) => arg.startsWith('-') && !TIERS.includes(arg),
+  (arg) => arg.startsWith('-') && !TIERS.includes(arg) && arg !== '--coverage',
 );
 const tier =
   args.findLast((arg) => TIERS.includes(arg)) ??
@@ -51,6 +52,11 @@ if (tier === '--changed') {
   if (!files.length) process.exit(0);
 }
 
+// Loaded only here: it brings the TypeScript parser with it.
+const coverage = args.includes('--coverage')
+  ? (await import('./unit-coverage.mjs')).coverageOptions()
+  : [];
+
 const slow = SLOW.replace(/[[\]]/g, '\\$&');
 const result = spawnSync(
   process.execPath,
@@ -59,6 +65,8 @@ const result = spawnSync(
     '--disable-warning=ExperimentalWarning',
     '--test',
     '--test-reporter=./scripts/quiet-reporter.mjs',
+    '--test-reporter-destination=stdout',
+    ...coverage,
     // The default leaves one core idle; this process only waits.
     `--test-concurrency=${availableParallelism()}`,
     ...(tier === '--fast' || tier === '--changed'

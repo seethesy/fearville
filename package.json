@@ -14,6 +14,7 @@
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "test:unit": "node scripts/run-unit.mjs",
+    "test:coverage": "node scripts/run-unit.mjs --all --coverage && node scripts/unit-coverage.mjs",
     "test:integration": "node scripts/run-integration.mjs",
     "test:browser": "node scripts/run-browser.mjs",
     "test": "node scripts/run-unit.mjs --all && node scripts/run-integration.mjs",
