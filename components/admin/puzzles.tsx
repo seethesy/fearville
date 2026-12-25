@@ -9,6 +9,7 @@ import {
   type GenerationSettings,
   type PuzzleDifficulty,
 } from '@/lib/rite/generation-settings';
+import { NIGHT_LAB_SIZE, STORED_LAB_SIZES } from '@/lib/rite/lab';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { PuzzlePlayer } from '@/components/puzzles/player';
 type TuningResponse = {
@@ -17,6 +18,15 @@ type TuningResponse = {
   revision: number;
   puzzle?: StandalonePuzzle;
 };
+
+// "3 liquids of 3 units up to 8, …", smallest laboratory first.
+const LAB_LIMITS = [...STORED_LAB_SIZES]
+  .sort((a, b) => a.maxMoves - b.maxMoves)
+  .map(
+    ({ colors, units, maxMoves }) =>
+      `${colors} liquids of ${units} units up to ${maxMoves}`,
+  )
+  .join(', ');
 
 export function PuzzleTuning() {
   const [settings, setSettings] = useState<GenerationSettings>(),
@@ -186,7 +196,7 @@ export function PuzzleTuning() {
                 type="number"
                 min={field.min}
                 max={field.max}
-                step={field.step ?? 1}
+                step={1}
                 value={
                   (
                     settings.profiles[difficulty][pattern] as Record<
@@ -202,10 +212,11 @@ export function PuzzleTuning() {
         </div>
         <p className="hint">
           Move ranges are exact optimal solution lengths and must increase
-          across levels. Laboratory supports 4 colors up to 9 pours, 7 up to 20,
-          and 10 up to 32. Sphinx rounds are a selection target; every result
-          has one solution. Ritual rules are shown to players in execution
-          order.
+          across levels. Laboratory sizes and their most pours: {LAB_LIMITS}.
+          Night Rite tables always use {NIGHT_LAB_SIZE.colors} liquids of{' '}
+          {NIGHT_LAB_SIZE.units} units, with the pour range of the Night Rite
+          difficulty. Sphinx rounds are a selection target; every result has one
+          solution. Ritual rules are shown to players in execution order.
         </p>
         <label className="field">
           Preview seed

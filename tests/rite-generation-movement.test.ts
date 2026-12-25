@@ -14,12 +14,20 @@ import {
   LAB_COLORS,
   LAB_EMPTY,
   LAB_PAR,
+  LAB_SIZES,
+  LAB_UNITS,
+  STORED_LAB_SIZES,
   generateLab,
   labGenerationOptions,
   labSolved,
   pour,
   solveLab,
+  vialLocked,
+  vialUnits,
+  type LabSize,
 } from '../lib/rite/lab.ts';
+import { decodeLab, encodeLab } from '../lib/rite/lab-code.ts';
+import { shuffle, rng } from '../lib/rite/random.ts';
 import {
   DEFAULT_GENERATION,
   DIFFICULTIES,
@@ -46,12 +54,14 @@ function validBoard(blocks: Block[]) {
   }
 }
 
-function validLab(vials: Vial[], colors: number, emptyVials = 2) {
-  assert.equal(vials.length, colors + emptyVials);
+type Size = Pick<LabSize, 'colors' | 'units'>;
+function validLab(vials: Vial[], { colors, units }: Size) {
+  assert.equal(vials.length, colors + LAB_EMPTY);
   assert.equal(new Set(vials.map((vial) => vial.id)).size, vials.length);
   const counts = new Map<number, number>();
   for (const vial of vials) {
-    assert.ok(vial.layers.length <= 4);
+    assert.equal(vial.units, units === LAB_UNITS ? undefined : units);
+    assert.ok(vial.layers.length <= units);
     assert.ok(
       Number.isInteger(vial.shape) && vial.shape >= 0 && vial.shape < 7,
     );
@@ -61,8 +71,9 @@ function validLab(vials: Vial[], colors: number, emptyVials = 2) {
     }
   }
   assert.equal(counts.size, colors);
-  assert.ok([...counts.values()].every((count) => count === 4));
+  assert.ok([...counts.values()].every((count) => count === units));
 }
+const sizeName = ({ colors, units }: Size) => `${colors} x ${units}`;
 
 function solveAndPlayBoard(puzzle: BoardState) {
   validBoard(puzzle.blocks);
@@ -83,8 +94,8 @@ function solveAndPlayBoard(puzzle: BoardState) {
   assert.equal(boardSolved(blocks), true);
 }
 
-function solveAndPlayLab(puzzle: LabState, colors: number) {
-  validLab(puzzle.vials, colors);
+function solveAndPlayLab(puzzle: LabState, size: Size) {
+  validLab(puzzle.vials, size);
   assert.equal(labSolved(puzzle.vials), false);
   assert.equal(puzzle.solved, false);
   assert.deepEqual(puzzle.original, puzzle.vials);
@@ -99,13 +110,12 @@ function solveAndPlayLab(puzzle: LabState, colors: number) {
     assert.ok(next);
     vials = next;
   }
-  validLab(vials, colors);
+  validLab(vials, size);
   assert.equal(labSolved(vials), true);
 }
 
-void test('the complete movement catalogue contains playable, optimal certificates', () => {
+void test('the Escape catalogue contains playable, optimal certificates', () => {
   assert.equal(PUZZLE_BANK.board.length, 80);
-  assert.equal(PUZZLE_BANK.lab.length, 72);
   for (const entry of PUZZLE_BANK.board) {
     solveAndPlayBoard(entry.puzzle);
     assert.equal(entry.solution.length, entry.puzzle.par);
@@ -117,17 +127,140 @@ void test('the complete movement catalogue contains playable, optimal certificat
     }
     assert.ok(boardSolved(blocks));
   }
-  for (const entry of PUZZLE_BANK.lab) {
-    solveAndPlayLab(entry.puzzle, entry.colors);
-    assert.equal(entry.emptyVials, 2);
-    assert.equal(entry.solution.length, entry.puzzle.par);
-    let vials = entry.puzzle.vials;
-    for (const move of entry.solution) {
-      const next = pour(vials, move);
-      assert.ok(next, 'Stored Laboratory certificate must play back legally');
-      vials = next;
+});
+
+// The generator script proves every stored board with a fresh solve and an
+// exhaustive search; here every board is played back and a few are solved.
+void test('the Laboratory catalogue holds 24 distinct boards of every size, each with a solution that plays back', () => {
+  assert.equal(LAB_SIZES.length, 10);
+  assert.equal(PUZZLE_BANK.lab.length, STORED_LAB_SIZES.length * 24);
+  assert.equal(
+    new Set(PUZZLE_BANK.lab.map((entry) => entry.vials)).size,
+    PUZZLE_BANK.lab.length,
+  );
+  for (const size of STORED_LAB_SIZES) {
+    const entries = PUZZLE_BANK.lab.filter(
+      (entry) => entry.colors === size.colors && entry.units === size.units,
+    );
+    assert.equal(entries.length, 24, sizeName(size));
+    // The last pours of a longest solution give every lower par, so several
+    // boards of each size reach its most pours. Five different boards of the
+    // smallest size do.
+    const longest = entries.filter(
+      (entry) => decodeLab(entry).solution.length === size.maxMoves,
+    );
+    assert.ok(longest.length >= 5, `${sizeName(size)}: ${longest.length}`);
+    for (const [i, entry] of entries.entries()) {
+      const { vials, solution } = decodeLab(entry);
+      validLab(vials, size);
+      assert.ok(solution.length >= size.minMoves);
+      assert.ok(solution.length <= size.maxMoves);
+      let board = vials;
+      for (const move of solution) {
+        assert.equal(labSolved(board), false);
+        const next = pour(board, move);
+        assert.ok(next, 'Stored Laboratory certificate must play back legally');
+        board = next;
+      }
+      assert.ok(labSolved(board));
+      assert.deepEqual(encodeLab(vials, solution), {
+        vials: entry.vials,
+        solution: entry.solution,
+      });
+      if (i % 8 === 0)
+        assert.equal(solveLab(vials, 200000)?.length, solution.length);
     }
-    assert.ok(labSolved(vials));
+  }
+});
+
+void test('an exhaustive search without the solver’s shortcuts finds the same fewest pours', () => {
+  const fewest = (start: Vial[]) => {
+    const key = (vials: Vial[]) =>
+      vials
+        .map((vial) => vial.layers.join())
+        .sort()
+        .join('|');
+    const seen = new Set([key(start)]);
+    let boards = [start];
+    for (let pours = 0; boards.length; pours++) {
+      if (boards.some(labSolved)) return pours;
+      const next: Vial[][] = [];
+      for (const vials of boards)
+        for (const from of vials)
+          for (const to of vials) {
+            const after = pour(vials, { from: from.id, to: to.id });
+            if (!after || seen.has(key(after))) continue;
+            seen.add(key(after));
+            next.push(after);
+          }
+      boards = next;
+    }
+    return null;
+  };
+  for (const size of LAB_SIZES.slice(0, 2))
+    for (let seed = 0; seed < 12; seed++) {
+      const { vials, par } = preparedPuzzle('lab', `exhaustive-${seed}`, size);
+      assert.equal(fewest(vials), par, sizeName(size));
+    }
+});
+
+void test('every size generates twenty solvable boards with the fewest pours in its range', () => {
+  for (const size of LAB_SIZES)
+    for (let seed = 0; seed < 20; seed++) {
+      const lab = generateLab(`sizes-${seed}`, 3, size);
+      assert.ok(
+        lab.par >= size.minMoves && lab.par <= size.maxMoves,
+        `${sizeName(size)}: ${lab.par}`,
+      );
+      solveAndPlayLab(lab, size);
+    }
+});
+
+void test('every stored size deals each number of pours in its range', () => {
+  for (const size of STORED_LAB_SIZES)
+    for (let moves = size.minMoves; moves <= size.maxMoves; moves++) {
+      const lab = preparedPuzzle('lab', `par-${moves}`, {
+        ...size,
+        minMoves: moves,
+        maxMoves: moves,
+      });
+      assert.equal(lab.par, moves);
+      solveAndPlayLab(lab, size);
+    }
+});
+
+void test('at every size no pour overfills a vial and a full vial of one liquid stays shut', () => {
+  for (const size of LAB_SIZES) {
+    const random = rng(`play-${sizeName(size)}`);
+    let locked = 0;
+    for (let game = 0; game < 4; game++) {
+      const dealt = preparedPuzzle('lab', `play-${game}`, size).vials;
+      let vials = dealt;
+      const moves = vials.flatMap((from) =>
+        vials.map((to) => ({ from: from.id, to: to.id })),
+      );
+      const step = (next: Vial[] | null) => {
+        if (!next) return;
+        vials = next;
+        validLab(vials, size);
+        for (const vial of vials.filter(vialLocked)) {
+          assert.equal(vial.layers.length, vialUnits(vial));
+          locked++;
+          for (const to of vials)
+            assert.equal(pour(vials, { from: vial.id, to: to.id }), null);
+        }
+      };
+      for (let turn = 0; turn < 30; turn++)
+        step(
+          shuffle(moves, random)
+            .map((move) => pour(vials, move))
+            .find(Boolean) ?? null,
+        );
+      vials = dealt;
+      for (const move of solveLab(dealt, 200000)!) step(pour(vials, move));
+      assert.ok(labSolved(vials));
+    }
+    assert.ok(locked > 0, sizeName(size));
   }
 });
 
@@ -153,7 +286,7 @@ void test('each movement difficulty supports both endpoints and reproducible, ex
       assert.deepEqual(board, preparedPuzzle('board', seed, boardOptions));
       assert.deepEqual(lab, preparedPuzzle('lab', seed, labOptions));
       solveAndPlayBoard(board);
-      solveAndPlayLab(lab, profile.lab.colors);
+      solveAndPlayLab(lab, profile.lab);
     }
     for (let index = 0; index < 12; index++) {
       const seed = `profile-${difficulty}-${index}`;
@@ -170,7 +303,7 @@ void test('each movement difficulty supports both endpoints and reproducible, ex
   }
 });
 
-void test('even one-move puzzles vary structurally without counting skins, labels or vial order', () => {
+void test('short puzzles vary structurally without counting skins, labels or vial order', () => {
   const boards = new Set<string>();
   const laboratories = new Set<string>();
   for (let seed = 0; seed < 64; seed++) {
@@ -195,9 +328,9 @@ void test('even one-move puzzles vary structurally without counting skins, label
         .join('|'),
     );
     const lab = preparedPuzzle('lab', `diversity-${seed}`, {
-      minMoves: 1,
-      maxMoves: 1,
-      colors: 4,
+      ...LAB_SIZES[1],
+      minMoves: 5,
+      maxMoves: 5,
     });
     // Normalize every vial's colors by first appearance, then sort vials.
     // This deliberately undercounts variety: different palettes, shapes,
@@ -217,7 +350,7 @@ void test('even one-move puzzles vary structurally without counting skins, label
         .join('|'),
     );
     assert.equal(solveBoard(board.blocks, 200000)?.length, 1);
-    assert.equal(solveLab(lab.vials, 200000)?.length, 1);
+    assert.equal(solveLab(lab.vials, 200000)?.length, 5);
   }
   assert.ok(boards.size >= 20, `${boards.size} distinct Escape geometries`);
   assert.ok(
@@ -228,7 +361,7 @@ void test('even one-move puzzles vary structurally without counting skins, label
 
 void test('offline generators honor difficulty settings and keep legacy defaults', () => {
   assert.deepEqual(BOARD_PAR, [28, 32]);
-  assert.deepEqual(LAB_PAR, [28, 32]);
+  assert.deepEqual(LAB_PAR, [28, 35]);
   assert.equal(LAB_COLORS, 10);
   assert.equal(LAB_EMPTY, 2);
   for (const difficulty of DIFFICULTIES) {
@@ -246,14 +379,14 @@ void test('offline generators honor difficulty settings and keep legacy defaults
       lab.par >= profile.lab.minMoves && lab.par <= profile.lab.maxMoves,
     );
     solveAndPlayBoard(board);
-    solveAndPlayLab(lab, profile.lab.colors);
+    solveAndPlayLab(lab, profile.lab);
   }
   const board = generateBoard('legacy-defaults', 3);
   const lab = generateLab('legacy-defaults', 3);
   assert.ok(board.par >= BOARD_PAR[0] && board.par <= BOARD_PAR[1]);
   assert.ok(lab.par >= LAB_PAR[0] && lab.par <= LAB_PAR[1]);
   solveAndPlayBoard(board);
-  solveAndPlayLab(lab, LAB_COLORS);
+  solveAndPlayLab(lab, { colors: LAB_COLORS, units: LAB_UNITS });
   assert.deepEqual(
     preparedPuzzle('board', 'legacy-prepared'),
     preparedPuzzle(
@@ -288,6 +421,10 @@ void test('movement generation rejects invalid settings and fails within explici
   }
   assert.throws(() => boardGenerationOptions({ maxRemovedBlocks: 1.5 }));
   assert.throws(() => labGenerationOptions({ colors: 11 }));
+  assert.throws(() => labGenerationOptions({ colors: 2 }));
+  assert.throws(() => labGenerationOptions({ units: 2 }), /Units per vial/);
+  assert.throws(() => labGenerationOptions({ units: 7 }), /Units per vial/);
+  assert.throws(() => labGenerationOptions({ minMoves: 54 }));
   assert.throws(() => labGenerationOptions({ emptyVials: 0 }));
   for (let repeat = 0; repeat < 2; repeat++) {
     assert.throws(
@@ -333,8 +470,12 @@ void test('movement generation rejects invalid settings and fails within explici
       preparedPuzzle('lab', 'invalid', {
         colors: 4,
         minMoves: 1,
-        maxMoves: 10,
+        maxMoves: 15,
       }),
+    /at most 14 pours for 4 liquids of 4 units/,
+  );
+  assert.throws(
+    () => preparedPuzzle('lab', 'invalid', { units: 3 }),
     /catalogue supports/,
   );
 });
