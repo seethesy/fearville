@@ -16,20 +16,6 @@ export function hmsBeginNight(g: Game) {
     if (!carried) delete p.poisonUntil;
     p.poisoned = carried || fearedToDawn(g, p, g.night);
   }
-  // An infection on a player who has since died expires.
-  if (
-    s.infected &&
-    !g.players.some((p) => p.id === s.infected!.target && p.alive)
-  )
-    delete s.infected;
-  // An invoked Prophet and their neighbor face death tonight. Each
-  // is a night death attempt, resolved with the night's other deaths.
-  if (s.prophecy && s.prophecy.night <= g.night) {
-    for (const id of s.prophecy.players)
-      if (g.players.some((p) => p.id === id && p.alive))
-        enqueueDeath(g, id, 'the prophecy', { night: true, ready: false });
-    delete s.prophecy;
-  }
   rulesFor(g).beginNight?.(g);
 }
 export function visit(

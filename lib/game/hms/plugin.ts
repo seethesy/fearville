@@ -5,7 +5,8 @@ import { curseNotes } from '../rules/fields.ts';
 import type { ScriptRules } from '../engine/script.ts';
 import { hofSetupChecks, hofStartState } from '../rules/setup.ts';
 import { automaticWinner } from '../rules/winner.ts';
-import { declare } from '../rules/vengeful.ts';
+import { celestialAction } from './actions.ts';
+import { celestialDawn, celestialNight } from './phases.ts';
 import { hmsTasks } from './tasks.ts';
 import { choiceSpec } from './choices.ts';
 import { resolveAbility } from './abilities.ts';
@@ -27,9 +28,9 @@ export const celestials: ScriptRules = {
   shield: celestialShield,
   validateDeath: validateTriggers,
   afterKill,
-  action(g, a, c, now) {
-    return c.action === 'hagDeclare' ? declare(g, a, c, now) : null;
-  },
+  action: celestialAction,
+  beginNight: celestialNight,
+  dawn: celestialDawn,
   roles: HMS_ROLES,
   deathMarks: true,
   hiddenRoles: true,

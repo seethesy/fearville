@@ -317,6 +317,7 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'hms/choices',
     'rules/resolve',
     'rules/actions',
+    'hms/actions',
     'rules/death',
     'types/state',
     'table-object/actions',
@@ -331,7 +332,7 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     );
     const action = (name: string) => {
       if (
-        file === 'rules/actions' &&
+        file === 'hms/actions' &&
         ['astrophage', 'reap', 'polestar', 'fateweaverPref'].includes(name)
       )
         return;
