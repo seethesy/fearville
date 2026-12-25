@@ -46,7 +46,7 @@ CI's `check` job collects coverage while it runs the unit tests and holds the ga
 - The floors and what is left out, with the reason, are in `scripts/coverage-floors.json`. Files that hold only types are left out too.
 - A file no unit test loads counts as 0% covered, so a new module without tests lowers its folder's numbers. Node reports nothing about such a file, so its branches are counted from the source (`scripts/unit-coverage.mjs`).
 - When a floor stops a change, add tests for the new code. After adding tests that lift a value, raise its floor to one point below the new value. A floor goes down only when well-tested code is removed.
-- Only the fast tier is measured. Recording takes a test that only computes up to four times as long, so the slow tier runs beside it without coverage, and the fast tier's limit of 10 seconds is 40 in a run that collects it.
+- Recording takes a test that only computes up to four times as long. So the slow tier and a few long sweeps (`UNMEASURED` in `scripts/unit-coverage.mjs`) run beside the others without it, and in such a run a fast-tier test has 40 seconds instead of 10. What only those tests reach counts as not covered.
 
 ### Generated games
 

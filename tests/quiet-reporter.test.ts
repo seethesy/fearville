@@ -14,7 +14,7 @@ async function report(name: string, seconds: number, nesting = 0) {
   let output = '';
   try {
     process.exitCode = 0;
-    for await (const text of quietReporter(events())) output += text;
+    for await (const text of quietReporter(events(), 10)) output += text;
     return { output, exitCode: process.exitCode };
   } finally {
     process.exitCode = before;

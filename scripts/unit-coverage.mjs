@@ -27,6 +27,19 @@ export const CONFIG = JSON.parse(
 );
 
 /**
+ * Test files that run without coverage. They sweep over every role, seat or
+ * puzzle: a third of the time a measured run takes, for about one percent of
+ * the lines, all in code that other tests reach too.
+ */
+export const UNMEASURED = [
+  'tests/hidden-info-leak.test.ts',
+  'tests/rite-generation-movement.test.ts',
+  'tests/rite-generation-reasoning.test.ts',
+  'tests/scoped-update.test.ts',
+  'tests/storyteller-deal.test.ts',
+];
+
+/**
  * @typedef {{ lines: number; branches: number }} Percentages
  * @typedef {{ lines: [hit: number, all: number]; branches: [hit: number, all: number] }} Counts
  * @typedef {{

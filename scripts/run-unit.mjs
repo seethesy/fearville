@@ -50,25 +50,57 @@ if (tier === '--changed') {
 }
 
 const slow = SLOW.replace(/[[\]]/g, '\\$&');
-// Recording takes a test that only computes up to four times as long, so the
-// slow tier runs beside the fast one without it.
-const codes = await Promise.all(
-  args.includes('--coverage')
-    ? [
-        // Loaded only here: it brings the TypeScript parser with it.
-        run('--fast', (await import('./unit-coverage.mjs')).coverageOptions()),
-        ...(tier === '--all' ? [run('--slow')] : []),
-      ]
-    : [run(tier)],
-);
+const cores = availableParallelism();
+const codes = args.includes('--coverage')
+  ? await withCoverage()
+  : [await run({ tier, files })];
 process.exit(codes.find((code) => code !== 0) ?? 0);
 
 /**
- * Runs one tier of the files and resolves to the exit code.
- * @param {string} tier
- * @param {string[]} coverage
+ * Recording takes a test that only computes up to four times as long. So the
+ * slow tier, and the few files that add time but hardly any coverage, run
+ * without it, beside the others. That keeps every core busy, so a test gets
+ * more time than when it runs on its own.
  */
-async function run(tier, coverage = []) {
+async function withCoverage() {
+  // Loaded only here: it brings the TypeScript parser with it.
+  const { coverageOptions, UNMEASURED } = await import('./unit-coverage.mjs');
+  const measured = files.filter((file) => !UNMEASURED.includes(file));
+  const limit = 40;
+  const concurrency = Math.ceil(cores / 2);
+  return Promise.all([
+    run({
+      tier: '--fast',
+      files: measured,
+      extra: coverageOptions(),
+      limit,
+    }),
+    ...(tier === '--all'
+      ? [
+          run({ tier: '--slow', files: measured, limit, concurrency }),
+          run({ tier: '--all', files: UNMEASURED, limit, concurrency }),
+        ]
+      : []),
+  ]);
+}
+
+/**
+ * Runs one tier of the files and resolves to the exit code.
+ * @param {{
+ *   tier: string;
+ *   files: string[];
+ *   extra?: string[];
+ *   limit?: number;
+ *   concurrency?: number;
+ * }} pass `limit` is the seconds a fast-tier test may take.
+ */
+async function run({
+  tier,
+  files,
+  extra = [],
+  limit = 10,
+  concurrency = cores,
+}) {
   const child = spawn(
     process.execPath,
     [
@@ -77,9 +109,9 @@ async function run(tier, coverage = []) {
       '--test',
       '--test-reporter=./scripts/quiet-reporter.mjs',
       '--test-reporter-destination=stdout',
-      ...coverage,
+      ...extra,
       // The default leaves one core idle; this process only waits.
-      `--test-concurrency=${availableParallelism()}`,
+      `--test-concurrency=${concurrency}`,
       ...(tier === '--fast' || tier === '--changed'
         ? [`--test-skip-pattern=${slow}`]
         : []),
@@ -91,7 +123,10 @@ async function run(tier, coverage = []) {
         ? files.filter((file) => readFileSync(file, 'utf8').includes(SLOW))
         : files),
     ],
-    { stdio: 'inherit' },
+    {
+      stdio: 'inherit',
+      env: { ...process.env, FAST_LIMIT_SECONDS: String(limit) },
+    },
   );
   const [code] = await once(child, 'close');
   return code ?? 1;
