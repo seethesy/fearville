@@ -100,8 +100,11 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 
 ## Tooling and validation
 
-- `npm run check`: typecheck, lint, unit tests, this map's validator, the
-  tracker reference check and the migration number check.
+- `npm run check` (`scripts/check.mjs`): formats the changed files
+  (`scripts/format-changed.mjs`), then lint with type errors, the unit tests
+  the change can affect (`scripts/select-unit.mjs`), this map's validator, the
+  tracker reference check and the migration number check. CI adds the full
+  type check and every unit test.
 - `npm run check:map`: only the map validator (`scripts/check-repo-map.mjs`):
   links and backticked paths in this file, AGENTS.md, README.md and `docs/`
   resolve, and every folder under `lib/`, `app/`, `app/api/` and

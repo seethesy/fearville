@@ -361,7 +361,7 @@ void test('only the listed Rite is played', () => {
   assert.deepEqual(AUTOMATIC_RITE_SEATS, [5, 6, 7, 8, 9, 10]);
 });
 
-void test('every listed table size plays the Rite to a result, completed or not, with no stop', async () => {
+void test('every listed table size plays the Rite to a result, completed or not, with no stop [slow]', async () => {
   for (const seats of AUTOMATIC_RITE_SEATS)
     for (const rite of [true, false]) {
       const p = pilot({ seats, secret: (round) => `rite-${seats}-${round}` });

@@ -160,7 +160,7 @@ void test('uniform seeded planner balances every supported table, validates manu
     'No alignment cap prevents three Evil members sharing a vigil.',
   );
 });
-void test('Sphinx riddles: four clues each, unique hard solutions, varied patterns, determinism and covered forgeries', () => {
+void test('Sphinx riddles: four clues each, unique hard solutions, varied patterns, determinism and covered forgeries [slow]', () => {
   const patterns = new Set<string>();
   for (const n of [2, 3, 4])
     for (let i = 0; i < 6; i++) {
@@ -227,7 +227,7 @@ void test('Legacy single-fact Sphinx clues still evaluate', () => {
     }),
   );
 });
-void test('Escape and Laboratory certify exact hard optimal par (28-32), legal witnesses, distinct layouts and deterministic seeds', () => {
+void test('Escape and Laboratory certify exact hard optimal par (28-32), legal witnesses, distinct layouts and deterministic seeds [slow]', () => {
   for (const n of [2, 3, 4])
     for (let i = 0; i < 4; i++) {
       const b = generateBoard(`generator-${i}`, n),

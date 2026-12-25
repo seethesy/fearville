@@ -16,7 +16,7 @@
     "test:unit": "node scripts/run-unit.mjs",
     "test:integration": "node scripts/run-integration.mjs",
     "test:browser": "node scripts/run-browser.mjs",
-    "test": "node scripts/run-unit.mjs && node scripts/run-integration.mjs",
+    "test": "node scripts/run-unit.mjs --all && node scripts/run-integration.mjs",
     "check": "node scripts/check.mjs",
     "check:map": "node scripts/check-repo-map.mjs",
     "check:refs": "node scripts/check-tracker-refs.mjs",

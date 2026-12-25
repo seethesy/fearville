@@ -64,9 +64,9 @@ jobs:
         run: |
           # Dispatches on main have no PR changed-file list.
           [ -f changed.txt ] || { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          # Only paths that still exist (deleted files are skipped), one per
+          # The same files `npm run check` formats before a push, one path per
           # line, so names with spaces reach oxfmt intact.
-          files=$(grep -E '\.(ts|tsx|js|mjs|cjs|jsx|json|css)$' changed.txt | grep -vE '^(package-lock\.json|Claude outputs/)' | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done || true)
+          files=$(node scripts/changed-files.mjs changed.txt)
           [ -z "$files" ] && { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
           npm ci --no-audit --no-fund --loglevel=error
           if [ "$SAME_REPO" != "true" ]; then
@@ -114,10 +114,10 @@ jobs:
           node-version: 22.x
           cache: npm
       - run: npm ci --no-audit --no-fund --loglevel=error
-      - name: Typecheck, lint, unit tests
+      - name: Typecheck, lint, every unit test
         run: |
           set -o pipefail
-          npm run --silent check 2>&1 | tee check.log
+          npm run --silent check -- --ci 2>&1 | tee check.log
       - name: Failure summary
         if: failure()
         run: node scripts/ci-summary.mjs check.log
