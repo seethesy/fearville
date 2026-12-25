@@ -20,14 +20,21 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: 0,
+  // CI retries a failed test once and lists it as flaky when it then passes
+  // (docs/testing.md#flaky-tests). Locally a failure is a failure.
+  retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   // CI runs the suite as 6 shards: each writes a blob report that
   // the `browser` job merges into one HTML report. Locally, re-run one shard
-  // with `npm run test:browser -- --shard=2/6`.
+  // with `npm run test:browser -- --shard=2/6`. browser-reporter.mjs names
+  // the failed and flaky tests at the end, one block each.
   reporter: process.env.CI
-    ? [['list'], ['blob', { outputDir: 'work/browser-logs/blob' }]]
+    ? [
+        ['list'],
+        ['./scripts/browser-reporter.mjs'],
+        ['blob', { outputDir: 'work/browser-logs/blob' }],
+      ]
     : [
         ['list'],
         ['html', { outputFolder: 'work/browser-logs/report', open: 'never' }],

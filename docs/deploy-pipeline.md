@@ -1,6 +1,6 @@
 # CI deployment and rollback
 
-**Deploy** runs automatically after successful `CI` on the current main commit, so every merged PR goes to production with no manual approval. It validates that both real `check` and `integration` jobs passed (`check` also runs the repo map check), rejects PR/fork/superseded runs, checks out that exact SHA and deploys staging. When staging passes all its checks, the same run deploys that SHA to production. If CI fails, nothing deploys. If staging fails, production is not touched.
+**Deploy** runs automatically after successful `CI` on the current main commit, so every merged PR goes to production with no manual approval. It validates that the real `check` and `integration` jobs passed (`check` also runs the repo map check) and that the `browser` job passed or was skipped because nothing the browser suite covers changed ([What gates a deploy](#what-gates-a-deploy)), rejects PR/fork/superseded runs, checks out that exact SHA and deploys staging. When staging passes all its checks, the same run deploys that SHA to production. If CI fails, nothing deploys. If staging fails, production is not touched.
 
 The steps live in the reusable `.github/workflows/deploy-environment.yml`; `deploy.yml` decides what to deploy and calls it once for staging and once for production.
 
@@ -8,7 +8,27 @@ Only one Deploy run is active at a time (`deploy-pipeline` concurrency group), s
 
 A manual dispatch on main deploys one chosen environment with a tested main SHA (default: current main), for redeploys or to roll forward to a known SHA. It does not promote: a staging dispatch stays on staging. A production dispatch still requires the SHA to be healthy on staging, which means `/api/health` alone: it does not look at the browser smoke's result.
 
-Docs-only merges deploy too. CI on `main` always runs the full checks (the docs-only skip applies to PRs only), and Deploy follows every green main commit. A docs-only deploy ships unchanged code with a new build ID.
+Docs-only merges deploy too. CI on `main` always runs `check` and `integration` (the docs-only skip applies to PRs only), and Deploy follows every green main commit. A docs-only deploy ships unchanged code with a new build ID.
+
+## What gates a deploy
+
+Three jobs of the commit's own CI run on `main`, checked by `successfulMainCI` in `scripts/deployment-policy.mjs`:
+
+| Job           | A commit deploys when it                                       |
+| ------------- | -------------------------------------------------------------- |
+| `check`       | passed                                                         |
+| `integration` | passed                                                         |
+| `browser`     | passed, or was skipped because nothing the suite covers changed |
+
+A pull request's browser run tests the branch as it was then; the run on `main` tests the merged code that ships. It uses the same path rules as a pull request (`scripts/ci-changes.mjs`), applied to everything since the last `main` commit whose CI passed. So when a commit's browser suite fails, or a newer merge cancels it, the next merge runs the suite too, even if that merge only changes docs: a red change never ships behind a green one.
+
+A failed job, `browser` included, stops the commit's deploy, and the run's summary names the failing tests. The commit stays on `main` undeployed until its retry passes (below) or a fix merges.
+
+A merge that runs the browser suite starts deploying about 6 to 8 minutes after the merge; any other merge about 3 minutes after.
+
+## Automatic retry
+
+A CI run that fails on `main` has its failed jobs re-run once by the **Flaky tests** workflow ([testing.md](testing.md#flaky-tests)). If they pass, that commit deploys like any green one. GitHub starts no `workflow_run` workflow for a run that a workflow's own token restarted, so Flaky tests dispatches Deploy itself, with `promote` on, when none has started. The `promote` input makes a staging dispatch do what a green merge does: staging, then production, and only for the newest main commit. If they fail again, nothing deploys and nothing is tried a third time. A run is not retried once a newer commit is on `main`: the two would share a concurrency group, and the retry would cancel the newer commit's CI.
 
 The selected job uses its GitHub environment credentials, resolves the D1 binding, sets `BUILD_ID`/`SENTRY_RELEASE`, builds that environment, uploads private browser/Worker source maps to Sentry, removes browser maps from public assets, applies additive migrations, deploys, then runs `scripts/deploy-smoke.mjs`: health for this SHA, the home page and the scripts and styles it links, `/api/flags`, then sandbox creation/host resume and multiplayer create/join. While maintenance has paused new games (`maintenance.newGamesDisabled`), it instead checks that creating a table is refused with HTTP 400 and the paused-games message, so a hotfix can deploy during maintenance. Sandboxes intentionally reject live-player joins. Temporary smoke accounts and tables are removed even if a check fails. No test-authentication endpoint is exposed.
 
