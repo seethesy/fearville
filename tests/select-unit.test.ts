@@ -73,8 +73,11 @@ void test('every repository path a unit test reads from disk is in the table', (
   for (const name of readdirSync('tests').filter((n) => n.endsWith('.ts'))) {
     const file = `tests/${name}`;
     const source = readFileSync(file, 'utf8');
-    if (file === self || !/\b(read\w+|stat|exists)Sync\(/.test(source))
+    if (file === self || !/\b(read\w+|stat|exists|glob)Sync\(/.test(source))
       continue;
+    // A pattern's folders cannot be read off it, so only ask for an entry.
+    if (source.includes('globSync(') && !READS[file])
+      missing.push(`${file}: the folders of its globSync pattern`);
     const imported = importsOf(file, source);
     for (const [, before = '', , text] of source.matchAll(quoted)) {
       if (before.startsWith('from') || (!before && !/\w[./]\w/.test(text)))

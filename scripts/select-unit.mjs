@@ -23,6 +23,7 @@ export const READS = {
   ],
   'tests/account-deletion-store.test.ts': ['drizzle/'],
   'tests/admin-browse.test.ts': ['drizzle/'],
+  'tests/brand-images.test.ts': ['app/', 'components/', 'lib/', 'public/'],
   'tests/bubble-picker.test.ts': [
     'app/table/page/fields.tsx',
     'app/table/page/lobby-seat-grid.tsx',
