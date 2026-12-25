@@ -129,7 +129,7 @@ folder, so import from the entry.
 
 - `lib/game/`
   - `engine.ts` (`execute`) → `engine/`: shared helpers, lifecycle, voting, ballots, phases, seats, setup, status and execution.
-  - `view.ts` → `view/`: fields, host phase/seat controls, shared controls and player view. Never leak hidden info.
+  - `view.ts` → `view/`: fields, host phase/seat controls, shared controls and player view, whose fields come in groups that each hold the rule for who sees them (`night.ts`, `recaps.ts`, `votes.ts`, the rest in `player.ts`). Never leak hidden info.
   - `hof.ts` (Horrors of Fearville, default script) → `hof/`: shared helpers, setup, night resolution, death/dawn/win handling, actions and votes (Succubus, Magistrate, Juror). `hof-view.ts` → `hof-view/`: field helpers, night/death fields, script controls.
   - `hms.ts` (shared queued night engine) → `hms/`: helpers, tasks, choices, setup, night, suggestions, resolution/abilities, deaths, dawn and actions. `hms-view.ts` → `hms-view/`: field helpers, night fields, death and script controls.
   - `types.ts` → `types/`: role catalogs, setup/counts, night orders, state/factories.
