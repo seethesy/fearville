@@ -2,7 +2,7 @@
 // runs the unit tests that reach the change to see whether any notices
 // (https://stryker-mutator.io). Weekly in CI (mutation-tests.yml), never part
 // of the check or of a pull request.
-//   npm run test:mutation -- rite               a folder of FOLDERS
+//   npm run test:mutation -- rite               one of PARTS
 //   npm run test:mutation -- lib/rite/lab.ts    one file
 //   --minutes   stop after this long (45); the next run goes on from there
 // Results are kept in work/mutation/<name>/ and reused while the code and the
@@ -25,18 +25,23 @@ import { summary } from './mutation-report.mjs';
 import { SLOW } from './quiet-reporter.mjs';
 import { READS, selectUnitTests } from './select-unit.mjs';
 
+// Stryker counts every run of every place it can change. In the tight loops
+// that search for a puzzle this takes up to 25 times as long as the search, so
+// a file with such a loop is a part of its own: elsewhere it would slow down
+// every test that makes a puzzle.
 /** @type {Record<string, string>} */
-const FOLDERS = {
+const PARTS = {
   engine: 'lib/game/engine',
   hms: 'lib/game/hms',
   hof: 'lib/game/hof',
   rite: 'lib/rite',
+  board: 'lib/rite/board.ts',
+  lab: 'lib/rite/lab.ts',
+  difficulty: 'lib/rite/grid/difficulty.ts',
+  solver: 'lib/rite/grid/solver.ts',
 };
-// A change that no test notices runs every test file that reaches it, so a few
-// long ones would take most of the time. Left out are the broad sweeps, which
-// catch next to nothing that a quicker test does not, and any other file that
-// takes longer than this.
-const LONGEST_TEST = 10_000;
+const paths = Object.values(PARTS);
+// Broad test files that catch next to nothing that a quicker one does not.
 const SWEEPS = [
   'tests/admin-browse.test.ts',
   'tests/hidden-info-leak.test.ts',
@@ -52,22 +57,30 @@ const { values, positionals } = parseArgs({
 });
 const [target = ''] = positionals;
 const deadline = Date.now() + Number(values.minutes) * 60_000;
+const part = PARTS[target] ?? target;
 const files = (
-  FOLDERS[target] ? globSync(`${FOLDERS[target]}/**/*.ts`) : [target]
+  PARTS[target] && !part.endsWith('.ts')
+    ? globSync(`${part}/**/*.ts`).filter((file) => !paths.includes(file))
+    : [part]
 )
   .filter(
     (file) =>
-      Object.values(FOLDERS).some((folder) => file.startsWith(`${folder}/`)) &&
+      paths.some((path) => file.startsWith(`${path}/`)) &&
       existsSync(file) &&
       !readFileSync(file, 'utf8').startsWith('// GENERATED'),
   )
   .sort();
 if (!files.length || !(deadline > Date.now())) {
   console.error(
-    `Name one of ${Object.keys(FOLDERS).join(', ')}, or a file in their folders, and --minutes above 0.`,
+    `Name one of ${Object.keys(PARTS).join(', ')}, or a file in their folders, and --minutes above 0.`,
   );
   process.exit(2);
 }
+
+// A change that no test notices runs every test file that reaches it, so in a
+// folder the few that take longer than this would take most of the time. They
+// are left out there.
+const LONGEST_TEST = files.length > 1 ? 10_000 : Infinity;
 
 const folder = `work/mutation/${target.replaceAll('/', '-')}`;
 mkdirSync(folder, { recursive: true });
@@ -111,7 +124,7 @@ const { files: results, ...rest } = read('incremental.json', {
 });
 const report = {
   ...rest,
-  name: FOLDERS[target] ?? target,
+  name: part,
   leftOut: [
     ...SWEEPS,
     ...Object.entries(read('times.json', {}))

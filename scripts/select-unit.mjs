@@ -50,7 +50,11 @@ export const READS = {
   'tests/feedback.test.ts': ['drizzle/'],
   'tests/focus-trap.test.ts': ['components/ui/dialog.tsx'],
   'tests/hms.test.ts': ['components/role-icon.tsx'],
-  'tests/hof-decisions.test.ts': ['docs/horrors-decisions.md', 'lib/game/'],
+  'tests/hof-decisions.test.ts': [
+    'docs/horrors-decisions.md',
+    'lib/game/',
+    'lib/rite/engine/actions.ts',
+  ],
   'tests/house-text.test.ts': [
     'components/online/',
     'lib/game/online/',
