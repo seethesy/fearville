@@ -49,12 +49,12 @@ export default async function* quietReporter(source) {
       const error = data.details?.error;
       const cause = error?.cause ?? error;
       const where = fileOf(data);
-      const message = String(
-        cause?.stack ?? cause?.message ?? cause ?? 'failed',
-      )
-        .split('\n')
-        .slice(0, 30)
-        .join('\n');
+      const text = String(cause?.stack ?? cause?.message ?? cause ?? 'failed');
+      // A generated game's failure is the list of commands that lead to it
+      // (tests/engine-model.ts), so it is printed whole.
+      const message = /^Replay: /m.test(text)
+        ? text
+        : text.split('\n').slice(0, 30).join('\n');
       failures.push(
         `FAIL ${data.name}${where ? ` (${where})` : ''}\n${message}\n`,
       );

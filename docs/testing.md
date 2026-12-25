@@ -13,6 +13,7 @@ npm run test:unit -- --changed             # the fast-tier files this change can
 npm run test:unit -- --slow                # the slow tier alone
 npm run test:unit -- --all                 # both tiers
 npm run test:coverage                      # both tiers, then the coverage of the rules code
+npm run test:model                         # 2,000 generated games against the rules engine, or a replay of one
 npm run typecheck                          # the full type check (tsc)
 npm run test:integration                   # build, migrate local D1, run every HTTP suite
 npm run test:integration -- rite social    # only suites whose name matches
@@ -45,6 +46,25 @@ CI's `check` job collects coverage while it runs the unit tests and holds the ga
 - A file no unit test loads counts as 0% covered, so a new module without tests lowers its folder's numbers. Node reports nothing about such a file, so its branches are counted from the source (`scripts/unit-coverage.mjs`).
 - When a floor stops a change, add tests for the new code. After adding tests that lift a value, raise its floor to one point below the new value. A floor goes down only when well-tested code is removed.
 - Coverage about doubles the time of a test that only computes, so the 10-second limit of the fast tier is 20 seconds in a run that collects it.
+
+### Generated games
+
+`tests/engine-model.ts` makes up games with [fast-check](https://fast-check.dev) and plays them from the lobby to a game end the way the table object does: each command runs on a copy of the game, after the clock's own changes, and counts only when it succeeds. A game follows the natural course (deal, night choices, night tasks, deaths, votes) and is interrupted at random: controls used with odd values, chats, notes, houses, undo and rewind, jumps of the clock, and commands no app would send. After every command it checks that
+
+- a command fails only with a `UserError`, and a refused one leaves the game as it was;
+- every view renders and carries the table's version, and no player's view holds another player's role, alignment, night choice, notes or private messages, outside the reveals `tests/leak-checks.ts` lists;
+- no two players share a seat;
+- the Storyteller can always move the game on, and it ends once.
+
+`tests/engine-model.test.ts` plays the same few games per script on every run, and plants a leak and a crash to prove that both are found. `npm run test:model` plays 500 games per script with a new seed; the Generated games workflow (`.github/workflows/generated-games.yml`) does so every night on `main` and by manual start, never on a pull request.
+
+A failure names the broken promise, lists the commands that lead to it (the shortest list fast-check found) and gives the command that replays it, for example:
+
+```sh
+npm run test:model -- --script horrors --seed 1 --moves 15 --seats 8 --path 0:0:0:0
+```
+
+The seed and the path only fit the code they were found on: a change to the model, or to how many random ids the engine draws, makes them play another game. So turn a failure into a named test with its own commands, next to the tests of the rule it breaks, before fixing it. A fix that would change a game rule is a decision of its own: file it with the replay command.
 
 ## Browser smoke suite
 
