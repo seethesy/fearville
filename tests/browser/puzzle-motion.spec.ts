@@ -889,5 +889,12 @@ test.describe('a solved vigil', () => {
     await expectLit(other, false);
     await passTime(other, 2_000);
     expect(await endings(other)).toBe(0);
+
+    // The Storyteller's board of that vigil is lit too, without the scene.
+    await viewAs(other, 'Storyteller');
+    await expect(
+      other.locator('.host-vigil .escape-frame[data-ending="lit"]'),
+    ).toHaveCount(1);
+    expect(await endings(other)).toBe(0);
   });
 });

@@ -6,6 +6,7 @@ import { boardSize } from '@/lib/rite/board';
 import { controlLabel } from '@/lib/rite/ritual';
 import { type Send } from './shell.tsx';
 import { Escape } from './escape.tsx';
+import { EscapeEnding } from '@/components/rite/escape-ending';
 import { Laboratory } from './laboratory.tsx';
 /** One running vigil on the Storyteller's board, named after its puzzle. */
 export function HostVigil({
@@ -54,6 +55,10 @@ export function HostVigil({
               send={async () => false}
               busy={true}
               watching
+              // The Storyteller's boards show the end state, not the scene.
+              ending={
+                <EscapeEnding phase={state.solved ? 'lit' : 'idle'} clear />
+              }
             />
           ) : (
             <Laboratory
