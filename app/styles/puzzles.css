@@ -176,9 +176,6 @@
 .puzzle-copy-note:empty {
   display: none;
 }
-.puzzle-how-dialog {
-  width: min(520px, calc(100vw - 32px));
-}
 .puzzle-play.night-rite {
   width: 100%;
   max-width: none;

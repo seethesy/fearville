@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Copy, Sun } from 'lucide-react';
 import { UiText } from '@/components/ui-text';
+import { showNotice } from '@/components/short-notice';
 import { type TableContext } from './display.tsx';
 import { SeatedChip } from './seated-chip.tsx';
 import { useBannerChange } from './moments.tsx';
@@ -111,30 +112,28 @@ function CodeChip({ code }: { code: string }) {
     return () => clearTimeout(reset);
   }, [copied]);
   return (
-    <>
-      <button
-        type="button"
-        className="phase-code"
-        aria-label={`Copy table code ${code}`}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(code);
-            setCopied(true);
-          } catch {
-            // No clipboard here (an insecure page or a refused permission):
-            // the code stays on screen to read out.
-          }
-        }}
-      >
-        <span>{code}</span>
-        {copied ? (
-          <Check aria-hidden="true" className="tap-copied" />
-        ) : (
-          <Copy aria-hidden="true" />
-        )}
-      </button>
-      <output className="sr-only">{copied ? 'Table code copied.' : ''}</output>
-    </>
+    <button
+      type="button"
+      className="phase-code"
+      aria-label={`Copy table code ${code}`}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          setCopied(true);
+          showNotice('Table code copied.');
+        } catch {
+          // No clipboard here (an insecure page or a refused permission):
+          // the code stays on screen to read out.
+        }
+      }}
+    >
+      <span>{code}</span>
+      {copied ? (
+        <Check aria-hidden="true" className="tap-copied" />
+      ) : (
+        <Copy aria-hidden="true" />
+      )}
+    </button>
   );
 }
 

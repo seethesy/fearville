@@ -6,6 +6,7 @@
   --motion-press: 90ms;
   --motion-quick: 150ms;
   --motion-expand: 220ms;
+  --motion-popup: 230ms;
   --motion-page-fade: 190ms;
   --motion-page-slide: 300ms;
   --motion-banner: 560ms;
@@ -18,6 +19,7 @@
     --motion-press: 0ms;
     --motion-quick: 0ms;
     --motion-expand: 0ms;
+    --motion-popup: 0ms;
     --motion-page-fade: 0ms;
     --motion-page-slide: 0ms;
     --motion-banner: 0ms;
@@ -28,6 +30,7 @@
   --motion-press: 0ms;
   --motion-quick: 0ms;
   --motion-expand: 0ms;
+  --motion-popup: 0ms;
   --motion-page-fade: 0ms;
   --motion-page-slide: 0ms;
   --motion-banner: 0ms;
@@ -734,6 +737,7 @@ html[data-first-open='reopen'] body {
   translate: none !important;
   width: 100% !important;
   max-width: none !important;
+  max-height: none;
   height: 100dvh;
   display: grid !important;
   place-items: center;
