@@ -5,8 +5,9 @@ import { useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Vial } from '@/lib/rite/types';
 import { RITE_ART } from '@/lib/rite/art-assets';
 import { vialDrawing } from '@/lib/rite/vial-art';
+import { vialName } from '@/lib/rite/vials';
 import { PaintedArt } from './painted';
-import { VialArt, SUBSTANCES, LIQUIDS } from './laboratory';
+import { VialArt, LIQUIDS } from './laboratory';
 import { usePour } from '@/hooks/use-glide';
 import { SymbolArt } from './divination';
 
@@ -63,7 +64,11 @@ export function LaboratoryShelves({
                   disabled={disabled}
                   aria-pressed={selected === vial.id}
                   data-vial={vial.id}
-                  aria-label={`Vial ${batch * 12 + index + 1}${selected === vial.id ? ', selected source' : ''}: ${vial.layers.map((c) => `${['green', 'red', 'blue', 'purple', 'yellow', 'teal', 'pink', 'ink', 'orange', 'silver'][c]} ${SUBSTANCES[c]}`).join(', ') || 'empty'}`}
+                  aria-label={vialName(
+                    vial,
+                    batch * 12 + index + 1,
+                    selected === vial.id,
+                  )}
                   style={
                     {
                       '--vial-x': portrait.vialCenters[col] * 100 + '%',

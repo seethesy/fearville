@@ -353,6 +353,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
                 );
               return !!vials;
             }}
+            onRefused={refused}
           />
         )}
         {puzzle.grid && (

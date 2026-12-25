@@ -11,6 +11,7 @@ import {
 } from '@playwright/test';
 import { MOTION } from '../../lib/motion.ts';
 import { solveBoard } from '../../lib/rite/board.ts';
+import { pour, vialLocked } from '../../lib/rite/lab.ts';
 import type { Block } from '../../lib/rite/types.ts';
 import {
   box,
@@ -19,6 +20,7 @@ import {
   openPuzzle,
   PHONE,
   PUZZLE_NAMES,
+  readShelves,
   solvePuzzle,
   type PuzzlePattern,
 } from './puzzles';
@@ -592,26 +594,17 @@ for (const [name, viewport] of [
       await recordAnimations(page);
       await openPuzzle(page, 'lab');
       const vials = page.locator('.lab-shelves .vial');
-      const tops = await vials.evaluateAll((els) =>
-        els.map((el) => {
-          const body = (el.getAttribute('aria-label') ?? '').split(': ')[1];
-          const layers = body === 'empty' ? [] : body.split(', ');
-          return {
-            top: layers.at(-1)?.split(' ')[0] ?? '',
-            full: layers.length >= 4,
-            empty: !layers.length,
-          };
-        }),
-      );
+      const shelves = await readShelves(page);
       let pair: [number, number] | null = null;
-      for (const [a, source] of tops.entries())
-        for (const [b, target] of tops.entries())
+      for (const [a, source] of shelves.entries())
+        for (const [b, target] of shelves.entries())
           if (
             !pair &&
             a !== b &&
-            !source.empty &&
-            !target.empty &&
-            (target.full || target.top !== source.top)
+            source.layers.length &&
+            target.layers.length &&
+            !vialLocked(source) &&
+            !pour(shelves, { from: source.id, to: target.id })
           )
             pair = [a, b];
       expect(pair, 'an impossible pour').not.toBeNull();

@@ -25,7 +25,9 @@ import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
 import { SectionTabs } from '@/components/rite/section-tabs';
-import { refuse, refusePour, useGlide } from '@/hooks/use-glide';
+import { refuse, useGlide } from '@/hooks/use-glide';
+import { useVialTaps } from '@/hooks/use-vials';
+import { lockNotice, sameShelves } from '@/lib/rite/vials';
 import { slideBlocker } from '@/lib/rite/motion';
 
 type Drag = {
@@ -257,20 +259,39 @@ export function LaboratoryPuzzle({
   vials,
   disabled,
   onPour,
+  onRefused,
 }: {
   vials: Vial[];
   disabled: boolean;
   /** Returns whether the pour was legal (and counted as a move). */
   onPour: (from: string, to: string) => boolean;
+  /** Says why a vial cannot be picked. */
+  onRefused: (reason: string) => void;
 }) {
-  const [from, setFrom] = useState('');
   // The vial that just received a pour stays marked for 900ms.
   const [received, setReceived] = useState<{ id: string; key: number }>();
-  const [poured, setPoured] = useState('');
+  // The last pour in words, shown only while the shelves are as it left them,
+  // so an undone pour is not still announced.
+  const [poured, setPoured] = useState<{ text: string; after: Vial[] }>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const number = (id: string) => vials.findIndex((vial) => vial.id === id) + 1;
   const shelves = useRef<HTMLDivElement>(null);
+  const { from, tap } = useVialTaps({
+    vials,
+    shelves,
+    onLocked: onRefused,
+    onPour: (source, target, after) => {
+      if (!onPour(source, target) || !after) return;
+      setReceived({ id: target, key: (received?.key ?? 0) + 1 });
+      setPoured({
+        text: `Poured vial ${number(source)} into vial ${number(target)}. ${lockNotice(vials, after)}`.trim(),
+        after,
+      });
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setReceived(undefined), 900);
+    },
+  });
   return (
     <div className="lab-puzzle" ref={shelves}>
       <LaboratoryShelves
@@ -280,26 +301,16 @@ export function LaboratoryPuzzle({
         numbered
         received={received}
         onSelect={(vial) => {
-          setPoured('');
-          if (from && from !== vial.id) {
-            const legal = onPour(from, vial.id);
-            if (!legal) refusePour(shelves.current, from, vial.id);
-            if (legal) {
-              setReceived({ id: vial.id, key: (received?.key ?? 0) + 1 });
-              setPoured(
-                `Poured vial ${number(from)} into vial ${number(vial.id)}.`,
-              );
-              clearTimeout(timer.current);
-              timer.current = setTimeout(() => setReceived(undefined), 900);
-            }
-            setFrom('');
-          } else setFrom(from === vial.id ? '' : vial.id);
+          setPoured(undefined);
+          tap(vial);
         }}
       />
       <output className="puzzle-selection">
         {from
           ? `Vial ${number(from)} selected. Choose where to pour.`
-          : poured || 'Choose a vial to begin a pour.'}
+          : poured && sameShelves(poured.after, vials)
+            ? poured.text
+            : 'Choose a vial to begin a pour.'}
       </output>
     </div>
   );

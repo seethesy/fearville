@@ -1,47 +1,34 @@
 // Alchemist's Laboratory vials are large enough to tap on phones,
-// a selected vial lifts off the shelf, and a pour marks the receiving vial.
+// a selected vial lifts off the shelf, a pour marks the receiving vial, and a
+// vial full of one liquid is locked.
 import { expect, test, type Page } from '@playwright/test';
-import { box, DESKTOP, metric, openPuzzle, PHONE } from './puzzles';
+import { pour, solveLab, vialLocked } from '../../lib/rite/lab.ts';
+import type { Vial } from '../../lib/rite/types.ts';
+import {
+  box,
+  DESKTOP,
+  metric,
+  openPuzzle,
+  PHONE,
+  readShelves,
+} from './puzzles';
 
-const COLORS = [
-  'green',
-  'red',
-  'blue',
-  'purple',
-  'yellow',
-  'teal',
-  'pink',
-  'ink',
-  'orange',
-  'silver',
-];
-
-/** Each vial's layers, bottom first, read from its label (surfaces.tsx). */
-async function readShelves(page: Page) {
-  const labels = await page
-    .locator('.lab-shelves .vial')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''));
-  return labels.map((label) => {
-    const body = label.split(': ').slice(1).join(': ');
-    return body === 'empty'
-      ? []
-      : body.split(', ').map((layer) => COLORS.indexOf(layer.split(' ')[0]));
-  });
-}
-
-/** A pour that `pour` (lib/rite/lab.ts) refuses: onto a different top or a full vial. */
-function illegalPour(shelves: number[][]) {
-  for (const [from, source] of shelves.entries())
-    for (const [to, dest] of shelves.entries())
+/** A pour that `pour` (lib/rite/lab.ts) refuses, from a vial that can be picked. */
+function illegalPour(vials: Vial[]) {
+  for (const [from, source] of vials.entries())
+    for (const [to, dest] of vials.entries())
       if (
         from !== to &&
-        source.length &&
-        dest.length &&
-        (dest.length >= 4 || dest.at(-1) !== source.at(-1))
+        source.layers.length &&
+        dest.layers.length &&
+        !vialLocked(source) &&
+        !pour(vials, { from: source.id, to: dest.id })
       )
         return { from, to };
   return null;
 }
+
+const layers = (vials: Vial[]) => vials.map((vial) => vial.layers);
 
 /** The hint names the next legal pour: "Pour vial A into vial B." */
 async function hintedPour(page: Page) {
@@ -130,5 +117,59 @@ for (const [name, viewport, motion] of [
       await expect(metric(page, 'Best possible')).not.toHaveText('');
       await page.getByRole('button', { name: 'Undo' }).click();
       expect(await readShelves(page)).toEqual(before);
+    });
+
+    test('a pour that fills a vial locks it: it cannot be picked, and Undo unlocks it', async ({
+      page,
+    }) => {
+      await openPuzzle(page, 'lab', 'browser-1', 'easy');
+      const shelf = page.locator('.lab-shelves .vial');
+      const status = page.locator('.puzzle-selection');
+      // Follow a shortest solution until a pour locks a vial.
+      let vials: Vial[] = await readShelves(page);
+      let moves = 0;
+      let locked = -1;
+      for (const step of solveLab(vials)!) {
+        const next = pour(vials, step)!;
+        locked = next.findIndex(
+          (vial, i) => vialLocked(vial) && !vialLocked(vials[i]),
+        );
+        await page.locator(`[data-vial="${step.from}"]`).click();
+        await page.locator(`[data-vial="${step.to}"]`).click();
+        await expect(metric(page, 'Moves')).toHaveText(String(++moves));
+        if (locked >= 0) break;
+        vials = next;
+      }
+      const vial = shelf.nth(locked);
+      await expect(vial).toHaveAccessibleName(/; full and locked$/);
+      await expect(status).toHaveText(
+        new RegExp(
+          `into vial ${locked + 1}\\. Vial ${locked + 1} is full of .+ and locked\\.$`,
+        ),
+      );
+
+      const refusal = page.getByText(/That vial is full of one liquid/);
+      await vial.click();
+      await expect(refusal).toBeVisible();
+      await expect(vial).toHaveAttribute('aria-pressed', 'false');
+      await expect(status).toHaveText('Choose a vial to begin a pour.');
+
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect(refusal).toHaveCount(0);
+      await expect(vial).toHaveAccessibleName(/; room for \d+ (more )?units?$/);
+      await expect(status).not.toContainText('locked');
+      expect(layers(await readShelves(page))).toEqual(layers(vials));
+
+      const step = solveLab(vials)![0];
+      await page.locator(`[data-vial="${step.from}"]`).click();
+      await page.locator(`[data-vial="${step.to}"]`).click();
+      await expect(vial).toHaveAccessibleName(/; full and locked$/);
+      for (const key of ['Enter', 'Space']) {
+        await vial.press(key);
+        await expect(vial).toBeFocused();
+        await expect(vial).toHaveAttribute('aria-pressed', 'false');
+        await expect(refusal).toBeVisible();
+      }
+      await expect(metric(page, 'Moves')).toHaveText(String(moves + 1));
     });
   });

@@ -4,6 +4,7 @@ import { slide, solveBoard } from '../../lib/rite/board.ts';
 import { solveLab } from '../../lib/rite/lab.ts';
 import { controlLabel, OFFERINGS } from '../../lib/rite/ritual.ts';
 import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
+import type { Vial } from '../../lib/rite/types.ts';
 
 export const PHONE = { width: 390, height: 844 };
 export const DESKTOP = { width: 1440, height: 900 };
@@ -88,6 +89,50 @@ export function metric(page: Page, label: string) {
       has: page.getByRole('term').filter({ hasText: new RegExp(`^${label}$`) }),
     })
     .getByRole('definition');
+}
+
+const COLORS = [
+  'green',
+  'red',
+  'blue',
+  'purple',
+  'yellow',
+  'teal',
+  'pink',
+  'ink',
+  'orange',
+  'silver',
+];
+
+/**
+ * The vials on the shelves, read from their spoken names (`vialName` in
+ * lib/rite/vials.ts): "Vial 2, from the bottom: 1 unit of red with bubbles,
+ * 2 units of green with eyes; room for 1 more unit". `units` is what each
+ * holds: its liquid and the room left.
+ */
+export async function readShelves(
+  scope: Page | Locator,
+): Promise<(Vial & { units: number; name: string })[]> {
+  const vials = await scope.locator('.lab-shelves .vial').evaluateAll((els) =>
+    els.map((el) => ({
+      id: (el as HTMLElement).dataset.vial ?? '',
+      name: el.getAttribute('aria-label') ?? '',
+    })),
+  );
+  return vials.map(({ id, name }) => {
+    const [contents, left] = name.slice(name.indexOf(': ') + 2).split('; ');
+    const layers =
+      contents === 'empty'
+        ? []
+        : contents.split(', ').flatMap((run) => {
+            const [, count, color] = /^(\d+) units? of (\w+) with \w+$/.exec(
+              run,
+            )!;
+            return Array<number>(Number(count)).fill(COLORS.indexOf(color));
+          });
+    const room = Number(/^room for (\d+)/.exec(left)?.[1] ?? 0);
+    return { id, name, shape: 0, layers, units: layers.length + room };
+  });
 }
 
 /** Practice puzzles carry their solution for local checks. */

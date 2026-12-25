@@ -15,7 +15,7 @@ import {
 const PUZZLE_RULES: Record<Pattern, string> = {
   board:
     'Clear a path for the red carriage to the gate. Pieces slide along their length. Drag a piece, or tap it and use the arrows beside it (taps on the same piece add up to one move). Arrow keys also work.',
-  lab: 'Separate the liquids until every vial contains only one substance or is empty. Select a source, then a destination. Pour onto the same substance or into an empty vial; each holds four units.',
+  lab: 'Gather every liquid into a vial of its own. Select a source, then a destination. Pour onto the same substance or into an empty vial, as far as there is room. How much a vial holds varies by puzzle, and each liquid fills exactly one. A vial full of one liquid locks: nothing more pours out of it.',
   grid: 'Use every character and activity exactly once. Tap a character or activity, then tap a place to put it there; tap a placed token to clear it. Places run west to east. Every clue is truthful; together they identify one solution. Mark a clue when you have used it.',
   ritual:
     'Match each omen’s symbols with an entry in the grimoire to discover its control and starting setting. Symbol order does not matter. Then apply any inscription rules in order and set the altar.',

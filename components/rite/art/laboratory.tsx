@@ -1,8 +1,8 @@
 'use client';
 /* SVG composes the unchanged liquid masks and the painted transparent glass. */
-/* eslint-disable jsx-a11y/prefer-tag-over-role */
 import { useId } from 'react';
 import type { Vial } from '@/lib/rite/types';
+import { vialUnits } from '@/lib/rite/lab';
 import { vialDrawing } from '@/lib/rite/vial-art';
 import { spriteSource } from './painted';
 export const LIQUIDS = [
@@ -19,18 +19,6 @@ export const LIQUIDS = [
 ];
 /** Glow colours: each liquid's own colour, with ink lifted so it shows on the dark lab. */
 const GLOWS = LIQUIDS.map((color, index) => (index === 7 ? '#6a5fb0' : color));
-export const SUBSTANCES = [
-  'eyes',
-  'bubbles',
-  'stars',
-  'smoke',
-  'lightning',
-  'fish',
-  'spirals',
-  'runes',
-  'leaves',
-  'crosses',
-];
 export function LiquidPattern({
   color,
   x,
@@ -53,6 +41,7 @@ export function LiquidPattern({
     />
   );
 }
+/** One vial's picture. Whatever shows it names it (`vialName`). */
 export function VialArt({
   vial,
   selected = false,
@@ -61,17 +50,13 @@ export function VialArt({
   selected?: boolean;
 }) {
   const id = useId();
-  const drawing = vialDrawing(vial.shape);
+  const drawing = vialDrawing(vial.shape, vialUnits(vial));
   const layers = vial.layers.map((color, index) => ({
     color,
     ...drawing.layer(index),
   }));
   return (
-    <svg
-      viewBox="0 0 60 106"
-      role="img"
-      aria-label={`${vial.id}: ${vial.layers.map((c) => `${['green', 'red', 'blue', 'purple', 'yellow', 'teal', 'pink', 'ink', 'orange', 'silver'][c]} with ${SUBSTANCES[c]}`).join(', ') || 'empty'}`}
-    >
+    <svg viewBox="0 0 60 106" aria-hidden="true">
       <defs>
         <clipPath id={`${id}clip`}>
           <path d={drawing.clip} />

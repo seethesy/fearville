@@ -358,6 +358,7 @@ export function NightRite({
                       puzzle={own}
                       send={send}
                       busy={busy || !online}
+                      onRefused={fail}
                     />
                   )}
                   {own.type === 'grid' && (

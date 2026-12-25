@@ -10,7 +10,8 @@ import {
   expectNoSidewaysScroll,
   expectWithinWidth,
 } from './support';
-import { ownRateLimit } from './puzzles';
+import { pour } from '../../lib/rite/lab.ts';
+import { ownRateLimit, readShelves } from './puzzles';
 
 type Puzzle = {
   name: string;
@@ -120,40 +121,11 @@ function escapeMove(board: Piece[]) {
   return null;
 }
 
-// Vials are labelled "Vial <n>: <colour> <substance>, …" from bottom to top,
-// or "Vial <n>: empty" (components/rite/art/surfaces.tsx).
-async function readVials(play: Locator) {
-  const vials = play
-    .getByRole('region', { name: 'Laboratory shelves' })
-    .getByRole('button', { name: /^Vial \d+/ });
-  const out: { label: string; layers: string[] }[] = [];
-  for (const vial of await vials.all()) {
-    const label = (await vial.getAttribute('aria-label')) ?? '';
-    const contents = label.slice(label.indexOf(': ') + 2);
-    out.push({
-      label,
-      layers:
-        contents === 'empty'
-          ? []
-          : contents.split(', ').map((layer) => layer.split(' ')[0]),
-    });
-  }
-  return out;
-}
-
-// A legal pour (lib/rite/lab.ts `pour`): into an empty vial, or onto the same
-// top colour with room left (four units per vial).
-function labMove(vials: { label: string; layers: string[] }[]) {
-  for (const from of vials) {
-    if (!from.layers.length) continue;
+// A legal pour between two of the vials on these shelves.
+function labMove(vials: Awaited<ReturnType<typeof readShelves>>) {
+  for (const from of vials)
     for (const to of vials)
-      if (
-        to !== from &&
-        to.layers.length < 4 &&
-        (!to.layers.length || to.layers.at(-1) === from.layers.at(-1))
-      )
-        return { from, to };
-  }
+      if (pour(vials, { from: from.id, to: to.id })) return { from, to };
   return null;
 }
 
@@ -195,20 +167,20 @@ const PUZZLES: Puzzle[] = [
     board: (play) =>
       play.getByRole('region', { name: 'Laboratory shelves' }).first(),
     move: async (play) => {
-      const vials = await readVials(play);
+      const vials = await readShelves(play);
       expect(vials.length).toBeGreaterThan(1);
       const move = labMove(vials);
       expect(move, 'no legal pour on these shelves').not.toBeNull();
       const { from, to } = move!;
-      await play.getByRole('button', { name: from.label, exact: true }).click();
+      await play.getByRole('button', { name: from.name, exact: true }).click();
       await expect(play.getByRole('status')).toContainText('selected');
-      await play.getByRole('button', { name: to.label, exact: true }).click();
+      await play.getByRole('button', { name: to.name, exact: true }).click();
       // Both vials now hold something different.
       await expect(
-        play.getByRole('button', { name: from.label, exact: true }),
+        play.getByRole('button', { name: from.name, exact: true }),
       ).toHaveCount(0);
       await expect(
-        play.getByRole('button', { name: to.label, exact: true }),
+        play.getByRole('button', { name: to.name, exact: true }),
       ).toHaveCount(0);
       await expect(metric(play, 'Moves')).toHaveText('1');
     },
