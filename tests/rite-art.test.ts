@@ -138,6 +138,21 @@ void test('the boards for other sizes weigh no more than the 6 by 6 board', () =
       );
 });
 
+void test("the red carriage's glow stays still and inside the carriage's own squares", () => {
+  const css = readFileSync(
+    new URL('../app/styles/rite/painted.css', import.meta.url),
+    'utf8',
+  );
+  const glow = css.match(/\.rite-wreckage-key::after \{([^}]*)\}/)?.[1] ?? '';
+  // The glow's box sits this far inside the squares and is cut off this far
+  // outside its box, so it ends where the neighbouring squares begin.
+  const inset = glow.match(/\binset: ([\d.]+)px;/)?.[1];
+  const reach = glow.match(/clip-path: inset\(-([\d.]+)px\)/)?.[1];
+  assert.ok(inset && reach);
+  assert.ok(Number(reach) <= Number(inset));
+  assert.doesNotMatch(glow, /animation|transition/);
+});
+
 /** Points along an absolute M/H/V/L/Q/C/Z path, with curves sampled. */
 function outline(path: string) {
   const tokens = path.match(/[A-Za-z]|-?[\d.]+/g)!;
