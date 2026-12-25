@@ -23,6 +23,10 @@ const LIQUID_NAMES = [
 export const LOCKED_VIAL_REASON =
   'That vial is full of one liquid and locked. Choose another vial to pour from.';
 
+/** Why a picked vial cannot pour into another. */
+export const REFUSED_POUR_REASON =
+  'That pour is not possible. Use an empty vial or a matching top substance with room remaining.';
+
 const units = (count: number) => `${count} ${count === 1 ? 'unit' : 'units'}`;
 
 /**

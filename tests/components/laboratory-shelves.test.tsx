@@ -28,6 +28,7 @@ const board = (vials: Vial[], selected = '', width = '100%') => (
       selected={selected}
       disabled={false}
       onSelect={() => {}}
+      takePour={() => null}
     />
   </div>
 );

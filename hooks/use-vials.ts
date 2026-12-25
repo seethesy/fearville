@@ -1,8 +1,10 @@
 'use client';
-import { useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
+import type { Pour } from '@/lib/rite/lab';
 import {
   LOCKED_VIAL_REASON,
   lockNotice,
+  REFUSED_POUR_REASON,
   sameShelves,
   tapVial,
 } from '@/lib/rite/vials';
@@ -12,25 +14,35 @@ import { refuse, refusePour } from './use-glide';
 /**
  * Picking a vial and pouring it, the same in the Night Rite and the Puzzle
  * Room. A tap that the shelves refuse shows where at once: a locked vial
- * nudges in place and `onLocked` gives the reason, and a refused pour nudges
- * the source toward the vial that cannot take it.
+ * nudges in place, a refused pour nudges the source toward the vial that
+ * cannot take it, and `onRefused` gives the reason. `takePour` hands the last
+ * pour to the shelves once, so only the device that made it sounds it.
  */
 export function useVialTaps({
   vials,
   shelves,
-  onLocked,
+  onPicked,
+  onRefused,
   onPour,
 }: {
   vials: Vial[];
   /** Holds the vials, each marked `data-vial`. */
   shelves: RefObject<HTMLElement | null>;
-  onLocked: (reason: string) => void;
-  /** `after` is the shelves after the pour, or null when they refuse it. */
-  onPour: (from: string, to: string, after: Vial[] | null) => void;
+  /** A tap picked a vial or put it back, so an earlier reason is past. */
+  onPicked?: () => void;
+  onRefused: (reason: string) => void;
+  /** `after` is the shelves after the pour. */
+  onPour: (pour: Pour, after: Vial[]) => void;
 }) {
   const [from, setFrom] = useState('');
+  const made = useRef<Pour | null>(null);
   return {
     from,
+    takePour: () => {
+      const pour = made.current;
+      made.current = null;
+      return pour;
+    },
     clear: () => setFrom(''),
     tap: (vial: Vial) => {
       const result = tapVial(vials, from, vial);
@@ -40,13 +52,21 @@ export function useVialTaps({
             `[data-vial="${CSS.escape(vial.id)}"]`,
           ),
         });
-        onLocked(LOCKED_VIAL_REASON);
+        onRefused(LOCKED_VIAL_REASON);
         return;
       }
       setFrom(result.kind === 'pick' ? vial.id : '');
-      if (result.kind !== 'pour') return;
-      if (!result.after) refusePour(shelves.current, from, vial.id);
-      onPour(from, vial.id, result.after);
+      if (result.kind !== 'pour') {
+        onPicked?.();
+        return;
+      }
+      if (!result.after) {
+        refusePour(shelves.current, from, vial.id);
+        onRefused(REFUSED_POUR_REASON);
+        return;
+      }
+      made.current = { from, to: vial.id };
+      onPour(made.current, result.after);
     },
   };
 }

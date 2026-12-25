@@ -126,6 +126,9 @@ async function settled(locator: Locator) {
     .toBe(0);
 }
 
+/** Longer than any pour of the laboratory plays. */
+const POUR = 2_500;
+
 test.beforeEach(({ page }) => controlTime(page));
 
 for (const [name, viewport] of [
@@ -233,32 +236,31 @@ for (const [name, viewport] of [
       expect(await glidesOf(page, 'character-1')).toHaveLength(2);
     });
 
-    test('a pour lifts the source vial and carries a drop to the target', async ({
+    test('a pour plays once from the source to the target, then the shelves rest', async ({
       page,
     }) => {
-      await recordAnimations(page);
+      await motionOn(page);
       await openPuzzle(page, 'lab');
       await page.getByRole('button', { name: 'Hint', exact: true }).click();
       const hint = (await page.locator('.puzzle-hint').textContent()) ?? '';
       const [, from, to] = /Pour vial (\d+) into vial (\d+)/.exec(hint)!;
       const vial = (n: string) =>
         page.locator('.lab-shelves .vial').nth(Number(n) - 1);
+      const ids = await Promise.all(
+        [from, to].map((n) => vial(n).getAttribute('data-vial')),
+      );
+      const shelves = page.locator('.lab-shelves');
       await vial(from).click();
-      await clearPlayed(page);
+      await expect(shelves).not.toHaveAttribute('data-pouring');
       await vial(to).click();
       await expect(metric(page, 'Moves')).toHaveText('1');
-      const entries = await played(page);
-      expect(
-        entries.some((entry) => entry.className.includes('pour-drop')),
-      ).toBe(true);
-      expect(
-        entries.filter(
-          (entry) =>
-            entry.className.startsWith('vial') && entry.duration === 320,
-        ).length,
-      ).toBe(2);
-      await passTime(page, MOTION.glide);
-      await expect(page.locator('.pour-drop')).toHaveCount(0);
+      await expect(shelves).toHaveAttribute('data-pouring', ids.join(' '));
+      await passTime(page, POUR);
+      await expect(shelves).not.toHaveAttribute('data-pouring');
+      // An undone pour shows at once.
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect(metric(page, 'Moves')).not.toHaveText('');
+      await expect(shelves).not.toHaveAttribute('data-pouring');
     });
 
     test('a changed altar setting lifts its painting and its fill glides to the new choice', async ({
@@ -750,6 +752,12 @@ for (const [name, viewport] of [
         await openPuzzle(page, pattern);
         await clearStyled(page);
         await solvePuzzle(page, pattern);
+        if (pattern === 'lab') {
+          // The last pour plays to its end first.
+          await expect(page.locator('[data-pouring]')).toBeAttached();
+          await expect(page.locator('.solved-burst')).toHaveCount(0);
+          await passTime(page, POUR);
+        }
         // The board dims, two rings burst, the tools fade and the card rises.
         await expect(
           page.locator('.puzzle-player[data-solving]'),

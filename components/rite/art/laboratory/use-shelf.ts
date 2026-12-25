@@ -90,10 +90,13 @@ export function useShelf(
     document.addEventListener('visibilitychange', update);
     // A refusal nudges the button on its own, with no change to the board.
     element.addEventListener('piece-nudge', wake);
+    // Zooming, or another screen, can change the pixel density alone.
+    window.addEventListener('resize', wake);
     return () => {
       observer?.disconnect();
       document.removeEventListener('visibilitychange', update);
       element.removeEventListener('piece-nudge', wake);
+      window.removeEventListener('resize', wake);
       shelf.current?.destroy();
       shelf.current = null;
     };

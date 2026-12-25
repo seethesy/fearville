@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { slide } from '@/lib/rite/board';
@@ -258,39 +258,39 @@ export function LaboratoryPuzzle({
   disabled,
   hinted,
   onPour,
+  onPicked,
   onRefused,
+  onRest,
 }: {
   vials: Vial[];
   disabled: boolean;
   /** The pour a hint proposes, marked on the shelves. */
   hinted?: Pour;
-  /** Returns whether the pour was legal (and counted as a move). */
-  onPour: (from: string, to: string) => boolean;
-  /** Says why a vial cannot be picked. */
+  /** A pour the shelves allow; `after` is the shelves after it. */
+  onPour: (after: Vial[]) => void;
+  /** A vial was picked or put back: an earlier refusal is past. */
+  onPicked: () => void;
+  /** Says why a vial cannot be picked or poured. */
   onRefused: (reason: string) => void;
+  /** Called with the vials once every pour into them has played. */
+  onRest: (vials: Vial[]) => void;
 }) {
-  // The vial that just received a pour stays marked for 900ms.
-  const [received, setReceived] = useState<{ id: string; key: number }>();
   // The last pour in words, shown only while the shelves are as it left them,
   // so an undone pour is not still announced.
   const [poured, setPoured] = useState<{ text: string; after: Vial[] }>();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
   const number = (id: string) => vials.findIndex((vial) => vial.id === id) + 1;
   const shelves = useRef<HTMLDivElement>(null);
-  const { from, tap } = useVialTaps({
+  const { from, takePour, tap } = useVialTaps({
     vials,
     shelves,
-    onLocked: onRefused,
-    onPour: (source, target, after) => {
-      if (!onPour(source, target) || !after) return;
-      setReceived({ id: target, key: (received?.key ?? 0) + 1 });
+    onPicked,
+    onRefused,
+    onPour: ({ from: source, to: target }, after) => {
+      onPour(after);
       setPoured({
         text: `Poured vial ${number(source)} into vial ${number(target)}. ${lockNotice(vials, after)}`.trim(),
         after,
       });
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => setReceived(undefined), 900);
     },
   });
   return (
@@ -300,7 +300,8 @@ export function LaboratoryPuzzle({
         selected={from}
         disabled={disabled}
         hinted={hinted}
-        received={received}
+        takePour={takePour}
+        onRest={onRest}
         onSelect={(vial) => {
           setPoured(undefined);
           tap(vial);

@@ -1,6 +1,7 @@
 // One clear glass vial and the liquid in it, drawn on a canvas. Everything is
 // drawn in the vial's own coordinates: its top left corner is 0, 0.
 import { liquidLevel } from '@/lib/rite/liquid-surface';
+import type { VialRow } from '@/lib/rite/pour-motion';
 import {
   VIAL_FOOT,
   VIAL_LIP,
@@ -9,8 +10,6 @@ import {
 } from '@/lib/rite/vial-layout';
 import { LIQUIDS, liquidPicture, pictureWidth } from './liquids';
 
-/** One unit of liquid, bottom first in a list. `amount` is 0 to 1. */
-export type VialRow = { color: number; amount: number };
 export const wholeRows = (layers: readonly number[]): VialRow[] =>
   layers.map((color) => ({ color, amount: 1 }));
 

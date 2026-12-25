@@ -10,11 +10,12 @@ import { playSound } from '@/components/hub/sound';
  * (app/styles/motion.css). `key` names the solve, or is null while the
  * puzzle is unsolved; it plays once per key on a device, never on a load,
  * reload or reconnect into a solved puzzle, and never under Reduce motion.
+ * Pass `ready` false while the move that solved it still plays.
  * Its sound plays as it starts, once per solve, under Reduce motion too.
  */
-export function useSolvedMoment(key: string | null) {
+export function useSolvedMoment(key: string | null, ready = true) {
   const reduced = useReducedMotion();
-  const [playing, end] = useMoment(key);
+  const [playing, end] = useMoment(key, ready);
   const solving = !!playing && playing === key && !reduced;
   useEffect(() => {
     if (playing && playing === key) playSound('puzzle.solved', playing);

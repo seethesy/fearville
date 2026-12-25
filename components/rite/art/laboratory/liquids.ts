@@ -21,7 +21,6 @@ export const LIQUIDS: readonly Liquid[] = [
   { hex: '#ee8a2b', light: '#ffc98a' },
   { hex: '#c9cfd8', light: '#ffffff' },
 ];
-export const LIQUID_HEXES = LIQUIDS.map(({ hex }) => hex);
 
 /** The part of a picture that is drawn; its rounded ends are left out. */
 const CROP = { x: 10, width: 380, height: 136 };

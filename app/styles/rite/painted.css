@@ -103,13 +103,12 @@
   outline: 2px solid var(--focus);
   outline-offset: 0;
 }
-/* The vial that refused a pour, and the one that received it, are outlined
-   around the glass rather than around the wider tap target. */
+/* The vial that refused a pour is outlined around the glass rather than
+   around the wider tap target. */
 .lab-shelves .vial[data-refused-by][data-refused-by] {
   outline: none;
 }
-.lab-shelves .vial[data-refused-by]::after,
-.vial-pour {
+.lab-shelves .vial[data-refused-by]::after {
   content: '';
   position: absolute;
   left: var(--glass-left);
@@ -118,42 +117,16 @@
   height: var(--glass-height);
   border-radius: 6px 6px 22px 22px;
   pointer-events: none;
-}
-.lab-shelves .vial[data-refused-by]::after {
   outline: 3px solid var(--destructive);
   outline-offset: 1px;
-}
-.vial-pour {
-  box-shadow: 0 0 0 2px var(--mint);
-  animation: vial-pour 0.9s ease-out both;
-}
-@keyframes vial-pour {
-  0% {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-  20% {
-    opacity: 1;
-    transform: scale(1.03);
-  }
-  100% {
-    opacity: 0.35;
-    transform: scale(1);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .lab-shelves .vial {
     transition: none;
   }
-  .vial-pour {
-    animation: none;
-  }
 }
 :is(.reduce-motion, [data-reduced-motion='true']) .lab-shelves .vial {
   transition: none;
-}
-:is(.reduce-motion, [data-reduced-motion='true']) .vial-pour {
-  animation: none;
 }
 .lab-puzzle {
   color: var(--text);

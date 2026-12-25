@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import type { RiteView, RitePuzzleView } from '@/lib/rite/view';
-import { vigilNames } from '@/lib/rite/types';
+import { vigilNames, type Vial } from '@/lib/rite/types';
+import { sameShelves } from '@/lib/rite/vials';
 import { playSound } from '@/components/hub/sound';
 import { haptic } from '@/lib/native/bridge';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
@@ -31,10 +32,10 @@ export type Send = (
   action: string,
   payload?: Record<string, unknown>,
 ) => Promise<boolean>;
-/** The sound of each accepted puzzle move, on the acting player's device. */
+/** The sound of each accepted puzzle move, on the acting player's device. The
+ * laboratory's shelves sound their own pours. */
 const MOVE_SOUNDS: Partial<Record<string, SoundEvent>> = {
   riteBoardMove: 'rite.move.escape',
-  riteLabPour: 'rite.move.lab',
   riteNotes: 'rite.move.sphinx',
   riteGridSubmit: 'rite.move.sphinx',
   riteRitualPick: 'rite.move.ritual',
@@ -171,11 +172,17 @@ export function NightRite({
     : null;
   // Every device that shows the vigil's puzzle plays its solved moment once
   // when it is solved; a load or reconnect into a solved puzzle does not.
+  // The laboratory's last pour plays to its end first.
   const solvedHeading = useId();
+  const [rested, setRested] = useState<Vial[]>();
+  const settled =
+    own?.type !== 'lab' || (!!rested && sameShelves(rested, own.vials ?? []));
+  const done = own?.phase === 'done' && settled;
   const solving = useSolvedMoment(
-    own?.phase === 'done' && r && !r.host
+    done && r && !r.host
       ? `rite-solved:${game.code}:${r.epoch}:${r.squad.id}`
       : null,
+    settled,
   );
   const previous = useRef<{
     ruined?: string;
@@ -326,7 +333,7 @@ export function NightRite({
                     Plan together by day. Act when night falls.
                   </p>
                 )}
-                {own.phase === 'done' && (
+                {done && (
                   <>
                     <section
                       className="rite-solved"
@@ -346,7 +353,7 @@ export function NightRite({
                 )}
                 <div
                   className="rite-board"
-                  data-solved={own.phase === 'done' || undefined}
+                  data-solved={done || undefined}
                   data-solving={solving || undefined}
                 >
                   {solving && <SolvedBurst />}
@@ -358,7 +365,9 @@ export function NightRite({
                       puzzle={own}
                       send={send}
                       busy={busy || !online}
+                      onPicked={() => setError('')}
                       onRefused={fail}
+                      onRest={setRested}
                     />
                   )}
                   {own.type === 'grid' && (

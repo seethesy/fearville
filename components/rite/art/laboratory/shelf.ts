@@ -3,7 +3,8 @@
 // moves. No React here; `useShelf` (use-shelf.ts) owns one per board.
 import { VIAL_LIP, type ShelfLayout } from '@/lib/rite/vial-layout';
 import { drawFullVial, drawPuff } from './full-vial';
-import { drawVial, wholeRows, type GlassOutline, type VialRow } from './glass';
+import type { VialRow } from '@/lib/rite/pour-motion';
+import { drawVial, wholeRows, type GlassOutline } from './glass';
 import { onLiquidPicture } from './liquids';
 
 /** The canvas reaches this far above the field, for what rises off a vial. */
@@ -54,7 +55,7 @@ export type ShelfMovement = {
 export type Shelf = {
   /** Shows a board; vials that are already full show their cork at once. */
   show(view: ShelfView): void;
-  /** Plays a movement from the next frame on; returns how to stop it. */
+  /** Plays a movement from this moment on; returns how to stop it. */
   play(movement: ShelfMovement): () => void;
   /** Says when a vial filled, so that its cork drops in from then on. */
   filled(id: string, at?: number): void;
@@ -77,6 +78,7 @@ export function createShelf(
     size = '',
     density = 1,
     movements: ShelfMovement[] = [],
+    painting = false,
     visible = true,
     frame = 0,
     painted = 0,
@@ -218,11 +220,17 @@ export function createShelf(
   const paint = (now: number) => {
     if (!view) return;
     painted = now;
+    painting = true;
     const { layout } = view;
+    resize(layout);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(density, 0, 0, density, 0, SHELF_OVERHANG * density);
-    movements = movements.filter((movement) => movement.step(now));
+    // A step may start another movement, which plays from the next frame on.
+    const running = movements;
+    movements = [];
+    const left = running.filter((movement) => movement.step(now));
+    movements = [...left, ...movements];
     const states = view.vials.map((vial, i) => paintVial(vial, i, view!, now));
     for (const movement of movements) {
       ctx.save();
@@ -230,6 +238,7 @@ export function createShelf(
       ctx.restore();
     }
     slow = !movements.length && !states.includes('moving');
+    painting = false;
     if (!frame && visible && (!slow || states.includes('swirling')))
       frame = requestAnimationFrame(tick);
   };
@@ -242,7 +251,6 @@ export function createShelf(
   return {
     show(next) {
       view = next;
-      resize(next.layout);
       const full = new Set(next.vials.filter((v) => v.locked).map((v) => v.id));
       for (const id of filledAt.keys()) if (!full.has(id)) filledAt.delete(id);
       // Drawn before the browser paints, so a change never shows a frame late.
@@ -250,7 +258,9 @@ export function createShelf(
     },
     play(movement) {
       movements.push(movement);
-      wake();
+      // Drawn at once, so the shelf never shows a frame without it.
+      if (painting) wake();
+      else paint(performance.now());
       return () => {
         movements = movements.filter((entry) => entry !== movement);
         wake();

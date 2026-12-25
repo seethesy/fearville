@@ -1,7 +1,7 @@
 // Alchemist's Laboratory: the largest board shows whole on a phone's screen
-// with the tools, its vials are large enough to tap,
-// a selected vial lifts off the shelf, a pour marks the receiving vial, and a
-// vial full of one liquid is locked.
+// with the tools, its vials are large enough to tap, a selected vial lifts
+// off the shelf, a pour says what it did, and a vial full of one liquid is
+// locked.
 import { expect, test, type Page } from '@playwright/test';
 import { pour, solveLab, vialLocked } from '../../lib/rite/lab.ts';
 import type { Vial } from '../../lib/rite/types.ts';
@@ -94,7 +94,7 @@ for (const [name, viewport, motion] of [
   test.describe(name, () => {
     test.use({ viewport, hasTouch: viewport === PHONE, reducedMotion: motion });
 
-    test('selection lifts the vial and a pour marks the receiver', async ({
+    test('selection lifts the vial, and a pour is counted and told', async ({
       page,
     }) => {
       if (motion !== 'reduce') await motionOn(page);
@@ -116,29 +116,8 @@ for (const [name, viewport, motion] of [
         .poll(async () => (await box(source)).top)
         .toBeLessThan(resting.top - 4);
 
-      // Time the mark in the page itself, so a slow runner cannot skew it.
-      await page.evaluate(() => {
-        const times: number[] = [];
-        (window as unknown as { pourTimes: number[] }).pourTimes = times;
-        new MutationObserver(() => {
-          const shown = !!document.querySelector('.vial-pour');
-          if (shown !== (times.length % 2 === 1)) times.push(performance.now());
-        }).observe(document.body, { childList: true, subtree: true });
-      });
       await shelf.nth(to).click();
       await expect(metric(page, 'Moves')).toHaveText('1');
-      const mark = shelf.nth(to).locator('.vial-pour');
-      await expect(mark).toHaveCount(1);
-      expect(
-        await mark.evaluate((el) => getComputedStyle(el).animationName),
-      ).toBe(motion === 'reduce' ? 'none' : 'vial-pour');
-      // Marked for at least 300ms, then cleared.
-      await expect(mark).toHaveCount(0, { timeout: 3000 });
-      const times = await page.evaluate(
-        () => (window as unknown as { pourTimes: number[] }).pourTimes,
-      );
-      expect(times).toHaveLength(2);
-      expect(times[1] - times[0]).toBeGreaterThanOrEqual(300);
       await expect(
         page.getByText(`Poured vial ${from + 1} into vial ${to + 1}.`),
       ).toBeVisible();
@@ -155,7 +134,6 @@ for (const [name, viewport, motion] of [
       await shelf.nth(pair!.to).click();
       await expect(page.getByText(/That pour is not possible/)).toBeVisible();
       await expect(metric(page, 'Moves')).toHaveText('0');
-      await expect(page.locator('.vial-pour')).toHaveCount(0);
       // Undo, the hint and par still work as before.
       const { from, to } = await hintedPour(page);
       const before = await readShelves(page);

@@ -4,9 +4,8 @@ import type { Vial } from '@/lib/rite/types';
 import { RITE_ART } from '@/lib/rite/art-assets';
 import { pour, vialLocked, vialUnits, type Pour } from '@/lib/rite/lab';
 import { vialName } from '@/lib/rite/vials';
-import { usePour } from '@/hooks/use-glide';
-import { LIQUID_HEXES } from './liquids';
 import { SHELF_OVERHANG, type ShelfVial } from './shelf';
+import { usePour } from './use-pour';
 import { useShelf, useShelfLayout } from './use-shelf';
 
 /** What a vial's drawing marks: the picked vial, a hint, or where to pour. */
@@ -42,7 +41,9 @@ export function LaboratoryShelves({
   disabled,
   onSelect,
   hinted,
-  received,
+  takePour,
+  watching = false,
+  onRest,
 }: {
   vials: Vial[];
   selected: string;
@@ -50,15 +51,17 @@ export function LaboratoryShelves({
   onSelect: (vial: Vial) => void;
   /** The pour a hint proposes: both vials are marked on the shelves. */
   hinted?: Pour;
-  /** Marks the vial that just received a pour; `key` restarts the mark. */
-  received?: { id: string; key: number };
+  /** Hands over the pour this device just made (`useVialTaps`), which sounds. */
+  takePour: () => Pour | null;
+  /** Also plays, without sound, the pours of others. */
+  watching?: boolean;
+  /** Called with the vials once every pour into them has played. */
+  onRest?: (vials: Vial[]) => void;
 }) {
   const field = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layout = useShelfLayout(field, vials.length, vialUnits(vials[0] ?? {}));
-  // Moves the buttons; the drawing follows them, so it comes after.
-  usePour(field, vials, LIQUID_HEXES);
-  useShelf(
+  const shelf = useShelf(
     field,
     canvas,
     layout,
@@ -69,6 +72,16 @@ export function LaboratoryShelves({
       ...marks(vials, vial, selected, hinted),
     })),
   );
+  usePour({
+    field,
+    shelf,
+    layout,
+    vials,
+    selected,
+    takePour,
+    watching,
+    onRest,
+  });
   const { glass, spots, target, scene } = layout;
   const box = {
     '--shelf-height': `${layout.field.height}px`,
@@ -123,11 +136,7 @@ export function LaboratoryShelves({
               height: target.height,
             }}
             onClick={() => onSelect(vial)}
-          >
-            {received?.id === vial.id && (
-              <i className="vial-pour" key={received.key} />
-            )}
-          </button>
+          />
         ))}
       </div>
     </section>

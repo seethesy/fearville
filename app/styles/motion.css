@@ -1297,9 +1297,9 @@ html[data-first-open='reopen'] body {
 /* Puzzle moves (hooks/use-glide.ts, MOTION.glide 320ms). An accepted move
    glides: an Escape piece lifts, slides to its new place and settles; a
    Sphinx token lifts as it is picked up, flies to its slot and a ring
-   pulses out from the slot; a pour lifts and tips the source vial while a
-   drop of the liquid travels to the target; a changed altar setting lifts
-   its painting and its chosen fill glides to the new choice. The glides are
+   pulses out from the slot; a changed altar setting lifts its painting and
+   its chosen fill glides to the new choice. A pour is drawn on the
+   laboratory's own canvas. The glides are
    scripted (Web Animations, transform and opacity only) and skip themselves
    under Reduce motion; the rules here are the pieces they move and the
    pick-up lift. The move and placed counts pulse once as a move lands. */
@@ -1321,20 +1321,6 @@ html[data-first-open='reopen'] body {
 }
 .town-spots .glide-ring {
   border-radius: 50%;
-}
-.lab-shelf-rooms {
-  position: relative;
-}
-.pour-drop {
-  position: absolute;
-  z-index: 6;
-  width: 14px;
-  height: 18px;
-  margin-left: -7px;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-  background: var(--pour-color);
-  opacity: 0;
-  pointer-events: none;
 }
 /* A single-choice altar row: the chosen fill sits behind its label and
    glides between choices. */

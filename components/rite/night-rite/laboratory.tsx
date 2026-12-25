@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import type { RitePuzzleView } from '@/lib/rite/view';
+import type { Vial } from '@/lib/rite/types';
 import { LaboratoryShelves } from '../art/laboratory/shelves';
 import { type Send } from './shell.tsx';
 import { refuse } from '@/hooks/use-glide';
@@ -9,36 +10,39 @@ export function Laboratory({
   puzzle,
   send,
   busy,
+  onPicked,
   onRefused = () => {},
+  onRest,
 }: {
   puzzle: RitePuzzleView;
   send: Send;
   busy: boolean;
-  /** Says why a vial cannot be picked. */
+  /** A vial was picked or put back: an earlier refusal is past. */
+  onPicked?: () => void;
+  /** Says why a vial cannot be picked or poured. */
   onRefused?: (reason: string) => void;
+  /** Called with the vials once every pour into them has played. */
+  onRest?: (vials: Vial[]) => void;
 }) {
   const lab = useRef<HTMLDivElement>(null),
     vials = puzzle.vials ?? [];
   const [sheet, setSheet] = useState(false),
     active = puzzle.phase === 'turn' && !busy;
-  // A pour the shelves refuse shows at once, and the server's refusal says
-  // why; a refusal from the server alone nudges the source in place.
-  const { from, clear, tap } = useVialTaps({
+  // A pour that only the server refuses nudges the source in place.
+  const { from, takePour, clear, tap } = useVialTaps({
     vials,
     shelves: lab,
-    onLocked: onRefused,
-    onPour: (source, target, after) =>
-      void send('riteLabPour', {
-        from: source,
-        to: target,
-        turn: puzzle.turn,
-      }).then((ok) => {
-        if (!ok && after)
-          refuse({
-            piece: lab.current?.querySelector(
-              `[data-vial="${CSS.escape(source)}"]`,
-            ),
-          });
+    onPicked,
+    onRefused,
+    onPour: (pour) =>
+      void send('riteLabPour', { ...pour, turn: puzzle.turn }).then((ok) => {
+        if (ok) return;
+        takePour();
+        refuse({
+          piece: lab.current?.querySelector(
+            `[data-vial="${CSS.escape(pour.from)}"]`,
+          ),
+        });
       }),
   });
   const locked = useLockNotice(vials, busy);
@@ -62,6 +66,9 @@ export function Laboratory({
         selected={from}
         disabled={!active}
         onSelect={tap}
+        takePour={takePour}
+        watching
+        onRest={onRest}
       />
       <output className="sr-only">{locked}</output>
       <p className="hint">
