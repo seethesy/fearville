@@ -12,12 +12,13 @@ const tokenA = randomBytes(32).toString('base64url'),
   tokenC = randomBytes(32).toString('base64url');
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 const nativeCode = randomBytes(32).toString('base64url'),
+  expiredCode = randomBytes(32).toString('base64url'),
   verifier = randomBytes(32).toString('base64url');
 d1(
   `INSERT INTO accounts(id,name,email,created) VALUES ('${a}','Test A','a@example.invalid',0),('${b}','Test B','b@example.invalid',0),('${c}','Test C','c@example.invalid',0);
 INSERT INTO account_sessions(hash,account,expires) VALUES ('${hash(tokenA)}','${a}',${Date.now() + 600000}),('${hash(tokenB)}','${b}',${Date.now() + 600000}),('${hash(tokenC)}','${c}',${Date.now() + 600000});
 INSERT INTO identities(id,account,provider) VALUES ('google:${a}','${a}','google'),('google:${b}','${b}','google'),('google:${c}','${c}','google');
-INSERT INTO native_codes(hash,account,challenge,expires) VALUES ('${hash(nativeCode)}','${a}','${createHash('sha256').update(verifier).digest('base64url')}',${Date.now() + 60000});`,
+INSERT INTO native_codes(hash,account,challenge,expires) VALUES ('${hash(nativeCode)}','${a}','${createHash('sha256').update(verifier).digest('base64url')}',${Date.now() + 60000}),('${hash(expiredCode)}','${a}','${createHash('sha256').update(verifier).digest('base64url')}',${Date.now() - 1000});`,
 );
 async function call(path, account = '', body, member = '') {
   const response = await fetch(base + path, {
@@ -89,13 +90,22 @@ const exchanged = await call('/api/accounts/exchange', '', {
   verifier,
 });
 assert.equal(exchanged.status, 200);
-const tokenA2 = exchanged.data.accountToken;
-assert.match(exchanged.cookie, /ct_account=[^;]+; HttpOnly; Secure/);
-assert.equal(
-  (await call('/api/accounts/exchange', '', { code: nativeCode, verifier }))
-    .status,
-  400,
-);
+// The session is in the HttpOnly cookie alone, never where page scripts read.
+assert.deepEqual(exchanged.data, { ok: true });
+const tokenA2 = /ct_account=([^;]+); HttpOnly; Secure/.exec(
+  exchanged.cookie,
+)?.[1];
+assert.ok(tokenA2, 'the exchange sets the session cookie');
+const byCookie = await fetch(base + '/api/accounts', {
+  headers: { Cookie: 'ct_account=' + tokenA2, 'cf-connecting-ip': prefix },
+});
+assert.equal((await json(byCookie, '/api/accounts')).account.id, a);
+for (const code of [nativeCode, expiredCode])
+  assert.equal(
+    (await call('/api/accounts/exchange', '', { code, verifier })).status,
+    400,
+    'a used or expired code is refused',
+  );
 assert.equal((await call('/api/accounts', tokenA2)).data.account.id, a);
 assert.equal(
   (await call('/api/accounts', tokenA2)).data.profile.settings.showTips,

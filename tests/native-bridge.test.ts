@@ -9,6 +9,7 @@ import {
   nativeCue,
   nativeKeepAwake,
   onLifecycle,
+  openSignIn,
   secureStorage,
   share,
   NATIVE_EVENT,
@@ -215,4 +216,25 @@ void test('a shell that offers system sign-in declares the auth capability', () 
   assert.equal(hasCapability('auth'), true);
   fakeWindow(fakeNative(['haptics']).host);
   assert.equal(hasCapability('auth'), false);
+});
+
+void test('the sign-in window waits for a result that arrives after the call answers', async () => {
+  const native = fakeNative(['auth'], () => true);
+  const win = fakeWindow(native.host);
+  const send = (detail: unknown) =>
+    win.dispatchEvent(new CustomEvent(NATIVE_EVENT, { detail }));
+  const result = openSignIn('https://fearville.app/start');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(native.calls, [
+    ['auth.open', { url: 'https://fearville.app/start' }],
+  ]);
+  send({ type: 'lifecycle', state: 'resume' });
+  send({ type: 'signin', code: 'first', error: null });
+  send({ type: 'signin', code: 'second', error: null });
+  assert.deepEqual(await result, { status: 'returned', code: 'first' });
+
+  fakeWindow(fakeNative(['haptics']).host);
+  assert.deepEqual(await openSignIn('https://fearville.app/start'), {
+    status: 'failed',
+  });
 });
