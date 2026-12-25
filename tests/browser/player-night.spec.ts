@@ -52,7 +52,7 @@ async function layout(page: Page) {
 }
 
 /** The Tonight card sits first under the page's header and is fully on
- * screen, above the phone's floating navigation bar. Measured as a player
+ * screen, above the phone's navigation bar. Measured as a player
  * sees the page: without the Sandbox toolbar, scrolled to the top. */
 async function expectTonightFirst(page: Page, phone: boolean) {
   const toolbar = page.locator('.sandbox-toolbar');

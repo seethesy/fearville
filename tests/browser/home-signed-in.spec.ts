@@ -61,7 +61,7 @@ const hostButton = (page: Page) =>
 const sandboxButton = (page: Page) =>
   page.getByRole('button', { name: /^Practice in the sandbox/ });
 
-/** The element ends above the floating bar on a phone, or the screen's foot. */
+/** The element ends above the bar on a phone, or the screen's foot. */
 async function expectOnFirstScreen(page: Page, locator: Locator) {
   await expect(locator).toBeVisible();
   const bottom = await locator.evaluate(

@@ -101,7 +101,7 @@ export default function Account() {
   }
   return (
     <HubShell
-      active="Account"
+      active="Profile"
       title={
         tab === 'settings' ? 'Your preferences.' : 'Your place in the town.'
       }

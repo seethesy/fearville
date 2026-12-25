@@ -8,7 +8,6 @@ h2,
 }
 .hub {
   min-height: 100dvh;
-  background: var(--background);
   color: var(--foreground);
 }
 .hub a,
@@ -68,7 +67,7 @@ h2,
   gap: 12px;
   font-size: 1.9rem;
   text-decoration: none;
-  color: #f9f0e8;
+  color: var(--bright);
   flex-shrink: 0;
 }
 .hub-brand img {

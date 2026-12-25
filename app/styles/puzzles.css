@@ -903,10 +903,11 @@
 }
 
 /* Phones: the playing screen gives the whole screen to the puzzle. Its own
-   top row stands in for the shell's, the floating navigation bar hides (Back
+   top row stands in for the shell's, the navigation bar hides (Back
    leaves the puzzle), and the tools form a row along the bottom edge. */
 @media (max-width: 800px) {
-  .puzzle-room-playing .shell-side {
+  .puzzle-room-playing .shell-side,
+  .puzzle-room-playing .shell-body::after {
     display: none;
   }
   .puzzle-room-playing .shell-body {

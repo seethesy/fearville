@@ -27,7 +27,7 @@ async function hideSandboxToolbar(page: Page) {
 
 /**
  * The element is on the first screen: inside the viewport at the top of the
- * page and, on a phone, above the floating tab bar.
+ * page and, on a phone, above the tab bar.
  */
 async function expectOnFirstScreen(page: Page, locator: Locator) {
   await page.evaluate(() => window.scrollTo(0, 0));

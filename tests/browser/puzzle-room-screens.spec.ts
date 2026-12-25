@@ -140,7 +140,7 @@ test.describe('phone', () => {
       page,
     }) => {
       await openPuzzle(page, pattern);
-      // The playing screen has its own top row and no floating bar.
+      // The playing screen has its own top row and no bottom bar.
       await expect(page.locator('.shell-nav')).toBeHidden();
       await expect(page.locator('.shell-side')).toBeHidden();
       await expectNoChooser(page);

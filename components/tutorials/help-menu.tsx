@@ -153,7 +153,7 @@ export function HelpMenu({
           {account && (
             <p className="hint">
               Want every tutorial to pop up again? Use Show tutorials again in
-              Account → Settings.
+              Profile → Settings.
             </p>
           )}
           {tipSession && (

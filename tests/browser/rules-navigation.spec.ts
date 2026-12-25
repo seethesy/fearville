@@ -182,14 +182,14 @@ test('Rules: sections collapse, search filters and the index jumps', async ({
   }
 });
 
-test('Rules tab in a game: the floating buttons sit above the floating bar', async ({
+test('Rules tab in a game: the floating buttons sit above the bar', async ({
   page,
 }) => {
   await skipTutorials(page);
   await closeNightPopups(page);
   await page.setViewportSize(PHONE);
   await openFixture(page, 'discussion');
-  // The shell's floating bar: the Storyteller's (Rules is under More),
+  // The shell's bar: the Storyteller's (Rules is under More),
   // then a player's.
   const bar = page.locator('.shell-nav');
   for (const seat of ['Storyteller', 'Player 2']) {

@@ -105,7 +105,7 @@ export default function Wallet() {
     return text('wallet.adjustment');
   }
   return (
-    <HubShell active="Account" title={text('wallet.title')}>
+    <HubShell active="Profile" title={text('wallet.title')}>
       {!account ? (
         <>
           <p>{text('wallet.guest')}</p>

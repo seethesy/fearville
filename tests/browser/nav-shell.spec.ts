@@ -1,19 +1,19 @@
-// One navigation shell for the hub and the Puzzle Room: a floating bar with
-// five labelled destinations on a phone, the same five in a left sidebar on
-// a PC, and Help and Settings on every page.
+// One navigation shell for the hub and the Puzzle Room: a bar of five icons
+// on a phone, the same five with their words in a left sidebar on a PC, and
+// Help and Settings on every page.
 import { expect, test, type Page } from '@playwright/test';
 import { skipTutorials } from './support';
 import { ownRateLimit } from './puzzles';
 
 const PHONE = { width: 390, height: 844 };
 const WIDE = { width: 1440, height: 900 };
-const DESTINATIONS = ['Play', 'Puzzles', 'Social', 'Rules', 'Account'];
+const DESTINATIONS = ['Play', 'Puzzles', 'Social', 'Rules', 'Profile'];
 const PAGES = [
   { path: '/', current: 'Play' },
   { path: '/puzzles', current: 'Puzzles' },
   { path: '/friends', current: 'Social' },
   { path: '/rules', current: 'Rules' },
-  { path: '/account', current: 'Account' },
+  { path: '/account', current: 'Profile' },
 ];
 
 const nav = (page: Page) =>
@@ -42,14 +42,13 @@ async function readNav(page: Page) {
         const label = item.querySelector('.shell-label')!;
         const icon = item.querySelector('svg')!;
         return {
-          name: (item.textContent ?? '').trim(),
+          name: (label.textContent ?? '').trim(),
           current: item.getAttribute('aria-current'),
           box: round(item.getBoundingClientRect()),
+          labelShown: getComputedStyle(label).clipPath === 'none',
           labelHeight: Math.round(label.getBoundingClientRect().height),
-          labelSize: parseFloat(getComputedStyle(label).fontSize),
-          iconAbove:
-            icon.getBoundingClientRect().bottom <=
-            label.getBoundingClientRect().top + 1,
+          iconScale: new DOMMatrix(getComputedStyle(icon).transform).a,
+          iconColor: getComputedStyle(icon).color,
         };
       }),
     };
@@ -59,11 +58,18 @@ async function readNav(page: Page) {
 /** The same five destinations, one marked current, and no second navigation. */
 async function expectDestinations(page: Page, current: string, where: string) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(nav(page).getByRole('link')).toHaveText(DESTINATIONS);
-  await expect(
-    nav(page).locator('[aria-current="page"]'),
-    `${where}: current destination`,
-  ).toHaveText([current]);
+  // By spoken name: a phone shows the icons alone.
+  await expect(nav(page).getByRole('link')).toHaveCount(DESTINATIONS.length);
+  for (const [i, name] of DESTINATIONS.entries())
+    await expect(
+      nav(page).getByRole('link').nth(i),
+      `${where}: ${name}`,
+    ).toHaveAccessibleName(new RegExp(`^${name}( \\d+ waiting)?$`));
+  const marked = nav(page).locator('[aria-current="page"]');
+  await expect(marked, `${where}: current destination`).toHaveCount(1);
+  await expect(marked).toHaveAccessibleName(
+    new RegExp(`^${current}( \\d+ waiting)?$`),
+  );
   // The shell's navigation is the only one around the page's content (the
   // rulebook keeps its jump list inside the page).
   await expect(
@@ -93,7 +99,7 @@ async function expectHelpAndSettings(page: Page, where: string) {
   }
 }
 
-test('On a phone every hub page and the Puzzle Room share one floating bar', async ({
+test('On a phone every hub page and the Puzzle Room share one bar of icons', async ({
   page,
 }) => {
   await skipTutorials(page);
@@ -105,22 +111,18 @@ test('On a phone every hub page and the Puzzle Room share one floating bar', asy
     await page.goto(path);
     await expectDestinations(page, current, path);
     const bar = await readNav(page);
-    // A floating bar: fixed above the bottom edge, inside the side margins.
+    // The bar lies along the bottom edge, from side to side.
     expect(bar.position, `${path}: bar position`).toBe('fixed');
-    expect(bar.box.left, `${path}: bar left`).toBeGreaterThanOrEqual(8);
-    expect(bar.box.left + bar.box.width).toBeLessThanOrEqual(PHONE.width - 8);
-    expect(bar.box.top + bar.box.height).toBeLessThan(PHONE.height);
-    expect(bar.box.top).toBeGreaterThan(PHONE.height - 120);
+    expect(bar.box.left, `${path}: bar left`).toBe(0);
+    expect(bar.box.width, `${path}: bar width`).toBe(PHONE.width);
+    expect(bar.box.top + bar.box.height).toBe(PHONE.height);
+    expect(bar.box.top).toBeGreaterThan(PHONE.height - 80);
+    const resting = bar.items.find((item) => !item.current)!;
     for (const item of bar.items) {
-      // Every destination shows its icon above a readable label.
-      expect(item.labelHeight, `${path}: ${item.name} label`).toBeGreaterThan(
-        0,
-      );
-      expect(
-        item.labelSize,
-        `${path}: ${item.name} size`,
-      ).toBeGreaterThanOrEqual(12);
-      expect(item.iconAbove, `${path}: ${item.name} icon`).toBe(true);
+      // Icons alone; the current one is lit.
+      expect(item.labelShown, `${path}: ${item.name} label`).toBe(false);
+      if (item.current)
+        expect(item.iconColor, `${path}: lit`).not.toBe(resting.iconColor);
       expect(
         item.box.width,
         `${path}: ${item.name} width`,
@@ -159,11 +161,36 @@ test('On a phone every hub page and the Puzzle Room share one floating bar', asy
     );
   }
 
+  // The narrowest phone keeps every target.
+  await page.setViewportSize({ width: 320, height: 600 });
+  for (const item of (await readNav(page)).items) {
+    expect(item.box.width, `320: ${item.name}`).toBeGreaterThanOrEqual(44);
+    expect(item.box.height, `320: ${item.name}`).toBeGreaterThanOrEqual(44);
+  }
+  await page.setViewportSize(PHONE);
+
   // Puzzles opens the Puzzle Room from another page.
   await page.goto('/rules');
   await nav(page).getByRole('link', { name: 'Puzzles' }).click();
   await expect(page).toHaveURL(/\/puzzles$/);
   await expectDestinations(page, 'Puzzles', 'after tapping Puzzles');
+});
+
+test('The current icon grows, and is only lit under Reduce motion', async ({
+  page,
+}) => {
+  // The suite starts with animations off.
+  await page.addInitScript(() => localStorage.removeItem('fearville-motion'));
+  await skipTutorials(page);
+  await page.setViewportSize(PHONE);
+  await page.goto('/rules');
+  const sizes = async () =>
+    (await readNav(page)).items.map((item) => item.iconScale.toFixed(2));
+  await expect.poll(sizes).toEqual(['1.00', '1.00', '1.00', '1.12', '1.00']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(sizes).toEqual(['1.00', '1.00', '1.00', '1.00', '1.00']);
+  const { items } = await readNav(page);
+  expect(items[3].iconColor).not.toBe(items[0].iconColor);
 });
 
 test('On a PC every hub page and the Puzzle Room share one sidebar', async ({
@@ -178,7 +205,7 @@ test('On a PC every hub page and the Puzzle Room share one sidebar', async ({
     await page.goto(path);
     await expectDestinations(page, current, path);
     const bar = await readNav(page);
-    // A left sidebar: the items stack, each with its label beside its icon.
+    // A left sidebar: the items stack, each with its word beside its icon.
     expect(
       bar.box.left + bar.box.width,
       `${path}: sidebar`,
@@ -187,7 +214,7 @@ test('On a PC every hub page and the Puzzle Room share one sidebar', async ({
       expect(item.labelHeight, `${path}: ${item.name} label`).toBeGreaterThan(
         0,
       );
-      expect(item.iconAbove, `${path}: ${item.name} icon`).toBe(false);
+      expect(item.labelShown, `${path}: ${item.name} label`).toBe(true);
       expect(item.box.height).toBeGreaterThanOrEqual(44);
       if (i)
         expect(item.box.top, `${path}: stacked`).toBeGreaterThan(
@@ -226,7 +253,7 @@ test('On a PC every hub page and the Puzzle Room share one sidebar', async ({
   }
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/account$/);
-  await expectDestinations(page, 'Account', 'after Enter on Account');
+  await expectDestinations(page, 'Profile', 'after Enter on Profile');
 });
 
 test('A guest sees the same five destinations and no player in the sidebar', async ({
@@ -252,7 +279,7 @@ test('A puzzle in play has the whole phone; a PC keeps the sidebar', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Escape Fearville' }),
   ).toBeVisible();
-  // The one exception to the floating bar: Back leaves the puzzle instead.
+  // The one screen without the bar: Back leaves the puzzle instead.
   await expect(nav(page)).toBeHidden();
   await expect(page.locator('nav:not(main nav)')).toHaveCount(1);
   await page.getByRole('button', { name: 'Back to Puzzle Room' }).click();
