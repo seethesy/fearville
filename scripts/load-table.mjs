@@ -8,8 +8,8 @@ import WebSocket from 'ws';
 import { TableConnection } from '../lib/game/socket-client.ts';
 import { boardMoves } from '../lib/rite/board.ts';
 import { pour } from '../lib/rite/lab.ts';
-import { claimSeats } from '../tests/claim-seats.mjs';
-import { startPicks } from '../tests/start-picks.mjs';
+import { claimSeats } from '../tests/claim-seats.ts';
+import { startPicks } from '../tests/start-picks.ts';
 import { dealCommands } from '../lib/staging/role-set.ts';
 
 export function targetURL(input) {
@@ -433,6 +433,22 @@ async function play(table, options) {
     await host.control('finishDay');
   }
 }
+/**
+ * Play the tables and write the report.
+ * @param {{ url: string, tables: number, players: number, cycles: number, bursts: number, output: string }} options
+ * @param {{
+ *   sessionFetch?: (url: string, options?: { method?: string, headers?: Record<string, string>, body?: string }) => Promise<Response>,
+ *   accountToken?: string,
+ *   entryDelay?: number,
+ * }} [setup]
+ * @returns {Promise<{
+ *   passed: boolean,
+ *   actions: { action: string }[],
+ *   fanout: { viewerCount: number }[],
+ *   errors: { kind: string }[],
+ *   reconnects: number,
+ * }>}
+ */
 export async function runLoad(
   options,
   {

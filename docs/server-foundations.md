@@ -29,6 +29,7 @@ without importing the game store.
 | ---------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `json(data, status?, headers?)`                                  | `response.ts`    | JSON with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`                                                           |
 | `errorResponse(e, where?)`                                       | `response.ts`    | Classifies a thrown value (below). `where` is the `Request` (only its path is logged) or a label such as `'/api/flags'`                      |
+| `logTableFault(e, place, table?)`                                | `response.ts`    | Logs what a background step of a live table threw, where no reply waits for it (below)                                                       |
 | `checkOrigin(r)`                                                 | `response.ts`    | Rejects a cross-origin `Origin` header. Call first in write handlers                                                                         |
 | `UserError(message, status?, code?)`, `requireThat(ok, message)` | `response.ts`    | A deliberate, player-facing failure (status 400 unless a 4xx is given; `code` goes in the body). `requireThat` throws one when `ok` is falsy |
 | `hash(token)`                                                    | `credentials.ts` | Lowercase hex SHA-256; credentials are stored as hashes                                                                                      |
@@ -50,6 +51,19 @@ without importing the game store.
 
 Every error body carries a `requestId` (a fresh UUID), and each log entry
 carries the same one, so a player's report finds its log line.
+
+A step of a live table that has no reply to send (a push to its sockets, the
+save after a reply, a turn of the AI Storyteller, the end of house visits, a
+Village Square message passed on) calls `logTableFault` where it catches the
+error, then carries on as it would. The entry has the shape of a request
+fault's, so both are found by the same search: `server_error` (or
+`database_error` for a `D1_ERROR`) with `requestId`, `path` (the step, such as
+`GameTable.save`), `table` (the table's code), `name` and `stack`. The engine
+and the views build messages from game data, so the entry and its stack leave
+the message out; only a `D1_ERROR` keeps its own. Unlike `errorResponse` it
+logs a `UserError` too, because no player is told of it. The AI Storyteller's
+code stays pure: `directorTurn` hands back what it caught as `faults`, and the
+table object logs them.
 
 Socket acks (`lib/game/table-object/sockets.ts`) and stored action receipts
 (`lib/game/table-object/actions.ts`) build their `error`/`status` through
@@ -165,12 +179,12 @@ index on that column.
 
 | Test                                                               | Covers                                                             |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `tests/flags.test.ts`, `tests/switches-integration.mjs`            | Switch catalog and admin flow                                      |
-| `tests/accounts.test.ts`, `tests/accounts-integration.mjs`         | Account sessions                                                   |
+| `tests/flags.test.ts`, `tests/switches-integration.ts`            | Switch catalog and admin flow                                      |
+| `tests/accounts.test.ts`, `tests/accounts-integration.ts`         | Account sessions                                                   |
 | `tests/runtime-config.test.ts`                                     | Environment selection, the staging tools gate and response headers |
-| `tests/admin-integration.mjs`, `tests/concurrency-integration.mjs` | Authorization and credential guards (HTTP, CI)                     |
+| `tests/admin-integration.ts`, `tests/concurrency-integration.ts` | Authorization and credential guards (HTTP, CI)                     |
 
 | `tests/http-response.test.ts` | `errorResponse` classes, status, text and log entries |
 
 | `tests/rate-limit.test.ts` | Rate-limit counting, keys, per-credential isolation, 429 |
-| `tests/rate-limits-integration.mjs`, `tests/accounts-integration.mjs` | 429 for HTTP table-action and account-write bursts (CI) |
+| `tests/rate-limits-integration.ts`, `tests/accounts-integration.ts` | 429 for HTTP table-action and account-write bursts (CI) |

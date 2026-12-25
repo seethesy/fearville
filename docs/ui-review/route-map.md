@@ -25,6 +25,8 @@ Open **https://staging.fearville.app/staging** in a browser that is **not signed
   Storyteller. Fixtures are Sandbox tables: 12 dummy seats, timers off. Pick a seat in the
   **Storyteller / seat** selector at the top of the table (`SANDBOX · TIMERS DISABLED`) to see that
   player's screen. Opening the same fixture again resets it.
+- **Throw a test error** → sends one crash report from staging and says so under the button
+  ([crash-reports.md](../crash-reports.md)).
 
 | Fixture                                      | Code                                | State                                                                                                               |
 | -------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

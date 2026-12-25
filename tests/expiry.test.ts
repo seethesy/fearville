@@ -7,7 +7,10 @@ import { dropPublishedText, publishedText } from '../lib/ui-text/published.ts';
 import { UI_TEXT } from '../lib/ui-text/registry.ts';
 import { statRowsSql } from '../lib/feedback/report.ts';
 import { DEFAULT_AVATAR, normalizeAvatar } from '../lib/game/avatars.ts';
-import { migrationNumberProblems } from '../scripts/check-migrations.mjs';
+import {
+  migrationNumberProblems,
+  migrationSqlProblems,
+} from '../scripts/check-migrations.mjs';
 import { migratedD1 } from './sqlite-d1.ts';
 
 type Sqlite = ReturnType<typeof migratedD1>['sqlite'];
@@ -319,4 +322,109 @@ void test('a migration may not reuse a number', () => {
     migrationNumberProblems([...applied, 'next.sql'])[0],
     /^next\.sql: a migration is named/,
   );
+});
+
+const DESTRUCTIVE_SQL: [kind: RegExp, sql: string][] = [
+  [/DROP TABLE accounts\./, 'DROP TABLE `accounts`;'],
+  [/DROP TABLE accounts\./, 'drop table if exists accounts'],
+  [
+    /DROP COLUMN accounts\.handle\./,
+    'ALTER TABLE `accounts` DROP COLUMN `handle`;',
+  ],
+  [/DROP COLUMN accounts\.handle\./, 'ALTER TABLE accounts DROP handle;'],
+  [/RENAME of accounts\./, 'ALTER TABLE `accounts` RENAME TO `players`;'],
+  [
+    /RENAME of accounts\.handle\./,
+    'ALTER TABLE `accounts` RENAME COLUMN `handle` TO `name`;',
+  ],
+  [
+    /RENAME of accounts\.handle\./,
+    'ALTER TABLE accounts RENAME handle TO name;',
+  ],
+  [/DELETE FROM sessions\./, "DELETE FROM sessions WHERE code='A';"],
+  [
+    /DELETE FROM sessions\./,
+    'WITH old AS (SELECT 1) DELETE /* all */ FROM `sessions`;',
+  ],
+  [
+    /table rebuild of accounts\./,
+    `PRAGMA foreign_keys=OFF;--> statement-breakpoint
+CREATE TABLE \`__new_accounts\` (\`id\` text PRIMARY KEY NOT NULL);
+--> statement-breakpoint
+INSERT INTO \`__new_accounts\`("id") SELECT "id" FROM \`accounts\`;--> statement-breakpoint
+DROP TABLE \`accounts\`;--> statement-breakpoint
+ALTER TABLE \`__new_accounts\` RENAME TO \`accounts\`;--> statement-breakpoint
+PRAGMA foreign_keys=ON;`,
+  ],
+  [
+    /ADD COLUMN accounts\.age is NOT NULL without a DEFAULT\./,
+    'ALTER TABLE `accounts` ADD `age` integer NOT NULL;',
+  ],
+  [
+    /ADD COLUMN accounts\.age is NOT NULL without a DEFAULT\./,
+    'ALTER TABLE accounts ADD COLUMN age integer NOT NULL CHECK(age IN (1, 2));',
+  ],
+];
+
+void test('a migration may not drop, rename, rebuild, delete or require', () => {
+  for (const [kind, sql] of DESTRUCTIVE_SQL) {
+    // Also after a statement and a trigger that are fine.
+    const later = `CREATE TABLE a (id text);
+CREATE TRIGGER t AFTER INSERT ON a BEGIN UPDATE a SET id='x'; END;
+${sql}`;
+    for (const text of [sql, later]) {
+      const { problems, notice } = migrationSqlProblems('0099_x.sql', text);
+      assert.equal(problems.length, 1, text);
+      assert.match(problems[0], /^0099_x\.sql: .+additive only.+deploy\.md/);
+      assert.match(problems[0], kind);
+      assert.equal(notice, null);
+    }
+  }
+});
+
+void test('a marked destructive migration passes with a notice', () => {
+  for (const [, sql] of DESTRUCTIVE_SQL) {
+    const { problems, notice } = migrationSqlProblems(
+      '0099_x.sql',
+      `-- destructive: nothing reads it since the last release\n${sql}`,
+    );
+    assert.deepEqual(problems, []);
+    assert.match(
+      notice!,
+      /^0099_x\.sql is marked destructive \(.+\): nothing reads it since the last release$/,
+    );
+  }
+  // The marker needs its reason, on the first line.
+  for (const marker of ['-- destructive:', '-- drops it\n-- destructive: old'])
+    assert.equal(
+      migrationSqlProblems('0099_x.sql', `${marker}\nDROP TABLE a;`).problems
+        .length,
+      1,
+      marker,
+    );
+});
+
+void test('additive statements, triggers, comments and quoted text pass the migration check', () => {
+  for (const sql of [
+    'CREATE TABLE a (id text NOT NULL REFERENCES b(id) ON DELETE cascade);',
+    'ALTER TABLE a ADD b text;',
+    "ALTER TABLE `a` ADD `b` text DEFAULT 'x' NOT NULL;",
+    'ALTER TABLE a ADD COLUMN b integer NOT NULL DEFAULT (1 + (2));',
+    'ALTER TABLE a ADD b text CHECK(b IS NOT NULL);',
+    "UPDATE a SET b='c' WHERE d=1;",
+    `CREATE TRIGGER t AFTER DELETE ON a WHEN json_valid(OLD.b) BEGIN
+  DELETE FROM c WHERE d=(SELECT CASE WHEN e THEN 1 END FROM f);
+  DELETE FROM g;
+END;`,
+    'CREATE TEMP TRIGGER t BEFORE INSERT ON a BEGIN DELETE FROM b; END',
+    '-- DROP TABLE a;\n/* DELETE FROM a; */ CREATE INDEX i ON a (b);',
+    "INSERT INTO a VALUES ('it''s; DROP TABLE a; DELETE FROM a');",
+    'CREATE TABLE "DROP TABLE a" (`delete from b` text, [rename to c] text);',
+    'ALTER TABLE a ADD `not null` text;',
+  ])
+    assert.deepEqual(
+      migrationSqlProblems('0099_x.sql', sql),
+      { problems: [], notice: null },
+      sql,
+    );
 });

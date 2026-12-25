@@ -18,7 +18,9 @@ import { AccountProvider } from '@/components/hub/account-context';
 import { TutorialProvider } from '@/components/tutorials/provider';
 import { NativeShell } from '@/components/native-shell';
 import { MaintenanceBanner } from '@/components/remote-switches';
-import { currentEnvironment } from '@/lib/runtime/environment';
+import { CrashReports } from '@/components/crash-reports';
+import { CRASH_CONFIG_META } from '@/lib/crash-reports/config';
+import { currentEnvironment, pageCrashConfig } from '@/lib/runtime/environment';
 import { OpeningMotion } from '@/components/opening-motion';
 import { FIRST_PAINT_SCRIPT } from '@/lib/first-paint';
 export const viewport: Viewport = {
@@ -44,11 +46,19 @@ export function generateMetadata(): Metadata {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const crashReports = pageCrashConfig();
   return (
     // The first-paint script marks <html> before React hydrates.
     <html lang="en" className="dark" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT_SCRIPT }} />
+        {crashReports && (
+          <meta
+            name={CRASH_CONFIG_META}
+            content={JSON.stringify(crashReports)}
+          />
+        )}
+        <CrashReports />
         <NativeShell />
         <MaintenanceBanner />
         {currentEnvironment() === 'staging' && (

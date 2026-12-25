@@ -1,0 +1,55 @@
+name: Flaky tests
+
+# After a CI run on main: re-runs the failed jobs once, starts Deploy when they
+# then pass, and records what was flaky on the "Flaky tests on main" issue.
+# After a nightly run: records its failures there. All of it is decided in
+# scripts/flaky-tests.mjs; the policy is in docs/testing.md#flaky-tests.
+#
+# By hand, with a run id: prints what it would do for that run, and does
+# nothing.
+on:
+  workflow_run:
+    workflows: ['CI', 'Nightly tests']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run to look at; prints what would happen, changes nothing'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write # re-run jobs, read logs, start Deploy
+  issues: write # the "Flaky tests on main" issue
+
+jobs:
+  # The job that restarts a run also waits for its second attempt, so a later
+  # attempt needs no run of its own. `branches` also lets in a pull request
+  # from a fork's `main`; it stops here and again in the script.
+  follow-up:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion))
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      # Only main's own scripts: nothing is installed or built, and no test of
+      # the commit that failed runs here.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22.x
+      - name: Retry, deploy and record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && '--dry-run' || '' }}
+        run: node scripts/flaky-tests.mjs "$RUN_ID" $DRY_RUN

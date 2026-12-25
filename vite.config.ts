@@ -17,6 +17,21 @@ function soundFiles() {
   }
 }
 
+/** What the app's code needs from Vite anywhere it runs, in the component
+ * tests (tests/components/vitest.config.ts) as well as in the app. */
+export const appSettings = {
+  define: {
+    __FEARVILLE_SOUND_FILES__: JSON.stringify(soundFiles()),
+    __FEARVILLE_BUILD_ID__: JSON.stringify(
+      process.env.GITHUB_SHA ||
+        execFileSync('git', ['rev-parse', 'HEAD'], {
+          encoding: 'utf8',
+        }).trim(),
+    ),
+  },
+  css: { postcss: { plugins: [tailwindcss()] } },
+};
+
 export default defineConfig(async () => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
@@ -28,17 +43,8 @@ export default defineConfig(async () => {
   const { cloudflare } = await import('@cloudflare/vite-plugin');
 
   return {
-    define: {
-      __FEARVILLE_SOUND_FILES__: JSON.stringify(soundFiles()),
-      __FEARVILLE_BUILD_ID__: JSON.stringify(
-        process.env.GITHUB_SHA ||
-          execFileSync('git', ['rev-parse', 'HEAD'], {
-            encoding: 'utf8',
-          }).trim(),
-      ),
-    },
+    ...appSettings,
     build: { sourcemap: 'hidden' as const },
-    css: { postcss: { plugins: [tailwindcss()] } },
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }
       : undefined,

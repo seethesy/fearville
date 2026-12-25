@@ -595,7 +595,10 @@ impairment is zero.
    rule, stops the game instead of guessing.
 2. `propose` works out the step. A clue uses the pinned scorer over the
    stored facts. Under the neutral policy, or if scoring throws, the
-   neutral pick among the same legal options stands in.
+   neutral pick among the same legal options stands in. What was thrown,
+   here or by a step the engine refuses, goes back with the turn as
+   `faults` for the table object to log
+   ([server-foundations](server-foundations.md#http-helpers)).
 3. `commitProposal` checks the proposal against the table as it now
    stands: round, epoch, consent revision, policy, table revision, phase,
    night and day, the obligation's key and the id of the player's choice it
@@ -897,7 +900,7 @@ game.
 | `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                                                                                                                      |
 | `tests/rehearsal.ts`                  | Plays every listed setup from fixed secrets, and one game per size with the Night Rite, for [the coverage report](storyteller-standard-coverage.md), [the opportunity report](storyteller-opportunities.md) and [the lookahead report](storyteller-lookahead.md) |
 
-`tests/automatic-table-integration.mjs` runs the compiled Worker: the
+`tests/automatic-table-integration.ts` runs the compiled Worker: the
 switches, a table with no Storyteller's session, eight devices over HTTP
 and sockets (one of the sizes the list allows), the organizer's start and the casual game it saves. It plays
 no whole game, because the night and day clocks run in real time.

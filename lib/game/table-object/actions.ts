@@ -1,4 +1,4 @@
-import { UserError } from '../../http/response.ts';
+import { logTableFault, UserError } from '../../http/response.ts';
 import { loadDecision } from '../store';
 import { errorResponse } from '@/lib/http';
 import { execute, tick, snapshot, requireThat } from '../engine';
@@ -266,7 +266,10 @@ export function actionMethod(
       // A failed turn never fails the action that was already applied: the
       // alarm takes the turn again. A table people run skips this, so its
       // reply leaves at the same point in the queue as it always has.
-      if (this.game!.director) await this.direct(now).catch(() => false);
+      if (this.game!.director)
+        await this.direct(now).catch((error) =>
+          logTableFault(error, 'GameTable.director', code),
+        );
       const shown = this.game!.director ? this.game! : g;
       if (viewByPush) return { summary, version: this.meta!.version };
       return rite

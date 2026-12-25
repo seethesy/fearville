@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { HubShell } from '@/components/hub/shell';
+import { TEST_CRASH } from '@/lib/crash-reports/error';
 import type { Fixture } from '@/lib/staging/fixtures';
 
 async function post(body: object) {
@@ -28,6 +29,11 @@ export function ReviewPanel({ fixtures }: { fixtures: Fixture[] }) {
       setBusy('');
     }
   };
+  const [crashed, setCrashed] = useState(false);
+  function crash() {
+    setCrashed(true);
+    throw new Error(TEST_CRASH);
+  }
   return (
     <HubShell active="staging" title="UI review">
       <section className="panel stack">
@@ -81,6 +87,21 @@ export function ReviewPanel({ fixtures }: { fixtures: Fixture[] }) {
             </div>
           </div>
         ))}
+      </section>
+      <section className="panel stack">
+        <h2>Crash reports</h2>
+        <p className="muted">
+          Throws an error nothing catches, to check that it arrives in Sentry
+          with readable file names. The page keeps working.
+        </p>
+        <button className="secondary" onClick={crash}>
+          Throw a test error
+        </button>
+        {crashed && (
+          <output className="hint">
+            Test error thrown. On staging it appears in Sentry within a minute.
+          </output>
+        )}
       </section>
     </HubShell>
   );

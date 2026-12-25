@@ -1,0 +1,70 @@
+import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
+import { afterEach, expect, test, vi } from 'vitest';
+import { database } from '@/db';
+import { TABLE_RETENTION } from '@/lib/game/table-object';
+import type { Game } from '@/lib/game/types';
+import { openTable } from './table';
+
+afterEach(() => vi.useRealTimers());
+/** Discovery with a minute left, then a discussion of two. */
+const timed = (game: Game, now: number) => {
+  game.deadline = now + 60_000;
+  game.timers.discussion = 120;
+};
+/** Move the clock the object reads, without waiting. */
+const clock = (now: number) => {
+  vi.useFakeTimers({ toFake: ['Date'], now });
+};
+
+test('the alarm ends a phase whose time is up, with nobody connected, and sets the next one', async () => {
+  const table = await openTable('discovery', timed);
+  const before = (await table.stored())!;
+  const deadline = before.game.deadline!;
+  expect(before.game.phase).toBe('discovery');
+  expect(await table.wakesAt()).toBe(deadline);
+
+  clock(deadline + 1);
+  // An alarm that cannot write D1 has still moved the game on, and is run
+  // again: that write has its own tests in saved-copy.test.ts.
+  expect(await runDurableObjectAlarm(table.stub).catch(() => true)).toBe(true);
+  const after = (await table.stored())!;
+  expect(after.game.phase).toBe('discussion');
+  expect(after.meta.version).toBeGreaterThan(before.meta.version);
+  expect(after.game.deadline).toBe(deadline + 120_000);
+  // In time for the new deadline, or sooner to finish a D1 write.
+  const next = await table.wakesAt();
+  expect(next).toBeGreaterThan(deadline);
+  expect(next).toBeLessThanOrEqual(deadline + 120_000);
+});
+
+test('an alarm that comes early changes nothing and keeps the time', async () => {
+  const table = await openTable('discovery', timed);
+  const before = (await table.stored())!;
+  clock(before.game.deadline! - 1000);
+  await runDurableObjectAlarm(table.stub);
+  const after = (await table.stored())!;
+  expect(after.game.phase).toBe('discovery');
+  expect(after.meta.version).toBe(before.meta.version);
+  expect(await table.wakesAt()).toBe(before.game.deadline);
+});
+
+test('a table nobody has used for the whole retention time is deleted everywhere', async () => {
+  const table = await openTable('lobby');
+  const { meta } = (await table.stored())!;
+  expect(await table.wakesAt()).toBe(meta.retainAt);
+  expect(meta.retainAt).toBeLessThanOrEqual(Date.now() + TABLE_RETENTION);
+
+  clock(meta.retainAt);
+  expect(await runDurableObjectAlarm(table.stub)).toBe(true);
+  expect(await table.stored()).toBeNull();
+  expect(await table.wakesAt()).toBeNull();
+  expect(
+    await runInDurableObject(table.stub, (_, state) => state.storage.list()),
+  ).toHaveLength(0);
+  expect(
+    await database()
+      .prepare('SELECT code FROM sessions WHERE code=?')
+      .bind(table.code)
+      .first(),
+  ).toBeNull();
+});

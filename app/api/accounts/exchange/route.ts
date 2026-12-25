@@ -37,8 +37,9 @@ export async function POST(r: Request) {
     );
     // The app shells (web inside a WebView) sign in through the
     // system browser, then call this same-origin; the HttpOnly cookie signs
-    // the WebView in without exposing the token to page scripts.
-    return json({ accountToken }, 200, {
+    // the WebView in. The token is never in the body, where page scripts
+    // could read it.
+    return json({ ok: true }, 200, {
       'Set-Cookie': cookie(accountCookie, accountToken),
     });
   } catch (e) {

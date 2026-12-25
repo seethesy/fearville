@@ -41,12 +41,12 @@ Validation commands:
 ```powershell
 node --experimental-strip-types --test tests/*.test.ts
 npx tsc --noEmit
-npx oxlint lib/rite components/rite app/api/rite tests/rite.test.ts tests/rite-integration.mjs scripts/rite-design-assets.tsx
+npx oxlint lib/rite components/rite app/api/rite tests/rite.test.ts tests/rite-integration.ts scripts/rite-design-assets.tsx
 npm run build
 node scripts/local-api-test-server.mjs
 # In a second terminal:
 $env:CT_TEST_URL='http://localhost:3001'
-node --experimental-strip-types tests/rite-integration.mjs
+node --experimental-strip-types tests/rite-integration.ts
 ```
 
 The HTTP suite uses local D1 fixtures and cleans up the test room and account. Unit coverage includes exact par, uniqueness, turn validation, grace/timeout, vote anonymity and unanimous resolution, ritual decoding, dawn majority, reward eligibility, hidden-card redaction, persistence and rewind. Browser checks cover 400-pixel layouts, private draft reload, altar edit preservation during polling, tab navigation and free vote cancellation. Swift syntax can be checked on Windows; the iOS simulator build and device visual checks require Xcode on macOS.

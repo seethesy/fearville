@@ -44,11 +44,21 @@ export default function Privacy() {
           until you delete your account.
         </p>
         <p>
-          Data is used only to run Fearville and is stored with the app’s
-          hosting provider. No advertising, no tracking across apps or websites,
-          and no data is sold or shared for others’ purposes. Network addresses
-          are processed for rate limiting and kept in hashed form for about two
-          minutes.
+          When a page crashes, the app sends a crash report to Sentry, a crash
+          reporting service. It holds the error and where in the app’s code it
+          happened, the app version, your browser and operating system, the
+          address of the page without its search part and, at a table, the table
+          code and the phase of the game. It never holds your account or seat,
+          characters, night choices, notes or messages, and Sentry is told not
+          to store your network address. Sentry deletes reports after 90 days at
+          most.
+        </p>
+        <p>
+          Data is used only to run Fearville. Apart from crash reports it is
+          stored with the app’s hosting provider. No advertising, no tracking
+          across apps or websites, and no data is sold or shared for others’
+          purposes. Network addresses are processed for rate limiting and kept
+          in hashed form for about two minutes.
         </p>
         <h2>Retention</h2>
         <p>

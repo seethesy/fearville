@@ -10,7 +10,9 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   PHONE,
   chooseFromDropdown,
+  expectAccessible,
   expectNoSidewaysScroll,
+  onPhone,
   openSizedFixture,
   openTab,
   placeRoleSet,
@@ -61,7 +63,7 @@ for (const [label, size] of [
   ['phone', PHONE],
   ['desktop', WIDE],
 ] as const)
-  test(`${label}: the Setup tab runs four steps, marks what is left and unlocks Start as each is met`, async ({
+  test(`${label}: the Setup tab runs four steps, marks what is left and unlocks Start as each is met${onPhone(size === PHONE)}`, async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -100,6 +102,8 @@ for (const [label, size] of [
     // Roles: a preset fills the role set and clears the mark.
     await step(page, 'Roles').click();
     const roles = page.getByRole('region', { name: 'Roles step' });
+    await expect(roles).toBeVisible();
+    if (size === PHONE) await expectAccessible(page, 'setup');
     await chooseFromDropdown(page, 'Preset', 'Fear and fire');
     await expectMarked(page, 'Roles', false);
     await expectMarked(page, 'Seats', true);

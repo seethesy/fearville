@@ -1,3 +1,4 @@
+import { logTableFault } from '../../http/response.ts';
 import { directorTurn, withoutScoring } from '../storyteller/director.ts';
 import type { TableContext } from './context.ts';
 
@@ -60,6 +61,10 @@ async function steps(this: TableContext, now: number): Promise<boolean> {
       now,
     );
     if (!turn) break;
+    // The turn is worked out by pure game code, which hands back what went
+    // wrong on the way instead of logging it.
+    for (const { at, error } of turn.faults ?? [])
+      logTableFault(error, 'GameTable.director.' + at, this.game.code);
     await this.commit(
       turn.game,
       undefined,

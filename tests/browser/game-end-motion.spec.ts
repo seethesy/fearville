@@ -9,8 +9,11 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
+  controlTime,
+  motionOn,
   openFixture,
   openSizedFixture,
+  passTime,
   skipTutorials,
 } from './support';
 
@@ -20,9 +23,7 @@ const entering = (page: Page) => page.locator('.game-end-entrance');
 
 /** Opens a live game with animations on: the suite switches them off. */
 async function openGame(page: Page, seats?: number) {
-  await page.addInitScript(() =>
-    window.localStorage.removeItem('fearville-motion'),
-  );
+  await motionOn(page);
   await skipTutorials(page);
   await closeNightPopups(page);
   const progress = page.waitForResponse(
@@ -33,14 +34,19 @@ async function openGame(page: Page, seats?: number) {
   await expect(page.locator('.storyteller-ballot')).toBeVisible();
   // A table tour opens once tutorial progress loads. Let it open and be
   // skipped now: skipping it later could outlast the two-second entrance.
+  // Once the page has an answer to the same question asked after the
+  // table's, the table has its own; the tour, if there is one, is open two
+  // frames later.
   await progress;
   const tour = page
     .getByRole('dialog')
     .filter({ has: page.getByRole('button', { name: 'Skip', exact: true }) });
-  await tour
-    .first()
-    .waitFor({ state: 'visible', timeout: 3_000 })
-    .catch(() => undefined);
+  await page.evaluate(async () => {
+    await (await fetch('/api/tutorials', { cache: 'no-store' })).json();
+    await new Promise((drawn) =>
+      requestAnimationFrame(() => requestAnimationFrame(drawn)),
+    );
+  });
   await expect(tour).toHaveCount(0);
 }
 
@@ -70,10 +76,11 @@ type Entrance = {
 };
 
 /**
- * Records the entrance in the page itself, so a slow test runner cannot
- * stretch or shrink the times it reads.
+ * Records the entrance in the page itself and in the page's own time, so a
+ * slow test runner cannot stretch or shrink the times it reads.
  */
 async function watchEntrance(page: Page) {
+  await controlTime(page);
   await page.addInitScript(() => {
     const w = window as unknown as { entrance?: Partial<Entrance> };
     const ms = (el: Element | null | undefined, name: string) =>
@@ -103,6 +110,8 @@ async function watchEntrance(page: Page) {
 }
 
 async function entrance(page: Page) {
+  await expect(entering(page)).toBeVisible();
+  await passTime(page, 3_100);
   await expect
     .poll(() =>
       page.evaluate(

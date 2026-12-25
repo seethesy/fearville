@@ -68,6 +68,50 @@ function pathOf(where?: Request | string) {
   }
 }
 
+// The one log entry of a server fault, whether or not a reply carries its id.
+function logServerFault(
+  event: 'server_error' | 'database_error',
+  requestId: string,
+  path: string,
+  detail: Record<string, unknown>,
+) {
+  console.error({ event, requestId, path, ...detail });
+}
+
+// A stack opens with the error's message. Keep the name and the frames.
+function framesOf(e: Error) {
+  const stack = e.stack ?? '';
+  const at = stack.indexOf(e.message);
+  const rest = at < 0 ? stack : stack.slice(at + e.message.length);
+  const frames = rest.split('\n').filter((line) => /^\s+at /.test(line));
+  return [e.name, ...frames].join('\n');
+}
+
+/**
+ * Logs what a background step of a live table threw. No reply waits for such
+ * a step, so whoever catches the error calls this instead of
+ * {@link errorResponse}; the entry has the same shape, plus the table's code.
+ * `place` names the step, such as `'GameTable.save'`.
+ *
+ * The engine and the views build messages from game data, so the message is
+ * left out of the entry and of its stack. Only a D1 failure keeps its own:
+ * it names tables and columns, never values.
+ */
+export function logTableFault(e: unknown, place: string, table?: string) {
+  const requestId = crypto.randomUUID();
+  if (!(e instanceof Error)) {
+    logServerFault('server_error', requestId, place, { table, name: typeof e });
+    return;
+  }
+  const d1 = e.message.startsWith('D1_ERROR');
+  logServerFault(d1 ? 'database_error' : 'server_error', requestId, place, {
+    table,
+    name: e.name,
+    ...(d1 && { message: e.message }),
+    stack: framesOf(e),
+  });
+}
+
 /**
  * Maps a thrown value to a response. A {@link UserError} (including
  * `requireThat` failures) is a deliberate, player-facing failure that
@@ -81,7 +125,7 @@ export function errorResponse(e: unknown, where?: Request | string) {
   const path = pathOf(where);
   const requestId = crypto.randomUUID();
   const serverError = (entry: Record<string, unknown>) => {
-    console.error({ event: 'server_error', requestId, path, ...entry });
+    logServerFault('server_error', requestId, path, entry);
     return json({ error: SERVER_ERROR, code: 'SERVER_ERROR', requestId }, 500);
   };
   if (!(e instanceof Error)) return serverError({ name: typeof e });
@@ -99,10 +143,7 @@ export function errorResponse(e: unknown, where?: Request | string) {
       401,
     );
   if (message.startsWith('D1_') || message.includes('SQLITE')) {
-    console.error({
-      event: 'database_error',
-      requestId,
-      path,
+    logServerFault('database_error', requestId, path, {
       name: e.name,
       message,
     });

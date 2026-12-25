@@ -5,8 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
+  controlTime,
   createLobby,
   joinAsGuest,
+  passTime,
   skipTutorials,
 } from './support';
 
@@ -54,6 +56,7 @@ for (const [width, size] of [
   test(`on a ${width}, Music at 0 fetches no track, and raising it starts one`, async ({
     page,
   }) => {
+    await controlTime(page);
     await skipTutorials(page);
     await page.setViewportSize(size);
     await createLobby(page, 'Music Storyteller');
@@ -63,13 +66,15 @@ for (const [width, size] of [
       await page.goto('/table');
       await expect(page.locator('#main-content')).toBeVisible();
       await tapTable(page);
-      await page.waitForTimeout(1_000);
+      await passTime(page, 5_000);
+      const dialog = await openSettings(page);
       expect([...requested]).toEqual([]);
 
-      const dialog = await openSettings(page);
       await dialog.getByRole('slider', { name: 'Music volume' }).fill('60');
       await expect.poll(() => requested.size).toBe(1);
-      await page.waitForTimeout(1_000);
+      await passTime(page, 5_000);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
       expect(requested.size, 'one track, not the next one too').toBe(1);
     } finally {
       await saveSettings(page, {});
@@ -104,6 +109,7 @@ for (const [width, size, other] of [
       await page.keyboard.press('Escape');
 
       const guest = await second.newPage();
+      await controlTime(guest);
       await skipTutorials(guest);
       const player = musicRequests(guest);
       await joinAsGuest(guest, code, 'Music Player');
@@ -114,7 +120,8 @@ for (const [width, size, other] of [
       await expect(dialog.getByText(ELSEWHERE)).toBeVisible();
       await guest.keyboard.press('Escape');
       await tapTable(guest);
-      await guest.waitForTimeout(1_500);
+      await passTime(guest, 5_000);
+      await openSettings(guest);
       expect([...player], 'a player plays no music in person').toEqual([]);
     } finally {
       await second.close();

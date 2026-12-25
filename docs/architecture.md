@@ -50,6 +50,10 @@ integration test server's bindings); the staging tools refuse a missing or
 unknown value. Deploys run only in CI:
 [deploy-pipeline.md](deploy-pipeline.md), [cloudflare-deploy.md](cloudflare-deploy.md).
 
+The browser sends crash reports straight to Sentry, the one outside service it
+posts to; `SENTRY_BROWSER_DSN` turns them on per environment
+([crash-reports.md](crash-reports.md)).
+
 ## Clients
 
 - **Web**: the same Worker renders the hub (`app/page.tsx` and sibling routes)
@@ -86,6 +90,10 @@ client ─► app/api/game/route.ts ─► authMember()      (lib/game/store.ts,
    only changed SQLite parts before replying.
 3. Each viewer receives a filtered view built by `lib/game/view.ts`; hidden
    information never leaves the server unfiltered.
+
+The table object is tested in the Workers runtime itself, with direct access
+to its storage, alarm and sockets ([testing.md](testing.md#table-object-tests)),
+and over HTTP and WebSocket by the integration suites.
 
 Details, retention, alarms and the D1 compatibility projection:
 [realtime.md](realtime.md). Domain map: [game-engine.md](game-engine.md).

@@ -10,10 +10,14 @@ import {
   PHONE,
   boxOf,
   closeNightPopups,
+  controlTime,
+  expectAccessible,
   expectNoSidewaysScroll,
   nightTaskPlayer,
+  onPhone,
   openFixture,
   openTab,
+  passTime,
   patchViews,
   skipTutorials,
   viewAs,
@@ -80,7 +84,7 @@ for (const [label, viewport] of [
     test.use({ viewport });
     const phone = viewport === PHONE;
 
-    test('every player sees the Tonight card first, with the Puzzle Room row when the Night Rite is off', async ({
+    test(`every player sees the Tonight card first, with the Puzzle Room row when the Night Rite is off${onPhone(phone)}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -108,6 +112,7 @@ for (const [label, viewport] of [
       ).toBeVisible();
       await expectTonightFirst(page, phone);
       const withChoice = await layout(page);
+      if (phone) await expectAccessible(page, 'night choice');
 
       // Without one: a card of the same shape in the same place.
       await viewAs(page, quiet);
@@ -143,7 +148,7 @@ for (const [label, viewport] of [
       await expect(page).toHaveURL(/\/puzzles$/);
     });
 
-    test('the vigil’s puzzle opens on its own screen, and a night choice there leads back to the Tonight card', async ({
+    test(`the vigil’s puzzle opens on its own screen, and a night choice there leads back to the Tonight card${onPhone(phone)}`, async ({
       page,
     }) => {
       // Once `ask` is set, the viewer's view carries a night choice.
@@ -294,6 +299,7 @@ for (const [label, viewport] of [
         choice.deadline = Number(view.serverNow) + left * 1000;
         view.timerLength = 60;
       });
+      await controlTime(page);
       await openMonster(page);
       await refetch(page);
       const timer = tonight(page).getByRole('timer');
@@ -316,20 +322,17 @@ for (const [label, viewport] of [
             bar: Math.round(share * 60),
           };
         });
-      // Read every 100 ms so no second goes by unseen.
-      const every = { intervals: [100], timeout: 20_000 };
-      await expect
-        .poll(async () => {
+      // Half a second passes at a time, so no second goes by unseen.
+      const readingAt = async (time: string) => {
+        for (let halves = 0; halves < 60; halves++) {
           const r = await reading();
-          return r.time === '0:21' ? r : null;
-        }, every)
-        .toMatchObject({ time: '0:21', urgent: false });
-      await expect
-        .poll(async () => {
-          const r = await reading();
-          return r.time === '0:19' ? r : null;
-        }, every)
-        .toMatchObject({ time: '0:19', urgent: true });
+          if (r.time === time) return r;
+          await passTime(page, 500);
+        }
+        throw Error(`the countdown never read ${time}`);
+      };
+      expect(await readingAt('0:21')).toMatchObject({ urgent: false });
+      expect(await readingAt('0:19')).toMatchObject({ urgent: true });
       // The bar shows the same time left, out of the full minute.
       expect(Math.abs((await reading()).bar - 19)).toBeLessThanOrEqual(2);
       await expect(tonight(page)).toHaveAttribute('data-urgent', 'true');
@@ -337,6 +340,8 @@ for (const [label, viewport] of [
       // At zero: the ended message, and nothing to send.
       left = 1;
       await refetch(page);
+      await expect(timer).toHaveAccessibleName(/^0:0[01] /);
+      await passTime(page, 2_000);
       await expect(tonight(page)).toContainText(
         'The night choice timer has ended. The Storyteller will decide.',
       );

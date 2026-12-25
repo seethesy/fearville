@@ -4,6 +4,7 @@
 export {
   json,
   errorResponse,
+  logTableFault,
   checkOrigin,
   RATE_LIMITED,
   SERVER_ERROR,

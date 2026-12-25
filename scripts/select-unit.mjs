@@ -3,7 +3,7 @@
 // imports a changed file, directly or through other modules, or reads one
 // from disk (READS). When that cannot be told, every file is picked; CI runs
 // them all on the pull request anyway.
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path/posix';
 
 /**
@@ -21,9 +21,15 @@ export const READS = {
     'lib/game/hof/night.ts',
     'lib/game/hms/choices.ts',
   ],
+  'tests/accessibility.test.ts': ['tests/browser/'],
   'tests/account-deletion-store.test.ts': ['drizzle/'],
   'tests/admin-browse.test.ts': ['drizzle/'],
+  'tests/appearance-report.test.ts': [
+    '.github/workflows/appearance.yml',
+    'package.json',
+  ],
   'tests/brand-images.test.ts': ['app/', 'components/', 'lib/', 'public/'],
+  'tests/browser-waits.test.ts': ['tests/browser/'],
   'tests/bubble-picker.test.ts': [
     'app/table/page/fields.tsx',
     'app/table/page/lobby-seat-grid.tsx',
@@ -51,6 +57,13 @@ export const READS = {
     'lib/game/table-object/',
   ],
   'tests/http-imports.test.ts': ['db/', 'lib/'],
+  'tests/install-packages.test.ts': [
+    'package-lock.json',
+    'playwright.config.ts',
+    'scripts/local-api-test-server.mjs',
+    'scripts/run-browser.mjs',
+    'tests/browser/',
+  ],
   'tests/lobby-closure.test.ts': ['drizzle/'],
   'tests/no-native-select.test.ts': ['app/', 'components/'],
   'tests/online-reports.test.ts': ['drizzle/'],
@@ -60,6 +73,8 @@ export const READS = {
     'components/rite/night-rite/divination.tsx',
     'hooks/use-glide.ts',
   ],
+  // Loads the table object, whose imports leave out the extension.
+  'tests/real-table.ts': ['db/', 'lib/'],
   'tests/rite-art.test.ts': [
     'app/styles/puzzles.css',
     'app/styles/rite/painted.css',
@@ -108,6 +123,7 @@ export const READS = {
     'components/tutorials/',
   ],
   'tests/ui-accessibility.test.ts': ['REPO_MAP.md', 'app/', 'components/'],
+  'tests/view-fields.test.ts': ['tests/view-fields.txt'],
 };
 
 // How every test runs: a change here can affect any of them, and no import
@@ -136,9 +152,12 @@ export function importsOf(file, source) {
   );
 }
 
+// An import without an extension can name a folder, which has no source.
 /** @param {string} path */
 function readSource(path) {
-  return existsSync(path) ? readFileSync(path, 'utf8') : null;
+  return statSync(path, { throwIfNoEntry: false })?.isFile()
+    ? readFileSync(path, 'utf8')
+    : null;
 }
 
 /**
