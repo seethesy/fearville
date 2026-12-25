@@ -1,16 +1,6 @@
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
+import { rulesFor } from '../engine/script.ts';
 import { uuid, type Game, type DeathItem } from '../types.ts';
-import { isHof, hofBeginNight } from '../hof.ts';
-import { requireThat } from '../engine.ts';
+import { requireThat } from '../engine/shared.ts';
 import { hms, fearedToDawn } from './shared.ts';
 // ---------------------------------------------------------------- night
 
@@ -40,7 +30,7 @@ export function hmsBeginNight(g: Game) {
         enqueueDeath(g, id, 'the prophecy', { night: true, ready: false });
     delete s.prophecy;
   }
-  if (isHof(g)) hofBeginNight(g);
+  rulesFor(g).beginNight?.(g);
 }
 export function visit(
   g: Game,
@@ -58,7 +48,7 @@ export function visit(
     ...(hidden ? { hidden } : {}),
   };
   s.visits.push(v);
-  if (isHof(g)) (s.history ??= []).push(v);
+  if (rulesFor(g).keepVisits) (s.history ??= []).push(v);
 }
 export function enqueueDeath(
   g: Game,

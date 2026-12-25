@@ -1,3 +1,4 @@
+import { rulesFor } from './script.ts';
 import { UserError } from '../../http/response.ts';
 import { parseTimer, TIMER_MAX, TIMER_MIN } from '../timer-format.ts';
 import { assignAvatars } from '../avatars.ts';
@@ -11,7 +12,6 @@ import {
   tableFullText,
   SCRIPTS,
   type RoleScript,
-  isCelestialsScript,
   TEAM_ORDER,
   TEAM_NAMES,
   standardCounts,
@@ -22,15 +22,14 @@ import {
   type Command,
   type Player,
 } from '../types.ts';
-import { presetById, presetsFor } from '../hof/presets.ts';
+import { presetById, presetsFor } from '../rules/presets.ts';
+import { CHARGED } from '../rules/identity.ts';
 import {
-  CHARGED,
   checkHofRetired,
   hofApplyCurses,
   hofCheckPicks,
-  isHof,
-} from '../hof.ts';
-import { isMoon } from '../hms.ts';
+} from '../rules/setup.ts';
+
 import { renumberSeats } from '../seat-order.ts';
 import { requireThat, clean, log, person } from './shared.ts';
 export function setupCommand(
@@ -160,7 +159,7 @@ export function setupCommand(
     case 'choosePreset': {
       requireThat(g.phase === 'lobby', 'Choose a preset in the lobby.');
       requireThat(
-        !isCelestialsScript(g.script),
+        rulesFor(g).presets,
         'Divine Celestials has no role presets.',
       );
       const preset = presetById(clean(c.preset));
@@ -294,7 +293,7 @@ export function setupCommand(
     // missing stay listed in the setup checks.
     case 'saveSetup': {
       requireThat(g.phase === 'lobby', 'Make setup picks in the lobby.');
-      if (isHof(g) || isMoon(g)) hofCheckPicks(g, c);
+      hofCheckPicks(g, c);
       const maskKeys = ['bluff1', 'bluff2', 'bluff3'];
       if (maskKeys.some((key) => key in c)) {
         const masks = maskKeys.map((key) => clean(c[key])).filter(Boolean);

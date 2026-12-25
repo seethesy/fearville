@@ -1,3 +1,4 @@
+import { rulesFor } from './script.ts';
 import {
   uuid,
   phaseName,
@@ -6,12 +7,14 @@ import {
   type Command,
   type Phase,
 } from '../types.ts';
-import { hms, hmsResolve, hmsDawn, requireNoPendingDeath } from '../hms.ts';
+import { hms } from '../rules/shared.ts';
+import { hmsResolve } from '../rules/resolve.ts';
+import { hmsDawn } from '../rules/dawn.ts';
+import { requireNoPendingDeath } from '../rules/night.ts';
 import { riteReady, resolveRite } from '../../rite/engine.ts';
 import { requireThat, enforce, log, person, nameOf } from './shared.ts';
 import { setPhase, tasks, winHints } from './lifecycle.ts';
 import { tally } from './voting.ts';
-import { succubusVote } from '../hof.ts';
 /**
  * Ends the night: applies what waits for morning, announces the night's
  * deaths and opens Discovery. Every night task must be done, unless the
@@ -192,7 +195,7 @@ export function phaseCommand(
       );
       b.votes[p.id] = c.yes;
       // A corrected Succubus vote is copied to their target again.
-      succubusVote(g, b, now, p.id);
+      rulesFor(g).tally?.(g, b, now, p.id);
       for (const id of b.spentGhosts) person(g, id).ghost = true;
       const valid = new Set(
         b.voterState

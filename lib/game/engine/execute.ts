@@ -1,6 +1,7 @@
 import { UserError } from '../../http/response.ts';
 import { role, uuid, type Game, type Actor, type Command } from '../types.ts';
-import { nightChoicesReady, hmsAction } from '../hms.ts';
+import { nightChoicesReady } from '../rules/choices.ts';
+import { hmsAction } from '../rules/actions.ts';
 import { riteAction } from '../../rite/engine.ts';
 import { requireThat, nameOf, clean } from './shared.ts';
 import { snapshot, beginNight, tasks } from './lifecycle.ts';

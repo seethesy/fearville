@@ -24,8 +24,8 @@ reached through `riteAction`), accounts and social records
 | `app/api/table/socket/route.ts`, `feed/`, `recap/`         | WebSocket upgrade, older feed pages, recaps                                                                                                                        |
 | `lib/game/table-object/`                                   | `GameTable` Durable Object: host class, storage, persistence, actions, sockets                                                                                     |
 | `lib/game/engine.ts` → `engine/`                           | `execute()` and shared rules: seats, setup, status, phases, ballots, voting, lifecycle                                                                             |
-| `lib/game/hms.ts` → `hms/`                                 | Queued night engine shared by both scripts (tasks, choices, resolution, deaths, dawn, actions)                                                                     |
-| `lib/game/hof.ts` → `hof/`                                 | Horrors of Fearville specifics, called from `hms/` when `isHof(g)`                                                                                                 |
+| `lib/game/hms.ts` → `rules/`                                 | Queued night engine shared by both scripts (tasks, choices, resolution, deaths, dawn, actions)                                                                     |
+| `lib/game/hof.ts` → `hof/`                                 | Horrors of Fearville rules. Divine Celestials lives in `hms/`. Both implement `ScriptRules`                                                                                                 |
 | `lib/game/view.ts` → `view/`; `hms-view.ts`, `hof-view.ts` | Per-player view and controls                                                                                                                                       |
 | `lib/game/visible-view.ts`                                 | Applies chat blocks, then builds the view for HTTP and socket                                                                                                      |
 | `lib/game/types.ts` → `types/`                             | `Game`, `Command`, role catalogs, setup counts, night orders                                                                                                       |
@@ -60,9 +60,8 @@ Observed in code:
   `scriptRoles()` picks the role catalog (Standard drops roles flagged
   `plus`). The table cap is per script (`maxPlayers()`: 10, 20, 18; Plus deals
   from 8, `minPlayers()`), read by join, invites, seats, Sandbox dummies,
-  assignment and start; `MAX_PLAYERS` is only the largest cap. Horrors-only
-  behaviour is gated with `isHof(g)`, which is true for both Horrors versions,
-  inside the shared `hms/` modules; shared catalogs key on `catalogScript()`.
+  assignment and start; `MAX_PLAYERS` is only the largest cap. The engine asks `rulesFor(g)` for each script's
+  rules. Shared catalogs key on `catalogScript()`.
 - **Storyteller picks.** On human tables the Storyteller makes the named
   setup picks in every script. None are preselected, defaulted or randomized.
   Players keep their own ability targets, nominations and votes. The named
@@ -140,7 +139,7 @@ Observed in code:
   second role, the Horror bluffs the table needs) blocks `start` even with
   it, and the dialog keeps Deal disabled, naming what is left. Night task
   target fields grey out players of the wrong life state for the ability
-  (`TARGET_LIFE`, `targetLifeVerdict` in `lib/game/hms/shared.ts`; hard), and
+  (`TARGET_LIFE`, `targetLifeVerdict` in `lib/game/rules/shared.ts`; hard), and
   `hmsResolve` refuses them. The Seats tab's "Assign character" picker reads
   the host-only `assignRole` controls: only the script's roles, and a role in
   play says whose it is and that choosing it swaps the two characters. An

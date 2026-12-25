@@ -1,22 +1,7 @@
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
+import { rulesFor } from '../engine/script.ts';
+import { hexable, placeCurse } from './curses.ts';
+import { hofCharacterText } from './setup.ts';
 import { role, type Game, type Player } from '../types.ts';
-import {
-  isHof,
-  hofDawn,
-  hofWinHints,
-  hexable,
-  placeCurse,
-  hofCharacterText,
-} from '../hof.ts';
 import {
   requireThat,
   person,
@@ -24,7 +9,7 @@ import {
   log,
   message,
   alignment,
-} from '../engine.ts';
+} from '../engine/shared.ts';
 import { hms, roleName, team, fearedToDawn } from './shared.ts';
 // ---------------------------------------------------------------- dawn & day
 
@@ -153,7 +138,7 @@ export function hmsDawn(g: Game, now: number) {
   }
   // A Fractured player's role for tonight ends at dawn (both scripts).
   for (const p of g.players) delete p.fracturedTonight;
-  if (isHof(g)) hofDawn(g, now);
+  rulesFor(g).dawn?.(g, now);
 }
 // The Gravedigger's private message on adopting an ability. An Amnesiac
 // never learns a role's name, so neither the adopted ability nor their own is
@@ -168,7 +153,7 @@ function copyText(p: Player, adopted: string) {
 }
 export function hmsWinHints(g: Game) {
   const alive = g.players.filter((p) => p.alive);
-  const travelers = isHof(g) ? hofWinHints(g) : [];
+  const travelers = rulesFor(g).winHints?.(g) ?? [];
   const horror = alive.some((p) => team(p.role) === 'demon');
   const hints: string[] = [];
   if (!horror) hints.push('No living Horror: good wins.');

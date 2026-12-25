@@ -1,8 +1,11 @@
+import { declarationControls } from '../rules/fields.ts';
+export { declarationControls } from '../rules/fields.ts';
 // Storyteller and player controls for Horrors of Fearville.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { nameOf, healthy } from '../engine.ts';
-import { actsAs } from '../hms.ts';
-import { isWoken, canPardon, aboutToBeExecuted, pardonWorks } from '../hof.ts';
+import { nameOf, healthy } from '../engine/shared.ts';
+import { actsAs } from '../rules/shared.ts';
+import { isWoken } from '../hof/shared.ts';
+import { canPardon, aboutToBeExecuted, pardonWorks } from '../hof/votes.ts';
 import { DAY, check, select, none, roles } from './fields.ts';
 export function hofControls(
   g: Game,
@@ -201,75 +204,4 @@ export function hofControls(
       researchFields(me.id),
     );
   declarationControls(g, a, ps, add);
-}
-
-// Owed declarations: the retired Hag and the Vengeful curse share s.hag.
-// Both scripts.
-export function declarationControls(
-  g: Game,
-  a: Actor,
-  ps: Option[],
-  add: (
-    action: string,
-    title: string,
-    description: string,
-    fields?: Field[],
-    danger?: boolean,
-  ) => void,
-) {
-  const s = g.hms;
-  const running = g.phase !== 'lobby' && g.phase !== 'ended';
-  if (!running) return;
-  const living = (except = '') =>
-    ps.filter((o) =>
-      g.players.some(
-        (q) => q.id === o.value && q.alive && !q.departed && q.id !== except,
-      ),
-    );
-  const hags = g.players.filter(
-    (q) =>
-      (q.role === 'hag' || q.curse === 'vengeful') && s?.hag && q.id in s.hag,
-  );
-  // Owed declarations are made by day.
-  const byDay = DAY.includes(g.phase);
-  if (a.host) {
-    const ready = byDay ? hags : [];
-    const vengeful = ready.every((q) => q.curse === 'vengeful');
-    if (ready.length)
-      add(
-        'hagDeclare',
-        vengeful
-          ? 'Record the Vengeful player’s declaration'
-          : 'Record the Hag’s declaration',
-        vengeful
-          ? 'A Good target dies at once. An Evil or Neutral target survives, in public view.'
-          : 'The declared player may die tonight if they are Good.',
-        [
-          select(
-            'player',
-            vengeful ? 'Vengeful player' : 'Hag',
-            ps.filter((o) => ready.some((q) => q.id === o.value)),
-            ready[0].id,
-            true,
-          ),
-          select('target', 'Declared player', living(), '', true),
-        ],
-        true,
-      );
-    return;
-  }
-  const me = g.players.find((q) => q.id === a.id);
-  if (!me) return;
-  if (hags.includes(me) && byDay)
-    add(
-      'hagDeclare',
-      me.curse === 'vengeful'
-        ? 'Declare a player (Vengeful)'
-        : 'Declare a player to die (Hag)',
-      me.curse === 'vengeful'
-        ? 'You are Vengeful and must declare a player. Your declaration is public. If they are Good, they die at once; if not, they survive and everyone sees it.'
-        : 'Your declaration is public. If they are Good, they may die tonight.',
-      [select('target', 'Player', living(me.id), '', true)],
-      true,
-    );
 }

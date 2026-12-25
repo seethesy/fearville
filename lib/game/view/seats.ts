@@ -1,3 +1,4 @@
+import { rulesFor } from '../engine/script.ts';
 import {
   scriptRoles,
   role,
@@ -10,8 +11,7 @@ import {
   type Field,
 } from '../types.ts';
 import { formatTimer } from '../timer-format.ts';
-import { isMoon } from '../hms.ts';
-import { isHof } from '../hof.ts';
+
 import { LIVE_FEED_LIMIT } from '../feed.ts';
 import {
   type AddControl,
@@ -57,10 +57,13 @@ export function seatStatuses(g: Game, p: Player): SeatStatus[] {
     p.charge,
     `${p.role === 'executioner' ? 'Target' : 'Ward'}: ${name(p.charge ?? '')}`,
   );
-  add(isMoon(g) && p.acts, `Acts as ${role(p.acts ?? '')?.name ?? p.acts}`);
+  add(
+    rulesFor(g).hiddenRoles && p.acts,
+    `Acts as ${role(p.acts ?? '')?.name ?? p.acts}`,
+  );
   add(
     g.redHerring && g.redHerring === p.id,
-    isHof(g) ? 'Sinful Villager' : 'Red herring',
+    rulesFor(g).detective ? 'Sinful Villager' : 'Red herring',
   );
   if (!p.alive) add(true, p.ghost ? 'Dead vote available' : 'Dead vote spent');
   add(g.nominees.includes(p.id), 'Nominated today');
@@ -148,7 +151,7 @@ export function hostSeatControls(
             ),
             p.shown === p.role ? '' : p.shown,
           ),
-          ...(isHof(g)
+          ...(rulesFor(g).detective
             ? [
                 check('feared', 'Feared tonight', !!p.feared),
                 select(
@@ -159,7 +162,7 @@ export function hostSeatControls(
                 ),
               ]
             : []),
-          ...(isMoon(g)
+          ...(rulesFor(g).hiddenRoles
             ? [
                 select(
                   'acts',
@@ -184,7 +187,9 @@ export function hostSeatControls(
           check('alive', 'Alive', p.alive),
           check('ghost', 'Dead vote available', p.ghost),
           // Divine Celestials keeps its fear in the poisoned flag.
-          ...(isMoon(g) ? [check('poisoned', 'Feared', p.poisoned)] : []),
+          ...(rulesFor(g).poisonedFear
+            ? [check('poisoned', 'Feared', p.poisoned)]
+            : []),
           check('protected', 'Protected', p.protected),
           check('used', 'Once-per-game ability used', p.used),
           input('notes', 'Private reminders', p.notes, 'textarea'),
@@ -229,12 +234,12 @@ export function hostSeatControls(
             g.bluffs[i] || '',
           ),
         ),
-        ...(isMoon(g)
+        ...(rulesFor(g).hiddenRoles
           ? []
           : [
               select(
                 'redHerring',
-                isHof(g)
+                rulesFor(g).detective
                   ? 'Detective’s Sinful Villager (an uncursed Villager)'
                   : 'Fortune Teller red herring',
                 optional.concat(
@@ -242,7 +247,7 @@ export function hostSeatControls(
                     g.players.some(
                       (p) =>
                         p.id === o.value &&
-                        (isHof(g)
+                        (rulesFor(g).detective
                           ? ['townsfolk']
                           : ['townsfolk', 'outsider']
                         ).includes(role(p.role)?.team ?? ''),

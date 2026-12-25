@@ -1,13 +1,4 @@
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
+import { rulesFor } from '../engine/script.ts';
 import {
   role,
   isCelestialsScript,
@@ -16,8 +7,8 @@ import {
   type Command,
   type HmsState,
 } from '../types.ts';
-import { requireThat, person, healthy, evil } from '../engine.ts';
-import { checkedAlignment } from '../hof/shared.ts';
+import { requireThat, person, healthy, evil } from '../engine/shared.ts';
+import { checkedAlignment } from './identity.ts';
 import { hardRule, type Verdict } from '../eligibility.ts';
 // The queued engine: Divine Celestials and Horrors of Fearville share
 // night tasks with player choices, visits, the death queue and dawn changes.
@@ -208,7 +199,7 @@ export const targetCount = (r: string, g: Game, p?: Player | null) =>
         ? 2
         : r === 'werewolf'
           ? g.night % 3 === 0
-            ? isMoon(g)
+            ? rulesFor(g).adjacentOnly
               ? werewolfCap(g)
               : 3
             : 0
@@ -251,7 +242,8 @@ export function seats(g: Game) {
 export function livingNeighbors(g: Game, p: Player) {
   // Divine Celestials: a living neighbor is an immediately
   // adjacent seat held by a living player; dead seats are not skipped.
-  if (isMoon(g)) return seatNeighbors(g, p).filter((q) => q.alive);
+  if (rulesFor(g).adjacentOnly)
+    return seatNeighbors(g, p).filter((q) => q.alive);
   const s = seats(g);
   const at = s.findIndex((q) => q.id === p.id);
   if (at < 0) return [];
@@ -353,3 +345,20 @@ export function enforce(condition: unknown, text: string, c: Command) {
     text + ' Use a Storyteller override if needed.',
   );
 }
+export function taskFor(r: string, p: Player, done: string[]): Task {
+  return {
+    key: r + ':' + p.id,
+    role: r,
+    player: p.id,
+    name:
+      (p.id === ST ? 'Storyteller (Zealot)' : role(r)?.name + ' · ' + p.name) +
+      (p.role === 'lostsoul' && p.acts === r ? ' (Lost Soul)' : ''),
+    done: done.includes(r + ':' + p.id),
+  };
+}
+// The role a player acts as tonight. A Fractured player acts only after the
+// Storyteller has told them which of their two roles they have.
+export const hofActs = (p: Player) =>
+  p.curse === 'fractured' && p.fractured
+    ? (p.fracturedTonight ?? '')
+    : actsAs(p);

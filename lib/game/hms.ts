@@ -1,3 +1,4 @@
+import './scripts.ts';
 export {
   isHms,
   isMoon,
@@ -24,8 +25,8 @@ export {
   usageHolder,
   werewolfCap,
   registersEvil,
-} from './hms/shared.ts';
-export { taskFor, hmsTasks } from './hms/tasks.ts';
+} from './rules/shared.ts';
+export { taskFor, hmsTasks } from './rules/tasks.ts';
 export {
   type ChoiceSpec,
   choiceSpec,
@@ -38,27 +39,22 @@ export {
   nightChoicesReady,
   nightChoiceWindowDeadline,
   validateChoice,
-} from './hms/choices.ts';
+} from './rules/choices.ts';
 export {
   hmsSetupIssues,
   hmsSetupChecks,
   applyStartState,
-} from './hms/setup.ts';
+} from './rules/start.ts';
 export {
   hmsBeginNight,
   visit,
   enqueueDeath,
   pendingDeath,
   requireNoPendingDeath,
-} from './hms/night.ts';
+} from './rules/night.ts';
 export { suggestions, astrologistSuggestion } from './hms/suggestions.ts';
-export { hmsResolve } from './hms/resolve.ts';
-export {
-  fateweaverFor,
-  preventedBy,
-  resolveDeath,
-  celestialDrunkOptions,
-  redGiantOptions,
-} from './hms/death.ts';
-export { hmsDawn, hmsWinHints } from './hms/dawn.ts';
-export { hmsAction, scriptRoleOptions } from './hms/actions.ts';
+export { hmsResolve } from './rules/resolve.ts';
+export { fateweaverFor, preventedBy, resolveDeath } from './rules/death.ts';
+export { celestialDrunkOptions, redGiantOptions } from './hms/death.ts';
+export { hmsDawn, hmsWinHints } from './rules/dawn.ts';
+export { hmsAction, scriptRoleOptions } from './rules/actions.ts';

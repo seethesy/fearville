@@ -239,7 +239,7 @@ void test('a server step that throws stops the game as before and is logged once
   assert.equal(entry.name, 'UserError');
   assert.match(
     String(entry.stack),
-    /^UserError\n\s+at .*[^]*\/lib\/game\/hms\/resolve\.ts:/,
+    /^UserError\n\s+at .*[^]*\/lib\/game\/rules\/resolve\.ts:/,
   );
   // What was thrown is for the log alone: neither the game nor the state
   // kept beside it holds any of it.

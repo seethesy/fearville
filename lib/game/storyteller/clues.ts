@@ -1,3 +1,4 @@
+import { rulesFor } from '../engine/script.ts';
 // Truthful clues a Storyteller may give a working information role, listed
 // as candidates and previewed without touching the game. Nothing here
 // writes to a table: a preview resolves on a copy that is thrown away.
@@ -8,13 +9,7 @@
 import { role, type Game, type Player } from '../types.ts';
 import { healthy, requireThat, tasks } from '../engine.ts';
 import { hmsResolve, seatNeighbors, seats, team } from '../hms.ts';
-import {
-  hash,
-  isHof,
-  isHofRole,
-  neighborClueHolds,
-  pairClueHolds,
-} from '../hof.ts';
+import { hash, isHofRole, neighborClueHolds, pairClueHolds } from '../hof.ts';
 
 /** Abilities whose clue the Storyteller chooses among truthful options. */
 export type ClueAbility = 'hoflibrarian' | 'teacher';
@@ -119,7 +114,7 @@ function refusal(
   g: Game,
   key: string,
 ): { refused: OptionsRefusal } | { recipient: Player; ability: ClueAbility } {
-  if (!isHof(g)) return { refused: 'not-horrors' };
+  if (!rulesFor(g).automaticClues) return { refused: 'not-horrors' };
   if (g.phase !== 'night') return { refused: 'not-night' };
   const task = tasks(g).find((t) => t.key === key);
   if (!task) return { refused: 'no-task' };

@@ -277,14 +277,20 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'engine/execute': ['key'],
     'engine/setup': ['team', 'key', "'charge_' + p.id"],
     'engine/status': ["'shown_' + p.id", "'acts_' + p.id", "'charge_' + p.id"],
-    'hof/setup': [
+    'rules/setup': [
       "'curse_' + k.id",
       "'charge_' + p.id",
       "'charge_' + holder.id",
     ],
     'hof/actions': ["'player' + i", "'role' + i"],
-    'hms/resolve': ['k'],
+    'rules/resolve': ['k'],
     'hms/death': [
+      'zealotRole',
+      'redGiantFear',
+      'celestialDrunk',
+      "'link_' + m",
+    ],
+    'rules/death': [
       'fateweaver',
       'zealotRole',
       'redGiantFear',
@@ -302,11 +308,16 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'hof/night',
     'hof/death',
     'hof/actions',
-    'hof/setup',
-    'hms/choices',
-    'hms/resolve',
-    'hms/actions',
+    'rules/setup',
+    'rules/choices',
+    'rules/vengeful',
+    'rules/curses',
+    'hof/plugin',
     'hms/death',
+    'hms/choices',
+    'rules/resolve',
+    'rules/actions',
+    'rules/death',
     'types/state',
     'table-object/actions',
     '../rite/engine/actions',
@@ -320,7 +331,7 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     );
     const action = (name: string) => {
       if (
-        file === 'hms/actions' &&
+        file === 'rules/actions' &&
         ['astrophage', 'reap', 'polestar', 'fateweaverPref'].includes(name)
       )
         return;

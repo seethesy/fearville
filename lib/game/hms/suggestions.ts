@@ -9,7 +9,7 @@
 // Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
 // death handling only for tables saved mid-game.
 import { type Game, type NightChoice } from '../types.ts';
-import { nameOf } from '../engine.ts';
+import { nameOf } from '../engine/shared.ts';
 import {
   hms,
   team,
@@ -24,7 +24,7 @@ import {
   stargazerVisitors,
   readsVillager,
   registersEvil,
-} from './shared.ts';
+} from '../rules/shared.ts';
 export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
   const s = hms(g);
   const p = actorOf(g, t.player);

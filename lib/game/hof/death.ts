@@ -29,10 +29,15 @@ import {
   log,
   message,
   healthy,
-} from '../engine.ts';
-import { hms, seats, enqueueDeath, team, livingNeighbors } from '../hms.ts';
+} from '../engine/shared.ts';
+import { hms, seats, team, livingNeighbors } from '../rules/shared.ts';
+import { enqueueDeath } from '../rules/night.ts';
 import { clean, roleName } from './shared.ts';
-import { savedTonight } from './night.ts';
+export const savedTonight = (g: Game, id: string) =>
+  !!g.hms?.saves?.includes(id);
+import { winTraveler } from './traveler.ts';
+import { vengefulDied } from '../rules/vengeful.ts';
+export { vengefulDied } from '../rules/vengeful.ts';
 import { jurorExecution } from './votes.ts';
 // ---------------------------------------------------------------- deaths
 
@@ -187,36 +192,6 @@ export function hofAfterKill(
     (q) => q.role === 'guardian' && q.charge === v.id,
   ))
     log(g, `${q.name}’s ward ${v.name} died.`, now);
-}
-// Vengeful curse: reuses the Hag's owed declaration (s.hag). Both
-// scripts.
-export function vengefulDied(g: Game, v: Player, d: DeathItem, now: number) {
-  if (v.curse !== 'vengeful') return;
-  const s = hms(g);
-  (s.hag ??= {})[v.id] = true;
-  // A declaration is made by day: one owed from a night death can first be
-  // made at dawn, and that is when its time starts.
-  (s.owedSince ??= {})[v.id] = now;
-  log(g, `${v.name} (Vengeful) died and must declare a player.`, now);
-  message(
-    g,
-    v.id,
-    d.night
-      ? 'You died. You are Vengeful: when morning comes, declare a player from your Controls.'
-      : 'You died. You are Vengeful: declare a player now from your Controls.',
-    now,
-  );
-}
-export function winTraveler(g: Game, p: Player, now: number, why: string) {
-  const s = hms(g);
-  s.travelerWins ??= [];
-  if (s.travelerWins.includes(p.id)) return;
-  s.travelerWins.push(p.id);
-  log(
-    g,
-    `${p.name} (${roleName(p.role)}) meets their win condition: ${why}.`,
-    now,
-  );
 }
 // ---------------------------------------------------------------- dawn & end
 

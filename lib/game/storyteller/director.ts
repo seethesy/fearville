@@ -1,3 +1,4 @@
+import { rulesFor } from '../engine/script.ts';
 // The server's turn at a table it runs: find the one thing the game is
 // owed next, propose a legal step for it, check the proposal against the
 // table as it now stands and apply it once. Everything here is a pure
@@ -22,7 +23,6 @@ import {
   detectiveAnswer,
   detectiveInPlay,
   hunterTriggers,
-  isHof,
   monsterFearOptions,
 } from '../hof.ts';
 import { abandonGame } from '../lobby.ts';
@@ -226,7 +226,8 @@ const standardRoles = (g: Game) =>
  */
 export function automaticIssue(g: Game): string {
   const sorted = (ids: readonly string[]) => [...ids].sort().join(',');
-  if (!isHof(g) || g.script !== AUTOMATIC_SCRIPT) return 'script';
+  if (!rulesFor(g).automaticClues || g.script !== AUTOMATIC_SCRIPT)
+    return 'script';
   // Only a table made for the server to run, never one people run.
   if (
     !g.automatic ||

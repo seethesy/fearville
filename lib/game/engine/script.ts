@@ -1,0 +1,128 @@
+import type {
+  Game,
+  Player,
+  Command,
+  HmsState,
+  NightChoice,
+  SetupCheck,
+  DeathItem,
+  Nomination,
+  RoleDef,
+  Option,
+  Actor,
+  Field,
+} from '../types.ts';
+import type { Task } from '../rules/shared.ts';
+import type { ChoiceSpec } from '../rules/choices.ts';
+export type ResolveAbilityContext = {
+  r: string;
+  shown: Player[];
+  hits: string[];
+  s: HmsState;
+  p: Player;
+  fine: boolean;
+  send: (text: string, minimal?: string) => void;
+  H: Player[];
+  told: Player[]; // the targets the player chose, before any redirect
+  summary: string;
+  readonly info: string;
+  choice: NightChoice | undefined;
+  isST: boolean;
+  pass: boolean;
+  once: () => void;
+  holder: Player; // whose limited uses this ability spends
+  count: number;
+};
+
+export interface ScriptRules {
+  setupChecks(g: Game): SetupCheck[];
+  start(g: Game, c: Command): void;
+  retiredRoles?: readonly RoleDef[];
+  tasks(g: Game): Task[];
+  choice(g: Game, t: Task): ChoiceSpec | null;
+  beginNight?(g: Game): void;
+  keepVisits?: boolean;
+  redirect?(g: Game, p: Player, r: string, id: string): Player | undefined;
+  resolve(
+    g: Game,
+    t: Task,
+    c: Command,
+    now: number,
+    ctx: ResolveAbilityContext,
+  ): string;
+  prevent(g: Game, d: DeathItem): string;
+  guardian?(g: Game, p: Player): Player | undefined;
+  bodyguard?(g: Game, p: Player): Player | undefined;
+  shield?(g: Game, p: Player): Player | undefined;
+  validateDeath(g: Game, p: Player, d: DeathItem, c: Command): void;
+  afterKill(g: Game, p: Player, d: DeathItem, c: Command, now: number): void;
+  action(
+    g: Game,
+    a: { id: string; host: boolean },
+    c: Command,
+    now: number,
+  ): string | null;
+  dawn?(g: Game, now: number): void;
+  tally?(g: Game, b: Nomination, at: number, corrected?: string): void;
+  pardoned?(g: Game): boolean;
+  pardonPending?(g: Game): boolean;
+  finish?(g: Game, at: number): void;
+  winHints?(g: Game): string[];
+  winner(g: Game): string;
+  editSeat(g: Game, p: Player, c: Command): void;
+  roles: readonly RoleDef[];
+  presets?: boolean;
+  detective?: boolean;
+  automaticClues?: boolean;
+  adjacentOnly?: boolean;
+  deathMarks?: boolean;
+  hiddenRoles?: boolean;
+  poisonedFear?: boolean;
+  woken?(g: Game, p: Player): boolean;
+  glimpse?(
+    g: Game,
+    p: Player | undefined,
+    now: number,
+  ): {
+    id: string;
+    night: number;
+    deadline: number | null;
+    entries: { seat: number; name: string; role: string; alive: boolean }[];
+  } | null;
+  controls(
+    g: Game,
+    a: Actor,
+    ps: Option[],
+    add: (
+      action: string,
+      title: string,
+      description: string,
+      fields?: Field[],
+      danger?: boolean,
+    ) => void,
+  ): void;
+  nightFields(
+    g: Game,
+    t: Task,
+    ps: Option[],
+    fields: Field[],
+    notes: string[],
+    chosen: (string | undefined)[],
+  ): void;
+  curseNotes?(p: Player, notes: string[]): void;
+  deathFields(
+    g: Game,
+    d: DeathItem,
+    v: Player,
+    ps: Option[],
+    fields: Field[],
+    notes: string[],
+  ): void;
+}
+let select: (g: Game) => ScriptRules;
+export function registerScripts(lookup: typeof select) {
+  select = lookup;
+}
+export function rulesFor(g: Game): ScriptRules {
+  return select(g);
+}

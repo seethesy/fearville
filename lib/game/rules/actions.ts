@@ -1,15 +1,5 @@
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
+import { rulesFor } from '../engine/script.ts';
 import { role, scriptRoles, type Game, type Command } from '../types.ts';
-import { isHof, hofAction, pardonedToday, pardonPending } from '../hof.ts';
 import {
   requireThat,
   person,
@@ -17,7 +7,7 @@ import {
   log,
   message,
   candidate,
-} from '../engine.ts';
+} from '../engine/shared.ts';
 import {
   hms,
   clean,
@@ -40,11 +30,8 @@ export function hmsAction(
   now: number,
 ): string | null {
   const s = hms(g);
-  // Divine Celestials shares the Vengeful curse's declaration.
-  if (isHof(g) || c.action === 'hagDeclare') {
-    const result = hofAction(g, actor, c, now);
-    if (result !== null) return result;
-  }
+  const result = rulesFor(g).action(g, actor, c, now);
+  if (result !== null) return result;
   const me = actor.host ? null : person(g, actor.id);
   const day = [
     'discovery',
@@ -202,11 +189,11 @@ export function hmsAction(
       );
       requireNoPendingDeath(g);
       requireThat(
-        !pardonPending(g),
+        !rulesFor(g).pardonPending?.(g),
         'Resolve the Magistrate’s pardon before executing.',
       );
       enforce(
-        !pardonedToday(g),
+        !rulesFor(g).pardoned?.(g),
         'The Magistrate pardoned today’s execution: nobody is executed today.',
         c,
       );

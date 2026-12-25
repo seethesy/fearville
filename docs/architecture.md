@@ -113,6 +113,25 @@ Details, retention, alarms and the D1 compatibility projection:
 | Admin audit, text versions, flags, feedback | D1 (`lib/admin/`, `lib/ui-text/`, `lib/flags/`, `lib/feedback/`)              | [admin-runbook.md](admin-runbook.md), [ui-text.md](ui-text.md), [feedback-forms.md](feedback-forms.md)                                                                                                                                                                                                                                                                                                                                                                    |
 | Personal data inventory                     | —                                                                             | [privacy-data-inventory.md](privacy-data-inventory.md)                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
+## Game scripts
+
+The engine depends on the [ScriptRules contract](../lib/game/engine/script.ts).
+It never imports a concrete script. The public game entry points load
+[the registration module](../lib/game/scripts.ts), which maps each version to
+its plugin. The table stores only its existing script id. Every operation
+looks up the rules for that table, so switching tables or restoring a saved
+game requires no change to storage.
+
+A script supplies setup checks, initial state, night tasks, legal choices,
+resolution, death and vote effects, day actions, controls, view fields and
+win conditions. Both scripts reuse the queue and curse helpers in
+`lib/game/rules/`. To add a script, implement the contract in its own folder
+and register its versions in `scripts.ts`. Keep imports inside the script or
+point them at shared helpers. Never import another script or the registration
+module there. The import check in `npm run check` rejects these dependencies
+and runtime cycles. The isolation test loads each plugin with the other
+script and registration module unavailable.
+
 ## Constraints
 
 **Enforced by code or CI**

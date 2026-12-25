@@ -1,3 +1,4 @@
+import { rulesFor } from './script.ts';
 import { UserError } from '../../http/response.ts';
 import {
   role,
@@ -9,18 +10,18 @@ import {
   type Actor,
   type Command,
 } from '../types.ts';
-import { isMoon, applyStartState } from '../hms.ts';
+
+import { applyStartState } from '../rules/start.ts';
 import {
-  isHof,
   checkHofRetired,
   hofAnnounceCharges,
   hofApplyCurses,
   hofCharacterText,
-  CHARGED,
   hofCheckPicks,
   missingSetupPicks,
   missingPicksText,
-} from '../hof.ts';
+} from '../rules/setup.ts';
+import { CHARGED } from '../rules/identity.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
 import { unseatedText } from '../seat-order.ts';
 import {
@@ -57,7 +58,7 @@ export function statusCommand(
       switch (status) {
         case 'feared':
           // Divine Celestials keeps its fear in the poisoned flag.
-          if (isMoon(g)) {
+          if (rulesFor(g).poisonedFear) {
             p.poisoned = active;
             if (!active) delete p.poisonUntil;
           } else {
@@ -76,13 +77,16 @@ export function statusCommand(
           p.protected = active;
           break;
         case 'marked':
-          requireThat(isMoon(g), 'Death marks belong to Divine Celestials.');
+          requireThat(
+            rulesFor(g).deathMarks,
+            'Death marks belong to Divine Celestials.',
+          );
           p.marked = active;
           break;
         case 'haunted': {
           const nightmare = g.hms?.nightmare;
           requireThat(
-            isMoon(g) && nightmare,
+            rulesFor(g).deathMarks && nightmare,
             'There is no active Nightmare to bind.',
           );
           if (active) {
@@ -99,7 +103,7 @@ export function statusCommand(
         case 'redirected': {
           const nightmare = g.hms?.nightmare;
           requireThat(
-            isMoon(g) && nightmare?.bound === p.id,
+            rulesFor(g).deathMarks && nightmare?.bound === p.id,
             'This player is not haunted.',
           );
           if (active) {
@@ -150,7 +154,7 @@ export function statusCommand(
             : p.role;
       if (p.role === 'lostsoul') p.acts = clean(c.acts);
       else delete p.acts;
-      if (isMoon(g)) p.drunk = !!c.drunk;
+      rulesFor(g).editSeat(g, p, c);
       p.marked = !!c.marked;
       const lives = Number(c.extraLife ?? 0);
       requireThat(
@@ -158,22 +162,11 @@ export function statusCommand(
         'Extra lives must be 0–3.',
       );
       p.extraLife = lives;
-      if (isHof(g)) {
-        p.feared = !!c.feared;
-        const charge = clean(c.charge);
-        if (['executioner', 'guardian'].includes(p.role)) {
-          requireThat(
-            !charge || g.players.some((q) => q.id === charge && q.id !== p.id),
-            'Choose another player.',
-          );
-          p.charge = charge;
-        } else delete p.charge;
-      }
       requireThat(
         p.role !== 'drunk' || role(p.shown)?.team === 'townsfolk',
         'The Drunk must be shown a Villager.',
       );
-      if (isMoon(g)) p.poisoned = !!c.poisoned;
+
       if (c.protected !== undefined) p.protected = !!c.protected;
       p.ghost = c.ghost !== false;
       p.used = !!c.used;
@@ -237,7 +230,7 @@ export function statusCommand(
       );
       // A pick the setup picks form greys out is refused with the
       // same reason, before anything is applied.
-      if (isHof(g) || isMoon(g)) hofCheckPicks(g, c);
+      hofCheckPicks(g, c);
       const goodRoles = scriptRoles(g.script).filter((r) =>
         ['townsfolk', 'outsider'].includes(r.team),
       );

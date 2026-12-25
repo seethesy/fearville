@@ -1,12 +1,12 @@
 // Horrors of Fearville roles that turn on votes and executions:
 // the Succubus takes a player's votes, the Magistrate pardons the player
 // about to be executed, and the Juror wins by voting players out. The Ghoul's
-// second kill reads g.execution (see targetCount in hms/shared.ts).
+// second kill reads g.execution (see targetCount in rules/shared.ts).
 import { type Game, type Player, type Nomination } from '../types.ts';
-import { nameOf, log, message, candidate, healthy } from '../engine.ts';
-import { hms, actsAs } from '../hms.ts';
+import { nameOf, log, message, candidate, healthy } from '../engine/shared.ts';
+import { hms, actsAs } from '../rules/shared.ts';
 import { isHof, isDay, roleName, isWoken } from './shared.ts';
-import { winTraveler } from './death.ts';
+import { winTraveler } from './traveler.ts';
 // ---------------------------------------------------------------- Succubus
 
 // The Succubus's working visit for today, if any.

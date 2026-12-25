@@ -1,3 +1,13 @@
+import {
+  curseNotes,
+  fracturedFields,
+  curseVisitFields,
+} from '../rules/fields.ts';
+export {
+  curseNotes,
+  fracturedFields,
+  curseVisitFields,
+} from '../rules/fields.ts';
 // Storyteller and player controls for Horrors of Fearville.
 import {
   role,
@@ -5,13 +15,12 @@ import {
   CURSES,
   curseDef,
   type Game,
-  type Player,
   type Field,
   type Option,
   type Team,
 } from '../types.ts';
-import { nameOf } from '../engine.ts';
-import { hms, seatNeighbors, team, type Task } from '../hms.ts';
+import { nameOf } from '../engine/shared.ts';
+import { hms, seatNeighbors, team, type Task } from '../rules/shared.ts';
 import {
   seenVisitors,
   morticianFinds,
@@ -21,17 +30,19 @@ import {
   detectiveAnswer,
   judgeAnswer,
   savedTonight,
-  fracturedRoles,
+  mayorGoodRoles,
+  bodyDoubleFor,
+  exorcistAnswer,
+} from '../hof/night.ts';
+
+import {
   isSinful,
   checkedAlignment,
-  mayorGoodRoles,
   isWoken,
   wakesAbility,
-  bodyDoubleFor,
-  pastorFor,
-  exorcistAnswer,
-  hexable,
-} from '../hof.ts';
+} from '../hof/shared.ts';
+import { pastorFor } from '../hof/death.ts';
+
 import { select, check, none, text, roles } from './fields.ts';
 // Night task fields for Horrors of Fearville abilities. Target selects for
 // abilities that choose players are added by hmsNightFields.
@@ -426,77 +437,4 @@ export function hofNightFields(
       break;
     }
   }
-}
-
-// Storyteller notes for an acting player's curse. Both scripts.
-// Confirm a Hexer's or Ill Omen's curse and pick the
-// second role for Fractured. Only an uncursed Villager is cursed.
-export function curseVisitFields(
-  g: Game,
-  target: Player | null | undefined,
-  picked: string,
-  who: string,
-  villagers: Option[],
-  fields: Field[],
-  notes: string[],
-) {
-  fields.push(
-    select(
-      'curse',
-      'Curse',
-      none.concat(CURSES.map((k) => ({ value: k.id, label: k.name }))),
-      picked,
-    ),
-    select(
-      'fracturedRole',
-      'Second role if Fractured (an out-of-play Villager)',
-      none.concat(
-        villagers.filter((o) => !g.players.some((q) => q.role === o.value)),
-      ),
-      '',
-    ),
-  );
-  if (picked)
-    notes.push(`The ${who} chose ${curseDef(picked)?.name ?? picked}.`);
-  if (target)
-    notes.push(
-      hexable(g, target)
-        ? `${target.name} is an uncursed Villager: a healthy ${who}’s curse takes hold.`
-        : `${target.name} is ${team(target.role) === 'townsfolk' ? 'already cursed' : 'not a Villager'}: nothing happens.`,
-    );
-  notes.push(
-    `Once per game; blank target to pass. The ${who} is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.`,
-  );
-}
-export function curseNotes(p: Player | undefined, notes: string[]) {
-  if (p?.curse === 'drunk')
-    notes.push(`${p.name} carries the Drunk curse: their ability never works.`);
-  if (p?.fracturedTonight && p.fracturedTonight !== p.role)
-    notes.push(
-      `${p.name} is Fractured and uses the role they were not dealt tonight: it works like fear.`,
-    );
-  if (p?.curse === 'amnesiac')
-    notes.push(
-      `${p.name} is Amnesiac: they do not know their role, so send only the raw answer.`,
-    );
-}
-// The Storyteller tells a Fractured player tonight's role. Both scripts.
-export function fracturedFields(
-  p: Player | undefined,
-  fields: Field[],
-  notes: string[],
-) {
-  const options = p
-    ? fracturedRoles(p).map((r) => ({
-        value: r.id,
-        label:
-          r.name + (r.id === p.role ? ' (dealt role)' : ' (works like fear)'),
-      }))
-    : [];
-  fields.push(
-    select('role', 'Role they have tonight', none.concat(options), '', true),
-  );
-  notes.push(
-    `Tell ${p?.name} which of their two roles they have tonight. They choose after you confirm. On nights they use the role they were not dealt, it works like fear.`,
-  );
 }

@@ -173,20 +173,14 @@
       }
     },
     {
-      // `statusCommand` handles every status a Storyteller sets on a seat, and the
-      // start of a game, one case each.
+      // Status corrections and the start command share one dispatcher.
       "files": ["lib/game/engine/status.ts"],
-      "rules": {
-        "complexity": ["error", { "max": 80 }]
-      }
+      "rules": { "complexity": ["error", { "max": 63 }] }
     },
     {
-      // `hmsNightFields` builds the Storyteller's night fields for every Divine
-      // Celestials role.
+      // One case per Divine Celestials ability.
       "files": ["lib/game/hms-view/night.ts"],
-      "rules": {
-        "complexity": ["error", { "max": 140 }]
-      }
+      "rules": { "complexity": ["error", { "max": 71 }] }
     },
     {
       // `hofNightFields` builds the Storyteller's night fields for every Horrors
@@ -194,14 +188,6 @@
       "files": ["lib/game/hof-view/night.ts"],
       "rules": {
         "complexity": ["error", { "max": 120 }]
-      }
-    },
-    {
-      // `hofAction` handles every Horrors of Fearville day declaration and ruling,
-      // one case each.
-      "files": ["lib/game/hof/actions.ts"],
-      "rules": {
-        "complexity": ["error", { "max": 80 }]
       }
     },
     {
