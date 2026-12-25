@@ -257,7 +257,9 @@ export function PlayerNight({
     <div className="night-screen" ref={screen}>
       <section
         id={cardId}
-        className={'panel tonight-card' + (flash ? ' rite-flash' : '')}
+        className={
+          'panel frame-gold tonight-card' + (flash ? ' rite-flash' : '')
+        }
         aria-label="Tonight"
         data-state={game.automatic?.reopen ? 'ended' : tonight.state}
         data-urgent={clock?.urgent || undefined}
@@ -357,7 +359,7 @@ export function PlayerNight({
               <Puzzle />
             </span>
             <strong>Puzzle Room</strong>
-            <span className="puzzle-room-open">Open</span>
+            <span className="secondary puzzle-room-open">Open</span>
           </AppLink>
         )}
         {game.character && (

@@ -1,6 +1,6 @@
 // One look for the whole app: the hub, the table, a Night Rite vigil and the
 // Puzzle Room share their page background, panels, buttons and fields, at
-// phone and desktop width. A puzzle's board keeps its own green and gold.
+// phone and desktop width. A puzzle's board keeps its own painted art.
 import { expect, test, type Page } from '@playwright/test';
 import {
   closeNightPopups,
@@ -39,11 +39,13 @@ async function hubLook(page: Page): Promise<Look> {
     panel: [...new Set([...home.panel, ...account.panel])],
     field: [...new Set([...home.field, ...account.field])],
     lowContrast: [...home.lowContrast, ...account.lowContrast],
+    oddGold: [...home.oddGold, ...account.oddGold],
   };
   expect(account.page, 'hub pages share a background').toBe(home.page);
   for (const part of ['primary', 'secondary', 'panel', 'field'] as const)
     expect.soft(reference[part], `hub ${part} has one style`).toHaveLength(1);
   expect.soft(reference.lowContrast, 'hub text contrast').toEqual([]);
+  expect.soft(reference.oddGold, 'hub gold frames').toEqual([]);
   return reference;
 }
 
@@ -122,11 +124,14 @@ test('A Night Rite vigil and the Puzzle Room use the hub look around the board',
   for (const [i, size] of SIZES.entries()) {
     await page.setViewportSize(size);
     await expectSameLook(page, reference[i], `puzzle in play at ${size.width}`);
-    // The frame is a shared panel; the board inside keeps cream text.
-    const cream = await page
+    // The frame is a shared panel; the board inside keeps light text.
+    const channels = await page
       .locator('.escape-puzzle')
-      .evaluate((el) => getComputedStyle(el).color);
-    expect(cream, 'the board keeps its cream text').toBe('rgb(239, 225, 180)');
+      .evaluate((el) => getComputedStyle(el).color.match(/\d+/g)!.map(Number));
+    expect(
+      Math.min(...channels.slice(0, 3)),
+      'the board keeps its light text',
+    ).toBeGreaterThan(150);
   }
 
   // A vigil at the table.

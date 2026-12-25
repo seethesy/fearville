@@ -4,11 +4,11 @@ import { ALL_ROLES, type Team } from '@/lib/game/types';
 export type Recap = GameView['recaps'][number];
 export type RecapPlayer = Recap['players'][number];
 export const colors: Record<Team, string> = {
-  minion: '#F79D36',
-  demon: '#900D09',
-  townsfolk: '#0B6623',
-  outsider: '#1E90FF',
-  traveler: '#9673c4',
+  minion: 'var(--evil)',
+  demon: 'var(--evil)',
+  townsfolk: 'var(--good)',
+  outsider: 'var(--good)',
+  traveler: 'var(--traveler)',
 };
 /** A recap seat's team, from the recap or else its role. */
 export function playerTeam(p: RecapPlayer): Team | undefined {
