@@ -2,10 +2,13 @@
 // on a PC and the floating bar on a phone, where the Storyteller's later
 // tabs open from More. Home, Settings and Help sit together in one style.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { FALLBACK_POLL_MS } from '../../lib/game/socket-client.ts';
 import {
   closeNightPopups,
+  controlTime,
   openFixture,
   openTab,
+  passTime,
   skipTutorials,
   viewAs,
 } from './support';
@@ -387,23 +390,20 @@ test('The table’s sidebar and bar look like the hub’s', async ({ page }) => 
 test('A line says Reconnecting only while the table cannot be reached', async ({
   page,
 }) => {
-  // The fallback poll runs every 30 seconds.
-  test.setTimeout(120_000);
   await skipTutorials(page);
   await closeNightPopups(page);
   await page.setViewportSize({ width: 1280, height: 800 });
-  // Without its live socket the table polls, so a failed poll is seen soon.
+  await controlTime(page);
+  // Without its live socket the table polls every 30 seconds instead.
   await page.routeWebSocket(/\/api\/table\/socket/, (socket) => socket.close());
   await openFixture(page, 'discussion');
   await expect(tabs(page).first()).toBeVisible();
   await expect(header(page)).not.toContainText('Reconnecting');
   await page.route('**/api/game*', (route) => route.abort());
-  await expect(header(page).getByRole('status')).toHaveText('Reconnecting…', {
-    timeout: 45_000,
-  });
+  await passTime(page, FALLBACK_POLL_MS);
+  await expect(header(page).getByRole('status')).toHaveText('Reconnecting…');
   await expect(header(page)).not.toContainText('Live updates');
   await page.unroute('**/api/game*');
-  await expect(header(page).getByRole('status')).toHaveCount(0, {
-    timeout: 45_000,
-  });
+  await passTime(page, FALLBACK_POLL_MS);
+  await expect(header(page).getByRole('status')).toHaveCount(0);
 });

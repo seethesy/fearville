@@ -29,6 +29,7 @@ export const READS = {
     'package.json',
   ],
   'tests/brand-images.test.ts': ['app/', 'components/', 'lib/', 'public/'],
+  'tests/browser-waits.test.ts': ['tests/browser/'],
   'tests/bubble-picker.test.ts': [
     'app/table/page/fields.tsx',
     'app/table/page/lobby-seat-grid.tsx',
@@ -56,6 +57,13 @@ export const READS = {
     'lib/game/table-object/',
   ],
   'tests/http-imports.test.ts': ['db/', 'lib/'],
+  'tests/install-packages.test.ts': [
+    'package-lock.json',
+    'playwright.config.ts',
+    'scripts/local-api-test-server.mjs',
+    'scripts/run-browser.mjs',
+    'tests/browser/',
+  ],
   'tests/lobby-closure.test.ts': ['drizzle/'],
   'tests/no-native-select.test.ts': ['app/', 'components/'],
   'tests/online-reports.test.ts': ['drizzle/'],

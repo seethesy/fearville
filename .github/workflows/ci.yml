@@ -10,11 +10,17 @@ on:
   # Re-run after the formatter pushes a commit: pushes made with GITHUB_TOKEN
   # don't trigger workflows, but a dispatch does, so the new head gets checks.
   workflow_dispatch:
+    inputs:
+      browser_workers:
+        description: Playwright workers per browser shard, to time a number other than the usual one
+        type: string
+        default: ''
 
 # Keyed on the branch name, so the formatter's dispatch run shares the PR's
-# group and cancels the run on the commit it replaced.
+# group and cancels the run on the commit it replaced. A run that times a
+# number of browser workers has a group of its own and cancels nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}${{ inputs.browser_workers && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -42,10 +48,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
           fetch-depth: 0
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: 22.x # satisfies engines (>=22.13)
-          cache: npm
+      # No setup-node: the scripts here and the formatter run on the Node of the
+      # runner image, and this job holds up every other one.
       - name: Changed files
         id: changes
         env:
@@ -79,7 +83,8 @@ jobs:
           # line, so names with spaces reach oxfmt intact.
           files=$(node scripts/changed-files.mjs changed.txt)
           [ -z "$files" ] && { echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          npm ci --no-audit --no-fund --loglevel=error
+          # Only the formatter, at the version `npm run check` uses.
+          node scripts/install-packages.mjs formatter
           if [ "$SAME_REPO" != "true" ]; then
             # Forks: check only.
             printf '%s\n' "$files" | xargs -d '\n' npx oxfmt --check
@@ -178,8 +183,8 @@ jobs:
   # One build, six shards in parallel (each with its own Worker and fresh
   # local D1, so fixed fixture codes never clash), the tagged tests in WebKit,
   # the changed specs three more times, then one `browser` job that merges the
-  # shard and WebKit reports and fails if any of them failed. Require `browser` in branch protection, not the
-  # shard jobs.
+  # shard and WebKit reports and fails if any of them failed. Require `browser`
+  # in branch protection, not the shard jobs.
   browser-build:
     needs: prepare
     if: needs.prepare.outputs.ui == 'true' && needs.prepare.outputs.formatted != 'true'
@@ -192,8 +197,8 @@ jobs:
           node-version: 22.x
           cache: npm
       - run: npm ci --no-audit --no-fund --loglevel=error
-      - name: Build the Worker once for every shard
-        run: npm run --silent build
+      - name: Build the Worker and migrate a database once for every shard
+        run: npm run --silent test:browser -- --build-only
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: browser-dist
@@ -216,19 +221,22 @@ jobs:
         with:
           node-version: 22.x
           cache: npm
-      - run: npm ci --no-audit --no-fund --loglevel=error
+      - run: node scripts/install-packages.mjs browser
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: browser-dist
           path: dist/
+      # The headless shell of the installed @playwright/test and the ffmpeg its
+      # videos need. The runner image already has the libraries Chromium loads.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --only-shell chromium
       - name: Browser suite, shard ${{ matrix.shard }}/6
         env:
           CI: 'true'
+          WORKERS: ${{ inputs.browser_workers || '1' }}
         run: |
           set -o pipefail
-          npm run --silent test:browser -- --no-build --shard=${{ matrix.shard }}/6 2>&1 | tee work-browser.log
+          npm run --silent test:browser -- --no-build --workers="$WORKERS" --shard=${{ matrix.shard }}/6 2>&1 | tee work-browser.log
       - name: Upload shard report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -350,7 +358,7 @@ jobs:
         with:
           node-version: 22.x
           cache: npm
-      - run: npm ci --no-audit --no-fund --loglevel=error
+      - run: node scripts/install-packages.mjs report
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: browser-blob-*
@@ -360,10 +368,12 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: work/browser-logs/report
           PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: work/browser-report.json
         run: |
           if ls work/browser-blobs/*.zip > /dev/null 2>&1; then
-            npx playwright merge-reports --reporter html,list,./scripts/browser-reporter.mjs work/browser-blobs | tee browser-summary.txt
+            npx playwright merge-reports --reporter html,list,json,./scripts/browser-reporter.mjs work/browser-blobs | tee browser-summary.txt
             node scripts/browser-summary.mjs browser-summary.txt
+            node scripts/browser-shards.mjs --summary work/browser-report.json 6
           else
             echo 'No shard reports to merge.' | tee -a "$GITHUB_STEP_SUMMARY"
           fi

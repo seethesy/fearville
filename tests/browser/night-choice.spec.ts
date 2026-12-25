@@ -72,9 +72,13 @@ async function openPlayerChoice(page: Page, multi = false) {
     await pov.getByRole('radio', { name: seat, exact: true }).click();
     await expect(identity).toHaveText(seat);
     await expect(dialog).toBeVisible();
-    // Let the seat's view arrive: a seat with no choice shows nothing to
-    // wait for, so allow it a moment.
-    await page.waitForTimeout(300);
+    // The name above came with the seat's view. The card's heading says
+    // whether that view holds a choice.
+    await expect(
+      dialog.getByRole('heading', {
+        name: /^(Your night choice|No choice tonight)$/,
+      }),
+    ).toBeVisible();
     if (await choose.isVisible()) return { dialog, choose, seat };
   }
   throw Error(`no seat has a night choice of ${multi ? 'two' : 'one'} player`);

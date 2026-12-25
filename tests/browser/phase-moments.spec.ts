@@ -9,14 +9,20 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
+  controlTime,
+  motionOn,
   nightTaskPlayer,
   openFixture,
+  passTime,
   skipTutorials,
   viewAs,
 } from './support';
 
 // This spec checks the animations, so it starts with them switched on.
-test.use({ storageState: { cookies: [], origins: [] } });
+test.beforeEach(async ({ page, context }) => {
+  await motionOn(context);
+  await controlTime(page);
+});
 
 const card = (page: Page) => page.getByTestId('title-card');
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -74,13 +80,14 @@ for (const [label, viewport] of [
       await expect(card(player)).toBeVisible();
       await expect(heading(page)).toHaveText('Night 2');
       // About 2.5 s, then the night's screen.
-      await expect(card(player)).toHaveCount(0, { timeout: 4_000 });
+      await passTime(player, 2_500);
+      await expect(card(player)).toHaveCount(0);
       await expect(heading(player)).toHaveText('Night 2');
 
       // Reloading during the night shows the night without the card.
       await player.reload();
       await expect(heading(player)).toHaveText('Night 2');
-      await player.waitForTimeout(800);
+      await passTime(player, 3_000);
       await expect(card(player)).toHaveCount(0);
       await player.close();
     });
@@ -101,7 +108,8 @@ for (const [label, viewport] of [
       const player = await playerDevice(page, judge);
       await startNight(page);
       await expect(card(player)).toBeVisible();
-      await expect(card(player)).toHaveCount(0, { timeout: 4_000 });
+      await passTime(player, 2_500);
+      await expect(card(player)).toHaveCount(0);
       const tonight = player.getByRole('region', { name: 'Tonight' });
       // The Judge compares two players.
       const choose = tonight.getByRole('group', { name: 'Choose 2 players' });
@@ -120,7 +128,7 @@ for (const [label, viewport] of [
       await expect(heading(page)).toHaveText('Discussion');
       await press(page, 'Open nominations');
       await expect(heading(page)).toHaveText('Nominations');
-      await page.waitForTimeout(800);
+      await passTime(page, 3_000);
       await expect(card(page)).toHaveCount(0);
     });
 
@@ -134,7 +142,7 @@ for (const [label, viewport] of [
       await expect(heading(page)).toHaveText('Nominations');
       await startNight(page);
       await expect(heading(page)).toHaveText('Night 2');
-      await page.waitForTimeout(800);
+      await passTime(page, 3_000);
       await expect(card(page)).toHaveCount(0);
     });
   });
