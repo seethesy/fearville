@@ -1,11 +1,31 @@
 # Staging table load test
 
-An on-demand runner loads staging tables; it never targets production or deploys.
+A runner loads staging tables; it never targets production or deploys.
 Use a dedicated **player-account** session on staging and provide it as
 `FEAR_LOAD_ACCOUNT_TOKEN` in the process environment. Admin accounts cannot
-create game tables. The manual `Staging table load test` workflow reads the
-same named secret from the GitHub staging environment. No credential belongs
+create game tables. The `Staging table load test` workflow reads the
+same named secret from the GitHub staging environment. An account session lasts
+30 days and is never extended, so the secret has to be replaced each month: sign
+the account in on staging again and store the new session. No credential belongs
 in command arguments, source control, reports or logs.
+
+## The workflow
+
+`.github/workflows/load-table.yml` runs every Tuesday at 09:23 UTC with a small
+load (2 tables, 18 players, 2 cycles) and can be started by hand with any load
+(5 tables, 18 players and 3 cycles unless changed). Both apply the pass rule
+[below](#the-runner). GitHub emails a failed scheduled run to whoever last
+changed the schedule, and switches the schedule off after 60 days without
+activity in the repository.
+
+- **Where the numbers are.** The run's summary shows the round trip and fan-out
+  percentiles, errors, reconnects and the build, beside those of the previous
+  scheduled run while its result is still stored (`scripts/load-summary.mjs`).
+  The JSON result is the `staging-table-load` artifact for 14 days.
+- **No account.** Without the secret a scheduled run skips the load and leaves a
+  notice. With an expired session it fails, and the summary says to replace it.
+
+## The runner
 
 ```sh
 node --experimental-strip-types scripts/load-table.mjs --url https://staging.fearville.app --tables 5 --players 18
@@ -34,8 +54,7 @@ cleanup errors or staging p95 RTT >=150 ms. Loopback runs report latency
 without applying the staging threshold. Reconnects count only the measured
 scenario; intentionally closing sockets during cleanup is excluded.
 A run needs the server build that reports fan-out
-metadata. The staging workflow runs only by manual dispatch and
-uploads its JSON for fourteen days. Record the staging run URL, source build,
+metadata. For a manual acceptance run, record the staging run URL, source build,
 runner location, RTT percentiles, error/reconnect counts and JSON artifact in
 the load test's Linear issue. The five-table/19-seat acceptance result needs a US runner; local CI
 validates the scenario but does not assert staging latency.
