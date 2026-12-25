@@ -197,7 +197,10 @@ export function usePour(
     drop.setAttribute('aria-hidden', 'true');
     drop.style.left = `${a.left - origin.left + a.width / 2}px`;
     drop.style.top = `${a.top - origin.top}px`;
-    drop.style.setProperty('--pour-color', colors[pour.color] ?? '#9fe0b0');
+    drop.style.setProperty(
+      '--pour-color',
+      colors[pour.color] ?? 'currentColor',
+    );
     box.appendChild(drop);
     const dx = b.left - a.left + (b.width - a.width) / 2,
       dy = b.top - a.top;
@@ -272,6 +275,8 @@ export function refuse({
     easing: EASE.out,
     composite: 'add' as const,
   };
+  // For a piece whose picture is drawn apart from it and follows it.
+  piece.dispatchEvent(new CustomEvent('piece-nudge', { bubbles: true }));
   if (!length) {
     // Nothing on the board is in the way: a small shake in place.
     piece.animate(

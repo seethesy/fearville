@@ -337,142 +337,6 @@ export const RITE_ART = {
       width: 180,
       height: 80,
     },
-    'laboratory/shell-0': {
-      src: '/rite/sprites/laboratory/shell-0.webp',
-      src2x: '/rite/sprites/laboratory/shell-0@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/shell-0.webp 1x, /rite/sprites/laboratory/shell-0@2x.webp 2x',
-      width: 60,
-      height: 106,
-    },
-    'laboratory/shell-1': {
-      src: '/rite/sprites/laboratory/shell-1.webp',
-      src2x: '/rite/sprites/laboratory/shell-1@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/shell-1.webp 1x, /rite/sprites/laboratory/shell-1@2x.webp 2x',
-      width: 60,
-      height: 106,
-    },
-    'laboratory/shell-2': {
-      src: '/rite/sprites/laboratory/shell-2.webp',
-      src2x: '/rite/sprites/laboratory/shell-2@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/shell-2.webp 1x, /rite/sprites/laboratory/shell-2@2x.webp 2x',
-      width: 60,
-      height: 106,
-    },
-    'laboratory/shell-3': {
-      src: '/rite/sprites/laboratory/shell-3.webp',
-      src2x: '/rite/sprites/laboratory/shell-3@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/shell-3.webp 1x, /rite/sprites/laboratory/shell-3@2x.webp 2x',
-      width: 60,
-      height: 106,
-    },
-    'laboratory/shell-4': {
-      src: '/rite/sprites/laboratory/shell-4.webp',
-      src2x: '/rite/sprites/laboratory/shell-4@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/shell-4.webp 1x, /rite/sprites/laboratory/shell-4@2x.webp 2x',
-      width: 60,
-      height: 106,
-    },
-    'laboratory/shell-5': {
-      src: '/rite/sprites/laboratory/shell-5.webp',
-      src2x: '/rite/sprites/laboratory/shell-5@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/shell-5.webp 1x, /rite/sprites/laboratory/shell-5@2x.webp 2x',
-      width: 60,
-      height: 106,
-    },
-    'laboratory/shell-6': {
-      src: '/rite/sprites/laboratory/shell-6.webp',
-      src2x: '/rite/sprites/laboratory/shell-6@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/shell-6.webp 1x, /rite/sprites/laboratory/shell-6@2x.webp 2x',
-      width: 60,
-      height: 106,
-    },
-    'laboratory/liquid-0': {
-      src: '/rite/sprites/laboratory/liquid-0.webp',
-      src2x: '/rite/sprites/laboratory/liquid-0@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-0.webp 1x, /rite/sprites/laboratory/liquid-0@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
-    'laboratory/liquid-1': {
-      src: '/rite/sprites/laboratory/liquid-1.webp',
-      src2x: '/rite/sprites/laboratory/liquid-1@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-1.webp 1x, /rite/sprites/laboratory/liquid-1@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
-    'laboratory/liquid-2': {
-      src: '/rite/sprites/laboratory/liquid-2.webp',
-      src2x: '/rite/sprites/laboratory/liquid-2@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-2.webp 1x, /rite/sprites/laboratory/liquid-2@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
-    'laboratory/liquid-3': {
-      src: '/rite/sprites/laboratory/liquid-3.webp',
-      src2x: '/rite/sprites/laboratory/liquid-3@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-3.webp 1x, /rite/sprites/laboratory/liquid-3@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
-    'laboratory/liquid-4': {
-      src: '/rite/sprites/laboratory/liquid-4.webp',
-      src2x: '/rite/sprites/laboratory/liquid-4@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-4.webp 1x, /rite/sprites/laboratory/liquid-4@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
-    'laboratory/liquid-5': {
-      src: '/rite/sprites/laboratory/liquid-5.webp',
-      src2x: '/rite/sprites/laboratory/liquid-5@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-5.webp 1x, /rite/sprites/laboratory/liquid-5@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
-    'laboratory/liquid-6': {
-      src: '/rite/sprites/laboratory/liquid-6.webp',
-      src2x: '/rite/sprites/laboratory/liquid-6@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-6.webp 1x, /rite/sprites/laboratory/liquid-6@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
-    'laboratory/liquid-7': {
-      src: '/rite/sprites/laboratory/liquid-7.webp',
-      src2x: '/rite/sprites/laboratory/liquid-7@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-7.webp 1x, /rite/sprites/laboratory/liquid-7@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
-    'laboratory/liquid-8': {
-      src: '/rite/sprites/laboratory/liquid-8.webp',
-      src2x: '/rite/sprites/laboratory/liquid-8@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-8.webp 1x, /rite/sprites/laboratory/liquid-8@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
-    'laboratory/liquid-9': {
-      src: '/rite/sprites/laboratory/liquid-9.webp',
-      src2x: '/rite/sprites/laboratory/liquid-9@2x.webp',
-      srcSet:
-        '/rite/sprites/laboratory/liquid-9.webp 1x, /rite/sprites/laboratory/liquid-9@2x.webp 2x',
-      width: 50,
-      height: 17,
-    },
     'divination/candles-0': {
       src: '/rite/sprites/divination/candles-0.webp',
       src2x: '/rite/sprites/divination/candles-0@2x.webp',
@@ -734,31 +598,42 @@ export const RITE_ART = {
     'square-landscape': '/rite/scenes/square-landscape.webp',
     'gate-portrait': '/rite/scenes/gate-portrait.webp',
     'gate-landscape': '/rite/scenes/gate-landscape.webp',
-    'laboratory-portrait': '/rite/scenes/laboratory-portrait.webp',
     'laboratory-landscape': '/rite/scenes/laboratory-landscape.webp',
     'altar-portrait': '/rite/scenes/altar-portrait.webp',
     'altar-landscape': '/rite/scenes/altar-landscape.webp',
+    'laboratory-two-shelves': '/rite/scenes/laboratory-two-shelves.webp',
+    'laboratory-three-shelves': '/rite/scenes/laboratory-three-shelves.webp',
   },
-  vialPaths: [
-    'M12 12H48V85Q48 91 42 91H18Q12 91 12 85Z',
-    'M25 8H35V38L52 88Q52 91 47 91H13Q8 91 8 88L25 38Z',
-    'M25 8H35V41C66 51 61 91 30 91S-6 51 25 41Z',
-    'M24 8H36V85Q36 95 30 95Q24 95 24 85Z',
-    'M17 8H43V88H17Z',
-    'M24 23H36V43Q53 46 53 62V88H7V62Q7 46 24 43Z',
-    'M8 35H52V73Q52 94 30 94Q8 94 8 73Z',
+  liquids: [
+    '/rite/liquids/liquid-0.webp',
+    '/rite/liquids/liquid-1.webp',
+    '/rite/liquids/liquid-2.webp',
+    '/rite/liquids/liquid-3.webp',
+    '/rite/liquids/liquid-4.webp',
+    '/rite/liquids/liquid-5.webp',
+    '/rite/liquids/liquid-6.webp',
+    '/rite/liquids/liquid-7.webp',
+    '/rite/liquids/liquid-8.webp',
+    '/rite/liquids/liquid-9.webp',
   ],
-  vialBottoms: [92, 92, 92, 96, 89, 89, 95],
   lab: {
-    portrait: {
-      scene: 'laboratory-portrait',
-      shelfBaselines: [0.405, 0.735],
-      vialCenters: [0.105, 0.262, 0.419, 0.576, 0.733, 0.89],
+    two: {
+      scene: 'laboratory-two-shelves',
+      shelfBaselines: [0.4075, 0.7377],
+      width: 780,
+      height: 1387,
+    },
+    three: {
+      scene: 'laboratory-three-shelves',
+      shelfBaselines: [0.3064, 0.5542, 0.802],
+      width: 780,
+      height: 1844,
     },
     landscape: {
       scene: 'laboratory-landscape',
       shelfBaselines: [0.418, 0.747],
-      vialCenters: [0.183, 0.31, 0.437, 0.564, 0.691, 0.818],
+      width: 1600,
+      height: 900,
     },
   },
   boards: [

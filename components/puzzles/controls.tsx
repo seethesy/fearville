@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { slide } from '@/lib/rite/board';
+import type { Pour } from '@/lib/rite/lab';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
 import {
   CONTROL_COUNTS,
@@ -16,11 +17,8 @@ import {
   CharacterArt,
   ActivityArt,
 } from '@/components/rite/art';
-import {
-  EscapeFrame,
-  LaboratoryShelves,
-  OmensTablet,
-} from '@/components/rite/art/surfaces';
+import { EscapeFrame, OmensTablet } from '@/components/rite/art/surfaces';
+import { LaboratoryShelves } from '@/components/rite/art/laboratory/shelves';
 import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
@@ -258,11 +256,14 @@ export function EscapePuzzle({
 export function LaboratoryPuzzle({
   vials,
   disabled,
+  hinted,
   onPour,
   onRefused,
 }: {
   vials: Vial[];
   disabled: boolean;
+  /** The pour a hint proposes, marked on the shelves. */
+  hinted?: Pour;
   /** Returns whether the pour was legal (and counted as a move). */
   onPour: (from: string, to: string) => boolean;
   /** Says why a vial cannot be picked. */
@@ -298,7 +299,7 @@ export function LaboratoryPuzzle({
         vials={vials}
         selected={from}
         disabled={disabled}
-        numbered
+        hinted={hinted}
         received={received}
         onSelect={(vial) => {
           setPoured(undefined);

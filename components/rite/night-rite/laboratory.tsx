@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import type { RitePuzzleView } from '@/lib/rite/view';
-import { LaboratoryShelves } from '../art/surfaces';
+import { LaboratoryShelves } from '../art/laboratory/shelves';
 import { type Send } from './shell.tsx';
 import { refuse } from '@/hooks/use-glide';
 import { useLockNotice, useVialTaps } from '@/hooks/use-vials';

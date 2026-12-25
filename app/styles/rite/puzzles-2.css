@@ -298,18 +298,12 @@
   .rite-flash {
     animation: rite-pulse 0.4s;
   }
-  .vial {
-    transition: none !important;
-  }
 }
 [data-reduced-motion='true'] .rite-flash {
   animation: rite-pulse 0.4s;
 }
 .reduce-motion .rite-flash {
   animation: rite-pulse 0.4s;
-}
-.reduce-motion .vial {
-  transition: none !important;
 }
 /* Offering slots are bubble pickers, one row per slot. */
 .rite-offering-slots {
