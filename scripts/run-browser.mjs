@@ -5,6 +5,7 @@
 //   npm run test:browser -- --no-build          reuse the existing dist/ build
 //   npm run test:browser -- --build-only        build and migrate into dist/, run nothing
 //   npm run test:browser -- --workers=2         two spec files at a time (default: one)
+//   npm run test:browser -- --shard=2/6         the second of six shards, split by measured time
 //   npm run test:browser -- recap               extra arguments go to `playwright test`
 //
 // Each Playwright worker has a compiled Worker and a local D1 of its own:
@@ -22,6 +23,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { browserShards } from './browser-shards.mjs';
 import {
   builtDatabase,
   buildWithDatabase,
@@ -36,9 +38,31 @@ const workersArg = args.find((arg) => arg.startsWith('--workers='));
 const workers = workersArg ? Number(workersArg.slice('--workers='.length)) : 1;
 if (!Number.isInteger(workers) || workers < 1)
   throw new Error('--workers takes a whole number of 1 or more.');
-const passthrough = args.filter(
+let passthrough = args.filter(
   (arg) => arg !== '--no-build' && arg !== workersArg,
 );
+// A shard of the whole suite runs its own list of spec files
+// (scripts/browser-shards.mjs). With a filter of its own beside it, the shard
+// is Playwright's to split.
+const env = { ...process.env };
+const shardArg = passthrough.find((arg) => arg.startsWith('--shard='));
+if (shardArg && passthrough.every((arg) => arg.startsWith('--'))) {
+  const [shard, count] = shardArg
+    .slice('--shard='.length)
+    .split('/')
+    .map(Number);
+  const own = browserShards(count)[shard - 1];
+  if (!own?.files.length)
+    throw new Error(`${shardArg} has no spec files to run.`);
+  passthrough = passthrough
+    .filter((arg) => arg !== shardArg)
+    .concat(own.files.map((file) => `tests/browser/${file}`));
+  // Shard reports are merged from one folder, so each needs its own name.
+  env.PLAYWRIGHT_BLOB_OUTPUT_NAME = `report-${shard}.zip`;
+  console.log(
+    `Shard ${shard} of ${count}: ${own.files.length} spec files, about ${Math.round(own.seconds)} s of tests.`,
+  );
+}
 const logDir = path.join('work', 'browser-logs');
 rmSync(logDir, { recursive: true, force: true });
 mkdirSync(logDir, { recursive: true });
@@ -57,7 +81,7 @@ const code = await new Promise((resolve) => {
     ['node_modules/@playwright/test/cli.js', 'test', ...passthrough],
     {
       env: {
-        ...process.env,
+        ...env,
         BROWSER_TEST_SERVERS: JSON.stringify(
           servers.map(({ url, sql }) => ({ url, sql })),
         ),

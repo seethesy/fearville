@@ -263,10 +263,12 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: work/browser-logs/report
           PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: work/browser-report.json
         run: |
           if ls work/browser-blobs/*.zip > /dev/null 2>&1; then
-            npx playwright merge-reports --reporter html,list work/browser-blobs | tee browser-summary.txt
+            npx playwright merge-reports --reporter html,list,json work/browser-blobs | tee browser-summary.txt
             { echo '## Browser suite (6 shards)'; echo '```'; tail -n 40 browser-summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            node scripts/browser-shards.mjs --summary work/browser-report.json 6
           else
             echo 'No shard reports to merge.' | tee -a "$GITHUB_STEP_SUMMARY"
           fi
