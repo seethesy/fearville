@@ -477,18 +477,73 @@ export async function viewAs(page: Page, name: string) {
   );
 }
 
-/**
- * The seat that acts in a Storyteller night task, read from the
- * night order ("Monster · Player 5" gives "Player 5").
- */
+/** The Storyteller's lanterns at night, one for each task. */
+export const nightPath = (page: Page) =>
+  page.getByRole('list', { name: 'Tonight’s order' }).locator(':scope > li');
+
+/** A task's lantern, e.g. "Succubus", whoever holds the role. */
+export const lantern = (page: Page, task: string) =>
+  nightPath(page).filter({
+    has: page.locator('h3, .night-name > strong').getByText(task, {
+      exact: true,
+    }),
+  });
+
+/** The open task: everything it needs, in the gold frame. */
+export const openTask = (page: Page, task: string) =>
+  page.getByRole('region', { name: new RegExp(`^${task}( · |$)`) });
+
+/** The seat that acts in a Storyteller night task, read from its lantern. */
 export async function nightTaskPlayer(page: Page, task: string) {
-  const item = page
-    .getByRole('listitem')
-    .filter({ hasText: new RegExp(`${task} · Player \\d+`) });
+  const item = lantern(page, task);
   await expect(item).toHaveCount(1);
-  return new RegExp(`${task} · (Player \\d+)`).exec(
-    (await item.textContent()) ?? '',
-  )![1];
+  return /Player \d+/.exec(
+    (await item
+      .locator('.night-card-head p, .night-name > small')
+      .textContent()) ?? '',
+  )![0];
+}
+
+/** The Storyteller resolves the open Monster task with this victim. */
+export async function killTonight(page: Page, victim: string) {
+  const monster = openTask(page, 'Monster');
+  await monster
+    .getByRole('group', { name: 'Chosen player' })
+    .getByRole('button', { name: new RegExp(`^${victim}(?!\\d)`) })
+    .click();
+  await monster.getByRole('button', { name: 'Resolve' }).click();
+  await expect(lantern(page, 'Monster')).toContainText('Done');
+}
+
+/** Skip the open task, through the question it asks first. */
+export async function skipNightTask(page: Page, task: string) {
+  await openTask(page, task)
+    .getByRole('button', { name: 'Skip', exact: true })
+    .click();
+  const confirm = page.getByRole('alertdialog', {
+    name: new RegExp(`^Skip ${task}( · Player \\d+)?\\?$`),
+  });
+  await confirm.getByRole('button', { name: 'Skip task' }).click();
+  await expect(openTask(page, task)).toHaveCount(0);
+}
+
+/**
+ * Night 2 without the Night Rite: the Monster kills `victim`, the rest of the
+ * night is skipped and the feared neighbor chosen, so one tap announces it.
+ */
+export async function readyDawn(page: Page, victim: string) {
+  await killTonight(page, victim);
+  for (const task of ['Succubus', 'Judge', 'Tracker'])
+    await skipNightTask(page, task);
+  await page.getByRole('button', { name: 'Go to dawn' }).click();
+  await page
+    .getByRole('group', { name: 'Which neighbor is feared next night?' })
+    .getByRole('button')
+    .first()
+    .click();
+  const announce = page.getByRole('button', { name: 'Announce 1 death' });
+  await expect(announce).toBeEnabled();
+  return announce;
 }
 
 /**

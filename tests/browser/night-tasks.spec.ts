@@ -1,45 +1,41 @@
-// The Storyteller's night order with the Night Rite off, at phone and desktop
-// width. The `night-2-no-rite` fixture is Night 2 after a quiet Day 1: the
-// Monster's kill is the first task, then the Succubus, Judge and Tracker.
-// Seats are shuffled on every reset, so each test reads who holds a role
-// from the Storyteller's night order.
+// The Storyteller's night as a path of lanterns, with the Night Rite off, at
+// phone and desktop width. The `night-2-no-rite` fixture is Night 2 after a
+// quiet Day 1: the Monster's kill is the first task, then the Succubus, Judge
+// and Tracker. Seats are shuffled on every reset, so each test reads who
+// holds a role from the path.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   DESKTOP,
   expectAccessible,
+  expectNoSidewaysScroll,
+  killTonight,
+  lantern,
+  nightPath,
   nightTaskPlayer,
   onPhone,
   openFixture,
+  openTab,
+  openTask,
   PHONE,
+  readyDawn,
+  skipNightTask,
   skipTutorials,
   viewAs,
-  openTab,
 } from './support';
 
-/** Tonight's order on the Storyteller's Game tab: a timeline of tasks. */
-const nightOrder = (page: Page) =>
-  page.getByRole('list', { name: 'Tonight’s order' });
+/** The lanterns, top to bottom, without their players. */
+async function pathNames(page: Page) {
+  await expect(nightPath(page)).not.toHaveCount(0);
+  return nightPath(page)
+    .locator('h3, .night-name > strong')
+    .evaluateAll((names) => names.map((el) => el.textContent ?? ''));
+}
 
-/** A task in the order, e.g. "Succubus · Player 3". */
-const task = (page: Page, name: string) =>
-  nightOrder(page).locator(':scope > li').filter({ hasText: name });
-
-/** The current step: the task in hand, who it concerns and its actions. */
-const current = (page: Page) =>
-  nightOrder(page).locator(':scope > li[aria-current="step"]');
-
-/** The tasks in the order, top to bottom, without their players. */
-const orderNames = (page: Page) =>
-  nightOrder(page)
-    .locator(':scope > li')
-    .evaluateAll((items) =>
-      items.map(
-        (li) =>
-          (li.querySelector('.night-name, h3')?.textContent ?? '').split(
-            ' · ',
-          )[0],
-      ),
-    );
+/** One button of a group, by the words it starts with. */
+const choice = (within: Locator, group: string | RegExp, name: string) =>
+  within
+    .getByRole('group', { name: group })
+    .getByRole('button', { name: new RegExp(`^${name}(?!\\d)`) });
 
 /**
  * A player in the private night prompt: a toggle button named
@@ -50,79 +46,45 @@ const promptPlayer = (prompt: Locator, name: string) =>
     .getByRole('button', { name: new RegExp(`^\\d+\\. ${name}$`) })
     .or(prompt.getByRole('radio', { name, exact: true }));
 
-/** Open the current task; its dialog is named Resolve <task>. */
-async function openTask(page: Page, name: string) {
-  await expect(current(page)).toContainText(name);
-  await current(page).getByRole('button', { name: 'Open task' }).click();
-  const dialog = page.getByRole('dialog', {
-    name: new RegExp(`^Resolve ${name}`),
-  });
-  await expect(dialog).toBeVisible();
-  return dialog;
-}
-
-/** The Storyteller resolves the current Monster task with this victim. */
-async function resolveMonster(page: Page, victim: string) {
-  const dialog = await openTask(page, 'Monster');
-  const chosen = dialog.getByRole('radiogroup', { name: 'Chosen player' });
-  await chosen.getByRole('radio', { name: victim, exact: true }).click();
-  await dialog.getByRole('button', { name: /^Resolve Monster · / }).click();
-  await expect(dialog).toBeHidden();
-  await expect(task(page, 'Monster')).toContainText('Done');
-}
-
-/** Skip the current task from inside it, through the confirmation. */
-async function skipTask(page: Page, name: string) {
-  const dialog = await openTask(page, name);
-  await dialog.getByRole('button', { name: 'Skip this task entirely' }).click();
-  const confirm = page.getByRole('alertdialog', {
-    name: new RegExp(`^Skip ${name} · Player \\d+\\?$`),
-  });
-  await confirm.getByRole('button', { name: 'Skip task' }).click();
-  await expect(confirm).toBeHidden();
-  await expect(dialog).toBeHidden();
-  await expect(task(page, name)).toContainText('Done');
-}
-
 /**
- * As a real table shows it (no Sandbox toolbar), the current step's heading,
- * the players it concerns and Open task sit above the fold (the phone's
- * bar, or the bottom of the window), and the Night Rite (or, while
- * it is off, the Puzzle Room row) starts below the order, so it never pushes
- * the step down.
+ * The open task's name and its button are on screen (above the phone's bar),
+ * and the Night Rite (or, while it is off, the Puzzle Room row) starts below
+ * the path. `top` measures it as a real table opens, without the Sandbox
+ * toolbar.
  */
-async function expectStepAboveFold(page: Page) {
+async function expectTaskInView(page: Page, { top = false } = {}) {
   await expect(
     page
       .getByRole('region', { name: 'Night Rite' })
       .or(page.getByRole('region', { name: 'Puzzles' })),
   ).toBeVisible();
-  const fit = await page.evaluate(() => {
-    window.scrollTo(0, 0);
+  const fit = await page.evaluate((top) => {
     const toolbar = document.querySelector<HTMLElement>('.sandbox-toolbar');
-    toolbar?.style.setProperty('display', 'none');
+    if (top) {
+      toolbar?.style.setProperty('display', 'none');
+      window.scrollTo(0, 0);
+    }
     const bar = document.querySelector('.shell-nav')!;
-    const fold =
-      getComputedStyle(bar).position === 'fixed'
-        ? bar.getBoundingClientRect().top
-        : window.innerHeight;
     const box = (selector: string) =>
       document.querySelector(selector)!.getBoundingClientRect();
     const result = {
-      fold,
-      heading: box('.night-list .current h3').bottom,
-      concerns: box('.night-list .current .night-concerns').bottom,
-      action: box('.night-list .current .primary').bottom,
-      order: box('.flow-panel').bottom,
+      fold:
+        getComputedStyle(bar).position === 'fixed'
+          ? bar.getBoundingClientRect().top
+          : window.innerHeight,
+      heading: box('.night-card h3'),
+      action: box('.night-card .primary'),
+      path: box('.night-path').bottom,
       rite: box('.night-rite, .puzzle-room-row').top,
     };
     toolbar?.style.removeProperty('display');
     return result;
-  });
-  expect(fit.heading).toBeLessThanOrEqual(fit.fold);
-  expect(fit.concerns).toBeLessThanOrEqual(fit.fold);
-  expect(fit.action).toBeLessThanOrEqual(fit.fold);
-  expect(fit.rite).toBeGreaterThanOrEqual(fit.order);
+  }, top);
+  expect(fit.heading.top).toBeGreaterThanOrEqual(0);
+  expect(fit.heading.bottom).toBeLessThanOrEqual(fit.fold);
+  expect(fit.action.top).toBeGreaterThanOrEqual(0);
+  expect(fit.action.bottom).toBeLessThanOrEqual(fit.fold);
+  expect(fit.rite).toBeGreaterThanOrEqual(fit.path);
 }
 
 for (const [width, viewport] of [
@@ -132,76 +94,57 @@ for (const [width, viewport] of [
   test.describe(`at ${width} width`, () => {
     test.use({ viewport });
 
-    test(`the current step leads the night, with who it concerns and its action in view${onPhone(width === 'phone')}`, async ({
+    test(`the open task stands at its lantern with everything it needs and its button in view${onPhone(width === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
       await openFixture(page, 'night-2-no-rite');
       const monster = await nightTaskPlayer(page, 'Monster');
-      await expect(
-        page.getByRole('heading', { level: 2, name: 'Tonight’s order' }),
-      ).toBeVisible();
-      expect(await orderNames(page)).toEqual([
+      const target = await nightTaskPlayer(page, 'Judge');
+      expect(await pathNames(page)).toEqual([
         'Monster',
         'Succubus',
         'Judge',
         'Tracker',
       ]);
-      const step = current(page);
-      await expect(
-        step.getByRole('heading', { level: 3, name: `Monster · ${monster}` }),
-      ).toBeVisible();
-      await expect(
-        step.getByRole('list', { name: 'Who it concerns' }),
-      ).toHaveText(monster);
-      await expect(step).toContainText(
-        `Waiting for ${monster}’s choice, or enter it yourself.`,
+      await expect(lantern(page, 'Monster')).toHaveAttribute(
+        'aria-current',
+        'step',
       );
-      // One primary action: Open task. Later is secondary, and Skip is not
-      // on the order at all.
-      const open = step.getByRole('button', { name: 'Open task' });
-      await expect(open).toHaveClass(/\bprimary\b/);
-      await expect(step.getByRole('button', { name: 'Later' })).toHaveClass(
-        /\bsecondary\b/,
-      );
-      await expect(page.locator('main .primary:visible')).toHaveCount(1);
-      await expect(page.getByRole('button', { name: /Skip/ })).toHaveCount(0);
+      const task = openTask(page, 'Monster');
+      await expect(task).toContainText(monster);
+      await expect(task.getByRole('status')).toHaveText('Choosing');
 
-      await expectStepAboveFold(page);
+      // One primary action, gray until a victim is chosen.
+      const resolve = task.getByRole('button', { name: 'Resolve' });
+      await expect(page.locator('main .primary:visible')).toHaveCount(1);
+      await expect(resolve).toBeDisabled();
+      // The Monster may not attack itself, so it is not offered.
+      await expect(choice(task, 'Chosen player', monster)).toHaveCount(0);
+      await choice(task, 'Chosen player', target).click();
+      await expect(resolve).toBeEnabled();
+      await expectTaskInView(page, { top: true });
+      await expectNoSidewaysScroll(page);
       if (width === 'phone') await expectAccessible(page, 'night tasks');
 
-      // Resolve is the primary button inside the opened task.
-      const dialog = await openTask(page, 'Monster');
-      await expect(
-        dialog.getByRole('button', { name: `Resolve Monster · ${monster}` }),
-      ).toHaveClass(/\bprimary\b/);
-      await expect(
-        dialog.getByRole('button', { name: 'Skip this task entirely' }),
-      ).toHaveClass(/\bsecondary\b/);
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
+      // Overriding the rules offers everyone, with the reason they were not.
+      await task.getByRole('checkbox', { name: 'Override the rules' }).check();
+      await expect(choice(task, 'Chosen player', monster)).toBeVisible();
     });
 
-    test('on the first night the Night Rite follows the order and the introduction names who it wakes', async ({
+    test('on the first night the Night Rite follows the path and the introduction names who it wakes', async ({
       page,
     }) => {
       await skipTutorials(page);
       await openFixture(page, 'night-1');
-      // The Haunt introductions wake every Haunt; the Storyteller's order
-      // names them, still above the fold with the Night Rite in play.
-      const step = current(page);
+      const task = openTask(page, 'Haunt introductions');
       await expect(
-        step.getByRole('heading', { level: 3, name: 'Haunt introductions' }),
-      ).toBeVisible();
-      await expect(
-        step
+        task
           .getByRole('list', { name: 'Who it concerns' })
           .getByRole('listitem'),
       ).not.toHaveCount(0);
-      await expect(step.getByRole('button', { name: 'Open task' })).toHaveClass(
-        /\bprimary\b/,
-      );
-      await expectStepAboveFold(page);
+      await expect(task.getByRole('button', { name: 'Resolve' })).toBeEnabled();
+      await expectTaskInView(page, { top: true });
     });
 
     test(`a player confirms a night choice and the Storyteller rules on it${onPhone(width === 'phone')}`, async ({
@@ -209,7 +152,6 @@ for (const [width, viewport] of [
     }) => {
       await skipTutorials(page);
       await openFixture(page, 'night-2-no-rite');
-      await expect(current(page)).toContainText('Monster');
       const monster = await nightTaskPlayer(page, 'Monster');
       const target = await nightTaskPlayer(page, 'Judge');
 
@@ -229,112 +171,102 @@ for (const [width, viewport] of [
         'Sent to the Storyteller',
       );
 
-      // The Storyteller sees the answer and confirms it.
+      // On another tab a notice leads to it; the open task has it filled in.
       await viewAs(page, 'Storyteller');
-      await expect(current(page)).toContainText(
-        `${monster} sent their choice. Open the task to review it.`,
-      );
+      await openTab(page, 'Messages');
       const notice = page
         .getByRole('status')
         .filter({ hasText: 'Ready for your confirmation.' });
       await expect(notice).toContainText(`${monster} selected ${target}.`);
       await notice.getByRole('button', { name: 'Review choice' }).click();
-      const ruling = page.getByRole('dialog', {
-        name: `Resolve Monster · ${monster}`,
-      });
-      await expect(
-        ruling
-          .getByRole('radiogroup', { name: 'Chosen player' })
-          .getByRole('radio', { name: target, exact: true }),
-      ).toHaveAttribute('aria-checked', 'true');
-      await ruling
-        .getByRole('button', { name: `Resolve Monster · ${monster}` })
-        .click();
-      await expect(ruling).toBeHidden();
+      const task = openTask(page, 'Monster');
       await expect(notice).toBeHidden();
+      await expect(task.getByRole('status')).toHaveText(`Chose ${target}`);
+      await expect(choice(task, 'Chosen player', target)).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await task.getByRole('button', { name: 'Resolve' }).click();
 
-      // On to the next task.
-      await expect(task(page, 'Monster')).toContainText('Done');
-      await expect(current(page)).toContainText('Succubus');
-      await expect(
-        current(page).getByRole('button', { name: 'Open task' }),
-      ).toBeVisible();
+      // Its lantern is lit with what it came to, and the next task is open.
+      await expect(lantern(page, 'Monster')).toContainText('Done');
+      await expect(lantern(page, 'Monster')).toContainText(target);
+      await expect(openTask(page, 'Succubus')).toBeVisible();
     });
 
-    test(`the Storyteller works through the night order, defers a task, skips one only after confirming, and undoes it${onPhone(width === 'phone')}`, async ({
+    test(`the Storyteller works through the night, puts a task off, skips one only after confirming, and undoes it${onPhone(width === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
       await openFixture(page, 'night-2-no-rite');
-      await expect(nightOrder(page).locator(':scope > li')).toHaveCount(4);
-      await resolveMonster(page, await nightTaskPlayer(page, 'Judge'));
+      await expect(nightPath(page)).toHaveCount(4);
+      const target = await nightTaskPlayer(page, 'Judge');
+      await killTonight(page, target);
 
-      // Later moves the Succubus behind the other open tasks.
-      await expect(current(page)).toContainText('Succubus');
-      await current(page).getByRole('button', { name: 'Later' }).click();
-      await expect(current(page)).toContainText('Judge');
-      // The Monster's kill added the night's deaths to the order.
-      expect(await orderNames(page)).toEqual([
+      // Later moves the Succubus behind the other open tasks, and its lantern
+      // says so. The Monster's kill added the night's deaths to the path.
+      await openTask(page, 'Succubus')
+        .getByRole('button', { name: 'Later' })
+        .click();
+      const judge = openTask(page, 'Judge');
+      await expect(judge).toBeVisible();
+      const order = [
         'Monster',
         'Judge',
         'Tracker',
         'Resolve night deaths',
         'Succubus',
-      ]);
-      await expect(task(page, 'Succubus')).not.toContainText('Done');
+      ];
+      expect(await pathNames(page)).toEqual(order);
+      await expect(lantern(page, 'Succubus')).toContainText('Put off');
+      await expectTaskInView(page);
 
-      // Skip sits inside the opened task and asks first: one tap never
-      // skips. Cancel keeps the task and its dialog.
-      const dialog = await openTask(page, 'Judge');
-      await dialog
-        .getByRole('button', { name: 'Skip this task entirely' })
-        .click();
+      // Skip asks first: one tap never skips. Escape and Go back keep it.
       const confirm = page.getByRole('alertdialog', { name: /^Skip Judge/ });
+      const skip = judge.getByRole('button', { name: 'Skip', exact: true });
+      await skip.click();
       await expect(confirm).toContainText(
         'Complete this task without sending information or applying its effect.',
       );
-      await confirm.getByRole('button', { name: 'Cancel' }).click();
+      await confirm.getByRole('button', { name: 'Go back' }).click();
       await expect(confirm).toBeHidden();
-      await expect(dialog).toBeVisible();
-      // Escape closes the confirmation alone, then the task.
-      await dialog
-        .getByRole('button', { name: 'Skip this task entirely' })
-        .click();
+      await skip.click();
       await expect(confirm).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(confirm).toBeHidden();
-      await expect(dialog).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
-      await expect(current(page)).toContainText('Judge');
+      await expect(judge).toBeVisible();
 
-      // Confirmed, the Judge is done and the Tracker is next.
-      await skipTask(page, 'Judge');
-      await expect(current(page)).toContainText('Tracker');
-      // Mid-night, with the skip's notice on top, the step is still in view.
-      await expectStepAboveFold(page);
+      // Confirmed, the Judge is done and the Tracker is next, in view.
+      await skipNightTask(page, 'Judge');
+      await expect(openTask(page, 'Tracker')).toBeVisible();
+      await expect(lantern(page, 'Judge')).toContainText('Skipped');
+      await expectTaskInView(page);
 
-      // Earlier done tasks fold behind one control; opened, they are all
-      // marked done in order.
-      await expect(task(page, 'Monster')).toHaveCount(0);
-      const earlier = page.getByRole('button', {
-        name: 'Show 1 earlier task',
-      });
+      // Earlier lanterns fold behind one control; opened, all are lit.
+      await expect(lantern(page, 'Monster')).toHaveCount(0);
+      const earlier = page.getByRole('button', { name: 'Show 1 earlier' });
       await expect(earlier).toHaveAttribute('aria-expanded', 'false');
       await earlier.click();
       await expect(
-        page.getByRole('button', { name: 'Hide earlier tasks' }),
+        page.getByRole('button', { name: 'Hide earlier' }),
       ).toHaveAttribute('aria-expanded', 'true');
-      expect(await orderNames(page)).toEqual([
-        'Monster',
-        'Judge',
-        'Tracker',
-        'Resolve night deaths',
-        'Succubus',
-      ]);
-      await expect(task(page, 'Monster')).toContainText('Done');
-      await expect(task(page, 'Judge')).toContainText('Done');
+      expect(await pathNames(page)).toEqual(order);
+      await expect(lantern(page, 'Monster')).toContainText('Done');
 
+      // After a reload the same lanterns are lit with the same results.
+      const lit = () =>
+        nightPath(page).evaluateAll((all) =>
+          all
+            .filter((li) => (li as HTMLElement).dataset.state === 'done')
+            .map((li) => li.textContent),
+        );
+      const before = await lit();
+      await page.reload();
+      await expect(openTask(page, 'Tracker')).toBeVisible();
+      await page.getByRole('button', { name: 'Show 1 earlier' }).click();
+      expect(await lit()).toEqual(before);
+
+      // Undo puts the Judge's lantern out and opens the task again.
       await openTab(page, 'Controls');
       await page.getByRole('button', { name: 'Undo last decision' }).click();
       await page
@@ -342,61 +274,71 @@ for (const [width, viewport] of [
         .getByRole('button', { name: 'Undo', exact: true })
         .click();
       await openTab(page, 'Game');
-      await expect(current(page)).toContainText('Judge');
-      await expect(task(page, 'Judge')).not.toContainText('Done');
+      await expect(judge).toBeVisible();
       // Earlier rulings stand: the Monster is done, the Succubus still last.
-      await expect(task(page, 'Monster')).toContainText('Done');
-      expect((await orderNames(page)).at(-1)).toBe('Succubus');
-      await expect(
-        current(page).getByRole('button', { name: 'Open task' }),
-      ).toBeVisible();
+      await expect(lantern(page, 'Monster')).toContainText('Done');
+      expect((await pathNames(page)).at(-1)).toBe('Succubus');
     });
 
-    test('an opened task still shows a drunk player’s false result', async ({
+    test('a drunk player is told a false answer unless the Storyteller sends the truth on purpose', async ({
       page,
     }) => {
       await skipTutorials(page);
       await openFixture(page, 'night-2-no-rite');
-      // Put the Monster and the Succubus off until the Judge is current.
-      for (const name of ['Monster', 'Succubus']) {
-        await expect(current(page)).toContainText(name);
-        await current(page).getByRole('button', { name: 'Later' }).click();
-      }
+      // Put the Monster and the Succubus off until the Judge is open.
+      for (const name of ['Monster', 'Succubus'])
+        await openTask(page, name)
+          .getByRole('button', { name: 'Later' })
+          .click();
+      const task = openTask(page, 'Judge');
+      await expect(task).toBeVisible();
       const judge = await nightTaskPlayer(page, 'Judge');
-      const dialog = await openTask(page, 'Judge');
-      await expect(dialog).toContainText(`${judge} ability`);
-      // Seats are shuffled, so the Judge may already carry the Drunk curse
-      // (a locked Drunk bubble that edits their character). Otherwise the
-      // Storyteller makes them drunk from the task.
-      const cursed = dialog.getByRole('button', {
-        name: `Edit ${judge}'s character`,
+      const others = [
+        await nightTaskPlayer(page, 'Monster'),
+        await nightTaskPlayer(page, 'Tracker'),
+      ];
+      // Seats are shuffled, so the Judge may already carry the Drunk curse;
+      // otherwise the Storyteller makes them drunk from the task.
+      const cursed = task.getByRole('button', {
+        name: `Drunk: edit ${judge}’s character`,
       });
-      const add = dialog.getByRole('button', {
-        name: `Add drunk for ${judge}`,
-      });
+      const add = task.getByRole('button', { name: 'Not drunk' });
       await expect(cursed.or(add)).toBeVisible();
       const isCursed = await cursed.isVisible();
-      let opened = dialog;
-      if (!isCursed) {
-        // A status change applies at once and closes the task; open it again.
-        await add.click();
-        await expect(page.getByText(`${judge} is now drunk.`)).toBeVisible();
-        await page.keyboard.press('Escape');
-        await expect(dialog).toBeHidden();
-        opened = await openTask(page, 'Judge');
-      }
+      // What is filled in stays while the state changes.
+      for (const name of others) await choice(task, '2 players', name).click();
+      if (!isCursed) await add.click();
       const drunk = isCursed
         ? cursed
-        : opened.getByRole('button', { name: `Remove drunk for ${judge}` });
+        : task.getByRole('button', { name: 'Drunk', exact: true });
       await expect(drunk).toHaveAttribute('aria-pressed', 'true');
-      await expect(drunk).toHaveText('Drunk');
-      await expect(opened).toContainText(
-        'Acting player is feared or drunk: their ability fails, but you may still give (false) information.',
+      await expect(task).toContainText(
+        `${judge} is drunk, so this may be false.`,
       );
-      if (isCursed)
-        await expect(opened).toContainText(
-          `${judge} carries the Drunk curse: their ability never works.`,
-        );
+      const truth = (await task.locator('.night-true').textContent())!.replace(
+        'True: ',
+        '',
+      );
+      const answers = task
+        .getByRole('group')
+        .filter({ has: page.locator(':scope > legend') })
+        .getByRole('button');
+      const suggested = answers.and(page.locator('[aria-pressed="true"]'));
+      await expect(suggested).toHaveCount(1);
+      await expect(suggested).not.toHaveText(truth);
+      await expect(
+        task.getByRole('region', { name: 'The message' }),
+      ).toContainText(`${judge} will read`);
+
+      // The truth asks first, then goes out.
+      await answers.getByText(truth, { exact: true }).click();
+      await task.getByRole('button', { name: `Tell ${judge}` }).click();
+      const confirm = page.getByRole('alertdialog', {
+        name: `Tell ${judge} the truth?`,
+      });
+      await confirm.getByRole('button', { name: 'Send the truth' }).click();
+      await expect(lantern(page, 'Judge')).toContainText('Done');
+      await expect(openTask(page, 'Tracker')).toBeVisible();
     });
 
     test(`dawn makes the night’s deaths public${onPhone(width === 'phone')}`, async ({
@@ -406,61 +348,38 @@ for (const [width, viewport] of [
       await openFixture(page, 'night-2-no-rite');
       const victim = await nightTaskPlayer(page, 'Judge');
       const witness = await nightTaskPlayer(page, 'Tracker');
-      await resolveMonster(page, victim);
+      const announce = await readyDawn(page, victim);
+      const deaths = page.getByRole('group', { name: 'Who dies tonight' });
+      await expect(
+        deaths.getByRole('button', { name: new RegExp(`^${victim}(?!\\d)`) }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await expect(
+        deaths.getByRole('region', { name: victim, exact: true }),
+      ).toContainText('Attacked by the Monster.');
+      await expectNoSidewaysScroll(page);
+      if (width === 'phone') await expectAccessible(page, 'dawn');
 
       // Until dawn, players see no death.
-      await viewAs(page, witness);
-      await expect(page.getByRole('region', { name: 'Tonight' })).toBeVisible();
+      const watcher = await page.context().newPage();
+      await skipTutorials(watcher);
+      await watcher.goto('/table');
+      await viewAs(watcher, witness);
+      await expect(
+        watcher.getByRole('region', { name: 'Tonight' }),
+      ).toBeVisible();
       // The banner's head count.
-      await expect(page.locator('.phase-banner')).toContainText(
+      await expect(watcher.locator('.phase-banner')).toContainText(
         '12 players · 12 alive',
       );
-      await expect(page.getByRole('dialog', { name: /^Dawn/ })).toHaveCount(0);
-      await viewAs(page, 'Storyteller');
+      await expect(watcher.getByRole('dialog', { name: /^Dawn/ })).toHaveCount(
+        0,
+      );
 
-      // Skip the rest of the night, then resolve the deaths.
-      for (const name of ['Succubus', 'Judge', 'Tracker'])
-        await skipTask(page, name);
-      await expect(current(page)).toContainText('Resolve night deaths');
-      await expect(
-        current(page).getByRole('list', { name: 'Who it concerns' }),
-      ).toContainText(victim);
-      const deaths = await openTask(page, 'Resolve night deaths');
-      await deaths
-        .getByRole('button', { name: 'Resolve Resolve night deaths' })
-        .click();
-      await expect(deaths).toBeHidden();
-      // The Monster's victim dies; the Storyteller picks the feared neighbor.
-      await page
-        .getByRole('button', { name: `Resolve death · ${victim}` })
-        .click();
-      const death = page.getByRole('dialog', {
-        name: `Resolve death · ${victim}`,
-      });
-      await expect(
-        death.getByRole('button', { name: 'Use suggested result (dies)' }),
-      ).toHaveAttribute('aria-pressed', 'true');
-      await death
-        .getByRole('radiogroup', { name: /living neighbor feared/ })
-        .getByRole('radio', { name: /^Player \d+$/ })
-        .first()
-        .click();
-      // On a phone the picked player's card makes the dialog scroll; Resolve
-      // still takes one press from the bottom of it.
-      await death.evaluate((el) => (el.scrollTop = el.scrollHeight));
-      await death
-        .getByRole('button', { name: `Resolve death · ${victim}` })
-        .click();
-      await expect(death).toBeHidden();
-      await expect(
-        page.getByRole('heading', { name: 'The night is complete.' }),
-      ).toBeVisible();
-      await page.getByRole('button', { name: 'Announce dawn' }).click();
+      await announce.click();
 
       // Dawn names the dead, for the Storyteller and every player.
-      const dawn = page.getByRole('dialog', { name: 'Dawn · Night 2' });
-      for (const who of ['Storyteller', witness]) {
-        if (who !== 'Storyteller') await viewAs(page, who);
+      for (const device of [page, watcher]) {
+        const dawn = device.getByRole('dialog', { name: 'Dawn · Night 2' });
         await expect(dawn.getByRole('heading', { name: victim })).toBeVisible();
         await expect(dawn).toContainText('Died during the night.');
         await dawn
@@ -468,12 +387,44 @@ for (const [width, viewport] of [
           .click();
         await expect(dawn).toBeHidden();
         await expect(
-          page.getByRole('heading', { level: 1, name: 'Discovery' }),
+          device.getByRole('heading', { level: 1, name: 'Discovery' }),
         ).toBeVisible();
-        await expect(page.locator('.phase-banner')).toContainText('Day 2');
-        await expect(page.locator('.phase-banner')).toContainText(
+        await expect(device.locator('.phase-banner')).toContainText('Day 2');
+        await expect(device.locator('.phase-banner')).toContainText(
           '12 players · 11 alive',
         );
       }
+      await watcher.close();
     });
   });
+
+test.describe('on the smallest phone', () => {
+  test.use({ viewport: { width: 320, height: 600 } });
+
+  test('a whole night is worked with the open task and its button always in view', async ({
+    page,
+  }) => {
+    await skipTutorials(page);
+    await openFixture(page, 'hms-night-1');
+    const names = await pathNames(page);
+    expect(names.length).toBeGreaterThan(6);
+    // Every task is put off once, then skipped as it comes back.
+    for (const press of ['Later', 'Skip'])
+      for (const name of names) {
+        const task = openTask(page, name);
+        await expect(task).toBeVisible();
+        // The first one stands where the page opens; every later one is
+        // brought into view.
+        const top = press === 'Later' && name === names[0];
+        await expect(() => expectTaskInView(page, { top })).toPass({
+          timeout: 5_000,
+        });
+        await expectNoSidewaysScroll(page);
+        if (press === 'Skip') await skipNightTask(page, name);
+        else await task.getByRole('button', { name: press }).click();
+      }
+    await expect(
+      page.getByRole('button', { name: 'Go to dawn' }),
+    ).toBeVisible();
+  });
+});

@@ -13,7 +13,8 @@
     justify-content: center;
     gap: 40px;
   }
-  .night-beside {
+  /* The shorter of the two stays in view beside the longer one. */
+  .night-path-page > * {
     position: sticky;
     top: 20px;
   }
@@ -540,12 +541,34 @@
     padding-bottom: 84px;
   }
 }
+/* On a computer it stays at the foot of the window while the card is longer
+   than it, on the card's own slate. */
+@media (min-width: 801px) {
+  .night-go {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-inline: -12px;
+    padding: 14px 12px;
+    background: linear-gradient(transparent, var(--plate-end) 14px);
+  }
+  .night-go.dawn-go {
+    margin-inline: 0;
+    padding-inline: 0;
+    background: linear-gradient(transparent, var(--night) 14px);
+  }
+}
 .night-aside {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 9px;
   margin-top: 16px;
+}
+@media (min-width: 801px) {
+  .night-aside {
+    margin-top: 2px;
+  }
 }
 .night-aside button {
   flex: 1 1 6rem;
@@ -564,6 +587,7 @@
 }
 .dawn-screen > h2 {
   margin: 0;
+  scroll-margin-top: 16px;
   color: var(--bright);
   font-size: 1.875rem;
   line-height: 1.1;

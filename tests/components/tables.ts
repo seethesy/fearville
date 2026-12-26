@@ -6,6 +6,7 @@ import { NO_CHOICES } from '../../lib/game/dawn-plan';
 import { execute, tasks } from '../../lib/game/engine';
 import { dawnPlan } from '../../lib/game/engine/announce';
 import { enqueueDeath } from '../../lib/game/rules/night';
+import { newGame, newPlayer } from '../../lib/game/types';
 import { view, type GameView } from '../../lib/game/view';
 import { buildFixture, type FixtureId } from '../../lib/staging/fixtures';
 import { night } from '../night-answer';
@@ -76,6 +77,41 @@ function putOffView(): GameView {
   return view(g, host, 1, Date.now());
 }
 
+/** Every step of the longest first night, each task skipped in turn. */
+function longNight(): GameView[] {
+  const g = newGame('LONG', 'Host');
+  g.script = 'celestialsPlus';
+  g.sandbox = true;
+  g.players = [
+    'grimreaper',
+    'sunspot',
+    'blackhole',
+    'stargazer',
+    'astrologist',
+    'astronaut',
+    'prophet',
+    'guardianangel',
+    'asterism',
+    'quasar',
+    'comet',
+    'insomniac',
+  ].map((role, i) => ({
+    ...newPlayer('P' + (i + 1), i + 1),
+    role,
+    shown: role,
+  }));
+  g.phase = 'night';
+  g.night = 1;
+  g.nightChoiceTasks = [];
+  const now = Date.now();
+  const steps = [view(g, host, 1, now)];
+  while (steps.at(-1)!.tasks.some((t) => !t.done)) {
+    execute(g, host, { action: 'nightSkip' }, now);
+    steps.push(view(g, host, steps.length + 1, now));
+  }
+  return steps;
+}
+
 const tables = () => ({
   /** The Storyteller's lobby. */
   lobby: tableView('lobby'),
@@ -88,6 +124,8 @@ const tables = () => ({
     constellation: nightView('celestialsPlus', 'asterism', 'healthy'),
     putOff: putOffView(),
   },
+  /** A night of fourteen tasks, one view for each step. */
+  longNight: longNight(),
   /** The end of the night, with a death to announce. */
   dawns: { judge: dawnView('judge'), hunter: dawnView('hunter', 5) },
 });

@@ -24,7 +24,6 @@ async function show(
   { refuse = '', width = 390, height = 844, dawn }: Setup = {},
 ) {
   await page.viewport(width, height);
-  const submit = vi.fn(async () => {});
   const asked = vi.fn<(command: Record<string, unknown>) => void>();
   const fetch = async (_: string, init: { body: string }) => {
     const command = JSON.parse(init.body) as Record<string, unknown>;
@@ -41,37 +40,44 @@ async function show(
           }),
         );
   };
-  const table = tableDisplay(
-    {
-      game,
-      now: game.serverNow,
-      offset: 0,
-      open() {},
-      submit,
-      socket: { connected: true, fetch },
-      actionPending: () => 'idle',
-      controlPending: () => 'idle',
-      activeTab: 'flow',
-      compact: width <= 800,
-      flash: false,
-    } as never,
-    null,
-  );
-  await render(
-    <Tabs value="flow">
-      <StorytellerNight
-        {...(table as never as Parameters<typeof StorytellerNight>[0])}
-        rite={null}
-      />
-    </Tabs>,
-  );
+  const submit = vi.fn(async () => {});
+  const socket = { connected: true, fetch };
+  const night = (view: Game) => {
+    const table = tableDisplay(
+      {
+        game: view,
+        now: view.serverNow,
+        offset: 0,
+        open() {},
+        submit,
+        socket,
+        actionPending: () => 'idle',
+        controlPending: () => 'idle',
+        activeTab: 'flow',
+        compact: width <= 800,
+        flash: false,
+      } as never,
+      null,
+    );
+    return (
+      <Tabs value="flow">
+        <StorytellerNight
+          {...(table as never as Parameters<typeof StorytellerNight>[0])}
+          rite={null}
+        />
+      </Tabs>
+    );
+  };
+  const { rerender } = await render(night(game));
   /** The command the one button sent. */
   const sent = () =>
     submit.mock.lastCall as unknown as [
       { action: string },
       Record<string, unknown>,
     ];
-  return { game, submit, sent, asked };
+  /** The table as it is after the server's answer. */
+  const next = (view: Game) => rerender(night(view));
+  return { game, submit, sent, asked, next };
 }
 const tell = page.getByRole('button', { name: 'Tell P1' });
 const tiles = (label: string) => page.getByRole('group', { name: label });
@@ -173,6 +179,30 @@ test('skipping asks first; putting it off does not', async () => {
   expect(sent()[0].action).toBe('nightSkip');
   await page.getByRole('button', { name: 'Later' }).click();
   expect(sent()[0].action).toBe('nightDefer');
+});
+
+test('a night of fourteen tasks never loses the open one on the smallest phone', async () => {
+  const [first, ...steps] = inject('tables').longNight;
+  expect(first.tasks).toHaveLength(14);
+  const { next } = await show(first, { width: 320, height: 600 });
+  const seen = (el: Element) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    return top >= 0 && bottom <= innerHeight;
+  };
+  const main = page.getByRole('button', { name: /^(Tell|Resolve|Go to dawn)/ });
+  for (const step of steps) {
+    const title = page.getByRole('heading', { level: 3 });
+    const { name } = step.tasks.findLast((t) => t.done)!;
+    await expect.element(title).toHaveTextContent(name.split(' · ')[0]);
+    await expect.poll(() => seen(title.element())).toBe(true);
+    expect(seen(main.element())).toBe(true);
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.getByRole('button', { name: 'Skip task' }).click();
+    await next(step);
+  }
+  await expect
+    .element(page.getByRole('button', { name: 'Go to dawn' }))
+    .toBeVisible();
 });
 
 /** The dawn screen after this night. */

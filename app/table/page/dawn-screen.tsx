@@ -71,7 +71,7 @@ export function DawnScreen({
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0 });
+    heading.current?.scrollIntoView({ block: 'start' });
   }, []);
   const [sent, setSent] = useState(false);
   const pending = controlPending(ANNOUNCE);
