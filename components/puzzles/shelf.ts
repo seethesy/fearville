@@ -16,8 +16,8 @@ async function read(signal: AbortSignal) {
 
 /**
  * What the player has in the Puzzle Room, read again each time the room comes
- * back on the screen (`shown`), once the puzzle `after` it was left. The last reading
- * stays until the next one.
+ * back on the screen (`shown`), once the puzzle `after` it was left. A
+ * discarded attempt must not be offered while that read is in flight.
  */
 export function usePuzzleShelf(
   shown: boolean,
@@ -54,7 +54,10 @@ export function usePuzzleShelf(
     }
   }, [after]);
   useEffect(() => {
-    if (!shown) return;
+    if (!shown) {
+      const clear = setTimeout(() => setShelf(undefined), 0);
+      return () => clearTimeout(clear);
+    }
     const start = setTimeout(() => void refresh(), 0);
     return () => {
       clearTimeout(start);

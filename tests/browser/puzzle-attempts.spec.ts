@@ -92,11 +92,13 @@ for (const [name, viewport] of [
       await expect(main).not.toContainText(/Doctor|Garden|clue/i);
       await expect(main.getByRole('slider')).toHaveCount(2);
       await expectNoSidewaysScroll(page);
-      const shown = await time(page).textContent();
       await expect.poll(() => kept(seed).since).toBeNull();
       const { active } = kept(seed);
+      // The server may acknowledge Pause across a seconds boundary.
+      const shown = '0:' + String(Math.floor(active / 1000)).padStart(2, '0');
+      await expect(time(page)).toHaveText(shown);
       await passTime(page, 60_000);
-      await expect(time(page)).toHaveText(shown!);
+      await expect(time(page)).toHaveText(shown);
 
       await resume(page).click();
       await expect(paused(page)).toHaveCount(0);
@@ -367,7 +369,7 @@ test.describe('phone', () => {
     page,
   }) => {
     const seed = newSeed();
-    await openPuzzle(page, 'board', seed);
+    await openPuzzle(page, 'board', seed, 4);
     const attempts = '**/api/puzzles/attempts';
     await page.route(attempts, (route) => route.abort());
     await move(page);
