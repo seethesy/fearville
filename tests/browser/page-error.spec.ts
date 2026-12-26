@@ -80,9 +80,7 @@ test('a crash that takes the navigation with it still shows the message and both
 
   await page.unroute('**/api/accounts');
   await reload(page).click();
-  await expect(
-    page.getByRole('group', { name: 'Rules and scripts' }),
-  ).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Script' })).toBeVisible();
   expect(page.url()).toMatch(/\/rules\?from=test$/);
 
   await breakShell(page);

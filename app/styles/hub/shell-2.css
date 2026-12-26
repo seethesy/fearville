@@ -127,25 +127,6 @@
   padding: 0;
   border: 0;
 }
-.script-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-width: 0;
-  margin: 4px 0 26px;
-}
-.script-tabs button[aria-pressed='true'] {
-  background: var(--frame-chosen);
-  box-shadow: var(--frame-chosen-line);
-  color: var(--gold);
-}
-.hub .reference-role-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.hub .reference-role-grid p {
-  font-size: 0.9375rem;
-  line-height: 1.6;
-}
 .hub .account-layout {
   margin: 0;
   grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);

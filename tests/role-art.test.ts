@@ -56,8 +56,8 @@ void test('only screens where the viewer knows the team color an icon by it', ()
       'components/role-card.tsx',
       // The viewer's own card, which names their team.
       'components/role-reveal-card.tsx',
-      // Every role of the script, in Rules.
-      'components/rules-reference.tsx',
+      // Every role of the script, in Rules: its tiles and their popup.
+      'components/rules-roles.tsx',
     ],
   );
 });

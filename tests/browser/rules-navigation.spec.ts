@@ -1,7 +1,8 @@
-// Moving around the rules reference at phone and desktop width: collapsible
-// sections, search, the section index (a panel beside the content on
-// desktop, a "Sections" sheet on phones) and the floating top and bottom
-// buttons, which never cover the bottom navigation or the end of the page.
+// The rules reference at phone and desktop width: the shop signs that choose a
+// script, the cards that open in full, links to one entry, the search, the
+// section index (a panel beside the content on desktop, a "Sections" sheet on
+// phones) and the floating buttons, which never cover the bottom navigation or
+// the end of the page.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
@@ -16,20 +17,24 @@ import {
   viewAs,
 } from './support';
 
+const SIZES = [
+  [PHONE, true],
+  [DESKTOP, false],
+] as const;
+const HORRORS = 'Horrors of Fearville';
+const CELESTIALS = 'Divine Celestials';
+const sign = (page: Page, name: string) => page.getByRole('radio', { name });
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true });
+
 /** The index and search: the side panel, or the sheet the phone opens. */
 async function openIndex(page: Page, phone: boolean) {
   if (!phone)
     return page.getByRole('complementary', { name: 'Find in the rules' });
-  await page.getByRole('button', { name: 'Sections', exact: true }).click();
+  await button(page, 'Sections').click();
   const sheet = page.getByRole('dialog', { name: 'Sections' });
   await expect(sheet).toBeVisible();
   return sheet;
-}
-
-async function closeIndex(page: Page, phone: boolean) {
-  if (!phone) return;
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Sections' })).toBeHidden();
 }
 
 const floating = ['Back to top', 'Jump to bottom'];
@@ -42,86 +47,202 @@ async function expectFloatingClear(
 ) {
   for (const name of floating)
     expect(
-      overlaps(
-        await boxOf(page.getByRole('button', { name, exact: true })),
-        other,
-      ),
+      overlaps(await boxOf(button(page, name)), other),
       `${name} covers ${what}`,
     ).toBe(false);
 }
 
-test('Rules: sections collapse, search filters and the index jumps', async ({
+test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
   page,
 }) => {
   await skipTutorials(page);
-  const tab = (name: string) =>
-    page
-      .getByRole('group', { name: 'Rules and scripts' })
-      .getByRole('button', { name, exact: true });
-  for (const [size, phone] of [
-    [PHONE, true],
-    [DESKTOP, false],
-  ] as const) {
+  for (const [size] of SIZES) {
     await page.setViewportSize(size);
     await page.goto('/rules');
-    await tab('Horrors of Fearville').click();
-    // Phones get the Sections button; desktop gets the side panel.
+    await sign(page, HORRORS).click();
+    await expect(sign(page, HORRORS)).toBeChecked();
     await expect(
-      page.getByRole('button', { name: 'Sections', exact: true }),
-    ).toHaveCount(phone ? 1 : 0);
+      page.getByRole('radiogroup', { name: 'Script' }).getByRole('radio'),
+    ).toHaveText([HORRORS, CELESTIALS]);
+    const mayor = page.locator('#role-mayor');
+    const prophet = page.locator('#role-prophet');
+    const order = page.getByRole('region', { name: 'Night order' });
+    await expect(mayor).toHaveCount(1);
+    await expect(order).toContainText('Apothecary');
+
+    await sign(page, CELESTIALS).click();
+    await expect(sign(page, CELESTIALS)).toBeChecked();
+    for (const _ of ['at once', 'after a reload']) {
+      await expect(prophet).toHaveCount(1);
+      await expect(mayor).toHaveCount(0);
+      await expect(page.locator('#dc-curse-drunk')).toHaveCount(1);
+      await expect(page.locator('#curse-drunk')).toHaveCount(0);
+      await expect(order).toContainText('Stargazer');
+      await expect(order).not.toContainText('Apothecary');
+      await page.reload();
+      await expect(sign(page, CELESTIALS)).toBeChecked();
+    }
+    await expectNoSidewaysScroll(page);
+  }
+});
+
+test('Rules: the cards start closed and open in full, by tap or key', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  await page.setViewportSize(PHONE);
+  await page.goto('/rules');
+  for (const name of ['How to Play', 'Using Fearville', 'Glossary']) {
+    const card = page.getByRole('region', { name });
+    const heading = card.getByRole('heading', { level: 2 });
+    const open = heading.getByRole('button');
+    const parts = card.getByRole('heading', { level: 3 }).getByRole('button');
+    await expect(open).toHaveAttribute('aria-expanded', 'false');
+    await expect(parts).toHaveCount(0);
+    await open.focus();
+    await page.keyboard.press('Enter');
+    await expect(open).toHaveAttribute('aria-expanded', 'true');
+    const count = await parts.count();
+    expect(count).toBeGreaterThan(3);
+    for (const part of await parts.all())
+      await expect(part).toHaveAttribute('aria-expanded', 'true');
+
+    // One part closes alone.
+    const first = card.getByRole('article').first();
+    await expect(first.getByRole('paragraph').first()).toBeVisible();
+    await parts.first().focus();
+    await page.keyboard.press('Space');
+    await expect(parts.first()).toHaveAttribute('aria-expanded', 'false');
+    await expect(first.getByRole('paragraph')).toHaveCount(0);
+    for (const part of (await parts.all()).slice(1))
+      await expect(part).toHaveAttribute('aria-expanded', 'true');
+
+    // Closed and opened again, the card shows all of itself.
+    await open.click();
+    await expect(parts).toHaveCount(0);
+    await open.click();
+    await expect(parts.first()).toHaveAttribute('aria-expanded', 'true');
+  }
+
+  // The signs are one Tab stop; arrows move and Enter chooses.
+  await sign(page, HORRORS).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(sign(page, CELESTIALS)).toBeFocused();
+  await expect(sign(page, HORRORS)).toBeChecked();
+  await page.keyboard.press('Enter');
+  await expect(sign(page, CELESTIALS)).toBeChecked();
+});
+
+test('Rules: a link to one entry opens what it points into', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  await page.setViewportSize(PHONE);
+  for (const [hash, script, name] of [
+    ['role-mayor', HORRORS, 'Mayor Plus'],
+    ['curse-drunk', HORRORS, 'Drunk'],
+    ['role-prophet', CELESTIALS, 'Prophet Plus'],
+    ['dc-curse-drunk', CELESTIALS, 'Drunk'],
+    ['glossary-fear', CELESTIALS],
+    ['using-seat', CELESTIALS],
+  ]) {
+    await page.goto('about:blank');
+    await page.goto(`/rules#${hash}`);
+    const target = page.locator(`#${hash}`);
+    await expect(target).toBeInViewport();
+    // A role or curse opens in its popup, which closes onto its tile.
+    if (name) {
+      const popup = page.getByRole('dialog', { name, exact: true });
+      await expect(popup).toBeVisible();
+      await popup.getByRole('button', { name: 'Close' }).click();
+      await expect(popup).toHaveCount(0);
+      await expect(target).toBeFocused();
+    }
+    await expect(sign(page, script!)).toBeChecked();
+  }
+  // On the page already open, a part someone closed opens again.
+  const fear = button(page, 'Fear');
+  await button(page, 'Glossary').click();
+  await fear.click();
+  await expect(fear).toHaveAttribute('aria-expanded', 'false');
+  await page.evaluate(() => {
+    window.location.hash = 'glossary-fear';
+  });
+  await expect(fear).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#glossary-fear')).toBeInViewport();
+});
+
+test('Rules: search opens what it finds, and clearing it puts the cards back', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  for (const [size] of SIZES) {
+    await page.setViewportSize(size);
+    await page.goto('/rules');
+    await sign(page, HORRORS).click();
+    // One card open with a part closed; the rest closed.
+    await button(page, 'How to Play').click();
+    await button(page, 'Day and night').click();
+    const states = () =>
+      page
+        .locator('.rules-card :is(h2, h3) > button')
+        .evaluateAll((els) =>
+          els.map((el) => `${el.id} ${el.getAttribute('aria-expanded')}`),
+        );
+    const before = await states();
+
+    const search = page
+      .getByRole('searchbox', { name: 'Search the rules' })
+      .filter({ visible: true });
+    await search.fill('feared');
+    await expect(
+      page.getByText(/^\d+ matches$/).filter({ visible: true }),
+    ).toHaveCount(1);
+    await expect(page.locator('#glossary-fear')).toBeVisible();
+    await expect(
+      page.locator('#glossary-fear').getByRole('paragraph').first(),
+    ).toBeVisible();
+    await expect(page.locator('#rule-fair')).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Role counts' })).toHaveCount(
+      0,
+    );
+    // The other script says how many it has.
+    await page
+      .getByRole('button', { name: /^Divine Celestials · \d+$/ })
+      .click();
+    await expect(sign(page, CELESTIALS)).toBeChecked();
+    await expect(search).toHaveValue('feared');
+    await sign(page, HORRORS).click();
+
+    await search.fill('xylophone');
+    await expect(
+      page.getByText('No matches for “xylophone”.').filter({ visible: true }),
+    ).toHaveCount(1);
+    await expect(
+      page.locator('.rules-card').filter({ visible: true }),
+    ).toHaveCount(0);
+    await button(page, 'Clear search').click();
+    await expect(search).toHaveValue('');
+    expect(await states()).toEqual(before);
+    await expectNoSidewaysScroll(page);
+  }
+});
+
+test('Rules: the index jumps to a section and the floating buttons stay clear', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  for (const [size, phone] of SIZES) {
+    await page.setViewportSize(size);
+    await page.goto('/rules');
+    // Phones get the Sections button; desktop gets the side panel.
+    await expect(button(page, 'Sections')).toHaveCount(phone ? 1 : 0);
     await expect(
       page.getByRole('complementary', { name: 'Find in the rules' }),
     ).toHaveCount(phone ? 0 : 1);
 
-    // A section collapses and expands from its heading, by tap or key.
-    const villagers = page.getByRole('button', {
-      name: 'Villagers · Good',
-      exact: true,
-    });
-    await expect(villagers).toHaveAttribute('aria-expanded', 'true');
-    await villagers.click();
-    await expect(villagers).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('#role-mayor')).toBeHidden();
-    await villagers.focus();
-    await page.keyboard.press('Enter');
-    await expect(villagers).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#role-mayor')).toBeVisible();
-    await page.keyboard.press('Enter');
-    await expect(villagers).toHaveAttribute('aria-expanded', 'false');
-
-    // Searching for a role in a collapsed section opens it and hides the
-    // cards and sections that don't match.
-    let index = await openIndex(page, phone);
-    const search = index.getByRole('searchbox', { name: 'Search the rules' });
-    await search.fill('mayor');
-    await expect(index.getByText(/^\d+ match(es)?$/)).toBeVisible();
-    await closeIndex(page, phone);
-    await expect(villagers).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#role-mayor')).toBeVisible();
-    await expect(page.locator('#role-doctor')).toBeHidden();
-    await expect(page.getByRole('region', { name: 'Role counts' })).toHaveCount(
-      0,
-    );
-    if (phone)
-      await expect(page.getByText(/match(es)? for “mayor”/)).toBeVisible();
-    await page.getByRole('button', { name: 'Clear search' }).click();
-    await expect(page.locator('#role-doctor')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Role counts' })).toHaveCount(
-      1,
-    );
-
-    // A query with no match says so and clears with one tap.
-    index = await openIndex(page, phone);
-    await index
-      .getByRole('searchbox', { name: 'Search the rules' })
-      .fill('xylophone');
-    await expect(index.getByText('No matches for “xylophone”.')).toBeVisible();
-    await index.getByRole('button', { name: 'Clear search' }).click();
-    await expect(
-      index.getByRole('searchbox', { name: 'Search the rules' }),
-    ).toHaveValue('');
-
     // Every index entry is a comfortable target; one jumps to its section.
+    const index = await openIndex(page, phone);
     const links = index
       .getByRole('navigation', { name: 'Sections' })
       .getByRole('link');
@@ -130,14 +251,15 @@ test('Rules: sections collapse, search filters and the index jumps', async ({
       els.map((el) => el.getBoundingClientRect().height),
     ))
       expect(height).toBeGreaterThanOrEqual(44);
-    await index.getByRole('link', { name: 'Curses', exact: true }).click();
+    await index.getByRole('link', { name: 'Night order', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Sections' })).toHaveCount(0);
-    const curses = page.getByRole('button', { name: 'Curses', exact: true });
-    await expect(curses).toBeInViewport();
-    await expect(curses).toBeFocused();
+    const order = button(page, 'Night order');
+    await expect(order).toBeInViewport();
+    await expect(order).toBeFocused();
+    await expect(order).toHaveAttribute('aria-expanded', 'true');
     if (!phone)
       await expect(
-        index.getByRole('link', { name: 'Curses', exact: true }),
+        index.getByRole('link', { name: 'Night order', exact: true }),
       ).toHaveAttribute('aria-current', 'true');
 
     // The floating buttons stay clear of the phone's bottom navigation.
@@ -149,44 +271,24 @@ test('Rules: sections collapse, search filters and the index jumps', async ({
       );
 
     // Down to the end, where nothing floating covers the last card, and back.
-    await page.getByRole('button', { name: 'Jump to bottom' }).click();
-    const last = page.locator('.rules-main article').last();
+    await button(page, 'Jump to bottom').click();
+    const last = page.locator('.rules-card').last();
     await expect(last).toBeInViewport();
     await expectFloatingClear(page, await boxOf(last), 'the last card');
-    await page.getByRole('button', { name: 'Back to top' }).click();
-    await expect(tab('Horrors of Fearville')).toBeInViewport();
-
-    // On the Rules tab a word from a glossary definition finds its term.
-    await tab('Rules').click();
-    index = await openIndex(page, phone);
-    await index
-      .getByRole('searchbox', { name: 'Search the rules' })
-      .fill('feared');
-    await closeIndex(page, phone);
-    await expect(page.locator('#glossary-fear')).toBeVisible();
-    await page.getByRole('button', { name: 'Clear search' }).click();
-
-    // A link to a glossary term inside a collapsed section opens it.
-    const glossary = page.getByRole('button', {
-      name: 'Glossary',
-      exact: true,
-    });
-    await glossary.click();
-    await expect(glossary).toHaveAttribute('aria-expanded', 'false');
-    await page.evaluate(() => {
-      window.location.hash = 'glossary-fear';
-    });
-    await expect(glossary).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#glossary-fear')).toBeInViewport();
+    await button(page, 'Back to top').click();
+    await expect(sign(page, HORRORS)).toBeInViewport();
     await expectNoSidewaysScroll(page);
   }
 });
 
-test('Rules tab in a game: the floating buttons sit above the bar', async ({
+test('Rules tab in a game: it starts on the table’s script under the phase, and the floating buttons sit above the bar', async ({
   page,
 }) => {
   await skipTutorials(page);
   await closeNightPopups(page);
+  // A script chosen on the public page does not follow into the table.
+  await page.goto('/rules');
+  await sign(page, CELESTIALS).click();
   await page.setViewportSize(PHONE);
   await openFixture(page, 'discussion');
   // The shell's bar: the Storyteller's (Rules is under More),
@@ -198,24 +300,23 @@ test('Rules tab in a game: the floating buttons sit above the bar', async ({
       await viewAs(page, seat);
     }
     await openTab(page, 'Rules');
-    const villagers = page.getByRole('region', { name: 'Villagers · Good' });
-    await villagers.scrollIntoViewIfNeeded();
     await expect(
-      page.getByRole('button', { name: 'Sections', exact: true }),
+      page.getByRole('heading', { level: 1, name: 'Discussion' }),
     ).toBeVisible();
+    await expect(sign(page, HORRORS)).toBeChecked();
+    await sign(page, CELESTIALS).click();
+    await expect(page.locator('#role-prophet')).toHaveCount(1);
+    await sign(page, HORRORS).click();
+    await button(page, 'Night order').scrollIntoViewIfNeeded();
+    await expect(button(page, 'Sections')).toBeVisible();
     await expectFloatingClear(page, await boxOf(bar), `${seat}’s tab bar`);
     expect(
-      overlaps(
-        await boxOf(
-          page.getByRole('button', { name: 'Sections', exact: true }),
-        ),
-        await boxOf(bar),
-      ),
+      overlaps(await boxOf(button(page, 'Sections')), await boxOf(bar)),
       `Sections covers ${seat}’s tab bar`,
     ).toBe(false);
 
-    await page.getByRole('button', { name: 'Jump to bottom' }).click();
-    const last = page.locator('.rules-main article').last();
+    await button(page, 'Jump to bottom').click();
+    const last = page.locator('.rules-card').last();
     await expect(last).toBeInViewport();
     await expectFloatingClear(page, await boxOf(bar), `${seat}’s tab bar`);
     await expectFloatingClear(page, await boxOf(last), 'the last card');
