@@ -1,7 +1,7 @@
 'use client';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock, Upload } from 'lucide-react';
 import {
   AVATAR_COLORS,
   avatarChoices,
@@ -12,6 +12,7 @@ import {
 } from '@/lib/game/avatars';
 import type { GameView } from '@/lib/game/view';
 import { jewelStyle, PlayerAvatar } from './player-avatar';
+import { showNotice } from './short-notice';
 
 export async function portrait(file: File) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -114,8 +115,8 @@ export function AvatarChoices({
           </button>
         ))}
       </fieldset>
-      <p className="avatar-choice-label">Color</p>
-      <fieldset className="avatar-colors" aria-label="Color">
+      <p className="avatar-choice-label">Background</p>
+      <fieldset className="avatar-colors" aria-label="Background">
         {swatches.map(({ color, pair, holder }) => (
           <button
             type="button"
@@ -127,9 +128,13 @@ export function AvatarChoices({
             onClick={() => pair && onChange(pair)}
           >
             <span
-              className={`avatar-swatch avatar-jewel avatar-pattern-${color.pattern}`}
+              className={`avatar-swatch player-avatar is-preset avatar-pattern-${color.pattern}`}
               style={jewelStyle(color)}
-            />
+            >
+              <span className="avatar-rim">
+                <span className="avatar-arch avatar-jewel" />
+              </span>
+            </span>
             {holder && <Lock className="avatar-swatch-lock" aria-hidden />}
           </button>
         ))}
@@ -141,41 +146,35 @@ export function AvatarChoices({
   );
 }
 
+/**
+ * A person's picture at this table: a player's, or the Storyteller's own,
+ * which takes no character and color from the seats.
+ */
 export function AvatarPicker({
   game,
   refresh,
+  onSaved,
 }: {
   game: GameView;
   refresh: () => Promise<void>;
+  /** Runs once a new picture is saved. */
+  onSaved?: () => void;
 }) {
-  const me = game.players.find((p) => p.id === game.me);
+  const me = game.host
+    ? { id: 'host', name: game.hostName, avatar: game.hostAvatar }
+    : game.players.find((p) => p.id === game.me);
   const actionFetch = useTableActions();
   const online = useTableOnline();
   const [choice, setChoice] = useState<string | null>(null);
   const [pendingAction, setBusy] = useState(false);
   const busy = pendingAction || !online;
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   if (!me) return null;
-  if (game.phase !== 'lobby')
-    return (
-      <section className="panel avatar-picker">
-        <h2>Your appearance</h2>
-        <div className="avatar-preview">
-          <PlayerAvatar avatar={me.avatar} id={me.id} />
-          <strong>{me.name}</strong>
-        </div>
-        <p className="muted">
-          Appearance is locked during the game. Change your avatar when you
-          return to the pregame lobby.
-        </p>
-      </section>
-    );
   const saved = normalizeAvatar(me.avatar) ?? defaultAvatar(me.id);
   const selected = choice ?? saved;
   // Photos may repeat; an avatar and color pair belongs to one seat.
   const ownerOf = (avatar: string) =>
-    parsePreset(avatar)
+    !game.host && parsePreset(avatar)
       ? game.players.find(
           (p) => p.id !== me.id && normalizeAvatar(p.avatar) === avatar,
         )?.name
@@ -183,7 +182,6 @@ export function AvatarPicker({
   async function save() {
     setBusy(true);
     setError('');
-    setNotice('');
     try {
       const response = await actionFetch('/api/game', {
         method: 'POST',
@@ -200,21 +198,17 @@ export function AvatarPicker({
         throw Error(result.error || 'Unable to save your avatar.');
       await refresh();
       setChoice(null);
-      setNotice('Appearance saved for this table.');
+      if (onSaved) onSaved();
+      else showNotice('Appearance saved.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to save your avatar.');
     } finally {
       setBusy(false);
     }
   }
+  const changed = selected !== saved;
   return (
-    <section className="panel avatar-picker">
-      <h2>Your appearance</h2>
-      <p className="muted">
-        Choose who you play as. Players can share a character, but each
-        character and color pair belongs to one seat. Appearance locks when the
-        game starts.
-      </p>
+    <section className="avatar-picker" aria-label="Your appearance">
       <AvatarChoices
         value={selected}
         saved={saved}
@@ -223,13 +217,14 @@ export function AvatarPicker({
         disabled={busy}
         onChange={(value) => {
           setChoice(value);
-          setNotice('');
           setError('');
         }}
       />
-      <label className="field">
+      <label className="secondary upload-button">
+        <Upload size={17} aria-hidden="true" />
         Upload a photo
         <input
+          className="sr-only"
           type="file"
           accept="image/jpeg,image/png,image/webp"
           disabled={busy}
@@ -239,7 +234,6 @@ export function AvatarPicker({
             if (!file) return;
             setBusy(true);
             setError('');
-            setNotice('');
             try {
               setChoice(await portrait(file));
             } catch (e) {
@@ -256,19 +250,27 @@ export function AvatarPicker({
         JPG, PNG, or WebP, up to 8 MB. Photos are center-cropped; only the small
         portrait is saved. Pick a character to replace your photo.
       </p>
-      <button
-        className="primary"
-        disabled={busy || !!ownerOf(selected) || selected === saved}
-        onClick={() => void save()}
-      >
-        {busy ? 'Preparing…' : 'Save appearance'}
-      </button>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+      <p className="hint">
+        {game.host
+          ? 'Players see this picture beside your name, on your messages and when they rate the game. It locks when the game starts.'
+          : 'Players can share a character, but each character and background pair belongs to one seat. You can change yours at any time, during a game too.'}
+      </p>
+      {(changed || error) && (
+        <div className="panel avatar-save">
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button
+            className="primary full"
+            disabled={busy || !!ownerOf(selected) || !changed}
+            onClick={() => void save()}
+          >
+            {busy ? 'Preparing…' : 'Save appearance'}
+          </button>
+        </div>
       )}
-      {notice && <output>{notice}</output>}
     </section>
   );
 }

@@ -4,7 +4,7 @@
   - paragraph: /Game length [\d,.]+[bkmBKM]+ \d+[hmsp]+/
   - paragraph:
     - strong: Choose your MVPs.
-    - text: 3 of 3 votes remaining. Choose three different players. Votes are final.
+    - text: 3 of 3 votes remaining. Choose up to three different players. Tap one again to take the vote back.
   - group "MVP candidates":
     - text: ""
     - button "Player 1 Judge Good":

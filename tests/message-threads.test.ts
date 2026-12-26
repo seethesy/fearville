@@ -7,6 +7,7 @@ import {
   conversationRows,
   firstLine,
   inConversation,
+  playerRows,
 } from '../components/message-threads.ts';
 
 const players = ['a', 'b', 'c', 'd'].map((id, i) => ({
@@ -86,4 +87,31 @@ void test('a thread holds what was sent to or by its player, Everyone the announ
   assert.ok(!inConversation(fromA, 'all'));
   assert.ok(inConversation(fromA, 'a') && inConversation(toA, 'a'));
   assert.ok(!inConversation(toA, 'b'));
+});
+
+void test('a player has the Storyteller first, then announcements, and the channel only while it is open', () => {
+  const messages = [
+    msg('host', 'a', 10),
+    msg('a', 'host', 20),
+    msg('host', 'all', 30),
+    msg('b', 'channel:c1', 40),
+    msg('a', 'channel:c1', 50),
+  ];
+  const closed = playerRows('a', false, messages, []);
+  assert.deepEqual(
+    closed.map((r) => [r.id, r.unread, r.last?.at]),
+    [
+      ['host', 1, 20],
+      ['all', 1, 30],
+    ],
+  );
+  const open = playerRows('a', true, messages, [messages[3].id]);
+  assert.deepEqual(
+    open.map((r) => [r.id, r.unread]),
+    [
+      ['host', 1],
+      ['all', 1],
+      ['channel', 0],
+    ],
+  );
 });

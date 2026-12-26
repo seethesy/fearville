@@ -61,6 +61,11 @@ async function bannerBottom(page: Page) {
   });
 }
 
+// The phase's title, and a player's own where it names the nominee.
+const PLAYER_TITLES: Record<string, string> = {
+  defense: 'Player 2',
+  voting: 'Execute Player 2?',
+};
 const PHASES = [
   ['lobby', 'Lobby', null, 'square'],
   ['night-1', 'Night 1', null, 'night'],
@@ -75,7 +80,7 @@ const PHASES = [
 test.describe('phone', () => {
   test.use({ viewport: PHONE });
 
-  test('in every phase the banner is the same for the Storyteller and a player and takes at most a fifth of the screen', async ({
+  test('in every phase the banner is the same for the Storyteller and a player, apart from the nominee in a player’s title, and takes at most a fifth of the screen', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -104,10 +109,14 @@ test.describe('phone', () => {
       );
 
       await viewAs(page, 'Player 3');
-      await expect(heading(page)).toHaveText(title);
+      const own = PLAYER_TITLES[fixture] ?? title;
+      await expect(heading(page)).toHaveText(own);
       await expect(scene(page)).toHaveAttribute('data-place', place);
       await expect(seated).toHaveCount(0);
-      await expect.poll(() => banner(page).innerText()).toBe(storyteller);
+      const upper = storyteller.toUpperCase();
+      await expect
+        .poll(async () => (await banner(page).innerText()).toUpperCase())
+        .toBe(upper.replace(title.toUpperCase(), own.toUpperCase()));
       expect(await bannerBottom(page), `${fixture}, player`).toBeLessThan(
         limit,
       );

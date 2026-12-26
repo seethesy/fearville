@@ -13,17 +13,18 @@ import {
   type WebSocketRoute,
 } from '@playwright/test';
 import {
-  DESKTOP,
-  PHONE,
   closeNightPopups,
   closesAfterDone,
   controlTime,
+  DESKTOP,
   motionOn,
   nightTaskPlayer,
   openFixture,
   openTab,
   passTime,
   patchViews,
+  PHONE,
+  refetch,
   skipTutorials,
   viewAs,
 } from './support';
@@ -350,10 +351,6 @@ for (const [label, viewport] of [
     });
   });
 
-/** The table refetches its view when its page is shown again. */
-const refetchView = (page: Page) =>
-  page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
-
 // A public ability's kill by day: the same announcement, with the acting
 // player and the role their public declaration named on the line above.
 // The view is patched with the public record (lib/game/view/player.ts
@@ -394,7 +391,7 @@ for (const [label, viewport] of [
       const announcement = page.getByTestId('death-announcement');
       await expect(announcement).toHaveCount(0);
       declared = { role: 'Vigilante' };
-      await refetchView(page);
+      await refetch(page);
       await expect(announcement).toBeVisible();
       await expect(announcement.locator('.moment-death-line')).toHaveText(
         /^Player \d+ · the Vigilante$/,
@@ -447,7 +444,7 @@ test('an Amnesiac’s kill by day names only the acting player', async ({
   await viewAs(page, 'Player 1');
   const announcement = page.getByTestId('death-announcement');
   on = true;
-  await refetchView(page);
+  await refetch(page);
   await expect(announcement.locator('.moment-death-line')).toHaveText(
     /^Player \d+$/,
   );

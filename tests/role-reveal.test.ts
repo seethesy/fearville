@@ -6,8 +6,10 @@ import {
   revealHidePhase,
   revealNext,
   revealOpenPhase,
+  revealTurnPhase,
   type RevealPhase,
 } from '../lib/role-reveal.ts';
+import { cardDealt, cardSeal } from '../app/table/page/turned-card.ts';
 
 /** Runs a card from opening until it rests, with the time of each phase. */
 function timeline(reduced: boolean) {
@@ -55,4 +57,55 @@ void test('Hide turns a face-up card back before it closes', () => {
   assert.equal(revealHidePhase('rising', false), 'closed');
   assert.equal(revealHidePhase('turning', false), 'closed');
   assert.equal(revealHidePhase('hiding', false), 'hiding');
+});
+
+const card = {
+  id: 'judge',
+  name: 'Judge',
+  description: '',
+  alignment: 'good' as const,
+  tips: [],
+  curse: null,
+  told: [],
+  roles: null,
+};
+
+void test('a dealt card waits for the tap, then turns', () => {
+  assert.equal(revealNext('dealt'), null);
+  assert.equal(revealFaceShown('dealt'), false);
+  assert.equal(revealTurnPhase(false), 'turning');
+  assert.equal(revealTurnPhase(true), 'face');
+  // Put away unseen, it closes at once.
+  assert.equal(revealHidePhase('dealt', false), 'closed');
+});
+
+void test('the card is dealt on the first night until it is turned', () => {
+  const seal = cardSeal(card);
+  assert.equal(cardDealt({ phase: 'night', night: 1 }, seal, undefined), true);
+  const kept = { seal, told: 0 };
+  assert.equal(cardDealt({ phase: 'night', night: 1 }, seal, kept), false);
+  // A device that joins on a later day starts with the card put away.
+  assert.equal(
+    cardDealt({ phase: 'discovery', night: 1 }, seal, undefined),
+    false,
+  );
+});
+
+void test('a changed role, side or curse deals the card again', () => {
+  const kept = { seal: cardSeal(card), told: 0 };
+  for (const changed of [
+    { ...card, id: 'haunt', name: 'Haunt' },
+    { ...card, alignment: 'evil' as const },
+    { ...card, curse: { id: 'vengeful', name: 'Vengeful', description: '' } },
+  ]) {
+    const seal = cardSeal(changed);
+    assert.equal(
+      cardDealt({ phase: 'discussion', night: 2 }, seal, kept),
+      true,
+    );
+    assert.equal(cardDealt({ phase: 'ended', night: 2 }, seal, kept), false);
+  }
+  // New words about the same card do not.
+  const reworded = { ...card, description: 'New', told: ['x'] };
+  assert.equal(cardSeal(reworded), kept.seal);
 });

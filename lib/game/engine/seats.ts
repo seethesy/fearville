@@ -32,6 +32,7 @@ import {
   log,
   masksTaskKey,
 } from './shared.ts';
+import { castMvpVote } from './mvp.ts';
 import { lastMarkedNight, notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask, UNSAVED } from './lifecycle.ts';
 import { resetOnline } from '../online.ts';
@@ -86,38 +87,7 @@ export function executeSeatCommand(
       ? `Moved ${player.name} to seat ${seat}.`
       : `Seated ${player.name} in seat ${seat}.`;
   }
-  if (c.action === 'mvpVote') {
-    const current = g.phase === 'ended' ? recapOf(g, now) : null;
-    const recap =
-      current?.id === c.recap
-        ? current
-        : g.recaps?.find((r) => r.id === c.recap);
-    requireThat(recap, 'Choose a completed session.');
-    requireThat(
-      actor.host || recap.players.some((p) => p.id === actor.id),
-      'Only participants can vote.',
-    );
-    const target = clean(c.player);
-    requireThat(
-      recap.players.some((p) => p.id === target),
-      'Choose a player from this session.',
-    );
-    requireThat(
-      actor.host || target !== actor.id,
-      'You cannot vote for yourself.',
-    );
-    const votes =
-      current === recap ? (g.mvpVotes ??= {}) : (recap.votes ??= {});
-    const key = actor.host ? 'host' : actor.id;
-    const picks = votes[key] ?? [];
-    requireThat(!picks.includes(target), 'You already voted for this player.');
-    requireThat(
-      picks.length < (actor.host ? 3 : 1),
-      'You have used all your MVP votes.',
-    );
-    votes[key] = [...picks, target];
-    return 'MVP vote saved.';
-  }
+  if (c.action === 'mvpVote') return castMvpVote(g, actor, c, now);
   if (c.action === 'saveNotebook') {
     requireThat(!actor.host, 'Only players have notebooks.');
     const book = c.notebook as import('../types.ts').Notebook;
@@ -150,18 +120,20 @@ export function executeSeatCommand(
   }
   if (c.action === 'setAvatar') {
     requireThat(
-      g.phase === 'lobby',
-      'Appearance can only be changed in the pregame lobby.',
-    );
-    const player = g.players.find((p) => p.id === actor.id && !p.departed);
-    requireThat(
-      !actor.host && player,
-      'Choose your own player seat to change its avatar.',
-    );
-    requireThat(
       validAvatar(c.avatar),
       'Choose a preset or a small JPEG portrait.',
     );
+    // The Storyteller has no seat, so their picture is held against nobody's.
+    if (actor.host) {
+      requireThat(
+        g.phase === 'lobby',
+        'Your picture can only be changed in the lobby.',
+      );
+      g.hostAvatar = normalizeAvatar(c.avatar)!;
+      return 'Avatar updated.';
+    }
+    const player = g.players.find((p) => p.id === actor.id && !p.departed);
+    requireThat(player, 'Choose your own player seat to change its avatar.');
     requireThat(
       c.deathEffect === undefined || validDeathEffect(c.deathEffect),
       'Choose a death effect.',
@@ -326,12 +298,15 @@ export function executeSeatCommand(
     requireThat(index >= 0, 'No saved decision to restore.');
     const entry = g.history[index];
     const state = savedGame(entry.before);
-    // Names belong to the current membership, including snapshots stored
-    // separately from the live table before a member was renamed.
+    // Names and pictures belong to the current membership, including snapshots
+    // stored separately from the live table before a member changed theirs.
     state.hostName = g.hostName;
+    if (g.hostAvatar) state.hostAvatar = g.hostAvatar;
     for (const player of state.players) {
       const current = g.players.find((p) => p.id === player.id);
-      if (current) player.name = current.name;
+      if (!current) continue;
+      player.name = current.name;
+      if (current.avatar) player.avatar = current.avatar;
     }
     requireThat(
       g.players.every((p) => state.players.some((q: Player) => q.id === p.id)),

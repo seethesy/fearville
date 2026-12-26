@@ -31,7 +31,7 @@ export const WALKTHROUGH: Tutorial[] = [
       },
       {
         title: 'Your name and look',
-        body: 'Open Cosmetic to change the name everyone sees and to pick your avatar.',
+        body: 'Open Cosmetic to pick your picture and to change the name everyone sees.',
         target: 'tab-cosmetic',
         illustration: 'appearance',
         platforms: ['web'],
@@ -76,13 +76,10 @@ export const WALKTHROUGH: Tutorial[] = [
     steps: [
       {
         title: 'Your character is private',
-        body: 'Tap Reveal my character when no one else can see your screen. It hides again as soon as you leave the app.',
+        body: 'Your card starts face down. Tap it when no one else can see your screen. After that the small card at the top opens it on every page, and it hides again as soon as you leave the app.',
         target: 'character-reveal',
         illustration: 'character',
-        ios: {
-          body: 'Scroll to Your private character and tap Reveal my character when no one else can see your screen. It hides again as soon as you leave the app.',
-          tab: 'game',
-        },
+        ios: { tab: 'game' },
       },
       {
         title: 'Game',
@@ -133,11 +130,11 @@ export const WALKTHROUGH: Tutorial[] = [
     steps: [
       {
         title: 'Nominations',
-        body: 'During nominations each living player may nominate once per day, and each player can be nominated once per day. When you can nominate, the button appears on the Game tab.',
-        target: 'flow-actions',
+        body: 'During nominations each living player may nominate once per day, and each player can be nominated once per day. When you can nominate, the Game tab shows everyone you may choose.',
+        target: 'flow-panel',
         illustration: 'nominate',
         ios: {
-          body: 'During nominations each living player may nominate once per day, and each player can be nominated once per day. When you can nominate, it appears under Actions in the Game tab.',
+          body: 'During nominations each living player may nominate once per day, and each player can be nominated once per day. When you can nominate, the Game tab shows everyone you may choose.',
           tab: 'game',
         },
       },

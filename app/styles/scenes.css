@@ -2,9 +2,15 @@
    under everything, straight on the body, and scrolls away with the page. All
    measures are in picture pixels, 390 across: `--u` is the size of one. A phone shows the picture edge to edge; a wider screen stops at one
    and a half times that size and carries the picture on to both sides, so
-   nothing stretches. */
+   nothing stretches. `--fire-y` enlarges the square until its fire, 262
+   picture pixels down, burns in the middle of the lobby's ring
+   (app/table/page/use-ring-at-fire.ts). */
 :root {
-  --u: max(min(100vw / 390, 1.5px), (100vw + 240px) / 1170);
+  --u: max(
+    min(100vw / 390, 1.5px),
+    (100vw + 240px) / 1170,
+    var(--fire-y, 0px) / 262
+  );
 }
 .scene {
   /* How far right of the middle the picture stands. */

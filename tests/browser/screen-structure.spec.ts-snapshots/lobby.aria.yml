@@ -22,41 +22,38 @@
   - heading "Lobby" [level=1]
   - tabpanel "Lobby":
     - region "The table":
-      - heading "The table" [level=2]
-      - paragraph: Tap an empty seat to move
-      - list:
-        - listitem: "Seat 1: Player 1"
-        - listitem: "Seat 2: Player 2"
-        - listitem: "Seat 3: Player 3 (you)"
-        - listitem: "Seat 4: Player 4"
-        - listitem: "Seat 5: Player 5"
-        - listitem: "Seat 6: Player 6"
-        - listitem: "Seat 7: Player 7"
-        - listitem: "Seat 8: Player 8"
-        - listitem: "Seat 9: Player 9"
-        - listitem: "/Seat \\d+: Player \\d+/"
-        - listitem: "/Seat \\d+: Player \\d+/"
-        - listitem: "/Seat \\d+: Player \\d+/"
-    - region "Seat 3 · you":
-      - heading "Seat 3 · you" [level=2]
+      - list "Seats":
+        - listitem:
+          - button "Seat 1, Player 1"
+        - listitem:
+          - button "Seat 2, Player 2"
+        - listitem:
+          - button "Seat 3, Player 3, you"
+        - listitem:
+          - button "Seat 4, Player 4"
+        - listitem:
+          - button "Seat 5, Player 5"
+        - listitem:
+          - button "Seat 6, Player 6"
+        - listitem:
+          - button "Seat 7, Player 7"
+        - listitem:
+          - button "Seat 8, Player 8"
+        - listitem:
+          - button "Seat 9, Player 9"
+        - listitem:
+          - button /Seat \d+, Player \d+/
+        - listitem:
+          - button /Seat \d+, Player \d+/
+        - listitem:
+          - button /Seat \d+, Player \d+/
+    - region "Who is here":
+      - button /\d+ of \d+ seated/
       - paragraph: Waiting for QA Storyteller to deal the roles.
+    - button "Invite"
     - button "Leave seat"
-    - button "Invite a friend"
-    - button "Browse this script’s roles"
-    - region "At the table":
-      - heading "At the table" [level=2]
-      - text: /\d+ of \d+ seated/
-      - list:
-        - listitem: Player 1 Seat 1
-        - listitem: Player 2 Seat 2
-        - listitem: Player 3 (you) Seat 3
-        - listitem: Player 4 Seat 4
-        - listitem: Player 5 Seat 5
-        - listitem: Player 6 Seat 6
-        - listitem: Player 7 Seat 7
-        - listitem: Player 8 Seat 8
-        - listitem: Player 9 Seat 9
-        - listitem: /Player \d+ Seat \d+/
-        - listitem: /Player \d+ Seat \d+/
-        - listitem: /Player \d+ Seat \d+/
+    - strong: QA Storyteller
+    - button "Browse this script’s roles Horrors of Fearville Plus":
+      - strong: Browse this script’s roles
+      - text: ""
   - button "Leave lobby"

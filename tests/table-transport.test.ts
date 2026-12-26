@@ -320,16 +320,26 @@ void test('the table page and the game-end popup use this transport, not their o
   assert.match(hook, /wakeOnReturn\(connection\)/);
   assert.doesNotMatch(hook, /addEventListener|onLifecycle/);
 
-  const popup = readFileSync('components/session-recap/finish.tsx', 'utf8');
-  assert.match(popup, /const actionFetch = useTableActions\(\);/);
-  assert.match(popup, /const online = useTableOnline\(\);/);
-  assert.match(popup, /await actionFetch\('\/api\/game', init\)/);
-  // The only request it makes itself is leaving, a session request.
-  assert.deepEqual(popup.match(/\bfetch\([^)]*/g), [
+  const part = (name: string) =>
+    readFileSync(`components/session-recap/${name}`, 'utf8');
+  const votes = part('use-mvp-votes.ts');
+  const ways = part('use-return.ts');
+  for (const hook of [votes, ways]) {
+    assert.match(hook, /const actionFetch = useTableActions\(\);/);
+    assert.match(hook, /await actionFetch\('\/api\/game', /);
+  }
+  // The only request they make themselves is leaving, a session request.
+  assert.equal(votes.match(/\bfetch\(/g), null);
+  assert.deepEqual(ways.match(/\bfetch\([^)]*/g), [
     "fetch('/api/session', init",
   ]);
-  // The vote buttons and Return to lobby wait for the connection.
-  assert.equal(popup.match(/!online/g)?.length, 3);
+  // The vote buttons and Return to lobby wait for the connection, in the
+  // Storyteller's popup and on a player's page.
+  for (const screen of ['finish.tsx', 'ending.tsx'].map(part)) {
+    assert.match(screen, /const online = useTableOnline\(\);/);
+    assert.equal(screen.match(/!online/g)?.length, 3);
+    assert.equal(screen.match(/\bfetch\(/g), null);
+  }
 });
 
 void test('an action posted over HTTP carries a request id and asks for compact recaps', async () => {

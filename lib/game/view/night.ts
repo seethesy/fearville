@@ -200,6 +200,16 @@ export function aftermathFields(g: Game, a: Actor) {
         ? (g.dawnAnnouncement ?? null)
         : null,
     declaredDeath: declaredDeath(g),
+    ownDeclaration: ownDeclaration(g, a),
+  };
+}
+// What this player declared to the whole table today, for their own day page.
+function ownDeclaration(g: Game, a: Actor) {
+  const made = a.host ? undefined : g.hms?.declared?.[a.id];
+  if (!made || made.day !== g.day || g.phase === 'night') return null;
+  return {
+    what: made.what,
+    target: made.target ? nameOf(g, made.target) : null,
   };
 }
 // The night choice key a player posts back. Task keys start with the role

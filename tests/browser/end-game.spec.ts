@@ -141,28 +141,67 @@ for (const [width, viewport] of [
       ).toBeVisible();
       await expectRecap(page);
 
-      // A player is back in the lobby too, after their own popup.
+      // A player is back in the lobby too, after their own ending.
       await viewAs(page, 'Player 3');
-      await expect(popup.getByRole('heading', { level: 2 })).toHaveText(
-        VERDICT,
-      );
-      await expect(popup.getByText(TRAVELER)).toBeVisible();
-      await expect(popup).toContainText('1 of 1 votes remaining.');
+      const ending = page.locator('.ending-page');
       await expect(
-        popup.getByRole('button', { name: /^Player 3 · you / }),
-      ).toBeDisabled();
-      await expect(
-        popup.getByRole('complementary', { name: 'Rate this script' }),
+        ending.getByRole('heading', { level: 1, name: VERDICT }),
       ).toBeVisible();
-      await popup.getByRole('button', { name: 'Return to lobby' }).click();
-      await expect(popup).toBeHidden();
+      await expect(popup).toHaveCount(0);
+      if (width === 'phone') await expectAccessible(page, 'player ending');
+      await expect(ending.getByText('You won', { exact: true })).toBeVisible();
+      // The winning Traveler stands among the winners with a mark.
+      const winners = ending.getByRole('region', { name: 'Winners' });
+      await expect(
+        winners.getByRole('listitem').filter({ hasText: 'Guardian' }),
+      ).toContainText('Traveler');
+      await expect(winners.getByRole('listitem')).toHaveCount(9);
+      await expect(
+        ending.getByRole('complementary', { name: 'Rate this script' }),
+      ).toBeVisible();
+      await ending.getByRole('button', { name: 'Return to lobby' }).click();
+      await expect(ending).toHaveCount(0);
       await expect(
         page.getByRole('heading', { level: 1, name: 'Lobby' }),
       ).toBeVisible();
       await expectRecap(page);
     });
 
-    test('at 20 seats the verdict, the votes left and the Return buttons stay in view while the MVP cards scroll, with whole avatars and readable text', async ({
+    test('a player votes, moves and takes back their MVP vote, closes the ending onto the recap and opens it again', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await openFixture(page, 'ended-no-rite');
+      await gameEnd(page)
+        .getByRole('button', { name: 'Return to lobby' })
+        .click();
+      await viewAs(page, 'Player 3');
+      const ending = page.locator('.ending-page');
+      const vote = (name: string) =>
+        ending.getByRole('button', { name: new RegExp(`^${name} `) });
+      // Their own tile is not there, and nothing calls a vote final.
+      await expect(vote('Player 4')).toBeVisible();
+      await expect(vote('Player 3')).toHaveCount(0);
+      await expect(ending).not.toContainText(/final/i);
+      await vote('Player 4').click();
+      await vote('Player 5').click();
+      await expect(vote('Player 5')).toHaveAttribute('aria-pressed', 'true');
+      await expect(vote('Player 4')).toHaveAttribute('aria-pressed', 'false');
+
+      await ending
+        .getByRole('button', { name: 'Close and see the recap' })
+        .click();
+      const recap = page.getByRole('tabpanel', { name: 'Session Recap' });
+      await recap.getByText('Session 1', { exact: true }).click();
+      await recap
+        .getByRole('button', { name: 'Open the ending and MVP vote' })
+        .click();
+      await expect(vote('Player 5')).toHaveAttribute('aria-pressed', 'true');
+      await vote('Player 5').click();
+      await expect(vote('Player 5')).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    test('at 20 seats the Storyteller’s verdict, the votes left and the Return buttons stay in view while the MVP cards scroll, with whole avatars and readable text', async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -234,3 +273,39 @@ for (const [width, viewport] of [
       await expect(edit).toBeHidden();
     });
   });
+
+test.describe('at 320 by 600 with 20 players', () => {
+  test.use({ viewport: { width: 320, height: 600 } });
+
+  test('a player reaches every MVP tile, three to a row, with both return buttons on screen', async ({
+    page,
+  }) => {
+    await skipTutorials(page);
+    await openSizedFixture(page, 'ended-no-rite', { seats: 20 });
+    await gameEnd(page)
+      .getByRole('button', { name: 'Return to lobby' })
+      .click();
+    await viewAs(page, 'Player 3');
+    const ending = page.locator('.ending-page');
+    const tiles = ending
+      .getByRole('group', { name: 'Choose your MVP' })
+      .getByRole('button');
+    await expect(tiles).toHaveCount(19);
+    const tops = await tiles.evaluateAll((all) =>
+      all.slice(0, 4).map((tile) => tile.getBoundingClientRect().top),
+    );
+    expect(new Set(tops.slice(0, 3)).size).toBe(1);
+    expect(tops[3]).toBeGreaterThan(tops[0]);
+    for (const tile of [tiles.first(), tiles.last()]) {
+      await expectTapHeight(tile);
+      await tile.click();
+      await expect(tile).toHaveAttribute('aria-pressed', 'true');
+      for (const name of ['Leave lobby', 'Return to lobby'])
+        await expect(ending.getByRole('button', { name })).toBeInViewport({
+          ratio: 1,
+        });
+    }
+    await expect(tiles.first()).toHaveAttribute('aria-pressed', 'false');
+    await expectNoSidewaysScroll(page);
+  });
+});

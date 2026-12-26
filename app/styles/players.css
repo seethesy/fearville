@@ -218,3 +218,67 @@
     padding: 8px 10px;
   }
 }
+
+/* The Storyteller beside the players (components/storyteller-face.tsx): the
+   framed picture carries a small lit lantern, which no player's does. */
+.storyteller-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.storyteller-picture {
+  --size: 58px;
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+.storyteller-picture > .portrait-stage {
+  width: 100%;
+  height: 100%;
+}
+.storyteller-lantern {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: max(22px, calc(var(--size) * 0.42));
+  height: max(22px, calc(var(--size) * 0.42));
+  border-radius: 50%;
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 1.5px var(--gold-line),
+    0 0 8px color-mix(in srgb, var(--fire) 55%, transparent);
+}
+.storyteller-lantern img {
+  height: 74%;
+}
+.storyteller-words {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  text-align: left;
+}
+.storyteller-words strong {
+  overflow-wrap: anywhere;
+  color: var(--bright);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+.storyteller-words small {
+  color: var(--gold);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+/* The Storyteller's own row under the players in the lobby. */
+.storyteller-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
+}

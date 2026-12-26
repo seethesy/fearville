@@ -39,8 +39,8 @@ button.ring-seat {
 .ring-picture {
   position: relative;
   display: block;
-  width: 46px;
-  height: 46px;
+  width: var(--seat-picture);
+  height: var(--seat-picture);
 }
 .ring-picture > :is(img, .portrait-stage) {
   display: block;
@@ -78,17 +78,9 @@ button.ring-seat {
   transform: translateX(-50%);
 }
 /* The viewer's own seat: lantern light behind it and gold words. */
-.seat-ring [data-mine] .ring-picture::before {
-  content: '';
-  position: absolute;
-  inset: -12px;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--fire) 75%, transparent),
-    color-mix(in srgb, var(--fire) 24%, transparent) 70%,
-    transparent
-  );
+.seat-ring [data-mine] .ring-picture > .portrait-stage {
+  filter: drop-shadow(0 0 1.5px var(--gold-top))
+    drop-shadow(0 0 6px var(--fire)) drop-shadow(0 0 12px var(--fire));
 }
 .seat-ring [data-mine] :is(.ring-name, .ring-number) {
   color: var(--gold);
@@ -116,6 +108,13 @@ button.ring-seat {
 .player-tiles[data-across='4'] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+}
+@media (min-width: 801px) {
+  .player-tiles,
+  .player-tiles[data-across='4'] {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 9px;
+  }
 }
 .player-tile {
   position: relative;
@@ -152,9 +151,11 @@ button.ring-seat {
 }
 .player-tile:disabled {
   --tile: var(--notch-off);
+  opacity: 1;
+  color: var(--mute);
   cursor: not-allowed;
 }
-.player-tile:disabled :is(.portrait-stage, strong) {
+.player-tile:disabled .portrait-stage {
   opacity: 0.45;
 }
 .player-tile-check {
@@ -346,4 +347,31 @@ button.ring-seat {
   100% {
     transform: none;
   }
+}
+
+/* A picture with the two strokes of a death across it. */
+.crossed-picture {
+  position: relative;
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+}
+.crossed-picture .portrait-stage {
+  width: 100%;
+  height: 100%;
+}
+.crossed-strokes > i {
+  position: absolute;
+  inset: 38% -8%;
+  background: url('/marks/stroke-first.svg') 0 0 / 100% 100%;
+  transform: rotate(46deg);
+}
+.crossed-strokes > i + i {
+  background-image: url('/marks/stroke-second.svg');
+  transform: rotate(-46deg);
+}
+.farewell-player .crossed-picture {
+  width: 120px;
+  height: 120px;
+  margin: 12px 0;
 }

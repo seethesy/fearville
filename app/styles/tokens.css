@@ -107,6 +107,18 @@
   --frame-gold: linear-gradient(var(--plate-top), var(--plate-end));
   --frame-gold-line:
     inset 0 0 0 2px var(--gold-line), 0 0 0 2px var(--ink), 0 6px 14px #0008;
+  /* The fuse that times a night choice: its rope, the rope in the last 20
+     seconds, and the spark at its end. */
+  --rope-light: #d8a65c;
+  --rope-dark: #a8742a;
+  --rope-hot-light: #ff8f66;
+  --rope-hot-dark: #b23a2a;
+  --spark: radial-gradient(
+    #fff6d8 12%,
+    #ffb54a 30%,
+    #ff7a2a80 52%,
+    transparent 70%
+  );
   /* Chosen or lit: the gold outline and its glow. */
   --frame-chosen: linear-gradient(#27505a, #10292f);
   --frame-chosen-line:
@@ -131,6 +143,22 @@
   --button-red: linear-gradient(var(--red-top), var(--red) 55%, var(--red-end));
   --button-red-line:
     inset 0 0 0 1px #ffb8a066, 0 0 0 2.5px var(--ink), 0 4px 9px #0007;
+
+  /* Paper: a letter in Messages, its airmail edge, stamp and postmark. */
+  --paper: linear-gradient(#ecdcaf, #dcc794);
+  --paper-line: 0 0 0 3px var(--ink), 0 9px 12px #0009;
+  --paper-ink: #2a1a0b;
+  --paper-soft: #4e3a1c;
+  --paper-red: #8a2417;
+  --paper-stamp: #f7ecc9;
+  --paper-mark: #7a5a2c66;
+  --airmail: repeating-linear-gradient(
+    -45deg,
+    #a8301f 0 9px,
+    #e6d5a6 9px 16px,
+    #2b626b 16px 25px,
+    #e6d5a6 25px 32px
+  );
 
   /* Notched corners, for square tiles in a grid and the role card only: a
      9-slice `border-image` (`.notched` in app/styles/parts.css). */

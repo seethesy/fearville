@@ -1,68 +1,38 @@
-// A seated player's lobby while they wait for the deal: the seating circle
-// first with their own seat lit, their seat card naming the Storyteller, then
-// Leave seat, Invite a friend and Browse this script's roles, and everyone at
-// the table. Phone (390×844) and desktop width, through the Sandbox point of
-// view switcher.
+// A player's lobby while they wait for the deal: everyone in a ring round the
+// fire with their own seat lit, how many are seated and who deals, then
+// Invite, Leave seat, the Storyteller and the script's roles. Their own seat
+// opens a sheet, another player's names them. At 320 by 600 and on a
+// computer, through the Sandbox point of view switcher.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
+  boxOf,
+  emptySeat,
   expectAccessible,
+  expectNoOverlap,
   expectNoSidewaysScroll,
   expectTapHeight,
+  noSeatYet,
   onPhone,
   openFixture,
   openSizedFixture,
+  ownSeat,
   skipTutorials,
   viewAs,
+  type Box,
 } from './support';
 
-const circle = (page: Page) =>
+const NARROW = { width: 320, height: 600 };
+const ring = (page: Page) =>
   page.getByRole('region', { name: 'The table', exact: true });
-const seatCard = (page: Page) =>
-  page.getByRole('region', { name: /^(Seat \d+ · you|Choose a seat)$/ });
-const roster = (page: Page) =>
-  page.getByRole('region', { name: 'At the table', exact: true });
+const seats = (page: Page) => ring(page).getByRole('button');
+const count = (page: Page) =>
+  page.getByRole('button', { name: /of \d+ seated/ });
 const action = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
-const ACTIONS = ['Leave seat', 'Invite a friend', 'Browse this script’s roles'];
-
-/**
- * Where the lobby's parts stand, in px from the top of the page scrolled to
- * the top, as a real table shows them: without the Sandbox's point of view
- * toolbar. `fold` is the bottom of what shows without scrolling: the top of
- * the phone's bar, or the bottom of the window.
- */
-async function layout(page: Page) {
-  return page.evaluate((actions) => {
-    window.scrollTo(0, 0);
-    const toolbar = document.querySelector<HTMLElement>('.sandbox-toolbar');
-    toolbar?.style.setProperty('display', 'none');
-    const box = (el: Element | null | undefined) => {
-      const r = el!.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
-    };
-    const buttons = [...document.querySelectorAll('.lobby-actions button')];
-    const bar = document.querySelector('.shell-nav')!;
-    const floating = getComputedStyle(bar).position === 'fixed';
-    const result = {
-      circle: box(document.querySelector('.lobby-table')),
-      card: box(document.querySelector('.lobby-you')),
-      line: box(document.querySelector('.lobby-you p')),
-      roster: box(document.querySelector('.lobby-roster')),
-      actions: actions.map((name) =>
-        box(buttons.find((b) => b.textContent?.trim() === name)),
-      ),
-      rite: document.querySelector('.night-rite')
-        ? box(document.querySelector('.night-rite'))
-        : null,
-      fold: floating ? bar.getBoundingClientRect().top : window.innerHeight,
-      screen: window.innerHeight,
-    };
-    toolbar?.style.removeProperty('display');
-    return result;
-  }, ACTIONS);
-}
+const roles = (page: Page) =>
+  page.getByRole('button', { name: /^Browse this script’s roles/ });
 
 for (const [label, viewport] of [
   ['phone', PHONE],
@@ -71,7 +41,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test(`the circle, the seat card and the Storyteller line come first, then the actions and everyone at the table${onPhone(label === 'phone')}`, async ({
+    test(`the ring comes first, then who is here and what the player can do${onPhone(label === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -79,119 +49,134 @@ for (const [label, viewport] of [
       await viewAs(page, 'Player 3');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lobby');
 
-      // The player's own seat is lit; the table is full, so no seat is open.
-      await expect(circle(page)).toBeVisible();
-      const own = circle(page).locator('.lobby-spot.is-me');
-      await expect(own).toHaveCount(1);
-      await expect(own).toHaveText('Seat 3: Player 3 (you)');
-      await expect(circle(page).getByRole('button')).toHaveCount(0);
-      await expect(circle(page)).toContainText('Tap an empty seat to move');
-
+      // Every seat is read with its number and who is in it.
+      await expect(seats(page)).toHaveCount(12);
+      await expect(ownSeat(page, 3)).toHaveCount(1);
+      await expect(ownSeat(page)).toHaveCount(1);
       await expect(
-        seatCard(page).getByRole('heading', { name: 'Seat 3 · you' }),
+        ring(page).getByRole('button', { name: 'Seat 4, Player 4' }),
       ).toBeVisible();
-      await expect(seatCard(page).locator('p')).toHaveText(
-        /^Waiting for .+ to deal the roles\.$/,
+      await expect(count(page)).toHaveText('12 of 12 seated');
+      await expect(
+        page.getByText(/^Waiting for .+ to deal the roles\.$/),
+      ).toBeVisible();
+      // The table is full, so there is no seat to move to.
+      await expect(page.getByText('Tap an empty seat to move')).toHaveCount(0);
+      // The Storyteller, under the ring.
+      const storyteller = await boxOf(page.locator('.storyteller-face'));
+      expect(storyteller.y).toBeGreaterThan(
+        (await boxOf(page.locator('.seat-ring'))).y,
       );
 
-      // Every seated player, in seat order.
-      await expect(roster(page)).toContainText('12 of 12 seated');
-      const people = roster(page).getByRole('listitem');
-      await expect(people).toHaveCount(12);
-      await expect(people.nth(2)).toContainText('Player 3');
-      await expect(people.nth(2)).toContainText('Seat 3');
-
-      for (const name of ACTIONS) await expectTapHeight(action(page, name));
+      for (const button of [
+        action(page, 'Leave seat'),
+        action(page, 'Invite'),
+        roles(page),
+      ])
+        await expectTapHeight(button);
       await expectNoSidewaysScroll(page);
       if (label === 'phone') await expectAccessible(page, 'lobby player');
 
-      const at = await layout(page);
-      // AC: the circle, the seat card and the line naming the Storyteller
-      // show without scrolling; the actions within one screen of scrolling.
-      for (const part of [at.circle, at.card, at.line])
-        expect(part.bottom).toBeLessThanOrEqual(at.fold);
-      for (const button of at.actions)
-        expect(button.bottom).toBeLessThanOrEqual(at.fold + at.screen);
-      // The Night Rite vigil follows the lobby.
-      if (at.rite) expect(at.rite.top).toBeGreaterThan(at.roster.bottom);
-      if (label === 'desktop')
-        // The circle stands left of the seat card.
-        expect(at.circle.right).toBeLessThanOrEqual(at.card.left);
-      else expect(at.circle.bottom).toBeLessThanOrEqual(at.card.top);
+      // Another player's seat names them.
+      await ring(page)
+        .getByRole('button', { name: 'Seat 4, Player 4' })
+        .click();
+      await expect(
+        page.getByText('Seat 4: Player 4', { exact: true }),
+      ).toBeVisible();
 
-      // Invite a friend opens the code and, signed in, the friends list.
-      const invite = action(page, 'Invite a friend');
-      await expect(invite).toHaveAttribute('aria-expanded', 'false');
-      await invite.click();
-      await expect(invite).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.getByText(/^Friends join with the code/)).toBeVisible();
-      await invite.click();
-      await expect(page.getByText(/^Friends join with the code/)).toBeHidden();
+      // Everyone, in seat order.
+      await count(page).click();
+      const people = page
+        .getByRole('dialog', { name: 'At the table' })
+        .getByRole('listitem');
+      await expect(people).toHaveCount(12);
+      await expect(people.nth(2)).toContainText('Player 3 (you)');
+      await expect(people.nth(2)).toContainText('Seat 3');
+      await page.keyboard.press('Escape');
+      await expect(count(page)).toBeFocused();
 
-      // Cosmetic and Session Recap stay a tap away.
+      // Invite opens the code, and focus comes back to it.
+      await action(page, 'Invite').click();
+      const invite = page.getByRole('dialog', { name: 'Invite' });
+      await expect(
+        invite.getByRole('button', { name: /^Copy table code/ }),
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(action(page, 'Invite')).toBeFocused();
+
+      // The player's own seat: their look, or stand up.
+      await ownSeat(page, 3).click();
+      const own = page.getByRole('dialog', { name: 'Seat 3' });
+      await expect(own.getByText('Player 3')).toBeVisible();
+      await expect(
+        own.getByRole('button', { name: 'Leave seat' }),
+      ).toBeVisible();
+      await own.getByRole('button', { name: 'Change name or picture' }).click();
       const tabs = page.getByRole('tablist', { name: 'Game navigation' });
-      await expect(tabs.getByRole('tab', { name: 'Cosmetic' })).toBeVisible();
-      await expect(tabs.getByRole('tab', { name: /Recap/ })).toBeVisible();
-
-      // Browse this script's roles opens the Rules tab.
-      await action(page, 'Browse this script’s roles').click();
-      await expect(tabs.getByRole('tab', { name: 'Rules' })).toHaveAttribute(
+      await expect(tabs.getByRole('tab', { name: 'Cosmetic' })).toHaveAttribute(
         'aria-selected',
         'true',
       );
       await expect(
-        page.getByRole('heading', { name: 'Rules & roles' }),
+        page.getByRole('textbox', { name: 'Your name' }),
       ).toBeVisible();
-    });
-  });
 
-test.describe('phone', () => {
-  test.use({ viewport: PHONE });
-
-  test('at twenty seats every open seat is a 44 px target clear of its neighbours, and a player leaves a seat and claims it again', async ({
-    page,
-  }) => {
-    await skipTutorials(page);
-    await openSizedFixture(page, 'lobby', { seats: 20, script: 'horrorsPlus' });
-    await viewAs(page, 'Player 3');
-    await expect(roster(page)).toContainText('20 of 20 seated');
-
-    await action(page, 'Leave seat').click();
-    await expect(
-      seatCard(page).getByRole('heading', { name: 'Choose a seat' }),
-    ).toBeVisible();
-    await expect(action(page, 'Leave seat')).toHaveCount(0);
-    await expect(roster(page)).toContainText('19 of 20 seated');
-    const claim = page.getByRole('button', {
-      name: 'Claim seat 3',
-      exact: true,
-    });
-    await expectTapHeight(claim);
-
-    // No two seats of the ring overlap.
-    const spots = await circle(page)
-      .locator('.lobby-spot')
-      .evaluateAll((all) =>
-        all.map((el) => {
-          const r = el.getBoundingClientRect();
-          return {
-            x: r.left + r.width / 2,
-            y: r.top + r.height / 2,
-            size: r.width,
-          };
-        }),
+      // The script's roles, and the lobby's other pages a tap away.
+      await expect(tabs.getByRole('tab', { name: /Recap/ })).toBeVisible();
+      await tabs.getByRole('tab', { name: 'Lobby' }).click();
+      await roles(page).click();
+      await expect(tabs.getByRole('tab', { name: 'Rules' })).toHaveAttribute(
+        'aria-selected',
+        'true',
       );
-    expect(spots).toHaveLength(20);
-    expect(Math.min(...spots.map((s) => s.size))).toBeGreaterThanOrEqual(44);
-    for (const [i, a] of spots.entries()) {
-      const b = spots[(i + 1) % spots.length];
-      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(a.size);
-    }
-
-    await claim.click();
-    await expect(
-      seatCard(page).getByRole('heading', { name: 'Seat 3 · you' }),
-    ).toBeVisible();
-    await expect(roster(page)).toContainText('20 of 20 seated');
+    });
   });
+
+test.describe('on a narrow phone', () => {
+  test.use({ viewport: NARROW });
+
+  for (const size of [8, 12, 20])
+    test(`${size} seats fit the width and never overlap, and a player stands up, sits and moves with the keyboard`, async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await openSizedFixture(page, 'lobby', {
+        seats: size,
+        script: 'horrorsPlus',
+      });
+      await viewAs(page, 'Player 3');
+      await expect(count(page)).toHaveText(`${size} of ${size} seated`);
+      const boxes: [string, Box][] = [];
+      for (const seat of await seats(page).all()) {
+        const box = await boxOf(seat);
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(NARROW.width);
+        boxes.push([`seat ${boxes.length + 1}`, box]);
+      }
+      expect(boxes).toHaveLength(size);
+      expectNoOverlap(boxes);
+      await expectNoSidewaysScroll(page);
+
+      // Stand up: told to pick a seat, and listed as waiting.
+      await ownSeat(page, 3).focus();
+      await page.keyboard.press('Enter');
+      await page
+        .getByRole('dialog', { name: 'Seat 3' })
+        .getByRole('button', { name: 'Leave seat' })
+        .press('Enter');
+      await expect(noSeatYet(page)).toBeVisible();
+      await expect(count(page)).toHaveText(`${size - 1} of ${size} seated`);
+      await expect(page.getByRole('list', { name: 'No seat yet' })).toHaveText(
+        'You',
+      );
+      await expect(action(page, 'Leave seat')).toHaveCount(0);
+
+      // Sit down again; focus stays on the seat.
+      await emptySeat(page, 3).focus();
+      await page.keyboard.press('Enter');
+      await expect(ownSeat(page, 3)).toBeFocused();
+      await expect(count(page)).toHaveText(`${size} of ${size} seated`);
+    });
 });

@@ -122,7 +122,17 @@ for (const script of ['horrors', 'holyMoonStars'] as const) {
       now + 2,
     );
     assert.equal(view(g, horror, 1, now).nightIntroduction, null);
+    // The player's own card keeps what they were told; nobody else's has it.
+    const told = view(g, horror, 1, now).character!.told;
+    assert.equal(told.length, 1);
+    assert.match(told[0], /You are the Horror/);
+    for (const p of g.players.filter((p) => p.id !== horror.id))
+      assert.deepEqual(
+        view(g, { id: p.id, host: false }, 1, now).character!.told,
+        [],
+      );
     beginNight(g, now + 3);
+    assert.deepEqual(view(g, horror, 1, now).character!.told, told);
     assert.deepEqual(g.nightIntroductions, {});
     assert.equal(view(g, horror, 1, now).nightIntroduction, null);
     assert.ok(

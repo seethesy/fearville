@@ -55,6 +55,7 @@ export function removeFromGame(g: Game, player: string, now: number) {
   delete g.nightChoices?.[player];
   delete g.nightChoiceDeadlines?.[player];
   delete g.nightIntroductions?.[player];
+  delete g.startTold?.[player];
   g.nightChoiceTasks = g.nightChoiceTasks?.filter((t) => t.player !== player);
   // A membership change invalidates all puzzle actions for the current window.
   // Keep next-night configuration, cancel this window, and rotate its epoch.
@@ -111,6 +112,7 @@ export async function removalPlan(account: string, code?: string) {
       if (seat.host) {
         cancelGame(game, Date.now());
         game.hostName = 'Storyteller unavailable';
+        delete game.hostAvatar;
       } else removeFromGame(game, seat.player, Date.now());
       statements.push(
         db

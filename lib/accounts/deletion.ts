@@ -91,6 +91,13 @@ export function anonymiseSeat(
         out[key] = JSON.stringify(walk(JSON.parse(child)));
       } else out[key] = walk(child);
     }
+    // The Storyteller's own photo, on the table and in its recaps.
+    if (
+      playerId === 'host' &&
+      typeof out.hostAvatar === 'string' &&
+      !isPresetAvatar(out.hostAvatar)
+    )
+      out.hostAvatar = DEFAULT_AVATAR;
     if (out.id === playerId && typeof out.name === 'string') {
       out.name = FORMER_PLAYER;
       if ('notebook' in out) delete out.notebook;

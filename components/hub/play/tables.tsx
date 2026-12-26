@@ -1,7 +1,7 @@
 'use client';
 import type { AccountView } from '@/components/account-panel';
 import { ActionLabel } from '@/components/action-label';
-import { PlayerAvatar } from '@/components/player-avatar';
+import { StorytellerPicture } from '@/components/storyteller-face';
 import { SCRIPTS, type RoleScript } from '@/lib/game/types/setup';
 import { tableTitle, type SeatedTable } from '@/lib/session-client';
 
@@ -32,9 +32,7 @@ export function RejoinFrame({
 }) {
   return (
     <section className="resume-banner" aria-label="Your table">
-      {table.hostAvatar && (
-        <PlayerAvatar avatar={table.hostAvatar} id={table.code} />
-      )}
+      <StorytellerPicture avatar={table.hostAvatar} />
       <div>
         <strong>
           {table.host ? 'Your table' : tableTitle(table.hostName)}

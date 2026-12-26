@@ -1,8 +1,7 @@
 import type { GameView } from '@/lib/game/view';
 
-// The Storyteller's conversations: Everyone and one per player, each with
-// its latest message and unread count, unread first and then the most
-// recent. Pinned conversations lead within each of those two groups.
+// The conversations each side of the table sees, each with its latest message
+// and unread count.
 
 type Message = GameView['messages'][number];
 type Seat = Pick<
@@ -24,6 +23,11 @@ export type Conversation = {
 export const inConversation = (m: Message, id: string) =>
   id === 'all' ? m.to === 'all' : m.to === id || m.from === id;
 
+/**
+ * The Storyteller's conversations: Everyone and one per player, unread first
+ * and then the most recent. Pinned conversations lead within each of those
+ * two groups.
+ */
 export function conversationRows(
   players: readonly Seat[],
   messages: readonly Message[],
@@ -51,6 +55,36 @@ export function conversationRows(
         a.order - b.order,
     )
     .map(({ row }) => row);
+}
+
+/** A player's conversations: `host`, `all` and `channel` while it is open. */
+export type PlayerConversation = 'host' | 'all' | 'channel';
+
+/** The conversation a message a player received or wrote belongs to. */
+export const playerConversation = (m: Message): PlayerConversation =>
+  m.to.startsWith('channel:') ? 'channel' : m.to === 'all' ? 'all' : 'host';
+
+/**
+ * A player's conversations: the Storyteller, the table's announcements, then
+ * the Medium's channel for the two players in it while it is open.
+ */
+export function playerRows(
+  me: string,
+  channel: boolean,
+  messages: readonly Message[],
+  read: readonly string[],
+) {
+  const ids: PlayerConversation[] = channel
+    ? ['host', 'all', 'channel']
+    : ['host', 'all'];
+  return ids.map((id) => {
+    const own = messages.filter((m) => playerConversation(m) === id);
+    return {
+      id,
+      last: own.at(-1),
+      unread: own.filter((m) => m.from !== me && !read.includes(m.id)).length,
+    };
+  });
 }
 
 /** The first line of a message, for a conversation's preview. */

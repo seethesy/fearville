@@ -62,14 +62,24 @@ void test('the last player to send sees their choice as sent', () => {
 
 void test('the countdown reads whole seconds and turns urgent at 20', () => {
   const at = (left: number) => choiceClock(100_000, 100_000 - left * 1000, 60);
-  assert.deepEqual(at(42), { seconds: 42, share: 0.7, urgent: false });
+  assert.deepEqual(at(42), {
+    seconds: 42,
+    share: 0.7,
+    urgent: false,
+    total: 60_000,
+  });
   assert.equal(at(21).urgent, false);
   assert.equal(at(20).urgent, true);
   assert.equal(at(19).urgent, true);
   // Part of a second shows as the next whole second.
   assert.equal(choiceClock(100_000, 99_500, 60).seconds, 1);
   // At and past zero.
-  assert.deepEqual(at(0), { seconds: 0, share: 0, urgent: true });
+  assert.deepEqual(at(0), {
+    seconds: 0,
+    share: 0,
+    urgent: true,
+    total: 60_000,
+  });
   assert.equal(at(-5).seconds, 0);
 });
 

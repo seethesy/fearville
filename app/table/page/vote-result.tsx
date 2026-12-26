@@ -1,5 +1,10 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Check, Minus, X } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import { useMoment, useReducedMotion } from '@/hooks/use-motion';
@@ -44,6 +49,16 @@ export function useVoteResultPlaying() {
     () => counting.size > 0,
     () => false,
   );
+}
+
+/** The closed vote this device is counting on screen, for the page's title. */
+export function useCountedBallot(game: Pick<GameView, 'code' | 'ballots'>) {
+  const key = useSyncExternalStore(
+    subscribe,
+    () => [...counting][0] ?? '',
+    () => '',
+  );
+  return game.ballots.find((b) => key === `vote-result:${game.code}:${b.id}`);
 }
 
 export type VoteResultHold = {
@@ -109,7 +124,8 @@ export function useVoteResult(game: GameView): VoteResultHold | null {
     if (playing && !ballot) end();
   }, [playing, ballot, end]);
 
-  useEffect(() => {
+  // Before the paint, so the title never shows the next phase in between.
+  useLayoutEffect(() => {
     if (!holding || !playing) return;
     setCounting(playing, true);
     return () => setCounting(playing, false);

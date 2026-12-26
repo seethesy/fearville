@@ -1,6 +1,6 @@
 import type { Game, Player, DeathItem, Command } from '../types.ts';
 import { log, message, requireThat, person } from '../engine/shared.ts';
-import { hms } from './shared.ts';
+import { hms, noteDeclaration } from './shared.ts';
 import { running, isDay, checkedAlignment } from './identity.ts';
 import { enqueueDeath } from './night.ts';
 // Vengeful curse: reuses the Hag's owed declaration (s.hag). Both
@@ -17,8 +17,8 @@ export function vengefulDied(g: Game, v: Player, d: DeathItem, now: number) {
     g,
     v.id,
     d.night
-      ? 'You died. You are Vengeful: when morning comes, declare a player from your Controls.'
-      : 'You died. You are Vengeful: declare a player now from your Controls.',
+      ? 'You died. You are Vengeful: when morning comes, declare a player on your Game page.'
+      : 'You died. You are Vengeful: declare a player now on your Game page.',
     now,
   );
 }
@@ -48,6 +48,7 @@ export function declare(
   const working = s.hag[owner.id];
   delete s.hag[owner.id];
   delete s.owedSince?.[owner.id];
+  noteDeclaration(g, owner, 'death', target.id);
   if (vengeful) {
     message(
       g,

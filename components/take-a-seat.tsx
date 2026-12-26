@@ -4,7 +4,7 @@ import { ActionLabel } from '@/components/action-label';
 import { AiTableFacts } from '@/components/ai-table-facts';
 import { useAccount } from '@/components/hub/account-context';
 import { playSound } from '@/components/hub/sound';
-import { PlayerAvatar } from '@/components/player-avatar';
+import { StorytellerPicture } from '@/components/storyteller-face';
 import {
   Dialog,
   DialogContent,
@@ -113,9 +113,7 @@ export function TakeASeat({
         </DialogHeader>
         {table ? (
           <div className="seat-table">
-            {table.hostAvatar && (
-              <PlayerAvatar avatar={table.hostAvatar} id={table.code} />
-            )}
+            <StorytellerPicture avatar={table.hostAvatar} />
             <p>
               <strong>{table.scriptName}</strong>
               <span>

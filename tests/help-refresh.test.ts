@@ -35,7 +35,7 @@ void test('the Storyteller tour describes Standard/Plus and setup picks', () => 
 
 void test('section guides mention the avatars and the rating every game uses', () => {
   const look = step('section.cosmetic', 'Your appearance');
-  assert.match(look, /four hand-drawn characters and a color/);
+  assert.match(look, /four hand-drawn characters and a background/);
   const record = step('section.stats', 'Your record');
   assert.doesNotMatch(record, /ranked rating/);
   assert.match(record, /Elo rating/);

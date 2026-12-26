@@ -139,7 +139,7 @@ export async function skipTutorials(page: Page) {
  */
 export async function closeNightPopups(page: Page) {
   const popup = page.getByRole('dialog', {
-    name: /^(The Gargoyle’s glimpse|Your team introduction)$/,
+    name: /^(The Gargoyle’s glimpse|Your team introduction|Your card, face down)$/,
   });
   await page.addLocatorHandler(popup, async () => {
     await page.keyboard.press('Escape');
@@ -284,6 +284,18 @@ export async function createLobby(
   expect(created.ok(), await created.text()).toBe(true);
   return ((await created.json()) as { code: string }).code;
 }
+
+/** An empty stump of a lobby's ring: a tap sits or moves the player there. */
+export const emptySeat = (page: Page, seat: number) =>
+  page.getByRole('button', { name: new RegExp(`^Seat ${seat}, empty`) });
+/** The viewer's own seat in a lobby's ring; without a number, any seat. */
+export const ownSeat = (page: Page, seat?: number) =>
+  page.getByRole('button', {
+    name: new RegExp(`^Seat ${seat ?? '\\d+'}, .+, you$`),
+  });
+/** What a player without a seat reads in the lobby. */
+export const noSeatYet = (page: Page) =>
+  page.getByText('Tap a seat to sit down', { exact: true });
 
 /** Answer the open "Take a seat" popup with a name and go to the table. */
 export async function takeSeat(page: Page, name: string) {
@@ -614,11 +626,38 @@ export async function placeRoleSet(page: Page, { curses = true } = {}) {
  * timer). Call `page.unrouteAll({ behavior: 'ignoreErrors' })` before the
  * test ends so a poll in flight does not read a disposed response.
  */
+/** The player tiles of a night choice in the Tonight card. */
+export const choiceTiles = (page: Page, label: string | RegExp) =>
+  page
+    .getByRole('region', { name: 'Tonight' })
+    .getByRole('group', { name: label });
+
+/** One tile of a night choice: its name may go on with the viewer's note. */
+export const playerTile = (choose: Locator, name: string) =>
+  choose
+    .getByRole('button')
+    .filter({ has: choose.page().getByText(name, { exact: true }) });
+
+/** The names on the tiles that can be chosen, once one can be. */
+export async function openTiles(choose: Locator) {
+  const open = choose.getByRole('button', { disabled: false });
+  await expect(open.first()).toBeVisible();
+  return open.locator('strong').allInnerTexts();
+}
+
 export async function patchViews(
   page: Page,
   patch: (view: Record<string, unknown>) => void,
   /** Drop the socket's deltas, so the page only changes on whole views. */
-  { dropDeltas = false } = {},
+  {
+    dropDeltas = false,
+    answer,
+  }: {
+    dropDeltas?: boolean;
+    /** Answer an action in the server's place: an error, '' for taken, or
+     * null to pass it on; 'drop' cuts the connection. */
+    answer?: (command: Record<string, unknown>) => string | null;
+  } = {},
 ) {
   await page.route('**/api/game?*', async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback();
@@ -629,7 +668,27 @@ export async function patchViews(
   });
   await page.routeWebSocket(/\/api\/table\/socket/, (ws: WebSocketRoute) => {
     const server = ws.connectToServer();
-    ws.onMessage((message) => server.send(message));
+    ws.onMessage((message) => {
+      const frame = JSON.parse(String(message)) as {
+        type?: string;
+        id?: string;
+        command?: Record<string, unknown>;
+      };
+      const error =
+        frame.type === 'action' ? answer?.(frame.command ?? {}) : null;
+      if (error === undefined || error === null) server.send(message);
+      else if (error === 'drop') void ws.close();
+      else
+        ws.send(
+          JSON.stringify({
+            type: 'ack',
+            id: frame.id,
+            ok: !error,
+            status: error ? 400 : 200,
+            ...(error ? { error } : {}),
+          }),
+        );
+    });
     server.onMessage((message) => {
       const frame = JSON.parse(String(message)) as {
         type?: string;
@@ -646,6 +705,24 @@ export async function patchViews(
       ws.send(message);
     });
   });
+}
+
+/**
+ * Have the table read its view again, as it does when its page is shown
+ * again. A page already waiting for a view asks for no second one, so this
+ * repeats until a request has gone out.
+ */
+export async function refetch(page: Page) {
+  let asked = false;
+  const watch = (request: { url: () => string }) => {
+    if (request.url().includes('/api/game?')) asked = true;
+  };
+  page.on('request', watch);
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+    expect(asked).toBe(true);
+  }).toPass({ intervals: [50] });
+  page.off('request', watch);
 }
 
 /**

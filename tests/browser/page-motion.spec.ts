@@ -181,7 +181,7 @@ test.describe('phone conversations', () => {
     await clearMotions(page);
     await row.click();
     await expect(
-      page.locator('.thread-pane').getByRole('heading', { name }),
+      page.locator('.correspondence').getByRole('heading', { name }),
     ).toBeFocused();
     // Back during the slide still lands.
     await page.getByRole('button', { name: 'Back to messages' }).click();
@@ -204,7 +204,7 @@ test.describe('phone vigil', () => {
     await closeNightPopups(page);
     await openFixture(page, 'rite-board');
     await viewAs(page, 'Player 1');
-    const vigil = page.getByRole('region', { name: 'Escape Fearville' });
+    const vigil = page.getByRole('region', { name: 'Your vigil' });
     const open = vigil.getByRole('button', { name: 'Open puzzle' });
     await clearMotions(page);
     await open.click();

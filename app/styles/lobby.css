@@ -1,0 +1,194 @@
+/* A player's lobby (app/table/page/lobby.tsx): the ring round the square's
+   fire, who is here, then what the player can do. */
+.player-lobby {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto 32px;
+}
+.lobby-table {
+  /* Moves the ring down onto the fire (use-ring-at-fire.ts). */
+  padding-top: var(--drop, 0);
+  margin-top: -14px;
+}
+.lobby-table .ring-seat[aria-disabled] {
+  cursor: default;
+}
+.lobby-status {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.lobby-status p {
+  margin: 0;
+}
+.lobby-count {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--bright);
+  font-weight: 700;
+}
+.lobby-count b {
+  color: var(--gold);
+  font-size: 1.5rem;
+}
+.lobby-hint {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.lobby-waiting {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.lobby-waiting li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lobby-waiting .portrait-stage {
+  width: 30px;
+  height: 30px;
+}
+.lobby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lobby-actions > button {
+  flex: 1 1 130px;
+}
+.lobby-actions > button.primary:not([data-tutorial]) {
+  flex-basis: 100%;
+}
+.lobby-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.lobby-pair > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 70px;
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--bright);
+  text-align: left;
+}
+.lobby-pair .storyteller-picture {
+  --size: 46px;
+}
+.lobby-pair .storyteller-face strong {
+  overflow-wrap: anywhere;
+}
+.lobby-roles {
+  border: 0;
+}
+.lobby-roles svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--gold);
+}
+.lobby-roles > span {
+  display: grid;
+  min-width: 0;
+}
+.lobby-roles small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .lobby-pair > * {
+    padding: 10px;
+  }
+  .lobby-pair .storyteller-face {
+    gap: 10px;
+  }
+  .lobby-pair strong {
+    font-size: 0.9375rem;
+  }
+}
+/* A name needs the whole row of a narrow phone. */
+@media (max-width: 350px) {
+  .lobby-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lobby-own {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 6px 0 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.lobby-own .portrait-stage {
+  width: 112px;
+  height: 112px;
+}
+.lobby-own strong {
+  font: 400 1.5rem/1.1 var(--font-heading);
+}
+.lobby-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lobby-people li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+}
+.lobby-people li:last-child {
+  border-bottom: 0;
+}
+.lobby-people li[data-mine] strong {
+  color: var(--gold);
+}
+.lobby-people .portrait-stage {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.lobby-people strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lobby-people span:last-child {
+  flex: none;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.lobby-invite {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.lobby-invite > * {
+  width: 100%;
+}
+.lobby-invite > .phase-code {
+  width: auto;
+}
+.lobby-invite p {
+  margin: 0;
+}

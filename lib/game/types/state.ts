@@ -192,6 +192,11 @@ export type HmsState = {
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
   owedSince?: Record<string, number>; // Vengeful: when the owner could first declare (death by day, or the dawn after)
   vigilante?: { player: string; target: string }; // declaration awaiting ruling
+  // Each player's latest public declaration, for their own day page.
+  declared?: Record<
+    string,
+    { day: number; what: DeclarationKind; target?: string }
+  >;
   // A ruled Vigilante kill by day, for its public announcement once the
   // target dies of it (`died`). `named`: the public declaration named the
   // Vigilante.
@@ -317,6 +322,9 @@ export type SessionRecap = {
    * credit, to rate or to count MVP votes from.
    */
   storyteller?: 'ai';
+  /** Who ran the game, as the table saw them. Older recaps have neither. */
+  hostName?: string;
+  hostAvatar?: string;
   /** A finished game the AI Storyteller ran: how its story turned. */
   storyNotes?: StoryNote[];
 };
@@ -522,6 +530,10 @@ export type Game = {
    */
   storyNotes?: StoryNote[];
   nightIntroductions?: Record<string, { id: string; text: string }>;
+  /** What each player was told privately on the first night, by the night task
+   * it came from, apart from answers to their own night choice. Their
+   * character card repeats it. */
+  startTold?: Record<string, { task: string; text: string }[]>;
   nightChoiceDeadlines?: Record<string, number>;
   nightChoiceDeadline?: number;
   nightChoiceRound?: string;
@@ -544,6 +556,8 @@ export type Game = {
   assignmentSeed?: string;
   code: string;
   hostName: string;
+  /** The Storyteller's picture at this table. A table without one shows `hostPicture`. */
+  hostAvatar?: string;
   phase: Phase;
   day: number;
   night: number;
@@ -638,8 +652,9 @@ export function newPlayer(name: string, seat: number): Player {
     notes: '',
   };
 }
-export function newGame(code: string, name: string): Game {
+export function newGame(code: string, name: string, avatar?: string): Game {
   return {
+    ...(avatar === undefined ? {} : { hostAvatar: avatar }),
     script: 'horrors',
     assignmentSeed: uuid(),
     decisions: [],
@@ -675,3 +690,11 @@ export function newGame(code: string, name: string): Game {
     history: [],
   };
 }
+
+/** What a player told the whole table they declare. */
+export type DeclarationKind =
+  | 'kill' // Vigilante
+  | 'pardon' // Magistrate
+  | 'roles' // retired Researcher
+  | 'death' // Vengeful, retired Hag
+  | 'shield'; // Polestar

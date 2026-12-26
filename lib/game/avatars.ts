@@ -122,6 +122,21 @@ export const LEGACY_AVATARS = [
 }[];
 
 export const DEFAULT_AVATAR = 'scarf:sea';
+/** The one picture of the AI Storyteller, at every table it runs. */
+export const AI_STORYTELLER_AVATAR = 'wizard:gold';
+
+/**
+ * The Storyteller's picture at a table. It is theirs alone: it stands for no
+ * seat, so it takes no character and color from the players.
+ */
+export function hostPicture(table: {
+  hostAvatar?: string;
+  automatic?: unknown;
+}) {
+  return table.automatic
+    ? AI_STORYTELLER_AVATAR
+    : (normalizeAvatar(table.hostAvatar) ?? DEFAULT_AVATAR);
+}
 
 export function presetAvatar(avatar: AvatarId, color: AvatarColorId) {
   return `${avatar}:${color}`;

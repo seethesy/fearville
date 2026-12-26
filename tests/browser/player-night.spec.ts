@@ -2,27 +2,30 @@
 // and without a night choice, the vigil's puzzle on its own screen with Back,
 // a choice that arrives during the puzzle, and the Puzzle Room row when the
 // Night Rite is off. The character stays hidden until revealed. The night
-// choice counts down with a bar, turns urgent at 20 seconds and ends; its
+// choice counts down with a fuse, turns urgent at 20 seconds and ends; its
 // tiles carry the viewer's own noted role.
 import { expect, test, type Page } from '@playwright/test';
 import {
-  DESKTOP,
-  PHONE,
   boxOf,
+  choiceTiles,
   closeNightPopups,
   controlTime,
+  DESKTOP,
   expectAccessible,
   expectNoSidewaysScroll,
   nightTaskPlayer,
   onPhone,
   openFixture,
   openTab,
+  openTiles,
   passTime,
   patchViews,
+  PHONE,
+  playerTile,
+  refetch,
   skipTutorials,
   viewAs,
 } from './support';
-import { computed } from './look';
 
 const tonight = (page: Page) => page.getByRole('region', { name: 'Tonight' });
 
@@ -53,9 +56,14 @@ async function layout(page: Page) {
 }
 
 /** The Tonight card sits first under the page's header and is fully on
- * screen, above the phone's navigation bar. Measured as a player
+ * screen, above the phone's navigation bar; a choice may run past it with
+ * its button in view. Measured as a player
  * sees the page: without the Sandbox toolbar, scrolled to the top. */
-async function expectTonightFirst(page: Page, phone: boolean) {
+async function expectTonightFirst(
+  page: Page,
+  phone: boolean,
+  choosing = false,
+) {
   const toolbar = page.locator('.sandbox-toolbar');
   await toolbar.evaluate((el) => {
     (el as HTMLElement).style.display = 'none';
@@ -71,7 +79,10 @@ async function expectTonightFirst(page: Page, phone: boolean) {
   const bottom = phone
     ? (await boxOf(page.getByRole('tablist', { name: 'Game navigation' }))).y
     : (page.viewportSize()?.height ?? 0);
-  expect(card.y + card.height).toBeLessThanOrEqual(bottom);
+  const last = choosing
+    ? await boxOf(tonight(page).getByRole('button').last())
+    : card;
+  expect(last.y + last.height).toBeLessThanOrEqual(bottom);
   await toolbar.evaluate((el) => {
     (el as HTMLElement).style.display = '';
   });
@@ -106,12 +117,10 @@ for (const [label, viewport] of [
       expect(chooser, 'a seat with a night choice').not.toBe('');
       expect(quiet, 'a seat with no night choice').not.toBe('');
 
-      // With a choice: the card holds it, first and fully on screen.
+      // With a choice: the card holds it, first, and its button is on screen
+      // before the page is scrolled.
       await viewAs(page, chooser);
-      await expect(
-        tonight(page).getByRole('button', { name: /^Confirm/ }),
-      ).toBeVisible();
-      await expectTonightFirst(page, phone);
+      await expectTonightFirst(page, phone, true);
       const withChoice = await layout(page);
       if (phone) await expectAccessible(page, 'night choice');
 
@@ -130,7 +139,7 @@ for (const [label, viewport] of [
       await expect(
         page.getByRole('region', { name: 'Night Rite' }),
       ).toHaveCount(0);
-      await expect(page.locator('.vigil-card')).toHaveCount(0);
+      await expect(page.locator('.vigil-row')).toHaveCount(0);
       await expect(
         page.getByRole('button', { name: 'Open puzzle' }),
       ).toHaveCount(0);
@@ -189,14 +198,14 @@ for (const [label, viewport] of [
       await openFixture(page, 'rite-board');
       await viewAs(page, 'Player 1');
       await expect(tonight(page)).toBeVisible();
-      await expectTonightFirst(page, phone);
+      await expectTonightFirst(page, phone, true);
       const before = await tonight(page).innerText();
 
-      // The vigil card, not the puzzle, is on the night screen.
+      // The vigil's row, not the puzzle, is on the night screen.
       const rite = page.getByRole('region', { name: 'Night Rite' });
       await expect(rite).toHaveCount(0);
-      const vigil = page.getByRole('region', { name: 'Escape Fearville' });
-      await expect(vigil).toContainText('and you');
+      const vigil = page.getByRole('region', { name: 'Your vigil' });
+      await expect(vigil).toContainText(/With Player|Just you/);
       await vigil.getByRole('button', { name: 'Open puzzle' }).click();
 
       // Its own screen, and Back to the night screen as it was.
@@ -232,10 +241,6 @@ for (const [label, viewport] of [
     });
   });
 
-/** The table refetches its view when its page is shown again. */
-const refetch = (page: Page) =>
-  page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
-
 /** Night 2 with the Night Rite off, seen as the Monster, whose night choice
  * of one player waits in the Tonight card. */
 async function openMonster(page: Page) {
@@ -263,12 +268,10 @@ async function noteGuess(
   await page
     .getByRole('button', { name: new RegExp(`^Role guess for ${name}:`) })
     .click();
-  const list = page.getByRole('radiogroup', { name: `Role for ${name}` });
-  const names = await list
-    .getByRole('radio')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!));
-  const role = pick(names.slice(1));
-  await list.getByRole('radio', { name: role, exact: true }).click();
+  const list = page.getByRole('group', { name: `Role for ${name}` });
+  const names = await list.getByRole('button').allTextContents();
+  const role = pick(names);
+  await list.getByRole('button', { name: role, exact: true }).click();
   // A new guess starts as Maybe; a pressed button clears when pressed again.
   const button = page
     .getByRole('group', { name: `How sure about ${name}` })
@@ -288,7 +291,7 @@ for (const [label, viewport] of [
   test.describe(`night choice at ${label} width`, () => {
     test.use({ viewport });
 
-    test('the choice counts down in words and with a bar, turns urgent at 20 seconds and ends', async ({
+    test('the choice counts down in words and with a fuse, turns urgent at 20 seconds and ends', async ({
       page,
     }) => {
       // The Sandbox runs no timers: give the viewer's choice `left` seconds
@@ -313,10 +316,14 @@ for (const [label, viewport] of [
       const reading = () =>
         page.evaluate(() => {
           const t = document.querySelector('.choice-timer')!;
-          const bar = document.querySelector<HTMLElement>('.choice-meter i')!;
-          const share =
-            bar.getBoundingClientRect().width /
-            bar.parentElement!.getBoundingClientRect().width;
+          // The rope still to burn: the spark rides its end.
+          const tube = document
+            .querySelector('.fuse-tube')!
+            .getBoundingClientRect();
+          const spark = document
+            .querySelector('.fuse-spark')!
+            .getBoundingClientRect();
+          const share = (spark.right - tube.left) / tube.width;
           return {
             time: t.querySelector('strong')!.textContent,
             urgent: t.classList.contains('timer-urgent'),
@@ -346,13 +353,11 @@ for (const [label, viewport] of [
       await expect(tonight(page)).toContainText(
         'The night choice timer has ended. The Storyteller will decide.',
       );
-      await expect(timer).toHaveAccessibleName('0:00 Time is up');
+      await expect(timer).toHaveCount(0);
       await expect(
         tonight(page).getByRole('button', { name: /^Confirm/ }),
       ).toHaveCount(0);
-      await expect(
-        tonight(page).getByRole('radiogroup', { name: 'Choose a player' }),
-      ).toHaveCount(0);
+      await expect(choiceTiles(page, 'Choose a player')).toHaveCount(0);
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
 
@@ -377,19 +382,9 @@ for (const [label, viewport] of [
         { dropDeltas: true },
       );
       const monster = await openMonster(page);
-      const choose = tonight(page).getByRole('radiogroup', {
-        name: 'Choose a player',
-      });
-      // The tiles stay disabled until the table is online with no action
-      // pending, so wait for an enabled tile before reading the names.
-      const open = choose.getByRole('radio', { disabled: false });
-      await expect(open.first()).toBeVisible();
-      const name = (
-        await open.evaluateAll((els) =>
-          els.map((el) => el.getAttribute('aria-label')!),
-        )
-      ).find((n) => n !== monster)!;
-      await choose.getByRole('radio', { name, exact: true }).click();
+      const choose = choiceTiles(page, 'Choose a player');
+      const name = (await openTiles(choose)).find((n) => n !== monster)!;
+      await playerTile(choose, name).click();
       await tonight(page)
         .getByRole('button', { name: `Confirm ${name}` })
         .click();
@@ -408,18 +403,16 @@ for (const [label, viewport] of [
       page,
     }) => {
       const monster = await openMonster(page);
-      const choose = tonight(page).getByRole('radiogroup', {
-        name: 'Choose a player',
-      });
+      const choose = choiceTiles(page, 'Choose a player');
       // Players with nothing on their tile yet (the Horror's tiles already
       // name the Haunts it knows).
       const others = (
         await choose
-          .getByRole('radio')
+          .getByRole('button')
           .evaluateAll((els) =>
             els
-              .filter((el) => !el.querySelector('.bubble-sub'))
-              .map((el) => el.getAttribute('aria-label')!),
+              .filter((el) => !el.querySelector('.tile-note'))
+              .map((el) => el.querySelector('strong')!.textContent),
           )
       ).filter((name) => name !== monster);
       const [sure, maybe, blank] = others;
@@ -428,65 +421,35 @@ for (const [label, viewport] of [
       const confirmedRole = await noteGuess(page, sure, longest, true);
       const maybeRole = await noteGuess(page, maybe, (n) => n[0], false);
 
-      const tile = (name: string) =>
-        choose.getByRole('radio', { name, exact: true });
-      // A check beside a Confirmed guess, a question mark beside a Maybe.
-      await expect(tile(sure).locator('.bubble-sub')).toHaveText(confirmedRole);
-      await expect(
-        tile(sure).locator('.bubble-sub[data-sure="confirmed"] svg'),
-      ).toHaveCount(1);
-      await expect(tile(sure)).toHaveAccessibleDescription(
-        `Your note: ${confirmedRole}, confirmed`,
-      );
-      await expect(tile(maybe).locator('.bubble-sub')).toHaveText(maybeRole);
-      await expect(
-        tile(maybe).locator('.bubble-sub[data-sure="suspected"] svg'),
-      ).toHaveCount(1);
-      await expect(tile(maybe)).toHaveAccessibleDescription(
-        `Your note: ${maybeRole}, maybe`,
-      );
+      const tile = (name: string) => playerTile(choose, name);
+      const note = (name: string) => tile(name).locator('.tile-note');
+      // A check beside a Confirmed guess, a question mark beside a Maybe,
+      // and the word for assistive technology.
+      await expect(note(sure)).toHaveText(`${confirmedRole}, confirmed`);
+      await expect(note(sure).locator('.lucide-check')).toHaveCount(1);
+      await expect(note(maybe)).toHaveText(`${maybeRole}, maybe`);
+      await expect(note(maybe).locator('svg')).toHaveCount(1);
+      await expect(note(maybe).locator('.lucide-check')).toHaveCount(0);
       // No guess: the name only.
-      await expect(tile(blank).locator('.bubble-sub')).toHaveCount(0);
+      await expect(note(blank)).toHaveCount(0);
 
-      // One neutral colour, never a team colour.
-      for (const radio of await choose.getByRole('radio').all())
-        await expect(radio).toHaveAttribute('data-tone', 'neutral');
-
-      // Each line keeps to one line; a long role ends in an ellipsis.
-      const note = tile(sure).locator('.bubble-sub > span');
+      // The note keeps to one line; a long role ends in an ellipsis.
+      const text = note(sure).locator('span').first();
       expect(
-        await note.evaluate((el) => getComputedStyle(el).textOverflow),
-      ).toBe('ellipsis');
-      expect(
-        await tile(sure)
-          .locator('.bubble-name')
-          .evaluate((el) => getComputedStyle(el).whiteSpace),
-      ).toBe('nowrap');
-      if (viewport === PHONE)
-        expect(
-          await note.evaluate((el) => el.scrollWidth > el.clientWidth),
-        ).toBe(true);
-      const box = await boxOf(tile(sure));
-      expect(box.height).toBeLessThan(64);
+        await text.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [style.textOverflow, style.whiteSpace];
+        }),
+      ).toEqual(['ellipsis', 'nowrap']);
       await expectNoSidewaysScroll(page);
 
-      // The chosen tile is lit, with no check mark of its own.
+      // The chosen tile is lit and has a check.
       await tile(blank).click();
-      await expect(tile(blank)).toHaveAttribute('aria-checked', 'true');
-      await expect(tile(blank).locator('svg')).toHaveCount(0);
-      expect(
-        await tile(blank).evaluate(
-          (el) => getComputedStyle(el).backgroundImage,
-        ),
-      ).toBe(await computed(page, 'background-image', 'var(--frame-chosen)'));
+      await expect(tile(blank)).toHaveAttribute('aria-pressed', 'true');
+      await expect(tile(blank).locator('.player-tile-check')).toBeVisible();
 
       // A changed guess shows on the tile without a reload.
       await noteGuess(page, maybe, (n) => n[0], true);
-      await expect(
-        tile(maybe).locator('.bubble-sub[data-sure="confirmed"] svg'),
-      ).toHaveCount(1);
-      await expect(tile(maybe)).toHaveAccessibleDescription(
-        `Your note: ${maybeRole}, confirmed`,
-      );
+      await expect(note(maybe)).toHaveText(`${maybeRole}, confirmed`);
     });
   });

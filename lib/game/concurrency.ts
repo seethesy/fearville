@@ -12,6 +12,8 @@ const safeHostActions = new Set([
   'choosePreset',
   // Names the player and the seat they end in; the others keep their order.
   'moveSeat',
+  // The Storyteller's own picture.
+  'setAvatar',
   'setPlayerStatus',
   'setRanked',
   'correctVote',
@@ -107,7 +109,7 @@ export function canApplyLatest(actor: Actor, command: Command): boolean {
  * What a setup or lifecycle command is decided on, as one comparable string:
  * the whole table but what moves without changing that decision. Chat, the
  * log and history, notes, recaps, MVP votes, puzzle and Online Play state,
- * a running countdown and a player's avatar or death effect are left out.
+ * a running countdown and anyone's avatar or death effect are left out.
  * Two tables with the same string are the same table to the Storyteller
  * setting one up, starting it, ending it or moving its phase.
  */
@@ -127,6 +129,7 @@ export function decidedOn(g: Game): string {
     'nominationRemaining',
     'nightChoiceDeadline',
     'nightChoiceDeadlines',
+    'hostAvatar',
   ] as const)
     delete table[key];
   return JSON.stringify({

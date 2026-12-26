@@ -19,16 +19,19 @@ import {
   distributionText,
   phaseHeadline,
   setupKind,
+  stageTitle,
   type PhaseClock,
 } from './phase.ts';
 import { pageTitle } from './tabs.ts';
+import { useCountedBallot } from './vote-result.tsx';
 
 const TIMER_ACTIONS = ['pause', 'resume', 'extend'];
 
 /**
  * What stands over the table's scene. On the game itself: the code, the day
  * and the head count in one row, then the phase as the page's title with
- * nothing written under it. On the table's other pages the title is the
+ * nothing written under it, or, for a player while someone is on the block,
+ * that player's name and the question of the vote. On the table's other pages the title is the
  * page's own, and the row starts with the way back to the game. The
  * Storyteller's timer controls follow on every page. In their lobby the
  * code has the seated count beside it.
@@ -42,6 +45,7 @@ export function PhaseBanner({
   tab,
   setActiveTab,
   compact,
+  rulesPage,
 }: Pick<
   TableContext,
   | 'game'
@@ -52,9 +56,14 @@ export function PhaseBanner({
   | 'tab'
   | 'setActiveTab'
   | 'compact'
+  | 'rulesPage'
 >) {
   const { title, day, detail } = phaseHeadline(game);
+  const counted = useCountedBallot(game);
   const page = tab === 'flow' ? null : pageTitle(game, tab);
+  // Rules opened from the player's own card go back to the page under it.
+  const under = rulesPage.under ?? 'flow';
+  const back = under === 'flow' ? title : pageTitle(game, under);
   // A new phase by day: its sign drops in, and the title follows it.
   const sign = usePhaseSign(game, title);
   const controls = game.host
@@ -74,11 +83,15 @@ export function PhaseBanner({
             <button
               type="button"
               className="phase-back"
-              aria-label={`${title}, back to the game`}
-              onClick={() => setActiveTab('flow')}
+              aria-label={
+                under === 'flow'
+                  ? `${title}, back to the game`
+                  : `Back to ${back}`
+              }
+              onClick={() => setActiveTab(under)}
             >
               <ChevronLeft aria-hidden="true" />
-              {title}
+              {back}
             </button>
           )}
           <CodeChip code={game.code} />
@@ -92,7 +105,7 @@ export function PhaseBanner({
           {timer?.note && <span className="phase-note">{timer.note}</span>}
           {!page && <TableFacts game={game} />}
         </div>
-        <h1>{page ?? title}</h1>
+        <h1>{page ?? stageTitle(game, counted) ?? title}</h1>
         {detail && !page && <p className="phase-detail">{detail}</p>}
       </div>
       {controls.length > 0 && (
@@ -131,7 +144,8 @@ export function TableClock({
 }
 
 /** The table code; a tap copies it. */
-function CodeChip({ code }: { code: string }) {
+/** The table's code; a tap copies it. */
+export function CodeChip({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;

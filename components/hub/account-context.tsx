@@ -21,6 +21,7 @@ import { SAVE_LIMIT, settingSaver } from './setting-saver';
 import { preloadSounds } from './sound';
 import { soundSaver, type SaveResult } from './sound-saver';
 import { motionSwitchedOff } from '@/lib/motion';
+import { allowHaptics } from '@/lib/native/bridge';
 
 export async function accountAction(
   body: Record<string, unknown>,
@@ -176,6 +177,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       'larger-text',
       preferences.largerText,
     );
+    allowHaptics(preferences.vibration);
     // Until the account answers these are the defaults, not the viewer's own.
     setAudioPreferences(preferences, loaded);
     preloadSounds();

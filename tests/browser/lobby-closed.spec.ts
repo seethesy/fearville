@@ -6,9 +6,11 @@ import {
   DESKTOP,
   PHONE,
   createLobby,
+  emptySeat,
   expectNoSidewaysScroll,
   expectWithinWidth,
   joinAsGuest,
+  ownSeat,
   skipTutorials,
 } from './support';
 
@@ -26,12 +28,8 @@ test('a seated player sees the notice when the Storyteller closes the lobby', as
     const guest = await second.newPage();
     await skipTutorials(guest);
     await joinAsGuest(guest, code, 'Seated Guest');
-    await guest
-      .getByRole('button', { name: 'Claim seat 1', exact: true })
-      .click();
-    await expect(
-      guest.getByRole('heading', { name: 'Seat 1 · you' }),
-    ).toBeVisible();
+    await emptySeat(guest, 1).click();
+    await expect(ownSeat(guest, 1)).toBeVisible();
     // Survives only if the guest's page is never reloaded.
     await guest.evaluate(() => {
       (window as unknown as { lobbyMarker: string }).lobbyMarker = 'same page';

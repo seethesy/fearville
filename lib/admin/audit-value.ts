@@ -16,6 +16,7 @@ const PRIVATE_KEYS = new Set([
   'nightChoices',
   'nightChoiceTasks',
   'nightIntroductions',
+  'startTold',
   'acts',
   'token',
   'accountToken',

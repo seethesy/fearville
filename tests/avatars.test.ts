@@ -101,16 +101,6 @@ void test('avatars update only the authenticated seat and survive the next lobby
   assert.equal(g.history.length, 0);
   returnToLobby(g, 2);
   assert.equal(g.players[0].avatar, 'wizard:gold');
-  assert.throws(
-    () =>
-      execute(
-        g,
-        { id: 'host', host: true },
-        { action: 'setAvatar', avatar: 'witch:rose' },
-        3,
-      ),
-    /own player seat/,
-  );
   g.players[0].departed = true;
   assert.throws(
     () => execute(g, actor, { action: 'setAvatar', avatar: 'witch:rose' }, 4),
@@ -147,11 +137,9 @@ void test('cosmetic changes never expose hidden deaths or roles', () => {
   g.phase = 'night';
   g.players[1].alive = false;
   const actor = { id: g.players[0].id, host: false };
-  assert.throws(
-    () => execute(g, actor, { action: 'setAvatar', avatar: 'scarf:sea' }, 1),
-    /pregame lobby/,
-  );
+  execute(g, actor, { action: 'setAvatar', avatar: 'scarf:sea' }, 1);
   const result = view(g, actor, 1, 1);
+  assert.notEqual(result.players[0].avatar, 'wizard:gold');
   assert.equal(result.players[1].alive, true);
   assert.equal(result.dawnAnnouncement, null);
   assert.ok(result.players.every((p) => !('role' in p)));
@@ -391,12 +379,10 @@ void test('taken presets cannot be claimed; switching to a photo frees the prese
   assert.equal(g.players[0].avatar, g.players[1].avatar);
 });
 
-void test('every non-lobby phase locks photo and effect changes, including Sandbox', () => {
-  const g = newGame('TEST', 'Host');
-  g.sandbox = true;
-  g.players = [{ ...newPlayer('Ada', 1), avatar: 'wizard:gold' }];
-  const actor = { id: g.players[0].id, host: false };
+void test('a player changes their picture in every phase, with the same checks', () => {
+  const photo = 'data:image/jpeg;base64,/9j/AA==';
   for (const phase of [
+    'lobby',
     'night',
     'discovery',
     'discussion',
@@ -406,28 +392,43 @@ void test('every non-lobby phase locks photo and effect changes, including Sandb
     'dayReview',
     'ended',
   ] as const) {
+    const g = newGame('TEST', 'Host');
+    g.players = [
+      { ...newPlayer('Ada', 1), avatar: 'wizard:gold' },
+      { ...newPlayer('Bea', 2), avatar: 'witch:rose' },
+    ];
     g.phase = phase;
-    const before = structuredClone(g);
-    for (const change of [
-      { avatar: 'witch:rose' },
-      { avatar: 'wizard:gold', deathEffect: 'embers' },
-      { avatar: 'data:image/jpeg;base64,/9j/AA==' },
-    ]) {
-      assert.throws(
-        () => execute(g, actor, { action: 'setAvatar', ...change }, 1),
-        /pregame lobby/,
-      );
-      assert.deepEqual(g, before);
-    }
+    const [ada, bea] = g.players;
+    const actor = { id: ada.id, host: false };
+    const change = (avatar: string) =>
+      execute(g, actor, { action: 'setAvatar', avatar }, 1);
+    assert.throws(() => change('witch:rose'), /already taken/, phase);
+    assert.throws(() => change('https://example.com/me.jpg'), /small JPEG/);
+    change(photo);
+    // Everyone at the table sees it, the Storyteller too.
+    for (const viewer of [
+      { id: bea.id, host: false },
+      { id: 'host', host: true },
+    ])
+      assert.equal(view(g, viewer, 1, 1).players[0].avatar, photo, phase);
   }
-  returnToLobby(g, 2);
-  execute(
-    g,
-    actor,
-    { action: 'setAvatar', avatar: 'witch:rose', deathEffect: 'embers' },
-    3,
-  );
-  assert.equal(g.players[0].deathEffect, 'embers');
+});
+
+void test('a restored decision keeps the pictures the players have now', () => {
+  const g = newGame('TEST', 'Host');
+  g.players = [{ ...newPlayer('Ada', 1), avatar: 'wizard:gold' }];
+  g.phase = 'night';
+  g.history.push({
+    id: 'h1',
+    at: 1,
+    text: 'A decision',
+    before: JSON.stringify(g),
+  });
+  const actor = { id: g.players[0].id, host: false };
+  execute(g, actor, { action: 'setAvatar', avatar: 'witch:rose' }, 2);
+  const now = g.players[0].avatar;
+  execute(g, { id: 'host', host: true }, { action: 'undo', history: 'h1' }, 3);
+  assert.equal(g.players[0].avatar, now);
 });
 
 void test('Sandbox joins reserve unique avatars without changing existing seats', () => {
