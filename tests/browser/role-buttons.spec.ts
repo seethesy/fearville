@@ -2,9 +2,9 @@
 // each shows its overall strength (a Traveler its lean), a curse drops the
 // word "curse", a chosen tile fills with its colour and no check mark, and
 // every role and curse has a card with its description and, for a role, its
-// four subcategory ratings. On a phone the card opens from the info button
-// in the tile's corner without changing the choice; on a PC it opens on hover and
-// keyboard focus. The counts stay as they were, and players never see any of
+// four subcategory ratings. On a phone the card opens by holding the tile,
+// or from a button only a screen reader finds, without changing the choice;
+// on a PC it opens on hover and keyboard focus. The counts stay as they were, and players never see any of
 // it. Phone (390×844) and desktop (1440×900).
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
@@ -37,6 +37,16 @@ const notch = (page: Page, token: string) =>
 const card = (page: Page, name: string) =>
   page.getByRole('note', { name: `${name} card` });
 
+/** Hold a tile as a finger does, until its card opens. */
+async function hold(page: Page, name: string) {
+  const tile = pill(page, name);
+  const touch = { pointerType: 'touch', bubbles: true };
+  await tile.dispatchEvent('pointerdown', touch);
+  await expect(card(page, name)).toBeVisible();
+  await tile.dispatchEvent('pointerup', touch);
+  await tile.dispatchEvent('click');
+}
+
 async function openRoles(page: Page) {
   await skipTutorials(page);
   await openSizedFixture(page, 'lobby', { seats: 9, script: 'horrors' });
@@ -52,7 +62,7 @@ const ratings = (c: Locator) =>
       items.map((li) => li.textContent!.replace(/\s+/g, ' ').trim()),
     );
 
-test('phone: strength on every tile, cards from the info button, filled when chosen and two to a row', async ({
+test('phone: strength on every tile, cards by a hold, filled when chosen and four to a row', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -67,15 +77,13 @@ test('phone: strength on every tile, cards from the info button, filled when cho
     await expect(button.locator('.strength-pips')).toBeVisible();
     await expect(button).not.toContainText('curse');
   }
-  await curses
-    .getByRole('button', { name: 'About Vengeful (curse)', exact: true })
-    .click();
+  await hold(page, 'Vengeful');
   await expect(card(page, 'Vengeful')).toContainText('When you die');
   await expect(card(page, 'Vengeful')).toContainText('Counts against Good.');
   // Opening the card never changes the choice.
   await expect(pill(page, 'Vengeful')).toHaveAttribute('aria-pressed', 'false');
   // A tap elsewhere closes it.
-  await page.getByRole('heading', { name: 'Role set', exact: true }).click();
+  await page.getByRole('list', { name: 'Chosen and needed' }).click();
   await expect(card(page, 'Vengeful')).toHaveCount(0);
 
   // Villagers, Haunts and Horrors: a meter, and four ratings on the card.
@@ -90,9 +98,11 @@ test('phone: strength on every tile, cards from the info button, filled when cho
     });
     await expect(button).toHaveAccessibleDescription(/^Strength \d of 5$/);
     await expect(button.locator('.strength-pips')).toBeVisible();
+    // As a screen reader opens it.
     await group(page, team)
       .getByRole('button', { name: `About ${name}`, exact: true })
-      .click();
+      .focus();
+    await page.keyboard.press('Enter');
     await expect(card(page, name).getByRole('listitem')).toHaveCount(4);
     await expect(button).toHaveAttribute('aria-pressed', 'false');
   }
@@ -124,20 +134,20 @@ test('phone: strength on every tile, cards from the info button, filled when cho
   ).toBeVisible();
   await pill(page, 'Amnesiac').click();
   await expect(
-    picker(page).getByRole('heading', { name: /^Curses to place · 1 \/ 1$/ }),
+    picker(page).getByRole('heading', { name: /^Curses · 1 \/ 1$/ }),
   ).toBeVisible();
   await pill(page, 'Amnesiac').click();
   await expect(
-    picker(page).getByRole('heading', { name: /^Curses to place · 0 \/ 1$/ }),
+    picker(page).getByRole('heading', { name: /^Curses · 0 \/ 1$/ }),
   ).toBeVisible();
 
-  // Two to a row, no clipped names, nothing sideways.
+  // Four to a row, no clipped names, nothing sideways.
   const villagers = group(page, 'Villagers').locator('.role-button');
-  const [a, b, c] = await Promise.all(
-    [0, 1, 2].map(async (i) => (await villagers.nth(i).boundingBox())!),
+  const boxes = await Promise.all(
+    [0, 3, 4].map(async (i) => (await villagers.nth(i).boundingBox())!),
   );
-  expect(Math.abs(a.y - b.y)).toBeLessThan(2);
-  expect(c.y).toBeGreaterThan(a.y + a.height - 1);
+  expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(2);
+  expect(boxes[2].y).toBeGreaterThan(boxes[0].y + boxes[0].height - 1);
   const clipped = await picker(page)
     .locator('.role-button-name')
     .evaluateAll((names) =>
@@ -161,11 +171,6 @@ test('desktop: a card opens on hover and on keyboard focus and closes when eithe
   await page.setViewportSize(WIDE);
   await openRoles(page);
   const wraith = pill(page, 'Wraith');
-  // The info buttons are for phones.
-  await expect(
-    picker(page).getByRole('button', { name: 'About Wraith' }),
-  ).toBeHidden();
-
   await wraith.hover();
   await expect(card(page, 'Wraith')).toBeVisible();
   await expect(card(page, 'Wraith')).toContainText('Killing');

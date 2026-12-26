@@ -160,9 +160,9 @@ test('The table shows its titles alone in the lobby, at night and by day', async
         .getByRole('tabpanel', { name: 'Lobby' })
         .getByText(/^To change the seat order/),
     ).toBeVisible();
-    await expect(
-      page.getByText('Fix the marked steps to start.'),
-    ).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Left to do' })).toContainText(
+      '12 players without a role.',
+    );
   }
 
   await openFixture(page, 'night-2-no-rite');

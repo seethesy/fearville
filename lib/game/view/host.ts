@@ -10,7 +10,6 @@ import {
   TEAM_ORDER,
   TEAM_NAMES,
   playerRange,
-  dayStep,
   type Game,
   type Player,
   type Actor,
@@ -18,12 +17,15 @@ import {
   type Control,
   type Option,
 } from '../types.ts';
-import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
+import { tasks, setupIssues, winHints } from '../engine.ts';
 import { pendingDeath, choiceSpec, ST, type Task } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
 import { bluffsNeeded } from '../rules/setup.ts';
+import { resultLine, sentLine } from './night-lines.ts';
 import { CHARGED, detectiveInPlay } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
+import { clockControls } from './clock.ts';
+import { rulingControls } from './ruling.ts';
 import {
   curseVerdict,
   sinfulVerdict,
@@ -62,11 +64,14 @@ export function taskConcerns(g: Game, t: Task): string[] {
 }
 
 // Tonight's tasks for the Storyteller's night order. Each names the players
-// it concerns, and whether its player is asked for a night choice, so the
-// current step can say whose choice it waits for.
+// it concerns, whether its player is asked for a night choice, what they have
+// chosen, what a finished one came to and whether it was put off.
 export function nightOrder(g: Game) {
   return tasks(g).map((t) => ({
     ...t,
+    result: t.done ? resultLine(g, t.key) : undefined,
+    sent: t.done ? undefined : sentLine(g, t),
+    later: (!t.done && g.deferredNightTasks?.includes(t.key)) || undefined,
     concerns: taskConcerns(g, t),
     asksChoice:
       !t.done &&
@@ -82,6 +87,7 @@ export function hostPhaseControls(
   ps: Option[],
   result: Control[],
   add: AddControl,
+  now: number,
 ) {
   if (a.host) {
     if (g.phase === 'lobby') {
@@ -368,7 +374,7 @@ export function hostPhaseControls(
     if (g.phase === 'night' && !pendingDeath(g)) {
       const t = tasks(g).find((t) => !t.done);
       if (t) {
-        const { fields, description } = hmsNightFields(g, t, ps);
+        const { fields, notes, description } = hmsNightFields(g, t, ps);
         add(
           'night',
           'Resolve ' + t.name,
@@ -380,6 +386,7 @@ export function hostPhaseControls(
             ...overrideFields,
           ],
         );
+        result[result.length - 1].notes = notes;
         add(
           'nightDefer',
           'Do this task later',
@@ -409,58 +416,7 @@ export function hostPhaseControls(
         );
     }
 
-    const phaseToken = `${g.day}:${g.night}:${g.phase}`;
-    if (!g.sandbox && g.deadline !== null)
-      add('pause', 'Pause timer', 'Pause for everyone.', [
-        { key: 'phaseToken', label: '', type: 'hidden', value: phaseToken },
-      ]);
-    else if (!g.sandbox && g.remaining > 0 && g.timers[g.phase])
-      add('resume', 'Resume timer', 'Continue the shared countdown.', [
-        { key: 'phaseToken', label: '', type: 'hidden', value: phaseToken },
-      ]);
-    if (!g.sandbox && g.timers[g.phase]) {
-      add('extend', 'Add time', 'Extend this timer.', [
-        num('seconds', 'Seconds to add', 30),
-        { key: 'phaseToken', label: '', type: 'hidden', value: phaseToken },
-      ]);
-      add(
-        'advance',
-        dayStep[g.phase] ?? 'Advance phase',
-        'End this phase now and advance the game.',
-        [],
-        true,
-      );
-    }
-    if (
-      g.sandbox &&
-      ['discovery', 'discussion', 'nomination', 'defense', 'voting'].includes(
-        g.phase,
-      )
-    )
-      add(
-        'advance',
-        dayStep[g.phase] ?? 'Advance phase',
-        'Sandbox timers are disabled. Advance whenever you are ready.',
-        [],
-        true,
-      );
-    if (g.phase === 'dayReview') {
-      add(
-        'finishDay',
-        dayStep.dayReview!,
-        (g.execution
-          ? `Executed today: ${nameOf(g, g.execution)}.`
-          : rulesFor(g).pardoned?.(g)
-            ? `Pardoned today: ${nameOf(g, g.hms!.pardon!.target)}. Nobody is executed today.`
-            : candidate(g).target
-              ? `Ballot leader: ${nameOf(g, candidate(g).target)}. Their execution and all win conditions will be calculated automatically.`
-              : 'No execution today.') +
-          ' Confirm to apply the automatic result.',
-        [],
-      );
-      if (rulesFor(g).pardonPending?.(g))
-        result[result.length - 1].reason =
-          'Resolve the Magistrate’s pardon first.';
-    }
+    clockControls(g, now, add);
+    rulingControls(g, result, add);
   }
 }

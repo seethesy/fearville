@@ -8,6 +8,21 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-26',
+    id: '2026-12-26-f',
+    points: [
+      'For Storytellers: a new table from the lobby to the end. Drag players around the fire, and follow four lanterns to the first night. Every choice is saved as you make it.',
+      'Drag roles and curses onto players and back, and move players between vigils the same way, or tap one and then the place.',
+      'The night is a path of lanterns: one for each task, lit with its result once it is done. Answer a task where it stands, and read the message before you send it. A feared or Drunk player’s true answer shows beside a false one.',
+      'Announce all of the night’s deaths from one dawn screen.',
+      'One card runs the day: the next step, and a clock you can stop or move by 15 seconds, at night too.',
+      'Withdraw a nomination, clear an answer, or answer for everyone still waiting. You decide the end of the day: execute the leader or nobody.',
+      'A tap on a player in Seats opens everything about them on one sheet, their curse and private notes included.',
+      'Send one private message to several players at once.',
+      'Name the winners, Travelers too, and correct them if you were wrong. Every page and everyone’s record follow.',
+    ],
+  },
+  {
+    date: '2026-12-26',
     id: '2026-12-26-e',
     points: [
       'In the lobby everyone sits around the fire. Tap a stump to sit there, and see who runs the table by their name and picture.',

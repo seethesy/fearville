@@ -10,7 +10,7 @@ import { buildFixture } from '../lib/staging/fixtures.ts';
 import { stepTimer, TIMER_MAX, TIMER_MIN } from '../lib/game/timer-format.ts';
 import {
   controlRows,
-  olderDecision,
+  goBackQuestion,
   recentDecisions,
   timersControl,
 } from '../app/table/page/controls-model.ts';
@@ -152,22 +152,42 @@ void test('with the Night Rite off Controls has no Night Rite row, in the lobby 
   }
 });
 
-void test('Decision history lists decisions newest first', () => {
+void test('after the end the winner can be corrected and decisions taken back, and the phase stays', () => {
+  const g = buildFixture('discussion', Date.now());
+  execute(g, host, { action: 'end', winner: 'good' }, Date.now());
+  const play = controlRows(view(g, host, 1, Date.now())).play;
+  assert.deepEqual(reasons(play), {
+    undo: '',
+    history: '',
+    advance: 'The game is over',
+    winners: '',
+  });
+  assert.equal(play.at(-1)!.label, 'Correct the winner');
+  // Nobody won a game that was canceled.
+  g.winner = 'Canceled by administration';
+  assert.equal(
+    reasons(controlRows(view(g, host, 1, Date.now())).play).winners,
+    'Nobody won this game',
+  );
+});
+
+void test('Decision history lists decisions newest first and says how many going back loses', () => {
   const g = buildFixture('discussion', Date.now());
   const v = view(g, host, 1, Date.now());
   const rewind = v.controls.find((c) => c.action === 'rewind');
   const decisions = recentDecisions(rewind);
-  assert.ok(decisions.length > 1);
-  assert.equal(decisions[0].id, g.history.at(-1)!.id);
-  assert.equal(decisions[0].text, g.history.at(-1)!.text);
-  assert.match(decisions[0].time, /^\d\d:\d\d:\d\d$/);
-  assert.equal(decisions.at(-1)!.id, g.history[0].id);
+  assert.ok(decisions.length > 2);
   assert.deepEqual(
-    olderDecision({
-      id: 'x',
-      at: Date.UTC(2026, 0, 1, 9, 5, 7),
-      text: 'night',
-    }),
-    { id: 'x', time: '09:05:07', text: 'night' },
+    decisions,
+    g.history.toReversed().map(({ id, at, text }) => ({ id, at, text })),
   );
+  const asks = (i: number) => goBackQuestion(decisions, decisions[i].id)!;
+  assert.equal(asks(0).title, `Go back to before “${decisions[0].text}”?`);
+  assert.match(asks(0).text, /^You lose this decision\. /);
+  assert.match(
+    asks(1).text,
+    /^You lose this decision and the 1 decision after /,
+  );
+  assert.match(asks(2).text, /and the 2 decisions after it\. /);
+  assert.equal(goBackQuestion(decisions, 'gone'), null);
 });

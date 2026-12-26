@@ -25,6 +25,8 @@ import {
 import { hofCharacterText, isHof } from '../lib/game/hof.ts';
 import { splitGame } from '../lib/game/parts.ts';
 import { loadStored } from '../lib/game/part-store.ts';
+import { settled } from './night-answer.ts';
+import { nightOrWinner } from './end-day.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -104,13 +106,17 @@ function resolve(g: Game, c: Record<string, unknown> = {}) {
   return execute(
     g,
     host,
-    {
-      ...base,
-      choiceId: g.nightChoices?.[t.key]?.id ?? '',
-      ...c,
-      action: 'night',
-      task: t.key,
-    },
+    settled(
+      g,
+      {
+        ...base,
+        choiceId: g.nightChoices?.[t.key]?.id ?? '',
+        ...c,
+        action: 'night',
+        task: t.key,
+      },
+      clock,
+    ),
     after(g),
   );
 }
@@ -884,7 +890,7 @@ void test('Drifter and Executioner wins are added to the team result', () => {
   execute(g, host, { action: 'execute', target: P(g, 4).id }, later());
   settle(g);
   P(g, 6).alive = false;
-  execute(g, host, { action: 'finishDay' }, later());
+  nightOrWinner(g, later());
   assert.equal(g.phase, 'ended');
   // A living Drifter is listed as a winning Traveler.
   assert.match(

@@ -75,16 +75,17 @@ async function makeEveryDecision(page: Page) {
       guard < 4 && (await chip.getAttribute('data-done')) === null;
       guard++
     ) {
-      const option = card
+      const chosen = card.locator(
+        '[aria-checked="true"], [aria-pressed="true"]',
+      );
+      const before = await chosen.count();
+      await card
         .locator(
-          '.role-button[aria-checked="false"]:not([aria-disabled="true"]), .bubble[role="radio"][aria-checked="false"]:not([aria-disabled="true"])',
+          '.role-button[aria-checked="false"]:not([aria-disabled="true"]), .player-tile[aria-pressed="false"]:enabled',
         )
-        .first();
-      const name = (await option.getAttribute('aria-label'))!;
-      await option.click();
-      await expect(
-        card.locator(`[role][aria-label="${name}"]`),
-      ).toHaveAttribute('aria-checked', 'true');
+        .first()
+        .click();
+      await expect(chosen).toHaveCount(before + 1);
     }
     await expect(chip).toHaveAttribute('data-done', 'true');
   }
@@ -144,8 +145,8 @@ test('phone: Randomize fills a Divine Celestials role set, the Storyteller place
       new RegExp(`^${team} · (\\d+) / \\1$`),
     );
   await expect(
-    picker(page).getByRole('heading', { name: /^Curses to place · / }),
-  ).toHaveText(/^Curses to place · (\d+) \/ \1$/);
+    picker(page).getByRole('heading', { name: /^Curses · / }),
+  ).toHaveText(/^Curses · (\d+) \/ \1$/);
   await expectNoSidewaysScroll(page);
   await expectNothingPlaced(page, 9);
   await expectNoRandomDeal(page);
@@ -191,14 +192,13 @@ test('desktop: the Storyteller builds a Divine Celestials Plus role set by hand,
     );
   }
   const curseHeading = picker(page).getByRole('heading', {
-    name: /^Curses to place · /,
+    name: /^Curses · /,
   });
   const [, curses] = (await curseHeading.textContent())!.match(/\/ (\d+)$/)!;
   await chooseRoles(
     picker(page).getByRole('group', { name: 'Curses', exact: true }),
     Number(curses),
   );
-  await picker(page).getByRole('button', { name: 'Save role set' }).click();
   await expect(stepButton(page, 'Roles')).toHaveAccessibleName('Roles, done');
   await expectNothingPlaced(page, 9);
 

@@ -22,6 +22,7 @@ import {
   type DeathItem,
 } from '../types.ts';
 import { travelerSuffix } from '../winner.ts';
+import type { TravelerGoal } from '../engine/script.ts';
 import {
   requireThat,
   person,
@@ -209,39 +210,65 @@ export function hofDawn(g: Game, now: number) {
   delete s.wanderer;
   delete s.bodyDouble;
 }
-// Traveler wins are added to the team result when the game ends.
+/**
+ * Every Traveler, and whether they win if the game ends as it stands: their
+ * goal is met already, or the end itself meets it. `why` is there for the
+ * second kind.
+ */
+export function travelerGoals(g: Game): TravelerGoal[] {
+  const s = hms(g);
+  const why = (p: Player) => {
+    const ward =
+      p.role === 'guardian' && g.players.find((q) => q.id === p.charge);
+    if (ward && ward.alive) return `${ward.name} lived to the end`;
+    // The Drifter wins by being alive at the end of the game.
+    if (p.role === 'drifter' && p.alive) return 'alive at the end of the game';
+    // Retired Researcher: kept for tables saved mid-game.
+    if (p.role === 'researcher' && s.research?.[p.id]?.correct)
+      return 'all three roles were correct';
+    return undefined;
+  };
+  return g.players
+    .filter((p) => team(p.role) === 'traveler')
+    .map((p) => {
+      const met = !!s.travelerWins?.includes(p.id);
+      const reason = met ? undefined : why(p);
+      return {
+        id: p.id,
+        name: p.name,
+        role: roleName(p.role),
+        won: met || !!reason,
+        ...(reason && { why: reason }),
+      };
+    });
+}
+// Traveler wins are added to the team result when the game ends, unless the
+// Storyteller has named the winning Travelers already.
 export function hofFinish(g: Game, now: number) {
   const s = hms(g);
-  if (/Travelers?:/.test(g.winner)) return;
-  const travelers = g.players.filter((p) => team(p.role) === 'traveler');
-  if (!travelers.length) return;
-  for (const p of travelers) {
-    if (p.role === 'guardian') {
-      const ward = g.players.find((q) => q.id === p.charge);
-      if (ward?.alive) winTraveler(g, p, now, `${ward.name} lived to the end`);
-    }
-    // The Drifter wins by being alive at the end of the game.
-    if (p.role === 'drifter' && p.alive)
-      winTraveler(g, p, now, 'alive at the end of the game');
-    // Retired Researcher: kept for tables saved mid-game.
-    if (p.role === 'researcher') {
-      const r = s.research?.[p.id];
-      if (r?.correct) winTraveler(g, p, now, 'all three roles were correct');
-      if (r)
-        message(
-          g,
-          p.id,
-          r.correct
-            ? 'Your declaration was correct about all three players. You win.'
-            : 'Your declaration was not correct about all three players.',
-          now,
-        );
-    }
+  for (const p of g.players) {
+    const r = p.role === 'researcher' && s.research?.[p.id];
+    if (r)
+      message(
+        g,
+        p.id,
+        r.correct
+          ? 'Your declaration was correct about all three players. You win.'
+          : 'Your declaration was not correct about all three players.',
+        now,
+      );
   }
-  const won = travelers.filter((p) => s.travelerWins?.includes(p.id));
-  g.winner += travelerSuffix(
-    won.map((p) => ({ name: p.name, role: roleName(p.role) })),
-  );
+  if (/Travelers?:/.test(g.winner)) return;
+  const goals = travelerGoals(g);
+  if (!goals.length) return;
+  for (const t of goals.filter((t) => t.why))
+    winTraveler(
+      g,
+      g.players.find((p) => p.id === t.id)!,
+      now,
+      t.why!,
+    );
+  g.winner += travelerSuffix(goals.filter((t) => t.won));
 }
 export function hofWinHints(g: Game) {
   const s = g.hms;

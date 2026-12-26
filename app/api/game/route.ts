@@ -53,7 +53,7 @@ export async function POST(r: Request) {
     const c = JSON.parse(raw);
     requireThat(typeof c.action === 'string', 'Choose an action.');
     if (
-      ['vote', 'correctVote'].includes(c.action) &&
+      ['vote', 'correctVote', 'fillVotes'].includes(c.action) &&
       typeof c.yes === 'string'
     ) {
       requireThat(

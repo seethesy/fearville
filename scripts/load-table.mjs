@@ -433,6 +433,7 @@ async function play(table, options) {
     );
     await waitFor(() => host.view.phase === 'nomination');
     await host.control('advance');
+    await host.control('noExecution');
     await host.control('finishDay');
   }
 }

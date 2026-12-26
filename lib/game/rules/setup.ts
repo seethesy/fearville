@@ -120,14 +120,16 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
           'seats',
           `${p.name}’s ${role(p.role)!.name} is a ${SCRIPTS[plusScript(g.script)]} role. Choose a Standard character or switch to Plus.`,
         );
+  const fits = roleSetFits(g, expected);
   if (
+    (g.roleSet && !fits) ||
     TEAM_ORDER.some(
       (t) => ids.filter((id) => team(id) === t).length !== expected[t],
     )
   )
     add(
       // A role set with the right counts only needs placing on seats.
-      roleSetFits(g, expected) ? 'seats' : 'roles',
+      fits ? 'seats' : 'roles',
       countText(
         expected,
         cursedCount(g),

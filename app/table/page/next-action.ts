@@ -9,6 +9,8 @@ export type NextAction = {
   label: string;
   /** Absent when the phase offers no forward step now. */
   control?: Control;
+  /** Runs instead of a control: a step on this screen alone. */
+  press?: () => void;
   /** Why the button is disabled. */
   reason?: string;
 };
@@ -43,7 +45,9 @@ export function dayNextAction(
   if (!DAY_PHASES.includes(phase)) return null;
   const control =
     controls.find((c) => c.action === 'resolveDeath') ??
-    controls.find((c) => c.action === FORWARD[phase]);
+    controls.find((c) => c.action === FORWARD[phase]) ??
+    // Before the ruling the review's step is the ruling itself.
+    controls.find((c) => c.action === 'noExecution');
   const rest = controls.filter((c) => c !== control);
   if (!control)
     return {

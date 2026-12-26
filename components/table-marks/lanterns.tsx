@@ -6,7 +6,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 const ROW = 10;
 
 /** A lantern: lit over unlit, so a change is one opacity. */
-function Lantern({ lit, flare }: { lit: boolean; flare?: boolean }) {
+export function Lantern({ lit, flare }: { lit: boolean; flare?: boolean }) {
   return (
     <span
       className="lantern"

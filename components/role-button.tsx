@@ -2,25 +2,32 @@
 // A role or curse tile for the Storyteller's pickers: its icon, its name and
 // its overall strength in its team colour (a Traveler's lean instead).
 // Selected, it fills with its colour; there is no check mark.
-// Its card (./role-card.tsx) opens on hover and on keyboard focus, and from
-// the small info button in the tile's corner, which never changes the selection
-// (the only way on a phone). Storyteller-only.
+// Its card (./role-card.tsx) opens while a mouse is over the tile, on
+// keyboard focus, and when a finger holds the tile, which never changes the
+// selection. Storyteller-only.
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
   type KeyboardEvent,
+  type PointerEvent,
 } from 'react';
-import { Info } from 'lucide-react';
 import { curseRating, hasStrength, roleRating } from '@/lib/game/hof/strength';
 import { curseDef, role } from '@/lib/game/types';
 import { toneOf } from './bubble-picker-model';
 import { RoleCard } from './role-card';
 import { CurseIcon, RoleIcon } from './role-icon';
+import { SplitName } from './split-name';
 import { StrengthPips } from './strength-pips';
 import { useLiveText } from './text-context';
+
+/** How long a finger rests on a tile before its card opens, in ms. */
+const HOLD = 350;
+/** The gap between a tile and its card. */
+const GAP = 6;
 
 export type RoleButtonProps = {
   /** A role id, or a curse id with `curse`. */
@@ -58,20 +65,39 @@ export function RoleButton({
   const cardId = useId();
   const metaId = useId();
   const wrap = useRef<HTMLDivElement>(null);
-  // The card shows while the pointer is over the pill, while it has keyboard
-  // focus, or after its info button until a tap elsewhere or Escape.
+  // The card shows while a mouse is over the tile, while it has keyboard
+  // focus, or after a hold until a tap or Escape.
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [pinned, setPinned] = useState(false);
   const open = hovered || focused || pinned;
+  const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The hold that opened the card ends in a click, which chooses nothing.
+  const heldOpen = useRef(false);
+  useEffect(() => () => clearTimeout(hold.current), []);
   useEffect(() => {
     if (!pinned) return;
-    const away = (event: PointerEvent) => {
+    const away = (event: globalThis.PointerEvent) => {
       if (!wrap.current?.contains(event.target as Node)) setPinned(false);
     };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, [pinned]);
+  // The card opens under its tile, or above it where the page's foot would
+  // cover it, and never past the right edge of its grid.
+  useLayoutEffect(() => {
+    const tile = wrap.current?.getBoundingClientRect();
+    const card = document.getElementById(cardId);
+    if (!open || !tile || !card) return;
+    const foot =
+      document.querySelector('.setup-foot')?.getBoundingClientRect().top ??
+      window.innerHeight;
+    const { height, right } = card.getBoundingClientRect();
+    const edge = wrap.current?.parentElement?.getBoundingClientRect().right;
+    const above =
+      tile.bottom + GAP + height > foot && tile.top - GAP - height > 0;
+    card.style.translate = `${Math.min(0, (edge ?? right) - right)}px ${above ? -(height + tile.height + 2 * GAP) : 0}px`;
+  }, [open, cardId]);
 
   const r = curse ? undefined : role(id);
   const k = curse ? curseDef(id) : undefined;
@@ -101,6 +127,16 @@ export function RoleButton({
       setPinned(false);
     }
   };
+  const press = (event: PointerEvent) => {
+    clearTimeout(hold.current);
+    heldOpen.current = false;
+    if (event.pointerType === 'mouse') return;
+    hold.current = setTimeout(() => {
+      heldOpen.current = true;
+      setPinned(true);
+    }, HOLD);
+  };
+  const letGo = () => clearTimeout(hold.current);
   const state =
     kind === 'toggle'
       ? { 'aria-pressed': selected }
@@ -110,8 +146,10 @@ export function RoleButton({
       ref={wrap}
       className="role-button-wrap"
       data-team={team}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') setHovered(true);
+      }}
+      onPointerLeave={() => setHovered(false)}
     >
       <button
         type="button"
@@ -128,7 +166,21 @@ export function RoleButton({
         onFocus={onFocus}
         onBlur={() => setFocused(false)}
         onKeyDown={onKeyDown}
+        onPointerDown={press}
+        onPointerUp={letGo}
+        onPointerCancel={letGo}
+        onPointerLeave={letGo}
+        onContextMenu={(event) => {
+          // A long press would open the browser's own menu over the card.
+          if (heldOpen.current) event.preventDefault();
+        }}
         onClick={() => {
+          if (heldOpen.current) {
+            heldOpen.current = false;
+            return;
+          }
+          // Where nothing can be chosen, a tap says why.
+          setPinned(blocked);
           if (!blocked) onSelect();
         }}
         {...state}
@@ -139,7 +191,7 @@ export function RoleButton({
           <CurseIcon curse={id} tone="team" />
         )}
         <span className="role-button-name" aria-hidden="true">
-          {name}
+          <SplitName name={name} />
         </span>
         <span className="role-button-meta" aria-hidden="true">
           {lean ??
@@ -157,21 +209,17 @@ export function RoleButton({
           </span>
         )}
       </button>
+      {/* For a screen reader on a phone, which cannot hold a tile. */}
       <button
         type="button"
-        className="role-button-info"
+        tabIndex={-1}
+        className="sr-only"
         aria-label={`About ${name}${curse ? ' (curse)' : ''}`}
         aria-expanded={open}
         aria-controls={open ? cardId : undefined}
         onKeyDown={onKeyDown}
         onClick={() => setPinned((v) => !v)}
-        onBlur={(event: FocusEvent<HTMLButtonElement>) => {
-          if (!wrap.current?.contains(event.relatedTarget as Node))
-            setPinned(false);
-        }}
-      >
-        <Info aria-hidden="true" />
-      </button>
+      />
       {open && (
         <RoleCard
           id={id}

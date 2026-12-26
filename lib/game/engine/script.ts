@@ -4,9 +4,11 @@ import type {
   Command,
   HmsState,
   NightChoice,
+  NightResult,
   SetupCheck,
   DeathItem,
   Nomination,
+  Sway,
   RoleDef,
   Option,
   Actor,
@@ -14,6 +16,7 @@ import type {
 } from '../types.ts';
 import type { Task } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
+import type { AnswerParts } from '../rules/night-answer.ts';
 export type ResolveAbilityContext = {
   r: string;
   shown: Player[];
@@ -32,6 +35,19 @@ export type ResolveAbilityContext = {
   once: () => void;
   holder: Player; // whose limited uses this ability spends
   count: number;
+  // What the task came to, for the Storyteller's path of the night.
+  came?: (result: NightResult) => void;
+};
+
+/** A Traveler at the end of the game: whether they win by the rules. */
+export type TravelerGoal = {
+  id: string;
+  name: string;
+  /** The role's name. */
+  role: string;
+  won: boolean;
+  /** How the end itself meets their goal. */
+  why?: string;
 };
 
 export interface ScriptRules {
@@ -65,9 +81,14 @@ export interface ScriptRules {
   dawn?(g: Game, now: number): void;
   reviewSeconds?(g: Game): number;
   tally?(g: Game, b: Nomination, at: number, corrected?: string): void;
+  /** The one answer a role replaces when this vote is counted, as things
+   * stand. Asking changes nothing. */
+  sway?(g: Game, b: Nomination): Sway | undefined;
   pardoned?(g: Game): boolean;
   pardonPending?(g: Game): boolean;
   finish?(g: Game, at: number): void;
+  /** Every Traveler, with whether they win if the game ends now. */
+  travelerGoals?(g: Game): TravelerGoal[];
   winHints?(g: Game): string[];
   winner(g: Game): string;
   editSeat(g: Game, p: Player, c: Command): void;
@@ -110,6 +131,8 @@ export interface ScriptRules {
     notes: string[],
     chosen: (string | undefined)[],
   ): void;
+  // What an information role is told, for the Storyteller's page.
+  nightAnswer?(g: Game, t: Task, p: Player): AnswerParts | null;
   curseNotes?(p: Player, notes: string[]): void;
   deathFields(
     g: Game,
@@ -119,6 +142,7 @@ export interface ScriptRules {
     fields: Field[],
     notes: string[],
   ): void;
+  deathNotes(g: Game, d: DeathItem, v: Player, notes: string[]): void;
 }
 let select: (g: Game) => ScriptRules;
 export function registerScripts(lookup: typeof select) {

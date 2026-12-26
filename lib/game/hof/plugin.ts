@@ -17,16 +17,23 @@ import {
   hofDawn,
   hofFinish,
   hofWinHints,
+  travelerGoals,
   guardianFor,
   bodyguardFor,
   hofAfterKill,
   validateHofTriggers,
   hofPrevented,
 } from './death.ts';
-import { succubusVote, pardonedToday, pardonPending } from './votes.ts';
+import {
+  succubusSway,
+  succubusVote,
+  pardonedToday,
+  pardonPending,
+} from './votes.ts';
 import { hofControls } from '../hof-view/controls.ts';
-import { hofDeathFields } from '../hof-view/death.ts';
+import { hofDeathFields, hofDeathNotes } from '../hof-view/death.ts';
 import { hofNightFields } from '../hof-view/night.ts';
+import { hofNightAnswer } from '../hof-view/answers.ts';
 
 export const horrors: ScriptRules = {
   setupChecks: hofSetupChecks,
@@ -61,9 +68,11 @@ export const horrors: ScriptRules = {
   reviewSeconds: (g) =>
     g.director && g.script === 'horrorsPlus' && candidate(g).target ? 30 : 0,
   tally: succubusVote,
+  sway: succubusSway,
   pardoned: pardonedToday,
   pardonPending,
   finish: hofFinish,
+  travelerGoals,
   winHints: hofWinHints,
   winner: automaticWinner,
   roles: HOF_ROLES,
@@ -74,7 +83,9 @@ export const horrors: ScriptRules = {
   glimpse: sphinxGlimpse,
   controls: hofControls,
   nightFields: hofNightFields,
+  nightAnswer: hofNightAnswer,
   deathFields: hofDeathFields,
+  deathNotes: hofDeathNotes,
   editSeat(g, p, c) {
     p.feared = !!c.feared;
     const charge = clean(c.charge);

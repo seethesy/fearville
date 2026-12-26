@@ -14,20 +14,22 @@ export function tableDisplay(
 ) {
   const { game, now, offset, open, socket, controlPending, activeTab } = state;
 
-  const nightWindowActive =
+  const choosing =
     game.nightChoiceDeadline !== null &&
     game.nightChoiceDeadline > now + offset;
 
-  const displayDeadline = nightWindowActive
-    ? game.nightChoiceDeadline
-    : game.deadline;
+  // The players' time to choose, running or paused by the Storyteller.
+  const nightWindowActive = choosing || !!game.nightChoicePaused;
+
+  const displayDeadline = choosing ? game.nightChoiceDeadline : game.deadline;
+
+  // What a stopped clock keeps: the night choices' time, or the phase's own.
+  const remaining = game.nightChoicePaused ?? game.remaining;
 
   const seconds = Math.max(
     0,
     Math.ceil(
-      displayDeadline
-        ? (displayDeadline - now - offset) / 1000
-        : game.remaining,
+      displayDeadline ? (displayDeadline - now - offset) / 1000 : remaining,
     ),
   );
 
@@ -37,9 +39,9 @@ export function tableDisplay(
   // paused with time left.
   const timer = phaseClock({
     running: !!displayDeadline,
-    nightChoices: nightWindowActive,
+    nightChoices: choosing,
     seconds,
-    remaining: game.remaining,
+    remaining,
   });
 
   const name = (id: string) =>

@@ -193,42 +193,38 @@
   background: color-mix(in srgb, var(--night) 72%, transparent);
   color: var(--foreground);
 }
-.timer-actions {
-  grid-column: 3;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-}
-@media (min-width: 801px) and (max-width: 1150px) {
-  .timer-actions {
-    grid-column: 1 / -1;
-    justify-content: center;
-  }
-}
 @media (max-width: 800px) {
   .phase-band {
     grid-template-columns: minmax(0, 1fr);
     margin: 0 0 66px;
     padding: 2px 0 0;
   }
-  .phase-band:has(.timer-actions) {
+  .phase-band:has(.clock-controls) {
     margin-bottom: 40px;
   }
   .phase-band[data-page] {
     margin-bottom: 18px;
   }
-  .phase-banner,
-  .timer-actions {
+  .phase-banner {
     grid-column: 1;
-  }
-  .timer-actions {
-    justify-content: center;
   }
   .table-clock strong {
     font-size: 1.625rem;
   }
   .phase-band h1 {
     font-size: clamp(2.125rem, 10.8vw, 2.625rem);
+  }
+  /* The lanterns under it name the open step, so a phone gives them the
+     title's room; a screen reader still reads it. */
+  .phase-band.is-setup {
+    margin-bottom: 10px;
+  }
+  .phase-band.is-setup h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

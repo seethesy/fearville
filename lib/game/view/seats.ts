@@ -1,5 +1,6 @@
 import { rulesFor } from '../engine/script.ts';
 import {
+  CURSES,
   scriptRoles,
   role,
   curseDef,
@@ -11,6 +12,8 @@ import {
   type Field,
 } from '../types.ts';
 import { formatTimer } from '../timer-format.ts';
+import { travelerKey } from '../engine/ending.ts';
+import { winnerOf } from '../../social/derive.ts';
 
 import { LIVE_FEED_LIMIT } from '../feed.ts';
 import {
@@ -70,6 +73,16 @@ export function seatStatuses(g: Game, p: Player): SeatStatus[] {
   add(g.nominators.includes(p.id), 'Nomination used');
   add(p.departed, 'Left the table');
   return out;
+}
+/** What a player last declared to the whole table. Storyteller view only. */
+export function declaredBy(g: Game, p: Player) {
+  const made = g.hms?.declared?.[p.id];
+  if (!made) return null;
+  return {
+    day: made.day,
+    what: made.what,
+    target: g.players.find((q) => q.id === made.target)?.name ?? null,
+  };
 }
 /** Roles for a seat's "Assign character" picker, with whose each one is. */
 export function seatRoleOptions(
@@ -151,6 +164,30 @@ export function hostSeatControls(
             ),
             p.shown === p.role ? '' : p.shown,
           ),
+          // Curses are placed in the Seats step before the first night.
+          ...(g.phase === 'lobby'
+            ? []
+            : [
+                select(
+                  'curse',
+                  'Curse',
+                  optional.concat(
+                    CURSES.map((k) => ({ value: k.id, label: k.name })),
+                  ),
+                  p.curse ?? '',
+                ),
+                select(
+                  'fractured',
+                  'Second role (Fractured only)',
+                  optional.concat(
+                    SR.filter((r) => r.team === 'townsfolk').map((r) => ({
+                      value: r.id,
+                      label: r.name,
+                    })),
+                  ),
+                  p.fractured ?? '',
+                ),
+              ]),
           ...(rulesFor(g).detective
             ? [
                 check('feared', 'Feared tonight', !!p.feared),
@@ -263,7 +300,7 @@ export function hostSeatControls(
       add(
         'undo',
         'Undo last decision',
-        'Restore the preceding game state. Messages remain; any active timer pauses.',
+        'Messages stay, and a running timer pauses.',
         [
           {
             key: 'history',
@@ -289,6 +326,7 @@ export function hostSeatControls(
                 value: h.id,
                 label:
                   new Date(h.at).toISOString().slice(11, 19) + ' · ' + h.text,
+                at: h.at,
               })),
             g.history.at(-1)!.id,
           ),
@@ -316,23 +354,45 @@ export function hostSeatControls(
         ],
         true,
       );
-      add(
-        'end',
-        'Announce winners',
-        'This ends the game for every player. Confirm the winning team after reviewing character effects.',
-        [
-          select(
-            'winner',
-            'Winning team',
-            [
-              { value: 'good', label: 'Good' },
-              { value: 'evil', label: 'Evil' },
-            ],
-            'good',
-          ),
-        ],
-        true,
-      );
+      endControl(g, add);
     }
   }
+}
+
+/**
+ * Announces the winners, or corrects them once the game has ended. No side is
+ * filled in while the game runs. Each Traveler has a yes or no of their own,
+ * at first what the rules say.
+ */
+function endControl(g: Game, add: AddControl) {
+  const ended = g.phase === 'ended';
+  const side = winnerOf(g.winner);
+  if (ended && !side) return;
+  add(
+    'end',
+    ended ? 'Correct the winner' : 'Announce winners',
+    ended
+      ? 'The result changes for every player, with what it earned them. MVP votes stay.'
+      : 'This ends the game for every player.',
+    [
+      select(
+        'winner',
+        'Winning team',
+        [
+          { value: 'good', label: 'Good' },
+          { value: 'evil', label: 'Evil' },
+        ],
+        (ended && side) || '',
+        true,
+      ),
+      ...(rulesFor(g).travelerGoals?.(g) ?? []).map((t) =>
+        check(
+          travelerKey(t.id),
+          `${t.name} (${t.role}) also wins`,
+          ended ? !!g.hms?.travelerWins?.includes(t.id) : t.won,
+        ),
+      ),
+    ],
+    true,
+  );
 }

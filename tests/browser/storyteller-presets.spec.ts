@@ -43,7 +43,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('three presets show; Fear and fire sets the role set; Shuffle places it', async ({
+    test('three presets show; Fear and fire sets the role set and leaves every seat empty', async ({
       page,
     }) => {
       await openNineSeatLobby(page);
@@ -86,14 +86,12 @@ for (const [label, viewport] of [
       await expect(
         set.getByRole('button', { name: 'Fractured curse, not placed' }),
       ).toBeVisible();
-      await expect(set).toContainText('0 of 9 roles');
-
-      // Placing each one empties it.
-      await placeRoleSet(page);
-      await expect(set).toContainText('9 of 9 roles');
-      await expect(set.getByRole('button')).toHaveCount(0);
-
-      await expectNoSidewaysScroll(page);
+      await expect(set.getByRole('heading')).toHaveText('To place 10');
       await expectWithinWidth(set);
+
+      // Once each one is placed the tray goes.
+      await placeRoleSet(page);
+      await expect(set).toHaveCount(0);
+      await expectNoSidewaysScroll(page);
     });
   });

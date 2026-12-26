@@ -118,7 +118,7 @@
       )
       -4px -4px / 8px 8px;
 }
-.letter-stamp .portrait-stage {
+.letter-stamp :is(.portrait-stage, .thread-everyone) {
   width: 46px;
   height: 46px;
 }
@@ -132,6 +132,64 @@
   min-width: 26px;
   height: 26px;
   font-size: 0.9375rem;
+}
+/* The Storyteller has a letter for every player, so theirs are smaller. */
+.letter-pile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.letters[data-many] ul {
+  gap: 10px;
+}
+.letters[data-many] .letter {
+  gap: 10px;
+  min-height: 78px;
+  padding: 12px 16px 12px 20px;
+}
+.letters[data-many] .letter::before {
+  inset: 5px;
+  border-width: 4px;
+}
+.letters[data-many] .letter-postmark {
+  top: 12px;
+  right: 68px;
+  width: 44px;
+}
+.letters[data-many] .letter-words strong {
+  font-size: 1.25rem;
+}
+.letters[data-many] .letter-stamp {
+  width: 46px;
+  height: 50px;
+  background:
+    linear-gradient(var(--paper-stamp), var(--paper-stamp)) center / 38px 42px
+      no-repeat,
+    radial-gradient(
+        circle at 4px 4px,
+        transparent 2.5px,
+        var(--paper-stamp) 3px
+      )
+      -1px -3px / 8px 8px;
+}
+.letters[data-many] .letter-stamp :is(.portrait-stage, .thread-everyone) {
+  width: 36px;
+  height: 36px;
+}
+/* The loudspeaker stands for the whole table. */
+.thread-everyone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+  color: var(--gold);
+}
+.thread-everyone svg {
+  width: 50%;
+  height: 50%;
 }
 
 /* An open conversation. `--thread-room` is the height left for it on the
@@ -157,6 +215,15 @@
 .correspondence-head .thread-pin {
   margin: 0;
 }
+.thread-pin[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.seat-duo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
 .correspondence-head .portrait-stage,
 .correspondence-head .thread-everyone {
   flex: none;
@@ -177,7 +244,7 @@
   font: 400 1.6875rem/1.05 var(--font-heading);
   overflow-wrap: anywhere;
 }
-.correspondence-title p {
+.correspondence-who {
   margin: 0;
   color: var(--gold);
   font-size: 0.875rem;

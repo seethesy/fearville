@@ -22,7 +22,7 @@ void test('the Storyteller tour describes Standard/Plus and setup picks', () => 
   assert.match(script, /role preset/);
   assert.match(
     step('tour.lobby', 'Seats'),
-    /tap it and then a seat, or drag it/,
+    /tap it and then the player, or drag it/,
   );
   assert.doesNotMatch(step('tour.lobby', 'Seats'), /Shuffle/);
   const picks = step('tour.lobby', 'Setup picks');

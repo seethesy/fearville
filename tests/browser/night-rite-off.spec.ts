@@ -23,7 +23,7 @@ const SIZES = [
 ];
 // Night Rite text, a vigil or a puzzle board; never the Vigilante's name.
 const RITE =
-  /Night Rite|\bvigils?\b|Keep the candles|Night vigil setup|Escape Fearville|Crack the Case|Ritual of Divination|Alchemist’s Laboratory/i;
+  /Night Rite|\bvigils?\b|Keep the candles|Escape Fearville|Crack the Case|Ritual of Divination|Alchemist’s Laboratory/i;
 
 /** The table's own content (the tab panels), without the shell. */
 const content = (page: Page) => page.locator('main');
@@ -104,29 +104,28 @@ for (const { name, viewport } of SIZES)
       });
       const toggle = rite.getByRole('switch', { name: /Night Rite/ });
       await expect(toggle).toHaveAttribute('aria-checked', 'true');
-      // Each seat's vigil options are the puzzles' short names.
-      const seat = rite.getByRole('radiogroup', {
-        name: 'Player 1’s vigil',
-        exact: true,
-      });
-      for (const short of ['Escape', 'Case', 'Ritual', 'Alchemy'])
-        await expect(seat.getByRole('radio', { name: short })).not.toHaveCount(
-          0,
-        );
-      await expect(
-        rite.getByRole('radiogroup', { name: /vigil’s puzzle$/ }).first(),
-      ).toBeVisible();
+      // Each vigil goes by its puzzle's name.
+      const vigils = rite.locator('.rite-vigil h3');
+      await expect(vigils).toHaveCount(4);
+      for (const name of [
+        'Escape Fearville',
+        'Crack the Case',
+        'Ritual of Divination',
+        'Alchemist’s Laboratory',
+      ])
+        await expect(vigils.filter({ hasText: name })).not.toHaveCount(0);
 
-      // Off: the settings go, the step is not marked, and the Lobby's
-      // Ready to start? and Controls lose their Night Rite rows.
+      // Off: the settings and the vigils go, the step's lantern burns, and
+      // the Lobby and Controls name no Night Rite.
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-checked', 'false');
       await expect(
-        rite.getByRole('button', { name: 'Save Rite setup' }),
+        rite.getByRole('button', { name: /^Night Rite settings/ }),
       ).toHaveCount(0);
       await expect(
         rite.getByRole('button', { name: 'Shuffle vigils' }),
       ).toHaveCount(0);
+      await expect(vigils).toHaveCount(0);
       await expect(
         page
           .getByRole('navigation', { name: 'Setup steps' })
@@ -134,9 +133,13 @@ for (const { name, viewport } of SIZES)
       ).toBeVisible();
       await expectNoSidewaysScroll(page);
       await openTab(page, 'Lobby');
-      const ready = page.locator('.lobby-ready');
-      await expect(ready).toBeVisible();
-      await expect(ready).not.toContainText(/Night Rite|vigil/i);
+      const path = page.getByRole('region', { name: 'Before the first night' });
+      await expect(
+        path.getByRole('list', { name: 'Left to do' }),
+      ).toBeVisible();
+      await expect(
+        path.getByRole('list', { name: 'Left to do' }),
+      ).not.toContainText(/Night Rite|vigil/i);
       await openTab(page, 'Controls');
       await expect(
         page.getByRole('button', { name: 'Night Rite', exact: true }),
@@ -149,11 +152,7 @@ for (const { name, viewport } of SIZES)
       await expect(
         rite.getByRole('button', { name: 'Shuffle vigils' }),
       ).toBeVisible();
-      await openTab(page, 'Lobby');
-      await expect(ready).toContainText('Everyone in a vigil');
-      await expect(ready).toContainText(/Night Rite\s*On · /);
-      for (const short of ['Escape', 'Case', 'Ritual', 'Alchemy'])
-        await expect(ready).toContainText(short);
+      await expect(vigils).toHaveCount(4);
       await openTab(page, 'Controls');
       await expect(
         page.getByRole('button', { name: 'Night Rite', exact: true }),

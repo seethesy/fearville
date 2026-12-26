@@ -76,6 +76,10 @@ void test('two tied players carry none, the leader keeps it to the end of the da
   const led = day(closed('x', 4), closed('y', 3));
   assert.equal(doomedPlayer(led), 'x');
   assert.equal(doomedPlayer({ ...led, phase: 'night' }), '');
+  // The Storyteller executed somebody else, or nobody.
+  assert.equal(doomedPlayer({ ...led, execution: 'x' }), 'x');
+  assert.equal(doomedPlayer({ ...led, execution: 'y' }), '');
+  assert.equal(doomedPlayer({ ...led, noExecution: true }), '');
   led.players.find((p) => p.id === 'x')!.publicAlive = false;
   assert.equal(doomedPlayer(led), '');
 });

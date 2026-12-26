@@ -57,7 +57,7 @@ export function curseVisitFields(
         : `${target.name} is ${team(target.role) === 'townsfolk' ? 'already cursed' : 'not a Villager'}: nothing happens.`,
     );
   notes.push(
-    `Once per game; blank target to pass. The ${who} is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.`,
+    `Once per game. The ${who} is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.`,
   );
 }
 export function curseNotes(p: Player | undefined, notes: string[]) {

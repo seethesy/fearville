@@ -58,7 +58,7 @@ test('a day vote keeps its structure', async ({ page }) => {
 
 test('the game end keeps its structure', async ({ page }) => {
   await openFixture(page, 'ended-no-rite');
-  await expect(page.getByRole('dialog')).toMatchAriaSnapshot({
+  await expect(page.locator('.ending-page')).toMatchAriaSnapshot({
     name: 'game-end.aria.yml',
   });
 });

@@ -23,6 +23,22 @@ import {
   type PendingActions,
   type Prediction,
 } from './pending.ts';
+/** What the page answers by itself: it shows what the Storyteller's tap did,
+ * so no notice says it again. */
+const SHOWN = new Set([
+  'pause',
+  'resume',
+  'extend',
+  'advance',
+  'nominate',
+  'withdrawNomination',
+  'fillVotes',
+  'execute',
+  'noExecution',
+  'finishDay',
+  'end',
+  'edit',
+]);
 export function useTableState() {
   const [serverGame, setGame] = useState<GameView | null>(null),
     [error, setError] = useState(''),
@@ -74,29 +90,6 @@ export function useTableState() {
   // game end). Leaving the table screen unmounts this and releases the lock.
   const { keepAwake } = useAccount().preferences;
   useKeepAwake(keepAwake && !!game);
-  const [followChoice, setFollowChoice] = useState(true);
-  const confirmation =
-    selected?.action === 'night' &&
-    game?.nightConfirmation &&
-    game.nightConfirmation.task === values.task
-      ? game.nightConfirmation
-      : null;
-  const actionControl = confirmation
-    ? (game?.controls.find((c) => c.action === 'night') ?? selected)
-    : selected;
-  const effectiveValues: Values = {
-    ...values,
-    ...(confirmation ? { choiceId: confirmation.choice?.id ?? '' } : {}),
-    ...(confirmation?.choice && followChoice
-      ? {
-          target: confirmation.choice.target,
-          target2: confirmation.choice.target2,
-          ...(confirmation.choice.target3
-            ? { target3: confirmation.choice.target3 }
-            : {}),
-        }
-      : {}),
-  };
   const checkConfirmation = ['start', 'dawn', 'finishDay'].includes(
     selected?.action ?? '',
   );
@@ -275,7 +268,6 @@ export function useTableState() {
       return;
     }
     setSelected(control);
-    setFollowChoice(true);
     setValues({
       ...Object.fromEntries(control.fields.map((f) => [f.key, f.value ?? ''])),
       ...(control.action === 'vote' ? { ballot: game?.active?.id ?? '' } : {}),
@@ -314,8 +306,8 @@ export function useTableState() {
    * open dialog or the page shows it.
    */
   async function submit(
-    control = actionControl,
-    payload = effectiveValues,
+    control = selected,
+    payload = values,
     ownError = false,
   ) {
     if (!control || !socket.connected) return 'Not sent. Try again.';
@@ -375,7 +367,7 @@ export function useTableState() {
         (!isTableSpeaker(game) || latestGame.current?.phase === game?.phase)
       )
         playSound(sound);
-      setNotice(data.summary);
+      setNotice(game?.host && SHOWN.has(control.action) ? '' : data.summary);
       refused = '';
     } catch (e) {
       if (e instanceof Error && e.message) refused = e.message;
@@ -448,7 +440,7 @@ export function useTableState() {
       if (data.game) applyGame(data.game);
       else await untilVersion(data.version);
       playSound('host.role.assign');
-      setNotice(data.summary ?? 'Character assigned.');
+      setNotice('');
     } catch (e) {
       setRoleError(
         e instanceof Error ? e.message : 'Could not assign the character.',
@@ -496,12 +488,8 @@ export function useTableState() {
     roleError,
     setChatPlayer,
     chatPlayer,
-    actionControl,
     submit,
-    confirmation,
-    followChoice,
-    setFollowChoice,
-    effectiveValues,
+    values,
     setValues,
     checkConfirmation,
   };

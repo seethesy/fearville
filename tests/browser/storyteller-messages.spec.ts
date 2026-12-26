@@ -26,7 +26,7 @@ const WIDE = { width: 1440, height: 900 };
 
 const list = (page: Page) =>
   page.getByRole('navigation', { name: 'Conversations' });
-const rows = (page: Page) => list(page).locator('.thread-row');
+const rows = (page: Page) => list(page).locator('.letter');
 const rowOf = (page: Page, name: string) =>
   rows(page).filter({ has: page.getByText(name, { exact: true }) });
 const thread = (page: Page, name: string) =>
@@ -124,8 +124,8 @@ test.describe('phone', () => {
     }
     expect(fit).toBeGreaterThanOrEqual(6);
     for (const row of (await rows(page).all()).slice(0, 6)) {
-      await expect(row.locator('.thread-name strong')).not.toBeEmpty();
-      await expect(row.locator('.thread-preview')).not.toBeEmpty();
+      await expect(row.locator('.letter-words strong')).not.toBeEmpty();
+      await expect(row.locator('.letter-last > span')).not.toBeEmpty();
     }
 
     // A message arrives: its conversation moves to the top with its count.
@@ -192,6 +192,34 @@ test.describe('phone', () => {
     );
     await expect(rowOf(page, 'Player 5')).toContainText('You: Wait for me.');
     await expectNoSidewaysScroll(page);
+
+    // One message to two players lands in both conversations; a refused one
+    // keeps the players and the text.
+    await page.getByRole('button', { name: 'Message several players' }).click();
+    const several = page.getByRole('dialog', {
+      name: 'Message several players',
+    });
+    for (const name of ['Player 2', 'Player 6'])
+      await several
+        .getByRole('button', { name: new RegExp(`^${name}`) })
+        .click();
+    const both = several.getByRole('textbox', {
+      name: 'Message the chosen players',
+    });
+    await both.fill('You two may talk now.');
+    refuse.on = true;
+    await several.getByRole('button', { name: 'Send to 2 players' }).click();
+    await expect(several.getByRole('alert')).toHaveText(
+      'Message was not sent. Try again.',
+    );
+    await expect(both).toHaveValue('You two may talk now.');
+    refuse.on = false;
+    await several.getByRole('button', { name: 'Try again' }).click();
+    await expect(several).toHaveCount(0);
+    for (const name of ['Player 2', 'Player 6'])
+      await expect(rowOf(page, name)).toContainText(
+        'You: You two may talk now.',
+      );
   });
 });
 
@@ -211,8 +239,10 @@ test.describe('desktop', () => {
     await expect(rows(page)).toHaveCount(13);
     // The top conversation is open beside the list.
     const first = (
-      (await rows(page).first().locator('.thread-name strong').textContent()) ??
-      ''
+      (await rows(page)
+        .first()
+        .locator('.letter-words strong')
+        .textContent()) ?? ''
     ).trim();
     await expect(rows(page).first()).toHaveAttribute('aria-current', 'true');
     await expect(thread(page, first)).toBeVisible();
@@ -220,6 +250,11 @@ test.describe('desktop', () => {
     const threadBox = (await thread(page, first).boundingBox())!;
     expect(threadBox.x).toBeGreaterThan(listBox.x + listBox.width - 1);
     expect(threadBox.y).toBeLessThan(listBox.y + listBox.height);
+    // The page opens at its top, and the field to write in is on the screen.
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+    await expect(
+      thread(page, first).getByRole('textbox', { name: /^Message/ }),
+    ).toBeInViewport({ ratio: 1 });
 
     // Another row swaps the thread; the list stays.
     await rowOf(page, 'Player 3').click();

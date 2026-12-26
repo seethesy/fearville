@@ -1,8 +1,9 @@
 // The count of a vote that has just closed, with animations on, at phone
 // and desktop width: the answers appear one at a time and the verdict lands
 // within about five seconds, a tap shows the final count at once, the
-// Storyteller's next step waits for the verdict, a reload does not replay
-// it, and Reduce motion shows the final count with nothing moving.
+// Storyteller's next step waits for the verdict and puts the result away, a
+// reload does not replay it, and Reduce motion shows the final count with
+// nothing moving.
 // `voting-no-rite`: Day 1 voting with half the table still to vote.
 import {
   expect,
@@ -38,8 +39,9 @@ const result = (page: Page) =>
   page.getByRole('region', { name: 'Vote result' });
 const answers = (page: Page) => result(page).locator('li[data-shown]');
 const verdict = (page: Page) => result(page).locator('.vote-result-verdict');
+const dayVotes = (page: Page) => page.locator('.day-nominations');
 const nextStep = (page: Page) =>
-  page.locator('.next-action').getByRole('button');
+  page.locator('.next-action').getByRole('button').first();
 
 /**
  * Records, in the page's own time, how long the verdict comes after the
@@ -105,7 +107,7 @@ async function openVote(page: Page, seats?: number) {
   await closeNightPopups(page);
   if (seats) await openSizedFixture(page, 'voting-no-rite', { seats });
   else await openFixture(page, 'voting-no-rite');
-  await expect(page.locator('.storyteller-ballot')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Live votes' })).toBeVisible();
 }
 
 for (const [label, viewport] of [
@@ -115,7 +117,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('the Storyteller watches the answers appear one at a time, the verdict lands within five seconds, then the page moves on', async ({
+    test('the Storyteller watches the answers appear one at a time, the verdict lands within five seconds, then the step leads back to nominations', async ({
       page,
     }) => {
       await openVote(page);
@@ -147,10 +149,14 @@ for (const [label, viewport] of [
         .evaluate((el) => getComputedStyle(el).transform);
       expect(fill).toMatch(/^matrix/);
       await expect(nextStep(page)).toBeEnabled();
-      // Then today's page after a vote: the finished ballot.
+      // The result stays until the Storyteller goes on; the day's votes
+      // stand on the page after it.
       await passTime(page, 2_000);
+      await expect(result(page)).toBeVisible();
+      await expect(nextStep(page)).toHaveAccessibleName('Back to nominations');
+      await nextStep(page).click();
       await expect(result(page)).toBeHidden();
-      await expect(page.locator('.ballots')).toContainText(`${final.yes} yes`);
+      await expect(dayVotes(page)).toContainText(`${final.yes} Yes`);
     });
 
     test('a tap shows the final count and verdict at once, on that tab only, and the timer reads the same', async ({
@@ -163,7 +169,9 @@ for (const [label, viewport] of [
       await withTimer(watcher, () => ({ deadline: 0, remaining: 75 }));
       await motionOn(watcher);
       await watcher.goto('/table');
-      await expect(watcher.locator('.storyteller-ballot')).toBeVisible();
+      await expect(
+        watcher.getByRole('region', { name: 'Live votes' }),
+      ).toBeVisible();
 
       const final = await closeVoting(page.request);
       await expect(result(page)).toBeVisible();
@@ -188,9 +196,10 @@ for (const [label, viewport] of [
       };
       const [a, b] = await Promise.all([clock(page), clock(watcher)]);
       expect(a).toBe(b);
-      // A second tap lets the page move on.
-      await result(page).click({ position: { x: 8, y: 8 } });
+      // The step puts the result away on that tab only.
+      await nextStep(page).click();
       await expect(result(page)).toBeHidden();
+      await expect(result(watcher)).toBeVisible();
       await watcher.close();
     });
 
@@ -201,7 +210,7 @@ for (const [label, viewport] of [
       await closeVoting(page.request);
       await expect(result(page)).toBeVisible();
       await page.reload();
-      await expect(page.locator('.ballots')).toBeVisible();
+      await expect(dayVotes(page)).toBeVisible();
       await expect(result(page)).toHaveCount(0);
     });
 

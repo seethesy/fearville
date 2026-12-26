@@ -23,15 +23,14 @@ export const phaseName: Record<Phase, string> = {
 };
 /**
  * The Storyteller's step that moves each day phase forward, as the day
- * card's button names it: `advance` until the day's review, then `finishDay`.
+ * card's button names it. The day's review has steps of its own.
  */
 export const dayStep: Partial<Record<Phase, string>> = {
   discovery: 'Start discussion',
   discussion: 'Open nominations',
-  nomination: 'Close nominations',
+  nomination: 'End the day',
   defense: 'Open voting',
   voting: 'Close voting',
-  dayReview: 'Start the night',
 };
 export type Player = {
   avatar?: string;
@@ -86,6 +85,20 @@ export type Nomination = {
   threshold: number;
   count?: number;
   invalid?: string[];
+  /** The Storyteller entered or cleared an answer in this vote, so it does
+   * not close by itself on an answer they entered. */
+  entered?: true;
+  /** At a closed vote: the answer a role replaced in the count. Only the
+   * Storyteller is ever sent it. */
+  sway?: Sway;
+};
+/** One player's vote that counts as another's: `own` is their own answer,
+ * `counts` what is counted for them, null for no vote. */
+export type Sway = {
+  player: string;
+  by: string;
+  own: boolean | null;
+  counts: boolean | null;
 };
 export type Message = {
   participants?: string[];
@@ -536,6 +549,12 @@ export type Game = {
   startTold?: Record<string, { task: string; text: string }[]>;
   nightChoiceDeadlines?: Record<string, number>;
   nightChoiceDeadline?: number;
+  /**
+   * When the Storyteller paused tonight's choice time. Every deadline still
+   * ahead at that moment stands still until they resume, which moves it on
+   * by as long as the pause lasted (lib/game/rules/choice-clock.ts).
+   */
+  nightChoicePausedAt?: number;
   nightChoiceRound?: string;
   nightChoiceTasks?: {
     key: string;
@@ -546,6 +565,8 @@ export type Game = {
   }[];
   script?: RoleScript;
   nightChoices?: Record<string, NightChoice>;
+  /** What tonight's finished tasks came to, by task key. Storyteller only. */
+  nightResults?: Record<string, NightResult>;
   hms?: HmsState;
   dawnAnnouncement?: {
     id: string;
@@ -574,6 +595,10 @@ export type Game = {
   bluffs: string[];
   redHerring: string;
   execution: string;
+  /** The Storyteller's ruling that a day has no execution. It holds for that
+   * day and the night after it. `spared` is the leader they let live, which
+   * no player is told before the recap. */
+  noExecution?: { day: number; spared?: string };
   winner: string;
   messages: Message[];
   log: Log[];
@@ -589,6 +614,17 @@ export type Actor = {
 /** Member id of an admin observer credential. Never a seat. */
 export const OBSERVER_ID = 'admin-observer';
 export type Command = { action: string; [key: string]: unknown };
+/** What a night task came to, as the Storyteller's path of the night says it. */
+export type NightResult = {
+  /** The players it was about, as its player chose them. */
+  to?: string[];
+  /** What was told or chosen, in a few words. */
+  answer?: string;
+  /** The player was told something that is not true. */
+  untrue?: boolean;
+  passed?: boolean;
+  skipped?: boolean;
+};
 export type Option = {
   value: string;
   label: string;
@@ -598,6 +634,8 @@ export type Option = {
   reason?: string;
   /** A soft rule: "Override standard rules" makes a disabled option choosable. */
   soft?: boolean;
+  /** When a decision to go back to was made. */
+  at?: number;
 };
 export type Field = {
   key: string;
@@ -625,10 +663,14 @@ export type Control = {
   description: string;
   fields: Field[];
   danger?: boolean;
+  /** The rulings the description runs together, for a page that lists them. */
+  notes?: string[];
   /** The dialog's submit button, when it should not repeat the title. */
   submitLabel?: string;
   /** Why the control cannot be used yet. It shows disabled, with this beside it. */
   reason?: string;
+  /** The table waits for this: a player declared, or owes a declaration. */
+  waiting?: true;
 };
 export const uuid = () => crypto.randomUUID();
 export function newOnline(): OnlineState {

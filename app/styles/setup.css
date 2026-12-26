@@ -1,61 +1,95 @@
-/* The Storyteller's setup (app/table/page/setup-tab.tsx): a step bar of
-   Roles, Seats, Setup and Night Rite, each step's panels and its next bar;
-   and the Lobby tab's Ready to start? panel (app/table/page/host-lobby.tsx). */
+/* The Storyteller's setup (app/table/page/setup-tab.tsx): Roles, Seats, Setup
+   and Night Rite as lanterns along a path, each step's page, and its foot
+   with what is missing over the way on. The path also stands on the Lobby
+   tab (app/table/page/host-lobby.tsx). */
 .setup-tab {
   display: grid;
   gap: 16px;
   min-width: 0;
   margin-bottom: 32px;
 }
+.setup-steps {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+/* The path runs under the lanterns, which stand above and below its line. */
+.setup-steps > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 124px;
+}
+.setup-steps path {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.setup-steps .path-edge {
+  stroke: var(--ink);
+  stroke-width: 7;
+}
+.setup-steps .path-dots {
+  stroke: var(--gold-line);
+  stroke-width: 3.5;
+  stroke-dasharray: 0.1 8;
+}
 .setup-steps ol {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+  height: 126px;
   margin: 0;
-  padding: 5px;
+  padding: 0;
   list-style: none;
-  border-radius: var(--shape-panel);
-  background: var(--frame-quiet);
-  box-shadow: var(--frame-quiet-line);
+}
+.setup-steps li:nth-child(1) {
+  padding-top: 14px;
+}
+.setup-steps li:nth-child(3) {
+  padding-top: 18px;
 }
 .setup-steps button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 0 6px;
+  height: 106px;
+  padding: 0;
   border: 0;
-  border-radius: 10px;
-  background: transparent;
+  background: none;
   color: var(--soft);
-  font-weight: 700;
-  font-size: 0.875rem;
+  font: 400 1.125rem / 1.1 var(--font-heading);
+  text-shadow:
+    0 2px 5px var(--night),
+    0 0 10px var(--night);
   white-space: nowrap;
 }
-.setup-steps button:hover {
-  background: var(--well);
+.setup-steps .lantern {
+  width: 62px;
+  height: 62px;
+  transition: transform var(--motion-press) ease-out;
 }
-/* The open step is lit; the others stay quiet. */
-.setup-steps button[aria-current='step'] {
-  background: var(--amber);
-  box-shadow:
-    inset 0 0 0 1.5px var(--gold-line),
-    var(--glow);
+.setup-steps button:has([data-lit]) {
+  color: var(--bright);
+}
+@media (hover: hover) {
+  .setup-steps button:hover {
+    color: var(--gold-top);
+  }
+}
+/* The open step: a larger lantern over an underlined gold name. */
+.setup-steps [aria-current='step'] {
   color: var(--gold);
+  text-decoration: underline 2px var(--fire);
+  text-underline-offset: 6px;
 }
-.setup-step-mark {
-  display: inline-flex;
+.setup-steps [aria-current='step'] .lantern {
+  transform: translateY(-4px) scale(1.18);
 }
-.setup-step-mark svg {
-  width: 16px;
-  height: 16px;
-  color: var(--good);
-}
-.setup-steps button[data-marked] .setup-step-mark svg {
-  color: var(--gold);
-}
+
 .setup-step {
   display: grid;
   gap: 16px;
@@ -67,110 +101,71 @@
 .setup-step > .panel {
   margin: 0;
 }
-.setup-next {
+
+/* The step's foot. On a phone it is fixed over the bar's fade; on a computer
+   it stays at the foot of the window. */
+.setup-foot {
+  bottom: 0;
+  z-index: 20;
   display: grid;
-  gap: 8px;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--night) 94%, transparent) 26px,
+    var(--night)
+  );
+  pointer-events: none;
 }
-.setup-next .primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
+.setup-foot > * {
+  pointer-events: auto;
 }
-.setup-next .primary svg {
-  width: 18px;
-  height: 18px;
-}
-.setup-left ul {
+.setup-missing {
   margin: 0;
-  padding-left: 18px;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
+  padding: 0 6px 8px;
+  color: var(--gold);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-shadow: 0 1px 4px var(--night);
 }
-@media (max-width: 799px) {
-  /* Phones: the step number over the name, so four steps fit one row. */
-  .setup-steps button {
-    flex-direction: column;
-    gap: 0;
-    min-height: 50px;
-    padding: 4px 2px;
-    font-size: 0.8125rem;
-  }
-  .setup-step-number {
-    display: none;
-  }
-}
-
-/* Ready to start? on the Lobby tab. */
-.lobby-ready h2 {
-  margin-top: 0;
-}
-.ready-rows {
-  margin: 0 0 12px;
+.setup-missing:empty {
   padding: 0;
-  list-style: none;
 }
-.ready-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 58px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
+@media (max-width: 800px) {
+  .setup-foot {
+    position: fixed;
+    left: 0;
+    right: 0;
+    padding: 26px max(16px, env(safe-area-inset-right)) var(--shell-bar-top)
+      max(16px, env(safe-area-inset-left));
+  }
+  .setup-tab {
+    margin-bottom: 100px;
+  }
 }
-.ready-row:last-child {
-  border-bottom: 0;
-}
-.ready-mark {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--good);
-}
-.ready-row[data-marked] .ready-mark {
-  color: var(--gold);
-}
-.ready-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.ready-left {
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-.ready-row .secondary,
-.ready-edit {
-  flex: none;
-  min-width: 60px;
-  min-height: var(--control-small);
-  padding: 0 14px;
-}
-.ready-edit {
-  border: 0;
-  border-radius: var(--shape-small);
-  background: transparent;
-  color: var(--gold);
-  font: 400 1.125rem / 1.15 var(--font-heading);
-}
-.ready-edit:hover {
-  background: var(--well);
-}
-.lobby-ready .actions .primary {
-  width: 100%;
+@media (min-width: 801px) {
+  .setup-foot {
+    position: sticky;
+    justify-items: center;
+    padding: 26px 0 18px;
+  }
+  .setup-foot .primary {
+    width: min(360px, 100%);
+  }
 }
 
-/* The Roles step's script and preset dropdowns and Randomize: one row on a
-   PC, stacked on a phone (components/role-presets.tsx,
-   components/randomize-roles.tsx). */
+/* The Roles step: script, preset and Randomize in one row
+   (components/role-presets.tsx, components/randomize-roles.tsx). */
 .roles-pick-row {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
   margin-bottom: 16px;
   min-width: 0;
+}
+.roles-pick-row:has(.roles-pick-preset) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
 }
 .roles-pick {
   display: flex;
@@ -185,196 +180,328 @@
   max-width: none;
 }
 .roles-randomize {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 48px;
+  min-height: 54px;
+  padding-inline: 18px;
 }
 .roles-randomize svg {
-  width: 18px;
-  height: 18px;
+  flex: none;
+  width: 22px;
+  height: 22px;
 }
-@media (min-width: 768px) {
+@media (max-width: 800px) {
+  /* A list opens under the whole row, and both fields are as tall. */
   .roles-pick-row {
-    flex-direction: row;
-    align-items: flex-end;
+    position: relative;
+    align-items: stretch;
+    gap: 8px;
   }
-  .roles-pick-script,
-  .roles-pick-preset {
-    flex: 1 1 0;
+  .roles-pick .bubble-dropdown {
+    position: static;
+  }
+  .roles-pick .bubble-dropdown,
+  .roles-pick .bubble-trigger {
+    flex: 1;
   }
   .roles-pick-random {
-    flex: none;
+    justify-content: end;
+  }
+  .roles-pick-row:has(.roles-pick-preset) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  }
+  .roles-pick .bubble-trigger {
+    min-height: 54px;
+    padding: 4px 10px;
+  }
+  .roles-pick .bubble-value {
+    padding-block: 0;
+    font-size: 0.875rem;
+    line-height: 1.25;
   }
   .roles-randomize {
-    width: auto;
-    padding-inline: 18px;
+    width: 54px;
+    padding: 0;
+  }
+  .roles-randomize > span {
+    display: none;
+  }
+  .setup-step-roles > .panel {
+    padding: 14px 12px;
+  }
+}
+@media (max-width: 359px) {
+  .roles-pick .bubble-trigger {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .roles-pick .bubble-value {
+    font-size: 0.8125rem;
+  }
+  .roles-randomize {
+    width: 48px;
   }
 }
 
-/* The Roles step's balance card (components/balance-card.tsx). */
-.balance-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0 0 16px;
-  padding: 14px;
-  border-radius: var(--shape-small);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--line);
+/* How many of each side are chosen (components/role-counts.tsx). The row
+   stays at the top of the window while the tiles scroll under it. */
+.role-picker {
+  display: grid;
+  gap: 16px;
   min-width: 0;
 }
-.balance-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 30px;
-}
-.balance-head h3 {
-  flex: 1;
+.role-picker > .panel {
   margin: 0;
-  font-size: 1.3125rem;
 }
-.balance-verdict {
-  padding: 4px 10px;
-  border-radius: var(--shape-chip);
-  box-shadow: inset 0 0 0 1.5px var(--edge);
+.role-counts {
+  position: sticky;
+  top: max(8px, env(safe-area-inset-top));
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  margin: 0;
+  padding: 8px 4px;
+  list-style: none;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+}
+.role-counts li {
+  --team: var(--soft);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  color: var(--team);
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--soft);
+  line-height: 1.2;
 }
-.balance-verdict[data-verdict='Balanced'] {
-  background: var(--good-deep);
-  box-shadow: inset 0 0 0 1.5px var(--good-line);
-  color: var(--good-text);
+.role-counts li + li {
+  border-left: 1px solid var(--line);
 }
-.balance-verdict[data-verdict='Favours Good'],
+.role-counts [data-team='good'] {
+  --team: var(--good);
+}
+.role-counts [data-team='traveler'] {
+  --team: var(--traveler);
+}
+.role-counts [data-team='evil'] {
+  --team: var(--evil);
+}
+.role-counts [data-team='curse'] {
+  --team: var(--curse);
+}
+.role-counts b {
+  color: var(--bright);
+  font-size: 1.5rem;
+}
+.role-counts i {
+  color: var(--mute);
+  font-style: normal;
+}
+.role-counts [data-state='short'] b {
+  color: var(--gold);
+}
+.role-counts [data-state='over'] b {
+  color: var(--evil);
+}
+.role-side {
+  padding: 17px;
+}
+.role-side > h3 {
+  margin: 0 0 12px;
+  font-size: 1.3125rem;
+}
+@media (max-width: 800px) {
+  .role-side {
+    padding: 12px 8px;
+  }
+  .role-side > h3 {
+    margin: 0 4px 10px;
+  }
+  /* Each name takes the room it needs. */
+  .role-counts {
+    grid-template-columns: repeat(var(--across), minmax(max-content, 1fr));
+    padding-inline: 0;
+  }
+  .role-counts li {
+    padding-inline: 3px;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* The balance card (components/balance-card.tsx): a pair of scales with the
+   verdict between the two sides. */
+.balance-card {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 14px 16px;
+}
+.balance-weigh {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+}
+.balance-weigh > svg {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.balance-weigh path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scale-ink {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.scale-post,
+.scale-bar {
+  stroke: var(--gold-line);
+  stroke-width: 5;
+}
+.scale-bar {
+  stroke: var(--gold);
+}
+.scale-chain {
+  stroke: var(--gold-line);
+  stroke-width: 2;
+}
+.scale-pan {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.scale-pin {
+  fill: var(--gold-top);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.scale-wood {
+  stop-color: var(--rope-light);
+}
+.scale-wood-end {
+  stop-color: var(--gold-end);
+}
+.scale-beam,
+.balance-team {
+  transform-box: view-box;
+  transition: var(--motion-expand) var(--ease-out);
+  transition-property: rotate, translate;
+}
+.scale-beam {
+  transform-origin: 165px 34px;
+}
+.balance-value {
+  fill: var(--good);
+  stroke: var(--ink);
+  stroke-width: 4;
+  paint-order: stroke;
+  font: 700 27px / 1 var(--font-figures);
+}
+.balance-team[data-side='evil'] .balance-value {
+  fill: var(--evil);
+}
+.balance-side {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--good);
+  font: 400 1.3125rem / 1.1 var(--font-heading);
+}
+.balance-side[data-side='evil'] {
+  color: var(--evil);
+}
+.balance-side svg {
+  width: 18px;
+  height: 18px;
+  transition: rotate var(--motion-quick) ease;
+}
+.balance-side[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+.balance-verdict {
+  color: var(--bright);
+  font: 400 1.25rem / 1.1 var(--font-heading);
+  text-align: center;
+}
+.balance-verdict[data-verdict='Favours Good'] {
+  color: var(--good);
+}
 .balance-verdict[data-verdict='Favours Evil'] {
-  background: var(--evil-deep);
-  box-shadow: inset 0 0 0 1.5px var(--evil-line);
-  color: var(--evil-text);
+  color: var(--evil);
 }
 .balance-lean,
 .balance-travelers {
   margin: 0;
-  font-size: 0.8125rem;
   color: var(--mute);
+  font-size: 0.875rem;
+  text-align: center;
 }
 .balance-travelers b {
   color: var(--traveler);
 }
-.balance-team {
-  --team: var(--good);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.balance-team[data-team='evil'] {
-  --team: var(--evil);
-}
-.balance-row {
+.balance-totals {
   display: grid;
-  grid-template-columns: 3.2em minmax(0, 1fr) 2.4em;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 34px;
-}
-button.balance-row {
-  grid-template-columns: 3.2em minmax(0, 1fr) 2.4em 18px;
-  min-height: 44px;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--slate);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  color: inherit;
-  text-align: left;
-}
-.balance-name {
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--team);
-}
-.balance-row .balance-meter {
-  margin-top: 0;
-}
-.balance-value {
-  color: var(--bright);
-  font: 700 1.375rem / 1 var(--font-figures);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.balance-chevron {
-  width: 18px;
-  height: 18px;
-  color: var(--mute);
-}
-button.balance-row[aria-expanded='true'] .balance-chevron {
-  transform: rotate(180deg);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 28px;
 }
 .balance-subs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
+  --team: var(--good);
   margin: 0;
-  padding: 0 0 0 calc(3.2em + 10px);
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
   list-style: none;
-  font-size: 0.8125rem;
-  color: var(--mute);
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.balance-subs[data-team='evil'] {
+  --team: var(--evil);
 }
 .balance-subs li {
-  display: inline-flex;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 7.2em minmax(0, 1fr) 2em;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
 }
 .balance-subs b {
   color: var(--bright);
-  font-variant-numeric: tabular-nums;
+  font-size: 1.25rem;
+  text-align: right;
 }
-.balance-subs li[data-curse],
-.balance-subs li[data-curse] b {
+.balance-sub-meter {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--night);
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+.balance-sub-meter span {
+  display: block;
+  height: 100%;
+  background: var(--team);
+}
+.balance-subs li[data-curse] {
+  --team: var(--curse);
   color: var(--curse);
 }
-@media (max-width: 767px) {
-  .balance-subs {
-    flex-direction: column;
-    gap: 6px;
-    padding: 4px 8px 8px;
-    font-size: 0.8125rem;
-  }
-  .balance-subs li {
-    display: grid;
-    grid-template-columns: 7.5em minmax(0, 1fr) 2.4em;
-    align-items: center;
-    gap: 8px;
-  }
-  .balance-subs b {
-    text-align: right;
-  }
-  .balance-sub-meter {
-    height: 6px;
-    overflow: hidden;
-    border-radius: 999px;
-    background: var(--line);
-  }
-  .balance-sub-meter span {
-    display: block;
-    height: 100%;
-    background: var(--team);
-  }
-  .balance-subs li[data-curse] .balance-sub-meter span {
-    background: var(--curse);
-  }
-}
 
-/* The Seats step (app/table/page/lobby-seat-grid.tsx): the To place card
-   (components/role-assignment-palette.tsx) beside the seats on a PC and above
-   them on a phone. Each seat row ends with its role and curse chips, or the
-   Place button for the held one. Chips take their team's color, and the
-   held one fills with it. */
+/* The Seats step (app/table/page/lobby-seat-grid.tsx): every player with
+   their role and the curse under it, and the tray with what is left to place
+   (components/role-assignment-palette.tsx). On a phone the tray stands on the
+   step's foot, over the page's bottom bar; on a computer it stays beside the
+   players. */
 .seat-placement {
   display: grid;
   gap: 16px;
@@ -384,163 +511,278 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
 .seat-placement > .panel {
   margin: 0;
 }
+.seat-placement-seats {
+  padding: 12px 17px;
+}
+.to-place {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px 12px;
+  padding: 14px 16px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+}
+.to-place h2 {
+  margin: 0;
+  font-size: 1.3125rem;
+  white-space: nowrap;
+}
+.to-place h2 .figure {
+  color: var(--gold);
+  font-size: 1.5rem;
+}
+.to-place-say {
+  margin: 0;
+  color: var(--gold);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.to-place > .place-chips {
+  grid-column: 1 / -1;
+}
+.to-place[data-over] {
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
+}
+.place-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 999px) {
+  .seat-placement {
+    padding-bottom: 170px;
+  }
+  .seat-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    padding: 26px max(16px, env(safe-area-inset-right)) var(--shell-bar-top)
+      max(16px, env(safe-area-inset-left));
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--night) 94%, transparent) 26px,
+      var(--night)
+    );
+    pointer-events: none;
+  }
+  .seat-dock > * {
+    pointer-events: auto;
+  }
+  .seat-dock .setup-foot {
+    position: static;
+    padding: 10px 0 0;
+    background: none;
+  }
+  /* One row of chips, which scrolls sideways. */
+  .to-place {
+    padding: 9px 12px 3px;
+  }
+  .to-place > .place-chips {
+    flex-wrap: nowrap;
+    margin: 0 -12px;
+    padding: 2px 12px 9px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .to-place .place-chips > * {
+    flex: none;
+  }
+}
+/* A tablet has the sidebar beside the page. */
+@media (min-width: 801px) and (max-width: 999px) {
+  .seat-dock {
+    left: var(--nav-width);
+  }
+}
 @media (min-width: 1000px) {
   .seat-placement {
     grid-template-columns: 320px minmax(0, 1fr);
   }
+  .seat-placement-seats {
+    grid-area: 1 / 2;
+  }
+  .seat-dock {
+    display: contents;
+  }
   .to-place {
     position: sticky;
     top: 16px;
+    grid-area: 1 / 1;
+  }
+  .seat-dock .setup-foot {
+    grid-column: 1 / -1;
   }
 }
-.to-place {
-  display: grid;
-  gap: 12px;
-  padding: 18px 20px;
-}
-.to-place-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.to-place-head h2 {
-  flex: 1 0 auto;
-  margin: 0;
-  font-size: 1.6rem;
-  white-space: nowrap;
-}
-.to-place-head .players-count[data-team='curse'] {
-  box-shadow: inset 0 0 0 1.5px var(--curse-line);
-  color: var(--curse);
-}
-.to-place p {
-  margin: 0;
-}
-.to-place-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.to-place-done {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted-foreground);
-}
-.to-place-done svg {
-  width: 18px;
-  height: 18px;
-  color: var(--good);
-}
-.seat-placement-seats {
-  padding: 12px 20px;
-}
-/* A seat's chips sit after the name, or on a line of their own under it when
-   the name would not fit beside them. */
-.seat-placement-seats .player-row {
-  flex-wrap: wrap;
-}
-.seat-placement-seats .player-row-name {
-  min-width: 6em;
-}
+
+/* A player's role, and the curse under it in the same width. */
 .place-slot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  display: grid;
+  flex: none;
+  gap: 5px;
+  width: 164px;
   margin-left: auto;
+}
+.place-slot > * {
+  width: 100%;
+}
+@media (max-width: 420px) {
+  .place-slot {
+    width: 140px;
+  }
+}
+@media (max-width: 359px) {
+  .place-slot {
+    width: 134px;
+  }
+  .place-slot > .place-chip,
+  .place-slot > .place-here {
+    gap: 5px;
+    padding-inline: 9px;
+    font-size: 0.875rem;
+  }
 }
 .place-chip,
 .place-here {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 4px 12px;
   border-radius: var(--shape-small);
+  font-size: 0.9375rem;
   font-weight: 700;
-  font-size: 0.875rem;
-  line-height: 1.2;
+  line-height: 1.15;
   text-align: left;
-  touch-action: manipulation;
 }
 .place-chip {
-  --tc: var(--soft);
-  --tl: var(--edge);
-  --ti: var(--ink);
-  border: 1.5px solid var(--tl);
-  background: var(--well);
+  --tc: var(--teal-line);
+  border: 0;
+  background: linear-gradient(
+    color-mix(in srgb, var(--tc) 38%, var(--teal-end)),
+    color-mix(in srgb, var(--tc) 16%, var(--slate-end))
+  );
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 72%, var(--ink)),
+    0 0 0 2px var(--ink),
+    0 3px 5px #0007;
   color: var(--bright);
   cursor: grab;
 }
 .place-chip[data-team='good'] {
   --tc: var(--good);
-  --tl: var(--good-line);
-  --ti: var(--good-ink);
 }
 .place-chip[data-team='traveler'] {
   --tc: var(--traveler);
-  --tl: var(--traveler-line);
-  --ti: var(--traveler-ink);
 }
 .place-chip[data-team='evil'] {
   --tc: var(--horror);
-  --tl: var(--evil-line);
-  --ti: var(--evil-ink);
 }
 .place-chip[data-team='curse'] {
   --tc: var(--curse);
-  --tl: var(--curse-line);
-  --ti: var(--curse-ink);
 }
-.place-chip svg {
+.place-chip > svg {
   flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--tc);
+  width: 26px;
+  height: 26px;
+  margin-left: -4px;
 }
-.place-chip:hover {
-  border-color: var(--tc);
+.place-chip.is-player > .portrait-stage {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-left: -5px;
 }
+.place-chip > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .place-chip:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+}
+/* Held: raised, with a gold line and lantern light. */
 .place-chip[aria-pressed='true'] {
-  border-color: var(--gold-top);
-  background: var(--tc);
-  box-shadow: var(--glow);
-  color: var(--ti);
-}
-.place-chip[aria-pressed='true'] svg {
-  color: var(--ti);
+  box-shadow:
+    inset 0 0 0 2.5px var(--gold),
+    0 0 0 2px var(--ink),
+    0 0 16px var(--fire);
+  transform: translateY(-2px);
 }
 /* Where the held chip can go: a dashed gold edge. */
 .place-chip.is-target {
-  border-style: dashed;
-  border-color: var(--gold);
+  outline: 2px dashed var(--gold);
+  outline-offset: -2px;
 }
-.place-here {
-  border: 1.5px dashed var(--gold);
-  background: var(--amber-deep);
+.place-chip.is-blocked {
+  filter: grayscale(0.85) brightness(0.62);
+}
+.place-here,
+.place-empty {
+  justify-content: center;
+  border: 2px dashed var(--gold-line);
+  background: color-mix(in srgb, var(--amber-deep) 70%, transparent);
   color: var(--gold);
 }
-.place-here:hover {
-  background: var(--amber);
+.place-here.is-blocked {
+  border-color: var(--edge);
+  background: none;
+  color: var(--mute);
 }
-.place-chip:disabled,
-.place-here:disabled {
-  cursor: not-allowed;
-}
-.place-chip:disabled:not(.action-pending),
-.place-here:disabled:not(.action-pending) {
-  opacity: 0.45;
+@media (hover: hover) {
+  .place-here:hover:not(:disabled) {
+    background: var(--amber);
+  }
 }
 .place-empty {
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-color: var(--edge);
+  border-radius: var(--shape-small);
+  background: none;
+  color: var(--mute);
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
-/* A seat the held curse can't go on (not a Villager). */
-.player-row.is-blocked {
-  opacity: 0.55;
+:is(.place-chip, .place-here):disabled:not(.action-pending) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Something held by the pointer (hooks/use-drag-place.ts): its place stays,
+   dim, and a copy of it follows. A press that lifts selects no words. */
+[data-drag] {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-drag='grip'] {
+  touch-action: none;
+}
+[data-lifted]:not(.drag-ghost) {
+  opacity: 0.35;
+}
+.drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  margin: 0;
+  filter: drop-shadow(0 8px 12px var(--night)) brightness(1.1);
+  pointer-events: none;
+}
+.place-chip[data-over] {
+  box-shadow: var(--frame-chosen-line);
+  filter: brightness(1.2);
 }
 
 /* The Setup step: a card per setup decision, with a summary list on a PC. */
@@ -641,6 +883,14 @@ button.balance-row[aria-expanded='true'] .balance-chevron {
 }
 .decision-card p {
   margin: 0;
+}
+@media (max-width: 800px) {
+  .decision-card {
+    padding: 14px 8px;
+  }
+  .decision-card > :not(.role-grid, .player-tiles) {
+    margin-inline: 6px;
+  }
 }
 .decision-missing {
   display: flex;

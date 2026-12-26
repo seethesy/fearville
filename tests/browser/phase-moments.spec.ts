@@ -52,9 +52,10 @@ async function playerDevice(owner: Page, seat: string) {
 
 /** The day ends with no nomination: Nominations, then the night. */
 async function startNight(page: Page) {
-  await press(page, 'Close nominations');
-  await expect(heading(page)).toHaveText('Execution review');
-  await press(page, 'Start the night');
+  await press(page, 'End the day');
+  await expect(heading(page)).toHaveText('End of the day');
+  await press(page, 'No execution');
+  await press(page, 'Start night 2');
 }
 
 for (const [label, viewport] of [

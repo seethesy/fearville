@@ -194,23 +194,27 @@ function DayEnd({
   name,
   doomed,
 }: Pick<TableContext, 'game' | 'name'> & { doomed: string }) {
-  const { leader, execution } = game;
-  const who = execution || (leader.tied ? '' : leader.target);
+  const { leader, execution, noExecution } = game;
+  const who = execution || (leader.tied || noExecution ? '' : leader.target);
   const mine = who === game.me;
   const title = execution
     ? `${mine ? 'You were' : `${name(execution)} was`} executed`
-    : who
-      ? `${mine ? 'You are' : `${name(who)} is`} to be executed`
-      : 'No one is to be executed';
+    : noExecution
+      ? 'No one was executed'
+      : who
+        ? `${mine ? 'You are' : `${name(who)} is`} to be executed`
+        : 'No one is to be executed';
+  const ruled = !!execution || noExecution;
   return (
     <>
       {who && <Stage game={game} nominee={who} doomed={doomed} />}
       <section className="panel day-box">
         <h2>{title}</h2>
         <p>
-          {!execution && leader.tied && 'The vote is tied. '}
-          {!execution && !leader.tied && !who && 'No one had enough votes. '}
-          {execution
+          {/* Why nobody is executed is only said while it is the count alone. */}
+          {!ruled && leader.tied && 'The vote is tied. '}
+          {!ruled && !leader.tied && !who && 'No one had enough votes. '}
+          {ruled
             ? 'The Storyteller settles any character effects, then the night begins.'
             : 'The Storyteller confirms the day’s decision and any character effects before the night.'}
         </p>

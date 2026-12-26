@@ -3,9 +3,9 @@
 // starts). Setup shows Roles, Seats, Setup and Night Rite in order; any step
 // opens in one tap, and a step is marked while the server reports something
 // left to do there. The marks clear without a reload as each requirement is
-// met. The Lobby tab's Ready to start? lists the steps with Fix to open
-// each, and Start the first night stays disabled with "Fix the marked steps
-// to start." while any step is marked. Phone (390×844) and desktop width.
+// met. The Lobby tab has the same four lanterns, a line for each step that
+// says what is missing, and Start the first night, which stays disabled and
+// names the first thing missing. Phone (390×844) and desktop width.
 import { expect, test, type Page } from '@playwright/test';
 import {
   PHONE,
@@ -14,7 +14,6 @@ import {
   expectNoSidewaysScroll,
   onPhone,
   openSizedFixture,
-  openTab,
   placeRoleSet,
   skipTutorials,
 } from './support';
@@ -29,8 +28,11 @@ const step = (page: Page, name: string) =>
     .getByRole('button', { name: new RegExp(`^${name},`) });
 const start = (page: Page) =>
   page.getByRole('button', { name: 'Start the first night', exact: true });
-const ready = (page: Page) =>
-  page.getByRole('region', { name: 'Ready to start?' });
+/** The Lobby's lines: what each step still needs. */
+const missing = (page: Page) =>
+  page.getByRole('list', { name: 'Left to do' }).getByRole('listitem');
+/** What an open step still needs, over the button to the next one. */
+const foot = (page: Page) => page.locator('.setup-missing:visible');
 
 /** The step's mark, as the step button names it. */
 async function expectMarked(page: Page, name: string, marked: boolean) {
@@ -76,15 +78,12 @@ for (const [label, size] of [
     await expect(page.getByRole('tab').nth(0)).toHaveAccessibleName('Lobby');
     await expect(page.getByRole('tab').nth(1)).toHaveAccessibleName('Setup');
 
-    // Ready to start?: Start is disabled and says why; Fix opens the step.
-    await expect(ready(page)).toBeVisible();
+    // Start is disabled and names the first thing missing; a lantern opens
+    // its step.
+    await expect(missing(page).first()).toContainText(/^Roles\s*Choose /);
     await expect(start(page)).toBeDisabled();
-    await expect(start(page)).toHaveAccessibleDescription(
-      'Fix the marked steps to start.',
-    );
-    await ready(page)
-      .getByRole('button', { name: 'Fix roles and curses chosen' })
-      .click();
+    await expect(start(page)).toHaveAccessibleDescription(/^Roles Choose /);
+    await step(page, 'Roles').click();
     await expect(page.getByRole('tab', { name: 'Setup' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -109,46 +108,46 @@ for (const [label, size] of [
     await expectMarked(page, 'Seats', true);
 
     // Seats: placing every role and the curse clears the mark.
-    await roles.getByRole('button', { name: /^Next: seats/ }).click();
+    await roles.getByRole('button', { name: 'Next: Seats' }).click();
     await expect(step(page, 'Seats')).toHaveAttribute('aria-current', 'step');
     await placeRoleSet(page);
     await expectMarked(page, 'Seats', false);
-    // Setup still has picks to make; its next bar lists them.
+    // Setup still has picks to make; its foot lists them and leads on.
     await step(page, 'Setup').click();
-    const setup = page.getByRole('region', { name: 'Setup step' });
-    await expect(
-      setup.getByRole('button', { name: /^Next: Night Rite/ }),
-    ).toBeDisabled();
-    await expect(setup).toContainText('Choose a target for');
+    await expect(foot(page)).toContainText('Still to choose: Horror masks');
+    await page
+      .getByRole('region', { name: 'Setup step' })
+      .getByRole('button', { name: 'Next: Night Rite' })
+      .click();
+    await expect(step(page, 'Night Rite')).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
 
     // Night Rite: a seat out of its vigil marks the step; Shuffle clears it.
-    await step(page, 'Night Rite').click();
     const rite = page
       .getByRole('region', { name: 'Night Rite step' })
       .getByRole('region', { name: 'Night Rite', exact: true });
+    await rite.getByRole('button', { name: /^Player 2, in / }).click();
     await rite
-      .getByRole('radiogroup', { name: 'Player 2’s vigil', exact: true })
-      .getByRole('radio', { name: 'Not placed', exact: true })
+      .getByRole('button', { name: 'Take Player 2 out of the vigil' })
       .click();
-    await rite.getByRole('button', { name: 'Save Rite setup' }).click();
     await expectMarked(page, 'Night Rite', true);
+    await expect(foot(page)).toHaveText('1 player not in a vigil.');
     await rite.getByRole('button', { name: 'Shuffle vigils' }).click();
     await expectMarked(page, 'Night Rite', false);
     await expectNoSidewaysScroll(page);
 
-    // The Lobby's rows follow: only the setup picks are left.
-    await openTab(page, 'Lobby');
-    for (const row of [
-      'Roles and curses chosen',
-      'Roles and curses placed on seats',
-      'Everyone in a vigil',
-    ])
-      await expect(
-        ready(page).getByRole('button', { name: `Edit ${row.toLowerCase()}` }),
-      ).toBeVisible();
-    await expect(
-      ready(page).getByRole('button', { name: 'Fix setup decisions made' }),
-    ).toBeVisible();
+    // The last step leads back to the Lobby, where only the setup picks are
+    // left.
+    await page.getByRole('button', { name: 'Finish setup' }).click();
+    await expect(page.getByRole('tab', { name: 'Lobby' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(missing(page)).toHaveCount(1);
+    await expect(missing(page)).toContainText('Still to choose: Horror masks');
+    for (const name of STEPS) await expectMarked(page, name, name === 'Setup');
     await expect(start(page)).toBeDisabled();
   });
 

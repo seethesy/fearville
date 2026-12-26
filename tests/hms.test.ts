@@ -18,6 +18,8 @@ import { pendingDeath, livingNeighbors } from '../lib/game/hms.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
 import { HMS_ROLES, HMS_FIRST, HMS_OTHER, role } from '../lib/game/types.ts';
+import { settled } from './night-answer.ts';
+import { nightOrWinner } from './end-day.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -150,7 +152,12 @@ function resolve(g: Game, c: Record<string, unknown> = {}) {
       if (!base[k])
         base[k] = t.role === 'medium' ? g.hms!.nightStartDead[0] : others[i].id;
     });
-  return execute(g, host, { ...base, ...c, action: 'night' }, after(g));
+  return execute(
+    g,
+    host,
+    settled(g, { ...base, ...c, action: 'night' }, clock),
+    after(g),
+  );
 }
 // Tasks that would kill or infect are skipped unless a player chose.
 const HARMFUL = ['miasma', 'grimreaper', 'werewolf', 'nightmare'];
@@ -963,12 +970,7 @@ void test('a saved table holding retired roles loads and can be finished', () =>
     later(),
   );
   while (pendingDeath(saved)) deaths(saved);
-  execute(
-    saved,
-    host,
-    { action: 'finishDay', override: true, reason: 'testing' },
-    later(),
-  );
+  nightOrWinner(saved, later());
   assert.equal(saved.phase, 'ended');
   assert.match(saved.winner, /Good/);
 });

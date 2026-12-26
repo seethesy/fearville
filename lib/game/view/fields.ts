@@ -26,6 +26,8 @@ export const num = (
   max = 3600,
 ): Field => ({ key, label, type: 'number', value, min, max, required: true });
 export const optional = [{ value: '', label: 'None' }];
+/** The answer that a death is not moved to anybody, where one is required. */
+export const NOBODY = 'none';
 export const overrideFields: Field[] = [
   check('override', 'Override standard rules'),
 ];

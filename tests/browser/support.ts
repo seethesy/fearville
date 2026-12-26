@@ -369,9 +369,12 @@ export async function withTimer(
             },
         {
           action: 'extend',
-          title: 'Add time',
-          description: 'Extend this timer.',
-          fields: [token],
+          title: 'Change the time',
+          description: 'Add seconds to this timer, or take them off.',
+          fields: [
+            token,
+            { key: 'seconds', label: 'Seconds', type: 'number', value: 15 },
+          ],
         },
       ];
     }
@@ -489,18 +492,73 @@ export async function viewAs(page: Page, name: string) {
   );
 }
 
-/**
- * The seat that acts in a Storyteller night task, read from the
- * night order ("Monster · Player 5" gives "Player 5").
- */
+/** The Storyteller's lanterns at night, one for each task. */
+export const nightPath = (page: Page) =>
+  page.getByRole('list', { name: 'Tonight’s order' }).locator(':scope > li');
+
+/** A task's lantern, e.g. "Succubus", whoever holds the role. */
+export const lantern = (page: Page, task: string) =>
+  nightPath(page).filter({
+    has: page.locator('h3, .night-name > strong').getByText(task, {
+      exact: true,
+    }),
+  });
+
+/** The open task: everything it needs, in the gold frame. */
+export const openTask = (page: Page, task: string) =>
+  page.getByRole('region', { name: new RegExp(`^${task}( · |$)`) });
+
+/** The seat that acts in a Storyteller night task, read from its lantern. */
 export async function nightTaskPlayer(page: Page, task: string) {
-  const item = page
-    .getByRole('listitem')
-    .filter({ hasText: new RegExp(`${task} · Player \\d+`) });
+  const item = lantern(page, task);
   await expect(item).toHaveCount(1);
-  return new RegExp(`${task} · (Player \\d+)`).exec(
-    (await item.textContent()) ?? '',
-  )![1];
+  return /Player \d+/.exec(
+    (await item
+      .locator('.night-card-head p, .night-name > small')
+      .textContent()) ?? '',
+  )![0];
+}
+
+/** The Storyteller resolves the open Monster task with this victim. */
+export async function killTonight(page: Page, victim: string) {
+  const monster = openTask(page, 'Monster');
+  await monster
+    .getByRole('group', { name: 'Chosen player' })
+    .getByRole('button', { name: new RegExp(`^${victim}(?!\\d)`) })
+    .click();
+  await monster.getByRole('button', { name: 'Resolve' }).click();
+  await expect(lantern(page, 'Monster')).toContainText('Done');
+}
+
+/** Skip the open task, through the question it asks first. */
+export async function skipNightTask(page: Page, task: string) {
+  await openTask(page, task)
+    .getByRole('button', { name: 'Skip', exact: true })
+    .click();
+  const confirm = page.getByRole('alertdialog', {
+    name: new RegExp(`^Skip ${task}( · Player \\d+)?\\?$`),
+  });
+  await confirm.getByRole('button', { name: 'Skip task' }).click();
+  await expect(openTask(page, task)).toHaveCount(0);
+}
+
+/**
+ * Night 2 without the Night Rite: the Monster kills `victim`, the rest of the
+ * night is skipped and the feared neighbor chosen, so one tap announces it.
+ */
+export async function readyDawn(page: Page, victim: string) {
+  await killTonight(page, victim);
+  for (const task of ['Succubus', 'Judge', 'Tracker'])
+    await skipNightTask(page, task);
+  await page.getByRole('button', { name: 'Go to dawn' }).click();
+  await page
+    .getByRole('group', { name: 'Which neighbor is feared next night?' })
+    .getByRole('button')
+    .first()
+    .click();
+  const announce = page.getByRole('button', { name: 'Announce 1 death' });
+  await expect(announce).toBeEnabled();
+  return announce;
 }
 
 /**
@@ -547,21 +605,38 @@ export async function openTab(page: Page, name: string) {
 
 /**
  * Open the Storyteller's in-play Seats tab and return a player's row: a
- * table row on a PC, or a phone row opened to show its Message and Edit seat.
+ * table row on a PC, and on a phone the button that opens their sheet.
  */
 export async function seatRow(page: Page, name: string) {
   await openTab(page, 'Seats');
-  const row = page
+  return page
     .getByRole('tabpanel', { name: 'Seats' })
     .locator('tbody tr, .seat-item')
     .filter({ has: page.getByText(name, { exact: true }) });
-  const head = row.locator('.seat-item-head');
-  if (
-    (await head.count()) &&
-    (await head.getAttribute('aria-expanded')) !== 'true'
-  )
-    await head.click();
-  return row;
+}
+
+/** Open a player's sheet from their row in the Seats tab. */
+export async function openSeat(page: Page, name: string) {
+  const row = await seatRow(page, name);
+  const edit = row.getByRole('button', { name: /^Edit seat \d+ · / });
+  await ((await edit.count()) ? edit : row).click();
+  const sheet = page.getByRole('dialog', { name, exact: true });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/**
+ * Save an open player's sheet. With another role or life (`asks`) it asks one
+ * question first.
+ */
+export async function saveSeat(page: Page, sheet: Locator, asks = false) {
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  if (asks)
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Save', exact: true })
+      .click();
+  await expect(sheet).toBeHidden();
 }
 
 /**
@@ -602,8 +677,8 @@ export async function chooseFromDropdown(
 /**
  * In the Seats step, place every role (and, unless `curses` is false, every
  * curse) still in To place, one at a time: tap its chip, then the first
- * empty seat's Place button (a curse offers it on Villagers only). Opens the
- * Seats step first.
+ * player without a role, or for a curse the first one it may go on. Opens
+ * the Seats step first.
  */
 export async function placeRoleSet(page: Page, { curses = true } = {}) {
   await openSetupStep(page, 'Seats');
@@ -614,8 +689,17 @@ export async function placeRoleSet(page: Page, { curses = true } = {}) {
       name: curses ? /, not placed$/ : /(?<! curse), not placed$/,
     });
   for (let left = await chips.count(); left > 0; left--) {
+    const name = (await chips.first().getAttribute('aria-label'))!;
     await chips.first().click();
-    await step.locator('button.place-here').first().click();
+    // A role goes to a player without one, a curse to one without a curse:
+    // their role takes it.
+    await (
+      name.includes(' curse, ')
+        ? step.locator('[data-place-chip^="role:"][aria-label^="Place "]')
+        : step.locator('button.place-here')
+    )
+      .first()
+      .click();
     await expect(chips).toHaveCount(left - 1);
   }
 }

@@ -22,6 +22,7 @@ import {
   motionOn,
   openFixture,
   passTime,
+  openSeat,
   seatRow,
   skipTutorials,
   viewAs,
@@ -188,43 +189,24 @@ for (const [label, viewport] of [
         expect(pop.duration).toBe(reduced ? '0s' : '0.22s');
         expect((await boxOf(code)).width).toBe(width);
 
-        // A phone's seat row opens its panel smoothly.
-        const row = await seatRow(page, 'Player 3');
-        const panel = row.locator('.seat-item-actions');
-        if (await panel.count()) {
-          await expect(panel).toHaveClass(/tap-expand/);
-          const open = await animationOf(panel);
-          expect(open.name).toBe('tap-drop');
-          expect(open.duration).toBe(reduced ? '0s' : '0.22s');
-        }
-
-        // A dialog's action waits, then shows Done before it closes; under
-        // Reduce motion the dialog closes at once, with no Done.
-        const label = 'Edit seat 3 · Player 3';
-        await row.getByRole('button', { name: label, exact: true }).click();
-        const edit = page.getByRole('dialog', { name: label });
-        await edit
-          .getByRole('checkbox', { name: 'Alive', exact: true })
+        // A sheet's action waits, then shows Done before it closes; under
+        // Reduce motion the sheet closes at once, with no Done.
+        const sheet = await openSeat(page, 'Player 3');
+        await sheet
+          .getByRole('button', { name: 'Protected', exact: true })
           .click();
         await watchForDone(page);
-        await edit.getByRole('button', { name: label, exact: true }).click();
+        await sheet.getByRole('button', { name: 'Save', exact: true }).click();
         if (!reduced) {
-          const done = edit.getByRole('button', { name: 'Done' });
+          const done = sheet.getByRole('button', { name: 'Done' });
           await expect(done).toBeVisible();
           await expect(done).toBeDisabled();
         }
-        await closesAfterDone(edit);
+        await closesAfterDone(sheet);
         expect(await sawDone(page)).toBe(!reduced);
-        await expect(row.locator('.life-state')).toHaveText('Dead');
-
-        // The phone row closes smoothly too, then its panel leaves.
-        const head = row.locator('.seat-item-head');
-        if (await head.count()) {
-          await head.click();
-          await expect(head).toHaveAttribute('aria-expanded', 'false');
-          if (!reduced) await expect(panel).toHaveClass(/is-closing/);
-          await expect(panel).toHaveCount(0);
-        }
+        await expect(await seatRow(page, 'Player 3')).toContainText(
+          'Protected',
+        );
       });
 
       test('an inline error rises in beside its field', async ({ page }) => {

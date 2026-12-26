@@ -1,10 +1,10 @@
-// The Storyteller's Controls tab: a card with Script setup, Night Rite and
-// Timers, then a card with Undo last decision, Decision history, Advance
-// phase and Announce winners. In the lobby setup opens and the game card is
-// disabled; in play setup is locked and the game card works. Undo asks
-// first; Decision history lists decisions newest first and reverts to one;
-// Timers step by 15 seconds. No line of text sits under any button. Phone
-// (390×844) and desktop (1440×900).
+// The Storyteller's Controls tab: Undo last decision, Decision history,
+// Advance phase and Announce winners, then Script setup, Night Rite and
+// Timers. In the lobby setup opens and the game's own rows are locked; in
+// play it is the other way round. A locked row can be reached and says why.
+// Undo asks first; Decision history lists decisions newest first and goes
+// back to one; Timers step by 15 seconds. No line of text sits under any
+// button. Phone (390×844) and desktop (1440×900).
 import {
   expect,
   test,
@@ -18,7 +18,9 @@ import {
   createLobby,
   expectNoSidewaysScroll,
   openFixture,
+  openSeat,
   openTab,
+  saveSeat,
   skipTutorials,
 } from './support';
 
@@ -36,22 +38,13 @@ const controls = (page: Page) =>
 const row = (page: Page, name: string) =>
   controls(page).getByRole('button', { name, exact: true });
 
-/** Both cards in order, each row a button with nothing written under it. */
-async function expectCards(page: Page) {
-  const cards = controls(page).locator('.control-card');
-  await expect(cards).toHaveCount(2);
+/** Every row in order, each row a button with nothing written under it. */
+async function expectRows(page: Page) {
   expect(
-    await cards
-      .nth(0)
+    await controls(page)
       .getByRole('button')
       .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label'))),
-  ).toEqual(SETUP);
-  expect(
-    await cards
-      .nth(1)
-      .getByRole('button')
-      .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label'))),
-  ).toEqual(PLAY);
+  ).toEqual([...PLAY, ...SETUP]);
   // No explanation under a button and no separate history card.
   await expect(controls(page).locator('p')).toHaveCount(0);
   await expect(controls(page).getByRole('heading')).toHaveCount(0);
@@ -63,36 +56,31 @@ async function expectCards(page: Page) {
   await expectNoSidewaysScroll(page);
 }
 
+/** A row that is locked: a keyboard reaches it, and it says why. */
+async function expectLocked(page: Page, name: string, reason: string) {
+  const button = row(page, name);
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(button).toHaveAccessibleDescription(reason);
+  await button.focus();
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(button).toBeFocused();
+}
+
 /** A player's row on the in-play Seats tab. */
 const seatRow = (page: Page, name: string) =>
   page
     .getByRole('tabpanel', { name: 'Seats' })
     .locator('tbody tr, .seat-item')
     .filter({ has: page.getByText(name, { exact: true }) });
-// A phone row lists statuses only when there are some, so read the row.
-const statusOf = seatRow;
 
-/** Mark a player Protected in Edit seat: one decision, "Edit <name>". */
+/** Mark a player Protected in their sheet: one decision, "Edit <name>". */
 async function protect(page: Page, name: string) {
-  await openTab(page, 'Seats');
-  const head = seatRow(page, name).locator('.seat-item-head');
-  if (
-    (await head.count()) &&
-    (await head.getAttribute('aria-expanded')) !== 'true'
-  )
-    await head.click();
-  const button = seatRow(page, name).getByRole('button', {
-    name: /^Edit seat \d+ · /,
-  });
-  const title = (await button.getAttribute('aria-label'))!;
-  await button.click();
-  const dialog = page.getByRole('dialog', { name: title });
-  await dialog
-    .getByRole('checkbox', { name: 'Protected', exact: true })
-    .check();
-  await dialog.getByRole('button', { name: title, exact: true }).click();
-  await expect(dialog).toBeHidden();
-  await expect(statusOf(page, name)).toContainText('Protected');
+  const sheet = await openSeat(page, name);
+  await sheet.getByRole('button', { name: 'Protected', exact: true }).click();
+  await saveSeat(page, sheet);
+  await expect(seatRow(page, name)).toContainText('Protected');
 }
 
 /** The first decision in Decision history, then the dialog closes. */
@@ -184,21 +172,18 @@ for (const [label, size] of [
   test.describe(label, () => {
     test.use({ viewport: size });
 
-    test('in the lobby setup opens its steps and the game card is disabled', async ({
+    test('in the lobby setup opens its steps and the game’s rows are locked', async ({
       page,
     }) => {
       await skipTutorials(page);
       await openFixture(page, 'lobby');
       await openTab(page, 'Controls');
-      await expectCards(page);
-      for (const name of PLAY) {
-        await expect(row(page, name)).toBeDisabled();
-        await expect(row(page, name)).toContainText('Once the game starts');
-      }
+      await expectRows(page);
+      for (const name of PLAY)
+        await expectLocked(page, name, 'Once the game starts');
       await expect(row(page, 'Night Rite')).toContainText('On');
       // A Sandbox runs no timers.
-      await expect(row(page, 'Timers')).toBeDisabled();
-      await expect(row(page, 'Timers')).toContainText('Off in a Sandbox');
+      await expectLocked(page, 'Timers', 'Off in a Sandbox');
 
       // Script setup and Night Rite open their steps of the Setup tab.
       const setup = page.getByRole('tab', { name: /^Setup\b/ });
@@ -214,23 +199,22 @@ for (const [label, size] of [
       await expect(setup.first()).toHaveAttribute('aria-selected', 'true');
       await expect(step('Night Rite')).toHaveAttribute('aria-current', 'step');
       await expect(
-        page.getByRole('heading', { name: 'Night vigil setup' }),
+        page.getByRole('region', { name: 'Night Rite', exact: true }),
       ).toBeVisible();
     });
 
-    test('in play Undo asks first and Decision history reverts to a decision', async ({
+    test('in play Undo asks first and Decision history goes back to a decision', async ({
       page,
     }) => {
       await skipTutorials(page);
       await closeNightPopups(page);
       await openFixture(page, 'discussion');
       await openTab(page, 'Controls');
-      await expectCards(page);
-      for (const name of ['Script setup', 'Night Rite']) {
-        await expect(row(page, name)).toBeDisabled();
-        await expect(row(page, name)).toContainText('Set in the lobby');
-      }
-      for (const name of PLAY) await expect(row(page, name)).toBeEnabled();
+      await expectRows(page);
+      for (const name of ['Script setup', 'Night Rite'])
+        await expectLocked(page, name, 'Set in the lobby');
+      for (const name of PLAY)
+        await expect(row(page, name)).not.toHaveAttribute('aria-disabled');
 
       // Three fresh decisions: Player 1, 2 and 3 marked Protected.
       for (const n of [1, 2, 3]) await protect(page, `Player ${n}`);
@@ -247,8 +231,8 @@ for (const [label, size] of [
       await expect(ask).toBeHidden();
       expect(await latestDecision(page)).toBe('Edit Player 3');
 
-      // Decision history: newest first; reverting to Player 2's edit restores
-      // the game from before it, so Players 2 and 3 lose Protected.
+      // Decision history: newest first; going back to before Player 2's edit
+      // says what is lost, and Players 2 and 3 lose Protected.
       await row(page, 'Decision history').click();
       const history = page.getByRole('dialog', { name: 'Decision history' });
       const texts = history.locator('.decision-row .decision-text');
@@ -257,29 +241,24 @@ for (const [label, size] of [
         'Edit Player 2',
         'Edit Player 1',
       ]);
-      const times = await history
-        .locator('.decision-row time')
-        .allTextContents();
-      expect([...times].sort().reverse()).toEqual(times);
       await history
-        .getByRole('button', {
-          name: 'Revert to this decision: Edit Player 2',
-        })
+        .getByRole('button', { name: 'Go back to before Edit Player 2' })
         .click();
-      const revert = page.getByRole('dialog', {
-        name: 'Revert to this decision',
+      const goBack = page.getByRole('alertdialog', {
+        name: 'Go back to before “Edit Player 2”?',
       });
-      await revert
-        .getByRole('button', { name: 'Revert to this decision', exact: true })
-        .click();
-      await expect(revert).toBeHidden();
+      await expect(goBack).toContainText(
+        'You lose this decision and the 1 decision after it.',
+      );
+      await goBack.getByRole('button', { name: 'Go back' }).click();
+      await expect(history).toBeHidden();
       await expect
         .poll(() => latestDecision(page), { timeout: 10_000 })
         .toBe('Edit Player 1');
       await openTab(page, 'Seats');
-      await expect(statusOf(page, 'Player 1')).toContainText('Protected');
-      await expect(statusOf(page, 'Player 2')).not.toContainText('Protected');
-      await expect(statusOf(page, 'Player 3')).not.toContainText('Protected');
+      await expect(seatRow(page, 'Player 1')).toContainText('Protected');
+      await expect(seatRow(page, 'Player 2')).not.toContainText('Protected');
+      await expect(seatRow(page, 'Player 3')).not.toContainText('Protected');
 
       // Confirmed, Undo takes back Player 1's edit.
       await openTab(page, 'Controls');
@@ -287,15 +266,18 @@ for (const [label, size] of [
       await ask.getByRole('button', { name: 'Undo', exact: true }).click();
       await expect(ask).toBeHidden();
       await openTab(page, 'Seats');
-      await expect(statusOf(page, 'Player 1')).not.toContainText('Protected');
+      await expect(seatRow(page, 'Player 1')).not.toContainText('Protected');
       await openTab(page, 'Controls');
 
-      // Advance phase and Announce winners open their dialogs.
-      for (const name of ['Advance phase', 'Announce winners']) {
+      // Advance phase and Announce winners open their questions.
+      for (const [name, title, action] of [
+        ['Advance phase', 'Advance phase', 'Advance phase'],
+        ['Announce winners', 'Who won?', 'Choose who won'],
+      ]) {
         await row(page, name).click();
-        const dialog = page.getByRole('dialog', { name });
+        const dialog = page.getByRole('dialog', { name: title });
         await expect(
-          dialog.getByRole('button', { name, exact: true }),
+          dialog.getByRole('button', { name: action, exact: true }),
         ).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();

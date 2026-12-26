@@ -16,6 +16,8 @@ import { setupCommand } from './setup.ts';
 import { statusCommand } from './status.ts';
 import { phaseCommand } from './phases.ts';
 import { voteCommand } from './ballots.ts';
+import { announceDawn, stepCommand } from './announce.ts';
+import { nominationCommand, stillWaiting } from './nominations.ts';
 import { isOnlineAction, onlineCommand, settleOnline } from '../online.ts';
 import {
   NO_STORYTELLER,
@@ -24,6 +26,7 @@ import {
   organizes,
 } from '../storyteller/table.ts';
 import { setAutomaticRite } from '../storyteller/rite.ts';
+import { decisionName } from './decision-names.ts';
 // At a table the server runs nobody holds the Storyteller's tools, before
 // a game, during one or after it. A player keeps their own actions; the
 // organizer, who is one of the players, adds the short list in
@@ -87,7 +90,8 @@ export function executeCommand(
   if (
     actor.host &&
     typeof c.phaseToken === 'string' &&
-    !['edit', 'undo', 'rewind', 'chat'].includes(c.action)
+    // A withdrawal names its nomination, whose vote may just have opened.
+    !['edit', 'undo', 'rewind', 'chat', 'withdrawNomination'].includes(c.action)
   )
     requireThat(
       c.phaseToken === `${g.day}:${g.night}:${g.phase}`,
@@ -100,7 +104,7 @@ export function executeCommand(
       ) &&
       actor.host
     )
-      snapshot(g, 'Night Rite: ' + c.action, now);
+      snapshot(g, decisionName(g, actor, c), now);
     return riteAction(g, actor, c, now)!;
   }
   const hostActions = [
@@ -126,10 +130,12 @@ export function executeCommand(
     'extend',
     'advance',
     'dawn',
+    'announceDawn',
     'night',
     'nightSkip',
     'nightDefer',
     'finishDay',
+    'noExecution',
     'undo',
     'rewind',
     'end',
@@ -138,24 +144,19 @@ export function executeCommand(
     'resolveDeath',
     'soberFools',
     'execute',
+    'withdrawNomination',
+    'clearVote',
+    'fillVotes',
   ];
   if (hostActions.includes(c.action))
     requireThat(actor.host, 'Only the Storyteller can do that.');
   const seatResult = executeSeatCommand(g, actor, c, now);
   if (seatResult !== undefined) return seatResult;
-  if (!['vote', 'chat'].includes(c.action))
-    snapshot(
-      g,
-      c.action === 'night'
-        ? 'Resolve night task'
-        : c.action === 'edit'
-          ? 'Edit ' + nameOf(g, clean(c.player))
-          : c.action,
-      now,
-    );
+  if (!['vote', 'clearVote', 'chat'].includes(c.action))
+    snapshot(g, decisionName(g, actor, c), now);
   if (
     g.phase === 'night' &&
-    ['night', 'nightSkip', 'dawn'].includes(c.action)
+    ['night', 'nightSkip', 'dawn', 'announceDawn'].includes(c.action)
   ) {
     requireThat(
       nightChoicesReady(g, now),
@@ -163,6 +164,11 @@ export function executeCommand(
     );
   }
 
+  // One undo takes the whole dawn back; its steps are decisions of their own.
+  if (c.action === 'announceDawn')
+    return announceDawn(g, c, now, (step) =>
+      executeLogged(g, actor, step, now, () => stepCommand(g, step, now)),
+    );
   const result = hmsAction(g, actor, c, now);
   if (result === 'END_DAY') {
     beginNight(g, now);
@@ -177,6 +183,8 @@ export function executeCommand(
   if (phaseCommandResult !== undefined) return phaseCommandResult;
   const voteCommandResult = voteCommand(g, actor, c, now);
   if (voteCommandResult !== undefined) return voteCommandResult;
+  const nominationResult = nominationCommand(g, c, now);
+  if (nominationResult !== undefined) return nominationResult;
   throw new UserError('Unknown action.');
 }
 export function execute(
@@ -192,15 +200,25 @@ export function execute(
   return summary;
 }
 // Capture the session's complete activity independently of daily ballot resets.
-function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
+function executeLogged(
+  g: Game,
+  actor: Actor,
+  c: Command,
+  now: number,
+  run = () => executeCommand(g, actor, c, now),
+): string {
   const before = g.players.map((p) => ({ ...p }));
   const logIds = new Set(g.log.map((l) => l.id));
   const task =
     c.action === 'night' ? tasks(g).find((t) => t.key === c.task) : null;
   const ballot = g.active;
+  const filled =
+    c.action === 'fillVotes' ? stillWaiting(g).map((p) => p.id) : [];
   const day = g.day,
     night = g.night;
-  const summary = executeCommand(g, actor, c, now);
+  // A corrected winner rewrites the ending the recap already tells.
+  const correcting = c.action === 'end' && g.phase === 'ended';
+  const summary = run();
   if ((c.action === 'undo' || c.action === 'rewind') && g.rite)
     g.rite.epoch = uuid();
   if (
@@ -214,6 +232,8 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
       'leaveSeat',
       'undo',
       'rewind',
+      // Its steps are recorded one by one.
+      'announceDawn',
       // Asking for more time, or for another try, is not a game decision.
       'reopenChoice',
       'directorRetry',
@@ -221,6 +241,7 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
     ].includes(c.action) ||
     // Who met whom is not a game decision and never reaches a recap.
     isOnlineAction(c.action) ||
+    correcting ||
     g.phase === 'lobby'
   )
     return summary;
@@ -269,6 +290,16 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
     if (choice?.guesses?.length)
       text += `\nGuesses: ${choice.guesses.map((guess) => `${nameOf(g, guess.player)}: ${role(guess.role)?.name ?? guess.role}`).join('; ')}.`;
   }
+  if (
+    ballot &&
+    ['withdrawNomination', 'clearVote', 'fillVotes'].includes(c.action)
+  ) {
+    involved.add(ballot.target);
+    if (c.action === 'withdrawNomination') involved.add(ballot.by);
+    for (const id of filled) involved.add(id);
+  }
+  if (c.action === 'noExecution' && g.noExecution?.spared)
+    involved.add(g.noExecution.spared);
   if (c.action === 'vote' || c.action === 'correctVote') {
     const voter = actor.host ? clean(c.player) : actor.id;
     involved.add(voter);

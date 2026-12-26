@@ -16,6 +16,7 @@ import {
   TEAM_NAMES,
   standardCounts,
   CURSES,
+  curseDef,
   type Team,
   type Game,
   type Actor,
@@ -86,6 +87,8 @@ export function setupCommand(
         delete g.roleDistribution;
         delete g.cursed;
         delete g.roleSet;
+        // The other script's roles and curses come off the seats too.
+        clearSeatsOutside(g, [], []);
       }
       g.script = next;
       log(g, 'Updated role script.', now, true);
@@ -191,17 +194,16 @@ export function setupCommand(
 
     case 'setRoleSet': {
       requireThat(g.phase === 'lobby', 'Edit the role set in the lobby.');
+      // Saved at every tap, so it may hold too few characters or too many
+      // for now: the setup checks say so until it fits the table.
       const roles = Array.isArray(c.roles) ? c.roles : [];
       requireThat(
-        roles.length > 0 &&
-          roles.length <= g.players.length &&
-          roles.every(
-            (id) =>
-              typeof id === 'string' &&
-              scriptRoles(g.script).some((r) => r.id === id),
-          ) &&
-          new Set(roles).size === roles.length,
-        `Choose up to ${g.players.length} different characters from this script.`,
+        roles.every(
+          (id) =>
+            typeof id === 'string' &&
+            scriptRoles(g.script).some((r) => r.id === id),
+        ) && new Set(roles).size === roles.length,
+        'Choose different characters from this script.',
       );
       const curses = Array.isArray(c.curses) ? c.curses : [];
       requireThat(
@@ -223,7 +225,10 @@ export function setupCommand(
         curses: curses as string[],
       };
       const cleared = clearSeatsOutside(g, g.roleSet.roles, g.roleSet.curses);
-      log(g, 'Updated the role set.', now);
+      if (!roles.length && !curses.length) delete g.roleSet;
+      // A run of taps is one line of the log.
+      if (g.log.at(-1)?.text !== 'Updated the role set.')
+        log(g, 'Updated the role set.', now);
       return (
         `Saved a role set of ${roles.length} character${roles.length === 1 ? '' : 's'}.` +
         (cleared
@@ -240,37 +245,33 @@ export function setupCommand(
         'Roles are never placed at random. Place each role on a seat in the Seats step.',
       );
 
+    // An empty role takes the seat's role back: the seat stands open again.
     case 'assignRole': {
       requireThat(g.phase === 'lobby', 'Assign characters in the lobby.');
       const p = person(g, c.player);
       const nextRole = clean(c.role);
       requireThat(
-        scriptRoles(g.script).some((r) => r.id === nextRole),
+        !nextRole || scriptRoles(g.script).some((r) => r.id === nextRole),
         'Choose a character from this script.',
       );
       const previousRole = p.role;
       if (previousRole === nextRole)
-        return `${p.name} already has that character.`;
-      const previousOwner = g.players.find(
-        (q) => q.id !== p.id && q.role === nextRole,
-      );
-      const assign = (target: Player, id: string) => {
-        target.role = id;
-        target.shown = id;
-        delete target.acts;
-        delete target.charge;
-        delete target.curse;
-        delete target.fractured;
-        target.drunk = false;
-        target.feared = false;
-      };
-      if (previousOwner) assign(previousOwner, previousRole);
-      assign(p, nextRole);
+        return nextRole
+          ? `${p.name} already has that character.`
+          : `${p.name} has no character to take back.`;
+      const previousOwner = nextRole
+        ? g.players.find((q) => q.id !== p.id && q.role === nextRole)
+        : undefined;
+      const returned = [
+        previousOwner ? seatRole(previousOwner, previousRole) : '',
+        seatRole(p, nextRole),
+      ].join('');
       // A seat changed to a role outside the role set swaps that
       // role into the set in place of the seat's old one.
       const set = g.roleSet;
       if (
         set &&
+        nextRole &&
         !previousOwner &&
         !set.roles.includes(nextRole) &&
         set.roles.includes(previousRole)
@@ -280,10 +281,16 @@ export function setupCommand(
         );
         delete set.preset;
       }
+      if (!nextRole) {
+        log(g, `Took ${role(previousRole)?.name} back from ${p.name}.`, now);
+        return `Took ${role(previousRole)?.name} back from ${p.name}.${returned}`;
+      }
       log(g, `Assigned ${role(nextRole)?.name} to ${p.name}.`, now);
-      return previousOwner
-        ? `Assigned ${role(nextRole)?.name} to ${p.name} and ${previousRole ? 'swapped' : 'cleared'} ${previousOwner.name}'s character.`
-        : `Assigned ${role(nextRole)?.name} to ${p.name}.`;
+      return (
+        (previousOwner
+          ? `Assigned ${role(nextRole)?.name} to ${p.name} and ${previousRole ? 'swapped' : 'cleared'} ${previousOwner.name}'s character.`
+          : `Assigned ${role(nextRole)?.name} to ${p.name}.`) + returned
+      );
     }
 
     // The setup picks the start form also carries (Horror masks, curses,
@@ -346,6 +353,25 @@ export function setupCommand(
   }
 }
 
+// Puts a role on a seat, or none. The player keeps their curse while the new
+// role is a Villager; otherwise the curse is to place again. Returns the
+// sentence that says so.
+function seatRole(p: Player, id: string) {
+  p.role = id;
+  p.shown = id;
+  delete p.acts;
+  delete p.charge;
+  p.drunk = false;
+  p.feared = false;
+  // A second role is an out-of-play Villager, so never the new role.
+  if (p.fractured === id) delete p.fractured;
+  const curse = curseDef(p.curse);
+  if (!curse || role(id)?.team === 'townsfolk') return '';
+  delete p.curse;
+  delete p.fractured;
+  return ` The ${curse.name} curse is to place again: ${id ? `${p.name} is not a Villager` : `${p.name} has no character`}.`;
+}
+
 // Seats whose role is not in a newly chosen role set are cleared (with
 // their curse and target), and a curse the set no longer names comes off
 // its Villager, so every role and curse at the table is from the set.
@@ -358,14 +384,7 @@ function clearSeatsOutside(g: Game, roles: string[], curses: string[]) {
       p.drunk = false;
     }
     if (p.role && !roles.includes(p.role)) {
-      p.role = '';
-      p.shown = '';
-      delete p.acts;
-      delete p.charge;
-      delete p.curse;
-      delete p.fractured;
-      p.drunk = false;
-      p.feared = false;
+      seatRole(p, '');
       cleared++;
     }
   }

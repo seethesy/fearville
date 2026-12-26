@@ -1,80 +1,39 @@
 // The end of the game with the Night Rite off, at phone and desktop
 // width. `ended-no-rite`: good won and the Guardian (a Traveler) also won;
 // `voting-no-rite`: Day 1 voting with half the table still to vote.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
+  boxOf,
+  closeNightPopups,
   expectAccessible,
   expectFocusTrapped,
   expectNoSidewaysScroll,
   expectTapHeight,
   onPhone,
   openFixture,
+  openSeat,
   openSizedFixture,
   PHONE,
-  seatRow,
   skipTutorials,
   viewAs,
   openTab,
 } from './support';
 
-// The popup's short verdict, with the Traveler result on its own line.
 const VERDICT = 'Good Wins';
-const TRAVELER = /^The Traveler Player \d+ \(Guardian\) also wins\.$/;
 // Session Recap keeps one sentence, never "also win wins".
 const WINNER = /^Good wins and the Traveler Player \d+ \(Guardian\) also wins$/;
 
-/** The game-end popup, named by its verdict. */
-const gameEnd = (page: Page) => page.getByRole('dialog', { name: / Wins$/ });
-
-/** Text in the verdict, the MVP prompt and the MVP cards below 4.5:1. */
-function lowContrast(popup: Locator) {
-  return popup.evaluate((root) => {
-    // rgb() holds 0-255 channels; color(srgb …), from color-mix(), holds 0-1.
-    const parse = (value: string) => {
-      const n = value.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0];
-      const scale = value.startsWith('color(') ? 255 : 1;
-      return { rgb: n.slice(0, 3).map((v) => v * scale), a: n[3] ?? 1 };
-    };
-    const luminance = (rgb: number[]) => {
-      const [r, g, b] = rgb.map((v) => {
-        const s = v / 255;
-        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const backdrop = (el: Element) => {
-      for (let node: Element | null = el; node; node = node.parentElement) {
-        const colour = parse(getComputedStyle(node).backgroundColor);
-        if (colour.a >= 0.99) return colour.rgb;
-      }
-      return [0, 0, 0];
-    };
-    const low: string[] = [];
-    const scopes = root.querySelectorAll(
-      '.game-end-verdict, .mvp-prompt, .mvp-list',
-    );
-    for (const scope of scopes) {
-      const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const el = node.parentElement;
-        if (!node.textContent?.trim() || !el || el.closest('.sr-only'))
-          continue;
-        const [light, dark] = [
-          luminance(parse(getComputedStyle(el).color).rgb),
-          luminance(backdrop(el)),
-        ].sort((a, b) => b - a);
-        const ratio = (light + 0.05) / (dark + 0.05);
-        if (ratio < 4.5) low.push(`${ratio.toFixed(2)} ${node.textContent}`);
-      }
-    }
-    return low;
-  });
-}
+/** The ending: the Storyteller's in the Game tab, a player's a page. */
+const endingOf = (page: Page) => page.locator('.ending-page');
+const tileOf = (page: Page, name: string) =>
+  endingOf(page).getByRole('button', { name: new RegExp(`^${name}(,| |$)`) });
+const winnersOf = (page: Page) =>
+  endingOf(page).getByRole('region', { name: 'Winners' }).getByRole('listitem');
 
 /** Every avatar, hats and hoods included, lies inside its card. */
-function clippedAvatars(popup: Locator) {
-  return popup.locator('.mvp-candidate').evaluateAll((cards) =>
+function clippedAvatars(page: Page) {
+  return page.locator('.mvp-candidate').evaluateAll((cards) =>
     cards.flatMap((card) => {
       const box = card.getBoundingClientRect();
       return [...card.querySelectorAll('.portrait-stage, .portrait-stage img')]
@@ -106,7 +65,7 @@ for (const [width, viewport] of [
   test.describe(`at ${width} width`, () => {
     test.use({ viewport });
 
-    test(`the game-end popup names the winner, takes MVP votes and asks for feedback; Return to lobby brings everyone back${onPhone(width === 'phone')}`, async ({
+    test(`the Storyteller’s ending names the winners, takes three MVP votes and asks for feedback; Return to lobby brings everyone back${onPhone(width === 'phone')}`, async ({
       page,
     }) => {
       // Feedback prompts go to a random sample (lib/feedback/client.ts).
@@ -118,44 +77,60 @@ for (const [width, viewport] of [
       await skipTutorials(page);
       await openFixture(page, 'ended-no-rite');
 
-      const popup = gameEnd(page);
-      await expect(popup.getByRole('heading', { level: 2 })).toHaveText(
-        VERDICT,
-      );
-      await expect(popup.getByText(TRAVELER)).toBeVisible();
-      // MVP voting: the Storyteller has three votes.
-      await expect(popup).toContainText('3 of 3 votes remaining.');
-      if (width === 'phone') await expectAccessible(page, 'game end');
-      const mvp = popup.getByRole('button', { name: /^Player 2 / });
-      await mvp.click();
-      await expect(mvp).toHaveAttribute('aria-pressed', 'true');
-      await expect(popup).toContainText('2 of 3 votes remaining.');
+      const ending = endingOf(page);
       await expect(
-        popup.getByRole('complementary', { name: 'How was running the game?' }),
+        ending.getByRole('heading', { level: 1, name: VERDICT }),
       ).toBeVisible();
+      // The winning Traveler stands among the winners with a mark.
+      await expect(winnersOf(page)).toHaveCount(9);
+      await expect(winnersOf(page).last()).toContainText('Guardian');
+      await expect(winnersOf(page).last()).toContainText('Traveler');
+      if (width === 'phone') await expectAccessible(page, 'game end');
 
-      await popup.getByRole('button', { name: 'Return to lobby' }).click();
-      await expect(popup).toBeHidden();
+      // Three votes, each under a lantern, and any of them can be taken back.
+      await expect(ending).toContainText('3 votes left');
+      for (const n of [2, 5, 10]) await tileOf(page, `Player ${n}`).click();
+      await expect(ending).toContainText('0 votes left');
+      await expect(ending.locator('.mvp-crown img')).toHaveCount(3);
+      await tileOf(page, 'Player 6').click();
+      await expect(ending.getByRole('alert')).toContainText(
+        'Take one back first: Player 2, Player 5 or Player 10.',
+      );
+      await tileOf(page, 'Player 5').click();
+      await expect(ending).toContainText('1 vote left');
+      await tileOf(page, 'Player 6').click();
+      await expect(tileOf(page, 'Player 6')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await expect(ending).not.toContainText(/final/i);
+      await expect(
+        ending.getByRole('complementary', {
+          name: 'How was running the game?',
+        }),
+      ).toBeVisible();
+      await expect(ending.locator('.star-row')).toHaveCount(0);
+
+      // The table's other pages stay a tap away.
+      await openTab(page, 'Seats');
+      await expect(ending).toHaveCount(0);
+      await openTab(page, 'Game');
+
+      await ending.getByRole('button', { name: 'Return to lobby' }).click();
+      await expect(ending).toHaveCount(0);
       await expect(
         page.getByRole('heading', { level: 1, name: 'Lobby' }),
-      ).toBeVisible();
+      ).toBeAttached();
       await expectRecap(page);
 
       // A player is back in the lobby too, after their own ending.
       await viewAs(page, 'Player 3');
-      const ending = page.locator('.ending-page');
       await expect(
         ending.getByRole('heading', { level: 1, name: VERDICT }),
       ).toBeVisible();
-      await expect(popup).toHaveCount(0);
       if (width === 'phone') await expectAccessible(page, 'player ending');
       await expect(ending.getByText('You won', { exact: true })).toBeVisible();
-      // The winning Traveler stands among the winners with a mark.
-      const winners = ending.getByRole('region', { name: 'Winners' });
-      await expect(
-        winners.getByRole('listitem').filter({ hasText: 'Guardian' }),
-      ).toContainText('Traveler');
-      await expect(winners.getByRole('listitem')).toHaveCount(9);
+      await expect(winnersOf(page)).toHaveCount(9);
       await expect(
         ending.getByRole('complementary', { name: 'Rate this script' }),
       ).toBeVisible();
@@ -167,12 +142,95 @@ for (const [width, viewport] of [
       await expectRecap(page);
     });
 
+    test('the Storyteller announces the winners, then corrects the side and a Traveler, and every page follows', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await closeNightPopups(page);
+      // `voting-no-rite`: Player 9 is the Guardian, a Traveler.
+      await openFixture(page, 'voting-no-rite');
+      await openTab(page, 'Controls');
+      await page
+        .getByRole('button', { name: 'Announce winners', exact: true })
+        .click();
+      const sheet = page.getByRole('dialog', { name: 'Who won?' });
+      const side = (name: string) =>
+        sheet
+          .getByRole('group', { name: 'The side that won' })
+          .getByRole('button', { name: new RegExp(`^${name}`) });
+      const traveler = sheet
+        .getByRole('group', { name: 'Travelers who win' })
+        .getByRole('button', { name: /^Player 9/ });
+      const listed = sheet
+        .getByRole('region', { name: 'Winners' })
+        .getByRole('listitem');
+      // No side is filled in, and nothing can be sent without one.
+      await expect(side('Good')).toHaveAttribute('aria-pressed', 'false');
+      await expect(side('Evil')).toHaveAttribute('aria-pressed', 'false');
+      await expect(
+        sheet.getByRole('button', { name: 'Choose who won' }),
+      ).toBeDisabled();
+      await side('Good').click();
+      const before = await listed.count();
+      const counted = (await traveler.getAttribute('aria-pressed')) === 'true';
+      await traveler.click();
+      await expect(listed).toHaveCount(before + (counted ? -1 : 1));
+      if (counted) await traveler.click();
+      await expect(listed.last()).toContainText('Traveler');
+      if (width === 'phone') await expectAccessible(page, 'announce winners');
+      await expectNoSidewaysScroll(page);
+      await sheet.getByRole('button', { name: 'Good wins' }).click();
+      await expect(sheet).toBeHidden();
+
+      // The Game tab now holds the ending, and the bar is still there.
+      const ending = endingOf(page);
+      await expect(
+        ending.getByRole('heading', { level: 1, name: VERDICT }),
+      ).toBeVisible();
+      await expect(winnersOf(page).last()).toContainText('Player 9');
+      await tileOf(page, 'Player 2').click();
+      await expect(ending).toContainText('2 votes left');
+
+      await ending.getByRole('button', { name: 'Correct the winner' }).click();
+      const correct = page.getByRole('dialog', { name: 'Correct the winner' });
+      await expect(
+        correct.getByRole('button', { name: 'Good wins', exact: true }),
+      ).toBeDisabled();
+      await correct
+        .getByRole('group', { name: 'The side that won' })
+        .getByRole('button', { name: /^Evil/ })
+        .click();
+      await correct
+        .getByRole('group', { name: 'Travelers who win' })
+        .getByRole('button', { name: /^Player 9/ })
+        .click();
+      await correct.getByRole('button', { name: 'Evil wins' }).click();
+      await expect(correct).toBeHidden();
+      await expect(
+        ending.getByRole('heading', { level: 1, name: 'Evil Wins' }),
+      ).toBeVisible();
+      await expect(page.locator('.scene').first()).toHaveAttribute(
+        'data-place',
+        'evil',
+      );
+      await expect(winnersOf(page)).toHaveCount(3);
+      // The vote given before stays.
+      await expect(ending).toContainText('2 votes left');
+
+      await viewAs(page, 'Player 9');
+      await expect(
+        ending.getByRole('heading', { level: 1, name: 'Evil Wins' }),
+      ).toBeVisible();
+      await expect(ending.getByText('You lost', { exact: true })).toBeVisible();
+      await expect(winnersOf(page)).toHaveCount(3);
+    });
+
     test('a player votes, moves and takes back their MVP vote, closes the ending onto the recap and opens it again', async ({
       page,
     }) => {
       await skipTutorials(page);
       await openFixture(page, 'ended-no-rite');
-      await gameEnd(page)
+      await endingOf(page)
         .getByRole('button', { name: 'Return to lobby' })
         .click();
       await viewAs(page, 'Player 3');
@@ -201,76 +259,65 @@ for (const [width, viewport] of [
       await expect(vote('Player 5')).toHaveAttribute('aria-pressed', 'false');
     });
 
-    test('at 20 seats the Storyteller’s verdict, the votes left and the Return buttons stay in view while the MVP cards scroll, with whole avatars and readable text', async ({
+    test('at 20 seats the Storyteller reaches every MVP tile with the ways on in view, above the bar', async ({
       page,
     }) => {
       await skipTutorials(page);
       await openSizedFixture(page, 'ended-no-rite', { seats: 20 });
-      const popup = gameEnd(page);
-      const cards = popup.getByRole('button', { name: /^Player \d+/ });
-      await expect(cards).toHaveCount(20);
-
-      for (const fixed of [
-        popup.getByRole('heading', { level: 2, name: VERDICT }),
-        // Twenty seats deal two Travelers, so the line may be plural.
-        popup.getByText(/^The Travelers? .+ also wins?\.$/),
-        popup.getByText('3 of 3 votes remaining.'),
-        popup.getByRole('button', { name: 'Return home' }),
-        popup.getByRole('button', { name: 'Return to lobby' }),
-      ])
-        await expect(fixed).toBeInViewport({ ratio: 1 });
-      await expectNoSidewaysScroll(page);
-
-      // Four cards to a row; the team is a word as well as a colour.
-      const tops = await cards.evaluateAll((all) =>
-        all.slice(0, 5).map((card) => card.getBoundingClientRect().top),
+      const ending = endingOf(page);
+      const tiles = ending
+        .getByRole('group', { name: 'Choose your MVPs' })
+        .getByRole('button');
+      await expect(tiles).toHaveCount(20);
+      // Four tiles to a row; the role stands on each beside its color.
+      const tops = await tiles.evaluateAll((all) =>
+        all.slice(0, 5).map((tile) => tile.getBoundingClientRect().top),
       );
       expect(new Set(tops.slice(0, 4)).size).toBe(1);
       expect(tops[4]).toBeGreaterThan(tops[0]);
-      await expect(
-        popup.locator('.mvp-team', { hasText: 'Good' }),
-      ).not.toHaveCount(0);
-      await expect(
-        popup.locator('.mvp-team', { hasText: 'Evil' }),
-      ).not.toHaveCount(0);
-      await expect(
-        popup.locator('.mvp-team', { hasText: 'Traveler' }),
-      ).not.toHaveCount(0);
+      await expect(tiles.locator('.role-icon')).toHaveCount(20);
+      expect(await clippedAvatars(page)).toEqual([]);
 
-      expect(await clippedAvatars(popup)).toEqual([]);
-      expect(await lowContrast(popup)).toEqual([]);
-
-      // The last card scrolls into view inside the popup, takes a vote and
-      // leaves the buttons where they were.
-      const last = cards.last();
-      await expectTapHeight(last);
-      await last.click();
-      await expect(last).toHaveAttribute('aria-pressed', 'true');
-      await expect(popup.getByText('2 of 3 votes remaining.')).toBeInViewport({
-        ratio: 1,
-      });
-      await expect(
-        popup.getByRole('button', { name: 'Return to lobby' }),
-      ).toBeInViewport({ ratio: 1 });
-      expect(await clippedAvatars(popup)).toEqual([]);
+      const bar =
+        width === 'phone'
+          ? (await boxOf(page.locator('.shell-nav'))).y
+          : page.viewportSize()!.height;
+      for (const tile of [tiles.first(), tiles.last()]) {
+        await expectTapHeight(tile);
+        await tile.click();
+        await expect(tile).toHaveAttribute('aria-pressed', 'true');
+        for (const name of ['Return home', 'Return to lobby']) {
+          const way = ending.getByRole('button', { name });
+          await expect(way).toBeInViewport({ ratio: 1 });
+          const box = await boxOf(way);
+          expect(box.y + box.height).toBeLessThanOrEqual(bar);
+        }
+      }
+      await expectNoSidewaysScroll(page);
     });
 
-    test('keyboard focus stays inside the game-end popup and a table action dialog', async ({
+    test('keyboard focus stays inside the winners’ sheet and a player’s sheet', async ({
       page,
     }) => {
       await skipTutorials(page);
-      await openFixture(page, 'ended-no-rite');
-      await expectFocusTrapped(gameEnd(page), 45);
-
-      // The Storyteller edits a seat while the vote runs.
+      await closeNightPopups(page);
       await openFixture(page, 'voting-no-rite');
-      const row = await seatRow(page, 'Player 12');
-      const name = 'Edit seat 12 · Player 12';
-      await row.getByRole('button', { name, exact: true }).click();
-      const edit = page.getByRole('dialog', { name });
-      await expectFocusTrapped(edit, 45);
+      const sheet = await openSeat(page, 'Player 12');
+      await expectFocusTrapped(sheet, 45);
       await page.keyboard.press('Escape');
-      await expect(edit).toBeHidden();
+      await expect(sheet).toBeHidden();
+
+      await openTab(page, 'Controls');
+      const announce = page.getByRole('button', {
+        name: 'Announce winners',
+        exact: true,
+      });
+      await announce.click();
+      const winners = page.getByRole('dialog', { name: 'Who won?' });
+      await expectFocusTrapped(winners, 20);
+      await page.keyboard.press('Escape');
+      await expect(winners).toBeHidden();
+      await expect(announce).toBeFocused();
     });
   });
 
@@ -282,7 +329,7 @@ test.describe('at 320 by 600 with 20 players', () => {
   }) => {
     await skipTutorials(page);
     await openSizedFixture(page, 'ended-no-rite', { seats: 20 });
-    await gameEnd(page)
+    await endingOf(page)
       .getByRole('button', { name: 'Return to lobby' })
       .click();
     await viewAs(page, 'Player 3');

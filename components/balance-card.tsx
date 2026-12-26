@@ -1,11 +1,11 @@
 'use client';
-// The balance card of the Storyteller's Roles step: the verdict, then one
-// row for Good and one for Evil with the team's strength bar. Under each
-// bar, the team's four subcategory totals (Good adds the curses as a minus,
-// on their own line). On a PC the totals always show, in small type; on a
-// phone the Good and Evil rows are buttons that open their totals, and a tap
-// anywhere else closes them. Storyteller-only; computed in the browser from
-// the live picks, so it follows every tap before anything is saved.
+// The balance card of the Storyteller's Roles step: a pair of scales with
+// Good on the left pan and Evil on the right, the verdict between them, and
+// each team's four subcategory totals (Good adds the curses as a minus, on
+// their own line). On a PC the totals always show; on a phone Good and Evil
+// are buttons that open their totals, and a tap anywhere else closes them.
+// Storyteller-only; computed in the browser from the live picks, so it
+// follows every tap before anything is saved.
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -74,12 +74,11 @@ export function BalanceCard({
   const id = useId();
   const card = useRef<HTMLElement>(null);
   const [open, setOpen] = useState<Side | null>(null);
-  // A tap anywhere but the open row closes its totals.
+  // A tap anywhere else closes the open totals.
   useEffect(() => {
     if (!open) return;
     const away = (event: PointerEvent) => {
-      const row = card.current?.querySelector(`[data-side="${open}"]`);
-      if (!row?.contains(event.target as Node)) setOpen(null);
+      if (!card.current?.contains(event.target as Node)) setOpen(null);
     };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
@@ -87,111 +86,172 @@ export function BalanceCard({
   const r = teamStrength({ roles, curses, script, players });
   if (!r) return null;
   const travelers = r.travelers.lean;
-  const row = (side: Side, name: string) => {
-    const value = r[side].value;
-    const typical = r[side].typical;
+  const names = { good: 'Good', evil: 'Evil' };
+  const totals = (side: Side) => {
+    const lines = linesOf(r, side);
+    const max = Math.max(1, ...lines.map((l) => l.total));
+    return (
+      <ul
+        id={`${id}-${side}`}
+        className="balance-subs"
+        data-team={side}
+        aria-label={`${names[side]} totals`}
+      >
+        {lines.map((l) => (
+          <li key={l.key} data-curse={l.key === 'curses' || undefined}>
+            <span>{l.label}</span>
+            <span className="balance-sub-meter" aria-hidden="true">
+              <span style={{ width: `${(l.total / max) * 100}%` }} />
+            </span>
+            <b className="figure">{l.text}</b>
+          </li>
+        ))}
+      </ul>
+    );
+  };
+  const strength = (side: Side) => {
+    const { value, typical } = r[side];
     const text =
       value === null
         ? 'none in play'
         : `${one(value)} of 5` +
           (typical === null ? '' : `, typical ${one(typical)}`);
-    const shown = Math.max(0, Math.min(5, value ?? 0));
-    const lines = linesOf(r, side);
-    const subsId = `${id}-${side}`;
-    const bar = (
-      <>
-        <span className="balance-name">{name}</span>
-        <span
-          className="team-strength-meter balance-meter"
-          data-team={side}
-          aria-hidden="true"
+    if (phone)
+      return (
+        <button
+          key={side}
+          type="button"
+          className="balance-side"
+          data-side={side}
+          aria-label={`${names[side]} strength ${text}`}
+          aria-expanded={open === side}
+          aria-controls={open === side ? `${id}-${side}` : undefined}
+          onClick={() => setOpen((o) => (o === side ? null : side))}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && open) {
+              event.stopPropagation();
+              setOpen(null);
+            }
+          }}
         >
-          <span className="fill" style={{ width: `${(shown / 5) * 100}%` }} />
-          {typical !== null && (
-            <span
-              className="typical"
-              style={{ left: `${(typical / 5) * 100}%` }}
-            />
-          )}
-        </span>
-        <span className="balance-value" aria-hidden="true">
-          {value === null ? '–' : one(value)}
-        </span>
-      </>
-    );
-    const max = Math.max(1, ...lines.map((l) => l.total));
-    const subs = (
-      <ul id={subsId} className="balance-subs" aria-label={`${name} totals`}>
-        {lines.map((l) => (
-          <li key={l.key} data-curse={l.key === 'curses' || undefined}>
-            <span className="balance-sub-name">{l.label}</span>
-            {phone && (
-              <span className="balance-sub-meter" aria-hidden="true">
-                <span style={{ width: `${(l.total / max) * 100}%` }} />
-              </span>
-            )}
-            <b>{l.text}</b>
-          </li>
-        ))}
-      </ul>
-    );
+          {names[side]}
+          <ChevronDown aria-hidden="true" />
+        </button>
+      );
     return (
-      <div className="balance-team" data-side={side} data-team={side}>
-        {phone ? (
-          <button
-            type="button"
-            className="balance-row"
-            aria-label={`${name} strength ${text}`}
-            aria-expanded={open === side}
-            aria-controls={open === side ? subsId : undefined}
-            onClick={() => setOpen((o) => (o === side ? null : side))}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && open) {
-                event.stopPropagation();
-                setOpen(null);
-              }
-            }}
-          >
-            {bar}
-            <ChevronDown aria-hidden="true" className="balance-chevron" />
-          </button>
-        ) : (
-          <div className="balance-row">
-            <meter
-              className="sr-only"
-              aria-label={`${name} strength`}
-              min={0}
-              max={5}
-              value={Number(shown.toFixed(2))}
-              aria-valuetext={text}
-            />
-            {bar}
-          </div>
-        )}
-        {(!phone || open === side) && subs}
-      </div>
+      <span key={side} className="balance-side" data-side={side}>
+        <span aria-hidden="true">{names[side]}</span>
+        <meter
+          className="sr-only"
+          aria-label={`${names[side]} strength`}
+          min={0}
+          max={5}
+          value={Number(Math.max(0, Math.min(5, value ?? 0)).toFixed(2))}
+          aria-valuetext={text}
+        />
+      </span>
     );
   };
   return (
     <section
       ref={card}
-      className="balance-card"
+      className="panel balance-card"
       aria-label="Balance (Storyteller only)"
     >
-      <div className="balance-head">
-        <h3>Balance</h3>
+      <div className="balance-weigh">
+        <Scales
+          lean={r.lean}
+          good={r.good.value === null ? '–' : one(r.good.value)}
+          evil={r.evil.value === null ? '–' : one(r.evil.value)}
+        />
+        {strength('good')}
         <output className="balance-verdict" data-verdict={r.verdict ?? 'none'}>
           {r.verdict ?? 'No verdict yet'}
         </output>
+        {strength('evil')}
       </div>
+      {phone ? (
+        open && totals(open)
+      ) : (
+        <div className="balance-totals">
+          {totals('good')}
+          {totals('evil')}
+        </div>
+      )}
       <p className="balance-lean">{leanText(r)}</p>
-      {row('good', 'Good')}
-      {row('evil', 'Evil')}
       {travelers && (
         <p className="balance-travelers">
           Travelers: <b>{travelers}</b>, outside the verdict.
         </p>
       )}
     </section>
+  );
+}
+
+/** How far the beam tips for a lean, in degrees, and at most. */
+const TIP = 11;
+const TIP_MAX = 13;
+/** Half the beam, in the drawing's units. */
+const ARM = 112;
+
+/** A pair of scales: the heavier team's pan hangs lower. */
+function Scales({
+  lean,
+  good,
+  evil,
+}: {
+  lean: number | null;
+  good: string;
+  evil: string;
+}) {
+  const fill = useId();
+  const tip = Math.max(-TIP_MAX, Math.min(TIP_MAX, -(lean ?? 0) * TIP));
+  const dx = Math.cos((tip * Math.PI) / 180) * ARM;
+  const dy = Math.sin((tip * Math.PI) / 180) * ARM;
+  const pan = (side: Side, x: number, y: number, value: string) => (
+    <g
+      className="balance-team"
+      data-side={side}
+      style={{ translate: `${x.toFixed(1)}px ${y.toFixed(1)}px` }}
+    >
+      <path className="scale-chain" d="M0 0-31 44M0 0 31 44" />
+      <path
+        className="scale-pan"
+        d="M-41 44H41C37 62 20 68 0 68S-37 62-41 44Z"
+        fill={`url(#${fill})`}
+      />
+      <circle className="scale-pin" r="4.5" />
+      <text className="balance-value" y="37" textAnchor="middle">
+        {value}
+      </text>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 330 118" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={fill} x2="0" y2="1">
+          <stop className="scale-wood" />
+          <stop className="scale-wood-end" offset="1" />
+        </linearGradient>
+      </defs>
+      <path
+        className="scale-ink"
+        d="M165 34V104M128 112H202L190 100H140Z"
+        strokeWidth="11"
+      />
+      <path className="scale-post" d="M165 34V104" />
+      <path
+        className="scale-pan"
+        d="M130 112H200L189 101H141Z"
+        fill={`url(#${fill})`}
+      />
+      <g className="scale-beam" style={{ rotate: `${tip.toFixed(1)}deg` }}>
+        <path className="scale-ink" d="M53 34H277" strokeWidth="12" />
+        <path className="scale-bar" d="M53 34H277" />
+      </g>
+      <circle className="scale-pin" cx="165" cy="34" r="9" />
+      {pan('good', 165 - dx, 34 - dy, good)}
+      {pan('evil', 165 + dx, 34 + dy, evil)}
+    </svg>
   );
 }

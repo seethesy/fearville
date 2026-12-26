@@ -86,4 +86,4 @@ Audience means devices allowed to receive that event in their existing player vi
 
 ## Follow-up boundaries
 
-Art chooses and sources the sounds; playback goes through hooks and a shared manager. Puzzle Rush should reuse move/success/error candidates with self-only delivery; its agreed solo mode has **no countdown, pour timer, votes or turn handoff**, so the timed-turn and vote events above do not apply there. Elapsed-time display is silent. Background muting, volume and the first-tap rule are the player's (above); what the iOS shell adds is in [mobile.md](../mobile.md#sound).
+Art chooses and sources the sounds; playback goes through hooks and a shared manager. Puzzle Rush should reuse move/success/error candidates with self-only delivery; its agreed solo mode has **no countdown, pour timer, votes or turn handoff**, so the timed-turn and vote events above do not apply there. Elapsed-time display is silent. Background muting, volume and the first-tap rule are the player's (above); what the iOS shell adds is in [mobile.md](../mobile.md#sound). ⏎

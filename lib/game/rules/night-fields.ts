@@ -1,6 +1,12 @@
 import { rulesFor } from '../engine/script.ts';
 // Storyteller and player controls for Divine Celestials.
-import { role, type Game, type Field, type Option } from '../types.ts';
+import {
+  role,
+  type Game,
+  type Player,
+  type Field,
+  type Option,
+} from '../types.ts';
 import { nameOf, healthy } from '../engine/shared.ts';
 import {
   hms,
@@ -10,12 +16,42 @@ import {
   nightmareRedirect,
   ST,
   isGood,
-  targetLifeVerdict,
   type Task,
 } from '../rules/shared.ts';
 import { withVerdict } from '../eligibility.ts';
+import { choiceSpec } from './choices.ts';
+import { pickVerdict } from './pick-verdict.ts';
 
 import { select, none } from './fields.ts';
+// Marks each option with why this ability can't choose the player.
+function pickJudge(g: Game, t: Task, p: Player | null) {
+  const s = hms(g);
+  const landing =
+    t.role !== 'nightmare' && p && s.nightmare?.bound === p.id
+      ? nightmareRedirect(g)
+      : undefined;
+  const spec = p && p.id !== ST ? choiceSpec(g, t) : null;
+  return (o: Option) => {
+    const q = g.players.find((x) => x.id === o.value);
+    return q && q.id !== landing
+      ? withVerdict(o, pickVerdict(g, t, q, spec))
+      : o;
+  };
+}
+// What a Nightmare who haunts the acting player does to their visit.
+function nightmareNotes(g: Game, p: Player | null, notes: string[]) {
+  const n = hms(g).nightmare;
+  if (!n || n.bound !== p?.id) return;
+  const redirect = nightmareRedirect(g);
+  if (redirect)
+    notes.push(
+      `The Nightmare (${nameOf(g, n.player)}) sends this visit to ${nameOf(g, redirect)} tonight. The player isn’t told.`,
+    );
+  else if (!n.used)
+    notes.push(
+      `The Nightmare (${nameOf(g, n.player)}) haunts this player and may redirect their visit once on a later night.`,
+    );
+}
 export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const s = hms(g);
   const choice = g.nightChoices?.[t.key];
@@ -26,23 +62,16 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   // Players this ability can't choose are greyed out with the reason.
   // Where tonight's Nightmare redirect lands is never greyed out: the haunted
   // player didn't choose it.
-  const landing =
-    r !== 'nightmare' && p && s.nightmare?.bound === p.id
-      ? nightmareRedirect(g)
-      : undefined;
-  const targets = ps.map((o) =>
-    o.value === landing
-      ? o
-      : withVerdict(
-          o,
-          targetLifeVerdict(
-            r,
-            g.players.find((q) => q.id === o.value)!,
-          ),
-        ),
-  );
+  const judged = pickJudge(g, t, p);
+  const targets = ps.map(judged);
+  // Lines the Storyteller's page says in its own way.
+  const known: string[] = [];
+  const say = (line: string) => {
+    known.push(line);
+    notes.push(line);
+  };
   if (p && p.id !== ST)
-    notes.push(
+    say(
       healthy(p)
         ? 'Acting player is healthy.'
         : 'Acting player is feared or drunk: their ability fails, but you may still give (false) information.',
@@ -106,23 +135,23 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       notes.push(
         `${nameOf(g, hole.target)} is the Black Hole’s player: ${p.name} is feared before this resolves, so their ability fails or gives false information.`,
       );
-    if (TARGETING.includes(r) && r !== 'nightmare') {
-      const n = s.nightmare;
-      if (n && n.bound === p?.id && redirect)
-        notes.push(
-          `The Nightmare (${nameOf(g, n.player)}) sends this visit to ${nameOf(g, redirect)} tonight. The player isn’t told.`,
-        );
-      else if (n && n.bound === p?.id && !n.used)
-        notes.push(
-          `The Nightmare (${nameOf(g, n.player)}) haunts this player and may redirect their visit once on a later night.`,
-        );
-    }
+    if (TARGETING.includes(r) && r !== 'nightmare') nightmareNotes(g, p, notes);
   }
-  if (choice?.pass) notes.push('The player passed.');
+  if (choice?.pass) say('The player passed.');
   rulesFor(g).nightFields(g, t, ps, fields, notes, chosen);
+  // The Dreameater's guess names a player the way a pick does.
+  for (const f of fields)
+    if (r === 'dreameater' && f.key === 'g1player')
+      f.options = f.options?.map(judged);
   if (choice && count && !choice.pass)
-    notes.push(
+    say(
       `Player selected ${chosen.map((id) => nameOf(g, id ?? '')).join(', ')}.`,
     );
-  return { fields, description: notes.join(' ') };
+  return {
+    fields,
+    notes: notes.filter(
+      (line) => !known.includes(line) && !line.startsWith('Calculated: '),
+    ),
+    description: notes.join(' '),
+  };
 }

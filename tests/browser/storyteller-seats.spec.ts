@@ -1,18 +1,22 @@
 // The Storyteller's Seats tab during a game: each player's seat, role, life,
 // every status and (with the Night Rite on) their vigil, never their team.
 // Alive and Dead share one style, a glowing dot before the word. On a PC the
-// columns are Seat, Player, Role, Life, Status, Vigil; on a phone each player
-// is one row that opens to Message and Edit seat, whose tap targets keep
-// clear of each other. Phone (390×844) and desktop (1440×900).
+// columns are Seat, Player, Role, Life, Status, Vigil, with Message and Edit
+// at the end; on a phone each player is one row that opens their sheet, where
+// everything about them is changed and saved together. Phone (390×844) and
+// desktop (1440×900).
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   PHONE,
   boxOf,
   closeNightPopups,
+  expectAccessible,
   expectNoSidewaysScroll,
   expectNoOverlap,
   openFixture,
+  openSeat,
   openTab,
+  saveSeat,
   skipTutorials,
 } from './support';
 
@@ -29,41 +33,22 @@ function rowOf(page: Page, name: string) {
     .filter({ has: page.getByText(name, { exact: true }) });
 }
 
-/** On a phone, open a player's row to show its actions. */
-async function expand(page: Page, name: string) {
-  const head = rowOf(page, name).locator('.seat-item-head');
-  if (
-    (await head.count()) &&
-    (await head.getAttribute('aria-expanded')) !== 'true'
-  )
-    await head.click();
-}
-
-/** Mark a player Feared and Protected (and optionally dead) in Edit seat. */
+/** Mark a player Feared and Protected (and optionally dead) in their sheet. */
 async function editSeat(
   page: Page,
   name: string,
   changes: { feared?: boolean; protected?: boolean; dead?: boolean },
 ) {
-  await expand(page, name);
-  const button = rowOf(page, name).getByRole('button', {
-    name: /^Edit seat \d+ · /,
-  });
-  const title = (await button.getAttribute('aria-label'))!;
-  await button.click();
-  const dialog = page.getByRole('dialog', { name: title });
-  if (changes.feared)
-    await dialog.getByRole('checkbox', { name: 'Feared tonight' }).check();
-  if (changes.protected)
-    await dialog
-      .getByRole('checkbox', { name: 'Protected', exact: true })
-      .check();
-  if (changes.dead)
-    await dialog
-      .getByRole('checkbox', { name: 'Alive', exact: true })
-      .uncheck();
-  await dialog.getByRole('button', { name: title, exact: true }).click();
-  await expect(dialog).toBeHidden();
+  const sheet = await openSeat(page, name);
+  const set = async (state: string) => {
+    const button = sheet.getByRole('button', { name: state, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+  };
+  if (changes.feared) await set('Feared');
+  if (changes.protected) await set('Protected');
+  if (changes.dead) await set('Dead');
+  await saveSeat(page, sheet, changes.dead);
 }
 
 /** The name of the first player who carries a curse. */
@@ -199,8 +184,7 @@ test.describe('desktop', () => {
     );
     await expectLifeStyles(page);
 
-    // Every action today: Message opens the player's conversation, Edit
-    // opens the seat's editor.
+    // Message opens the player's conversation.
     await rowOf(page, 'Player 2')
       .getByRole('button', { name: 'Message Player 2' })
       .click();
@@ -232,7 +216,7 @@ test.describe('desktop', () => {
 test.describe('phone', () => {
   test.use({ viewport: PHONE });
 
-  test('each player is one row whose actions keep 44px targets apart', async ({
+  test('each player is one row with every status, and a filter narrows the list', async ({
     page,
   }) => {
     await skipTutorials(page);
@@ -246,8 +230,8 @@ test.describe('phone', () => {
     ).toHaveCount(0);
     for (const text of await items.allInnerTexts())
       expect(text.replace('Sinful Villager', '')).not.toMatch(TEAMS);
-    // The vigil follows the role.
-    await expect(items.first().locator('.seat-item-role')).toContainText(
+    // The vigil stands under the life.
+    await expect(items.first().locator('.seat-item-end small')).toHaveText(
       VIGILS,
     );
 
@@ -261,51 +245,79 @@ test.describe('phone', () => {
     await editSeat(page, 'Player 1', { dead: true });
     await expectLifeStyles(page);
 
-    // Message and Edit seat: smaller than a panel button, each a 44px target,
-    // and one 44px tap cannot reach both.
-    await expand(page, 'Player 3');
-    const message = rowOf(page, 'Player 3').getByRole('button', {
-      name: 'Message Player 3',
-    });
-    const edit = rowOf(page, 'Player 3').getByRole('button', {
-      name: /^Edit seat \d+ · Player 3$/,
-    });
-    const target = (el: Locator) =>
-      el.evaluate((node) => {
-        const box = node.getBoundingClientRect();
-        const after = getComputedStyle(node, '::after');
-        const grow = Math.max(0, -parseFloat(after.top || '0'));
-        return {
-          x: box.left,
-          y: box.top - grow,
-          width: box.width,
-          height: box.height + 2 * grow,
-          cx: box.left + box.width / 2,
-          cy: box.top + box.height / 2,
-          visible: box.height,
-        };
-      });
-    const a = await target(message);
-    const b = await target(edit);
-    for (const t of [a, b]) {
-      expect(t.height).toBeGreaterThanOrEqual(44);
-      expect(t.width).toBeGreaterThanOrEqual(44);
-      expect(t.visible).toBeLessThan(46);
-    }
-    expectNoOverlap([
-      ['Message', a],
-      ['Edit seat', b],
-    ]);
-    // Clear space between the two, and 44px circles on their centres apart.
-    expect(Math.abs(b.x - (a.x + a.width))).toBeGreaterThanOrEqual(8);
-    expect(Math.hypot(b.cx - a.cx, b.cy - a.cy)).toBeGreaterThanOrEqual(44);
+    const filter = (label: RegExp) =>
+      seats(page)
+        .getByRole('group', { name: 'Show players' })
+        .getByRole('button', { name: label });
+    await filter(/^Dead 1$/).click();
+    await expect(items).toHaveCount(1);
+    await filter(/^Alive 11$/).click();
+    await expect(items).toHaveCount(11);
+    await filter(/^With a status/).click();
+    await expect(rowOf(page, name)).toBeVisible();
+    await filter(/^All 12$/).click();
+    await expect(items).toHaveCount(12);
+    for (const item of await items.all())
+      expect((await boxOf(item)).height).toBeGreaterThanOrEqual(44);
+    await expectNoSidewaysScroll(page);
+  });
 
-    await edit.click();
-    await expect(
-      page.getByRole('dialog', { name: /^Edit seat \d+ · Player 3$/ }),
-    ).toBeVisible();
+  test('a player’s sheet saves everything together, asks before a new role, and never leaves quietly with changes', async ({
+    page,
+  }) => {
+    await skipTutorials(page);
+    await closeNightPopups(page);
+    await openFixture(page, 'discussion');
+    let sheet = await openSeat(page, 'Player 3');
+    const save = sheet.getByRole('button', { name: 'Save', exact: true });
+    await expect(save).toBeDisabled();
+    await expect(sheet).toContainText(
+      'Changing a role or life here sets off nothing else in the game.',
+    );
+    await expectAccessible(page, 'player sheet');
+
+    // Leaving with a change asks; keeping on editing loses nothing.
+    await sheet.getByRole('button', { name: 'Protected', exact: true }).click();
+    const notes = sheet.getByRole('textbox', {
+      name: 'Private notes and reminders',
+    });
+    await notes.fill('Owes me a role.');
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    const leave = page.getByRole('alertdialog', {
+      name: 'Leave without saving?',
+    });
+    await leave.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(notes).toHaveValue('Owes me a role.');
+
+    // Another role is asked about, and saved with the rest.
+    await sheet.getByRole('button', { name: /^Role/ }).click();
+    await sheet
+      .getByRole('radio', { name: /^Tracker/ })
+      .or(sheet.getByRole('button', { name: /^Tracker/ }))
+      .first()
+      .click();
+    await save.click();
+    const ask = page.getByRole('alertdialog', {
+      name: 'Change Player 3’s role?',
+    });
+    await expect(ask).toContainText('becomes the Tracker');
+    await expect(ask).toContainText('They get a message and a new card.');
+    await ask.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(sheet).toBeHidden();
+    const row = rowOf(page, 'Player 3');
+    await expect(row).toContainText('Tracker');
+    await expect(row).toContainText('Protected');
+    await expect(row).toContainText('Owes me a role.');
+
+    // Discarded changes are gone; Message leads to the conversation.
+    sheet = await openSeat(page, 'Player 3');
+    await sheet.getByRole('button', { name: 'Protected', exact: true }).click();
     await page.keyboard.press('Escape');
-    await message.click();
+    await leave.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(row).toContainText('Protected');
+    sheet = await openSeat(page, 'Player 3');
+    await sheet.getByRole('button', { name: 'Message', exact: true }).click();
     await expect(
       page.getByRole('textbox', { name: 'Message Player 3' }),
     ).toBeVisible();

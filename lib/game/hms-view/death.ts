@@ -86,6 +86,14 @@ export function celestialDeathFields(
     notes.push(
       `${weaver.name} is the Fateweaver next to them and may redirect this death once.`,
     );
+}
+/** What else follows if this death happens. */
+export function celestialDeathNotes(
+  g: Game,
+  d: DeathItem,
+  v: Player,
+  notes: string[],
+) {
   if (v.role === 'nightmare' && d.cause === 'execution')
     notes.push('An executed Nightmare haunts a player from the next night.');
   // The Guardian Angel's ward returns once.

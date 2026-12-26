@@ -22,9 +22,11 @@ export function cancelGame(g: Game, now: number) {
   g.active = null;
   g.history = [];
   g.nightChoices = {};
+  g.nightResults = {};
   g.nightChoiceTasks = [];
   g.nightChoiceDeadlines = {};
   delete g.nightChoiceDeadline;
+  delete g.nightChoicePausedAt;
   g.nightIntroductions = {};
   g.deferredNightTasks = [];
   if (g.rite)

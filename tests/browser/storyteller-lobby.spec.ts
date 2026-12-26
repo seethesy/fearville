@@ -1,11 +1,11 @@
-// The Storyteller's Lobby tab leads with the players: everyone who joined,
-// in seat order, with the seated count. The Storyteller moves a player by
+// The Storyteller's Lobby tab: the players round the fire, the four setup
+// lanterns and the start, and the Players card with everyone in seat order. The Storyteller moves a player by
 // tapping a seat number and then another seat, by dragging it, or with the
 // arrow keys, and the others shift; every phone follows without a reload. A
-// player who leaves their seat waits under "No seat yet": Ready to start?
-// names them in its Everyone seated row and Start the first night stays
-// disabled until they sit or are removed. Removing a player is
-// on the Lobby tab only. The banner's seated count opens the same list
+// player who leaves their seat waits under "No seat yet": the Seats line of
+// what is left to do names them and Start the first night stays disabled
+// until they sit or are removed. A tap on a player at the fire opens their
+// sheet with Move and Remove. Removing a player is on the Lobby tab only. The banner's seated count opens the same list
 // read-only, with Manage players. No win hint shows before the start, and the
 // Sandbox's dummy seats stay secondary. Phone (390×844) and desktop width.
 import { expect, test, type Page } from '@playwright/test';
@@ -39,12 +39,18 @@ const handle = (page: Page, name: string, seat: number) =>
   });
 const start = (page: Page) =>
   page.getByRole('button', { name: 'Start the first night', exact: true });
-/** Ready to start?'s Everyone seated row, shown while anyone has no seat. */
+const ring = (page: Page) =>
+  page.getByRole('list', { name: 'Seats round the fire' });
+/** The line that names whoever has no seat. */
 const seatedRow = (page: Page) =>
   page
-    .getByRole('region', { name: 'Ready to start?' })
+    .getByRole('list', { name: 'Left to do' })
     .getByRole('listitem')
-    .filter({ hasText: 'Everyone seated' });
+    .filter({ hasText: 'no seat yet' });
+/** The seated count on the Lobby tab, inside the ring. */
+const count = (page: Page) =>
+  page.getByRole('region', { name: 'The table' }).locator('.lobby-say');
+/** The seated count over the other tabs. */
 const chip = (page: Page) =>
   page.locator('.phase-banner').getByRole('button', { name: /seated$/ });
 
@@ -53,30 +59,16 @@ async function expectOrder(page: Page, names: string[]) {
   await expect(seatOrder(page).locator('.player-row-name')).toHaveText(names);
 }
 
-/**
- * Where the Players card and its first rows stand on a page scrolled to the
- * top, as a real table shows it (without the Sandbox toolbar), and the top
- * of the phone's bar or the bottom of the window.
- */
-async function firstRows(page: Page) {
-  return page.evaluate(() => {
-    window.scrollTo(0, 0);
-    const toolbar = document.querySelector<HTMLElement>('.sandbox-toolbar');
-    toolbar?.style.setProperty('display', 'none');
-    const bar = document.querySelector('.shell-nav')!;
-    const floating = getComputedStyle(bar).position === 'fixed';
-    const rows = [
-      ...document.querySelectorAll('.players-panel ol .player-row'),
-    ].map((row) => row.getBoundingClientRect().bottom);
-    const result = {
-      count: document.querySelector('.players-count')!.getBoundingClientRect()
-        .bottom,
-      rows,
-      fold: floating ? bar.getBoundingClientRect().top : window.innerHeight,
-    };
-    toolbar?.style.removeProperty('display');
-    return result;
-  });
+/** The whole ring of seats shows on a page scrolled to the top. */
+async function expectRingInView(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const { width, height } = page.viewportSize()!;
+  const bar = (await page.locator('.shell-nav').boundingBox())!;
+  const fold = width <= 800 ? bar.y : height;
+  for (const seat of await ring(page).getByRole('button').all()) {
+    const box = (await seat.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(fold);
+  }
 }
 
 test('phone: the Storyteller reorders seats by tap and keyboard, an unseated player blocks the start, and Remove and dummy seats live on the Lobby tab @webkit', async ({
@@ -89,13 +81,11 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
   const names = [1, 2, 3, 4, 5, 6].map((n) => `Player ${n}`);
   await expectOrder(page, names);
   await expect(players(page).locator('.players-count')).toHaveText('6 seated');
-  await expect(chip(page)).toHaveText('6 seated');
+  await expect(count(page)).toHaveText('6 seated');
 
-  // The count and the first players show without scrolling.
-  const at = await firstRows(page);
-  expect(at.count).toBeLessThan(at.fold);
-  expect(at.rows.length).toBe(6);
-  expect(at.rows[2], 'the third player shows').toBeLessThan(at.fold);
+  // Everyone round the fire shows without scrolling.
+  await expect(ring(page).getByRole('button')).toHaveCount(6);
+  await expectRingInView(page);
   await expectNoSidewaysScroll(page);
   await expectTapHeight(handle(page, 'Player 1', 1));
   await expectAccessible(page, 'lobby storyteller');
@@ -168,21 +158,36 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
     'Player 5',
   ]);
 
+  // At the fire: a tap opens the player, Move and another seat move them.
+  await ring(page).getByRole('button', { name: 'Seat 2, Player 2' }).click();
+  await page
+    .getByRole('dialog', { name: 'Player 2' })
+    .getByRole('button', { name: 'Move', exact: true })
+    .click();
+  await ring(page)
+    .getByRole('button', { name: 'Move Player 2 to seat 3' })
+    .click();
+  await expect(
+    ring(page).getByRole('button', { name: 'Seat 3, Player 2' }),
+  ).toBeVisible();
+  await expect(handle(page, 'Player 2', 3)).toBeVisible();
+  await handle(page, 'Player 2', 3).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(handle(page, 'Player 2', 2)).toBeFocused();
+
   // The moved seats reach the players: Player 6 now sits first.
   await viewAs(page, 'Player 6');
   await expect(ownSeat(page, 1)).toBeVisible();
 
   // A player who leaves their seat waits under "No seat yet" and blocks
-  // the start; Ready to start? names them.
+  // the start; the Seats line names them.
   await page.getByRole('button', { name: 'Leave seat', exact: true }).click();
   await expect(noSeatYet(page)).toBeVisible();
   await viewAs(page, 'Storyteller');
   await expect(waiting(page)).toContainText('Player 6');
-  await expect(chip(page)).toHaveText('5 of 6 seated');
+  await expect(count(page)).toHaveText('5 of 6 seated');
   await expect(start(page)).toBeDisabled();
-  await expect(start(page)).toHaveAccessibleDescription(
-    'Fix the marked steps to start.',
-  );
+  await expect(start(page)).toHaveAccessibleDescription(/^Roles Choose /);
   await expect(seatedRow(page)).toContainText(
     'Player 6 has no seat yet. Everyone needs a seat before roles are dealt.',
   );
@@ -211,7 +216,7 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
   await expect(
     players(page).locator('.player-row-name', { hasText: 'Player 5' }),
   ).toHaveCount(0);
-  await expect(chip(page)).toHaveText('5 seated');
+  await expect(count(page)).toHaveText('5 seated');
   await expect(seatedRow(page)).toHaveCount(0);
 
   // Sandbox dummy seats: Add dummy player is a secondary action.
@@ -228,7 +233,7 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
     .click();
   await expect(dialog).toBeHidden();
   await expect(handle(page, 'Late Dummy', 6)).toBeVisible();
-  await expect(chip(page)).toHaveText('6 seated');
+  await expect(count(page)).toHaveText('6 seated');
 
   // The seated count opens the list read-only; Manage players goes to the
   // Lobby tab. Setup offers no Remove.
@@ -258,13 +263,6 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
     'aria-selected',
     'true',
   );
-  // On the Lobby tab the dialog needs no Manage players.
-  await chip(page).click();
-  await expect(
-    list.getByRole('button', { name: 'Manage players' }),
-  ).toHaveCount(0);
-  await list.getByRole('button', { name: 'Done' }).click();
-  await expect(list).toBeHidden();
 });
 
 test('desktop: the Storyteller drags a player to another seat', async ({
@@ -277,8 +275,7 @@ test('desktop: the Storyteller drags a player to another seat', async ({
     page,
     [1, 2, 3, 4, 5, 6].map((n) => `Player ${n}`),
   );
-  const at = await firstRows(page);
-  expect(at.rows[2]).toBeLessThan(at.fold);
+  await expectRingInView(page);
   await expectNoSidewaysScroll(page);
 
   await handle(page, 'Player 5', 5).dragTo(
@@ -342,10 +339,10 @@ test('a live lobby: phones follow the Storyteller’s seat order without a reloa
     ).toBe('same page');
 
     // Ann leaves her seat on her phone; the Storyteller sees her waiting and
-    // Ready to start? names her.
+    // the Seats line names her.
     await ann.getByRole('button', { name: 'Leave seat', exact: true }).click();
     await expect(waiting(page)).toContainText('Ann Order');
-    await expect(chip(page)).toHaveText('1 of 2 seated');
+    await expect(count(page)).toHaveText('1 of 2 seated');
     await expect(start(page)).toBeDisabled();
     await expect(seatedRow(page)).toContainText(/Ann Order has no seat yet\./);
     // She takes a seat again from her phone and the row goes.
@@ -364,7 +361,7 @@ test('a live lobby: phones follow the Storyteller’s seat order without a reloa
     await confirm.getByRole('button', { name: 'Confirm' }).click();
     await expect(confirm).toBeHidden();
     await expectOrder(page, ['Ben Order']);
-    await expect(chip(page)).toHaveText('1 seated');
+    await expect(count(page)).toHaveText('1 seated');
   } finally {
     await Promise.all(phones.map((c) => c.close()));
   }

@@ -24,6 +24,39 @@ export const inConversation = (m: Message, id: string) =>
   id === 'all' ? m.to === 'all' : m.to === id || m.from === id;
 
 /**
+ * The messages the viewer can open now: a Medium's channel lasts for its own
+ * night, and a player sees no chat from somebody they blocked.
+ */
+export const openMessages = (
+  game: Pick<GameView, 'host' | 'phase' | 'channel' | 'blockedChatSenders'>,
+  messages: readonly Message[],
+) =>
+  messages.filter(
+    (m) =>
+      !(m.kind === 'chat' && game.blockedChatSenders?.includes(m.from)) &&
+      (!m.to.startsWith('channel:') ||
+        (game.phase === 'night' &&
+          (game.host || m.to === 'channel:' + game.channel?.id))),
+  );
+
+/** Unread messages in all of the viewer's conversations together. */
+export const unreadMessages = (
+  game: Pick<
+    GameView,
+    'host' | 'phase' | 'channel' | 'blockedChatSenders' | 'messages' | 'me'
+  > & { players: readonly { id: string }[] },
+  read: readonly string[],
+) =>
+  openMessages(game, game.messages).filter(
+    (m) =>
+      !read.includes(m.id) &&
+      // The Storyteller's conversations are with the players at the table.
+      (game.host
+        ? game.players.some((p) => p.id === m.from)
+        : m.from !== game.me),
+  ).length;
+
+/**
  * The Storyteller's conversations: Everyone and one per player, unread first
  * and then the most recent. Pinned conversations lead within each of those
  * two groups.

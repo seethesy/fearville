@@ -12,25 +12,9 @@ import {
   VenetianMask,
 } from 'lucide-react';
 import { TabsContent } from '@/components/ui/tabs';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { TableHistory } from './history.tsx';
+import { Confirm } from './confirm.tsx';
+import { DecisionHistory } from './history.tsx';
 import { type TableContext } from './display.tsx';
-import { ActionLabel } from '@/components/action-label';
 import { controlValues } from './pending.ts';
 import {
   controlRows,
@@ -51,12 +35,11 @@ const ICONS: Record<ControlKey, ReactNode> = {
 };
 
 /**
- * The Storyteller's Controls tab: a card with Script setup, Night Rite and
- * Timers, then a card with Undo last decision, Decision history, Advance
- * phase and Announce winners. Each row opens its dialog; a row that cannot
- * be used now is disabled with its reason beside it.
- *
- * In the lobby Script setup and Night Rite open their steps of the Setup tab.
+ * The Storyteller's Controls tab: Undo last decision, Decision history,
+ * Advance phase and Announce winners, then Script setup, Night Rite and
+ * Timers. Each row opens its sheet or its question; Script setup and Night
+ * Rite open their steps of the lobby's Setup tab. A row that cannot be used
+ * now stays reachable by keyboard and says why.
  */
 export function StorytellerControls({
   game,
@@ -71,28 +54,25 @@ export function StorytellerControls({
 >) {
   const [asking, setAsking] = useState(false);
   const [history, setHistory] = useState(false);
-  const { setup, play } = controlRows(game);
+  const { play, setup } = controlRows(game);
   const find = (action: string) =>
     game.controls.find((c) => c.action === action);
   const undo = find('undo');
   const undoPending = undo ? controlPending(undo) : 'idle';
   const latest = recentDecisions(find('rewind'))[0];
-
+  const show = (action: string) => () => {
+    const c = find(action);
+    if (c) open(c);
+  };
   const run: Record<ControlKey, () => void> = {
+    undo: () => setAsking(true),
+    history: () => setHistory(true),
+    advance: show('overridePhase'),
+    winners: show('end'),
     script: () => openSetupStep('setup'),
     rite: () => openSetupStep('rite'),
     timers: () => {
       const c = timersControl(find('configure'));
-      if (c) open(c);
-    },
-    undo: () => setAsking(true),
-    history: () => setHistory(true),
-    advance: () => {
-      const c = find('overridePhase');
-      if (c) open(c);
-    },
-    winners: () => {
-      const c = find('end');
       if (c) open(c);
     },
   };
@@ -104,35 +84,34 @@ export function StorytellerControls({
       <button
         key={r.key}
         type="button"
-        className={'control-row' + (pending ? ' action-pending' : '')}
+        className={'control-row panel' + (pending ? ' action-pending' : '')}
         aria-label={r.label}
         aria-describedby={r.reason || r.state ? reasonId : undefined}
         aria-busy={pending || undefined}
+        // Locked, not disabled: a keyboard still reaches it and its reason.
+        aria-disabled={!!r.reason || undefined}
         disabled={
-          !!r.reason ||
-          (!socket.connected && !['script', 'rite'].includes(r.key)) ||
-          (r.key === 'undo' && undoPending !== 'idle')
+          !r.reason &&
+          ((!socket.connected && !['script', 'rite'].includes(r.key)) ||
+            (r.key === 'undo' && undoPending !== 'idle'))
         }
-        onClick={run[r.key]}
+        onClick={() => {
+          if (!r.reason) run[r.key]();
+        }}
       >
         <span className="control-tile" data-danger={r.danger ? '' : undefined}>
           {ICONS[r.key]}
         </span>
         <span className="control-label">{r.label}</span>
-        {r.reason ? (
-          <span className="control-reason" id={reasonId}>
-            <Lock aria-hidden="true" />
-            {r.reason}
+        {(r.reason || r.state) && (
+          <span className="control-state" id={reasonId}>
+            {r.reason ?? r.state}
           </span>
+        )}
+        {r.reason ? (
+          <Lock className="control-chevron" aria-hidden="true" />
         ) : (
-          <>
-            {r.state && (
-              <span className="control-state" id={reasonId}>
-                {r.state}
-              </span>
-            )}
-            <ChevronRight className="control-chevron" aria-hidden="true" />
-          </>
+          <ChevronRight className="control-chevron" aria-hidden="true" />
         )}
       </button>
     );
@@ -141,72 +120,37 @@ export function StorytellerControls({
   return (
     <TabsContent value="control" aria-label="Controls">
       <div className="control-cards" data-tutorial="host-controls">
-        <section className="panel control-card" aria-label="Setup and timers">
-          {setup.map(row)}
-        </section>
-        <section className="panel control-card" aria-label="Game controls">
+        <section className="control-card" aria-label="Game controls">
           {play.map(row)}
         </section>
+        <section className="control-card" aria-label="Setup and timers">
+          {setup.map(row)}
+        </section>
       </div>
-      <AlertDialog
-        open={asking}
-        onOpenChange={(v) => {
-          if (!v && undoPending !== 'sending') setAsking(false);
+      <Confirm
+        open={asking && !!undo}
+        title="Undo last decision?"
+        text={
+          (latest
+            ? `This takes the game back to just before “${latest.text}”. `
+            : '') + (undo?.description ?? '')
+        }
+        action="Undo"
+        back="Cancel"
+        danger
+        connected={socket.connected && undoPending === 'idle'}
+        onClose={() => setAsking(false)}
+        onAction={() => {
+          setAsking(false);
+          if (undo) void submit(undo, controlValues(undo));
         }}
-      >
-        <AlertDialogContent className="action-dialog">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Undo last decision?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {latest
-                ? `This takes the game back to just before “${latest.text}”. `
-                : ''}
-              {undo?.description}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={undoPending === 'sending'}>
-              Cancel
-            </AlertDialogCancel>
-            <button
-              type="button"
-              className={
-                'danger' + (undoPending === 'sending' ? ' action-pending' : '')
-              }
-              aria-busy={undoPending === 'sending' || undefined}
-              disabled={!undo || undoPending !== 'idle' || !socket.connected}
-              onClick={async () => {
-                if (!undo) return;
-                await submit(undo, controlValues(undo));
-                setAsking(false);
-              }}
-            >
-              <ActionLabel state={undoPending}>
-                <Undo2 aria-hidden="true" /> Undo
-              </ActionLabel>
-            </button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <Dialog open={history} onOpenChange={setHistory}>
-        <DialogContent className="action-dialog">
-          <DialogHeader>
-            <DialogTitle>Decision history</DialogTitle>
-            <DialogDescription>
-              Reverting to a decision undoes it and every change after it.
-              Messages remain, and information already read cannot be unseen.
-            </DialogDescription>
-          </DialogHeader>
-          <TableHistory
-            key={`${game.code}:${game.me}:${game.gameStartedAt}`}
-            game={game}
-            onRevert={(c) => {
-              setHistory(false);
-              open(c);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
+      />
+      <DecisionHistory
+        key={`${game.code}:${game.me}:${game.gameStartedAt}`}
+        open={history}
+        onClose={() => setHistory(false)}
+        {...{ game, submit, controlPending, socket }}
+      />
     </TabsContent>
   );
 }

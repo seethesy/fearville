@@ -13,7 +13,7 @@ export type ActionAck = {
   version?: number;
   serverNow?: number;
   committedAt?: number;
-  /** The action's reply. Absent when the command set `viewByPush`. */
+  /** The action's reply. Absent when a command that is not a preview set `viewByPush`. */
   data?: Record<string, unknown>;
 };
 export function actionID(value: unknown): value is string {
@@ -26,7 +26,7 @@ export function normalizeCommand(value: unknown): Command {
   if (typeof command.action !== 'string')
     throw new UserError('Choose an action.');
   if (
-    ['vote', 'correctVote'].includes(command.action) &&
+    ['vote', 'correctVote', 'fillVotes'].includes(command.action) &&
     typeof command.yes === 'string'
   ) {
     if (!['true', 'false', 'null'].includes(command.yes))

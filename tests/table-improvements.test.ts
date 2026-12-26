@@ -193,14 +193,19 @@ void test('role scripts are public, host-only, lobby-only, and need characters f
     () => execute(g, host, { action: 'setScript', script: 'invalid' }, 2),
     /valid role script/,
   );
+  const before = g.players.map((p) => p.role);
   execute(g, host, { action: 'setScript', script: 'holyMoonStars' }, 3);
+  // The other script's roles come off the seats.
+  assert.ok(g.players.every((p) => !p.role && !p.curse));
   const v = view(g, player, 2, 3);
   assert.equal(v.scriptName, 'Divine Celestials');
   // Roles are placed by the Storyteller: there is no random deal.
   const controls = view(g, host, 2, 3).controls.map((c) => c.action);
   assert.ok(controls.includes('start'));
   assert.ok(!controls.includes('randomAssign'));
-  // Retired characters cannot start a Divine Celestials game, even with an override.
+  // A seat that still holds another script's character cannot start a Divine
+  // Celestials game, even with an override.
+  g.players.forEach((p, i) => (p.role = before[i]));
   assert.throws(
     () =>
       execute(

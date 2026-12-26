@@ -41,6 +41,9 @@ import {
 } from '../lib/game/types.ts';
 import { riteSetupIssues } from '../lib/rite/engine.ts';
 import { fixedIds } from './fixed-ids.ts';
+import type { DawnChoices } from '../lib/game/dawn-plan.ts';
+import { dawnPlan } from '../lib/game/engine/announce.ts';
+import { settledIn } from './night-answer.ts';
 import {
   allowed,
   diff,
@@ -456,6 +459,7 @@ class Table {
     }
     return (
       this.use(HOST, ['bodyguardAccept', 'bodyguardDecline', 'resolveDeath']) ||
+      (this.random() < 0.7 && this.announce()) ||
       this.use(HOST, ['night']) ||
       this.use(HOST, ['nightSkip']) ||
       this.use(HOST, ['dawn']) ||
@@ -463,6 +467,44 @@ class Table {
         this.send(HOST, { action: 'riteForce' }) &&
         this.use(HOST, ['dawn']))
     );
+  }
+
+  /**
+   * Ends the night with one command once only its deaths are left, now and
+   * then with a death more or less, and with every answer they ask for.
+   */
+  private announce(): boolean {
+    const { g, random, now } = this;
+    const living = g.players.filter((p) => p.alive && !p.departed);
+    const someone = () =>
+      random() < 0.3 ? living.slice(Math.floor(random() * living.length)) : [];
+    const choices: DawnChoices = {
+      kill: someone()
+        .slice(0, 1)
+        .map((p) => p.id),
+      spare: someone()
+        .slice(0, 1)
+        .map((p) => p.id),
+      picks: {},
+    };
+    for (let i = 0; i < 20; i++) {
+      const plan = dawnPlan(g, choices, now);
+      if (!plan) return false;
+      const open = plan.events.find((e) => e.missing);
+      if (!open)
+        return this.send(HOST, {
+          action: 'announceDawn',
+          night: g.night,
+          deaths: plan.announced,
+          ...choices,
+        });
+      const ask = open.asks.find((f) => f.required && !f.value)!;
+      (choices.picks[open.player] ??= {})[ask.key] = one(
+        random,
+        ask.options!,
+      ).value;
+    }
+    assert.fail('The dawn asks for more and more answers.');
   }
 
   private day(): boolean {
@@ -494,13 +536,42 @@ class Table {
         );
     }
     return (
+      this.announceWinner() ||
       this.use(HOST, ['finishDay']) ||
+      this.rule() ||
       this.use(HOST, ['advance']) ||
       // A pardon has to be answered before the day ends, and vigils that no
       // longer fit their settings have to be placed before the Rite opens.
       this.use(HOST, ['magistrate']) ||
       (riteSetupIssues(g).length > 0 && this.vigils())
     );
+  }
+
+  /** Once a side has won by the rules, the Storyteller says so. */
+  private announceWinner(): boolean {
+    const { ruling, rulesWinner } = this.look(HOST);
+    return (
+      !!ruling?.ruled &&
+      !!rulesWinner &&
+      this.send(HOST, { action: 'end', winner: rulesWinner.toLowerCase() })
+    );
+  }
+
+  /** The Storyteller's ruling: now and then they spare the leader, and an
+   * execution comes with every pick it asks for. */
+  private rule(): boolean {
+    const { random } = this;
+    const form = this.look(HOST).ruling?.executions.find(
+      (e) => e.player === this.look(HOST).ruling!.leader,
+    );
+    if (!form || random() < 0.2) return this.use(HOST, ['noExecution']);
+    return this.send(HOST, {
+      ...suggested(form.fields, random),
+      ...(form.guardian && { guardian: random() < 0.5 }),
+      action: 'execute',
+      target: form.player,
+      resolve: true,
+    });
   }
 
   /**
@@ -523,9 +594,13 @@ class Table {
         poisonAcknowledged: true,
       }),
     };
-    if (this.send(actor, { ...suggested(fields), ...extra })) return true;
+    // A player whose ability fails has to be told something.
+    const answered = (values: Record<string, unknown>) =>
+      action === 'night' ? settledIn(this.look(actor), values) : values;
+    if (this.send(actor, answered({ ...suggested(fields), ...extra })))
+      return true;
     const empty = fields.find((f) => !f.value && f.options?.length);
-    const filled = { ...suggested(fields, this.random), ...extra };
+    const filled = answered({ ...suggested(fields, this.random), ...extra });
     return empty
       ? empty
           .options!.filter((o) => o.value && !o.disabled)
@@ -632,7 +707,7 @@ function suggested(fields: Field[], random?: Random) {
 
 // Every command the engine knows, and the keys their arguments go by.
 const ACTIONS =
-  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn night nightSkip nightDefer finishDay undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat setRanked nominate vote automaticRite directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage reap polestar fateweaverPref toString'.split(
+  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn announceDawn night nightSkip nightDefer finishDay noExecution withdrawNomination clearVote fillVotes undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat setRanked nominate vote automaticRite directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage reap polestar fateweaverPref toString'.split(
     ' ',
   );
 const ONLINE =
@@ -670,6 +745,12 @@ const ARGUMENTS = {
   ballot: (g) => g.active?.id ?? g.ballots.at(-1)?.id,
   death: (g) => g.hms?.deathQueue[0]?.id,
   outcome: word('kill spare'),
+  deaths: (g, random) => [player(g, random)],
+  kill: (g, random) => [player(g, random)],
+  spare: (g, random) => [player(g, random), 7],
+  picks: (g, random) => ({
+    [player(g, random) ?? '']: { guardian: 'no', hunterHaunt: 7 },
+  }),
   guesses: (g, random) => [
     { player: player(g, random), role: character(g, random) },
   ],

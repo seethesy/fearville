@@ -25,6 +25,7 @@ export {
   automaticWinner,
 } from './engine/lifecycle.ts';
 export { dawn } from './engine/phases.ts';
+export { nightClock } from './engine/clock.ts';
 export { finishDay } from './engine/ballots.ts';
 export {
   candidate,

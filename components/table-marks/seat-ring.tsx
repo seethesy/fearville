@@ -1,6 +1,6 @@
 'use client';
 /* oxlint-disable next/no-img-element -- Local drawn art. */
-import type { CSSProperties, ReactNode } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { NAMED_SEATS, seatRing } from './ring.ts';
 
@@ -24,6 +24,12 @@ export type RingSeat = {
   pending?: boolean;
 };
 
+/** More for a seat's button: handlers, states and `data-` names. */
+export type RingSeatProps = Omit<
+  ComponentProps<'button'>,
+  'type' | 'className' | 'onClick' | 'children'
+> & { [data: `data-${string}`]: string | true | undefined };
+
 /** What a screen reader says for a seat. */
 function seatName({ seat, player, mine, note }: RingSeat) {
   return [
@@ -44,11 +50,14 @@ function seatName({ seat, player, mine, note }: RingSeat) {
  * the seat number; above twelve seats every picture does, and the names are
  * only spoken. Every seat is at least 44px, and
  * a tap calls `onSeat`; without it the ring is a picture of the table.
+ * `seatProps` adds to a seat's button, for a ring whose seats can be dragged,
+ * picked or moved with keys.
  */
 export function SeatRing({
   label,
   seats,
   onSeat,
+  seatProps,
   disabled = false,
   children,
 }: {
@@ -56,6 +65,7 @@ export function SeatRing({
   /** In seat order. */
   seats: RingSeat[];
   onSeat?: (seat: RingSeat) => void;
+  seatProps?: (seat: RingSeat) => RingSeatProps;
   /** Taps wait, for example while the connection is lost. */
   disabled?: boolean;
   /** The middle of the ring. */
@@ -123,6 +133,7 @@ export function SeatRing({
                   // Not `disabled`, which would drop the keyboard's place.
                   aria-disabled={disabled || undefined}
                   onClick={() => !disabled && onSeat(seat)}
+                  {...seatProps?.(seat)}
                 >
                   {inside}
                 </button>

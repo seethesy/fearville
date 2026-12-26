@@ -23,11 +23,14 @@ const concerns = (recap: Recap, { host, me, observer }: GameView) =>
 /**
  * The last finished game's ending on this device: open once the game ends,
  * also after a reload or once somebody has opened the lobby again, until the
- * viewer closes it. `reopen` is there while its votes can still change.
+ * viewer closes it. A corrected winner opens it again: it tells another
+ * ending. `reopen` is there while its votes can still change.
  */
 export function useEnding(game: GameView) {
   const recap = game.recaps.at(-1);
-  const key = recap ? `fearville-recap-dismissed:${recap.id}:${game.me}` : '';
+  const key = recap
+    ? `fearville-recap-dismissed:${recap.id}:${game.me}:${recap.winner}`
+    : '';
   const [dismissed, setDismissed] = useState('');
   const [ready, setReady] = useState('');
   useEffect(() => {
@@ -56,7 +59,7 @@ export function useEnding(game: GameView) {
   // Watched from before the end, which is how a game that ends now is told
   // from one that had ended already.
   const [entering, finish] = useMoment(
-    open ? `game-end:${mine.id}` : null,
+    open ? `game-end:${mine.id}:${winnerVerdict(mine.winner).side}` : null,
     ready === key,
   );
   return {
@@ -69,6 +72,8 @@ export function useEnding(game: GameView) {
   };
 }
 export type Ending = ReturnType<typeof useEnding>;
+/** An ending that has its game. */
+export type OpenEnding = Ending & { recap: Recap };
 
 /**
  * The entrance plays once when the game ends on this device; a reload, a
@@ -131,22 +136,23 @@ export function useEntrance(game: GameView, ending: Ending, players: number) {
     style: playing
       ? ({
           '--game-end-header': `${timeline.header}ms`,
-          '--game-end-prompt': `${timeline.prompt}ms`,
           '--game-end-buttons': `${timeline.buttons}ms`,
         } as CSSProperties)
       : undefined,
   };
 }
 
-/** While the ending of a won game is open, the page behind it steps aside for
- * the scene of the side that won (app/styles/motion.css, "The end"). `page`
- * is a player's ending, which stands in the page's own place. */
-export function useEndingScene(open: boolean, page = false) {
+/**
+ * While an ending is on screen the scene of the side that won stands whole
+ * behind it (app/styles/motion.css, "The end"). A player's is the whole
+ * `page`; the Storyteller's lies in the Game `tab`, over the table's bar.
+ */
+export function useEndingScene(open: boolean, where: 'page' | 'tab') {
   useLayoutEffect(() => {
     if (!open) return;
-    document.documentElement.dataset.ending = page ? 'page' : '';
+    document.documentElement.dataset.ending = where;
     return () => {
       delete document.documentElement.dataset.ending;
     };
-  }, [open, page]);
+  }, [open, where]);
 }

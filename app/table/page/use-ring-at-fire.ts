@@ -24,7 +24,8 @@ export function ringAtFire(middle: number, screenWidth: number) {
   return { drop: 0, fire: middle <= fire * MOST ? Math.round(middle) : 0 };
 }
 
-/** Keeps the lobby's ring round the fire of the scene behind it. */
+/** Keeps the lobby's ring round the fire of the scene behind it. A ring that
+ * stands beside something else has the picture moved under it (`--fire-x`). */
 export function useRingAtFire(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current;
@@ -33,7 +34,8 @@ export function useRingAtFire(ref: RefObject<HTMLElement | null>) {
     const place = () => {
       const ring = el.querySelector<HTMLElement>('.seat-ring');
       if (!ring) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
+      const box = el.getBoundingClientRect();
+      const top = box.top + window.scrollY;
       const { drop, fire } = ringAtFire(
         top + ring.offsetHeight / 2,
         window.innerWidth,
@@ -41,6 +43,10 @@ export function useRingAtFire(ref: RefObject<HTMLElement | null>) {
       el.style.setProperty('--drop', `${drop}px`);
       if (fire) root.style.setProperty('--fire-y', `${fire}px`);
       else root.style.removeProperty('--fire-y');
+      root.style.setProperty(
+        '--fire-x',
+        `${Math.round(box.left + box.width / 2 - root.clientWidth / 2)}px`,
+      );
     };
     place();
     const watch = new ResizeObserver(place);
@@ -50,6 +56,7 @@ export function useRingAtFire(ref: RefObject<HTMLElement | null>) {
       watch.disconnect();
       window.removeEventListener('resize', place);
       root.style.removeProperty('--fire-y');
+      root.style.removeProperty('--fire-x');
     };
   }, [ref]);
 }

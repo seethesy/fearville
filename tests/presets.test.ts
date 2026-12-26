@@ -315,9 +315,31 @@ void test('setRoleSet edits the set; seats outside it are cleared; a script chan
     { roles: ['vigilante'], curses: [] },
     { roles: ['doctor'], curses: ['drunk', 'drunk'] },
     { roles: ['doctor'], curses: ['cursed'] },
-    { roles: [], curses: [] },
   ])
     assert.throws(() => execute(g, host, { action: 'setRoleSet', ...bad }, 5));
+  // It saves at every tap, so it may be short, too long or empty on the way:
+  // Roles stays marked until it fits.
+  const marked = () =>
+    (view(g, host, 1, 1).setupChecks ?? []).some((c) => c.step === 'roles');
+  const extra = [...edited, 'judge'];
+  const set = (roles: string[], curses = ['drunk']) =>
+    execute(g, host, { action: 'setRoleSet', roles, curses }, 5);
+  set(extra);
+  assert.equal(g.roleSet!.roles.length, 10);
+  for (const p of g.players)
+    if (!p.role)
+      execute(
+        g,
+        host,
+        { action: 'assignRole', player: p.id, role: 'watchman' },
+        5,
+      );
+  assert.ok(marked(), 'one character too many');
+  set(edited);
+  assert.ok(!marked());
+  set([], []);
+  assert.equal(g.roleSet, undefined);
+  assert.ok(g.players.every((p) => !p.role && !p.curse));
   execute(g, host, { action: 'setScript', script: 'horrorsPlus' }, 6);
   assert.equal(g.roleSet, undefined);
 });

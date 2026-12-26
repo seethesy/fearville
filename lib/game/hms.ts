@@ -38,6 +38,7 @@ export {
   choiceLapsed,
   nightChoicesReady,
   nightChoiceWindowDeadline,
+  nightChoiceTimeLeft,
   validateChoice,
 } from './rules/choices.ts';
 export {

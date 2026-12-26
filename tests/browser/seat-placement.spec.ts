@@ -1,10 +1,11 @@
 // The Storyteller places the role set on seats by hand in the Setup tab's
-// Seats step: tap a role in To place and then a seat's Place button, drag it
-// onto a seat, or do the same from the keyboard. A role moved onto a seat
-// that has one swaps the two at once. Nothing places roles at random. The
-// To place card holds its title, counts and chips only; the seat order
-// changes here as on the Lobby tab and nobody is removed here. The step's
-// mark clears once every role and curse is placed. Phone (390×844) and
+// Seats step: tap a role in To place and then a player, drag it there, or do
+// the same from the keyboard. A role moved onto a player who has one swaps
+// the two at once, and a role goes back to the tray by a tap or a drag.
+// Nothing places roles at random. The tray counts what is left and goes away
+// once it is empty; the seat order changes here as on the Lobby tab and
+// nobody is removed here. The step's mark clears once every role and curse is
+// placed. Phone (390×844) and
 // desktop width.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
@@ -71,12 +72,11 @@ for (const [label, size] of [
       page.getByRole('button', { name: /Shuffle onto|Randomly assign/ }),
     ).toHaveCount(0);
 
-    // To place: its title, the counts and a chip per role and curse.
-    await expect(toPlace(page).getByRole('heading')).toHaveText('To place');
-    await expect(toPlace(page)).toContainText('0 of 9 roles');
-    await expect(toPlace(page)).toContainText('0 of 1 curses');
+    // To place: how many are left and a chip per role and curse.
+    const left = (n: number) =>
+      expect(toPlace(page).getByRole('heading')).toHaveText(`To place ${n}`);
+    await left(10);
     await expect(toPlace(page).getByRole('button')).toHaveCount(10);
-    await expect(toPlace(page).locator('p')).toHaveCount(0);
     await expect(seatsMark(page)).toHaveAccessibleName(
       'Seats, something left to do',
     );
@@ -95,7 +95,7 @@ for (const [label, size] of [
         name: 'Doctor, on Player 1',
       }),
     ).toBeVisible();
-    await expect(toPlace(page)).toContainText('1 of 9 roles');
+    await left(9);
     await expectNoSidewaysScroll(page);
 
     // Drag: the Monster onto Player 2.
@@ -161,6 +161,20 @@ for (const [label, size] of [
       }),
     ).toBeVisible();
 
+    // Back to the tray: by a tap on the Judge and the tray, then by a drag.
+    await placed.click();
+    await toPlace(page)
+      .getByRole('button', { name: 'Take Judge off Player 3' })
+      .click();
+    await expect(judge).toHaveAccessibleName('Judge, not placed');
+    await expect(row(page, 'Player 3')).toContainText('No role');
+    await left(8);
+    await drag(chip(row(page, 'Player 1'), 'Doctor'), toPlace(page));
+    await expect(chip(toPlace(page), 'Doctor')).toHaveAccessibleName(
+      'Doctor, not placed',
+    );
+    await left(9);
+
     // The seat order changes here as on the Lobby tab; nobody is removed.
     await expect(
       seatsStep(page).getByRole('button', { name: /^Remove / }),
@@ -183,9 +197,7 @@ for (const [label, size] of [
 
     // Every role, then the curse on a Villager: the mark clears.
     await placeRoleSet(page);
-    await expect(toPlace(page)).toContainText('9 of 9 roles');
-    await expect(toPlace(page)).toContainText('1 of 1 curses');
-    await expect(toPlace(page)).toContainText('Everything is placed.');
+    await expect(toPlace(page)).toHaveCount(0);
     await expect(seatsMark(page)).toHaveAccessibleName('Seats, done');
     await expectNoSidewaysScroll(page);
   });

@@ -1,7 +1,9 @@
-// The Storyteller's day. The vote grid keeps each player's Y, N, A on one
-// row from a 320 px phone up, under a count bar that stays in view; the
-// phase's next step stands apart from the other actions; tab labels do not
-// overlap at 320 px, and the Storyteller confirms the day's outcome.
+// The Storyteller's day. The vote page keeps each player's Y, N, A on one
+// row from a 320 px phone up, under counts that stay in view; an answer can
+// be entered, changed or cleared, everyone still waiting is answered for in
+// one step, and a nomination can be withdrawn; the phase's next step stands
+// apart from the other actions; tab labels do not overlap at 320 px, and the
+// Storyteller rules on the day's outcome.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
@@ -15,6 +17,7 @@ import {
   onPhone,
   openFixture,
   skipTutorials,
+  viewAs,
 } from './support';
 
 /** Each tab and its label stay apart from the other tabs. */
@@ -65,7 +68,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test(`the Storyteller sets votes from one row per player under a count bar that stays in view${onPhone(label === 'phone')}`, async ({
+    test(`the Storyteller sets votes from one row per player under counts that stay in view${onPhone(label === 'phone')}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -73,25 +76,35 @@ for (const [label, viewport] of [
       // Twelve alive, five yes votes recorded, Player 2 nominated.
       await openFixture(page, 'voting');
       const votes = page.getByRole('region', { name: 'Live votes' });
-      const bar = votes.locator('.vote-count-bar');
-      await expect(bar).toContainText('Yes 5');
-      await expect(bar).toContainText('Waiting 6');
-      await expect(bar).toContainText('6 votes to execute · 1 more needed');
+      const bar = votes.locator('.teller-counts');
+      const counts = (yes: number, no: number, abstain: number, left: number) =>
+        expect(bar.getByRole('definition')).toHaveText(
+          [yes, no, abstain, left].map(String),
+        );
+      await counts(5, 0, 0, 6);
+      await expect(bar).toContainText('1 more to execute');
 
       // Each player's name and control share one row, on screen.
-      const rows = votes.locator('.vote-grid-row');
+      const rows = votes.locator('.teller-voter');
       await expect(rows).toHaveCount(12);
-      await expect(rows.filter({ hasText: /^Player 2/ })).toContainText(
+      await expect(rows.filter({ hasText: /Player 2/ })).toContainText(
         'Nominee',
       );
       await expect(async () => {
         const rowBoxes: [string, Awaited<ReturnType<typeof boxOf>>][] = [];
         for (const row of await rows.all()) {
-          const nameBox = row.locator('.vote-grid-name');
+          const nameBox = row.locator('.teller-voter-name strong');
           const name = (await nameBox.innerText()).trim();
-          const control = row
-            .getByRole('group', { name: `Change vote for ${name}` })
-            .or(row.locator('.vote-grid-status'));
+          rowBoxes.push([name, await boxOf(row)]);
+          // The nominee does not vote on their own execution.
+          if (name === 'Player 2') {
+            await expect(row.getByRole('button')).toHaveCount(0);
+            continue;
+          }
+          const control = row.getByRole('group', {
+            name: `Vote for ${name}`,
+            exact: true,
+          });
           const [text, box] = [await boxOf(nameBox), await boxOf(control)];
           await expectWithinWidth(control);
           expectNoOverlap([
@@ -102,33 +115,36 @@ for (const [label, viewport] of [
           expect(box.y, `${name} control beside its name`).toBeLessThan(
             text.y + text.height,
           );
-          for (const choice of ['Yes', 'No', 'Abstain'])
-            if (name !== 'Player 2') {
-              const button = row.getByRole('button', {
-                name: choice,
-                exact: true,
-              });
-              const b = await boxOf(button);
-              expect(b.width).toBeGreaterThanOrEqual(44);
-              expect(b.height).toBeGreaterThanOrEqual(44);
-            }
-          rowBoxes.push([name, await boxOf(row)]);
+          for (const choice of ['Yes', 'No', 'Abstain']) {
+            const button = row.getByRole('button', {
+              name: choice,
+              exact: true,
+            });
+            const b = await boxOf(button);
+            expect(b.width).toBeGreaterThanOrEqual(44);
+            expect(b.height).toBeGreaterThanOrEqual(44);
+          }
         }
         expectNoOverlap(rowBoxes);
       }).toPass({ timeout: 10_000 });
       await expectNoSidewaysScroll(page);
 
       // The Storyteller records Player 7's no; the bar counts it at once.
-      const row7 = rows.filter({ hasText: /^Player 7/ });
+      const row7 = rows.filter({ hasText: 'Player 7' });
       await row7.getByRole('button', { name: 'No', exact: true }).click();
       await expect(
         row7.getByRole('button', { name: 'No', exact: true }),
       ).toHaveAttribute('aria-pressed', 'true');
-      await expect(bar).toContainText('No 1');
-      await expect(bar).toContainText('Waiting 5');
+      await counts(5, 1, 0, 5);
       await row7.getByRole('button', { name: 'Yes', exact: true }).click();
-      await expect(bar).toContainText('Yes 6');
-      await expect(bar).toContainText('6 votes to execute · Enough to execute');
+      await counts(6, 0, 0, 5);
+      await expect(bar).toContainText('Enough to execute');
+      // The pressed letter again clears the answer: Player 7 is waiting.
+      await row7.getByRole('button', { name: 'Yes', exact: true }).click();
+      await counts(5, 0, 0, 6);
+      await expect(
+        row7.getByRole('button', { name: 'Yes', exact: true }),
+      ).toHaveAttribute('aria-pressed', 'false');
 
       // Scrolled to the last row, the count bar is still in view, clear of a
       // phone's navigation bar.
@@ -143,21 +159,66 @@ for (const [label, viewport] of [
         expect(box.y + box.height).toBeLessThanOrEqual(bottom);
       }).toPass({ timeout: 5_000 });
 
-      // One primary action, in the day card above the grid; the rest are
-      // secondary under it, and the grid replaces the Storyteller's own vote
-      // dialog.
-      const panel = page.locator('.flow-panel');
-      const primary = page.locator('section.next-action').getByRole('button');
-      await expect(primary).toHaveText('Close voting');
-      await expect(panel.locator('.primary')).toHaveCount(0);
+      // The step waits while players do; answering for all of them in one
+      // step makes it the page's one primary button. The rows replace the
+      // Storyteller's own vote dialog.
+      const step = page.getByRole('button', { name: 'Close voting' });
+      const primary = page.locator('button.primary:visible');
+      await expect(step).toBeEnabled();
+      await expect(primary).toHaveCount(0);
       await expect(
-        panel.getByRole('button', { name: 'Cast your vote' }),
+        page.getByRole('button', { name: 'Cast your vote' }),
       ).toHaveCount(0);
-      const others = panel.locator('.actions button');
-      for (const other of await others.all())
-        expect((await boxOf(other)).y).toBeGreaterThan(
-          (await boxOf(primary)).y,
-        );
+      await votes.getByRole('button', { name: 'Everyone waiting: No' }).click();
+      await counts(5, 6, 0, 0);
+      await expect(primary).toHaveText(['Close voting']);
+      await expect(
+        votes.getByRole('button', { name: /^Everyone waiting/ }),
+      ).toHaveCount(0);
+      // Voting stays open until the Storyteller closes it.
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'Execute Player 2?',
+      );
+    });
+
+    test('a withdrawn nomination leaves the day, after a question', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await closeNightPopups(page);
+      await openFixture(page, 'voting');
+      const ask = page.getByRole('button', { name: 'Withdraw the nomination' });
+      const question = page.getByRole('dialog', {
+        name: 'Withdraw this nomination?',
+      });
+      await ask.click();
+      await question.getByRole('button', { name: 'Keep it' }).click();
+      await expect(question).toBeHidden();
+      await ask.click();
+      await expectWithinWidth(question);
+      await question.getByRole('button', { name: 'Withdraw' }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'Nominations',
+      );
+      await expect(
+        page.getByRole('region', { name: 'Today’s votes' }),
+      ).toHaveCount(0);
+
+      // Both players have their nomination back.
+      await page.getByRole('button', { name: 'Enter a nomination' }).click();
+      const enter = page.getByRole('dialog', { name: 'Enter a nomination' });
+      await enter
+        .getByRole('radiogroup', { name: 'Nominator' })
+        .getByRole('radio', { name: 'Player 1', exact: true })
+        .click();
+      await enter
+        .getByRole('radiogroup', { name: 'Nominee' })
+        .getByRole('radio', { name: 'Player 2', exact: true })
+        .click();
+      await enter.getByRole('button', { name: 'Enter a nomination' }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'Defense',
+      );
     });
   });
 
@@ -175,35 +236,43 @@ test.describe('small phone', () => {
     ).toBeVisible();
     await expect(() => expectTabsApart(page)).toPass({ timeout: 10_000 });
 
-    // Votes tallied (QAREVW): the Storyteller confirms the day's outcome,
-    // resolving the execution first, and the next night begins.
+    // Votes tallied (QAREVW): the Storyteller rules on the vote's leader,
+    // the death is done with that, and the next night begins.
     await openFixture(page, 'day-review');
-    await expect(
-      page.getByRole('heading', { name: 'The day’s decision.' }),
-    ).toBeVisible();
-    await expect(page.getByText('Player 2 leads the vote')).toBeVisible();
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText('Enough votes');
     await expect(() => expectTabsApart(page)).toPass({ timeout: 10_000 });
-    const confirm = page.getByRole('button', { name: 'Start the night' });
-    await confirm.click();
-    const resolve = page.getByRole('button', {
-      name: 'Resolve death · Player 2',
-    });
-    await resolve.click();
-    const dialog = page.getByRole('dialog', {
-      name: 'Resolve death · Player 2',
-    });
     await expect(
-      dialog.getByRole('button', { name: /^Use suggested result/ }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    await expectWithinWidth(dialog.getByRole('group', { name: 'Outcome' }));
-    await dialog
-      .getByRole('button', { name: 'Resolve death · Player 2' })
-      .click();
-    await expect(dialog).toBeHidden();
-    await confirm.click();
+      page.getByRole('button', { name: 'No execution' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Execute Player 2' }).click();
+    await expect(heading).toHaveText('Player 2 is dead');
+    await page.getByRole('button', { name: 'Start night 2' }).click();
+    await expect(heading).toHaveText('Night 2');
+  });
+
+  test('executing somebody the votes did not choose asks first, and the player pages say only what happened', async ({
+    page,
+  }) => {
+    await skipTutorials(page);
+    await closeNightPopups(page);
+    await openFixture(page, 'day-review');
+    await page.getByRole('button', { name: 'Execute someone else' }).click();
+    const pick = page.getByRole('dialog', { name: 'Execute someone else' });
+    await pick.getByRole('button', { name: 'Player 5' }).click();
+    const question = page.getByRole('dialog', { name: 'Execute Player 5?' });
+    await expect(question).toContainText('The votes did not decide this.');
+    await page.keyboard.press('Escape');
+
+    // Sparing the leader reads as a day without an execution.
+    await page.getByRole('button', { name: 'No execution' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      /^Night 2$| Wins$/,
+      'No execution',
     );
-    await expect(confirm).toHaveCount(0);
+    await viewAs(page, 'Player 3');
+    await expect(
+      page.getByRole('heading', { name: 'No one was executed' }),
+    ).toBeVisible();
+    await expect(page.locator('main')).not.toContainText(/spare/i);
   });
 });

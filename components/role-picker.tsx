@@ -1,19 +1,29 @@
 'use client';
+// The Roles step's role set: the balance of its two sides, how many of each
+// are chosen, and a tile for every character and curse of the script. A tap
+// chooses or drops one and saves the set at once (`setRoleSet`). A character
+// taken out leaves its seat. Nothing here places one.
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
-import { useState } from 'react';
+import { postAction, useLiveSave } from '@/hooks/use-live-save';
 import {
   scriptRoles,
   playerRange,
-  isHorrorsScript,
   role,
   CURSES,
   TEAM_ORDER,
   TEAM_NAMES,
-  type Team,
 } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
+import { toneOf } from './bubble-picker-model';
 import { RoleButton } from './role-button';
+import { RoleCounts, type RoleCount } from './role-counts';
 import { BalanceCard } from './balance-card';
+
+type RoleSet = { roles: string[]; curses: string[] };
+
+const toggled = (ids: string[], id: string) =>
+  ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
+
 export function RolePicker({
   game,
   refresh,
@@ -23,87 +33,84 @@ export function RolePicker({
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  // In every script this edits the role set (a preset's, Randomize's or
-  // the Storyteller's own) and the curses to place; it never deals roles.
-  const [selected, setSelected] = useState<string[]>(
-    () =>
-      game.roleSet?.roles ||
-      game.players.map((p) => p.role).filter((r): r is string => !!r),
-  );
-  const [curses, setCurses] = useState<string[]>(
-    () => game.roleSet?.curses || [],
-  );
-  const [pendingAction, setBusy] = useState(false);
-  const busy = pendingAction || !online;
-  const [error, setError] = useState('');
-  const counts = game.roleDistribution;
-  const ROLES = scriptRoles(game.script);
-  const expected: Record<Team, number> | null = counts;
-  const teams = TEAM_ORDER.filter((t) => ROLES.some((r) => r.team === t));
-  // Divine Celestials has no presets: its role set is built here or drawn
-  // with Randomize.
-  const presets = isHorrorsScript(game.script);
+  const { value, save, error } = useLiveSave<RoleSet>({
+    saved: {
+      roles:
+        game.roleSet?.roles ??
+        game.players.map((p) => p.role).filter((r): r is string => !!r),
+      curses: game.roleSet?.curses ?? [],
+    },
+    send: (set) =>
+      postAction(
+        actionFetch,
+        { action: 'setRoleSet', ...set, version: game.version },
+        'Could not save the role set.',
+      ),
+    refresh,
+  });
+  const { roles, curses } = value;
+  const needed = game.roleDistribution;
+  const all = scriptRoles(game.script);
+  const teams = TEAM_ORDER.filter((t) => all.some((r) => r.team === t));
+  const counts: RoleCount[] = [
+    ...teams.map((team) => ({
+      key: team,
+      name: TEAM_NAMES[team],
+      team: toneOf(team) as RoleCount['team'],
+      chosen: roles.filter((id) => role(id)?.team === team).length,
+      needed: needed ? needed[team] : null,
+    })),
+    {
+      key: 'curse',
+      name: 'Curses',
+      team: 'curse',
+      chosen: curses.length,
+      needed: game.cursedCount,
+    },
+  ];
+  const title = ({ name, chosen, needed: want }: RoleCount) =>
+    `${name} · ${chosen}${want === null ? '' : ` / ${want}`}`;
   return (
-    <section className="panel role-picker">
-      <h2>Role set</h2>
-      <p>
-        {presets
-          ? 'Tap characters and curses to build the role set, or start from a preset or Randomize above. Save it, then place each role on a seat in the Seats step.'
-          : 'Tap characters and curses to build the role set, or start from Randomize above. Save it, then place each role on a seat in the Seats step.'}
-      </p>
-      <p className="role-picker-count">
-        <strong>
-          <span className="figure">
-            {selected.length} / {game.players.length}
-          </span>{' '}
-          selected
-        </strong>
-      </p>
-      {!counts && (
-        <p>Join {playerRange(game.script)} players to deal a balanced setup.</p>
+    <section className="role-picker" aria-label="Role set">
+      <BalanceCard
+        script={game.script}
+        players={game.players.length}
+        roles={roles}
+        curses={curses}
+      />
+      {!needed && (
+        <p className="muted">
+          Join {playerRange(game.script)} players to deal a balanced setup.
+        </p>
       )}
-      {game.host && (
-        <BalanceCard
-          script={game.script}
-          players={game.players.length}
-          roles={selected}
-          curses={curses}
-        />
+      <RoleCounts counts={counts} />
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
       )}
-      {teams.map((team) => (
-        <section key={team}>
-          <h3>
-            {TEAM_NAMES[team]} ·{' '}
-            {selected.filter((id) => role(id)?.team === team).length}
-            {expected ? ` / ${expected[team]}` : ''}
-          </h3>
-          {/* The picker is Storyteller-only (the Setup tab's Roles step). */}
+      {teams.map((team, i) => (
+        <section key={team} className="panel role-side">
+          <h3>{title(counts[i])}</h3>
           <fieldset className="role-grid">
             <legend className="sr-only">{TEAM_NAMES[team]}</legend>
-            {ROLES.filter((r) => r.team === team).map((r) => (
-              <RoleButton
-                key={r.id}
-                id={r.id}
-                script={game.script}
-                selected={selected.includes(r.id)}
-                disabled={busy}
-                onSelect={() =>
-                  setSelected((old) =>
-                    old.includes(r.id)
-                      ? old.filter((id) => id !== r.id)
-                      : [...old, r.id],
-                  )
-                }
-              />
-            ))}
+            {all
+              .filter((r) => r.team === team)
+              .map((r) => (
+                <RoleButton
+                  key={r.id}
+                  id={r.id}
+                  script={game.script}
+                  selected={roles.includes(r.id)}
+                  disabled={!online}
+                  onSelect={() => save({ roles: toggled(roles, r.id), curses })}
+                />
+              ))}
           </fieldset>
         </section>
       ))}
-      <section>
-        <h3>
-          Curses to place · {curses.length}
-          {game.cursedCount !== null ? ` / ${game.cursedCount}` : ''}
-        </h3>
+      <section className="panel role-side">
+        <h3>{title(counts.at(-1)!)}</h3>
         <fieldset className="role-grid">
           <legend className="sr-only">Curses</legend>
           {CURSES.map((k) => (
@@ -113,54 +120,12 @@ export function RolePicker({
               curse
               script={game.script}
               selected={curses.includes(k.id)}
-              disabled={busy}
-              onSelect={() =>
-                setCurses((old) =>
-                  old.includes(k.id)
-                    ? old.filter((id) => id !== k.id)
-                    : [...old, k.id],
-                )
-              }
+              disabled={!online}
+              onSelect={() => save({ roles, curses: toggled(curses, k.id) })}
             />
           ))}
         </fieldset>
       </section>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <button
-        className="primary"
-        disabled={
-          !selected.length || selected.length > game.players.length || busy
-        }
-        onClick={async () => {
-          setBusy(true);
-          setError('');
-          try {
-            const r = await actionFetch('/api/game', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'setRoleSet',
-                roles: selected,
-                curses,
-                version: game.version,
-              }),
-            });
-            const d = (await r.json()) as { error?: string };
-            if (!r.ok) throw Error(d.error || 'Could not save the role set.');
-            await refresh();
-          } catch (e) {
-            setError(e instanceof Error ? e.message : 'Try again.');
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {busy ? 'Saving…' : 'Save role set'}
-      </button>
     </section>
   );
 }

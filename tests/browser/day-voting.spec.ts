@@ -25,6 +25,8 @@ import {
   patchViews,
   PHONE,
   refetch,
+  openSeat,
+  saveSeat,
   seatRow,
   skipTutorials,
   SMALL_PHONE,
@@ -60,24 +62,17 @@ async function expectOnFirstScreen(page: Page, locator: Locator) {
   }).toPass({ timeout: 10_000 });
 }
 
-/**
- * The Storyteller marks a seat dead from Seats: a desktop row, or a phone
- * row opened to show its actions. Returns that row.
- */
-async function markDead(page: Page, seat: number, name: string) {
+/** The Storyteller marks a seat dead in its sheet. Returns its row in Seats. */
+async function markDead(page: Page, name: string) {
+  const sheet = await openSeat(page, name);
+  const life = (state: string) =>
+    sheet.getByRole('button', { name: state, exact: true });
+  await expect(life('Alive')).toHaveAttribute('aria-pressed', 'true');
+  await life('Dead').click();
+  // Their last vote is still theirs.
+  await expect(life('Last vote used')).toHaveAttribute('aria-pressed', 'false');
+  await saveSeat(page, sheet, true);
   const row = await seatRow(page, name);
-  const label = `Edit seat ${seat} · ${name}`;
-  await row.getByRole('button', { name: label, exact: true }).click();
-  const edit = page.getByRole('dialog', { name: label });
-  const alive = edit.getByRole('checkbox', { name: 'Alive', exact: true });
-  await expect(alive).toBeChecked();
-  await alive.click();
-  await expect(alive).not.toBeChecked();
-  await expect(
-    edit.getByRole('checkbox', { name: 'Dead vote available' }),
-  ).toBeChecked();
-  await edit.getByRole('button', { name: label, exact: true }).click();
-  await expect(edit).toBeHidden();
   await expect(row.locator('.life-state')).toHaveText('Dead');
   return row;
 }
@@ -192,8 +187,8 @@ for (const [label, viewport] of [
       await closeNightPopups(storyteller);
       await storyteller.goto('/table');
       const row = storyteller
-        .locator('.vote-grid-row')
-        .filter({ hasText: /^Player 8/ });
+        .locator('.teller-voter')
+        .filter({ hasText: 'Player 8' });
       await row.getByRole('button', { name: 'Yes', exact: true }).click();
       await expect(
         row.getByRole('button', { name: 'Yes', exact: true }),
@@ -228,8 +223,8 @@ for (const [label, viewport] of [
         const yes = await yesCount(page);
         if (yes === 5) break;
         const row = storyteller
-          .locator('.vote-grid-row')
-          .filter({ hasText: new RegExp(`^${name}\\b`) });
+          .locator('.teller-voter')
+          .filter({ hasText: new RegExp(`${name}(?!\\d)`) });
         await row.getByRole('button', { name: 'Yes', exact: true }).click();
         await expect.poll(() => yesCount(page)).toBe(yes + 1);
       }
@@ -255,11 +250,12 @@ for (const [label, viewport] of [
       await expect(count(page)).toContainText('of 6 votes needed');
 
       await viewAs(page, 'Storyteller');
-      const bar = page.locator('.vote-count-bar');
-      await expect(bar).toContainText('6 votes to execute');
-      await markDead(page, 9, 'Player 9');
+      // Five yes votes in the fixture: one more is needed.
+      const counts = page.locator('.teller-counts');
+      await expect(counts).toContainText('1 more to execute');
+      await markDead(page, 'Player 9');
       await openTab(page, 'Game');
-      await expect(bar).toContainText('5 votes to execute');
+      await expect(counts).toContainText('Enough to execute');
 
       await viewAs(page, 'Player 7');
       await expect(count(page)).toContainText('of 5 votes needed');
@@ -335,7 +331,7 @@ test.describe('phone', () => {
     await openFixture(page, 'voting');
 
     // The Storyteller marks Player 7 dead; their dead vote is still there.
-    const seat = await markDead(page, 7, 'Player 7');
+    const seat = await markDead(page, 'Player 7');
     await expect(seat.getByText('Dead vote available')).toBeVisible();
 
     // Dead, Player 7 still votes, and votes yes.
@@ -362,7 +358,9 @@ test.describe('phone', () => {
     );
     await expect(page.locator('.phase-banner')).toContainText('Day 1');
     // Five living yes votes in the fixture, plus Player 7's.
-    await expect(page.locator('.ballots')).toContainText(/Player 2\s*6\s*yes/);
+    await expect(page.locator('.day-nominations')).toContainText(
+      /Player 2.*6 Yes/,
+    );
     await openTab(page, 'Seats');
     await expect(seat.getByText('Dead vote spent')).toBeVisible();
   });

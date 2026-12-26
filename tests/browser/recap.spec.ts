@@ -1,9 +1,9 @@
-// A finished game shows the game-end popup with the Storyteller rating
-// (RecapRating) and the after-game feedback prompt (InlineFeedback).
+// A finished game asks its Storyteller for feedback on running it
+// (InlineFeedback), and never to rate themselves.
 import { expect, test } from '@playwright/test';
 import { openFixture } from './support';
 
-test('game-end popup shows the Storyteller rating and the feedback prompt', async ({
+test('the Storyteller’s ending asks how running the game was, not for a rating', async ({
   page,
 }) => {
   // Feedback prompts go to a random sample (PROMPT_RULES in
@@ -16,17 +16,12 @@ test('game-end popup shows the Storyteller rating and the feedback prompt', asyn
   // The `recap` fixture: a finished game returned to the lobby.
   await openFixture(page, 'recap');
 
-  const popup = page.getByRole('dialog', { name: / Wins$/ });
-  await expect(popup).toBeVisible();
-  // Storyteller rating block: the Storyteller's own explanation, or the
-  // sign-in invitation for a browser without an account.
+  const ending = page.locator('.ending-page');
   await expect(
-    popup.getByText(/^(rate your storyteller|your rating)$/i),
+    ending.getByRole('complementary', { name: 'How was running the game?' }),
   ).toBeVisible();
-  // After-game feedback prompt: an InlineFeedback card titled by its form.
   await expect(
-    popup.getByRole('complementary', {
-      name: /how was running the game|rate this script|how was the game/i,
-    }),
-  ).toBeVisible();
+    ending.getByText(/rate your storyteller|your rating/i),
+  ).toHaveCount(0);
+  await expect(ending.locator('.star-row')).toHaveCount(0);
 });

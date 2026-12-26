@@ -63,7 +63,7 @@ test('the Storyteller switches Standard and Plus; a Standard table over 10 seats
   await expect(start).toBeDisabled();
   const switchText = `${STANDARD} seats up to 10 players. Switch to ${PLUS} to play with 12.`;
   await expect(
-    page.getByRole('region', { name: 'Ready to start?' }),
+    page.getByRole('region', { name: 'Before the first night' }),
   ).toContainText(switchText);
   await openSetupStep(page, 'Roles');
   await expectScript(page, STANDARD);

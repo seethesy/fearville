@@ -14,7 +14,6 @@ import {
 } from '@playwright/test';
 import {
   closeNightPopups,
-  closesAfterDone,
   controlTime,
   DESKTOP,
   motionOn,
@@ -24,6 +23,7 @@ import {
   passTime,
   patchViews,
   PHONE,
+  readyDawn,
   refetch,
   skipTutorials,
   viewAs,
@@ -42,12 +42,6 @@ const sight = (overlay: Locator) => overlay.locator('.moment-death-sight');
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const dawnDialog = (page: Page) =>
   page.getByRole('dialog', { name: 'Dawn · Night 2' });
-/** The current step of the Storyteller's night order. */
-const current = (page: Page) =>
-  page
-    .getByRole('list', { name: 'Tonight’s order' })
-    .locator(':scope > li[aria-current="step"]');
-
 /** A second device at the same Sandbox table, seeing it as `seat`. */
 async function playerDevice(
   owner: Page,
@@ -64,69 +58,9 @@ async function playerDevice(
   return page;
 }
 
-/** Open the current night task; its dialog is named Resolve <task>. */
-async function openTask(page: Page, name: string) {
-  await expect(current(page)).toContainText(name);
-  await current(page).getByRole('button', { name: 'Open task' }).click();
-  const dialog = page.getByRole('dialog', {
-    name: new RegExp(`^Resolve ${name}`),
-  });
-  await expect(dialog).toBeVisible();
-  return dialog;
-}
-
-/**
- * Night 2: the Monster kills `victim`, the rest of the night is skipped
- * and the death resolved, so dawn is ready to announce.
- */
-async function readyDawn(page: Page, victim: string) {
-  const monster = await openTask(page, 'Monster');
-  await monster
-    .getByRole('radiogroup', { name: 'Chosen player' })
-    .getByRole('radio', { name: victim, exact: true })
-    .click();
-  await monster.getByRole('button', { name: /^Resolve Monster · / }).click();
-  await closesAfterDone(monster);
-  for (const name of ['Succubus', 'Judge', 'Tracker']) {
-    const dialog = await openTask(page, name);
-    await dialog
-      .getByRole('button', { name: 'Skip this task entirely' })
-      .click();
-    await page
-      .getByRole('alertdialog', { name: new RegExp(`^Skip ${name}`) })
-      .getByRole('button', { name: 'Skip task' })
-      .click();
-    await closesAfterDone(dialog);
-  }
-  const deaths = await openTask(page, 'Resolve night deaths');
-  await deaths
-    .getByRole('button', { name: 'Resolve Resolve night deaths' })
-    .click();
-  await closesAfterDone(deaths);
-  await page.getByRole('button', { name: `Resolve death · ${victim}` }).click();
-  const death = page.getByRole('dialog', { name: `Resolve death · ${victim}` });
-  await death
-    .getByRole('radiogroup', { name: /living neighbor feared/ })
-    .getByRole('radio', { name: /^Player \d+$/ })
-    .first()
-    .click();
-  await death.evaluate((el) => (el.scrollTop = el.scrollHeight));
-  await death
-    .getByRole('button', { name: `Resolve death · ${victim}` })
-    .click();
-  await closesAfterDone(death);
-}
-
-/** The Execution review: the vote's leader, Player 2, is executed. */
+/** The end of the day: the vote's leader, Player 2, is executed. */
 async function execute(page: Page) {
-  const start = page.getByRole('button', { name: 'Start the night' });
-  await start.click();
-  await page.getByRole('button', { name: 'Resolve death · Player 2' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Resolve death · Player 2' });
-  await dialog
-    .getByRole('button', { name: 'Resolve death · Player 2' })
-    .click();
-  await closesAfterDone(dialog);
+  await page.getByRole('button', { name: 'Execute Player 2' }).click();
 }
 
 type Announcement = { names: string[]; playerIds?: string[] } | null;
@@ -200,8 +134,7 @@ for (const [label, viewport] of [
       const victim = await nightTaskPlayer(page, 'Judge');
       const witness = await nightTaskPlayer(page, 'Tracker');
       const player = await playerDevice(page, witness);
-      await readyDawn(page, victim);
-      await page.getByRole('button', { name: 'Announce dawn' }).click();
+      await (await readyDawn(page, victim)).click();
 
       for (const device of [page, player]) {
         await expect(card(device)).toHaveText(/Dawn\s*Day 2/);
@@ -260,8 +193,7 @@ for (const [label, viewport] of [
       const player = await playerDevice(page, witness, (device) =>
         addSecondDeath(device, [victim, witness]),
       );
-      await readyDawn(page, victim);
-      await page.getByRole('button', { name: 'Announce dawn' }).click();
+      await (await readyDawn(page, victim)).click();
       await card(player).click();
       const overlay = announcement(player);
       await expect(overlay).toBeVisible();
@@ -283,7 +215,7 @@ for (const [label, viewport] of [
       await skipTutorials(page);
       await closeNightPopups(page);
       await openFixture(page, 'day-review');
-      await expect(heading(page)).toHaveText('Execution review');
+      await expect(heading(page)).toHaveText('Enough votes');
       const player = await playerDevice(page, 'Player 3');
 
       await execute(page);
@@ -298,7 +230,7 @@ for (const [label, viewport] of [
       await passTime(player, 4_800);
       await expect(announcement(player)).toHaveCount(0);
 
-      await page.getByRole('button', { name: 'Start the night' }).click();
+      await page.getByRole('button', { name: 'Start night 2' }).click();
       for (const device of [page, player])
         await expect(card(device)).toHaveText(/Night falls\s*Night 2/);
       await card(page).click();

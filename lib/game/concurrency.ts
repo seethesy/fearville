@@ -10,6 +10,8 @@ const safeHostActions = new Set([
   'assignRole',
   // Names one preset, checked against the current table size.
   'choosePreset',
+  // Carries the whole role set, so the last one sent is the one kept.
+  'setRoleSet',
   // Names the player and the seat they end in; the others keep their order.
   'moveSeat',
   // The Storyteller's own picture.
@@ -17,10 +19,15 @@ const safeHostActions = new Set([
   'setPlayerStatus',
   'setRanked',
   'correctVote',
+  // Each names the nomination it was pressed for.
+  'withdrawNomination',
+  'clearVote',
+  'fillVotes',
   'night',
   'nightSkip',
   'nightDefer',
   'resolveDeath',
+  'announceDawn',
 ]);
 // These commands are decided from the whole table as the Storyteller saw
 // it: who is seated, what is set up, how the game stands. The lobby is one
@@ -32,7 +39,6 @@ const revisionHostActions = new Set([
   'start',
   'setScript',
   'setRoleDistribution',
-  'setRoleSet',
   'randomAssign',
   'shuffleRoles',
   'end',
@@ -94,11 +100,16 @@ export function canApplyLatest(actor: Actor, command: Command): boolean {
         command.task.length > 0 &&
         Number.isInteger(command.night)
       );
+    case 'announceDawn':
+      return Array.isArray(command.deaths) && Number.isInteger(command.night);
     case 'setPlayerStatus':
       return Number.isInteger(command.night);
     case 'resolveDeath':
       return typeof command.death === 'string' && command.death.length > 0;
     case 'correctVote':
+    case 'withdrawNomination':
+    case 'clearVote':
+    case 'fillVotes':
       return typeof command.ballot === 'string' && command.ballot.length > 0;
     default:
       return true;
@@ -128,6 +139,7 @@ export function decidedOn(g: Game): string {
     'remaining',
     'nominationRemaining',
     'nightChoiceDeadline',
+    'nightChoicePausedAt',
     'nightChoiceDeadlines',
     'hostAvatar',
   ] as const)

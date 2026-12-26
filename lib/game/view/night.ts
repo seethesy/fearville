@@ -6,6 +6,10 @@ import { role, type Game, type Actor, type Player } from '../types.ts';
 import { tasks, nameOf, healthy, type nightChoiceTask } from '../engine.ts';
 import { ST, nightChoiceDeadlineFor, pendingDeath } from '../hms.ts';
 import { rulesFor } from '../engine/script.ts';
+import { dawnPlan } from '../engine/announce.ts';
+import { NO_CHOICES } from '../dawn-plan.ts';
+import { nightAnswer } from '../rules/night-answer.ts';
+import { mayPass, mayPickFewer } from '../rules/shared.ts';
 /** The night choice open for a viewer (`nightChoiceTask`). */
 export type ChoiceTask = ReturnType<typeof nightChoiceTask>;
 /** The night's cards: a player's own, or the Storyteller's current step. */
@@ -26,7 +30,17 @@ export function nightFields(
         : null,
     nightChoice: ownNightChoice(g, a, me, choiceTask, now),
     nightConfirmation: nightConfirmation(g, a),
+    dawnPlan: a.host ? openingDawn(g, now) : null,
   };
+}
+// The dawn as it stands before the Storyteller changes anything. Storyteller
+// only. A night the plan cannot work out is resolved one death at a time.
+function openingDawn(g: Game, now: number) {
+  try {
+    return dawnPlan(g, NO_CHOICES, now);
+  } catch {
+    return null;
+  }
 }
 // The viewer's own open night choice, until its time runs out.
 function ownNightChoice(
@@ -54,7 +68,11 @@ function ownNightChoice(
             choiceTask.role,
             choiceTask.role === 'nightmare' && !!g.hms?.nightmare?.bound,
           ),
-    deadline: g.sandbox ? null : nightChoiceDeadlineFor(g, choiceTask),
+    // None in a sandbox, or while the Storyteller has the choices paused.
+    deadline:
+      nightChoiceDeadlineFor(g, choiceTask) === Number.MAX_SAFE_INTEGER
+        ? null
+        : nightChoiceDeadlineFor(g, choiceTask),
     conditional: false,
     round: choiceTask.round,
     count: choiceTask.count,
@@ -116,6 +134,13 @@ function nightConfirmation(g: Game, a: Actor) {
         ? statusToggles(g, actingPlayer)
         : [],
     choice: g.nightChoices?.[currentTask.key] ?? null,
+    // What this task tells its player: the true answer for every pick, and
+    // what may be said instead.
+    answer: nightAnswer(g, currentTask),
+    // Nobody need be chosen: the player keeps the ability.
+    mayPass: mayPass(g, currentTask.role),
+    // One player is enough where the ability may choose several.
+    mayPickFewer: mayPickFewer(currentTask.role),
   };
 }
 // The acting player's states the Storyteller can switch before confirming.

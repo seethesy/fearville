@@ -11,6 +11,7 @@ import {
   PHONE,
   closeNightPopups,
   nightTaskPlayer,
+  openTask,
   openFixture,
   openSetupStep,
   openTab,
@@ -151,7 +152,7 @@ test('Night choice', async ({ page }) => {
 
 test('Storyteller night tasks', async ({ page }) => {
   await openFixture(page, 'night-2-no-rite');
-  await expect(page.getByRole('button', { name: 'Open task' })).toBeVisible();
+  await expect(openTask(page, 'Monster')).toBeVisible();
   await shot(page, 'night-tasks');
 });
 

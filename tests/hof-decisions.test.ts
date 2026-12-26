@@ -214,7 +214,7 @@ function checkControls(g: Game) {
       assert.ok(rules.length, 'Unclassified control ' + action);
       for (const { key } of fields) {
         if (key === 'phaseToken' || key === 'override') continue;
-        const field = key.startsWith('charge_') ? 'charge_*' : key;
+        const field = key.replace(/^(charge|traveler)_.*/, '$1_*');
         assert.ok(
           rules.some((r) => r.fields.includes(field)),
           'Unclassified ' + action + '.' + key,
@@ -279,7 +279,9 @@ void test('command handlers and saved choice and death shapes cannot add unclass
   // `comms`, which the table drops from a client's command and states itself.
   const exceptions: Record<string, string[]> = {
     'table-object/actions': ['comms'],
+    'engine/ending': ['travelerKey(id)'],
     'engine/execute': ['key'],
+    'engine/ruling': ['fateweaver'],
     'engine/setup': ['team', 'key', "'charge_' + p.id"],
     'engine/status': ["'shown_' + p.id", "'acts_' + p.id", "'charge_' + p.id"],
     'rules/setup': [
@@ -308,8 +310,13 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'engine/seats',
     'engine/setup',
     'engine/status',
+    'engine/chat',
+    'engine/ending',
     'engine/phases',
     'engine/ballots',
+    'engine/clock',
+    'engine/nominations',
+    'engine/ruling',
     'hof/night',
     'hof/death',
     'hof/actions',

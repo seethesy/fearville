@@ -101,7 +101,6 @@ void test('setup and lifecycle commands always need the current revision', () =>
     'start',
     'setScript',
     'setRoleDistribution',
-    'setRoleSet',
     'randomAssign',
     'shuffleRoles',
     'end',
@@ -109,8 +108,8 @@ void test('setup and lifecycle commands always need the current revision', () =>
   ])
     assert.equal(canApplyLatest(host, { action, phaseToken }), false, action);
   // Controls that run the current phase, or name what they act on, still
-  // apply to the table as it is.
-  for (const action of ['advance', 'dawn', 'pause', 'addDummy'])
+  // apply to the table as it is; a role set names every role it holds.
+  for (const action of ['advance', 'dawn', 'pause', 'addDummy', 'setRoleSet'])
     assert.equal(canApplyLatest(host, { action, phaseToken }), true, action);
   assert.equal(canApplyLatest(host, { action: 'choosePreset' }), true);
 });

@@ -3,24 +3,25 @@
    grid: the icon, the name and the strength. The team colors the icon, the
    strength and, once chosen, the whole tile, with no check mark. */
 .role-grid {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
   min-inline-size: 0;
-  margin: 0 0 16px;
+  margin: 0;
   padding: 0;
   border: 0;
 }
-@media (min-width: 1000px) {
+@media (min-width: 801px) {
   .role-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+    gap: 8px;
   }
 }
 .role-button-wrap {
   --tc: var(--soft);
   --ti: var(--ink);
   --chosen: var(--notch-lit);
-  position: relative;
   min-width: 0;
 }
 .role-button-wrap[data-team='good'] {
@@ -46,18 +47,27 @@
 /* `.notched` (parts.css) draws the tile from `--tile`. */
 .role-button {
   display: grid;
-  grid-template-rows: 32px 1fr 18px;
+  grid-template-rows: 38px 1fr 16px;
   justify-items: center;
   gap: 4px;
   width: 100%;
   height: 100%;
-  min-height: 104px;
-  padding: 13px 8px 11px;
+  min-height: 108px;
+  padding: 11px 2px 12px;
   color: var(--bright);
   font-weight: 700;
-  font-size: 0.875rem;
-  line-height: 1.15;
+  font-size: 0.8125rem;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
   text-align: center;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (min-width: 801px) {
+  .role-button {
+    padding-inline: 8px;
+    font-size: 0.875rem;
+  }
 }
 @media (hover: hover) {
   .role-button:hover:not(:disabled, [data-blocked]) {
@@ -65,13 +75,13 @@
   }
 }
 .role-button > svg {
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   color: var(--tc);
 }
 .role-button-name {
   align-self: center;
-  max-width: 100%;
+  max-width: calc(100% - 8px);
   overflow-wrap: anywhere;
 }
 .role-button-meta {
@@ -83,6 +93,16 @@
 }
 .role-button-meta .strength-pips {
   --team: var(--tc);
+}
+/* Four across on the smallest phone: five pips fit between the corners. */
+@media (max-width: 359px) {
+  .role-button-meta .strength-pips {
+    gap: 2px;
+  }
+  .role-button-meta .pip {
+    width: 7px;
+    height: 7px;
+  }
 }
 .role-button:is([aria-pressed='true'], [aria-checked='true']) {
   --tile: var(--chosen);
@@ -105,46 +125,17 @@
   color: var(--mute);
   cursor: not-allowed;
 }
-/* The info button sits in the tile's top right corner; its target is 44px. */
-.role-button-info {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--soft);
-}
-.role-button-info svg {
-  width: 18px;
-  height: 18px;
-}
-.role-button:is([aria-pressed='true'], [aria-checked='true'])
-  + .role-button-info {
-  color: var(--ti);
-}
-/* A PC opens the card on hover and focus; the info button is for phones. */
-@media (min-width: 800px) {
-  .role-button-info {
-    display: none;
-  }
-}
-
-/* The card floats under its tile and lets taps through. */
+/* The card floats under its tile, or above it near the foot of the page, and
+   lets taps through. On a phone it is as wide as the grid. */
 .role-card {
   position: absolute;
-  top: calc(100% + 6px);
   left: 0;
+  right: 0;
   z-index: 6;
-  width: calc(200% + 8px);
-  pointer-events: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin-top: 6px;
   padding: 14px 16px;
   border-radius: var(--shape-panel);
   background: var(--frame-quiet);
@@ -156,23 +147,15 @@
   font-weight: 400;
   line-height: 1.45;
   text-align: left;
+  pointer-events: none;
 }
-.role-grid > .role-button-wrap:nth-of-type(2n) > .role-card {
-  left: auto;
-  right: 0;
-}
-@media (min-width: 1000px) {
+@media (min-width: 801px) {
+  .role-button-wrap {
+    position: relative;
+  }
   .role-card {
-    width: min(350px, calc(200% + 8px));
-  }
-  .role-grid > .role-button-wrap:nth-of-type(2n) > .role-card {
-    left: 0;
     right: auto;
-  }
-  .role-grid > .role-button-wrap:nth-of-type(4n) > .role-card,
-  .role-grid > .role-button-wrap:nth-of-type(4n + 3) > .role-card {
-    left: auto;
-    right: 0;
+    width: 350px;
   }
 }
 .role-card[data-team='good'] {

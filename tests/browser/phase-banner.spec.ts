@@ -11,7 +11,6 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
-  closesAfterDone,
   controlTime,
   motionOn,
   openTab,
@@ -61,20 +60,17 @@ async function bannerBottom(page: Page) {
   });
 }
 
-// The phase's title, and a player's own where it names the nominee.
-const PLAYER_TITLES: Record<string, string> = {
-  defense: 'Player 2',
-  voting: 'Execute Player 2?',
-};
+// The title each side reads. The Storyteller's names what they decide during a
+// vote and at the end of the day; a player's names who stands on the stage.
 const PHASES = [
-  ['lobby', 'Lobby', null, 'square'],
-  ['night-1', 'Night 1', null, 'night'],
-  ['discovery', 'Discovery', 'Day 1', 'day'],
-  ['discussion', 'Discussion', 'Day 1', 'day'],
-  ['nomination', 'Nominations', 'Day 1', 'court'],
-  ['defense', 'Defense', 'Day 1', 'court'],
-  ['voting', 'Voting', 'Day 1', 'court'],
-  ['day-review', 'Execution review', 'Day 1', 'court'],
+  ['lobby', 'Lobby', 'Lobby', null, 'square'],
+  ['night-1', 'Night 1', 'Night 1', null, 'night'],
+  ['discovery', 'Discovery', 'Discovery', 'Day 1', 'day'],
+  ['discussion', 'Discussion', 'Discussion', 'Day 1', 'day'],
+  ['nomination', 'Nominations', 'Nominations', 'Day 1', 'court'],
+  ['defense', 'Defense', 'Player 2', 'Day 1', 'court'],
+  ['voting', 'Execute Player 2?', 'Execute Player 2?', 'Day 1', 'court'],
+  ['day-review', 'Enough votes', 'Execution review', 'Day 1', 'court'],
 ] as const;
 
 test.describe('phone', () => {
@@ -87,7 +83,7 @@ test.describe('phone', () => {
     await skipTutorials(page);
     await closeNightPopups(page);
     const limit = PHONE.height * 0.2;
-    for (const [fixture, title, day, place] of PHASES) {
+    for (const [fixture, title, player, day, place] of PHASES) {
       await open(page, fixture);
       await expect(heading(page)).toHaveText(title);
       await expect(scene(page)).toHaveAttribute('data-place', place);
@@ -95,28 +91,30 @@ test.describe('phone', () => {
       await expect(code(page)).toBeVisible();
       // Sandbox tables run no timers: no clock and nothing in its place.
       await expect(clock(page)).toHaveCount(0);
-      // In the lobby the Storyteller's banner adds the seated count, which
-      // opens the players list; the rest reads the same for everyone.
+      // The lobby's seated count stands inside the ring of seats, not here.
       const seated = banner(page).locator('.phase-seated');
-      await expect(seated).toHaveCount(fixture === 'lobby' ? 1 : 0);
-      const storyteller = (await banner(page).innerText()).replace(
-        /\n\d+( of \d+)? seated(?=\n)/,
-        '',
-      );
+      await expect(seated).toHaveCount(0);
+      const storyteller = await banner(page).innerText();
       expect(storyteller).not.toMatch(/(^|\s)0(\s|$)/);
       expect(await bannerBottom(page), `${fixture}, Storyteller`).toBeLessThan(
         limit,
       );
 
       await viewAs(page, 'Player 3');
-      const own = PLAYER_TITLES[fixture] ?? title;
-      await expect(heading(page)).toHaveText(own);
+      await expect(heading(page)).toHaveText(player);
       await expect(scene(page)).toHaveAttribute('data-place', place);
       await expect(seated).toHaveCount(0);
-      const upper = storyteller.toUpperCase();
+      // The Storyteller's lobby leads with the code to join by, so only the
+      // order differs there.
+      const words = (text: string) =>
+        fixture === 'lobby'
+          ? text.toUpperCase().split('\n').sort().join('\n')
+          : text.toUpperCase();
       await expect
-        .poll(async () => (await banner(page).innerText()).toUpperCase())
-        .toBe(upper.replace(title.toUpperCase(), own.toUpperCase()));
+        .poll(async () => words(await banner(page).innerText()))
+        .toBe(
+          words(storyteller).replace(title.toUpperCase(), player.toUpperCase()),
+        );
       expect(await bannerBottom(page), `${fixture}, player`).toBeLessThan(
         limit,
       );
@@ -195,11 +193,10 @@ for (const [label, viewport] of [
       else
         expect(clockBox!.x + clockBox!.width).toBeLessThanOrEqual(titleBox!.x);
       await expect(
-        page.getByRole('button', { name: 'Pause timer' }),
+        page.getByRole('button', { name: /^Pause timer, 1:3\d left$/ }),
       ).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: 'Add time' }),
-      ).toBeVisible();
+      for (const name of ['15 seconds less', '15 seconds more'])
+        await expect(page.getByRole('button', { name })).toBeVisible();
       if (viewport === PHONE)
         expect(await bannerBottom(page)).toBeLessThan(PHONE.height * 0.2);
 
@@ -311,8 +308,8 @@ for (const [label, viewport] of [
       await expect(open_).toHaveCount(0);
       await expect(sign(page)).toHaveCSS('pointer-events', 'none');
       // Pressed while the sign still hangs there.
-      await page.getByRole('button', { name: 'Close nominations' }).click();
-      await expect(heading(page)).toHaveText('Execution review');
+      await page.getByRole('button', { name: 'End the day' }).click();
+      await expect(heading(page)).toHaveText('End of the day');
     });
 
     test('starting a night turns the sky and shows no sign', async ({
@@ -321,19 +318,9 @@ for (const [label, viewport] of [
       await skipTutorials(page);
       await closeNightPopups(page);
       await open(page, 'day-review');
-      await page.getByRole('button', { name: 'Start the night' }).click();
-      const dialog = page.getByRole('dialog', {
-        name: 'Resolve death · Player 2',
-      });
-      await page
-        .getByRole('button', { name: 'Resolve death · Player 2' })
-        .click();
-      await dialog
-        .getByRole('button', { name: 'Resolve death · Player 2' })
-        .click();
-      await closesAfterDone(dialog);
+      await page.getByRole('button', { name: 'Execute Player 2' }).click();
       await page.getByTestId('death-announcement').click();
-      await page.getByRole('button', { name: 'Start the night' }).click();
+      await page.getByRole('button', { name: 'Start night 2' }).click();
       await expect(page.getByTestId('title-card')).toBeVisible();
       await expect(heading(page)).toHaveText('Night 2');
       await expect(sign(page)).toHaveCount(0);

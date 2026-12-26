@@ -2,10 +2,12 @@ import { logTableFault, UserError } from '../../http/response.ts';
 import { loadDecision } from '../store';
 import { errorResponse } from '@/lib/http';
 import { execute, tick, snapshot, requireThat } from '../engine';
+import { decisionName } from '../engine/decision-names.ts';
 import { endSessions, isOnlineAction } from '../online.ts';
 import { commsContext, liveSessions } from './comms.ts';
 import { riteAction, tickRite } from '../../rite/engine';
 import { tableView } from '../visible-view';
+import { commandPreview } from '../view/command-preview.ts';
 import { actionID, normalizeCommand, type ActionAck } from '../socket-protocol';
 import { riteView } from '../../rite/view';
 import {
@@ -122,9 +124,15 @@ export function actionMethod(
           )
         ) {
           requireThat(viewer.host, 'Only the Storyteller can do that.');
+          // The lobby's setup saves at every tap, the whole of it each time:
+          // the last one sent is kept, whatever else has changed.
+          const live =
+            c.action === 'configureRite' &&
+            g.phase === 'lobby' &&
+            c.phaseToken === `${g.day}:${g.night}:${g.phase}`;
           if (c.epoch === undefined || c.night === undefined)
             requireThat(
-              c.version === version,
+              live || c.version === version,
               'The table changed. Refresh setup before saving.',
             );
           else
@@ -132,7 +140,7 @@ export function actionMethod(
               c.epoch === (g.rite?.epoch ?? '') && c.night === g.night,
               'This Rite action belongs to an earlier window.',
             );
-          snapshot(g, 'Night Rite: ' + c.action, now);
+          snapshot(g, decisionName(g, actor, c), now);
         }
       } else if (
         // Who is where changes all the time; it applies to the table as it is.
@@ -230,7 +238,12 @@ export function actionMethod(
       if (c.action === 'configureRite' && g.rite)
         g.rite.generation = await readGeneration();
       if (c.action === 'start' || starting) await prepareProgression(g);
-      if (preview) return { summary, version };
+      if (preview)
+        return {
+          summary,
+          version,
+          ...commandPreview(this.game!, g, viewer, c, now),
+        };
       // Preparing bank puzzles here avoids generators and writes on GET.
       tickRite(g, now);
       await this.commit(

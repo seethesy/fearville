@@ -159,6 +159,7 @@ void test('Storyteller can correct the latest ballot and refund or spend dead vo
   g.players[3].alive = false;
   for (const p of g.players.slice(1))
     execute(g, host, { action: 'vote', player: p.id, yes: true }, 100);
+  execute(g, host, { action: 'advance' }, 100);
   const deadline = g.deadline;
   const c = {
     action: 'correctVote',

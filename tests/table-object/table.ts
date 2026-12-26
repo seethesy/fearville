@@ -19,7 +19,7 @@ type Frame = {
   error?: string;
   version?: number;
   cause?: string;
-  data?: { me?: string; version?: number };
+  data?: Record<string, unknown> & { me?: string; version?: number };
 };
 
 let opened = 0;
