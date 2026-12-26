@@ -1,8 +1,8 @@
 'use client';
+import { useEffect } from 'react';
 import { LobbyExit } from '@/components/hub/lobby-exit';
 import { NightChoiceNotice } from '@/components/night-choice-notice';
 import {
-  GameEndPopup,
   PlayerEnding,
   SessionRecaps,
   useEnding,
@@ -33,6 +33,8 @@ import { TableSeats } from './seats.tsx';
 import { SetupTab } from './setup-tab.tsx';
 import { StorytellerControls } from './controls.tsx';
 import { TableActionDialog } from './dialog.tsx';
+import { SeatSheet } from './seat-sheet.tsx';
+import { WinnersSheet } from './winners-sheet.tsx';
 import { PhaseBanner, TableClock } from './banner.tsx';
 import { PointOfView } from './point-of-view.tsx';
 import { FirstNightNews } from './own-card.tsx';
@@ -102,6 +104,16 @@ export function TableScreen({
 }: TableContext) {
   const tonight = useTonight(game, now + offset);
   const ending = useEnding(game);
+  // The Storyteller's ending lies in the Game tab: until the next lobby
+  // opens, and in that lobby while they have not left the ending themselves.
+  const tellerEnding =
+    game.host && ending.recap && (game.phase === 'ended' || ending.open)
+      ? { ...ending, recap: ending.recap }
+      : null;
+  const ends = !!tellerEnding && !!ending.entering;
+  useEffect(() => {
+    if (ends) setActiveTab('flow');
+  }, [ends, setActiveTab]);
   useTabChange(tab, openPanels);
   // The Storyteller's setup steps, before the game.
   const setup = game.host && game.phase === 'lobby' && tab === 'seats';
@@ -161,7 +173,9 @@ export function TableScreen({
               }
               context={<TableSeatLines {...{ game, name }} />}
               nav={
-                <TableNavigation {...{ game, compact, tab, setActiveTab }} />
+                <TableNavigation
+                  {...{ game, compact, tab, setActiveTab, setSettingsOpen }}
+                />
               }
               status={<TableStatus {...{ game, online }} />}
               actions={
@@ -183,34 +197,28 @@ export function TableScreen({
                 phase={socket.phase}
                 retry={socket.retry}
               />
-              <PhaseBanner
-                {...{
-                  game,
-                  timer,
-                  clock,
-                  submit,
-                  controlPending,
-                  socket,
-                  tab,
-                  setActiveTab,
-                  compact,
-                  rulesPage,
-                }}
-              />
+              {!(tellerEnding && tab === 'flow') && (
+                <PhaseBanner
+                  {...{
+                    game,
+                    timer,
+                    clock,
+                    submit,
+                    controlPending,
+                    socket,
+                    tab,
+                    setActiveTab,
+                    compact,
+                    rulesPage,
+                  }}
+                />
+              )}
               <DiscoveryWarning game={game} />
               <HouseRequests
                 game={game}
                 session={socket.session}
                 connected={socket.connected}
               />
-              {ending.recap && game.host && (
-                <GameEndPopup
-                  game={game}
-                  ending={{ ...ending, recap: ending.recap }}
-                  refresh={refresh}
-                  onReturn={() => setActiveTab('flow')}
-                />
-              )}
               {ending.recap && ending.open && !game.host && (
                 <PlayerEnding
                   key={ending.recap.id + game.me}
@@ -284,7 +292,16 @@ export function TableScreen({
                 aria-label="Session Recap"
                 data-tutorial="recap-panel"
               >
-                <SessionRecaps game={game} onReopen={ending.reopen} />
+                <SessionRecaps
+                  game={game}
+                  onReopen={
+                    ending.reopen &&
+                    (() => {
+                      ending.reopen!();
+                      if (game.host) setActiveTab('flow');
+                    })
+                  }
+                />
               </TabsContent>
               <TableFlow
                 {...{
@@ -312,6 +329,7 @@ export function TableScreen({
                   error,
                   timer,
                   setChatPlayer,
+                  ending: tellerEnding,
                 }}
               />
               {game.host && game.phase === 'lobby' ? (
@@ -383,6 +401,29 @@ export function TableScreen({
                 />
               )}
               <LobbyExit game={game} />
+              <SeatSheet
+                {...{
+                  game,
+                  selected,
+                  setSelected,
+                  submit,
+                  controlPending,
+                  socket,
+                  setChatPlayer,
+                  setActiveTab,
+                }}
+              />
+              <WinnersSheet
+                {...{
+                  game,
+                  selected,
+                  setSelected,
+                  submit,
+                  controlPending,
+                  socket,
+                  setActiveTab,
+                }}
+              />
               <TableActionDialog
                 {...{
                   selected,

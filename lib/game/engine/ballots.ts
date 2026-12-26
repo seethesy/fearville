@@ -10,10 +10,11 @@ import {
 import { hmsAction } from '../rules/actions.ts';
 import { pendingDeath, requireNoPendingDeath } from '../rules/night.ts';
 import { polestarShielded } from '../rules/shared.ts';
-import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
+import { requireThat, person, enforce, nameOf, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
 import { noExecution, settleDay } from './ruling.ts';
+import { announceWinner } from './ending.ts';
 import { winnerSentence } from '../winner.ts';
 /**
  * Ends the day. At a Storyteller's table it begins the next night, once they
@@ -153,15 +154,8 @@ export function voteCommand(
     case 'noExecution':
       return noExecution(g, now);
 
-    case 'end': {
-      requireThat(
-        ['good', 'evil'].includes(clean(c.winner)),
-        'Choose a winning team.',
-      );
-      g.winner = c.winner === 'good' ? 'Good' : 'Evil';
-      setPhase(g, 'ended', now);
-      return 'End the game. ' + winnerSentence(g.winner) + '.';
-    }
+    case 'end':
+      return announceWinner(g, c, now);
 
     case 'overridePhase': {
       const phases: Phase[] = [

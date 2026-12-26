@@ -54,7 +54,7 @@ export function TableActionDialog({
   const sending = pending === 'sending';
   return (
     <Dialog
-      open={!!selected}
+      open={!!selected && !['edit', 'end'].includes(selected.action)}
       onOpenChange={(v) => {
         if (!v && !sending) setSelected(null);
       }}

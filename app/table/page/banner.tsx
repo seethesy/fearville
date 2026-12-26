@@ -247,7 +247,7 @@ export function CodeChip({ code }: { code: string }) {
  * The head count, and how many are alive once a game runs. The script, the
  * full counts and the role counts open under it.
  */
-function TableFacts({ game }: Pick<TableContext, 'game'>) {
+export function TableFacts({ game }: Pick<TableContext, 'game'>) {
   const distribution = distributionText(game);
   const alive = `${game.players.filter((p) => p.alive).length} alive`;
   const players = (

@@ -23,16 +23,9 @@ import {
 } from '../rules/choices.ts';
 import { savedGame } from '../saved-state.ts';
 import { moveToSeat, seatsForMove } from '../seat-order.ts';
-import {
-  requireThat,
-  person,
-  clean,
-  message,
-  nameOf,
-  log,
-  masksTaskKey,
-} from './shared.ts';
+import { requireThat, person, message, log, masksTaskKey } from './shared.ts';
 import { castMvpVote } from './mvp.ts';
+import { sendChat } from './chat.ts';
 import { lastMarkedNight, notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask, UNSAVED } from './lifecycle.ts';
 import { resetOnline } from '../online.ts';
@@ -227,64 +220,7 @@ export function executeSeatCommand(
     return 'Your choice is open again.';
   }
 
-  if (c.action === 'chat') {
-    const channel = g.hms?.channel;
-    const to =
-      c.to === 'channel' &&
-      channel &&
-      g.phase === 'night' &&
-      (actor.id === channel.a || actor.id === channel.b)
-        ? 'channel:' + channel.id
-        : actor.host
-          ? clean(c.to)
-          : 'host';
-    requireThat(
-      to.startsWith('channel:') ||
-        to === 'host' ||
-        to === 'all' ||
-        g.players.some((p) => p.id === to && !p.departed),
-      'Choose a recipient.',
-    );
-    // Nobody reads a message to the Storyteller at a table the server
-    // runs, so none is taken.
-    requireThat(
-      !g.automatic || to.startsWith('channel:'),
-      'Nobody reads messages to the Storyteller at this table.',
-    );
-    const text = clean(c.text, 4000);
-    requireThat(text, 'Write a message.');
-    if (c.messageId !== undefined) {
-      requireThat(
-        typeof c.messageId === 'string' && /^[a-f0-9-]{36}$/i.test(c.messageId),
-        'Invalid message identifier.',
-      );
-      const previous = g.messages.find((m) => m.id === c.messageId);
-      if (previous) {
-        requireThat(
-          previous.from === actor.id &&
-            previous.to === to &&
-            previous.text === text,
-          'Message identifier already used.',
-        );
-        return 'Message sent.';
-      }
-    }
-    message(g, to, text, now, 'chat', actor.id);
-    // The client's id makes a retry find this message instead of sending it
-    // twice, in the Medium's channel too.
-    if (typeof c.messageId === 'string')
-      g.messages[g.messages.length - 1].id = c.messageId;
-    if (to.startsWith('channel:'))
-      return 'Message sent through the Medium’s channel.';
-    return (
-      'Send this message ' +
-      (to === 'all'
-        ? 'to everyone'
-        : `to ${to === 'host' ? 'the Storyteller' : nameOf(g, to)}`) +
-      ':\n' +
-      text
-    );
-  }
+  if (c.action === 'chat') return sendChat(g, actor, c, now);
   if (c.action === 'undo' || c.action === 'rewind') {
     if (c.action === 'undo' && c.history !== undefined)
       requireThat(
@@ -299,6 +235,9 @@ export function executeSeatCommand(
     const entry = g.history[index];
     const state = savedGame(entry.before);
     const heldNight = g.nightChoicePausedAt !== undefined;
+    // A corrected winner taken back leaves the game ended, with its votes.
+    if (g.phase === 'ended' && state.phase === 'ended')
+      state.mvpVotes = g.mvpVotes;
     // Names and pictures belong to the current membership, including snapshots
     // stored separately from the live table before a member changed theirs.
     state.hostName = g.hostName;

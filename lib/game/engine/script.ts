@@ -39,6 +39,17 @@ export type ResolveAbilityContext = {
   came?: (result: NightResult) => void;
 };
 
+/** A Traveler at the end of the game: whether they win by the rules. */
+export type TravelerGoal = {
+  id: string;
+  name: string;
+  /** The role's name. */
+  role: string;
+  won: boolean;
+  /** How the end itself meets their goal. */
+  why?: string;
+};
+
 export interface ScriptRules {
   setupChecks(g: Game): SetupCheck[];
   start(g: Game, c: Command): void;
@@ -76,6 +87,8 @@ export interface ScriptRules {
   pardoned?(g: Game): boolean;
   pardonPending?(g: Game): boolean;
   finish?(g: Game, at: number): void;
+  /** Every Traveler, with whether they win if the game ends now. */
+  travelerGoals?(g: Game): TravelerGoal[];
   winHints?(g: Game): string[];
   winner(g: Game): string;
   editSeat(g: Game, p: Player, c: Command): void;

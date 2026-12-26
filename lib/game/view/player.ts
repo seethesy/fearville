@@ -33,7 +33,7 @@ import { fracturedRoles } from '../rules/setup.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { controls } from './controls.ts';
-import { seatStatuses } from './seats.ts';
+import { declaredBy, seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
 import { aftermathFields, nightFields, type ChoiceTask } from './night.ts';
 import { recapFields } from './recaps.ts';
@@ -164,6 +164,8 @@ function seatFields(g: Game, a: Actor) {
             fractured: p.fractured ?? null,
             // Every state the in-play Seats tab lists for this seat.
             statuses: seatStatuses(g, p),
+            // What they last declared to the whole table, and on which day.
+            declared: declaredBy(g, p),
           }
         : {}),
       nominated: g.nominees.includes(p.id),
@@ -184,10 +186,11 @@ function storytellerFields(g: Game, a: Actor) {
     setupChecks: a.host && g.phase === 'lobby' ? setupChecks(g) : [],
     // Win conditions mean nothing before the deal.
     hints: a.host && g.phase !== 'lobby' ? winHints(g) : [],
-    // The side that has won by the rules while the game still runs. The first
-    // of `hints` says why. Nobody but the Storyteller is ever sent it.
+    // The side that has won by the rules, also beside another one that was
+    // announced. While the game runs the first of `hints` says why. Nobody
+    // but the Storyteller is ever sent it.
     ...(a.host && {
-      rulesWinner: ['lobby', 'ended'].includes(g.phase) ? null : rulesWinner(g),
+      rulesWinner: g.phase === 'lobby' ? null : rulesWinner(g),
     }),
   };
 }

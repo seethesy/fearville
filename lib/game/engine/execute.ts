@@ -26,6 +26,7 @@ import {
   organizes,
 } from '../storyteller/table.ts';
 import { setAutomaticRite } from '../storyteller/rite.ts';
+import { decisionName } from './decision-names.ts';
 // At a table the server runs nobody holds the Storyteller's tools, before
 // a game, during one or after it. A player keeps their own actions; the
 // organizer, who is one of the players, adds the short list in
@@ -40,19 +41,6 @@ function requireAutomaticPlay(g: Game, actor: Actor, c: Command) {
     ORGANIZER_ONLY,
   );
 }
-/** How a decision is named where the Storyteller can go back to it. */
-const DECISION: Record<string, string> = {
-  night: 'Resolve night task',
-  announceDawn: 'dawn',
-  execute: 'Execution',
-  noExecution: 'No execution',
-  withdrawNomination: 'Withdraw a nomination',
-  fillVotes: 'Answer for everyone waiting',
-};
-const snapshotName = (g: Game, c: Command) =>
-  c.action === 'edit'
-    ? 'Edit ' + nameOf(g, clean(c.player))
-    : (DECISION[c.action] ?? c.action);
 export function executeCommand(
   g: Game,
   actor: Actor,
@@ -116,7 +104,7 @@ export function executeCommand(
       ) &&
       actor.host
     )
-      snapshot(g, 'Night Rite: ' + c.action, now);
+      snapshot(g, decisionName(g, actor, c), now);
     return riteAction(g, actor, c, now)!;
   }
   const hostActions = [
@@ -165,7 +153,7 @@ export function executeCommand(
   const seatResult = executeSeatCommand(g, actor, c, now);
   if (seatResult !== undefined) return seatResult;
   if (!['vote', 'clearVote', 'chat'].includes(c.action))
-    snapshot(g, snapshotName(g, c), now);
+    snapshot(g, decisionName(g, actor, c), now);
   if (
     g.phase === 'night' &&
     ['night', 'nightSkip', 'dawn', 'announceDawn'].includes(c.action)
@@ -228,6 +216,8 @@ function executeLogged(
     c.action === 'fillVotes' ? stillWaiting(g).map((p) => p.id) : [];
   const day = g.day,
     night = g.night;
+  // A corrected winner rewrites the ending the recap already tells.
+  const correcting = c.action === 'end' && g.phase === 'ended';
   const summary = run();
   if ((c.action === 'undo' || c.action === 'rewind') && g.rite)
     g.rite.epoch = uuid();
@@ -251,6 +241,7 @@ function executeLogged(
     ].includes(c.action) ||
     // Who met whom is not a game decision and never reaches a recap.
     isOnlineAction(c.action) ||
+    correcting ||
     g.phase === 'lobby'
   )
     return summary;

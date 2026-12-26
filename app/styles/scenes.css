@@ -909,16 +909,19 @@
     --scene-shift: var(--fire-x, calc(var(--nav-width) / 2));
   }
 }
-/* The end of a game: the sidebar is out of sight, so the picture stands in
-   the middle, and on a wide screen in the middle of what the popup leaves
-   free. A second mirrored side then closes the frame on the right, as it does
+/* The end of a game: the sidebar is out of sight for a player, so the picture
+   stands in the middle, and on a wide screen in the middle of what the ending
+   leaves free. A second mirrored side then closes the frame on the right, as it does
    beside the Storyteller's ring. */
-[data-ending] .shell > .scene {
+[data-ending='page'] .shell > .scene {
   --scene-shift: 0px;
 }
 @media (min-width: 1000px) {
-  [data-ending] .shell > .scene {
+  [data-ending='page'] .shell > .scene {
     --scene-shift: calc(-16vw - 155px);
+  }
+  [data-ending='tab'] .shell > .scene {
+    --scene-shift: calc(var(--nav-width) / 2 - 260px);
   }
   [data-ending] .scene-side-right::after,
   :root:has(.host-lobby) .scene-side-right::after {

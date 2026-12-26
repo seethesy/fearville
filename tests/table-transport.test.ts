@@ -312,7 +312,7 @@ void test('window focus leaves an open socket alone; returning to the page check
   }
 });
 
-void test('the table page and the game-end popup use this transport, not their own', () => {
+void test('the table page and the ending use this transport, not their own', () => {
   // These are React modules, read as text: they hold no logic of their own
   // for where an action goes or what wakes the connection.
   const hook = readFileSync('hooks/use-table-socket.ts', 'utf8');
@@ -333,11 +333,16 @@ void test('the table page and the game-end popup use this transport, not their o
   assert.deepEqual(ways.match(/\bfetch\([^)]*/g), [
     "fetch('/api/session', init",
   ]);
-  // The vote buttons and Return to lobby wait for the connection, in the
-  // Storyteller's popup and on a player's page.
-  for (const screen of ['finish.tsx', 'ending.tsx'].map(part)) {
+  // The vote buttons, Return to lobby and the Storyteller's correction wait
+  // for the connection.
+  for (const [name, waits] of [
+    ['ending-parts.tsx', 1],
+    ['ending.tsx', 2],
+    ['teller-ending.tsx', 3],
+  ] as const) {
+    const screen = part(name);
     assert.match(screen, /const online = useTableOnline\(\);/);
-    assert.equal(screen.match(/!online/g)?.length, 3);
+    assert.equal(screen.match(/!online/g)?.length, waits, name);
     assert.equal(screen.match(/\bfetch\(/g), null);
   }
 });

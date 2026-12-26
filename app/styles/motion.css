@@ -1071,34 +1071,19 @@ html[data-first-open='reopen'] body {
   }
 }
 
-/* Game end, in the Storyteller's popup and on a player's page: it fades in,
-   the winner line rises, the players arrive one after another (the winning
-   side pops in, the losing side fades in dimmed and comes up to full as the
-   entrance ends), then the buttons and the rest rise. Times come from gameEndTimeline as custom
-   properties; without `.game-end-entrance` the popup is its finished self. */
-[data-ending=''] .table-shell > :not(.scene) {
-  opacity: 0;
-}
+/* Game end, for a player and for the Storyteller: the page fades in, the
+   winner line rises, the winners pop in one after another, then the rest
+   rises. Times come from gameEndTimeline as custom properties; without
+   `.game-end-entrance` the page is its finished self. */
 .game-end-entrance {
   animation: game-end-fade 420ms linear both;
 }
 .game-end-entrance .game-end-verdict {
   animation: game-end-rise 420ms var(--ease-out) var(--game-end-header) both;
 }
-.game-end-entrance .mvp-prompt {
-  animation: game-end-rise 320ms var(--ease-out) var(--game-end-prompt) both;
-}
 .game-end-entrance [data-entrance='won'] {
   animation: game-end-pop 400ms var(--ease-pop) var(--game-end-at) both;
 }
-.game-end-entrance .mvp-candidate[data-entrance='lost'] {
-  animation:
-    game-end-dim 400ms linear var(--game-end-at) both,
-    game-end-undim 220ms linear var(--game-end-buttons) forwards;
-}
-.game-end-entrance .game-end-body > :not(.mvp-list),
-.game-end-entrance .game-end-panel > .error,
-.game-end-entrance .mvp-actions,
 .game-end-entrance .ending-column > :not(.ending-winners),
 .game-end-entrance .ending-ways {
   animation: game-end-rise 320ms var(--ease-out) var(--game-end-buttons) both;
@@ -1118,22 +1103,6 @@ html[data-first-open='reopen'] body {
   from {
     opacity: 0;
     transform: translateY(12px) scale(0.8);
-  }
-}
-@keyframes game-end-dim {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.45;
-  }
-}
-@keyframes game-end-undim {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

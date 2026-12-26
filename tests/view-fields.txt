@@ -584,6 +584,7 @@ controls[].fields[].max: number
 controls[].fields[].min: number
 controls[].fields[].options: array
 controls[].fields[].options[]: object
+controls[].fields[].options[].at: number
 controls[].fields[].options[].disabled: boolean
 controls[].fields[].options[].label: string
 controls[].fields[].options[].reason: string
@@ -789,6 +790,10 @@ players[].alive: boolean
 players[].avatar: string
 players[].curse: null | string
 players[].deathEffect: string
+players[].declared: null | object
+players[].declared.day: number
+players[].declared.target: string
+players[].declared.what: string
 players[].departed: boolean
 players[].dummy: boolean
 players[].feared: boolean

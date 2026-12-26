@@ -23,8 +23,8 @@ import {
   type PendingActions,
   type Prediction,
 } from './pending.ts';
-/** What the Storyteller's day answers by itself: the page that follows shows
- * what the tap did, so no notice says it again. */
+/** What the page answers by itself: it shows what the Storyteller's tap did,
+ * so no notice says it again. */
 const SHOWN = new Set([
   'pause',
   'resume',
@@ -36,6 +36,8 @@ const SHOWN = new Set([
   'execute',
   'noExecution',
   'finishDay',
+  'end',
+  'edit',
 ]);
 export function useTableState() {
   const [serverGame, setGame] = useState<GameView | null>(null),

@@ -58,7 +58,7 @@ void test('only screens where the viewer knows the team color an icon by it', ()
       // Every role of the script, in Rules: its tiles and their popup.
       'components/rules-roles.tsx',
       // A finished game, where every player's role is known.
-      'components/session-recap/ending.tsx',
+      'components/session-recap/ending-parts.tsx',
     ],
   );
 });

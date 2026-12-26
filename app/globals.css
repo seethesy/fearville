@@ -2609,147 +2609,12 @@ h3,
 .session-recap[open] > summary .recap-arrow {
   transform: rotate(90deg);
 }
-/* Game-end popup: a short verdict, the MVP grid with each role in its team's
-   color (a finished game may show every seat's team) and the Return buttons.
-   The verdict, the votes left and the buttons stay in view; the grid and the
-   rating prompts scroll between them. */
-.mvp-dialog,
-.game-end-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-}
-.mvp-dialog {
-  max-height: 90dvh;
-}
-/* Over the scene of the side that won (app/styles/scenes.css) the popup has
-   no frame of its own: the verdict stands in the sky, and what there is to
-   do sits in a gold frame under it. The picture keeps the room the frame
-   does not need, less on a low screen. */
-.mvp-dialog[data-side] {
-  top: 0;
-  gap: 0;
-  width: min(var(--popup-width), 100vw);
-  height: 100dvh;
-  max-height: none;
-  padding: 0 14px max(14px, env(safe-area-inset-bottom, 0px));
-  translate: -50% 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.popup-veil:has(~ .mvp-dialog[data-side]) {
-  background: none;
-}
-.mvp-dialog[data-side] .game-end-verdict {
-  flex: none;
-  min-height: min(290 * var(--u), 100dvh - 500px);
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 8px 14px;
-  text-shadow:
-    0 2px 6px var(--night),
-    0 0 16px var(--night);
-}
-.mvp-dialog[data-side] .game-end-panel {
-  padding: 16px 14px 14px;
-  border-radius: var(--shape-gold);
-  background: var(--frame-gold) var(--plate-top);
-  box-shadow: var(--frame-gold-line);
-}
-.mvp-dialog[data-side] .mvp-prompt {
-  padding-top: 0;
-  border-top: 0;
-}
-.mvp-dialog[data-side] .game-end-length {
-  color: var(--soft);
-}
-/* On a wide screen the picture stands whole on the left, and the verdict and
-   the frame take the right. */
-@media (min-width: 1000px) {
-  .mvp-dialog[data-side] {
-    left: 68%;
-  }
-  .mvp-dialog[data-side] .game-end-verdict {
-    min-height: 0;
-    padding-top: 40px;
-  }
-}
-/* Too low for a list that scrolls by itself: the whole popup does. */
-@media (max-height: 480px) {
-  .mvp-dialog[data-side] {
-    overflow-y: auto;
-  }
-  .mvp-dialog[data-side] :is(.game-end-panel, .game-end-body) {
-    flex: none;
-    overflow: visible;
-  }
-}
 .game-end-verdict {
   align-items: center;
   gap: 4px;
   text-align: center;
 }
-.game-end-verdict[data-side='good'] h2 {
-  color: var(--good-text);
-}
-.game-end-verdict[data-side='evil'] h2 {
-  color: var(--evil-text);
-}
-.game-end-verdict h2 {
-  margin: 2px 0 0;
-  color: var(--bright);
-  font-size: 2.625rem;
-  font-weight: 400;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.game-end-verdict:is([data-side='good'], [data-side='evil']) h2 {
-  font-size: 3.375rem;
-}
-.game-end-detail {
-  margin: 0;
-  color: var(--text);
-  font-size: 0.95rem;
-  overflow-wrap: anywhere;
-}
-.game-end-length {
-  margin: 0;
-  color: var(--mute);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
-.mvp-prompt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 12px;
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  color: var(--soft);
-  font-size: 0.875rem;
-}
-.mvp-prompt strong {
-  color: var(--gold);
-  font-size: 1rem;
-}
-.mvp-remaining {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-.mvp-rules {
-  flex-basis: 100%;
-  font-size: 0.875rem;
-}
-/* Room on every side for the cards' focus outline. */
-.game-end-body {
-  flex: 1 1 auto;
-  min-height: 120px;
-  margin: -8px;
-  padding: 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
+/* The MVP vote at the end of a game: every player's picture and role. */
 .mvp-list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2760,7 +2625,6 @@ h3,
   border: 0;
 }
 .mvp-candidate {
-  --team: var(--mute);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2775,15 +2639,6 @@ h3,
   line-height: 1.25;
   letter-spacing: -0.03em;
   text-align: center;
-}
-.mvp-candidate[data-tone='good'] {
-  --team: var(--good);
-}
-.mvp-candidate[data-tone='traveler'] {
-  --team: var(--traveler);
-}
-.mvp-candidate[data-tone='evil'] {
-  --team: var(--evil);
 }
 .mvp-candidate:disabled {
   opacity: 1;
@@ -2801,36 +2656,10 @@ h3,
   height: 44px;
   margin-bottom: 4px;
 }
-.mvp-name,
-.mvp-role,
-.mvp-team {
+.mvp-name {
   max-width: 100%;
   overflow-wrap: anywhere;
-}
-.mvp-name {
   font-weight: 700;
-}
-.mvp-role {
-  color: var(--team);
-  font-weight: 600;
-  hyphens: auto;
-}
-.mvp-candidate[data-tone='evil'] .mvp-role {
-  color: var(--evil-text);
-}
-.mvp-team {
-  color: var(--soft);
-}
-/* The team color as a dot beside the team word. */
-.mvp-candidate:not([data-tone='neutral']) .mvp-team::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 4px;
-  border-radius: 50%;
-  background: var(--team);
-  vertical-align: 1px;
 }
 .mvp-crown {
   position: absolute;
@@ -2838,16 +2667,6 @@ h3,
   right: 9px;
   display: flex;
   color: var(--gold);
-}
-.recap-rewards {
-  margin: 14px 0 0;
-}
-.mvp-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
 }
 .recap-history {
   padding-left: 1.2rem;
@@ -2861,20 +2680,6 @@ h3,
 }
 .recap-detail-tabs {
   min-width: 0;
-}
-@media (max-width: 480px) {
-  .mvp-dialog {
-    padding: 14px;
-  }
-  .game-end-verdict h2 {
-    font-size: 2rem;
-  }
-  .mvp-actions {
-    gap: 8px;
-  }
-  .mvp-actions button {
-    padding-inline: 8px;
-  }
 }
 @media (max-width: 359px) {
   .mvp-list {

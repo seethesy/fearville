@@ -1,7 +1,8 @@
-/* A player's ending (components/session-recap/ending.tsx): the whole page,
-   over the scene of the side that won. The verdict stands in the sky and the
-   rest scrolls up over it; the ways on stay at the bottom edge. The table's
-   own page waits underneath, out of sight. */
+/* The end of a game (components/session-recap/), over the scene of the side
+   that won: the verdict stands in the sky and the rest scrolls up over it;
+   the ways on stay at the bottom edge. A player's is the whole page, and the
+   table's own page waits underneath, out of sight. The Storyteller's lies in
+   the Game tab, over the table's bar. */
 [data-ending='page'] .shell {
   display: block;
 }
@@ -81,28 +82,41 @@
 .ending-winners {
   padding: 16px 12px;
 }
-.ending-winners .section-heading {
+.ending-page .section-heading {
   flex-flow: row wrap;
   align-items: baseline;
   gap: 2px 12px;
   margin: 0;
+}
+.ending-winners .section-heading {
   padding: 0 6px;
 }
-.ending-winners .section-heading .muted {
+.ending-page .section-heading .muted {
   margin: 0;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
-.ending-winners ul {
+.ending-winners .winner-list {
+  margin-top: 14px;
+}
+.ending-winners > p {
+  margin: 0;
+  padding: 0 6px;
+}
+.ending-winners .secondary {
+  margin-top: 16px;
+}
+/* Everybody who won: also in the sheet that announces them. */
+.winner-list {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px 0;
-  margin: 14px 0 0;
+  gap: 18px 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.ending-winners li {
+.winner-list li {
   position: relative;
   display: grid;
   flex: 0 0 25%;
@@ -116,34 +130,34 @@
   line-height: 1.15;
   text-align: center;
 }
-.ending-winners .portrait-stage {
+.winner-list .portrait-stage {
   width: 54px;
   height: 54px;
   margin-bottom: 4px;
 }
 @media (max-width: 359px) {
-  .ending-winners li {
+  .winner-list li {
     flex-basis: 33.3%;
   }
 }
 @media (min-width: 380px) {
-  .ending-winners [data-many] li {
+  .winner-list[data-many] li {
     flex-basis: 20%;
     font-size: 0.8125rem;
     letter-spacing: -0.03em;
   }
-  .ending-winners [data-many] .portrait-stage {
+  .winner-list[data-many] .portrait-stage {
     width: 46px;
     height: 46px;
   }
 }
-.ending-winners strong {
+.winner-list strong {
   max-width: 100%;
   overflow-wrap: anywhere;
   color: var(--bright);
 }
 /* The viewer's own picture: lantern light behind it and a gold name. */
-.ending-winners [data-mine]::before {
+.winner-list [data-mine]::before {
   content: '';
   position: absolute;
   top: -10px;
@@ -159,10 +173,10 @@
   );
   translate: -50% 0;
 }
-.ending-winners [data-mine] > * {
+.winner-list [data-mine] > * {
   position: relative;
 }
-.ending-winners [data-mine] strong {
+.winner-list [data-mine] strong {
   color: var(--gold);
 }
 .ending-role {
@@ -248,7 +262,14 @@
   font-size: 0.875rem;
 }
 
-.ending-mvp h2 {
+/* A refused vote says why beside the tiles, wherever they are scrolled. */
+.ending-mvp > .error {
+  position: sticky;
+  bottom: calc(var(--bar-space) + 90px);
+  z-index: 5;
+  margin: 10px 0 0;
+}
+.ending-mvp .section-heading {
   margin: 4px 0 10px;
 }
 .ending-page .mvp-candidate {
@@ -290,6 +311,11 @@
   right: auto;
   left: 7px;
   filter: drop-shadow(0 0 5px var(--fire));
+}
+/* The Storyteller's own mark. */
+.mvp-crown img {
+  width: 24px;
+  height: 24px;
 }
 @media (max-width: 350px) {
   .ending-page .mvp-list {
@@ -361,4 +387,98 @@
     min-height: 0;
     padding-top: 40px;
   }
+}
+
+/* The Storyteller's ending stands between the sidebar and the bar. */
+[data-ending='tab'] .ending-page > .game-end-verdict {
+  min-height: min(250 * var(--u), 100dvh - 360px);
+  padding: 0 0 14px;
+}
+.ending-page .phase-meta {
+  justify-content: center;
+  margin-bottom: 8px;
+  text-shadow: none;
+}
+.ending-you .storyteller-picture .portrait-stage {
+  width: 66px;
+  height: 66px;
+}
+@media (max-width: 800px) {
+  [data-ending='tab'] .ending-page {
+    padding: 0;
+  }
+  /* Down to the edge of the screen, behind the bar. */
+  [data-ending='tab'] .ending-ways {
+    margin-bottom: calc(-1 * var(--shell-bar-space));
+    padding-bottom: var(--shell-bar-top);
+  }
+}
+@media (min-width: 1000px) {
+  [data-ending='tab'] .ending-page {
+    margin: 0 0 0 auto;
+  }
+  [data-ending='tab'] .ending-page > .game-end-verdict {
+    min-height: 0;
+    padding: 12px 0 22px;
+  }
+}
+
+/* Announce winners (app/table/page/winners-sheet.tsx). */
+.winners-sheet {
+  display: grid;
+  gap: 18px;
+}
+.winners-sheet h3 {
+  margin: 0 0 10px;
+  color: var(--bright);
+  font-size: 1.1875rem;
+}
+.winner-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.winner-side {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 6px;
+  min-height: 148px;
+  padding: 10px 8px 12px;
+  border: 0;
+  border-radius: var(--shape-panel);
+  background:
+    linear-gradient(transparent 40%, var(--night)),
+    url('/scenes/good.webp') 50% 30% / cover;
+  box-shadow: var(--frame-quiet-line);
+  color: var(--bright);
+  text-align: center;
+}
+.winner-side[data-side='evil'] {
+  background:
+    linear-gradient(transparent 40%, var(--night)),
+    url('/scenes/evil-front.webp') 50% 30% / cover,
+    url('/scenes/evil-town.webp') 50% 30% / cover,
+    url('/scenes/evil-sky.webp') 50% 30% / cover;
+}
+.winner-side strong {
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1;
+  text-shadow:
+    0 2px 6px var(--night),
+    0 0 16px var(--night);
+}
+.winner-side[aria-pressed='false'] {
+  filter: saturate(0.6) brightness(0.8);
+}
+.winner-side[aria-pressed='true'] {
+  box-shadow:
+    var(--frame-gold-line),
+    0 0 14px color-mix(in srgb, var(--fire) 55%, transparent);
 }
