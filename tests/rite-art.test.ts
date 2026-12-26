@@ -4,7 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { RITE_ART } from '../lib/rite/art-assets.ts';
 import { grimoireLayout, grimoireLabels } from '../lib/rite/art-layout.ts';
 import { CONTROL_COUNTS, controlLabel } from '../lib/rite/ritual.ts';
-import { DRAWN_VIAL_SHAPE, vialDrawing } from '../lib/rite/vial-art.ts';
+import { LAB_COLORS } from '../lib/rite/lab.ts';
 import { BOARD_SIZES, type ControlName } from '../lib/rite/types.ts';
 
 void test('every legal puzzle identity has painted art, including every ritual state', () => {
@@ -16,8 +16,7 @@ void test('every legal puzzle identity has painted art, including every ritual s
     for (let value = 0; value < count; value++)
       assert.ok(keys.has(`divination/${control}-${value}`));
   for (let i = 0; i < 8; i++) assert.ok(keys.has(`divination/symbol-${i}`));
-  for (let i = 0; i < 7; i++) assert.ok(keys.has(`laboratory/shell-${i}`));
-  for (let i = 0; i < 10; i++) assert.ok(keys.has(`laboratory/liquid-${i}`));
+  assert.equal(RITE_ART.liquids.length, LAB_COLORS);
   assert.ok(keys.has('escape/carriage-h2'));
   for (const [length, kinds] of [
     [2, ['wood', 'crates', 'car']],
@@ -52,8 +51,8 @@ void test('runtime images are real WebP files and every CSS/art reference ships 
       for (const candidate of art.srcSet.split(', '))
         assert.ok(files.has(candidate.split(' ')[0]), candidate);
   }
-  for (const scene of Object.values(RITE_ART.scenes))
-    assert.ok(files.has(scene));
+  for (const image of [...Object.values(RITE_ART.scenes), ...RITE_ART.liquids])
+    assert.ok(files.has(image), image);
   for (const css of [
     '../app/styles/rite/painted.css',
     '../app/styles/puzzles.css',
@@ -153,99 +152,10 @@ void test("the red carriage's glow stays still and inside the carriage's own squ
   assert.doesNotMatch(glow, /animation|transition/);
 });
 
-/** Points along an absolute M/H/V/L/Q/C/Z path, with curves sampled. */
-function outline(path: string) {
-  const tokens = path.match(/[A-Za-z]|-?[\d.]+/g)!;
-  const points: [number, number][] = [];
-  let x = 0,
-    y = 0,
-    i = 0;
-  const n = () => Number(tokens[i++]);
-  while (i < tokens.length) {
-    const command = tokens[i++];
-    if (command === 'M' || command === 'L') [x, y] = [n(), n()];
-    else if (command === 'H') x = n();
-    else if (command === 'V') y = n();
-    else if (command === 'Z') [x, y] = points[0];
-    else {
-      const control = command === 'Q' ? [n(), n()] : [n(), n(), n(), n()];
-      const end = [n(), n()];
-      const [x0, y0] = [x, y];
-      for (let step = 1; step <= 24; step++) {
-        const t = step / 24,
-          u = 1 - t;
-        if (command === 'Q') {
-          x = u * u * x0 + 2 * u * t * control[0] + t * t * end[0];
-          y = u * u * y0 + 2 * u * t * control[1] + t * t * end[1];
-        } else {
-          x =
-            u ** 3 * x0 +
-            3 * u * u * t * control[0] +
-            3 * u * t * t * control[2] +
-            t ** 3 * end[0];
-          y =
-            u ** 3 * y0 +
-            3 * u * u * t * control[1] +
-            3 * u * t * t * control[3] +
-            t ** 3 * end[1];
-        }
-        points.push([x, y]);
-      }
-      continue;
-    }
-    points.push([x, y]);
-  }
-  return points;
-}
-
-/** The path's width along the horizontal line at `y`. */
-function widthAt(points: [number, number][], y: number) {
-  const xs: number[] = [];
-  points.forEach(([x0, y0], index) => {
-    const [x1, y1] = points[(index + 1) % points.length];
-    if ((y0 - y) * (y1 - y) <= 0 && y0 !== y1)
-      xs.push(x0 + ((y - y0) / (y1 - y0)) * (x1 - x0));
-  });
-  return xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
-}
-
-void test('every saved vial shape draws as wide glass where four layers all show', () => {
-  assert.equal(DRAWN_VIAL_SHAPE.length, RITE_ART.vialPaths.length);
-  for (let shape = 0; shape < RITE_ART.vialPaths.length; shape++) {
-    const drawing = vialDrawing(shape);
-    assert.ok([0, 4, 6].includes(drawing.shape), `shape ${shape}`);
-    const liquid = outline(drawing.clip);
-    const glass = outline(drawing.path);
-    const ys = liquid.map(([, y]) => y);
-    const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
-    // The liquid stays inside the glass outline.
-    for (const [x, y] of liquid) {
-      const xs = glass.map(([gx]) => gx),
-        gys = glass.map(([, gy]) => gy);
-      assert.ok(x >= Math.min(...xs) && x <= Math.max(...xs), `shape ${shape}`);
-      assert.ok(
-        y >= Math.min(...gys) && y <= Math.max(...gys),
-        `shape ${shape}`,
-      );
-    }
-    const inner = Math.max(
-      ...Array.from({ length: 200 }, (_, k) =>
-        widthAt(liquid, top + ((bottom - top) * k) / 199),
-      ),
-    );
-    for (let layer = 0; layer < 4; layer++) {
-      const { y, height } = drawing.layer(layer);
-      // Each of four layers sits wholly inside the liquid area, is tall
-      // enough to read and shows across at least half the inner width.
-      assert.ok(
-        y >= top && y + height <= bottom + 0.5,
-        `shape ${shape} layer ${layer}`,
-      );
-      assert.ok(height >= 12, `shape ${shape} layer ${layer}`);
-      assert.ok(
-        widthAt(liquid, y + height / 2) >= inner / 2,
-        `shape ${shape} layer ${layer}`,
-      );
-    }
-  }
+void test('a phone loads at most 230 KB of pictures for the fullest laboratory', () => {
+  const weigh = (file: string) =>
+    statSync(new URL('../public' + file, import.meta.url)).size;
+  const liquids = RITE_ART.liquids.reduce((sum, file) => sum + weigh(file), 0);
+  for (const room of [RITE_ART.lab.two, RITE_ART.lab.three])
+    assert.ok(liquids + weigh(RITE_ART.scenes[room.scene]) <= 230_000);
 });

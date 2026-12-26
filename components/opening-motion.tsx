@@ -9,6 +9,7 @@ import {
   enterPage,
   focusPage,
   pageMotionLength,
+  whenPageShows,
   type PageMotion,
 } from '@/lib/page-motion';
 import { playSound, type SoundHandle } from '@/components/hub/sound';
@@ -39,7 +40,8 @@ function pageLogo(overlay: HTMLElement) {
 }
 
 /**
- * How a document opens, as the first-paint script (lib/first-paint.ts)
+ * How a document opens (a page that opens in place is
+ * components/page-changes.tsx), as the first-paint script (lib/first-paint.ts)
  * marked it: Ember on the first open of a session, a short fade on a later
  * open, or the page change a link asked for. Ember draws the logo and the
  * wordmark over the page while the page loads underneath; a tap or a key
@@ -72,36 +74,30 @@ export function OpeningMotion() {
     const root = document.documentElement;
     const enter = root.dataset.pageEnter as PageMotion | undefined;
     const timers: number[] = [];
-    let frame = 0;
+    let stop = () => {};
     if (enter) {
       // The page that arrives knocks; the one that left did not.
       playSound('page.change');
-      const start = performance.now();
       const shownAtFirst = !!document.querySelector('#main-content h1');
-      const find = () => {
-        const main = document.getElementById('main-content');
-        const heading = main?.querySelector<HTMLElement>('h1');
-        if (!main || !heading) {
-          if (performance.now() - start < 2000)
-            frame = requestAnimationFrame(find);
-          else root.removeAttribute('data-page-enter');
-          return;
-        }
-        if (shownAtFirst) {
-          // The first paint already started it (motion.css).
-          timers.push(
-            window.setTimeout(
-              () => root.removeAttribute('data-page-enter'),
-              pageMotionLength(enter) + 100,
-            ),
-          );
-        } else {
-          root.removeAttribute('data-page-enter');
-          enterPage(main, enter);
-        }
-        if (document.activeElement === document.body) focusPage(main, heading);
-      };
-      find();
+      stop = whenPageShows(
+        (main, heading) => {
+          if (shownAtFirst) {
+            // The first paint already started it (motion.css).
+            timers.push(
+              window.setTimeout(
+                () => root.removeAttribute('data-page-enter'),
+                pageMotionLength(enter) + 100,
+              ),
+            );
+          } else {
+            root.removeAttribute('data-page-enter');
+            enterPage(main, enter);
+          }
+          if (document.activeElement === document.body)
+            focusPage(main, heading);
+        },
+        () => root.removeAttribute('data-page-enter'),
+      );
     }
     if (root.dataset.firstOpen === 'reopen')
       timers.push(
@@ -111,7 +107,7 @@ export function OpeningMotion() {
         ),
       );
     return () => {
-      cancelAnimationFrame(frame);
+      stop();
       timers.forEach((t) => window.clearTimeout(t));
     };
   }, []);

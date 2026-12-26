@@ -64,6 +64,7 @@ const steps = [
   { name: 'game imports', args: ['scripts/check-game-imports.mjs'] },
   { name: 'map', args: ['scripts/check-repo-map.mjs'] },
   { name: 'refs', args: ['scripts/check-tracker-refs.mjs'] },
+  { name: 'colors', args: ['scripts/check-colors.mjs'] },
   { name: 'migrations', args: ['scripts/check-migrations.mjs'] },
 ];
 let failed = false;
@@ -79,7 +80,8 @@ for (const { name, args } of steps) {
   if (result.status === 0) {
     // Each script of ours says how it went in lines that start with its
     // name; tsc and oxlint print nothing.
-    const said = /^(format|unit|coverage|repo map|tracker refs|migrations): /;
+    const said =
+      /^(format|unit|coverage|repo map|tracker refs|colors|migrations): /;
     const summary =
       output
         .split('\n')

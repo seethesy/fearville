@@ -7,6 +7,15 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-25',
+    points: [
+      'Fearville has a new look: a moonlit town in blue and gold, with new frames, buttons and lettering on every screen, puzzles included.',
+      'Play, Puzzles, Social, Rules and Profile each have their own drawn place behind them, from the town gate to the lake.',
+      'Every Horrors of Fearville role and curse has a new drawn icon.',
+      'On a phone the bar at the bottom shows icons only, and the one you are on is lit. Account is now called Profile.',
+    ],
+  },
+  {
     date: '2026-12-18',
     points: [
       'New: Online Play, for tables that are not in one room. Tick Online Play when you host a game and the table gets a Village Square: a text chat for everyone at the table, in the Messages tab. It is quiet at night.',

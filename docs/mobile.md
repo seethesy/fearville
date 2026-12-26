@@ -54,15 +54,18 @@ What web sound depends on in the shell, read from `mobile/` and Capacitor iOS
 | What happens after an interruption (a call, another app's audio, the app in the background)? | The shell does nothing itself. WebKit suspends the page's audio context; the player asks it to run again when the page is shown again and on the next tap, so the next event plays without a reload.                                                                                                                                                           | Web side read from the source (`components/hub/audio.ts`, `tests/sound-player.test.ts`); that the context resumes after a call without a tap needs a device check. |
 | Is a native change needed?                                                                   | No: event files play from the web layer. Optional for Art, each needing a new build: set the audio session category to `.ambient` at launch, so app sounds mix with other apps' audio instead of stopping it; or implement `audio.cue` natively. Background audio (`UIBackgroundModes` `audio`) is not wanted: sound stops when the app leaves the foreground. | Read from the source.                                                                                                                                              |
 
-The table's soundtrack (`components/hub/music.ts`) plays in the shell on the
+The soundtrack (`components/hub/music.ts`) plays in the shell on the
 same terms as in Safari, with no native change:
 
 - **Device and level.** The same device rule and Music level as on the web
-  (the Storyteller's device in person, every device at Online Play).
+  (every page; at a table the Storyteller's device in person, every device at
+  Online Play).
 - **Background.** Leaving the app hides the page, so with mute in background
   on (the default) the music fades out and pauses, and resumes the same track
   on return. With it off the music still stops: the shell has no background
-  audio mode, so iOS suspends the app.
+  audio mode, so iOS suspends the app. If iOS stopped the track itself (a
+  locked phone, a call), the player starts it again when the page shows, or
+  at the next tap where iOS refuses.
 - **Silent switch.** A playing media element moves WebKit's audio session to
   playback, which the silent switch does not silence. While the soundtrack
   plays the player sets `navigator.audioSession.type` to `ambient` (WebKit's
@@ -71,14 +74,17 @@ same terms as in Safari, with no native change:
   restores the previous type when the music stops.
 - **Downloads.** WebKit plays a media file only from a server that answers
   byte-range requests, and the host's static files answer one with the whole
-  file. The player therefore downloads each track whole (about 10 MB, starting
-  a minute before its crossfade) and plays the downloaded copy.
+  file. The player therefore downloads each track whole (the phone copy,
+  about 4 MB, starting a minute before its crossfade), plays the downloaded
+  copy and keeps it in the Cache API for the next visit
+  (`components/hub/music-files.ts`); iOS may clear that store.
 - **Tap.** The first tap starts the music and readies both media elements
   with a silent clip (the first while its track downloads), so tracks start
   without a further tap even where WebKit asks for one per element.
 
-Needs a device check (Art, on an iPhone): the Storyteller's device plays the
-soundtrack in the shell and stops when the app goes to the background; the
+Needs a device check (Art, on an iPhone): the soundtrack plays in the shell,
+stops when the phone locks or the app goes to the background, and resumes on
+return; the
 silent switch silences it; a crossfade happens with no tap. If the switch
 does not silence it on a device, the native change to try is setting the
 `AVAudioSession` category to `.ambient` at launch in

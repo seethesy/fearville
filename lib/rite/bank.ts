@@ -6,9 +6,14 @@ import {
   slide,
   type BoardGenerationOptions,
 } from './board.ts';
+import { decodeLab } from './lab-code.ts';
 import {
+  LAB_EMPTY,
   labGenerationOptions,
+  labSizesText,
+  labState,
   pour,
+  storedLabSize,
   type LabGenerationOptions,
 } from './lab.ts';
 import { rng, shuffle } from './random.ts';
@@ -95,56 +100,50 @@ export function preparedPuzzle(
     return puzzle;
   }
   const settings = labGenerationOptions(options);
-  const maxMoves =
-    settings.colors === 4
-      ? 9
-      : settings.colors === 7
-        ? 20
-        : settings.colors === 10
-          ? 32
-          : 0;
-  if (!maxMoves || settings.emptyVials !== 2 || settings.maxMoves > maxMoves)
+  const size = storedLabSize(settings.colors, settings.units);
+  if (!size || settings.emptyVials !== LAB_EMPTY)
     throw new UserError(
-      'The Laboratory catalogue supports 4, 7 or 10 liquids with two spare vials and at most 9, 20 or 32 pours respectively.',
+      `The Laboratory catalogue supports two spare vials and ${labSizesText()}.`,
+    );
+  if (settings.maxMoves > size.maxMoves)
+    throw new UserError(
+      `The Laboratory catalogue supports at most ${size.maxMoves} pours for ${size.colors} liquids of ${size.units} units.`,
     );
   const entries = PUZZLE_BANK.lab.filter(
     (entry) =>
       entry.colors === settings.colors &&
-      entry.emptyVials === settings.emptyVials &&
-      entry.solution.length >= settings.minMoves,
+      entry.units === settings.units &&
+      entry.solution.length / 2 >= settings.minMoves,
   );
   if (!entries.length)
     throw new UserError(
       'No certified Laboratory puzzle matches these settings.',
     );
-  const entry = entries[Math.floor(random() * entries.length)];
+  const { vials: stored, solution } = decodeLab(
+    entries[Math.floor(random() * entries.length)],
+  );
   const target =
     settings.minMoves +
     Math.floor(
       random() *
-        (Math.min(entry.solution.length, settings.maxMoves) -
-          settings.minMoves +
-          1),
+        (Math.min(solution.length, settings.maxMoves) - settings.minMoves + 1),
     );
-  const puzzle = structuredClone(entry.puzzle);
-  for (const move of entry.solution.slice(0, entry.solution.length - target)) {
-    const next = pour(puzzle.vials, move);
+  let vials = stored;
+  for (const move of solution.slice(0, solution.length - target)) {
+    const next = pour(vials, move);
     if (!next)
       throw new Error('Laboratory catalogue contains an invalid certificate.');
-    puzzle.vials = next;
+    vials = next;
   }
   const palette = shuffle(
     Array.from({ length: 10 }, (_, i) => i),
     random,
   );
-  puzzle.vials = shuffle(puzzle.vials, random).map((vial, i) => ({
+  vials = shuffle(vials, random).map((vial, i) => ({
     ...vial,
     id: `v${i}`,
     shape: Math.floor(random() * 7),
     layers: vial.layers.map((color) => palette[color]),
   }));
-  puzzle.original = structuredClone(puzzle.vials);
-  puzzle.nightStart = structuredClone(puzzle.vials);
-  puzzle.par = puzzle.distance = target;
-  return puzzle;
+  return labState(vials, target);
 }

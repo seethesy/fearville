@@ -9,6 +9,8 @@ import { validDeathEffect } from '@/lib/game/cosmetics';
 import {
   defaultPreferences,
   normalizePreferences,
+  normalizeSound,
+  type Preferences,
   type ProfileDefaults,
 } from './preferences';
 
@@ -75,12 +77,31 @@ export async function savePreferences(account: string, value: unknown) {
   return settings;
 }
 
+/**
+ * Merge a few settings onto the saved ones, in one statement: a read and a
+ * write apart could undo another save that landed between them.
+ */
+async function mergePreferences(account: string, part: Partial<Preferences>) {
+  await database()
+    .prepare(
+      'INSERT INTO account_profiles(account,settings) VALUES (?1,?2) ON CONFLICT(account) DO UPDATE SET settings=json_patch(account_profiles.settings,?2)',
+    )
+    .bind(account, JSON.stringify(part))
+    .run();
+}
+
 export async function saveRoleTipsPreference(
   account: string,
   enabled: unknown,
 ) {
   if (typeof enabled !== 'boolean')
     throw new UserError('Choose a valid tips setting.');
-  const profile = await profileDefaults(account);
-  return savePreferences(account, { ...profile.settings, showTips: enabled });
+  await mergePreferences(account, { showTips: enabled });
+}
+
+/** Save the volumes and mutes alone; the other settings stay as saved. */
+export async function saveSoundPreferences(account: string, value: unknown) {
+  const sound = normalizeSound(value);
+  await mergePreferences(account, sound);
+  return sound;
 }

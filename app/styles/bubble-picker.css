@@ -1,38 +1,43 @@
 /* ------------------------------------------------------------------ */
 /* Bubble picker: components/bubble-picker.tsx                        */
-/* Team colours follow .alignment-tag: Villagers green, Travelers     */
-/* amber, Haunts and Horrors red, curses purple. Unselected bubbles   */
-/* are tinted; the selected one fills with the team colour.           */
+/* On the Storyteller's screens a bubble takes its team's color: tinted */
+/* until it is chosen, then filled. Every other bubble is a quiet teal,  */
+/* and fills with gold.                                                 */
 /* ------------------------------------------------------------------ */
 .bubble {
   --bubble-bg: var(--secondary);
-  --bubble-fg: #f5f4f1;
+  --bubble-fg: var(--bright);
   --bubble-border: var(--input);
-  --bubble-fill: var(--accent-text);
+  --bubble-fill: var(--gold-mid);
+  --bubble-ink: var(--gold-ink);
 }
 .bubble[data-tone='good'] {
-  --bubble-bg: #3e4a3b;
-  --bubble-fg: #cbe5c3;
-  --bubble-border: #5d7a56;
-  --bubble-fill: #86c17f;
+  --bubble-bg: var(--good-deep);
+  --bubble-fg: var(--good-text);
+  --bubble-border: var(--good-line);
+  --bubble-fill: var(--good);
+  --bubble-ink: var(--good-ink);
 }
 .bubble[data-tone='traveler'] {
-  --bubble-bg: #4d4430;
-  --bubble-fg: #f0dcae;
-  --bubble-border: #85733f;
-  --bubble-fill: #dcae4f;
+  --bubble-bg: var(--traveler-deep);
+  --bubble-fg: var(--traveler-text);
+  --bubble-border: var(--traveler-line);
+  --bubble-fill: var(--traveler);
+  --bubble-ink: var(--traveler-ink);
 }
 .bubble[data-tone='evil'] {
-  --bubble-bg: #4d3431;
-  --bubble-fg: #eac2b9;
-  --bubble-border: #8a4c45;
-  --bubble-fill: #e0675a;
+  --bubble-bg: var(--evil-deep);
+  --bubble-fg: var(--evil-text);
+  --bubble-border: var(--evil-line);
+  --bubble-fill: var(--horror);
+  --bubble-ink: var(--evil-ink);
 }
 .bubble[data-tone='curse'] {
-  --bubble-bg: #3d3450;
-  --bubble-fg: #ddd0f3;
-  --bubble-border: #6f5a96;
-  --bubble-fill: #ad93dc;
+  --bubble-bg: var(--curse-deep);
+  --bubble-fg: var(--curse-text);
+  --bubble-border: var(--curse-line);
+  --bubble-fill: var(--curse);
+  --bubble-ink: var(--curse-ink);
 }
 .bubble-field {
   gap: 8px;
@@ -65,11 +70,11 @@
 }
 .bubble-group-title {
   margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.8125rem;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #c3c0bb;
+  color: var(--mute);
 }
 .bubble-row {
   display: flex;
@@ -84,8 +89,8 @@ button.bubble {
   max-width: 100%;
   min-height: 44px;
   padding: 6px 14px;
-  border: 1px solid var(--bubble-border);
-  border-radius: 999px;
+  border: 1.5px solid var(--bubble-border);
+  border-radius: var(--shape-small);
   background: var(--bubble-bg);
   color: var(--bubble-fg);
   font-size: 0.875rem;
@@ -99,43 +104,39 @@ button.bubble:hover {
   border-color: var(--bubble-fill);
 }
 button.bubble[aria-checked='true'] {
-  border: 2px solid #f5f4f1;
-  padding: 5px 13px;
+  border-color: var(--gold-top);
   background: var(--bubble-fill);
-  color: #1b1b1b;
+  box-shadow: var(--glow);
+  color: var(--bubble-ink);
+  font-weight: 700;
 }
 button.bubble[data-blocked] {
   border-style: dashed;
   border-color: var(--border);
   background: var(--card);
-  color: #9a9792;
+  color: var(--mute);
   cursor: not-allowed;
 }
 button.bubble[aria-disabled='true']:not([data-blocked]) {
   opacity: 0.6;
   cursor: not-allowed;
 }
-button.bubble:focus-visible,
-.bubble-trigger:focus-visible {
-  outline: 2px solid var(--ring, #f28c44);
-  outline-offset: 2px;
-}
 .bubble-sub {
-  font-size: 0.75rem;
-  font-weight: 500;
-  opacity: 0.85;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 .bubble-icon {
   width: 14px;
   height: 14px;
   flex: none;
 }
-/* Player tiles (a player's night choice): two-line tiles, three across on
-   a phone and four above 800px. The name and the viewer's note each keep to
-   one line and end in an ellipsis. */
+/* Player tiles (a player's night choice): quiet frames of two lines, three
+   across on a phone and four above 800px; the chosen one lights up gold. The
+   name and the viewer's note each keep to one line and end in an ellipsis. */
 .bubble-tiles .bubble-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
 }
 @media (min-width: 801px) {
   .bubble-tiles .bubble-row {
@@ -143,19 +144,49 @@ button.bubble:focus-visible,
   }
 }
 .bubble-tiles button.bubble {
+  position: relative;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
   gap: 1px;
   min-width: 0;
-  min-height: 52px;
-  padding: 4px 9px;
-  border-radius: 14px;
+  min-height: 54px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+  color: var(--bright);
+  font-size: 0.9375rem;
+  font-weight: 700;
   line-height: 1.25;
 }
 .bubble-tiles button.bubble[aria-checked='true'] {
-  padding: 3px 8px;
-  font-weight: 700;
+  padding: 5px 11px;
+  border: 0;
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
+  color: var(--gold);
+}
+/* Not to be chosen: a dark, dashed tile with a crossed circle. */
+.bubble-tiles button.bubble[data-blocked] {
+  border: 1.5px dashed var(--line);
+  background: var(--well);
+  box-shadow: none;
+  color: var(--mute);
+}
+.bubble-tiles button.bubble[data-blocked] .bubble-icon {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+}
+@media (hover: hover) {
+  .bubble-tiles button.bubble:hover:not([aria-disabled='true']) {
+    filter: brightness(1.12);
+  }
 }
 .bubble-tiles .bubble-name,
 .bubble-tiles .bubble-sub > span {
@@ -178,7 +209,20 @@ button.bubble:focus-visible,
   min-width: 0;
 }
 .bubble-tiles .bubble-sub {
+  color: var(--soft);
+  font-size: 0.8125rem;
   font-weight: 600;
+}
+/* A narrow phone: closer tiles, so a name such as Player 12 stays whole. */
+@media (max-width: 359px) {
+  .bubble-tiles .bubble-row {
+    gap: 6px;
+  }
+  .bubble-tiles button.bubble,
+  .bubble-tiles button.bubble[aria-checked='true'] {
+    padding: 5px 6px;
+    font-size: 0.875rem;
+  }
 }
 .bubble-sure {
   flex: none;
@@ -197,7 +241,7 @@ button.bubble:focus-visible,
   border: 1px solid var(--input);
   border-radius: var(--shape-field);
   background: var(--field);
-  color: #f5f4f1;
+  color: var(--text);
   text-align: left;
 }
 .bubble-trigger .bubble-value {
@@ -205,8 +249,8 @@ button.bubble:focus-visible,
   align-items: center;
   min-height: 32px;
   padding: 2px 12px;
-  border: 1px solid var(--bubble-border);
-  border-radius: 999px;
+  border: 1.5px solid var(--bubble-border);
+  border-radius: var(--shape-chip);
   background: var(--bubble-bg);
   color: var(--bubble-fg);
   font-weight: 600;
@@ -215,7 +259,7 @@ button.bubble:focus-visible,
 .bubble-trigger .bubble-value[data-tone='empty'] {
   border-color: transparent;
   background: transparent;
-  color: #c3c0bb;
+  color: var(--mute);
   padding-inline: 0;
 }
 .bubble-chevron {
@@ -223,7 +267,7 @@ button.bubble:focus-visible,
   height: 16px;
   margin-left: auto;
   flex: none;
-  color: #c3c0bb;
+  color: var(--mute);
 }
 .bubble-trigger[aria-expanded='true'] .bubble-chevron {
   transform: rotate(180deg);
@@ -233,11 +277,12 @@ button.bubble:focus-visible,
   box-sizing: border-box;
   width: 100%;
   max-width: 420px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--popover);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  padding: 12px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow:
+    var(--frame-quiet-line),
+    0 10px 30px rgb(0 0 0 / 45%);
 }
 /* The card for the hovered or focused bubble. It floats under its picker
    (no layout shift when it comes and goes) and lets clicks through. */
@@ -248,15 +293,16 @@ button.bubble:focus-visible,
   right: 0;
   z-index: 5;
   pointer-events: none;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
   display: flex;
   flex-direction: column;
   gap: 6px;
   max-width: 520px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--popover);
+  padding: 12px 14px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow:
+    var(--frame-quiet-line),
+    0 10px 30px rgb(0 0 0 / 45%);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
@@ -270,33 +316,36 @@ button.bubble:focus-visible,
   font-size: 1rem;
 }
 .bubble-card-team {
-  padding: 1px 7px;
-  border-radius: 4px;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  background: var(--bubble-bg);
-  color: var(--bubble-fg);
-}
-.bubble-card-team {
   --bubble-bg: var(--secondary);
-  --bubble-fg: #f5f4f1;
+  --bubble-fg: var(--bright);
+  --bubble-border: var(--input);
+  padding: 3px 9px;
+  border-radius: var(--shape-chip);
+  background: var(--bubble-bg);
+  box-shadow: inset 0 0 0 1.5px var(--bubble-border);
+  color: var(--bubble-fg);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 .bubble-card-team[data-tone='good'] {
-  --bubble-bg: #3e4a3b;
-  --bubble-fg: #cbe5c3;
+  --bubble-bg: var(--good-deep);
+  --bubble-fg: var(--good-text);
+  --bubble-border: var(--good-line);
 }
 .bubble-card-team[data-tone='traveler'] {
-  --bubble-bg: #4d4430;
-  --bubble-fg: #f0dcae;
+  --bubble-bg: var(--traveler-deep);
+  --bubble-fg: var(--traveler-text);
+  --bubble-border: var(--traveler-line);
 }
 .bubble-card-team[data-tone='evil'] {
-  --bubble-bg: #4d3431;
-  --bubble-fg: #eac2b9;
+  --bubble-bg: var(--evil-deep);
+  --bubble-fg: var(--evil-text);
+  --bubble-border: var(--evil-line);
 }
 .bubble-card-team[data-tone='curse'] {
-  --bubble-bg: #3d3450;
-  --bubble-fg: #ddd0f3;
+  --bubble-bg: var(--curse-deep);
+  --bubble-fg: var(--curse-text);
+  --bubble-border: var(--curse-line);
 }
 .bubble-card-text {
   margin: 0;
@@ -311,12 +360,12 @@ button.bubble:focus-visible,
   font-weight: 600;
 }
 .bubble-card-reason[data-kind='blocked'] {
-  background: #4d3431;
-  color: #ffd3c9;
+  background: var(--evil-deep);
+  color: var(--evil-text);
 }
 .bubble-card-reason[data-kind='override'] {
-  background: #4d4430;
-  color: #f0dcae;
+  background: var(--amber-deep);
+  color: var(--gold);
 }
 /* A plain pick opened from a button (`dropdown`): the list floats under its
    button, as wide as the field on a phone. */

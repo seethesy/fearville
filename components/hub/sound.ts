@@ -1,21 +1,26 @@
 import { nativeCue, type Cue } from '../../lib/native/bridge.ts';
-import { SOUND_EVENTS, type SoundEvent } from '../../lib/sound/events.ts';
+import {
+  OVER_MUSIC,
+  SOUND_EVENTS,
+  type SoundEvent,
+} from '../../lib/sound/events.ts';
 import { soundUrl, soundUrls } from '../../lib/sound/files.ts';
 import {
   audioActivated,
   audioContext,
   audioMuted,
-  audioPreferences,
   resumeAudio,
+  soundLevel,
   toneCue,
   whenAudioReady,
 } from './audio.ts';
+import { duckMusic } from './music.ts';
 
 // The event sound player. A caller names an event from lib/sound/events.ts
 // and, for an event that happens once (a night, a vote, a death), a key for
 // that occurrence. The player plays the event's file from public/audio/sfx/
 // at the Effects volume, once per occurrence on this device, and stays
-// silent where the event has no file, Effects is at zero, the page is hidden
+// silent where the event has no file, Effects is at zero or muted, the page is hidden
 // with mute in background on, or the browser does not allow sound yet.
 // Reduce motion does not mute sound.
 
@@ -30,7 +35,9 @@ export type SoundOptions = {
    * native cue in the app shell, a tone elsewhere. Never with a file.
    */
   fallback?: Cue;
-  /** Playback speed of the file: below 1 it is longer and deeper. */
+  /** Which numbered file of the event to play (`<event>.<n>`). */
+  variant?: number;
+  /** Playback speed, which moves the pitch with it; 1 plays it as it is. */
   rate?: number;
   /** Fade out this event's earlier sound, so quick repeats do not pile up. */
   replace?: boolean;
@@ -38,7 +45,12 @@ export type SoundOptions = {
 
 /** Window event for each sound request the player accepts (tests watch it). */
 export const SOUND_REQUEST_EVENT = 'fearville:sound';
-export type SoundRequest = { event: SoundEvent; occurrence?: string };
+export type SoundRequest = {
+  event: SoundEvent;
+  occurrence?: string;
+  variant?: number;
+  rate?: number;
+};
 
 const silent: SoundHandle = { stop() {} };
 // A sound whose file is still loading or whose context is waking starts
@@ -84,38 +96,36 @@ function claimOccurrence(id: string) {
 
 // ── Files ───────────────────────────────────────────────────────────────────
 // Each file is fetched once per page and decoded once the context exists.
-// A file that fails to load or decode stays silent for the session.
-const bytes = new Map<SoundEvent, Promise<ArrayBuffer | null>>();
-const decoded = new Map<SoundEvent, Promise<AudioBuffer | null>>();
-const buffers = new Map<SoundEvent, AudioBuffer>();
+// A file that fails to load or decode stays silent for the session. Kept by URL.
+const bytes = new Map<string, Promise<ArrayBuffer | null>>();
+const decoded = new Map<string, Promise<AudioBuffer | null>>();
+const buffers = new Map<string, AudioBuffer>();
 
-function fetchBytes(event: SoundEvent, url: string) {
-  let pending = bytes.get(event);
+function fetchBytes(url: string) {
+  let pending = bytes.get(url);
   if (!pending) {
     pending = Promise.resolve()
       .then(() => fetch(url))
       .then((response) => (response.ok ? response.arrayBuffer() : null))
       .catch(() => null);
-    bytes.set(event, pending);
+    bytes.set(url, pending);
   }
   return pending;
 }
-function decode(event: SoundEvent, context: AudioContext) {
-  let pending = decoded.get(event);
+function decode(url: string, context: AudioContext) {
+  let pending = decoded.get(url);
   if (!pending) {
-    const url = soundUrl(event);
-    if (!url) return Promise.resolve(null);
-    pending = fetchBytes(event, url)
+    pending = fetchBytes(url)
       .then((data) =>
         // decodeAudioData detaches its input, so decode a copy.
         data ? context.decodeAudioData(data.slice(0)) : null,
       )
       .then((buffer) => {
-        if (buffer) buffers.set(event, buffer);
+        if (buffer) buffers.set(url, buffer);
         return buffer;
       })
       .catch(() => null);
-    decoded.set(event, pending);
+    decoded.set(url, pending);
   }
   return pending;
 }
@@ -123,16 +133,16 @@ function decode(event: SoundEvent, context: AudioContext) {
 /**
  * Load every event file in the background, so a short sound starts without
  * a delay. Waits for the page to finish loading and for idle time; with
- * Effects at zero nothing is fetched.
+ * Effects at zero or muted nothing is fetched.
  */
 export function preloadSounds() {
-  if (typeof window === 'undefined' || audioPreferences().sfx <= 0) return;
+  if (typeof window === 'undefined' || soundLevel('sfx') <= 0) return;
   const files = soundUrls();
   if (!files.length) return;
   const start = () => {
-    for (const [event, url] of files) void fetchBytes(event, url);
+    for (const url of files) void fetchBytes(url);
     whenAudioReady((context) => {
-      for (const [event] of files) void decode(event, context);
+      for (const url of files) void decode(url, context);
     });
   };
   const idle = () =>
@@ -156,7 +166,7 @@ function start(
   const source = context.createBufferSource();
   const gain = context.createGain();
   source.buffer = buffer;
-  source.playbackRate.value = rate;
+  if (rate !== 1) source.playbackRate.value = rate;
   gain.gain.value = level;
   source.connect(gain);
   gain.connect(context.destination);
@@ -165,7 +175,7 @@ function start(
 }
 
 function fallbackCue(kind: Cue) {
-  const level = (audioPreferences().sfx / 100) * 0.3;
+  const level = soundLevel('sfx') * 0.3;
   // In the app shell the cue plays natively, which respects the silent switch.
   if (!nativeCue(kind, level)) toneCue(FALLBACK_TONE[kind]);
 }
@@ -187,29 +197,25 @@ export function playSound(
     const last = lastPlayed.get(event);
     if (last !== undefined && now - last < SOUND_EVENTS[event]) return silent;
     lastPlayed.set(event, now);
+    const { variant, rate } = options;
     if (typeof window !== 'undefined' && window.dispatchEvent)
       window.dispatchEvent(
         new CustomEvent<SoundRequest>(SOUND_REQUEST_EVENT, {
-          detail: { event, occurrence },
+          detail: { event, occurrence, variant, rate },
         }),
       );
 
-    const preferences = audioPreferences();
-    if (preferences.sfx <= 0 || audioMuted()) return silent;
-    if (!soundUrl(event)) {
+    const level = soundLevel('sfx');
+    if (level <= 0 || audioMuted()) return silent;
+    const url = soundUrl(event, variant);
+    if (!url) {
       if (options.fallback) fallbackCue(options.fallback);
       return silent;
     }
     if (!audioActivated()) return silent;
     const context = audioContext();
     if (!context) return silent;
-    const handle = play(
-      event,
-      context,
-      preferences.sfx / 100,
-      now,
-      options.rate ?? 1,
-    );
+    const handle = play(event, url, context, level, now, rate);
     if (options.replace) {
       replaceable.get(event)?.stop(REPLACE_FADE_MS);
       replaceable.set(event, handle);
@@ -222,32 +228,36 @@ export function playSound(
 
 function play(
   event: SoundEvent,
+  url: string,
   context: AudioContext,
   level: number,
   asked: number,
-  rate: number,
+  rate = 1,
 ): SoundHandle {
   let stopped = false;
   let playing: ReturnType<typeof start> | undefined;
+  let unduck: (() => void) | undefined;
   const begin = (buffer: AudioBuffer | null | undefined) => {
     if (stopped || !buffer || audioMuted()) return;
     if (Date.now() - asked > LATE_MS || context.state !== 'running') return;
     try {
       playing = start(buffer, context, level, rate);
+      if (OVER_MUSIC.has(event)) unduck = duckMusic(buffer.duration);
     } catch {
       playing = undefined;
     }
   };
-  const ready = buffers.get(event);
+  const ready = buffers.get(url);
   if (ready && context.state === 'running') begin(ready);
   else
-    void Promise.all([decode(event, context), resumeAudio()]).then(([buffer]) =>
+    void Promise.all([decode(url, context), resumeAudio()]).then(([buffer]) =>
       begin(buffer),
     );
   return {
     stop(fadeMs = STOP_FADE_MS) {
       stopped = true;
       if (!playing) return;
+      unduck?.();
       try {
         const at = context.currentTime;
         const fade = Math.max(fadeMs, 10) / 1000;

@@ -12,18 +12,23 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.5rem 1rem;
   padding: 1rem 0;
-  border-bottom: 1px solid #ffffff26;
+  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 .wallet-history time {
   grid-column: 1 / -1;
-  font-size: 0.85rem;
-  opacity: 0.75;
+  color: var(--mute);
+  font-size: 0.875rem;
 }
 .wallet-history small {
   grid-column: 1 / -1;
 }
 .wallet-panel select {
   max-width: 100%;
-  min-height: 44px;
+}
+.wallet-history strong {
+  color: var(--gold);
+  font-family: var(--font-figures);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
 }

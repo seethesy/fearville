@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useAccount, accountAction } from '@/components/hub/account-context';
+import { useAccount } from '@/components/hub/account-context';
 import { keepScreenAwake } from '@/lib/native/keep-awake';
 
 const GUEST_KEY = 'fearville:keep-awake';
@@ -36,7 +36,7 @@ export function useKeepAwake(active: boolean) {
  * saved with account preferences, or in this browser for guests.
  */
 export function useKeepAwakeSetting() {
-  const { state, preferences, preview } = useAccount();
+  const { state, preferences, preview, savePreferences } = useAccount();
   const account = !!state?.account;
   const guestEnabled = useSyncExternalStore(
     subscribeGuestSetting,
@@ -63,10 +63,7 @@ export function useKeepAwakeSetting() {
     setBusy(true);
     preview({ ...preferences, keepAwake: next });
     try {
-      await accountAction({
-        action: 'preferences',
-        settings: { ...preferences, keepAwake: next },
-      });
+      await savePreferences({ ...preferences, keepAwake: next });
     } catch (e) {
       preview(previous);
       setError(e instanceof Error ? e.message : 'Could not save this setting.');

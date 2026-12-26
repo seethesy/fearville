@@ -136,7 +136,10 @@ export function PlayerLobby({
         </ol>
       </section>
 
-      <section className="panel lobby-you" aria-labelledby="lobby-you-title">
+      <section
+        className="panel frame-gold lobby-you"
+        aria-labelledby="lobby-you-title"
+      >
         {me && <PlayerAvatar avatar={me.avatar} id={me.id} />}
         <div>
           <h2 id="lobby-you-title">

@@ -84,7 +84,7 @@ export const UI_TEXT: Record<string, string> = {
   'nav.puzzles': 'Puzzles',
   'nav.social': 'Social',
   'nav.rules': 'Rules',
-  'nav.account': 'Account',
+  'nav.profile': 'Profile',
 } satisfies Record<string, string>;
 export type TextKey = keyof typeof UI_TEXT;
 export function textDefault(key: string): string {

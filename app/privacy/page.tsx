@@ -1,8 +1,10 @@
 import AppLink from '@/components/app-link';
+import { Scene } from '@/components/scene';
 // Keep in sync with docs/privacy-data-inventory.md.
 export default function Privacy() {
   return (
     <main className="entry">
+      <Scene place="far-hills" />
       <section className="panel">
         <h1>Privacy and account data</h1>
         <h2>Accounts</h2>
@@ -77,7 +79,7 @@ export default function Privacy() {
         </p>
         <h2>Deleting your account</h2>
         <p>
-          Delete your account in the app under Account → Settings, or at{' '}
+          Delete your account in the app under Profile → Settings, or at{' '}
           <AppLink href="/delete-account">fearville.app/delete-account</AppLink>
           . Deletion removes your email, name, sign-in links, username, profile,
           photo, settings, friends, invitations, saved seats, tutorial progress,

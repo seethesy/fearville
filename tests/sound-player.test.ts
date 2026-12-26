@@ -117,6 +117,11 @@ const page = Object.assign(new EventTarget(), {
 });
 const win = new EventTarget() as EventTarget & Record<string, unknown>;
 const fetched: string[] = [];
+const SOUNDING = [
+  '/audio/sfx/night.start.wav',
+  '/audio/sfx/rite.move.lab.2.mp3',
+  '/audio/sfx/rite.move.ritual.mp3',
+];
 const define = (name: string, value: unknown) =>
   Object.defineProperty(globalThis, name, {
     value,
@@ -132,12 +137,18 @@ define('localStorage', {
 });
 define('fetch', async (url: string) => {
   fetched.push(url);
-  return url === '/audio/sfx/night.start.wav'
+  return SOUNDING.includes(url)
     ? new Response(readFileSync(tone))
     : new Response(null, { status: 404 });
 });
-// The build passes the folder's file names in; here one event has a file.
-define('__FEARVILLE_SOUND_FILES__', ['night.start.wav', '.gitkeep']);
+// The build passes the folder's file names in; here one event has a file,
+// one a numbered variant only and one a plain file only.
+define('__FEARVILLE_SOUND_FILES__', [
+  'night.start.wav',
+  'rite.move.lab.2.mp3',
+  'rite.move.ritual.mp3',
+  '.gitkeep',
+]);
 
 const asked: string[] = [];
 win.addEventListener('fearville:sound', (e) =>
@@ -186,6 +197,24 @@ void test('an event with a file plays it at the Effects volume, and not at 0', a
     'the file is fetched once',
   );
   assert.equal(context.decodes, 1);
+});
+
+void test('muted effects are silent, and unmuted they play at the same volume', async () => {
+  const [context] = Context.made;
+  const before = context.played.length;
+  const tones = context.tones;
+  settings({ sfx: 60, sfxMuted: true });
+  sound.playSound('night.start', 'muted');
+  sound.playSound('phase.change', undefined, { fallback: 'phase' });
+  await settle();
+  assert.equal(context.played.length, before);
+  assert.equal(context.tones, tones);
+
+  settings({ sfx: 60, sfxMuted: false });
+  sound.playSound('night.start', 'unmuted');
+  await settle();
+  assert.equal(context.played.length, before + 1);
+  assert.equal(context.played.at(-1)!.gain?.value, 0.6);
 });
 
 void test('an event with no file is silent and logs nothing', async () => {
@@ -289,6 +318,35 @@ void test('a repeat that replaces fades out the one before and can play slower',
   assert.equal(context.played.length, count + 2);
   assert.equal(second.stopAt, undefined);
   await settle();
+});
+
+void test('a numbered variant plays its own file at the asked speed, or the plain file', async () => {
+  const [context] = Context.made;
+  settings({ sfx: 60 });
+  const before = context.played.length;
+  const count = (name: string) =>
+    fetched.filter((u) => u.endsWith(name)).length;
+  sound.playSound('rite.move.lab', undefined, { variant: 2, rate: 1.1 });
+  await settle();
+  assert.equal(context.played.length, before + 1);
+  assert.equal(context.played.at(-1)!.playbackRate.value, 1.1);
+  assert.equal(count('rite.move.lab.2.mp3'), 1);
+
+  // The minimum gap is the event's, whichever file plays.
+  sound.playSound('rite.move.lab', undefined, { variant: 2 });
+  sound.playSound('rite.move.lab', undefined, { variant: 2 });
+  await settle();
+  assert.equal(context.played.length, before + 2);
+  assert.equal(context.played.at(-1)!.playbackRate.value, 1);
+  assert.equal(count('rite.move.lab.2.mp3'), 1, 'fetched once');
+
+  // No file for this number: the plain file, or silence without one.
+  sound.playSound('rite.move.ritual', undefined, { variant: 3 });
+  sound.playSound('rite.move.lab', undefined, { variant: 5 });
+  await settle();
+  assert.equal(context.played.length, before + 3);
+  assert.equal(count('rite.move.ritual.mp3'), 1);
+  assert.deepEqual(errors, []);
 });
 
 void test('the stand-in cues sound while their event has no file, never with one', async () => {

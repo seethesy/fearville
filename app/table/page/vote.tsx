@@ -118,7 +118,7 @@ export function PlayerVote({
                   ? 'Your vote: Yes'
                   : 'Your vote: No'}
           </p>
-          <div className="confirmation-actions vote-buttons">
+          <div className="confirmation-actions">
             {choice('false', 'No', 'confirmation-no')}
             {choice('true', 'Yes', 'confirmation-yes')}
           </div>
@@ -169,7 +169,7 @@ export function StorytellerBallot({
           answer === 'abstain' && !tally.groups.abstain.length ? null : (
             <span className="vote-count-chip" data-answer={answer} key={answer}>
               <Icon aria-hidden="true" />
-              {label} {tally.groups[answer].length}
+              {label} <b className="figure">{tally.groups[answer].length}</b>
             </span>
           ),
         )}

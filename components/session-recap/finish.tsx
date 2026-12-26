@@ -27,6 +27,7 @@ import { gameEndTimeline } from './game-end-timing';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { playSound } from '@/components/hub/sound';
 import { isTableSpeaker } from '@/lib/sound/speaker';
+import { goFromHere } from '@/lib/page-change';
 
 // A finished game may show every seat's team: the word beside the colour.
 const TEAM_WORD: Partial<Record<Tone, string>> = {
@@ -137,6 +138,7 @@ export function GameEndPopup({
     action: 'mvpVote' | 'returnLobby' | 'leaveLobby',
     player?: string,
   ) {
+    const go = goFromHere();
     setBusy(true);
     setError('');
     try {
@@ -161,7 +163,7 @@ export function GameEndPopup({
       if (action === 'mvpVote') playSound('mvp.vote');
       if (leaving) {
         dismiss();
-        location.assign('/');
+        go('/');
         return;
       }
       if (action === 'returnLobby') {
@@ -241,7 +243,7 @@ export function GameEndPopup({
               return (
                 <button
                   key={p.id}
-                  className="mvp-candidate"
+                  className="mvp-candidate notched"
                   data-tone={tone}
                   data-arrives={playing ? timeline.players[i] : undefined}
                   data-entrance={playing ? (lost ? 'lost' : 'won') : undefined}

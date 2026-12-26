@@ -53,8 +53,8 @@ function TabLabel({ tab, phone }: { tab: TableTab; phone: boolean }) {
 }
 
 /**
- * The table's tabs in the navigation shell: a sidebar list on a PC, the
- * floating bar on a phone. A phone bar holds four items, so the Storyteller's
+ * The table's tabs in the navigation shell: a sidebar list on a PC, the bar
+ * of icons on a phone, where a label is only the tab's spoken name. A phone bar holds four items, so the Storyteller's
  * six become three tabs and More.
  */
 export function TableNavigation({
@@ -102,7 +102,7 @@ export function TableNavigation({
 }
 
 /** The bar's fourth item on a phone: the remaining tabs in a list above it. */
-function MoreTabs({
+export function MoreTabs({
   items,
   tab,
   setActiveTab,

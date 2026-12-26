@@ -275,6 +275,10 @@ test('a page that keeps failing stops after ten reports', async ({ page }) => {
 test('without an address to send to, an error causes no request', async ({
   page,
 }) => {
+  // Without the soundtrack, whose playing copy counts as an open request.
+  await page.addInitScript(() =>
+    localStorage.setItem('fearville-sound-settings', '{"musicMuted":true}'),
+  );
   await page.goto('/privacy');
   await expect(
     page.locator('meta[name="fearville-crash-reports"]'),

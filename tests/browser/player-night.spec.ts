@@ -22,6 +22,7 @@ import {
   skipTutorials,
   viewAs,
 } from './support';
+import { computed } from './look';
 
 const tonight = (page: Page) => page.getByRole('region', { name: 'Tonight' });
 
@@ -52,7 +53,7 @@ async function layout(page: Page) {
 }
 
 /** The Tonight card sits first under the page's header and is fully on
- * screen, above the phone's floating navigation bar. Measured as a player
+ * screen, above the phone's navigation bar. Measured as a player
  * sees the page: without the Sandbox toolbar, scrolled to the top. */
 async function expectTonightFirst(page: Page, phone: boolean) {
   const toolbar = page.locator('.sandbox-toolbar');
@@ -469,15 +470,15 @@ for (const [label, viewport] of [
       expect(box.height).toBeLessThan(64);
       await expectNoSidewaysScroll(page);
 
-      // The chosen tile is filled, with no check mark of its own.
+      // The chosen tile is lit, with no check mark of its own.
       await tile(blank).click();
       await expect(tile(blank)).toHaveAttribute('aria-checked', 'true');
       await expect(tile(blank).locator('svg')).toHaveCount(0);
       expect(
         await tile(blank).evaluate(
-          (el) => getComputedStyle(el).backgroundColor,
+          (el) => getComputedStyle(el).backgroundImage,
         ),
-      ).toBe('rgb(246, 162, 101)');
+      ).toBe(await computed(page, 'background-image', 'var(--frame-chosen)'));
 
       // A changed guess shows on the tile without a reload.
       await noteGuess(page, maybe, (n) => n[0], true);

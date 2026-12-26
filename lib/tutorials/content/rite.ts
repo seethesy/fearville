@@ -33,12 +33,12 @@ export const RITE_GUIDES: Tutorial[] = [
     id: 'guide.lab',
     kind: 'guide',
     title: 'Alchemist’s Laboratory',
-    summary: 'Pour the brews until every vial holds one liquid.',
+    summary: 'Pour the brews until every liquid has a vial of its own.',
     audience: 'player',
     steps: [
       {
         title: 'Sort every brew',
-        body: 'Ten liquids are mixed across twelve vials. Your vigil wins when every vial holds a single liquid. Tap a vial, then tap where to pour: the whole top layer pours onto the same liquid or into an empty vial, as far as there is room. A vial holds four.',
+        body: 'Ten liquids are mixed across twelve vials. Your vigil wins when each liquid is gathered in a vial of its own. Tap a vial, then tap where to pour: the whole top layer pours onto the same liquid or into an empty vial, as far as there is room. A vial holds four units; full of one liquid, it locks.',
         diagram: 'lab-pour',
       },
       {

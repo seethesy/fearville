@@ -27,6 +27,7 @@ import {
   savePreferences,
   saveProfile,
   saveRoleTipsPreference,
+  saveSoundPreferences,
 } from '@/lib/accounts/profile';
 import { setHandle } from '@/lib/social/friends';
 export async function GET(r: Request) {
@@ -72,6 +73,8 @@ export async function POST(r: Request) {
       await savePreferences(a.id, body.settings);
       return json(await accountView(r));
     }
+    if (body.action === 'sound')
+      return json({ sound: await saveSoundPreferences(a.id, body.sound) });
     if (body.action === 'roleTips') {
       await saveRoleTipsPreference(a.id, body.enabled);
       return json(await accountView(r));

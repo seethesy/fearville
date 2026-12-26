@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Copy, Sun } from 'lucide-react';
 import { UiText } from '@/components/ui-text';
+import { showNotice } from '@/components/short-notice';
 import { type TableContext } from './display.tsx';
 import { SeatedChip } from './seated-chip.tsx';
 import { useBannerChange } from './moments.tsx';
@@ -77,7 +78,7 @@ export function PhaseBanner({
 
 /** Time left as m:ss inside a ring that empties as the clock runs down. */
 function PhaseRing({ timer, clock }: { timer: PhaseClock; clock: string }) {
-  const circumference = 2 * Math.PI * 24;
+  const circumference = 2 * Math.PI * 26;
   return (
     <div
       className={'phase-ring' + (timer.urgent ? ' timer-urgent' : '')}
@@ -86,12 +87,12 @@ function PhaseRing({ timer, clock }: { timer: PhaseClock; clock: string }) {
       data-tutorial="clock"
     >
       <svg viewBox="0 0 56 56" aria-hidden="true">
-        <circle className="phase-ring-track" cx="28" cy="28" r="24" />
+        <circle className="phase-ring-track" cx="28" cy="28" r="26" />
         <circle
           className="phase-ring-left"
           cx="28"
           cy="28"
-          r="24"
+          r="26"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - timer.left)}
           transform="rotate(-90 28 28)"
@@ -111,30 +112,28 @@ function CodeChip({ code }: { code: string }) {
     return () => clearTimeout(reset);
   }, [copied]);
   return (
-    <>
-      <button
-        type="button"
-        className="phase-code"
-        aria-label={`Copy table code ${code}`}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(code);
-            setCopied(true);
-          } catch {
-            // No clipboard here (an insecure page or a refused permission):
-            // the code stays on screen to read out.
-          }
-        }}
-      >
-        <span>{code}</span>
-        {copied ? (
-          <Check aria-hidden="true" className="tap-copied" />
-        ) : (
-          <Copy aria-hidden="true" />
-        )}
-      </button>
-      <output className="sr-only">{copied ? 'Table code copied.' : ''}</output>
-    </>
+    <button
+      type="button"
+      className="phase-code"
+      aria-label={`Copy table code ${code}`}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          setCopied(true);
+          showNotice('Table code copied.');
+        } catch {
+          // No clipboard here (an insecure page or a refused permission):
+          // the code stays on screen to read out.
+        }
+      }}
+    >
+      <span>{code}</span>
+      {copied ? (
+        <Check aria-hidden="true" className="tap-copied" />
+      ) : (
+        <Copy aria-hidden="true" />
+      )}
+    </button>
   );
 }
 

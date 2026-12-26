@@ -84,6 +84,33 @@ test('a new guess starts as Maybe, can be confirmed, and No guess clears both', 
   expect(saved('Player 2')).toEqual({ role: '', confidence: '' });
 });
 
+test('a noted role on another player shows its icon in no team color', async () => {
+  const roles = ['doctor', 'monster', 'juror'];
+  await open({
+    start: (id) => ({
+      ...empty,
+      players: Object.fromEntries(
+        roles.map((role, i) => [
+          id(`Player ${i + 2}`),
+          { role, confidence: 'confirmed' as const },
+        ]),
+      ),
+    }),
+  });
+  const colors = new Set<string>();
+  for (const [i] of roles.entries()) {
+    await row(`Player ${i + 2}`).click();
+    await expect.element(guess(`Player ${i + 2}`)).toBeVisible();
+    const button = guess(`Player ${i + 2}`).element();
+    const icon = button.querySelector('.role-icon')!;
+    expect(icon).not.toHaveAttribute('data-tone');
+    // The text's own color, so a guess looks the same whatever its team.
+    expect(getComputedStyle(icon).color).toBe(getComputedStyle(button).color);
+    colors.add(getComputedStyle(icon).color);
+  }
+  expect(colors.size).toBe(1);
+});
+
 test('a role this player ruled out is left out of the list', async () => {
   await open({
     start: () => ({ ...empty, roles: { doctor: 0 } }),

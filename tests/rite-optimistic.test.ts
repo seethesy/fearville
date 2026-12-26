@@ -53,6 +53,18 @@ void test('own board and laboratory moves predict immediately without changing t
   );
   assert.deepEqual(lab.vials![0].layers, [0, 1, 1]);
   assert.equal(optimisticPuzzle(lab, { action: 'vote', yes: true }), lab);
+  // A pour the server will refuse is not shown: a locked vial keeps its liquid.
+  const locked: RitePuzzleView = {
+    ...lab,
+    vials: [
+      { id: 'a', shape: 0, layers: [1, 1, 1, 1] },
+      { id: 'b', shape: 0, layers: [] },
+    ],
+  };
+  assert.equal(
+    optimisticPuzzle(locked, { action: 'riteLabPour', from: 'a', to: 'b' }),
+    locked,
+  );
 });
 void test('grid marks and ritual picks are disposable predictions; clearing restores the latest server puzzle', () => {
   const grid: RitePuzzleView = { type: 'grid', phase: 'turn', placements: [] };

@@ -87,7 +87,7 @@ async function skipTask(page: Page, name: string) {
 /**
  * As a real table shows it (no Sandbox toolbar), the current step's heading,
  * the players it concerns and Open task sit above the fold (the phone's
- * floating bar, or the bottom of the window), and the Night Rite (or, while
+ * bar, or the bottom of the window), and the Night Rite (or, while
  * it is off, the Puzzle Room row) starts below the order, so it never pushes
  * the step down.
  */

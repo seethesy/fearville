@@ -4,7 +4,7 @@ import AppLink from '@/components/app-link';
 import { notePageChange, plainClick } from '@/lib/page-motion';
 
 // The one navigation shell: a left sidebar on a PC and, up to 800px wide, a
-// top row with the mark and the actions plus a floating bottom bar. The
+// top row with the mark and the actions plus a bottom bar of icons. The
 // navigation is a single element in both layouts (`.shell-nav`), so a page
 // has one navigation landmark. Styles: app/styles/shell.css.
 
@@ -14,22 +14,22 @@ export type ShellIcon = ComponentType<{
 }>;
 
 /**
- * A destination that is a page: an icon above (phone) or beside (PC) its
- * label. The page it opens fades in (lib/page-motion.ts).
+ * A destination that is a page: an icon with its label beside it on a PC; on
+ * a phone the icon shows alone and the label is its spoken name. The page it opens fades in (lib/page-motion.ts).
  */
 export function ShellLink({
   href,
   label,
   Icon,
   current,
-  dot = false,
+  waiting = 0,
 }: {
   href: string;
   label: ReactNode;
   Icon: ShellIcon;
   current: boolean;
-  /** Something waits behind this destination. */
-  dot?: boolean;
+  /** How many things wait behind this destination: the red count. */
+  waiting?: number;
 }) {
   return (
     <AppLink
@@ -42,7 +42,11 @@ export function ShellLink({
     >
       <Icon size={22} aria-hidden="true" />
       <span className="shell-label">{label}</span>
-      {dot && <i className="shell-dot" />}
+      {waiting > 0 && (
+        <span className="message-badge" aria-label={`${waiting} waiting`}>
+          {waiting}
+        </span>
+      )}
     </AppLink>
   );
 }
@@ -57,6 +61,7 @@ export function NavShell({
   actions,
   user,
   footer,
+  backdrop,
   children,
 }: {
   className?: string;
@@ -75,10 +80,13 @@ export function NavShell({
   /** The signed-in player's avatar and name; PC only. */
   user?: ReactNode;
   footer?: ReactNode;
+  /** The scene behind the page (components/scene.tsx). */
+  backdrop?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className={`shell ${className}`}>
+      {backdrop}
       <AppLink className="skip-link" href="#main-content">
         Skip to content
       </AppLink>

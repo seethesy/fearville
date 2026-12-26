@@ -61,7 +61,13 @@ export type Block = {
 /** Squares along each side of an Escape board. */
 export const BOARD_SIZES = [5, 6, 7] as const;
 export type BoardSize = (typeof BOARD_SIZES)[number];
-export type Vial = { id: string; shape: number; layers: number[] };
+export type Vial = {
+  id: string;
+  shape: number;
+  layers: number[];
+  /** How many units it holds: 4 when absent. The same for a whole board. */
+  units?: number;
+};
 export type Triple = { character: number; location: number; activity: number };
 export type Fact = {
   a: 'character' | 'location' | 'activity';

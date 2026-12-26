@@ -17,7 +17,15 @@ export default defineConfig({
   ...appSettings,
   root,
   plugins: [react()],
-  resolve: { alias: { '@': root.replace(/\/$/, '') } },
+  resolve: {
+    alias: {
+      '@': root.replace(/\/$/, ''),
+      // The app's build answers this import with the same file.
+      'next/navigation': 'vinext/shims/navigation',
+    },
+  },
+  // That file reads its settings from the environment, which a page lacks.
+  define: { ...appSettings.define, 'process.env': {} },
   test: {
     // How long `expect.element` keeps looking, so a broken interaction fails
     // in seconds instead of at the test's own limit.

@@ -1,6 +1,6 @@
 import type { Slide } from './board.ts';
-import type { Pour } from './lab.ts';
-import type { BoardState, LabState } from './types.ts';
+import type { LabCode } from './lab-code.ts';
+import type { BoardState } from './types.ts';
 
 export type PuzzleBank = {
   board: {
@@ -8,10 +8,5 @@ export type PuzzleBank = {
     solution: Slide[];
     maxRemovedBlocks: number;
   }[];
-  lab: {
-    puzzle: LabState;
-    solution: Pour[];
-    colors: number;
-    emptyVials: number;
-  }[];
+  lab: LabCode[];
 };

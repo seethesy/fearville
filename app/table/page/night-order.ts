@@ -4,6 +4,8 @@
 export type NightTask = {
   key: string;
   name: string;
+  /** The acting role's id, or the kind of a task that no role acts in. */
+  role?: string;
   done: boolean;
   player?: string;
   concerns?: string[];

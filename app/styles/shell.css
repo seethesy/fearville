@@ -1,18 +1,21 @@
 /* The navigation shell (components/nav-shell.tsx): a left sidebar on a PC
-   and, up to 800px wide, a top row plus a floating bottom bar. The hub, the
-   Puzzle Room and the table share it. */
+   and, up to 800px wide, a top row plus a bottom bar of icons on a fade to
+   night. The hub, the Puzzle Room and the table share it. The bar's height
+   is `--bar-space` (tokens.css). */
 :root {
   --nav-width: 240px;
-  /* Room a phone page leaves under its last control for the floating bar. */
-  --shell-bar-space: calc(100px + env(safe-area-inset-bottom));
-  /* Where a sticky toolbar sits to rest just above the floating bar. */
-  --shell-bar-top: calc(86px + env(safe-area-inset-bottom));
+  /* How far the fade reaches above the bar. */
+  --shell-fade: 34px;
+  /* Room a phone page leaves under its last control for the bar. */
+  --shell-bar-space: calc(var(--bar-space) + var(--shell-fade));
+  /* Where a fixed or sticky main button rests: just above the bar, over the
+     fade (give it a z-index of 20 or more). */
+  --shell-bar-top: calc(var(--bar-space) + 12px);
 }
 .shell {
   display: grid;
   grid-template-columns: var(--nav-width) minmax(0, 1fr);
   min-height: 100dvh;
-  background: var(--background);
   color: var(--foreground);
 }
 .shell-side {
@@ -25,8 +28,8 @@
   height: 100dvh;
   padding: 22px 14px 16px;
   overflow-y: auto;
-  border-right: 1px solid var(--border);
-  background: var(--card);
+  border-right: 1px solid var(--line);
+  background: var(--frame-quiet);
 }
 .shell-brand {
   padding: 0 6px 18px;
@@ -40,6 +43,7 @@
   padding: 0 6px 14px;
 }
 .shell-nav {
+  --current-size: 1.12;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -56,16 +60,18 @@
   height: auto;
   min-height: 46px;
   padding: 0 12px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--shape-button);
   background: none;
-  color: var(--muted-foreground);
+  color: var(--soft);
   font-size: 0.94rem;
   font-weight: 700;
   text-align: left;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  /* The tab primitive fades every property; the bar and sidebar switch. */
+  transition: none;
   -webkit-tap-highlight-color: transparent;
 }
 .shell-item svg,
@@ -76,30 +82,22 @@
 }
 .shell-item:hover,
 .shell-action:hover {
-  color: var(--foreground);
-  background: var(--secondary);
+  color: var(--bright);
+  background: var(--raised);
 }
 .shell-item[aria-current],
 .shell-item[aria-selected='true'],
 .shell-item[aria-checked='true'],
 .shell-item[data-current] {
-  color: var(--accent-text);
-  background: var(--accent-soft);
-  border-color: var(--primary);
+  color: var(--gold);
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
 }
 .shell-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.shell-dot {
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--primary);
 }
 .shell-action .unread-dot {
   margin-left: auto;
@@ -125,7 +123,7 @@
 }
 .shell-item .count {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   opacity: 1;
 }
 .shell-item .message-badge {
@@ -134,7 +132,7 @@
 .shell-item .count + .message-badge {
   margin-left: 0;
 }
-/* A bordered control beside the navigation: Home, Settings and Help at the
+/* A teal control beside the navigation: Home, Settings and Help at the
    table, in one style. */
 .shell-button {
   position: relative;
@@ -145,17 +143,22 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--input);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--foreground);
-  font-size: 0.9rem;
-  font-weight: 700;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: var(--button-teal);
+  box-shadow: var(--button-teal-line);
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 400;
+  font-synthesis: none;
   text-decoration: none;
   cursor: pointer;
 }
-.shell-button:hover {
-  border-color: var(--primary);
+@media (hover: hover) {
+  .shell-button:hover {
+    filter: brightness(1.08);
+  }
 }
 .shell-button svg {
   flex-shrink: 0;
@@ -175,8 +178,8 @@
 }
 .shell-status {
   padding: 0 12px 8px;
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
+  color: var(--mute);
+  font-size: 0.8125rem;
 }
 .shell-actions {
   display: grid;
@@ -189,7 +192,7 @@
   min-width: 0;
   margin-top: 8px;
   padding: 12px 6px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .shell-user .portrait-stage,
 .shell-user .player-avatar {
@@ -221,8 +224,8 @@
   border-top: 0;
   gap: 24px;
   padding: 22px 40px 26px;
-  font-size: 0.78rem;
-  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  color: var(--mute);
 }
 .shell-footer a {
   display: inline-flex;
@@ -234,18 +237,19 @@
   .shell {
     display: block;
   }
-  /* The top row: the mark, then the actions as icon buttons. */
+  /* The top row, straight on the page: the mark, then bare icon buttons
+     (`.icon-button` in parts.css). */
   .shell-side {
     position: static;
     flex-direction: row;
     align-items: center;
     gap: 8px;
     height: auto;
-    padding: 12px 16px;
-    padding-top: max(12px, env(safe-area-inset-top));
+    padding: max(8px, env(safe-area-inset-top))
+      max(6px, env(safe-area-inset-right)) 4px
+      max(16px, env(safe-area-inset-left));
     overflow: visible;
     border-right: 0;
-    border-bottom: 1px solid var(--border);
     background: none;
   }
   .shell-brand {
@@ -267,7 +271,7 @@
   .shell-foot {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     margin: 0;
     padding: 0;
   }
@@ -276,19 +280,28 @@
   }
   .shell-actions {
     display: flex;
-    gap: 8px;
+    gap: 0;
   }
-  .shell-action {
+  .shell-action,
+  .shell-button {
     justify-content: center;
-    width: 44px;
-    min-height: 44px;
+    width: 46px;
+    min-height: 46px;
     padding: 0;
-    border-color: var(--input);
-    border-radius: 10px;
-    color: var(--foreground);
+    border-radius: var(--shape-small);
+    background: none;
+    box-shadow: none;
+    color: var(--soft);
   }
-  /* The label stays the button's name for screen readers. */
-  .shell-action .shell-label {
+  .shell-action svg,
+  .shell-button svg {
+    width: 23px;
+    height: 23px;
+  }
+  /* A label nobody sees stays the control's name for screen readers. */
+  .shell-action .shell-label,
+  .shell-button .shell-label,
+  .shell-nav .shell-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -302,47 +315,73 @@
     right: 6px;
     margin: 0;
   }
-  /* The floating bar: an icon above its label for each destination. */
+  /* The bar: icons alone along the bottom edge, each filling its share of
+     the row. */
   .shell-nav {
     position: fixed;
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
-    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 50;
     flex-direction: row;
-    gap: 2px;
-    padding: 6px;
-    border: 1px solid var(--input);
-    border-radius: 18px;
-    background: #222227f5;
-    backdrop-filter: blur(20px);
-    box-shadow: 0 8px 32px #0009;
+    gap: 0;
+    height: var(--bar-space);
+    padding: 4px max(10px, env(safe-area-inset-right)) 0
+      max(10px, env(safe-area-inset-left));
+    background: linear-gradient(transparent, var(--night) 24px);
   }
   .shell-item {
     flex: 1 1 0;
-    flex-direction: column;
     justify-content: center;
-    gap: 3px;
+    gap: 0;
     width: auto;
-    min-width: 0;
-    min-height: 50px;
-    padding: 4px 2px;
-    border-radius: 12px;
-    font-size: 0.75rem;
-    text-align: center;
+    min-width: 44px;
+    height: 52px;
+    min-height: 0;
+    padding: 0;
+  }
+  .shell-item:hover {
+    background: none;
   }
   .shell-item svg {
-    width: 22px;
-    height: 22px;
+    width: 27px;
+    height: 27px;
+    transition: transform var(--motion-expand) var(--ease-pop);
   }
-  .shell-item .shell-label {
-    max-width: 100%;
+  /* The current icon is lit: amber, a glow and a little larger. */
+  .shell-item[aria-current],
+  .shell-item[aria-selected='true'],
+  .shell-item[data-current] {
+    background: none;
+    box-shadow: none;
+    color: color-mix(in srgb, var(--gold) 55%, var(--fire));
   }
-  .shell-dot {
+  .shell-item:is([aria-current], [aria-selected='true'], [data-current]) svg {
+    filter: drop-shadow(0 0 7px var(--fire));
+    transform: scale(var(--current-size));
+  }
+  .shell-item .message-badge {
     position: absolute;
-    top: 6px;
-    right: calc(50% - 18px);
+    top: 3px;
+    left: calc(50% + 6px);
     margin: 0;
+  }
+  /* The page fades to night behind the bar. The fade lies over the page and
+     under a main button that rests on it. */
+  .shell-body::after {
+    content: '';
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
+    height: calc(var(--bar-space) + var(--shell-fade));
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--night) 90%, transparent) 42px,
+      var(--night) 72px
+    );
+    pointer-events: none;
   }
   .shell-body {
     min-height: 0;
@@ -351,6 +390,19 @@
   .shell-footer {
     padding: 8px 18px 0;
   }
+  /* A control reached with the keyboard stops clear of the bar. */
+  html {
+    scroll-padding-bottom: var(--shell-bar-space);
+  }
+}
+/* Reduce motion: the current icon is lit without growing. */
+@media (prefers-reduced-motion: reduce) {
+  .shell-nav {
+    --current-size: 1;
+  }
+}
+:is(.reduce-motion, [data-reduced-motion='true']) .shell-nav {
+  --current-size: 1;
 }
 /* The table in the shell. Its page keeps the atmosphere layer behind it. */
 .table-shell {
@@ -371,8 +423,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
+  color: var(--mute);
+  font-size: 0.8125rem;
 }
 /* Home spans the two icon buttons under it. */
 .table-shell .shell-actions {
@@ -398,7 +450,7 @@
     padding-bottom: 8px;
   }
   .table-shell .shell-item {
-    min-height: 40px;
+    min-height: 44px;
   }
   .table-shell .shell-foot {
     padding-top: 8px;
@@ -419,20 +471,20 @@
     display: flex;
     padding: 0;
   }
+  /* The reconnecting line takes the wordmark's place; the mark stays. */
+  .shell-side:has(.connection) .hub-brand span {
+    display: none;
+  }
+  .shell-side:has(.connection) .shell-brand {
+    flex-shrink: 0;
+  }
+  .table-shell .connection {
+    gap: 4px;
+    white-space: nowrap;
+  }
   .table-shell .shell-actions {
     display: flex;
     padding: 0;
-  }
-  .table-shell .table-home {
-    width: 44px;
-  }
-  .table-home .shell-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
   .table-shell .shell-main {
     padding: 0 max(16px, env(safe-area-inset-right)) 0
@@ -451,53 +503,48 @@
   .shell-item .count {
     display: none;
   }
-  .shell-item .message-badge {
-    position: absolute;
-    top: 3px;
-    right: calc(50% - 24px);
-    margin: 0;
-  }
   /* The rest of the tabs, in a list above More. */
   .shell-more-list {
     position: absolute;
-    right: -6px;
-    bottom: calc(100% + 16px);
+    right: 6px;
+    bottom: calc(100% + 10px);
     display: flex;
     flex-direction: column;
     gap: 2px;
     width: 214px;
-    padding: 6px;
-    border: 1px solid var(--input);
-    border-radius: 16px;
-    background: var(--popover);
-    box-shadow: 0 12px 36px #000b;
+    padding: 8px;
+    border-radius: var(--shape-gold);
+    background: var(--frame-gold);
+    box-shadow: var(--frame-gold-line);
   }
   .shell-more-list .shell-item {
     flex: none;
-    flex-direction: row;
     justify-content: flex-start;
     gap: 12px;
     width: 100%;
-    min-height: 48px;
+    height: 48px;
     padding: 0 12px;
-    border-radius: 10px;
-    color: var(--foreground);
-    font-size: 0.94rem;
-    text-align: left;
+    border-radius: var(--shape-small);
+    color: var(--text);
+  }
+  .shell-more-list .shell-item svg {
+    width: 22px;
+    height: 22px;
+  }
+  .shell-more-list .shell-item .shell-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .shell-more-list .shell-item .message-badge {
+    position: static;
+    margin-left: auto;
   }
   .shell-more-list .shell-item[aria-checked='true'] {
-    color: var(--accent-text);
-  }
-}
-@media (max-width: 360px) {
-  .shell-nav {
-    left: max(8px, env(safe-area-inset-left));
-    right: max(8px, env(safe-area-inset-right));
-    gap: 0;
-    padding: 4px;
-  }
-  .shell-item {
-    padding: 4px 0;
+    background: var(--amber);
+    box-shadow: inset 0 0 0 1.5px var(--amber-line);
+    color: var(--gold);
   }
 }
 @media print {
@@ -505,6 +552,7 @@
     display: block;
   }
   .shell-side,
+  .shell-body::after,
   .shell-footer {
     display: none;
   }

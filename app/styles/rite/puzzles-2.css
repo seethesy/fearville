@@ -1,16 +1,13 @@
 .town-place > strong {
   display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-family: Georgia, serif;
-  font-size: 11px;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
-  border: 2px solid #bc9d46;
-  border-radius: 20px;
-  background: #302817;
   padding: 4px;
+  border-radius: var(--shape-chip);
+  background: color-mix(in srgb, var(--night) 88%, transparent);
+  color: var(--bright);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
 }
 .town-spots {
   position: relative;
@@ -25,25 +22,8 @@
   place-items: center;
   width: 48px;
   height: 48px;
+  padding: 0;
   border-radius: 50%;
-  border: 3px solid #b5b8ad;
-  color: #422d66;
-  font-size: 29px;
-  padding: 0 !important;
-  min-height: 0 !important;
-  min-width: 0 !important;
-}
-.character-token:empty {
-  border-style: dashed;
-}
-.character-token svg {
-  width: 80%;
-  height: 80%;
-}
-.activity-spot svg,
-.activity-token svg {
-  width: 100%;
-  height: 100%;
 }
 .activity-token {
   width: 38px;
@@ -52,28 +32,20 @@
 .activity-spot {
   width: 42px;
   height: 42px;
-  border: 2px dashed #a9b9b2;
-  border-radius: 10px;
+  border: 2px dashed var(--edge);
   position: relative;
   z-index: 1;
-  padding: 0 !important;
-  background: #142a25 !important;
-  min-height: 0 !important;
-  font-size: 23px;
+  padding: 0;
+  background: var(--well);
 }
 .activity-spot:empty::after {
   content: '+';
-  color: #d8c881;
+  color: var(--gold);
   font-size: 22px;
 }
 .character-tray-card {
   display: grid;
   justify-items: center;
-  gap: 5px;
-  border: 1px solid #8d7e59;
-  border-radius: 10px;
-  padding: 8px 3px;
-  background: #142a25;
 }
 .character-tray-card > button:first-child {
   display: grid;
@@ -95,183 +67,125 @@
 .rite-tray button {
   background: transparent;
   border: none;
-  color: var(--rite-cream);
+  color: var(--bright);
   padding: 3px;
   min-width: 0;
   display: grid;
   justify-items: center;
   gap: 7px;
 }
-.rite-tray button > span {
-  font-size: 27px;
-}
-.rite-tray small {
-  font-size: 10px;
-}
 .rite-tray .used {
   opacity: 0.45;
 }
 .rite-tray [aria-pressed='true'] {
   opacity: 1;
-  outline: 2px dashed #d7b45b;
+  outline: 2px dashed var(--gold);
   border-radius: 8px;
 }
 .rite-clues {
-  border: 1px solid #4a6960;
-  background: #101f1d;
-  border-radius: 15px;
-  padding: 16px;
   margin-top: 22px;
+  padding: 14px 16px 6px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
   max-height: 500px;
   overflow: auto;
 }
 .rite-clues h3 {
-  font-family: Georgia, serif;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 15px;
+  margin: 0 0 4px;
+  color: var(--gold);
+  font-size: 1.3125rem;
 }
 .rite-clue {
   display: flex;
   gap: 12px;
-  padding: 16px 0;
-  border-bottom: 1px solid #36554a;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
   align-items: center;
-  font-family: Georgia, serif;
-  font-size: 15px;
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+.rite-clue:last-child {
+  border-bottom: 0;
 }
 .rite-clue > b {
   flex-shrink: 0;
-  border: 2px solid var(--rite-gold);
   border-radius: 50%;
   width: 28px;
   height: 28px;
   display: grid;
   place-items: center;
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+  color: var(--gold);
+  font: 700 1.0625rem/1 var(--font-figures);
 }
 .hidden-clue {
-  color: #91a59b;
+  color: var(--mute);
   font-style: italic;
 }
 .forged-clues {
-  border: 2px dashed #a73648;
-  background: #301820;
-  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 10px;
   padding: 12px;
-  margin-top: 16px;
-  color: #ed8998;
+  border: 2px dashed var(--evil-line);
+  border-radius: var(--shape-field);
+  background: var(--evil-deep);
+  color: var(--evil-text);
+  font-size: 0.9375rem;
+}
+.forged-clues h3 {
+  color: var(--evil-text);
 }
 .forged-clues b {
-  font-size: 11px;
-  background: #a42f40;
-  border-radius: 20px;
-  padding: 4px 8px;
-}
-.divination-puzzle {
-  background: #130d25;
-  padding: 18px;
-  border: 1px solid #72604e;
-  border-radius: 18px;
+  margin-right: 4px;
+  padding: 2px 8px;
+  border-radius: var(--shape-chip);
+  background: var(--red);
+  color: var(--red-text);
+  font-size: 0.8125rem;
 }
 .ritual-tabs {
   display: flex;
-  gap: 5px;
   margin: 12px 0;
-  flex-wrap: wrap;
 }
 .ritual-tabs button {
   flex: 1;
-  background: #2e2143;
-  border: 1px solid #68528b;
-  color: #b6a7cb;
-  border-radius: 8px;
-  padding: 10px 6px;
-  font-size: 12px;
-  min-height: 44px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  background: none;
+  color: var(--soft);
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  line-height: 1.1;
 }
+/* The open section: gold lettering over a lit line. */
 .ritual-tabs [aria-selected='true'],
 .ritual-tabs [aria-pressed='true'] {
-  border-color: #d3b04f;
-  color: #e9c467;
+  border-color: var(--fire);
+  box-shadow: 0 8px 10px -9px var(--fire);
+  color: var(--gold);
 }
 .altar-control {
-  border: 1px solid #594276;
-  background: #1e1533;
-  padding: 14px;
-  border-radius: 15px;
   margin: 16px 0;
+  padding: 14px;
+  border-radius: var(--shape-field);
 }
-.altar-control h3 {
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
-  font-family: Georgia, serif;
-  font-size: 14px;
-  color: #ceac52;
+.altar-control :is(h3, h4) {
   margin: 0;
-}
-.altar-control > svg {
-  width: 100%;
-  height: 130px;
-  margin: 12px 0;
-}
-.omen-card {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  border: 1px solid #594276;
-  border-radius: 15px;
-  padding: 18px 10px;
-  margin: 18px 0;
-  background: #1e1533;
-}
-.omen-card > b {
-  border: 1px solid #d3b04f;
-  border-radius: 50%;
-  width: 28px;
-  flex-shrink: 0;
-  text-align: center;
-  color: #e5c577;
-}
-.omen-card svg {
-  width: 25%;
-  max-width: 72px;
-}
-.grimoire-entry {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 8px;
-  border: 1px solid #584176;
-  border-radius: 9px;
-  margin: 10px 0;
-  background: #1e1533;
-}
-.grimoire-entry > div {
-  width: 46%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.grimoire-entry > div:first-child {
-  flex-wrap: nowrap;
-}
-.grimoire-entry > span {
-  color: #d3b04f;
-}
-.grimoire-entry svg {
-  width: 33%;
-}
-.grimoire-entry > div:last-child svg {
-  width: 100%;
-  height: 70px;
-}
-.grimoire-entry small {
-  font-size: 10px;
-  text-align: center;
-  color: #b6a7cb;
+  color: var(--gold);
+  font-family: var(--font-heading);
+  font-size: 1.3125rem;
+  font-weight: 400;
+  line-height: 1.15;
+  text-transform: capitalize;
 }
 .night-rite .hint {
-  font-size: 12px;
+  color: var(--mute);
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 /* A table panel (the flow panel, the night card) falters when an action is
@@ -283,7 +197,8 @@
 @keyframes rite-falter {
   0%,
   55% {
-    box-shadow: inset 0 0 0 1000px #c6385060;
+    box-shadow: inset 0 0 0 1000px
+      color-mix(in srgb, var(--red) 45%, transparent);
     transform: translateX(-2px);
   }
   25%,
@@ -298,9 +213,6 @@
   .rite-flash {
     animation: rite-pulse 0.4s;
   }
-  .vial {
-    transition: none !important;
-  }
 }
 [data-reduced-motion='true'] .rite-flash {
   animation: rite-pulse 0.4s;
@@ -308,8 +220,51 @@
 .reduce-motion .rite-flash {
   animation: rite-pulse 0.4s;
 }
-.reduce-motion .vial {
-  transition: none !important;
+/* What to do with the omens: the instructions in order, and each setting's
+   own numbers behind a tap. */
+.rite-rules,
+.puzzle-inscription {
+  margin: 14px 0 18px;
+  padding: 14px 16px 6px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+.rite-rules p {
+  margin: 6px 0 10px;
+  color: var(--soft);
+}
+:is(.rite-rules, .puzzle-inscription) ol {
+  margin: 6px 0;
+  padding-left: 22px;
+  list-style: decimal;
+  line-height: 1.5;
+}
+:is(.rite-rules, .puzzle-inscription) li::marker {
+  color: var(--gold);
+  font-weight: 700;
+}
+:is(.rite-rules, .puzzle-inscription) summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  color: var(--gold);
+  font-weight: 700;
+}
+.rite-rules h4 {
+  margin: 8px 0 0;
+  text-transform: capitalize;
+}
+.divination-puzzle h3 {
+  margin: 14px 0 10px;
+  color: var(--gold);
+  font-size: 1.3125rem;
+  line-height: 1.15;
+}
+.divination-puzzle .rite-rules h3 {
+  margin-top: 0;
 }
 /* Offering slots are bubble pickers, one row per slot. */
 .rite-offering-slots {
@@ -321,53 +276,47 @@
   margin-bottom: 0;
 }
 .rite-control-buttons {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .rite-control-buttons button {
-  font-size: 11px;
-  padding: 8px 4px;
   min-height: 44px;
-  background: #241c38;
-  border: 1px solid #7e668d;
-  border-radius: 8px;
-  color: var(--rite-cream);
+  padding: 8px 4px;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--shape-field);
+  background: var(--well);
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  flex: 1 1 26%;
 }
 .rite-control-buttons button[aria-pressed='true'] {
-  background: var(--rite-gold);
-  color: #21192d;
-}
-.rite-control-buttons label {
-  font-size: 11px;
-  min-width: 0;
-}
-.rite-control-buttons select {
-  padding: 5px;
-  font-size: 12px;
+  border-color: var(--gold);
+  background: var(--amber);
+  color: var(--gold);
 }
 .rite-control-buttons.dial-marks {
+  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .rite-art-control {
   display: grid;
   width: 100%;
-  color: var(--rite-cream);
+  color: var(--bright);
+  font-weight: 700;
   background: transparent;
   border: 0;
 }
-.rite-art-control svg {
-  width: 100%;
-  height: 100px;
-}
 .ritual-performed {
-  box-shadow:
-    0 0 24px #d4ae4f55,
-    inset 0 0 15px #d4ae4f22;
+  border-radius: var(--shape-panel);
+  box-shadow: var(--glow);
 }
 @keyframes rite-pulse {
   0% {
-    box-shadow: inset 0 0 0 1000px #c6385060;
+    box-shadow: inset 0 0 0 1000px
+      color-mix(in srgb, var(--red) 45%, transparent);
   }
   100% {
     box-shadow: none;

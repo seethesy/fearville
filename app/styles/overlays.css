@@ -1,0 +1,252 @@
+/* What opens over a page: the popup (components/ui/dialog.tsx and
+   alert-dialog.tsx), the bottom sheet (components/ui/sheet.tsx), the small
+   popup beside a word (components/ui/popover.tsx) and the short notice
+   (components/short-notice.tsx). No other stylesheet draws one. A popup's own
+   class sets only its width here; what is inside belongs to its screen, so
+   the shared rules use `:where` and give way to it. */
+
+/* The page behind, dimmed. */
+.popup-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  isolation: isolate;
+  background: var(--veil);
+  animation: veil-in var(--motion-popup) linear;
+}
+.popup-veil[data-closed] {
+  animation: veil-out var(--motion-quick) linear forwards;
+}
+
+/* The popup: a gold frame in the middle, for a short question or a form. A
+   long one scrolls inside itself. */
+:where(.popup) {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+  display: grid;
+  gap: 16px;
+  width: min(var(--popup-width, 400px), calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px 22px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  translate: -50% -50%;
+  border-radius: var(--shape-gold);
+  outline: none;
+  background: var(--frame-gold) var(--plate-top);
+  box-shadow: var(--frame-gold-line);
+  color: var(--text);
+  font-size: 0.9375rem;
+  animation: popup-in var(--motion-popup) var(--ease-out);
+}
+:where(.popup[data-closed]) {
+  animation: popup-out var(--motion-quick) var(--ease-in-out) forwards;
+}
+:where(.popup) > * {
+  min-width: 0;
+}
+.action-dialog {
+  --popup-width: 620px;
+}
+.settings-dialog {
+  --popup-width: 680px;
+}
+.recap-player-dialog {
+  --popup-width: 720px;
+}
+:where(.popup-head) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* A title keeps clear of the close button. */
+.popup:has(> .popup-close) > :is(.popup-head, .popup-title):first-child {
+  padding-right: 38px;
+}
+h2:where(.popup-title) {
+  margin: 0;
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: 1.5625rem;
+  font-weight: 400;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+:where(.popup-text) {
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.popup-text a {
+  text-decoration: underline;
+}
+.popup-close {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+}
+.popup-close svg {
+  width: 24px;
+  height: 24px;
+}
+/* The answers side by side. Labels too long for one row stack, the one that
+   goes ahead on top. */
+:where(.popup-actions) {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 10px;
+}
+:where(.popup-actions) > * {
+  flex: 1 1 auto;
+}
+
+/* The bottom sheet: a task with a list. Only its body scrolls. */
+.sheet {
+  --popup-width: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: min(86dvh, 780px);
+  padding: 20px 17px 17px;
+  overflow: hidden;
+}
+.sheet-head {
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+.sheet-tools {
+  display: grid;
+  gap: 10px;
+}
+/* Room on every side for a focus outline. */
+.sheet-body {
+  flex: 1 1 auto;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  margin: 0 -7px;
+  padding: 7px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheet-footer {
+  display: grid;
+  gap: 10px;
+}
+@media (max-width: 800px) {
+  .sheet {
+    top: auto;
+    bottom: 0;
+    width: min(620px, 100vw);
+    padding-bottom: calc(17px + env(safe-area-inset-bottom));
+    translate: -50% 0;
+    border-radius: var(--shape-gold) var(--shape-gold) 0 0;
+    animation: sheet-in var(--motion-popup) var(--ease-out);
+  }
+  .sheet[data-closed] {
+    animation: sheet-out var(--motion-popup) var(--ease-in-out) forwards;
+  }
+}
+
+/* A small popup beside the word or control that opened it. */
+:where(.floating) {
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 288px;
+  padding: 15px 17px 16px;
+  border-radius: var(--shape-gold);
+  outline: none;
+  background: var(--frame-gold) var(--plate-top);
+  box-shadow: var(--frame-gold-line);
+  color: var(--text);
+  font-size: 0.9375rem;
+  transform-origin: var(--transform-origin);
+  animation: popup-in var(--motion-popup) var(--ease-out);
+}
+:where(.floating[data-closed]) {
+  animation: popup-out var(--motion-quick) var(--ease-in-out) forwards;
+}
+.floating .popup-title {
+  font-size: 1.3125rem;
+}
+
+/* A glossary term's meaning (components/glossary-text.tsx). */
+.glossary-bubble {
+  width: min(320px, calc(100vw - 24px));
+  max-width: var(--available-width);
+  max-height: min(70dvh, var(--available-height));
+  overflow-y: auto;
+}
+
+/* The short notice. A tap goes through it to whatever is under it. */
+.short-notice {
+  position: fixed;
+  bottom: calc(var(--bar-space) + 12px);
+  left: 50%;
+  z-index: 60;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 48px));
+  translate: -50% 0;
+  pointer-events: none;
+}
+.short-notice p {
+  margin: 0;
+  padding: 13px 18px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+  color: var(--bright);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  animation: notice-in var(--motion-popup) var(--ease-out);
+}
+
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes veil-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+@keyframes popup-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

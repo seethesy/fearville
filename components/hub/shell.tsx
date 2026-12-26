@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { useAccount } from './account-context';
 import { NavShell, ShellLink } from '@/components/nav-shell';
+import { Scene } from '@/components/scene';
+import { placeOf, type Place } from '@/lib/scene';
 import { HelpMenu } from '@/components/tutorials/help-menu';
 import { PlayerAvatar } from '@/components/player-avatar';
 // The hub's destinations, in order. Guests see the same five: each page
@@ -29,7 +31,7 @@ const navigation = [
   { href: '/puzzles', label: 'Puzzles', Icon: Puzzle },
   { href: '/friends', label: 'Social', Icon: Users },
   { href: '/rules', label: 'Rules', Icon: BookOpen },
-  { href: '/account', label: 'Account', Icon: UserRound },
+  { href: '/account', label: 'Profile', Icon: UserRound },
 ];
 export function Brand() {
   return (
@@ -68,6 +70,7 @@ export function HubShell({
   active,
   title,
   className = '',
+  place,
   children,
 }: {
   active: string;
@@ -75,15 +78,19 @@ export function HubShell({
   title?: string;
   /** Extra classes on the shell, for a page that adapts it. */
   className?: string;
+  /** Where the page stands, if not in its destination's place. */
+  place?: Place;
   children: React.ReactNode;
 }) {
   const { state } = useAccount();
   const account = state?.account;
-  const waiting =
-    !!state?.pending && state.pending.invites + state.pending.requests > 0;
+  const waiting = state?.pending
+    ? state.pending.invites + state.pending.requests
+    : 0;
   return (
     <NavShell
       className={`hub ${className}`}
+      backdrop={<Scene place={placeOf(active, place)} />}
       brand={<Brand />}
       nav={
         <nav className="shell-nav" aria-label="Main navigation">
@@ -94,7 +101,7 @@ export function HubShell({
               Icon={Icon}
               label={<UiText id={'nav.' + label.toLowerCase()} />}
               current={active === label}
-              dot={label === 'Social' && waiting}
+              waiting={label === 'Social' ? waiting : 0}
             />
           ))}
         </nav>

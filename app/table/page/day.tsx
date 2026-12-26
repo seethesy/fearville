@@ -133,7 +133,7 @@ function DayFocus({
   if (result)
     return (
       <section
-        className="panel flow-panel day-focus"
+        className="panel frame-gold flow-panel day-focus"
         data-tutorial="flow-panel"
       >
         <NomineeHeading
@@ -147,7 +147,9 @@ function DayFocus({
     );
   return (
     <section
-      className={'panel flow-panel day-focus' + (flash ? ' rite-flash' : '')}
+      className={
+        'panel frame-gold flow-panel day-focus' + (flash ? ' rite-flash' : '')
+      }
       data-tutorial="flow-panel"
     >
       {active ? (
