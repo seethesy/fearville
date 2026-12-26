@@ -281,7 +281,7 @@ test('Rules: the index jumps to a section and the floating buttons stay clear', 
   }
 });
 
-test('Rules tab in a game: it starts on the table’s script under the phase, and the floating buttons sit above the bar', async ({
+test('Rules tab in a game: it starts on the table’s script under its own title, and the floating buttons sit above the bar', async ({
   page,
 }) => {
   await skipTutorials(page);
@@ -301,7 +301,7 @@ test('Rules tab in a game: it starts on the table’s script under the phase, an
     }
     await openTab(page, 'Rules');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Discussion' }),
+      page.getByRole('heading', { level: 1, name: 'Rules', exact: true }),
     ).toBeVisible();
     await expect(sign(page, HORRORS)).toBeChecked();
     await sign(page, CELESTIALS).click();
