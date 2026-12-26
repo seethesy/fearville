@@ -3,17 +3,14 @@
 // private notebook that saves to the server and to this device.
 import { useTableActions } from '@/hooks/use-table-actions';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { scriptRoles } from '@/lib/game/types';
 import type { Notebook } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { editFits, emptyNotebook, NOTES_TEXT_LIMIT } from '@/lib/game/notebook';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { RoleIcon } from '@/components/role-icon';
 import { NotesPlayers } from './players.tsx';
-import { announceNotes, asNotebook, notesKey } from './store.ts';
+import { NotesRoles } from './roles.tsx';
+import { announceNotes, asNotebook, notesKey, wantedNote } from './store.ts';
 
-const states = ['out', 'possible', 'in'];
-const labels = ['Ruled out', 'Possible', 'In play'];
 const TABS = ['players', 'roles', 'text'] as const;
 type NotesTab = (typeof TABS)[number];
 
@@ -93,7 +90,8 @@ export function PlayerNotes({ game }: { game: GameView }) {
       try {
         // The tab last opened in this game, on this device.
         const last = localStorage.getItem(storageKey + ':tab');
-        if (TABS.includes(last as NotesTab)) setTab(last as NotesTab);
+        if (!wantedNote() && TABS.includes(last as NotesTab))
+          setTab(last as NotesTab);
       } catch {
         /* Remembering the tab is optional. */
       }
@@ -146,7 +144,6 @@ export function PlayerNotes({ game }: { game: GameView }) {
       /* Remembering the tab is optional. */
     }
   }
-  const roles = scriptRoles(game.script);
   return (
     <div className="player-notebook">
       {(saveError || notice) && (
@@ -182,57 +179,8 @@ export function PlayerNotes({ game }: { game: GameView }) {
             update={update}
           />
         </TabsContent>
-        <TabsContent value="roles" className="panel notes-roles">
-          <h2 className="sr-only">Roles</h2>
-          <p>
-            Tap to cycle: ruled out, possible, in play. All roles start as
-            possible.
-          </p>
-          {(
-            [
-              ['townsfolk', 'Villagers'],
-              ['outsider', 'Fools'],
-              ['traveler', 'Travelers'],
-              ['minion', 'Haunts'],
-              ['demon', 'Horrors'],
-            ] as const
-          ).map(
-            ([team, label]) =>
-              roles.some((r) => r.team === team) && (
-                <section key={team}>
-                  <h3>{label}</h3>
-                  <div className="role-pick-grid">
-                    {roles
-                      .filter((r) => r.team === team)
-                      .map((r) => {
-                        const status = notes.roles[r.id] ?? 1;
-                        return (
-                          <button
-                            type="button"
-                            disabled={!ready}
-                            key={r.id}
-                            className={`role-pick notched note-${states[status]}`}
-                            aria-label={`${r.name}: ${labels[status]}. Change status`}
-                            onClick={() =>
-                              update({
-                                ...notes,
-                                roles: {
-                                  ...notes.roles,
-                                  [r.id]: (status + 1) % 3,
-                                },
-                              })
-                            }
-                          >
-                            <RoleIcon role={r.id} tone="team" />
-                            <strong>{r.name}</strong>
-                            <small>{labels[status]}</small>
-                          </button>
-                        );
-                      })}
-                  </div>
-                </section>
-              ),
-          )}
+        <TabsContent value="roles">
+          <NotesRoles game={game} notes={notes} ready={ready} update={update} />
         </TabsContent>
         <TabsContent value="text" className="panel">
           <label className="field">

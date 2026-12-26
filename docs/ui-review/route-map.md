@@ -72,7 +72,7 @@ Viewer key: **G** guest (no account) · **A** signed-in account · **S** Storyte
 
 ## Table `/table`
 
-Tabs: **Lobby/Game**, **Cosmetic** and **Session Recap** (players, lobby only), **Seats/Notes**,
+Tabs: **Lobby/Game**, **Cosmetic** and **Session Recap** (players), **Seats/Notes**,
 **Messages**, **Session Recap** (Storyteller), **Rules**, **Controls** (Storyteller).
 
 | Screen                                                                                                    | Viewers    | Fixture / steps                                                                  | Notable states                                                                                                      |

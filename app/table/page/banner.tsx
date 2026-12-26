@@ -45,6 +45,7 @@ export function PhaseBanner({
   tab,
   setActiveTab,
   compact,
+  rulesPage,
 }: Pick<
   TableContext,
   | 'game'
@@ -55,10 +56,14 @@ export function PhaseBanner({
   | 'tab'
   | 'setActiveTab'
   | 'compact'
+  | 'rulesPage'
 >) {
   const { title, day, detail } = phaseHeadline(game);
   const counted = useCountedBallot(game);
   const page = tab === 'flow' ? null : pageTitle(game, tab);
+  // Rules opened from the player's own card go back to the page under it.
+  const under = rulesPage.under ?? 'flow';
+  const back = under === 'flow' ? title : pageTitle(game, under);
   // A new phase by day: its sign drops in, and the title follows it.
   const sign = usePhaseSign(game, title);
   const controls = game.host
@@ -78,11 +83,15 @@ export function PhaseBanner({
             <button
               type="button"
               className="phase-back"
-              aria-label={`${title}, back to the game`}
-              onClick={() => setActiveTab('flow')}
+              aria-label={
+                under === 'flow'
+                  ? `${title}, back to the game`
+                  : `Back to ${back}`
+              }
+              onClick={() => setActiveTab(under)}
             >
               <ChevronLeft aria-hidden="true" />
-              {title}
+              {back}
             </button>
           )}
           <CodeChip code={game.code} />

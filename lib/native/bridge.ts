@@ -113,8 +113,15 @@ const VIBRATION: Record<Haptic, number | number[]> = {
   error: [30, 40, 30],
 };
 
+let vibrates = true;
+/** The player's own Vibration setting, on until their settings are read. */
+export function allowHaptics(on: boolean) {
+  vibrates = on;
+}
+
 /** Light tap on votes and Rite moves; error buzz on an illegal move or timeout. */
 export function haptic(kind: Haptic) {
+  if (!vibrates) return;
   if (hasCapability('haptics')) {
     void call('haptics', 'haptics.play', { kind });
     return;

@@ -1,0 +1,162 @@
+/* The games finished at a table (components/session-recap/history.tsx): a
+   frame for each, with the winner and the MVP, over a row for each player. */
+.session-recaps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.past-game {
+  min-width: 0;
+  margin: 0;
+  padding: 0 14px;
+}
+.past-game[open] {
+  padding-bottom: 14px;
+}
+.past-game > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 10px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.past-game > summary::-webkit-details-marker {
+  display: none;
+}
+.past-game-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid;
+  border-radius: 50%;
+  color: var(--soft);
+}
+.past-game-mark[data-side='good'] {
+  color: var(--good);
+}
+.past-game-mark[data-side='evil'] {
+  color: var(--evil);
+}
+.past-game-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.past-game-name strong {
+  overflow-wrap: anywhere;
+  color: var(--bright);
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+.past-game-name small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.past-game-mvp {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold);
+}
+.past-game-mvp :is(.portrait-stage, .player-avatar) {
+  width: 36px;
+  height: 36px;
+}
+.past-game-open {
+  flex: none;
+  color: var(--soft);
+}
+.past-game[open] .past-game-open {
+  rotate: 180deg;
+}
+.past-game > h3 {
+  margin: 4px 0;
+  color: var(--bright);
+  font: 700 1.0625rem / 1.4 var(--font-geist-sans);
+}
+.past-game > p {
+  margin: 0 0 12px;
+}
+.past-players {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.past-players li + li {
+  border-top: 1px solid var(--line);
+}
+.past-players button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--soft);
+  font-family: var(--font-geist-sans);
+  letter-spacing: 0;
+  text-align: left;
+}
+.past-players button > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.past-players :is(.portrait-stage, .player-avatar) {
+  width: 40px;
+  height: 40px;
+}
+.past-player-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.past-player-name strong {
+  overflow-wrap: anywhere;
+  color: var(--bright);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.past-player-name small {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.past-player-votes {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold);
+}
+.past-player-votes svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The AI Storyteller's story notes: one sentence per row, 1px rules. */
+.recap-story h4 {
+  margin: 0 0 6px;
+  color: var(--gold);
+}
+.recap-story ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.recap-story li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.recap-story li:last-child {
+  border-bottom: 1px solid var(--line);
+}

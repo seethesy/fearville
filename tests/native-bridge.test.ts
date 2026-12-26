@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  allowHaptics,
   bridgeVersion,
   capabilities,
   haptic,
@@ -237,4 +238,15 @@ void test('the sign-in window waits for a result that arrives after the call ans
   assert.deepEqual(await openSignIn('https://fearville.app/start'), {
     status: 'failed',
   });
+});
+
+void test('nothing vibrates while the player has Vibration off', () => {
+  const buzzes: unknown[] = [];
+  setGlobal('navigator', { vibrate: (time: unknown) => buzzes.push(time) });
+  allowHaptics(false);
+  haptic('tap');
+  assert.deepEqual(buzzes, []);
+  allowHaptics(true);
+  haptic('tap');
+  assert.deepEqual(buzzes, [10]);
 });

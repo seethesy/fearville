@@ -271,12 +271,10 @@ async function noteGuess(
   await page
     .getByRole('button', { name: new RegExp(`^Role guess for ${name}:`) })
     .click();
-  const list = page.getByRole('radiogroup', { name: `Role for ${name}` });
-  const names = await list
-    .getByRole('radio')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!));
-  const role = pick(names.slice(1));
-  await list.getByRole('radio', { name: role, exact: true }).click();
+  const list = page.getByRole('group', { name: `Role for ${name}` });
+  const names = await list.getByRole('button').allTextContents();
+  const role = pick(names);
+  await list.getByRole('button', { name: role, exact: true }).click();
   // A new guess starts as Maybe; a pressed button clears when pressed again.
   const button = page
     .getByRole('group', { name: `How sure about ${name}` })

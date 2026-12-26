@@ -225,7 +225,8 @@ for (const winner of ['good', 'evil'] as const)
     expect(art).toEqual([]);
     await endGame(page, winner);
     const title = winner === 'good' ? 'Good Wins' : 'Evil Wins';
-    const verdict = page.getByRole('dialog', { name: title });
+    // A player's ending is a page of its own; the Storyteller's is a popup.
+    let verdict = page.locator('.ending-page');
     await expect(verdict).toBeVisible();
     await expect(scene(page)).toHaveAttribute('data-place', winner);
     // The page steps aside, so the scene is all there is behind the popup.
@@ -234,7 +235,9 @@ for (const winner of ['good', 'evil'] as const)
     expect(art).not.toEqual([]);
     for (const size of [SMALL_PHONE, PHONE, DESKTOP]) {
       await page.setViewportSize(size);
-      await expect(verdict.getByRole('heading', { level: 2 })).toBeInViewport({
+      await expect(
+        verdict.getByRole('heading', { name: title }),
+      ).toBeInViewport({
         ratio: 1,
       });
       for (const button of ['Leave lobby', 'Return to lobby'])
@@ -245,6 +248,7 @@ for (const winner of ['good', 'evil'] as const)
     }
     // The Storyteller's own page, loaded after the end.
     await page.reload();
+    verdict = page.getByRole('dialog', { name: title });
     await expect(verdict).toContainText('3 of 3 votes remaining.');
     await expect(scene(page)).toHaveAttribute('data-place', winner);
   });

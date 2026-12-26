@@ -8,6 +8,7 @@ import { noteTable } from '@/lib/crash-reports/client';
 import { newestView } from '@/lib/game/live';
 import type { GameView } from '@/lib/game/view';
 import type { Control, SetupStep } from '@/lib/game/types';
+import type { TablePage } from './player-pages.tsx';
 import { useTableSocket } from '@/hooks/use-table-socket';
 import { MOTION, prefersReducedMotion } from '@/lib/motion';
 import { type Values } from './fields.tsx';
@@ -44,12 +45,25 @@ export function useTableState() {
     [settingsOpen, setSettingsOpen] = useState(false),
     [revealed, setRevealed] = useState(false),
     [chatPlayer, setChatPlayer] = useState(''),
-    [activeTab, setActiveTab] = useState('flow'),
+    // The open tab, and the one under it: Rules opened from the player's own
+    // card goes back to the page the card lay over.
+    [page, setPage] = useState<TablePage>({ tab: 'flow' }),
     // The open step of the Storyteller's Setup tab (the lobby's Seats tab).
     [setupStep, setSetupStep] = useState<SetupStep>('roles'),
     [compact, setCompact] = useState(false),
     [sandboxPov, setSandboxPov] = useState('host'),
     [roleError, setRoleError] = useState('');
+  const activeTab = page.tab;
+  const setActiveTab = useCallback((tab: string) => setPage({ tab }), []);
+  const openOwnRules = useCallback((anchor?: string) => {
+    setRevealed(false);
+    setPage((old) => ({
+      tab: 'script',
+      under: old.tab === 'script' ? old.under : old.tab,
+      anchor,
+      asked: (old.asked ?? 0) + 1,
+    }));
+  }, []);
   // The rendered view: the server's, plus this player's own vote or
   // nomination while it waits for its ack.
   const game = useMemo(
@@ -394,10 +408,13 @@ export function useTableState() {
     });
   }
   /** Opens a step of the Setup tab from anywhere in the table. */
-  const openSetupStep = useCallback((step: SetupStep) => {
-    setSetupStep(step);
-    setActiveTab('seats');
-  }, []);
+  const openSetupStep = useCallback(
+    (step: SetupStep) => {
+      setSetupStep(step);
+      setActiveTab('seats');
+    },
+    [setActiveTab],
+  );
   async function assignSeatRole(player: string, nextRole: string) {
     const key = pendingKey('assignRole', { player }, true);
     if (
@@ -457,6 +474,8 @@ export function useTableState() {
     flash,
     activeTab,
     setActiveTab,
+    rulesPage: page,
+    openOwnRules,
     setupStep,
     setSetupStep,
     openSetupStep,

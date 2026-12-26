@@ -107,18 +107,18 @@ for (const viewport of [PHONE, WIDE]) {
       const maybe = sure.getByRole('button', { name: 'Maybe' });
       const confirmed = sure.getByRole('button', { name: 'Confirmed' });
 
-      // The role list: "No guess" first, then the roles by role type.
+      // The role list: a search, a filter by side, and the roles as tiles.
       const dialog = page.getByRole('dialog', { name: 'Player 2’s role' });
-      const list = dialog.getByRole('radiogroup', {
-        name: 'Role for Player 2',
-      });
+      const list = dialog.getByRole('group', { name: 'Role for Player 2' });
       await trigger.click();
       await expect(dialog).toBeVisible();
-      await expect(list.getByRole('radio').first()).toHaveAccessibleName(
-        'No guess',
-      );
-      for (const type of ['Villagers', 'Travelers', 'Haunts', 'Horrors'])
-        await expect(list.getByRole('group', { name: type })).toBeAttached();
+      await expect(
+        dialog.getByRole('group', { name: 'Side' }).getByRole('button'),
+      ).toHaveText(['All', 'Villagers', 'Travelers', 'Haunts', 'Horrors']);
+      // Nothing to take off while no role is noted.
+      await expect(
+        dialog.getByRole('button', { name: 'No guess' }),
+      ).toHaveCount(0);
       const box = await boxOf(dialog);
       if (phone) {
         // A sheet on the bottom edge, the full width of the phone.
@@ -143,11 +143,9 @@ for (const viewport of [PHONE, WIDE]) {
 
       // A choice closes it; a new guess starts as Maybe.
       await trigger.click();
-      const names = await list
-        .getByRole('radio')
-        .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!));
+      const names = await list.getByRole('button').allTextContents();
       const longest = names.reduce((a, b) => (b.length > a.length ? b : a));
-      await list.getByRole('radio', { name: longest, exact: true }).click();
+      await list.getByRole('button', { name: longest, exact: true }).click();
       await expect(dialog).toBeHidden();
       const picked = page.getByRole('button', {
         name: `Role guess for Player 2: ${longest}`,
@@ -234,9 +232,80 @@ for (const viewport of [PHONE, WIDE]) {
       const dialog = page.getByRole('dialog', { name: 'Player 3’s role' });
       await expect(dialog).toBeVisible();
       await expect(
-        dialog.getByRole('radio', { name: role, exact: true }),
+        dialog.getByRole('button', { name: 'Judge', exact: true }),
+      ).toBeVisible();
+      await expect(
+        dialog.getByRole('button', { name: role, exact: true }),
       ).toHaveCount(0);
       await expect(dialog).toContainText('1 ruled out role is hidden.');
+    });
+
+    test(`the roles filter by mark, sit four across and open their ability${onPhone(phone)}`, async ({
+      page,
+    }) => {
+      if (phone) await page.setViewportSize({ width: 320, height: 600 });
+      await openNotes(page);
+      await notesTab(page, 'Roles').click();
+      const tile = (name: string) =>
+        page.getByRole('button', { name: new RegExp(`^${name}: `) });
+      await tile('Doctor').click();
+      await tile('Judge').click();
+      await tile('Judge').click();
+      await expect(tile('Judge')).toHaveAccessibleName(
+        'Judge: Ruled out. Change status',
+      );
+
+      const filters = page
+        .getByRole('group', { name: 'Show roles' })
+        .getByRole('button');
+      await expect(filters).toHaveText([
+        /^In play 1$/,
+        /^Possible \d+$/,
+        /^Ruled out 1$/,
+      ]);
+      if (phone) {
+        // The filters fill the row and four tiles fit it, names whole.
+        const tiles = page.locator('.notes-roles .role-tile');
+        const row = await boxOf(page.locator('.notes-filter').first());
+        const [first, fourth, fifth, last] = await Promise.all([
+          boxOf(tiles.nth(0)),
+          boxOf(tiles.nth(3)),
+          boxOf(tiles.nth(4)),
+          boxOf(filters.last()),
+        ]);
+        expect(last.x + last.width).toBeCloseTo(row.x + row.width, 0);
+        expect(fourth.y).toBe(first.y);
+        expect(fifth.y).toBeGreaterThan(first.y);
+        const cut = await page
+          .locator('.notes-roles .role-tile-name')
+          .evaluateAll((names) =>
+            names
+              .filter((el) => el.scrollWidth > el.clientWidth + 1)
+              .map((el) => el.textContent),
+          );
+        expect(cut).toEqual([]);
+        await expectNoSidewaysScroll(page);
+      }
+
+      // Two filters show both marks; none shows every role again.
+      await filters.nth(0).click();
+      await expect(page.locator('.notes-roles .role-tile')).toHaveCount(1);
+      await filters.nth(2).click();
+      await expect(page.locator('.notes-roles .role-tile')).toHaveCount(2);
+      await filters.nth(0).click();
+      await filters.nth(2).click();
+
+      // The ability opens over Notes, with the same three marks under it.
+      await page.getByRole('button', { name: 'Read ability' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Judge' });
+      await expect(sheet).toContainText('Every night');
+      await sheet.getByRole('button', { name: 'In play' }).click();
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+      await expect(tile('Judge')).toHaveAccessibleName(
+        'Judge: In play. Change status',
+      );
+      await expect(notesTab(page, 'Roles')).toBeVisible();
     });
 
     test(`Cursed and Feared mark a player on chosen nights, shown on the closed row${onPhone(phone)}`, async ({
@@ -286,23 +355,19 @@ for (const viewport of [PHONE, WIDE]) {
       await expectWithinWidth(fearedMarked);
       await expectNoSidewaysScroll(page);
 
-      // The closed row: words on a phone, an icon and the nights on a PC,
-      // the full wording for screen readers either way.
+      // The closed row: a small chip each, one under the other below the
+      // guess, with the full wording for screen readers.
       await player.click();
       await expect(player).toHaveAttribute('aria-expanded', 'false');
       await expect(player).toContainText('Cursed on nights 1 and 2');
       await expect(player).toContainText('Feared on night 2');
-      const words = player.locator('.notes-mark-text');
-      const icons = player.locator('.notes-mark-icon');
-      if (phone) {
-        await expect(words.first()).toBeVisible();
-        await expect(words.first()).toHaveText(/Cursed N1, N2/);
-        await expect(icons.first()).toBeHidden();
-      } else {
-        await expect(icons.first()).toBeVisible();
-        await expect(icons.first()).toHaveText('N1, N2');
-        await expect(words.first()).toBeHidden();
-      }
+      const chips = player.locator('.notes-chips > *');
+      await expect(chips).toHaveCount(3);
+      const [guess, curse, fear] = await Promise.all(
+        [0, 1, 2].map((at) => boxOf(chips.nth(at))),
+      );
+      expect(curse.y).toBeGreaterThanOrEqual(guess.y + guess.height);
+      expect(fear.y).toBeGreaterThanOrEqual(curse.y + curse.height);
       // Nothing in the closed row is cut off.
       const status = player.locator('.notes-player-name small');
       expect(

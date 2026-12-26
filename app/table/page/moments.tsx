@@ -115,7 +115,8 @@ export function TableMoments({
   game,
   revealed,
   setRevealed,
-}: Pick<TableContext, 'game' | 'revealed' | 'setRevealed'>) {
+  openOwnRules,
+}: Pick<TableContext, 'game' | 'revealed' | 'setRevealed' | 'openOwnRules'>) {
   const rewound = useRewound(game);
   const reduced = useReducedMotion();
   const speaker = isTableSpeaker(game);
@@ -164,7 +165,7 @@ export function TableMoments({
       )}
       <TableDawn game={game} news={dawn} held={busy} />
       <OwnCard
-        {...{ game, revealed, setRevealed }}
+        {...{ game, revealed, setRevealed, openOwnRules }}
         held={busy || dawn.unread}
       />
     </>

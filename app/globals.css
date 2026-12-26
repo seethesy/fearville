@@ -2712,8 +2712,7 @@ h3,
   width: 46px;
   height: 46px;
 }
-.lobby-seat .portrait-stage,
-.recap-seat .portrait-stage {
+.lobby-seat .portrait-stage {
   width: 58px;
   height: 58px;
 }
@@ -2733,154 +2732,6 @@ h3,
   place-items: center;
   position: relative;
   padding: 1rem;
-}
-/* Avatar picker: a large preview, four character cards and eight color
-   swatches, each row fitting a 390 px phone. */
-.avatar-choices {
-  max-width: 30rem;
-}
-.avatar-preview {
-  display: grid;
-  justify-items: center;
-  gap: 0.35rem;
-  margin: 1rem 0;
-  padding-top: 24px;
-  text-align: center;
-}
-.avatar-preview .portrait-stage {
-  width: 120px;
-  height: 120px;
-  margin-bottom: 0.4rem;
-}
-.avatar-preview strong {
-  font-family: var(--font-heading);
-  color: var(--bright);
-  font-size: 1.5625rem;
-  font-weight: 400;
-  line-height: 1.1;
-}
-.avatar-preview small {
-  min-height: 1.2em;
-  color: var(--mute);
-  font-size: 0.875rem;
-}
-.avatar-choice-label {
-  margin: 1rem 0 0;
-  font-weight: 600;
-}
-/* Scoped to the picker so hub fieldset and button styles don't apply. */
-.avatar-choices .avatar-options,
-.avatar-choices .avatar-colors {
-  min-width: 0;
-  margin: 0.6rem 0;
-  padding: 0;
-  border: 0;
-}
-.avatar-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-.avatar-choices .avatar-options button {
-  display: grid;
-  justify-items: center;
-  align-content: end;
-  gap: 0.35rem;
-  min-width: 0;
-  padding: 18px 2px 0.5rem;
-  background: var(--frame-quiet);
-  box-shadow: var(--frame-quiet-line);
-  font-family: var(--font-geist-sans);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-.avatar-choices .avatar-options button[aria-pressed='true'] {
-  background: var(--frame-chosen);
-  box-shadow: var(--frame-chosen-line);
-  color: var(--gold);
-}
-.avatar-options .portrait-stage {
-  width: 52px;
-  height: 52px;
-}
-.avatar-options span {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.avatar-options small {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-size: 0.8125rem;
-}
-.avatar-options button:disabled {
-  opacity: 0.55;
-}
-/* A narrow phone fits two characters in a row, so their names stay whole. */
-@media (max-width: 359px) {
-  .avatar-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.avatar-colors {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 48px));
-  justify-content: space-between;
-  gap: 0.2rem;
-}
-.avatar-choices .avatar-colors button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: none;
-}
-.avatar-swatch {
-  display: block;
-  width: min(34px, 100%);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 1.5px var(--avatar-rim),
-    0 0 6px color-mix(in srgb, var(--avatar-rim) 45%, transparent);
-}
-.avatar-colors button[aria-pressed='true'] .avatar-swatch {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
-.avatar-choices .avatar-colors button:disabled {
-  opacity: 1;
-  cursor: not-allowed;
-}
-.avatar-colors button:disabled .avatar-swatch {
-  opacity: 0.4;
-}
-.avatar-swatch-lock {
-  position: absolute;
-  right: 0;
-  bottom: 2px;
-  width: 14px;
-  height: 14px;
-  padding: 1px;
-  border-radius: 4px;
-  background: var(--ink);
-  color: var(--gold);
-}
-.avatar-taken {
-  margin: 0.25rem 0 1rem;
-  color: var(--gold);
-  font-size: 0.9rem;
-}
-.avatar-picker > button {
-  margin-right: 0.6rem;
-  margin-bottom: 0.6rem;
 }
 .death-announcement {
   animation: none;
@@ -2918,12 +2769,11 @@ h3,
     transition: none;
   }
 }
-/* Lobby seating and completed-session recaps. */
+/* Lobby seating. */
 .lobby-circle .circle-center {
   color: var(--bright);
 }
-.lobby-seat,
-.recap-seat {
+.lobby-seat {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2940,8 +2790,7 @@ h3,
   max-width: 112px;
   overflow-wrap: anywhere;
 }
-.lobby-seat .player-avatar,
-.recap-seat .player-avatar {
+.lobby-seat .player-avatar {
   width: 58px;
   height: 58px;
 }
@@ -3001,10 +2850,6 @@ h3,
   left: 0;
   z-index: 3;
 }
-.session-recaps {
-  display: grid;
-  gap: 16px;
-}
 .session-recap {
   min-width: 0;
 }
@@ -3043,81 +2888,6 @@ h3,
 }
 .session-recap[open] > summary .recap-arrow {
   transform: rotate(90deg);
-}
-.recap-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-.recap-heading h3 {
-  font: 700 1.0625rem / 1.4 var(--font-geist-sans);
-}
-.recap-heading > span {
-  color: var(--soft);
-  font: 700 1.25rem / 1 var(--font-figures);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-  color: var(--soft);
-  font-size: 1.25rem;
-  text-align: right;
-}
-/* The result is a sentence, so it takes the reading typeface. */
-.recap-heading h3 {
-  color: var(--bright);
-  font-family: var(--font-geist-sans);
-  font-weight: 700;
-}
-/* The AI Storyteller's story notes: one sentence per row, 1px rules. */
-.recap-story h4 {
-  margin: 0 0 6px;
-  color: var(--gold);
-}
-.recap-story ul {
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
-}
-.recap-story li {
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-}
-.recap-story li:last-child {
-  border-bottom: 1px solid var(--line);
-}
-.recap-seat {
-  cursor: pointer;
-  width: 138px;
-  border-radius: 12px;
-}
-.recap-seat:hover {
-  background: color-mix(in srgb, var(--raised) 70%, transparent);
-}
-.recap-seat .recap-role {
-  border-radius: var(--shape-chip);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  padding: 4px 8px;
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-.recap-seat .recap-player-name {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-}
-.recap-seat .mvp-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-family: var(--font-figures);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--gold);
-  font-size: 1.0625rem;
 }
 /* Game-end popup: a short verdict, the MVP grid with each role in its team's
    color (a finished game may show every seat's team) and the Return buttons.

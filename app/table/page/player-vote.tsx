@@ -127,6 +127,9 @@ export function PlayerVote({
           <div className="vote-buttons" role="group" aria-label="Your vote">
             {CHOICES.map(([value, label, className]) => {
               const sending = pending === 'sending' && tapped === value;
+              // The side just chosen turns its mark in once the vote is in.
+              const confirm =
+                tapped === value && mine === value ? 'tap-confirm' : undefined;
               return (
                 <button
                   key={value}
@@ -144,9 +147,10 @@ export function PlayerVote({
                   {sending ? (
                     <LoaderCircle className="action-spinner" aria-hidden />
                   ) : value === 'null' ? (
-                    <Minus aria-hidden="true" />
+                    <Minus aria-hidden="true" className={confirm} />
                   ) : (
                     <img
+                      className={confirm}
                       src={
                         value === 'true'
                           ? '/marks/lantern-lit.svg'
@@ -161,7 +165,10 @@ export function PlayerVote({
               );
             })}
           </div>
-          <p className="vote-mine">
+          <p
+            key={mine}
+            className={'vote-mine' + (tapped && mine ? ' tap-note' : '')}
+          >
             {!mine
               ? dead
                 ? 'This is your last vote. Only a Yes uses it up.'

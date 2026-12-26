@@ -108,11 +108,7 @@ export function tableDisplay(
       ...(game.online ? ['messages'] : []),
     ].includes(activeTab)
       ? 'flow'
-      : game.phase !== 'lobby' &&
-          !game.host &&
-          ['cosmetic', 'recap'].includes(activeTab)
-        ? 'flow'
-        : activeTab;
+      : activeTab;
 
   // Night Rite guides: a player sees only their own vigil's pattern; the
   // Storyteller, who chooses the patterns, sees every enabled one. In the

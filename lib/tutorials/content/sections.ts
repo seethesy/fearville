@@ -163,7 +163,7 @@ export const SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Your appearance',
-        body: 'Pick one of four hand-drawn characters and a color, or upload a photo, and change the name other players see. Changes apply straight away.',
+        body: 'Pick one of four hand-drawn characters and a background, or upload a photo. You can change it in the lobby and during a game, and everyone sees it on your seat once you save. In the lobby you can also change the name other players see.',
         target: 'cosmetic-panel',
         illustration: 'appearance',
       },

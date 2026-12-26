@@ -84,6 +84,7 @@ test('every switch saves itself alone, and there is no Save button', async () =>
     .not.toBeInTheDocument();
   const switches = [
     ['Mute when the app is in the background', 'muteInBackground'],
+    ['Vibration', 'vibration'],
     ['Reduce motion', 'reducedMotion'],
     ['Larger text', 'largerText'],
     ['Keep screen awake during games', 'keepAwake'],

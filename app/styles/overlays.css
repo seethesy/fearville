@@ -53,9 +53,6 @@
 .settings-dialog {
   --popup-width: 680px;
 }
-.recap-player-dialog {
-  --popup-width: 720px;
-}
 :where(.popup-head) {
   display: flex;
   flex-direction: column;

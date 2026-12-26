@@ -15,6 +15,7 @@ export const defaultPreferences = {
   showTips: true,
   // Stop phones auto-locking while seated at a table.
   keepAwake: true,
+  vibration: true,
 };
 export type Preferences = typeof defaultPreferences;
 /** The two kinds of sound, each with its own volume and mute. */
@@ -80,6 +81,7 @@ export function normalizePreferences(value: unknown): Preferences {
     'showOnline',
     'showTips',
     'keepAwake',
+    'vibration',
   ] as const) {
     if (source[key] === undefined) continue;
     if (typeof source[key] !== 'boolean')

@@ -50,7 +50,7 @@ void test('only screens where the viewer knows the team color an icon by it', ()
       // The Storyteller's night order, placement chips, pills and cards.
       'app/table/page/night-tasks.tsx',
       // Every role of the script, in Notes: no player is named beside one.
-      'components/player-notes/notebook.tsx',
+      'components/player-notes/roles.tsx',
       'components/role-assignment-palette.tsx',
       'components/role-button.tsx',
       'components/role-card.tsx',

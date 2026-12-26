@@ -247,6 +247,7 @@ export function RulesReference({
   onScript,
   riteGuides = [],
   strength = false,
+  openOn,
 }: {
   /** A table's script. The reference starts on it, and its player count goes
    * into Using Fearville. */
@@ -260,6 +261,8 @@ export function RulesReference({
   strength?: boolean;
   /** Night Rite patterns whose guides to include. */
   riteGuides?: string[];
+  /** The anchor of the entry to start on, such as a player's own role. */
+  openOn?: string;
 }) {
   const switches = useRemoteSwitches();
   const offered = (id: string) => publicEnabled(switches, `script.${id}`);
@@ -287,6 +290,7 @@ export function RulesReference({
       scripts={signs}
       onScript={choose}
       riteGuides={riteGuides}
+      openOn={openOn}
       root={root}
       end={end}
     >

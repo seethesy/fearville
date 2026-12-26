@@ -60,7 +60,7 @@ void test('it is locked once the game starts and checked like any picture', () =
   );
   assert.throws(() => picture(g, 'https://example.com/me.jpg'), /small JPEG/);
   g.phase = 'night';
-  assert.throws(() => picture(g, 'witch:gold'), /pregame lobby/);
+  assert.throws(() => picture(g, 'witch:gold'), /only be changed in the lobby/);
 });
 
 void test('the Storyteller takes no seat and no player’s character and color', () => {

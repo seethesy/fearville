@@ -59,10 +59,7 @@ export function DayVotes({
                 </li>
               ))}
           </ul>
-          <p className="muted">
-            Character rules may affect the counted total. Anyone who did not
-            answer abstained.
-          </p>
+          <p className="muted">Anyone who did not answer abstained.</p>
         </details>
       ))}
       {standing && <p>{standingText(game, who)}</p>}

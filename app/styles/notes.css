@@ -1,0 +1,199 @@
+/* A player's Notes (components/player-notes/). */
+
+/* Players: a frame for each seat, gold while it is open. */
+.notes-player-list {
+  display: grid;
+  gap: 8px;
+}
+.panel.notes-player {
+  margin: 0;
+  padding: 0 12px;
+}
+.notes-player-row {
+  min-height: 60px;
+}
+/* The noted role, with the noted curse and fear right under it. */
+.notes-chips {
+  display: grid;
+  flex: 0 1 auto;
+  justify-items: end;
+  gap: 4px;
+  min-width: 0;
+  max-width: 50%;
+}
+.notes-chips .notes-guess {
+  max-width: 100%;
+}
+.notes-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: var(--shape-chip);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.notes-mark svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.notes-mark[data-mark='cursed'] {
+  background: var(--curse-deep);
+  box-shadow: inset 0 0 0 1.5px var(--curse-line);
+  color: var(--curse-text);
+}
+.notes-mark[data-mark='feared'] {
+  background: var(--evil-deep);
+  box-shadow: inset 0 0 0 1.5px var(--evil-line);
+  color: var(--evil-text);
+}
+
+/* A small phone keeps the player's name whole and the chips in words. */
+@media (max-width: 359px) {
+  .notes-player-row .notes-player-name strong {
+    white-space: normal;
+  }
+  .notes-chips .role-icon {
+    display: none;
+  }
+}
+
+/* Roles: three filters across the page, then four tiles in a row. */
+.notes-roles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.notes-filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.notes-filter .chip {
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px 6px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.notes-filter .chip[aria-pressed='true'] {
+  background: var(--button-gold);
+  box-shadow: var(--button-gold-line);
+  color: var(--gold-ink);
+}
+.notes-filter .figure {
+  font-size: 1.0625rem;
+}
+.notes-roles h3 {
+  margin: 0 0 8px;
+  color: var(--good);
+  font-size: 1.375rem;
+}
+.notes-roles [data-team='traveler'] h3 {
+  color: var(--traveler);
+}
+.notes-roles :is([data-team='minion'], [data-team='demon']) h3 {
+  color: var(--evil);
+}
+.notes-roles .role-tiles.is-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.notes-roles .role-tile {
+  position: relative;
+  cursor: pointer;
+}
+/* Lit with a check in play, dim and struck through when ruled out. */
+.notes-roles .role-tile[data-mark='in'] {
+  --tile: var(--notch-lit);
+  color: var(--gold-top);
+}
+.notes-roles .role-tile[data-mark='out'] {
+  --tile: var(--notch-off);
+  color: var(--mute);
+}
+.notes-roles .role-tile[data-mark='out'] .role-icon {
+  opacity: 0.45;
+}
+.notes-roles .role-tile[data-mark='out'] .role-tile-name {
+  text-decoration: line-through;
+}
+.notes-roles .role-tile[data-mark='out']::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 14px);
+  left: 14%;
+  z-index: 1;
+  width: 72%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--soft);
+  box-shadow: 0 0 0 1.5px var(--ink);
+  rotate: -45deg;
+}
+.notes-roles .player-tile-check {
+  top: 5px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 350px) {
+  .notes-roles .role-tiles.is-four {
+    gap: 6px 4px;
+  }
+  .notes-roles .role-tiles.is-four .role-tile {
+    padding-inline: 1px;
+    font-size: 0.75rem;
+    letter-spacing: -0.03em;
+  }
+}
+@media (min-width: 801px) {
+  .notes-roles .role-tiles.is-four {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+}
+.notes-none {
+  margin: 0;
+  text-align: center;
+}
+/* The last role touched, over the bar while the wall scrolls. */
+.panel.notes-last-role {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 7px 8px 7px 16px;
+}
+@media (max-width: 800px) {
+  .panel.notes-last-role {
+    bottom: var(--shell-bar-top);
+  }
+}
+.notes-last-role p {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.25;
+}
+.notes-last-role p span {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+.notes-last-role button {
+  flex: none;
+}
+.notes-role-lead .role-icon {
+  display: block;
+  width: 46px;
+  height: 46px;
+}

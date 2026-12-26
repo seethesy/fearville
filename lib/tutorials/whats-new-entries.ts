@@ -8,6 +8,22 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-26',
+    id: '2026-12-26-d',
+    points: [
+      'In the lobby everyone sits around the fire. Tap a stump to sit there, and see who runs the table by their name and picture.',
+      'Your role is dealt to you as a card, face down. Tap it when nobody is looking. It stays small at the top of every page, and its Rules button opens your own role.',
+      'At night you choose players by their pictures, and a fuse burns down with your time.',
+      'By day the town stands in a ring. Everyone has the same declaration button, so a tap gives nothing away.',
+      'Nominate by tapping a picture. The nominee stands on the stage, and a lantern lights for every Yes until it is enough.',
+      'Notes have a wall of every role with filters for In play, Possible and Ruled out, and a curse you noted sits right under the role.',
+      'Conversations with the Storyteller are letters.',
+      'Change your picture during a game too, and read the recaps of earlier games at the table while you play.',
+      'When the game ends you see your own result first. You can change your MVP vote until the next game starts.',
+      'Vibration can be switched off in Settings.',
+    ],
+  },
+  {
+    date: '2026-12-26',
     id: '2026-12-26-c',
     points: [
       'Every phase of a game now has its own place: the town by night, the square by day, and the court with its stage for nominations and votes.',

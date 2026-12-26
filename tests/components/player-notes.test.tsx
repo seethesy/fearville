@@ -63,7 +63,7 @@ test('a new guess starts as Maybe, can be confirmed, and No guess clears both', 
   await row('Player 2').click();
   await guess('Player 2').click();
   const list = page.getByRole('dialog', { name: 'Player 2’s role' });
-  await list.getByRole('radio', { name: 'Doctor' }).click();
+  await list.getByRole('button', { name: 'Doctor' }).click();
   await expect.element(list).not.toBeInTheDocument();
   await expect
     .element(guess('Player 2'))
@@ -79,7 +79,7 @@ test('a new guess starts as Maybe, can be confirmed, and No guess clears both', 
   await expect.element(row('Player 2')).toHaveTextContent(/Doctor, confirmed/);
 
   await guess('Player 2').click();
-  await list.getByRole('radio', { name: 'No guess' }).click();
+  await list.getByRole('button', { name: 'No guess' }).click();
   await expect.element(row('Player 2')).toHaveTextContent(/No guess/);
   expect(saved('Player 2')).toEqual({ role: '', confidence: '' });
 });
@@ -119,10 +119,10 @@ test('a role this player ruled out is left out of the list', async () => {
   await guess('Player 2').click();
   const list = page.getByRole('dialog', { name: 'Player 2’s role' });
   await expect
-    .element(list.getByRole('radio', { name: 'Judge' }))
+    .element(list.getByRole('button', { name: 'Judge' }))
     .toBeVisible();
   await expect
-    .element(list.getByRole('radio', { name: 'Doctor' }))
+    .element(list.getByRole('button', { name: 'Doctor' }))
     .not.toBeInTheDocument();
   await expect.element(list).toHaveTextContent('1 ruled out role is hidden.');
 });

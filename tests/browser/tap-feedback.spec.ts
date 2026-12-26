@@ -154,12 +154,14 @@ for (const [label, viewport] of [
         // Then the side chosen confirms with its icon and the line under it.
         await expect(yes).toHaveAttribute('aria-pressed', 'true');
         await expect(yes).not.toHaveAttribute('aria-busy', 'true');
-        const icon = yes.locator('svg.tap-confirm');
+        const icon = yes.locator('.tap-confirm');
         await expect(icon).toBeVisible();
         const turn = await animationOf(icon);
         expect(turn.name).toBe('tap-turn-in');
         expect(turn.duration).toBe(reduced ? '0s' : '0.22s');
-        await expect(page.locator('.vote-mine')).toHaveText('Your vote: Yes');
+        await expect(page.locator('.vote-mine')).toContainText(
+          'Your vote: Yes.',
+        );
         await expect(page.locator('.vote-mine')).toHaveClass(/tap-note/);
         await expect(no).toHaveAttribute('aria-pressed', 'false');
       });
