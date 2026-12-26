@@ -1059,9 +1059,12 @@ tasks[].concerns: array
 tasks[].concerns[]: string
 tasks[].done: boolean
 tasks[].key: string
+tasks[].later: boolean
 tasks[].name: string
 tasks[].player: string
+tasks[].result: string
 tasks[].role: string
+tasks[].sent: string
 timerLength: number
 version: number
 winner: string

@@ -1,5 +1,5 @@
-// The Storyteller's night order as a timeline: done tasks, the current step
-// and the tasks still to come, in tonight's order.
+// The Storyteller's night as a path of lanterns: the finished tasks, the one
+// that stands open and the tasks still to come, in tonight's order.
 
 export type NightTask = {
   key: string;
@@ -10,6 +10,12 @@ export type NightTask = {
   player?: string;
   concerns?: string[];
   asksChoice?: boolean;
+  /** What a finished task came to, in one line. */
+  result?: string;
+  /** What its player has chosen, while it waits. */
+  sent?: string;
+  /** It was put off, and comes back after the others. */
+  later?: boolean;
 };
 
 /**
@@ -42,19 +48,51 @@ export function concernsOf(task: NightTask): string[] {
   return task.concerns ?? (task.player ? [task.player] : []);
 }
 
+/** A task's name and whose it is: "Tracker" and "Player 7". */
+export function taskTitle(task: Pick<NightTask, 'name'>): [string, string] {
+  const [title, ...who] = task.name.split(' · ');
+  return [title, who.join(' · ')];
+}
+
+/** How a lantern on the path stands. */
+export type LanternState = 'done' | 'current' | 'waiting' | 'later';
+export function lanternState(task: NightTask, current: boolean): LanternState {
+  if (task.done) return 'done';
+  if (current) return 'current';
+  return task.later ? 'later' : 'waiting';
+}
+
 /**
- * The line under the current task: whose choice it waits for, or that the
- * choice has arrived. A task without a player's choice needs no line.
+ * The line beside a lantern that is not open: what a finished task came to,
+ * and for one that waits the choice its player sent, or whether they are
+ * still choosing. While players choose, "Ready" marks every task that waits
+ * for nobody.
  */
-export function stepStatus(
-  task: NightTask,
-  choiceSent: boolean,
-  name: (id: string) => string,
-): string {
-  const who = task.player ? name(task.player) : 'The player';
-  if (choiceSent)
-    return `${who} sent their choice. Open the task to review it.`;
-  if (task.asksChoice && task.player)
-    return `Waiting for ${who}’s choice, or enter it yourself.`;
-  return '';
+export function lanternLine(task: NightTask, choosing: boolean): string {
+  if (task.done) return task.result ?? 'Done';
+  if (task.sent) return task.sent;
+  if (task.asksChoice) return choosing ? 'Choosing' : 'No choice sent';
+  return choosing ? 'Ready' : '';
+}
+
+/** The players who have not answered yet, each once, in tonight's order. */
+export function stillChoosing(tasks: NightTask[]): string[] {
+  return [
+    ...new Set(
+      tasks
+        .filter((t) => !t.done && t.asksChoice && !t.sent && t.player)
+        .map((t) => t.player!),
+    ),
+  ];
+}
+
+/**
+ * The line under the open task: what its player chose, that they are still
+ * choosing, or that they sent nothing. A task that asks nobody needs none.
+ */
+export function openLine(task: NightTask, choosing: boolean): string {
+  if (task.sent)
+    return task.sent === 'Passed' ? 'Passed' : `Chose ${task.sent}`;
+  if (!task.asksChoice) return '';
+  return choosing ? 'Choosing' : 'No choice sent. Choose for them.';
 }

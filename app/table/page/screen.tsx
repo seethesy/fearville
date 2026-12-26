@@ -93,6 +93,7 @@ export function TableScreen({
   predictions,
   setChatPlayer,
   chatPlayer,
+  nightWindowActive,
   activeTab,
   setupStep,
   setSetupStep,
@@ -302,6 +303,9 @@ export function TableScreen({
                   controlPending,
                   socket,
                   open,
+                  compact,
+                  nightWindowActive,
+                  clock,
                 }}
               />
               {game.host && game.phase === 'lobby' ? (

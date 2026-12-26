@@ -24,7 +24,7 @@ import {
 import { view } from '../lib/game/view.ts';
 import { withoutHiddenChat } from '../lib/game/blocked-chat.ts';
 import { roleRating, teamStrength } from '../lib/game/hof/strength.ts';
-import { choiceAnswerKey, execute } from '../lib/game/engine.ts';
+import { choiceAnswerKey, execute, tasks } from '../lib/game/engine.ts';
 import { recapOf } from '../lib/game/lobby.ts';
 import { placeCommands } from '../lib/staging/role-set.ts';
 import { setupDecisions } from '../app/table/page/setup-decisions.ts';
@@ -152,6 +152,12 @@ function planted(source: Game): Game {
           text,
         };
   }
+  for (const t of g.phase === 'night' ? tasks(g) : [])
+    (g.nightResults ??= {})[t.key] = {
+      to: g.players.map((p) => p.id),
+      answer: token('storytellerLog', 'host'),
+      untrue: true,
+    };
   g.log.push({
     id: 'private-log',
     text: token('storytellerLog', 'host'),

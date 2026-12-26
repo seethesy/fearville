@@ -212,6 +212,7 @@ function nights(show: Show, script: FixtureScript, offset: number) {
     }
     show(g, now);
     now = Math.max(now, g.nightChoiceDeadline ?? 0) + 1000;
+    run({ action: 'nightDefer' });
     for (;;) {
       const task = tasks(g).find((t) => !t.done);
       if (!task) break;

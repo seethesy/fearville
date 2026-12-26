@@ -180,8 +180,8 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   };
   const result: NightResult = pass
     ? { passed: true }
-    : told.length
-      ? { to: told.map((q) => q.id) }
+    : chosen.length
+      ? { to: chosen }
       : {};
   summary = rulesFor(g).resolve(g, t, c, now, {
     r,

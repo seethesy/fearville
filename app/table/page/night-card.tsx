@@ -1,0 +1,173 @@
+'use client';
+import type { ReactNode } from 'react';
+import { CurseIcon, RoleIcon } from '@/components/role-icon';
+import { PlayerAvatar } from '@/components/player-avatar';
+import { curseDef, role, type Control } from '@/lib/game/types';
+import { type TableContext } from './display.tsx';
+import {
+  concernsOf,
+  openLine,
+  taskTitle,
+  type NightTask,
+} from './night-order.ts';
+
+/**
+ * The gold frame at the lantern that stands open: the task in hand, a death
+ * or the Bodyguard's answer that holds it up, or the way to dawn once the
+ * night is over.
+ */
+export function NightCard({
+  game,
+  core,
+  pendingDeath,
+  task,
+  button,
+  choosing,
+  others,
+}: Pick<TableContext, 'game' | 'core' | 'pendingDeath' | 'button'> & {
+  task: NightTask | null;
+  choosing: boolean;
+  others: Control[];
+}) {
+  const control = (action: string) => core.find((c) => c.action === action);
+  if (pendingDeath)
+    return (
+      <Step
+        title={pendingDeath.title}
+        text="Resolve this death before the next night task: prevention, then any triggered abilities."
+      >
+        {button(pendingDeath, true)}
+      </Step>
+    );
+  if (game.pendingBodyguard)
+    return (
+      <Step
+        title="Waiting for the Bodyguard"
+        text={`${game.pendingBodyguard} has been told who will die and may take their place.`}
+      >
+        {others.map((c, i) => button(c, i === 0))}
+      </Step>
+    );
+  if (!task) {
+    const dawn = control('dawn');
+    return (
+      <Step
+        title="The night is over"
+        text="Review the town, then announce dawn."
+      >
+        {dawn && button(dawn, true)}
+      </Step>
+    );
+  }
+  const resolve = control('night');
+  const later = control('nightDefer');
+  return (
+    <section className="frame-gold night-card" aria-label={task.name}>
+      <TaskHead game={game} task={task} choosing={choosing} />
+      <div className="night-card-actions" data-tutorial="flow-actions">
+        {resolve && button(resolve, true, 'Open')}
+        {later && !task.later && button(later, false, 'Later')}
+      </div>
+    </section>
+  );
+}
+
+function Step({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="frame-gold night-card" aria-label={title}>
+      <h3>{title}</h3>
+      <p className="muted">{text}</p>
+      <div className="night-card-actions" data-tutorial="flow-actions">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** Whose task it is, which role acts and what the player has sent. */
+export function TaskHead({
+  game,
+  task,
+  choosing,
+}: {
+  game: TableContext['game'];
+  task: NightTask;
+  choosing: boolean;
+}) {
+  const [title, who] = taskTitle(task);
+  const seated = (id: string) => game.players.find((p) => p.id === id);
+  const player = task.player ? seated(task.player) : undefined;
+  const others = player
+    ? []
+    : concernsOf(task).flatMap((id) => seated(id) ?? []);
+  const curse = curseDef(player?.curse ?? undefined);
+  const line = openLine(task, choosing);
+  return (
+    <>
+      <header className="night-card-head">
+        {player && (
+          <PlayerAvatar
+            avatar={player.avatar}
+            id={player.id}
+            dead={!player.alive}
+          />
+        )}
+        <div>
+          <h3 tabIndex={-1}>{title}</h3>
+          {who && (
+            <p>
+              {who}
+              {player && !player.alive && (
+                <small className="muted"> · Dead</small>
+              )}
+            </p>
+          )}
+          {curse && (
+            <span className="chip is-curse">
+              <CurseIcon curse={curse.id} />
+              {curse.name}
+            </span>
+          )}
+        </div>
+        {task.role && role(task.role) && (
+          <span className="night-card-mark">
+            <RoleIcon role={task.role} />
+          </span>
+        )}
+      </header>
+      {others.length > 0 && (
+        <ul className="night-concerns" aria-label="Who it concerns">
+          {others.map((p) => (
+            <li key={p.id}>
+              <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
+              <span>
+                {p.name}
+                {!p.alive && <small className="muted"> · Dead</small>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {line && (
+        <output className="night-card-status">
+          {line === 'Choosing' && (
+            <span className="night-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+          {line}
+        </output>
+      )}
+    </>
+  );
+}

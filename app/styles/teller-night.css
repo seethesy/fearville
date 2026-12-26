@@ -1,0 +1,288 @@
+/* The Storyteller's night (app/table/page/night-tasks.tsx): the path of
+   lanterns, the open task in its gold frame and the dawn. The path lies
+   straight on the scene, so its words have a shadow of night under them. */
+.night-path-page {
+  --on-scene: 0 1px 3px var(--night), 0 0 9px var(--night);
+  margin-bottom: 24px;
+}
+@media (min-width: 801px) {
+  .night-path-page {
+    display: grid;
+    grid-template-columns: minmax(280px, 380px) minmax(0, 640px);
+    align-items: start;
+    justify-content: center;
+    gap: 40px;
+  }
+  .night-beside {
+    position: sticky;
+    top: 20px;
+  }
+}
+
+.night-choosing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  margin-bottom: 10px;
+  padding: 11px 14px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.night-choosing output {
+  overflow-wrap: anywhere;
+}
+.night-choosing strong {
+  color: var(--gold);
+}
+.night-choosing > .figure {
+  color: var(--bright);
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+.night-choosing small {
+  grid-column: 1 / -1;
+  color: var(--mute);
+  font-size: 0.8125rem;
+}
+
+.night-count {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  padding-left: 4px;
+  text-shadow: var(--on-scene);
+}
+.night-count > .figure {
+  min-width: 36px;
+  color: var(--gold);
+  font-size: 1.25rem;
+  text-align: center;
+}
+.night-earlier {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-shadow: inherit;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.night-path {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.night-path > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  text-shadow: var(--on-scene);
+}
+/* The dotted path runs from each lantern to the next. */
+.night-path > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  bottom: -24px;
+  border-left: 4px dotted var(--edge);
+}
+.night-path > li > .lantern {
+  width: 34px;
+  height: 34px;
+  margin: auto;
+}
+.night-name {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+.night-name strong {
+  color: var(--bright);
+  overflow-wrap: anywhere;
+}
+.night-name small,
+.night-said {
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+.night-name small {
+  overflow-wrap: anywhere;
+}
+.night-said {
+  max-width: 132px;
+  padding: 4px 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.night-path [data-state='done'] .night-name strong {
+  color: var(--soft);
+}
+/* A lantern put off hangs aslant and says so. */
+.night-path [data-state='later'] > .lantern {
+  rotate: 14deg;
+}
+.night-later {
+  color: var(--gold);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+/* The one that stands open: a larger flame and, on a phone, its card. */
+.night-path > [data-state='current'] {
+  scroll-margin-top: 12px;
+  margin: 7px 0 9px;
+}
+.night-path > [data-state='current'] > .lantern {
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  margin: 0 -2px;
+}
+.night-path > [data-state='current'] .night-name strong,
+.night-path > [data-state='current'] .night-said {
+  color: var(--gold);
+}
+@media (max-width: 800px) {
+  .night-path > [data-state='current'] {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
+    text-shadow: none;
+  }
+  .night-path > [data-state='current']:not(:last-child)::before {
+    top: 24px;
+  }
+}
+@media (max-width: 359px) {
+  .night-path > li {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .night-path > li:not(:last-child)::before {
+    left: 16px;
+  }
+  .night-path > [data-state='current'] {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .night-path > [data-state='current'] > .lantern {
+    width: 40px;
+    height: 40px;
+  }
+  .night-said {
+    max-width: 96px;
+  }
+}
+
+.night-card {
+  min-width: 0;
+  padding: 16px 15px 15px;
+}
+@media (min-width: 801px) {
+  .night-card {
+    padding: 22px 24px 24px;
+  }
+}
+.night-card h3 {
+  margin: 0;
+  color: var(--bright);
+  font-size: 1.5625rem;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.night-card h3:focus {
+  outline: none;
+}
+.night-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.night-card-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.night-card-head p {
+  margin: 2px 0 0;
+  color: var(--soft);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.night-card-head .chip {
+  margin-top: 6px;
+}
+.night-card-head > .portrait-stage {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.night-card-mark {
+  flex: none;
+  color: var(--gold);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--fire) 50%, transparent));
+}
+.night-card-mark svg {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.night-concerns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.night-concerns li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.night-concerns .portrait-stage {
+  width: 40px;
+  height: 40px;
+}
+.night-card-status {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  margin: 9px 0 0;
+  color: var(--gold);
+  font-weight: 700;
+}
+.night-dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 9px;
+}
+.night-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.night-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 13px;
+}
+.night-card-actions .primary {
+  flex: 1 1 8rem;
+}
