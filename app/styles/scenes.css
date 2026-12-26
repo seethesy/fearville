@@ -902,15 +902,17 @@
 .scene[data-place='lake'] ~ .shell-body .hub-title h1::before {
   content: none;
 }
-/* Beside the sidebar the picture stands in the middle of the page. */
+/* Beside the sidebar the picture stands in the middle of the page, and in a
+   lobby with its fire inside the ring (`--fire-x`). */
 @media (min-width: 801px) {
   .shell > .scene {
-    --scene-shift: calc(var(--nav-width) / 2);
+    --scene-shift: var(--fire-x, calc(var(--nav-width) / 2));
   }
 }
 /* The end of a game: the sidebar is out of sight, so the picture stands in
    the middle, and on a wide screen in the middle of what the popup leaves
-   free. A second mirrored side then closes the frame on the right. */
+   free. A second mirrored side then closes the frame on the right, as it does
+   beside the Storyteller's ring. */
 [data-ending] .shell > .scene {
   --scene-shift: 0px;
 }
@@ -918,7 +920,8 @@
   [data-ending] .shell > .scene {
     --scene-shift: calc(-16vw - 155px);
   }
-  [data-ending] .scene-side-right::after {
+  [data-ending] .scene-side-right::after,
+  :root:has(.host-lobby) .scene-side-right::after {
     content: '';
     position: absolute;
     inset: 0;

@@ -189,8 +189,21 @@
   height: 22px;
 }
 @media (max-width: 800px) {
+  /* A list opens under the whole row, and both fields are as tall. */
   .roles-pick-row {
+    position: relative;
+    align-items: stretch;
     gap: 8px;
+  }
+  .roles-pick .bubble-dropdown {
+    position: static;
+  }
+  .roles-pick .bubble-dropdown,
+  .roles-pick .bubble-trigger {
+    flex: 1;
+  }
+  .roles-pick-random {
+    justify-content: end;
   }
   .roles-pick-row:has(.roles-pick-preset) {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
@@ -628,6 +641,12 @@
 @media (max-width: 359px) {
   .place-slot {
     width: 134px;
+  }
+  .place-slot > .place-chip,
+  .place-slot > .place-here {
+    gap: 5px;
+    padding-inline: 9px;
+    font-size: 0.875rem;
   }
 }
 .place-chip,
