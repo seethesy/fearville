@@ -3,7 +3,7 @@
 // unread first. A phone shows the list or one thread with Back (returning
 // to the same place in the list); a PC shows both side by side. A message
 // arriving moves its conversation up without a reload; opening it marks it
-// read. A player's Messages tab is unchanged. Phone (390×844) and desktop
+// read. A player's side is messages.spec.ts. Phone (390×844) and desktop
 // (1440×900).
 import {
   expect,
@@ -53,8 +53,6 @@ async function playerSends(
   await page.goto('/table');
   await viewAs(page, name);
   await openTab(page, 'Messages');
-  // A player's tab is the one conversation with the Storyteller, as before.
-  await expect(list(page)).toHaveCount(0);
   const box = page.getByRole('textbox', { name: 'Message Storyteller' });
   await box.fill(text);
   await page.getByRole('button', { name: 'Send', exact: true }).click();

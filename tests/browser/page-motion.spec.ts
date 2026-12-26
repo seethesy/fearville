@@ -181,7 +181,7 @@ test.describe('phone conversations', () => {
     await clearMotions(page);
     await row.click();
     await expect(
-      page.locator('.thread-pane').getByRole('heading', { name }),
+      page.locator('.correspondence').getByRole('heading', { name }),
     ).toBeFocused();
     // Back during the slide still lands.
     await page.getByRole('button', { name: 'Back to messages' }).click();

@@ -21,6 +21,7 @@ import './styles/setup.css';
 import './styles/role-button.css';
 import './styles/storyteller.css';
 import './styles/ending.css';
+import './styles/messages.css';
 import './styles/online.css';
 import './styles/motion.css';
 import { TextProvider } from '@/components/ui-text';

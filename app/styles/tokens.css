@@ -132,6 +132,22 @@
   --button-red-line:
     inset 0 0 0 1px #ffb8a066, 0 0 0 2.5px var(--ink), 0 4px 9px #0007;
 
+  /* Paper: a letter in Messages, its airmail edge, stamp and postmark. */
+  --paper: linear-gradient(#ecdcaf, #dcc794);
+  --paper-line: 0 0 0 3px var(--ink), 0 9px 12px #0009;
+  --paper-ink: #2a1a0b;
+  --paper-soft: #4e3a1c;
+  --paper-red: #8a2417;
+  --paper-stamp: #f7ecc9;
+  --paper-mark: #7a5a2c66;
+  --airmail: repeating-linear-gradient(
+    -45deg,
+    #a8301f 0 9px,
+    #e6d5a6 9px 16px,
+    #2b626b 16px 25px,
+    #e6d5a6 25px 32px
+  );
+
   /* Notched corners, for square tiles in a grid and the role card only: a
      9-slice `border-image` (`.notched` in app/styles/parts.css). */
   --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%231f424c'/%3E%3Cstop offset='1' stop-color='%230c2027'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe9b4'/%3E%3Cstop offset='.5' stop-color='%23d6a252'/%3E%3Cstop offset='1' stop-color='%2380562a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='2.6'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%23d6b46a' stroke-opacity='.4'/%3E%3C/svg%3E");
