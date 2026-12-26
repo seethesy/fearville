@@ -1,7 +1,7 @@
 import { remoteQuery } from './remote-database.mjs';
 import {
   assertPausedRefusal,
-  assetPaths,
+  checkHomePage,
   newGamesPaused,
 } from './deploy-smoke-checks.mjs';
 import {
@@ -20,6 +20,7 @@ const base =
   environment === 'staging'
     ? 'https://staging.fearville.app'
     : 'https://fearville.app';
+const wait = () => new Promise((resolve) => setTimeout(resolve, 5000));
 let healthy = false;
 for (let attempt = 0; attempt < 12; attempt++) {
   try {
@@ -42,7 +43,7 @@ for (let attempt = 0; attempt < 12; attempt++) {
   } catch {
     /* Retry propagation. */
   }
-  await new Promise((resolve) => setTimeout(resolve, 5000));
+  await wait();
 }
 if (!healthy)
   throw Error(
@@ -58,9 +59,7 @@ async function get(path) {
   return response;
 }
 // The home page and the scripts and stylesheets it links to are served.
-const assets = assetPaths(await (await get('/')).text());
-if (!assets.length) throw Error('The home page links no scripts or styles.');
-for (const path of assets.slice(0, 3)) await get(path);
+await checkHomePage(get, wait);
 // Maintenance can pause new games; a hotfix deploy must still pass then.
 const paused = newGamesPaused(await (await get('/api/flags')).json());
 const query = (sql, params) => remoteQuery(environment, sql, params);
