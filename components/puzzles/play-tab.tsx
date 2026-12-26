@@ -1,10 +1,11 @@
 'use client';
 /* oxlint-disable next/no-img-element -- Local drawn art. */
 import type { CSSProperties, ReactNode, RefObject } from 'react';
-import { Lock, Play } from 'lucide-react';
+import { Clock, Lock, Play } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
 import type { Level } from '@/lib/rite/levels';
+import { clockText } from '@/lib/puzzles/clock';
 import { LevelSlider } from './level-slider';
 
 /** Each game's big picture (`<game>.webp` in public/puzzle-room/), whole. */
@@ -14,6 +15,24 @@ const PICTURE: Record<Pattern, readonly [width: number, height: number]> = {
   grid: [960, 622],
   ritual: [840, 472],
 };
+
+/** Under a game's name: the puzzle left unfinished, with its time. */
+export function ContinueButton({
+  active,
+  ...button
+}: {
+  /** Milliseconds played. */
+  active: number;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="puzzle-continue" {...button}>
+      <Clock size={17} aria-hidden="true" />
+      Continue at {clockText(active)}
+    </button>
+  );
+}
 
 /**
  * The Play tab: the chosen game's picture and name, a small picture for each

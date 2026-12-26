@@ -1,0 +1,52 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PuzzleShelf } from '@/lib/puzzles/types';
+import { claimPuzzles } from './attempt';
+
+async function read(signal: AbortSignal) {
+  const response = await fetch('/api/puzzles/attempts', {
+    signal,
+    cache: 'no-store',
+  });
+  return response.ok ? ((await response.json()) as PuzzleShelf) : null;
+}
+
+/**
+ * What the player has in the Puzzle Room, read again each time the room comes
+ * back on the screen (`shown`), once `after` has settled. The last reading
+ * stays until the next one.
+ */
+export function usePuzzleShelf(
+  shown: boolean,
+  after: React.RefObject<Promise<void>>,
+) {
+  const [shelf, setShelf] = useState<PuzzleShelf>();
+  const [failed, setFailed] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const refresh = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    try {
+      await after.current;
+      let next = await read(controller.signal);
+      // Played here before signing in: it is the account's from now on.
+      if (next?.unclaimed && (await claimPuzzles()).status === 200)
+        next = await read(controller.signal);
+      if (controller.signal.aborted) return;
+      if (next) setShelf(next);
+      setFailed(!next);
+    } catch {
+      if (!controller.signal.aborted) setFailed(true);
+    }
+  }, [after]);
+  useEffect(() => {
+    if (!shown) return;
+    const start = setTimeout(() => void refresh(), 0);
+    return () => {
+      clearTimeout(start);
+      request.current?.abort();
+    };
+  }, [shown, refresh]);
+  return { shelf, failed, refresh };
+}
