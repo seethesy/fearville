@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { openPuzzle, solvePuzzle } from './puzzles';
+import { openPuzzle, solvePuzzle, ownRateLimit } from './puzzles';
 import { skipTutorials } from './support';
 
 test('challenge selection is announced and the inbox offers play', async ({
   page,
 }) => {
   await skipTutorials(page);
+  await ownRateLimit(page);
   expect(
     (
       await page.request.post('/api/staging', { data: { action: 'demo' } })
@@ -14,8 +15,10 @@ test('challenge selection is announced and the inbox offers play', async ({
   await page.route('**/api/social', (route) =>
     route.fulfill({ json: { friends: [{ id: 'friend', name: 'Raven' }] } }),
   );
-  await openPuzzle(page, 'board');
-  await solvePuzzle(page, 'board');
+  // The demo account may already have a paused attempt from another spec.
+  const seed = crypto.randomUUID();
+  await openPuzzle(page, 'board', seed);
+  await solvePuzzle(page, 'board', seed);
   await page.getByRole('button', { name: 'Challenge', exact: true }).click();
   const friend = page.getByRole('button', { name: 'Raven' });
   await friend.click();
