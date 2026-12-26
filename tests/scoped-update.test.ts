@@ -9,7 +9,7 @@ import {
   beginRiteNight,
   riteAction,
 } from '../lib/rite/engine.ts';
-import { preparedPuzzle } from '../lib/rite/bank.ts';
+import { nightPuzzle } from '../lib/rite/bank.ts';
 import { controls } from '../lib/game/view.ts';
 import { canApplyLatest } from '../lib/game/concurrency.ts';
 
@@ -124,12 +124,9 @@ void test('offline puzzle bank preserves certified difficulty and deterministic 
     ['board', 32],
     ['lab', 35],
   ] as const) {
-    assert.deepEqual(
-      preparedPuzzle(kind, 'same'),
-      preparedPuzzle(kind, 'same'),
-    );
-    const puzzle = preparedPuzzle(kind, 'changed');
+    assert.deepEqual(nightPuzzle(kind, 'same'), nightPuzzle(kind, 'same'));
+    const puzzle = nightPuzzle(kind, 'changed');
     assert.ok(puzzle.par >= 28 && puzzle.par <= max);
-    assert.notDeepEqual(puzzle, preparedPuzzle(kind, 'same'));
+    assert.notDeepEqual(puzzle, nightPuzzle(kind, 'same'));
   }
 });

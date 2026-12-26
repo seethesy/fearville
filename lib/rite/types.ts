@@ -251,7 +251,7 @@ export function vigilSlots(
   return slots;
 }
 export type RiteState = {
-  generation?: import('./generation-settings.ts').GenerationSnapshot;
+  generation?: import('./generation-settings.ts').NightGeneration;
   config: RiteConfig;
   seed: string;
   epoch: string;

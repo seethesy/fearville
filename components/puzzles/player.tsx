@@ -64,7 +64,7 @@ export function PuzzlePlayer(props: PlayerProps) {
   const { puzzle } = props;
   return (
     <PuzzleSession
-      key={`${puzzle.pattern}:${puzzle.difficulty}:${puzzle.revision}:${puzzle.seed}`}
+      key={`${puzzle.pattern}:${puzzle.level}:${puzzle.revision}:${puzzle.seed}`}
       {...props}
     />
   );

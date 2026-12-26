@@ -81,6 +81,7 @@ export async function openLabBoard(
   }));
   const puzzle: StandalonePuzzle = {
     pattern: 'lab',
+    level: 6,
     difficulty: 'hard',
     seed: 'board',
     revision: 1,

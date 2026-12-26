@@ -48,6 +48,7 @@ async function openBoard(page: Page, size: BoardSize) {
   const par = solveBoard(blocks, 200000, Infinity, size)!.length;
   const puzzle: StandalonePuzzle = {
     pattern: 'board',
+    level: 2,
     difficulty: 'easy',
     seed: 'browser-1',
     revision: 1,

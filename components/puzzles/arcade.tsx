@@ -17,41 +17,53 @@ import { HubShell } from '@/components/hub/shell';
 import { BubblePicker } from '@/components/bubble-picker';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
+import {
+  DIFFICULTIES,
+  DIFFICULTY_LEVEL,
+  LEVELS,
+  isLevel,
+  type Level,
+  type PuzzleDifficulty,
+} from '@/lib/rite/levels';
 import { PuzzlePlayer, type PuzzleResult } from './player';
 import { HowToPlayButton } from './how-to-play';
 import { useDeeperPage } from '@/hooks/use-page-motion';
 
-type Difficulty = StandalonePuzzle['difficulty'];
 type Progress = { solved: string[]; unassisted: string[] };
 /** What a URL asks to play; `null` is the choosing screen. */
 type Request = {
   pattern: Pattern;
-  difficulty: Difficulty;
+  level: Level;
   seed: string;
   revision?: number;
 };
-const LEVELS: Difficulty[] = ['easy', 'standard', 'hard'];
-const LEVEL_NAMES: Record<Difficulty, string> = {
-  easy: 'Easy',
-  standard: 'Standard',
-  hard: 'Hard',
-};
+/** The levels the server offers of each game; a game it leaves out is off. */
+type Offered = Partial<Record<Pattern, readonly Level[]>>;
 const ORDER: Pattern[] = ['board', 'grid', 'ritual', 'lab'];
 const STORAGE_KEY = 'fearville-puzzles-progress-v1';
+const LEVEL_KEY = 'fearville-puzzles-level-v1';
+/** Where one of the three old names was remembered. */
 const DIFFICULTY_KEY = 'fearville-puzzles-difficulty-v1';
 /** Marks a history entry the choosing screen pushed when a card opened it. */
 const FROM_CHOOSER = 'fearvillePuzzleFromChooser';
 
 const identity = (puzzle: StandalonePuzzle) =>
-  `${puzzle.pattern}:${puzzle.difficulty}:${puzzle.revision}:${puzzle.seed}`;
+  `${puzzle.pattern}:${puzzle.level}:${puzzle.revision}:${puzzle.seed}`;
 const newSeed = () => `night-${crypto.randomUUID().slice(0, 12)}`;
-const isLevel = (value: unknown): value is Difficulty =>
-  LEVELS.includes(value as Difficulty);
+/** A level from a link or the browser's memory: a number or an old name. */
+const levelFrom = (level: string | null, name: string | null) => {
+  if (isLevel(Number(level))) return Number(level) as Level;
+  return DIFFICULTIES.includes(name as PuzzleDifficulty)
+    ? DIFFICULTY_LEVEL[name as PuzzleDifficulty]
+    : undefined;
+};
+const nameOf = (level: Level) =>
+  DIFFICULTIES.find((name) => DIFFICULTY_LEVEL[name] === level);
 const puzzleUrl = (puzzle: StandalonePuzzle) => {
   const url = new URL('/puzzles', window.location.origin);
   url.search = new URLSearchParams({
     pattern: puzzle.pattern,
-    difficulty: puzzle.difficulty,
+    level: String(puzzle.level),
     seed: puzzle.seed,
     revision: String(puzzle.revision),
   }).toString();
@@ -63,14 +75,14 @@ function readRequest(search: string): Request | null {
   const seed = query.get('seed')?.trim();
   if (!seed) return null;
   const kind = query.get('pattern');
-  const level = query.get('difficulty');
+  const level = levelFrom(query.get('level'), query.get('difficulty'));
   const revision = query.has('revision')
     ? Number(query.get('revision'))
     : undefined;
   return {
     pattern:
       kind && Object.hasOwn(PATTERNS, kind) ? (kind as Pattern) : 'board',
-    difficulty: isLevel(level) ? level : 'easy',
+    level: level ?? 1,
     seed,
     revision:
       revision !== undefined && Number.isSafeInteger(revision) && revision >= 0
@@ -81,7 +93,7 @@ function readRequest(search: string): Request | null {
 const matches = (puzzle: StandalonePuzzle | null, request: Request) =>
   !!puzzle &&
   puzzle.pattern === request.pattern &&
-  puzzle.difficulty === request.difficulty &&
+  puzzle.level === request.level &&
   puzzle.seed === request.seed &&
   (request.revision === undefined || puzzle.revision === request.revision);
 
@@ -111,9 +123,9 @@ function readProgress(): Progress {
   }
   return { solved: [], unassisted: [] };
 }
-function rememberDifficulty(level: Difficulty) {
+function rememberLevel(level: Level) {
   try {
-    localStorage.setItem(DIFFICULTY_KEY, level);
+    localStorage.setItem(LEVEL_KEY, String(level));
   } catch {
     /* The choice simply is not remembered. */
   }
@@ -127,7 +139,7 @@ function rememberDifficulty(level: Difficulty) {
  */
 export function PuzzleArcade() {
   const [view, setView] = useState<Request | null>(null);
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [level, setLevel] = useState<Level>(1);
   const [puzzle, setPuzzle] = useState<StandalonePuzzle | null>(null);
   const [pending, setPending] = useState<Pattern | 'next' | 'url' | null>(null);
   // Next puzzle shows Done before the new puzzle takes the screen.
@@ -145,6 +157,7 @@ export function PuzzleArcade() {
     solved: [],
     unassisted: [],
   });
+  const [offered, setOffered] = useState<Offered>();
   const request = useRef<AbortController | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const seedField = useRef<HTMLInputElement>(null);
@@ -176,7 +189,7 @@ export function PuzzleArcade() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             pattern: wanted.pattern,
-            difficulty: wanted.difficulty,
+            level: wanted.level,
             seed: wanted.seed.trim() || newSeed(),
             ...(wanted.revision === undefined
               ? {}
@@ -230,8 +243,8 @@ export function PuzzleArcade() {
     }
     setView(wanted);
     setSolvedId('');
-    setDifficulty(wanted.difficulty);
-    rememberDifficulty(wanted.difficulty);
+    setLevel(wanted.level);
+    rememberLevel(wanted.level);
     focusNext.current = 'title';
     if (!matches(puzzleRef.current, wanted)) {
       setPuzzle(null);
@@ -244,15 +257,17 @@ export function PuzzleArcade() {
       setProgress(readProgress());
       const query = new URLSearchParams(window.location.search);
       setFromTable(query.get('from') === 'table');
-      let saved: string | null = null;
+      let saved: Level | undefined;
       try {
-        saved = localStorage.getItem(DIFFICULTY_KEY);
+        saved = levelFrom(
+          localStorage.getItem(LEVEL_KEY),
+          localStorage.getItem(DIFFICULTY_KEY),
+        );
       } catch {
-        /* No remembered difficulty. */
+        /* No remembered level. */
       }
-      const level = query.get('difficulty');
-      if (isLevel(level)) setDifficulty(level);
-      else if (isLevel(saved)) setDifficulty(saved);
+      const asked = levelFrom(query.get('level'), query.get('difficulty'));
+      setLevel(asked ?? saved ?? 1);
       follow();
     }, 0);
     window.addEventListener('popstate', follow);
@@ -262,6 +277,30 @@ export function PuzzleArcade() {
       request.current?.abort();
     };
   }, [follow]);
+
+  // What can be played, from the server: a level opens without a new release.
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch('/api/puzzles', {
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const { games } = (await response.json()) as {
+          games: { pattern: Pattern; levels: Level[] }[];
+        };
+        setOffered(
+          Object.fromEntries(
+            games.map(({ pattern, levels }) => [pattern, levels]),
+          ),
+        );
+      } catch {
+        /* Every card stays; the server still answers for each puzzle. */
+      }
+    })();
+    return () => controller.abort();
+  }, []);
 
   // Each screen starts at the top, with focus on its heading (playing) or on
   // the card of the puzzle just left (choosing).
@@ -276,16 +315,16 @@ export function PuzzleArcade() {
     element?.focus({ preventScroll: true });
   }, [view, puzzle]);
 
-  const choose = (level: Difficulty) => {
-    setDifficulty(level);
-    rememberDifficulty(level);
+  const choose = (level: Level) => {
+    setLevel(level);
+    rememberLevel(level);
   };
   const open = async (kind: Pattern) => {
-    const wanted = { pattern: kind, difficulty, seed };
+    const wanted = { pattern: kind, level, seed };
     const next = await generate(wanted, kind);
     // The viewer has pressed on to another page meanwhile.
     if (!next || changingPage()) return;
-    rememberDifficulty(next.difficulty);
+    rememberLevel(next.level);
     setSolvedId('');
     setSeed('');
     setSeedOpen(false);
@@ -304,7 +343,7 @@ export function PuzzleArcade() {
   };
   const nextPuzzle = async (current: StandalonePuzzle) => {
     const next = await generate(
-      { pattern: current.pattern, difficulty: current.difficulty, seed: '' },
+      { pattern: current.pattern, level: current.level, seed: '' },
       'next',
     );
     if (!next) return;
@@ -313,7 +352,7 @@ export function PuzzleArcade() {
     focusNext.current = 'title';
     setView({
       pattern: next.pattern,
-      difficulty: next.difficulty,
+      level: next.level,
       seed: next.seed,
       revision: next.revision,
     });
@@ -340,8 +379,12 @@ export function PuzzleArcade() {
       setSaveNote('This browser could not save your progress.');
     }
   };
-  const count = (kind: Pattern, level: Difficulty) =>
-    progress.solved.filter((id) => id.startsWith(`${kind}:${level}:`)).length;
+  const count = (kind: Pattern, level: Level) =>
+    progress.solved.filter(
+      (id) =>
+        id.startsWith(`${kind}:${level}:`) ||
+        id.startsWith(`${kind}:${nameOf(level)}:`),
+    ).length;
 
   if (view) {
     const shown = matches(puzzle, view) ? puzzle : null;
@@ -362,7 +405,7 @@ export function PuzzleArcade() {
               <h1 ref={title} tabIndex={-1}>
                 {PATTERNS[view.pattern]}
               </h1>
-              <p className="puzzle-level">{LEVEL_NAMES[view.difficulty]}</p>
+              <p className="puzzle-level">Level {view.level}</p>
             </div>
             <HowToPlayButton pattern={view.pattern} />
             {shown && solvedId !== identity(shown) && (
@@ -460,15 +503,15 @@ export function PuzzleArcade() {
         )}
         <div className="puzzle-chooser-options">
           <BubblePicker
-            label="Difficulty"
+            label="Difficulty Level"
             kind="plain"
             options={LEVELS.map((level) => ({
-              value: level,
-              label: LEVEL_NAMES[level],
+              value: String(level),
+              label: String(level),
             }))}
-            value={difficulty}
+            value={String(level)}
             disabled={!!pending}
-            onChange={(level) => choose(level as Difficulty)}
+            onChange={(level) => choose(Number(level) as Level)}
           />
           {seedOpen && (
             <label className="field puzzle-seed">
@@ -488,8 +531,10 @@ export function PuzzleArcade() {
           )}
         </div>
         <div className="puzzle-cards">
-          {ORDER.map((kind) => {
-            const solvedHere = count(kind, difficulty);
+          {ORDER.filter((kind) => !offered || offered[kind]).map((kind) => {
+            const solvedHere = count(kind, level);
+            const levels = offered?.[kind] ?? LEVELS;
+            const locked = !levels.includes(level);
             return (
               <button
                 type="button"
@@ -500,16 +545,16 @@ export function PuzzleArcade() {
                 }}
                 className={`puzzle-card ${pending === kind ? 'action-pending' : ''}`}
                 data-pattern={kind}
-                disabled={!!pending}
+                disabled={!!pending || locked}
                 onClick={() => void open(kind)}
               >
                 <span className="puzzle-card-art" aria-hidden="true" />
                 <span className="puzzle-card-text">
                   <span className="puzzle-card-name">{PATTERNS[kind]}</span>
                   <span className="puzzle-card-stat">
-                    {solvedHere
-                      ? `${solvedHere} solved on ${LEVEL_NAMES[difficulty]}`
-                      : `None solved on ${LEVEL_NAMES[difficulty]}`}
+                    {locked
+                      ? `Levels ${levels[0]} to ${levels.at(-1)}`
+                      : `${solvedHere || 'None'} solved at level ${level}`}
                   </span>
                 </span>
                 {pending === kind ? (

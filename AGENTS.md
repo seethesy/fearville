@@ -93,7 +93,7 @@ Read CI results compactly: `gh pr checks <pr>`, then for a failure
 
 These are generated, binary, vendored or build output. Don't open or search them:
 `node_modules/`, `dist/`, `.next/`, `.vinext/`, `.wrangler/`, `outputs/`, `work/`,
-`package-lock.json`, `*.tsbuildinfo`, `lib/rite/bank-data.ts` (generated, ~50 KB;
+`package-lock.json`, `*.tsbuildinfo`, `lib/rite/bank-data.ts` (generated, ~340 KB;
 `node --experimental-strip-types scripts/generate-rite-bank.mjs`),
 `drizzle/meta/`, `docs/design/*.png`,
 `docs/design/*.svg`, `artifacts/`, `Claude outputs/`, `public/*.png`, `public/fonts/`.
