@@ -1,12 +1,13 @@
 'use client';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type MouseEvent,
 } from 'react';
-import { Crown, Moon, Sun } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import { PlayerAvatar } from '../player-avatar';
 import { TutorialHold } from '../tutorials/provider';
@@ -35,6 +36,24 @@ const TEAM_WORD: Partial<Record<Tone, string>> = {
   evil: 'Evil',
   traveler: 'Traveler',
 };
+/** The popup is for the Storyteller and those who played, not a watcher. */
+const seated = (
+  recap: GameView['recaps'][number] | undefined,
+  { host, me }: GameView,
+) => host || !!recap?.players.some((p) => p.id === me);
+
+/** While the popup of a won game is open, the page behind it steps aside for
+ * the scene of the side that won (app/styles/motion.css, "The end"). */
+function useEndingScene(open: boolean) {
+  useLayoutEffect(() => {
+    if (!open) return;
+    document.documentElement.dataset.ending = '';
+    return () => {
+      delete document.documentElement.dataset.ending;
+    };
+  }, [open]);
+}
+
 export function GameEndPopup({
   game,
   refresh,
@@ -84,6 +103,7 @@ export function GameEndPopup({
   // under Reduce motion too; a Traveler's phone sounds their own result.
   const speaker = isTableSpeaker(game);
   const side = recap ? winnerVerdict(recap.winner).side : null;
+  useEndingScene(open && !!side && seated(recap, game));
   const mine = recap?.players.find((p) => p.id === game.me);
   const traveler = !!mine && toneOf(playerTeam(mine)) === 'traveler';
   useEffect(() => {
@@ -123,8 +143,7 @@ export function GameEndPopup({
     event.preventDefault();
     event.stopPropagation();
   }
-  if (!recap || (!game.host && !recap.players.some((p) => p.id === game.me)))
-    return null;
+  if (!recap || !seated(recap, game)) return null;
   const limit = game.host ? 3 : 1;
   function dismiss() {
     setDismissed(key);
@@ -178,14 +197,13 @@ export function GameEndPopup({
     }
   }
   const verdict = winnerVerdict(recap.winner);
-  const Emblem =
-    verdict.side === 'good' ? Sun : verdict.side === 'evil' ? Moon : null;
   return (
     <Dialog open={open} onOpenChange={() => {}}>
       <DialogContent
         className={
           'action-dialog mvp-dialog' + (playing ? ' game-end-entrance' : '')
         }
+        data-side={verdict.side}
         showCloseButton={false}
         onClickCapture={skipEntrance}
         style={
@@ -201,9 +219,6 @@ export function GameEndPopup({
         {/* Mounted only while open: holds tutorial popups. */}
         <TutorialHold name="game-end" active />
         <DialogHeader className="game-end-verdict" data-side={verdict.side}>
-          {Emblem && (
-            <Emblem className="game-end-emblem" size={34} aria-hidden="true" />
-          )}
           <DialogTitle>{verdict.headline}</DialogTitle>
           {verdict.detail && (
             <p className="game-end-detail">{verdict.detail}</p>
@@ -214,152 +229,156 @@ export function GameEndPopup({
               : `Game length ${gameDuration(recap)}`}
           </p>
         </DialogHeader>
-        <DialogDescription className="mvp-prompt">
-          <strong>Choose your MVP{game.host ? 's' : ''}.</strong>{' '}
-          <span className="mvp-remaining">
-            {limit - recap.myVotes.length} of {limit} votes remaining.
-          </span>{' '}
-          <span className="mvp-rules">
-            {game.host
-              ? 'Choose three different players.'
-              : 'You cannot vote for yourself.'}{' '}
-            Votes are final.
-          </span>
-        </DialogDescription>
-        {/* The MVP grid scrolls here, so the verdict, the votes left and
+        <div className="game-end-panel">
+          <DialogDescription className="mvp-prompt">
+            <strong>Choose your MVP{game.host ? 's' : ''}.</strong>{' '}
+            <span className="mvp-remaining">
+              {limit - recap.myVotes.length} of {limit} votes remaining.
+            </span>{' '}
+            <span className="mvp-rules">
+              {game.host
+                ? 'Choose three different players.'
+                : 'You cannot vote for yourself.'}{' '}
+              Votes are final.
+            </span>
+          </DialogDescription>
+          {/* The MVP grid scrolls here, so the verdict, the votes left and
             the Return buttons stay in view on a phone. */}
-        <div className="game-end-body">
-          <fieldset className="mvp-list">
-            <legend className="sr-only">MVP candidates</legend>
-            {recap.players.map((p, i) => {
-              const tone = toneOf(playerTeam(p));
-              const team = TEAM_WORD[tone] ?? '';
-              const voted = recap.myVotes.includes(p.id);
-              // Where the popup marks a side, the losing side arrives dimmed.
-              const lost =
-                !!verdict.side &&
-                (tone === 'good' || tone === 'evil') &&
-                tone !== verdict.side;
-              return (
-                <button
-                  key={p.id}
-                  className="mvp-candidate notched"
-                  data-tone={tone}
-                  data-arrives={playing ? timeline.players[i] : undefined}
-                  data-entrance={playing ? (lost ? 'lost' : 'won') : undefined}
-                  style={
-                    playing
-                      ? ({
-                          '--game-end-at': `${timeline.players[i]}ms`,
-                        } as CSSProperties)
-                      : undefined
-                  }
-                  disabled={
-                    busy ||
-                    !online ||
-                    recap.myVotes.length >= limit ||
-                    voted ||
-                    (!game.host && p.id === game.me)
-                  }
-                  onClick={() => void act('mvpVote', p.id)}
-                  aria-pressed={voted}
-                >
-                  <PlayerAvatar
-                    avatar={p.avatar}
-                    id={p.id}
-                    dead={p.alive === false}
-                  />
-                  <strong className="mvp-name">
-                    {p.name}
-                    {p.id === game.me ? ' · you' : ''}
-                  </strong>
-                  <span className="mvp-role">{p.role || 'Unassigned'}</span>
-                  {(team || p.alive === false) && (
-                    <span className="mvp-team">
-                      {[team, p.alive === false && 'Dead']
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  )}
-                  {voted && (
-                    <span className="mvp-crown">
-                      <Crown size={16} aria-hidden="true" />
-                      <span className="sr-only">Your MVP vote</span>
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </fieldset>
-          {recap.myReward && (
-            <p className="recap-rewards">
-              <strong>
-                {recap.myReward.xp.toLocaleString(undefined, {
-                  maximumFractionDigits: 2,
-                })}{' '}
-                XP
-              </strong>
-              {' · '}
-              {recap.myReward.baseXp} from playing
-              {recap.myReward.mvpXp > 0
-                ? ` + ${recap.myReward.mvpXp.toLocaleString(undefined, { maximumFractionDigits: 2 })} MVP bonus`
-                : ''}
-              {recap.myReward.eloDelta !== null && (
-                <>
-                  {' '}
-                  · Elo{' '}
-                  <strong>
-                    {recap.myReward.eloDelta >= 0 ? '+' : ''}
-                    {recap.myReward.eloDelta}
-                  </strong>
-                </>
-              )}
-              <small className="hint">
-                MVP bonus updates as votes arrive.
-                {!recap.myReward.saved &&
-                  ' Save this seat to your account to keep your XP.'}
-              </small>
+          <div className="game-end-body">
+            <fieldset className="mvp-list">
+              <legend className="sr-only">MVP candidates</legend>
+              {recap.players.map((p, i) => {
+                const tone = toneOf(playerTeam(p));
+                const team = TEAM_WORD[tone] ?? '';
+                const voted = recap.myVotes.includes(p.id);
+                // Where the popup marks a side, the losing side arrives dimmed.
+                const lost =
+                  !!verdict.side &&
+                  (tone === 'good' || tone === 'evil') &&
+                  tone !== verdict.side;
+                return (
+                  <button
+                    key={p.id}
+                    className="mvp-candidate notched"
+                    data-tone={tone}
+                    data-arrives={playing ? timeline.players[i] : undefined}
+                    data-entrance={
+                      playing ? (lost ? 'lost' : 'won') : undefined
+                    }
+                    style={
+                      playing
+                        ? ({
+                            '--game-end-at': `${timeline.players[i]}ms`,
+                          } as CSSProperties)
+                        : undefined
+                    }
+                    disabled={
+                      busy ||
+                      !online ||
+                      recap.myVotes.length >= limit ||
+                      voted ||
+                      (!game.host && p.id === game.me)
+                    }
+                    onClick={() => void act('mvpVote', p.id)}
+                    aria-pressed={voted}
+                  >
+                    <PlayerAvatar
+                      avatar={p.avatar}
+                      id={p.id}
+                      dead={p.alive === false}
+                    />
+                    <strong className="mvp-name">
+                      {p.name}
+                      {p.id === game.me ? ' · you' : ''}
+                    </strong>
+                    <span className="mvp-role">{p.role || 'Unassigned'}</span>
+                    {(team || p.alive === false) && (
+                      <span className="mvp-team">
+                        {[team, p.alive === false && 'Dead']
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    )}
+                    {voted && (
+                      <span className="mvp-crown">
+                        <Crown size={16} aria-hidden="true" />
+                        <span className="sr-only">Your MVP vote</span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </fieldset>
+            {recap.myReward && (
+              <p className="recap-rewards">
+                <strong>
+                  {recap.myReward.xp.toLocaleString(undefined, {
+                    maximumFractionDigits: 2,
+                  })}{' '}
+                  XP
+                </strong>
+                {' · '}
+                {recap.myReward.baseXp} from playing
+                {recap.myReward.mvpXp > 0
+                  ? ` + ${recap.myReward.mvpXp.toLocaleString(undefined, { maximumFractionDigits: 2 })} MVP bonus`
+                  : ''}
+                {recap.myReward.eloDelta !== null && (
+                  <>
+                    {' '}
+                    · Elo{' '}
+                    <strong>
+                      {recap.myReward.eloDelta >= 0 ? '+' : ''}
+                      {recap.myReward.eloDelta}
+                    </strong>
+                  </>
+                )}
+                <small className="hint">
+                  MVP bonus updates as votes arrive.
+                  {!recap.myReward.saved &&
+                    ' Save this seat to your account to keep your XP.'}
+                </small>
+              </p>
+            )}
+            {/* A game the AI Storyteller ran has no Storyteller to rate. */}
+            {recap.storyteller !== 'ai' && (
+              <RecapRating game={recap.id} explain />
+            )}
+            {/* Players rate the script; the Storyteller gets their
+              own form. The dialog itself holds tutorials, so ignore blockers. */}
+            <InlineFeedback
+              context={game.host ? 'storyteller' : 'script'}
+              subject={game.script}
+              occasion={`recap:${recap.id}`}
+              respectBlockers={false}
+            />
+          </div>
+          {error && (
+            <p className="error" role="alert">
+              {error}
             </p>
           )}
-          {/* A game the AI Storyteller ran has no Storyteller to rate. */}
-          {recap.storyteller !== 'ai' && (
-            <RecapRating game={recap.id} explain />
+          {!online && (
+            <output className="muted">
+              Reconnecting. You can vote and return to the lobby once you are
+              connected.
+            </output>
           )}
-          {/* Players rate the script; the Storyteller gets their
-              own form. The dialog itself holds tutorials, so ignore blockers. */}
-          <InlineFeedback
-            context={game.host ? 'storyteller' : 'script'}
-            subject={game.script}
-            occasion={`recap:${recap.id}`}
-            respectBlockers={false}
-          />
-        </div>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {!online && (
-          <output className="muted">
-            Reconnecting. You can vote and return to the lobby once you are
-            connected.
-          </output>
-        )}
-        <div className="mvp-actions">
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() => void act('leaveLobby')}
-          >
-            {game.host ? 'Return home' : 'Leave lobby'}
-          </button>
-          <button
-            className="primary"
-            disabled={busy || !online}
-            onClick={() => void act('returnLobby')}
-          >
-            Return to lobby
-          </button>
+          <div className="mvp-actions">
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => void act('leaveLobby')}
+            >
+              {game.host ? 'Return home' : 'Leave lobby'}
+            </button>
+            <button
+              className="primary"
+              disabled={busy || !online}
+              onClick={() => void act('returnLobby')}
+            >
+              Return to lobby
+            </button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

@@ -4002,7 +4002,7 @@ h3,
 }
 /* On a wide screen the circle stands left of the seat card, the actions
    and the roster. */
-@media (min-width: 1100px) {
+@media (min-width: 1000px) {
   .player-lobby {
     grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
     grid-template-rows: auto auto auto 1fr;
@@ -4135,20 +4135,81 @@ h3,
    color (a finished game may show every seat's team) and the Return buttons.
    The verdict, the votes left and the buttons stay in view; the grid and the
    rating prompts scroll between them. */
-.mvp-dialog {
+.mvp-dialog,
+.game-end-panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 0;
+}
+.mvp-dialog {
   max-height: 90dvh;
+}
+/* Over the scene of the side that won (app/styles/scenes.css) the popup has
+   no frame of its own: the verdict stands in the sky, and what there is to
+   do sits in a gold frame under it. The picture keeps the room the frame
+   does not need, less on a low screen. */
+.mvp-dialog[data-side] {
+  top: 0;
+  gap: 0;
+  width: min(var(--popup-width), 100vw);
+  height: 100dvh;
+  max-height: none;
+  padding: 0 14px max(14px, env(safe-area-inset-bottom, 0px));
+  translate: -50% 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.popup-veil:has(~ .mvp-dialog[data-side]) {
+  background: none;
+}
+.mvp-dialog[data-side] .game-end-verdict {
+  flex: none;
+  min-height: min(290 * var(--u), 100dvh - 500px);
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 8px 14px;
+  text-shadow:
+    0 2px 6px var(--night),
+    0 0 16px var(--night);
+}
+.mvp-dialog[data-side] .game-end-panel {
+  padding: 16px 14px 14px;
+  border-radius: var(--shape-gold);
+  background: var(--frame-gold) var(--plate-top);
+  box-shadow: var(--frame-gold-line);
+}
+.mvp-dialog[data-side] .mvp-prompt {
+  padding-top: 0;
+  border-top: 0;
+}
+.mvp-dialog[data-side] .game-end-length {
+  color: var(--soft);
+}
+/* On a wide screen the picture stands whole on the left, and the verdict and
+   the frame take the right. */
+@media (min-width: 1000px) {
+  .mvp-dialog[data-side] {
+    left: 68%;
+  }
+  .mvp-dialog[data-side] .game-end-verdict {
+    min-height: 0;
+    padding-top: 40px;
+  }
+}
+/* Too low for a list that scrolls by itself: the whole popup does. */
+@media (max-height: 480px) {
+  .mvp-dialog[data-side] {
+    overflow-y: auto;
+  }
+  .mvp-dialog[data-side] :is(.game-end-panel, .game-end-body) {
+    flex: none;
+    overflow: visible;
+  }
 }
 .game-end-verdict {
   align-items: center;
   gap: 4px;
   text-align: center;
-}
-.game-end-emblem {
-  color: var(--gold);
-  filter: drop-shadow(0 0 8px var(--fire));
 }
 .game-end-verdict[data-side='good'] h2 {
   color: var(--good-text);
@@ -4163,6 +4224,9 @@ h3,
   font-weight: 400;
   line-height: 1.1;
   overflow-wrap: anywhere;
+}
+.game-end-verdict:is([data-side='good'], [data-side='evil']) h2 {
+  font-size: 3.375rem;
 }
 .game-end-detail {
   margin: 0;

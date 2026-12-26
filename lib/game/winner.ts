@@ -85,7 +85,7 @@ export function winnerSentence(label: string) {
 export type WinnerVerdict = {
   /** The winning side when the label names one; null for other endings. */
   side: 'good' | 'evil' | null;
-  /** "Good wins.", "Evil wins.", or the label itself for other endings. */
+  /** "Good Wins", "Evil Wins", or the label as a sentence for other endings. */
   headline: string;
   /** The Traveler result or another note, as a sentence; null when none. */
   detail: string | null;
@@ -105,7 +105,7 @@ function travelerLine(travelers: TravelerWinner[] | null) {
 }
 
 /**
- * The winner label as a short headline ("Good wins.") and, on its own line,
+ * The winner label as a short headline ("Good Wins") and, on its own line,
  * any Traveler result ("The Traveler Sam (Guardian) also wins.") or other
  * note. Labels that do not start with a team (e.g. "Canceled by
  * administration") become the headline unchanged, with a full stop.
@@ -125,7 +125,7 @@ export function winnerVerdict(label: string): WinnerVerdict {
     };
   return {
     side,
-    headline: `${team} wins.`,
+    headline: `${side === 'good' ? 'Good' : 'Evil'} Wins`,
     detail: note ? sentence(note) : travelerLine(travelers),
   };
 }

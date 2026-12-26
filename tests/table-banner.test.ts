@@ -33,7 +33,14 @@ void test('the headline is the phase, with the day above it by day', () => {
   });
   assert.deepEqual(
     phaseHeadline({ ...game('ended', 'Ended', 3, 3), winner: 'Good' }),
-    { title: 'Good wins.', day: null },
+    { title: 'Good Wins', day: null, detail: null },
+  );
+  assert.deepEqual(
+    phaseHeadline({
+      ...game('ended', 'Ended', 3, 3),
+      winner: 'Evil · Travelers: none won',
+    }),
+    { title: 'Evil Wins', day: null, detail: 'No Traveler wins.' },
   );
 });
 

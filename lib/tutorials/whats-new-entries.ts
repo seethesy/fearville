@@ -7,6 +7,15 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-26',
+    points: [
+      'Every phase of a game now has its own place: the town by night, the square by day, and the court with its stage for nominations and votes.',
+      'Night falls and the sun rises over the town itself, and a sign drops in for every other phase.',
+      'A death crosses out the player’s picture, and a wooden Doomed plank lands on a nominee the moment the votes are enough.',
+      'A game ends at the open town gate when Good wins, and under the burning chapel when Evil wins.',
+    ],
+  },
+  {
     date: '2026-12-25',
     points: [
       'Fearville has a new look: a moonlit town in blue and gold, with new frames, buttons and lettering on every screen, puzzles included.',

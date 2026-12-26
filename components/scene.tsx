@@ -19,6 +19,7 @@ import {
   type Place,
 } from '@/lib/scene';
 import { prefersReducedMotion } from '@/lib/motion';
+import { Blaze } from './scene-blaze';
 
 // The drawn scene behind a page: one night sky and moon, and the picture of
 // the place the page or the table's phase is in. Every measure is in the picture's
@@ -187,6 +188,29 @@ const DAY_BIRDS: readonly Bird[] = [
   [238, 160, 0.3, 14, 4, 6],
 ];
 
+const FIRE_BIRDS: readonly Bird[] = [
+  [190, 140, 0.5, 46, 15, 9],
+  [150, 128, 0.36, 60, 18, 12],
+  [226, 156, 0.3, 52, 12, 11],
+  [20, 150, 0.4, 34, 14, 10],
+  [300, 118, 0.32, 58, 12, 13],
+];
+
+/** The crow on the bare tree; it hops now and then. */
+function Crow() {
+  return (
+    <svg
+      className="scene-at scene-crow"
+      viewBox="0 0 30 30"
+      style={style({ '--x': 329, '--y': 276.5, '--w': 24, '--h': 24 })}
+    >
+      <path d="M2 8.5 7 6.3C8 4 10.2 3 12.3 3.6c2 .6 3 2.2 3.2 4.2 1.6 1.2 3.4 4 6.5 9.7-2.5-.6-3.7-.9-5-1.2-1 1.3-2.5 2-4.2 2l.4 3h1.7M10.5 21.3l-.5-3.2C7.8 17.2 6 14.6 6.3 11 6.4 9.9 6.5 9.2 6.7 8.6Z" />
+      <circle cx="9.8" cy="6.4" r=".95" />
+      <path d="M15.5 8.5C17 10 18.5 12.5 20 15" />
+    </svg>
+  );
+}
+
 const SPARKS = [
   [180, 300, -22, 0.2],
   [205, 290, 26, 0.9],
@@ -338,6 +362,46 @@ const PICTURES: Record<Place, () => ReactNode> = {
       <Art src="court.webp" at={[0, 0, 390, 400]} />
       <Ground y={400} />
       <Fog top={270} height={80} />
+    </>
+  ),
+  // Good won: the gate stands open and the sun comes up behind it.
+  good: () => (
+    <>
+      <Art src="good.webp" at={[0, 0, 390, 470]} />
+      <Ground y={470} />
+      <i
+        className="scene-at scene-sunglow"
+        style={style({ '--x': 45, '--y': 130, '--w': 300, '--h': 260 })}
+      />
+      <Fog top={300} height={80} />
+    </>
+  ),
+  // Evil won: the chapel burns. The face in the smoke drifts between the sky
+  // and the town, and the fire burns between the chapel and the graves.
+  evil: () => (
+    <>
+      <Art src="evil-sky.webp" at={[0, 0, 390, 470]} />
+      <div className="scene-face">
+        <Art src="evil-hood.webp" at={[0, 0, 390, 470]} />
+        <Art src="evil-eyes.webp" at={[0, 0, 390, 470]} />
+        <Art src="evil-grin.webp" at={[0, 0, 390, 470]} />
+      </div>
+      <Birds of={FIRE_BIRDS} />
+      <Art src="evil-town.webp" at={[0, 0, 390, 470]} />
+      <i
+        className="scene-at scene-firelight"
+        style={style({ '--x': 20, '--y': 92, '--w': 240, '--h': 240 })}
+      />
+      <Blaze />
+      <Art src="evil-front.webp" at={[0, 0, 390, 470]} />
+      <Ground y={470} />
+      <i
+        className="scene-at scene-firelight scene-heat"
+        style={style({ '--x': 0, '--y': 110, '--w': 280, '--h': 230 })}
+      />
+      <Crow />
+      <Fog top={300} height={90} />
+      <Fog top={370} height={80} slow />
     </>
   ),
 };

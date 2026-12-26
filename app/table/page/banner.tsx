@@ -53,7 +53,7 @@ export function PhaseBanner({
   | 'setActiveTab'
   | 'compact'
 >) {
-  const { title, day } = phaseHeadline(game);
+  const { title, day, detail } = phaseHeadline(game);
   const page = tab === 'flow' ? null : pageTitle(game, tab);
   // A new phase by day: its sign drops in, and the title follows it.
   const sign = usePhaseSign(game, title);
@@ -93,6 +93,7 @@ export function PhaseBanner({
           {!page && <TableFacts game={game} />}
         </div>
         <h1>{page ?? title}</h1>
+        {detail && !page && <p className="phase-detail">{detail}</p>}
       </div>
       {controls.length > 0 && (
         <div className="timer-actions" data-tutorial="timer-actions">

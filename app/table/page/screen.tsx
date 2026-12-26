@@ -145,7 +145,7 @@ export function TableScreen({
               sideClassName="table-header"
               backdrop={
                 <Scene
-                  place={tablePlace(game.phase, setup)}
+                  place={tablePlace(game, setup)}
                   strip={tab !== 'flow' && !setup}
                 />
               }

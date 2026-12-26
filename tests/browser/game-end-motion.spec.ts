@@ -18,7 +18,7 @@ import {
 } from './support';
 
 /** The game-end popup, named by its verdict. */
-const gameEnd = (page: Page) => page.getByRole('dialog', { name: /wins\.$/ });
+const gameEnd = (page: Page) => page.getByRole('dialog', { name: / Wins$/ });
 const entering = (page: Page) => page.locator('.game-end-entrance');
 
 /** Opens a live game with animations on: the suite switches them off. */
@@ -144,7 +144,7 @@ for (const [label, viewport] of [
       const took = d.end - d.start;
       expect(took).toBeGreaterThan(1_500);
       expect(took).toBeLessThan(2_600);
-      await expect(gameEnd(page)).toContainText('Good wins.');
+      await expect(gameEnd(page)).toContainText('Good Wins');
       await expect(
         gameEnd(page).getByRole('button', { name: 'Return to lobby' }),
       ).toBeEnabled();
@@ -172,7 +172,7 @@ for (const [label, viewport] of [
       await endGame(page);
       await expect(entering(page)).toBeVisible();
       await page.reload();
-      await expect(gameEnd(page)).toContainText('Good wins.');
+      await expect(gameEnd(page)).toContainText('Good Wins');
       await expect(entering(page)).toHaveCount(0);
     });
 
@@ -182,7 +182,7 @@ for (const [label, viewport] of [
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await openGame(page);
       await endGame(page);
-      await expect(gameEnd(page)).toContainText('Good wins.');
+      await expect(gameEnd(page)).toContainText('Good Wins');
       await expect(entering(page)).toHaveCount(0);
       const running = await gameEnd(page).evaluate(
         (popup) =>

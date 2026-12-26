@@ -11,7 +11,7 @@ export const GAME_END_HEADER = 150;
 export const GAME_END_PROMPT = 420;
 /** The first player, and how long each takes to arrive. */
 export const GAME_END_PLAYERS = 650;
-export const GAME_END_PLAYER = 340;
+export const GAME_END_PLAYER = 400;
 /** The buttons follow the last player by this much, then rise for this long. */
 export const GAME_END_BUTTONS_GAP = 240;
 export const GAME_END_BUTTONS = 320;

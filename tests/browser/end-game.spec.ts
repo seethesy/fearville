@@ -19,13 +19,13 @@ import {
 } from './support';
 
 // The popup's short verdict, with the Traveler result on its own line.
-const VERDICT = 'Good wins.';
+const VERDICT = 'Good Wins';
 const TRAVELER = /^The Traveler Player \d+ \(Guardian\) also wins\.$/;
 // Session Recap keeps one sentence, never "also win wins".
 const WINNER = /^Good wins and the Traveler Player \d+ \(Guardian\) also wins$/;
 
 /** The game-end popup, named by its verdict. */
-const gameEnd = (page: Page) => page.getByRole('dialog', { name: /wins\.$/ });
+const gameEnd = (page: Page) => page.getByRole('dialog', { name: / Wins$/ });
 
 /** Text in the verdict, the MVP prompt and the MVP cards below 4.5:1. */
 function lowContrast(popup: Locator) {

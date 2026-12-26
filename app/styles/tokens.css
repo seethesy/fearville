@@ -56,6 +56,9 @@
   /* A count of things waiting; its white figure passes 4.5 to 1. */
   --count: #c93a22;
   --count-text: #ffffff;
+  /* The two outer reds of a drawn flame; its middle is fire and gold. */
+  --flame-edge: #8f2d20;
+  --flame: #d8452c;
 
   /* Teams: the color itself, its outline, its dark fill, and the darkest
      step, for a drawing on a tile filled with the color. `--evil` is the

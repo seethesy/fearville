@@ -422,10 +422,10 @@ html[data-first-open='reopen'] body {
   animation: moment-fade-in 400ms linear both;
 }
 /* On the table's other pages the whole scene stands in for their strip. */
-[data-sky-open] .table-shell > .scene {
+:is([data-sky-open], [data-ending]) .table-shell > .scene {
   position: fixed;
 }
-[data-sky-open] .table-shell > .scene .scene-sky {
+:is([data-sky-open], [data-ending]) .table-shell > .scene .scene-sky {
   /* Over its place for a scrolled page. */
   animation: none !important;
   transform: none !important;
@@ -1221,6 +1221,9 @@ html[data-first-open='reopen'] body {
    dimmed and comes up to full as the entrance ends), then the buttons and
    the rest of the popup rise. Times come from gameEndTimeline as custom
    properties; without `.game-end-entrance` the popup is its finished self. */
+[data-ending] .table-shell > :not(.scene) {
+  opacity: 0;
+}
 .game-end-entrance {
   animation: game-end-fade 420ms linear both;
 }
@@ -1231,15 +1234,15 @@ html[data-first-open='reopen'] body {
   animation: game-end-rise 320ms var(--ease-out) var(--game-end-prompt) both;
 }
 .game-end-entrance .mvp-candidate[data-entrance='won'] {
-  animation: game-end-pop 340ms var(--ease-pop) var(--game-end-at) both;
+  animation: game-end-pop 400ms var(--ease-pop) var(--game-end-at) both;
 }
 .game-end-entrance .mvp-candidate[data-entrance='lost'] {
   animation:
-    game-end-dim 340ms linear var(--game-end-at) both,
+    game-end-dim 400ms linear var(--game-end-at) both,
     game-end-undim 220ms linear var(--game-end-buttons) forwards;
 }
 .game-end-entrance .game-end-body > :not(.mvp-list),
-.game-end-entrance > .error,
+.game-end-entrance .game-end-panel > .error,
 .game-end-entrance .mvp-actions {
   animation: game-end-rise 320ms var(--ease-out) var(--game-end-buttons) both;
 }

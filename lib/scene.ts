@@ -1,4 +1,5 @@
 import type { Phase } from './game/types.ts';
+import { winnerVerdict } from './game/winner.ts';
 
 // Where a page stands in the moonlit town: the places, the moon's spot in
 // each, the place of each phase at a table, and the place this tab was in
@@ -15,13 +16,16 @@ export type Place =
   | 'square'
   | 'night'
   | 'day'
-  | 'court';
+  | 'court'
+  | 'good'
+  | 'evil';
 
 /**
  * The moon in each place: its middle (x, y) in a picture 390 wide, and its
  * size next to the lake's, the largest. Over the dark hill it is just out of
- * sight above the page. The day and the court are painted sky and all: their
- * moon is behind the picture, small, and rises from there at night.
+ * sight above the page. The day, the court and both endings are painted sky
+ * and all: their moon is behind the picture, small, and rises from there at
+ * night.
  */
 export const MOON: Record<Place, readonly [number, number, number]> = {
   gate: [195, 146, 0.55],
@@ -34,6 +38,8 @@ export const MOON: Record<Place, readonly [number, number, number]> = {
   night: [196, 166, 0.28],
   day: [290, 60, 0.2],
   court: [300, 80, 0.2],
+  good: [195, 220, 0.2],
+  evil: [300, 80, 0.2],
 };
 
 /** The place behind each main destination (`active` in the hub's shell). */
@@ -51,8 +57,9 @@ export function placeOf(active: string, own?: Place): Place {
 }
 
 /**
- * The place of a table's phase. It follows the phase alone, so everyone at a
- * table stands in the same place and it tells nothing about a player.
+ * The place of a table's phase. It follows the phase and, once the game has
+ * ended, the winner alone, so everyone at a table stands in the same place
+ * and it tells nothing about a player.
  */
 const PHASE_PLACES: Record<Phase, Place> = {
   lobby: 'square',
@@ -66,9 +73,18 @@ const PHASE_PLACES: Record<Phase, Place> = {
   ended: 'square',
 };
 
-/** The place behind a table; the Storyteller prepares a game by night. */
-export function tablePlace(phase: Phase, setup = false): Place {
-  return phase === 'lobby' && setup ? 'night' : PHASE_PLACES[phase];
+/**
+ * The place behind a table. The Storyteller prepares a game by night. A game
+ * that Good or Evil won ends in that side's own place; one that ended with
+ * no winner stays in the square.
+ */
+export function tablePlace(
+  { phase, winner }: { phase: Phase; winner: string },
+  setup = false,
+): Place {
+  if (phase === 'lobby' && setup) return 'night';
+  const side = phase === 'ended' ? winnerVerdict(winner).side : null;
+  return side ?? PHASE_PLACES[phase];
 }
 
 /** How long a change of place takes, in milliseconds. */

@@ -1,5 +1,5 @@
-- dialog "Good wins.":
-  - heading "Good wins." [level=2]
+- dialog "Good Wins":
+  - heading "Good Wins" [level=2]
   - paragraph: The Traveler Player 9 (Guardian) also wins.
   - paragraph: /Game length [\d,.]+[bkmBKM]+ \d+[hmsp]+/
   - paragraph:

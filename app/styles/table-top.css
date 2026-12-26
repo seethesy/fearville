@@ -146,6 +146,16 @@
     0 0 18px var(--night);
   overflow-wrap: anywhere;
 }
+/* The Traveler result under a finished game's verdict. */
+.phase-detail {
+  margin: 6px 0 0;
+  color: var(--bright);
+  font-weight: 600;
+  text-shadow:
+    0 1px 4px var(--night),
+    0 0 12px var(--night);
+  overflow-wrap: anywhere;
+}
 .phase-facts summary {
   position: relative;
   display: inline-flex;
