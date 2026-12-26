@@ -1,93 +1,93 @@
 - main:
-  - region "Sandbox point of view":
-    - strong: /Viewing as Player \d+/
-    - paragraph: Sandbox · timers disabled
-    - text: ""
-    - radiogroup "Point of view":
-      - radio "Storyteller"
-      - radio "Player 1"
-      - radio "Player 2"
-      - radio "Player 3"
-      - radio "Player 4"
-      - radio "Player 5"
-      - radio "Player 6"
-      - radio "Player 7"
-      - radio "Player 8"
-      - radio "Player 9"
-      - radio /Player \d+/
-      - radio /Player \d+/
-      - radio /Player \d+/ [checked]
-  - button "Night 2, back to the game"
-  - button "Copy table code QANGTW"
-  - heading "Notes" [level=1]
-  - status:
-    - strong: Your night choice is waiting.
-    - button "Go to Tonight"
-  - tabpanel "Notes":
-    - tablist "Notes":
-      - tab "Players" [selected]
-      - tab "Roles"
-      - tab "My notes"
-    - tabpanel "Players":
-      - region "Players":
-        - list:
-          - listitem:
-            - button "1 Player 1 Alive No guess":
-              - text: ""
-              - strong: Player 1
-              - text: ""
-          - listitem:
-            - button "2 Player 2 Alive No guess":
-              - text: ""
-              - strong: Player 2
-              - text: ""
-          - listitem:
-            - button "3 Player 3 Alive No guess":
-              - text: ""
-              - strong: Player 3
-              - text: ""
-          - listitem:
-            - button "4 Player 4 Alive No guess":
-              - text: ""
-              - strong: Player 4
-              - text: ""
-          - listitem:
-            - button "5 Player 5 Alive No guess":
-              - text: ""
-              - strong: Player 5
-              - text: ""
-          - listitem:
-            - button "6 Player 6 Alive No guess":
-              - text: ""
-              - strong: Player 6
-              - text: ""
-          - listitem:
-            - button "7 Player 7 Alive No guess":
-              - text: ""
-              - strong: Player 7
-              - text: ""
-          - listitem:
-            - button "8 Player 8 Alive No guess":
-              - text: ""
-              - strong: Player 8
-              - text: ""
-          - listitem:
-            - button "9 Player 9 Alive No guess":
-              - text: ""
-              - strong: Player 9
-              - text: ""
-          - listitem:
-            - button /\d+ Player \d+ Alive No guess/:
-              - text: ""
-              - strong: /Player \d+/
-              - text: ""
-          - listitem:
-            - button /\d+ Player \d+ Alive No guess/:
-              - text: ""
-              - strong: /Player \d+/
-              - text: ""
-          - listitem:
-            - button /\d+ Player \d+ Alive You/:
-              - text: ""
-              - strong: /Player \d+/
-              - text: ""
+    - region "Sandbox point of view":
+        - strong: /Viewing as Player \d+/
+        - paragraph: Sandbox · timers disabled
+        - text: ''
+        - radiogroup "Point of view":
+            - radio "Storyteller"
+            - radio "Player 1"
+            - radio "Player 2"
+            - radio "Player 3"
+            - radio "Player 4"
+            - radio "Player 5"
+            - radio "Player 6"
+            - radio "Player 7"
+            - radio "Player 8"
+            - radio "Player 9"
+            - radio /Player \d+/
+            - radio /Player \d+/
+            - radio /Player \d+/ [checked]
+    - button "Night 2, back to the game"
+    - button "Copy table code QANGTW"
+    - heading "Notes" [level=1]
+    - status:
+        - strong: Your night choice is waiting.
+        - button "Go to Tonight"
+    - tabpanel "Notes":
+        - tablist "Notes":
+            - tab "Players" [selected]
+            - tab "Roles"
+            - tab "My notes"
+        - tabpanel "Players":
+            - region "Players":
+                - list:
+                    - listitem:
+                        - button "1 Player 1 Alive No guess":
+                            - text: ''
+                            - strong: Player 1
+                            - text: ''
+                    - listitem:
+                        - button "2 Player 2 Alive No guess":
+                            - text: ''
+                            - strong: Player 2
+                            - text: ''
+                    - listitem:
+                        - button "3 Player 3 Alive No guess":
+                            - text: ''
+                            - strong: Player 3
+                            - text: ''
+                    - listitem:
+                        - button "4 Player 4 Alive No guess":
+                            - text: ''
+                            - strong: Player 4
+                            - text: ''
+                    - listitem:
+                        - button "5 Player 5 Alive No guess":
+                            - text: ''
+                            - strong: Player 5
+                            - text: ''
+                    - listitem:
+                        - button "6 Player 6 Alive No guess":
+                            - text: ''
+                            - strong: Player 6
+                            - text: ''
+                    - listitem:
+                        - button "7 Player 7 Alive No guess":
+                            - text: ''
+                            - strong: Player 7
+                            - text: ''
+                    - listitem:
+                        - button "8 Player 8 Alive No guess":
+                            - text: ''
+                            - strong: Player 8
+                            - text: ''
+                    - listitem:
+                        - button "9 Player 9 Alive No guess":
+                            - text: ''
+                            - strong: Player 9
+                            - text: ''
+                    - listitem:
+                        - button /\d+ Player \d+ Alive No guess/:
+                            - text: ''
+                            - strong: /Player \d+/
+                            - text: ''
+                    - listitem:
+                        - button /\d+ Player \d+ Alive No guess/:
+                            - text: ''
+                            - strong: /Player \d+/
+                            - text: ''
+                    - listitem:
+                        - button /\d+ Player \d+ Alive You/:
+                            - text: ''
+                            - strong: /Player \d+/
+                            - text: ''

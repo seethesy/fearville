@@ -626,11 +626,38 @@ export async function placeRoleSet(page: Page, { curses = true } = {}) {
  * timer). Call `page.unrouteAll({ behavior: 'ignoreErrors' })` before the
  * test ends so a poll in flight does not read a disposed response.
  */
+/** The player tiles of a night choice in the Tonight card. */
+export const choiceTiles = (page: Page, label: string | RegExp) =>
+  page
+    .getByRole('region', { name: 'Tonight' })
+    .getByRole('group', { name: label });
+
+/** One tile of a night choice: its name may go on with the viewer's note. */
+export const playerTile = (choose: Locator, name: string) =>
+  choose
+    .getByRole('button')
+    .filter({ has: choose.page().getByText(name, { exact: true }) });
+
+/** The names on the tiles that can be chosen, once one can be. */
+export async function openTiles(choose: Locator) {
+  const open = choose.getByRole('button', { disabled: false });
+  await expect(open.first()).toBeVisible();
+  return open.locator('strong').allInnerTexts();
+}
+
 export async function patchViews(
   page: Page,
   patch: (view: Record<string, unknown>) => void,
   /** Drop the socket's deltas, so the page only changes on whole views. */
-  { dropDeltas = false } = {},
+  {
+    dropDeltas = false,
+    answer,
+  }: {
+    dropDeltas?: boolean;
+    /** Answer an action in the server's place: an error, '' for taken, or
+     * null to pass it on; 'drop' cuts the connection. */
+    answer?: (command: Record<string, unknown>) => string | null;
+  } = {},
 ) {
   await page.route('**/api/game?*', async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback();
@@ -641,7 +668,27 @@ export async function patchViews(
   });
   await page.routeWebSocket(/\/api\/table\/socket/, (ws: WebSocketRoute) => {
     const server = ws.connectToServer();
-    ws.onMessage((message) => server.send(message));
+    ws.onMessage((message) => {
+      const frame = JSON.parse(String(message)) as {
+        type?: string;
+        id?: string;
+        command?: Record<string, unknown>;
+      };
+      const error =
+        frame.type === 'action' ? answer?.(frame.command ?? {}) : null;
+      if (error === undefined || error === null) server.send(message);
+      else if (error === 'drop') void ws.close();
+      else
+        ws.send(
+          JSON.stringify({
+            type: 'ack',
+            id: frame.id,
+            ok: !error,
+            status: error ? 400 : 200,
+            ...(error ? { error } : {}),
+          }),
+        );
+    });
     server.onMessage((message) => {
       const frame = JSON.parse(String(message)) as {
         type?: string;

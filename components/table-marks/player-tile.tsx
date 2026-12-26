@@ -57,7 +57,7 @@ export function PlayerTile({
     >
       <PlayerAvatar id={player.id} avatar={player.avatar} dead={player.dead} />
       <strong>{player.name}</strong>
-      {player.dead && <small>Dead</small>}
+      {player.dead && unavailable !== 'Dead' && <small>Dead</small>}
       {unavailable ? <small>{unavailable}</small> : note}
       {chosen && (
         <span className="player-tile-check">

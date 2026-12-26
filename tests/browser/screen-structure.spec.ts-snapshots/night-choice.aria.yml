@@ -25,23 +25,36 @@
       - text: Monster
       - heading "Your night choice" [level=2]
       - paragraph: Choose a player to kill tonight.
-      - text: Choose a player
-      - radiogroup "Choose a player":
-        - radio "Player 1"
-        - radio "Player 2"
-        - radio "Player 3"
-        - radio "Player 4"
-        - radio "Player 5"
-        - radio "Player 6"
-        - radio "Player 7"
-        - radio "Player 8"
-        - radio "Player 9"
-        - radio /Player \d+/: "Your note: Succubus, known Haunt"
-        - radio /Player \d+/: "Your note: Gargoyle, known Haunt"
-        - radio /Player \d+/ [disabled]: "Can’t pick: You can’t choose yourself."
-      - status: Select 1 more player.
-      - button "Confirm" [disabled]
-    - link "Puzzle Room Open":
+      - group "Choose a player":
+        - button "Player 1":
+          - strong: Player 1
+        - button "Player 2":
+          - strong: Player 2
+        - button "Player 3":
+          - strong: Player 3
+        - button "Player 4":
+          - strong: Player 4
+        - button "Player 5":
+          - strong: Player 5
+        - button "Player 6":
+          - strong: Player 6
+        - button "Player 7":
+          - strong: Player 7
+        - button "Player 8":
+          - strong: Player 8
+        - button "Player 9":
+          - strong: Player 9
+        - button /Player \d+ Succubus , known Haunt/:
+          - strong: /Player \d+/
+          - text: ""
+        - button /Player \d+ Gargoyle , known Haunt/:
+          - strong: /Player \d+/
+          - text: ""
+        - button /Player \d+ You can’t choose yourself\./ [disabled]:
+          - strong: /Player \d+/
+          - text: ""
+      - status: Choose a player.
+      - button "Choose a player" [disabled]
+    - link "Puzzle Room":
       - /url: /puzzles
       - strong: Puzzle Room
-      - text: ""

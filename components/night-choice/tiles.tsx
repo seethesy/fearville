@@ -1,0 +1,87 @@
+'use client';
+import { Check, CircleHelp } from 'lucide-react';
+import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
+import { useNotebook } from '@/components/player-notes';
+import { role } from '@/lib/game/types';
+import type { GameView } from '@/lib/game/view';
+
+type Options = NonNullable<GameView['nightChoice']>['options'];
+
+/** What this player already knows or guessed about a seat: a Haunt the
+ * Horror sees, or their own note. Never another player's role or team. */
+function useOwnNotes(game: GameView) {
+  const guesses = useNotebook(game)?.players ?? {};
+  return (option: Options[number]) => {
+    const guess = guesses[option.id];
+    const name = option.knownRole ?? role(guess?.role ?? '')?.name;
+    if (!name) return null;
+    const sure = option.knownRole
+      ? 'known Haunt'
+      : guess?.confidence === 'confirmed'
+        ? 'confirmed'
+        : guess?.confidence === 'suspected'
+          ? 'maybe'
+          : '';
+    return (
+      <small className="tile-note" data-sure={sure || undefined}>
+        {sure === 'maybe' ? (
+          <CircleHelp aria-hidden="true" />
+        ) : (
+          sure && <Check aria-hidden="true" />
+        )}
+        <span>{name}</span>
+        {sure && <span className="sr-only">, {sure}</span>}
+      </small>
+    );
+  };
+}
+
+/** The players a night choice may name, in seat order, with their pictures.
+ * One who cannot be chosen is gray and says why. */
+export function ChoiceTiles({
+  game,
+  label,
+  options,
+  chosen,
+  onChoose,
+}: {
+  game: GameView;
+  label: string;
+  options: Options;
+  chosen: string[];
+  onChoose: (id: string) => void;
+}) {
+  const note = useOwnNotes(game);
+  const seats = new Map(game.players.map((p) => [p.id, p]));
+  return (
+    <PlayerTiles label={label} across={options.length > 12 ? 4 : 3}>
+      {options.map((option) => {
+        const seat = seats.get(option.id);
+        const dead = seat ? !seat.alive : false;
+        return (
+          <PlayerTile
+            key={option.id}
+            player={{
+              id: option.id,
+              name: option.name,
+              avatar: seat?.avatar,
+              dead,
+            }}
+            chosen={chosen.includes(option.id)}
+            unavailable={
+              option.eligible
+                ? undefined
+                : option.id === game.me
+                  ? 'You can’t choose yourself.'
+                  : dead
+                    ? 'Dead'
+                    : 'Not tonight'
+            }
+            note={note(option)}
+            onChoose={() => onChoose(option.id)}
+          />
+        );
+      })}
+    </PlayerTiles>
+  );
+}

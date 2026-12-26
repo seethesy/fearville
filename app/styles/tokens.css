@@ -107,6 +107,18 @@
   --frame-gold: linear-gradient(var(--plate-top), var(--plate-end));
   --frame-gold-line:
     inset 0 0 0 2px var(--gold-line), 0 0 0 2px var(--ink), 0 6px 14px #0008;
+  /* The fuse that times a night choice: its rope, the rope in the last 20
+     seconds, and the spark at its end. */
+  --rope-light: #d8a65c;
+  --rope-dark: #a8742a;
+  --rope-hot-light: #ff8f66;
+  --rope-hot-dark: #b23a2a;
+  --spark: radial-gradient(
+    #fff6d8 12%,
+    #ffb54a 30%,
+    #ff7a2a80 52%,
+    transparent 70%
+  );
   /* Chosen or lit: the gold outline and its glow. */
   --frame-chosen: linear-gradient(#27505a, #10292f);
   --frame-chosen-line:

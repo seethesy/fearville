@@ -2526,140 +2526,6 @@ h3,
   font-size: 1.75rem;
 }
 
-/* A player's night (app/table/page/night.tsx): the Tonight card first, then
-   the vigil or the Puzzle Room, then their own character. Two columns on a
-   PC. The compact rows name `.panel` too, to outrank the phone padding in
-   app/styles/hub/shell-3.css. */
-.night-screen {
-  display: grid;
-  gap: 16px;
-  align-items: start;
-  min-width: 0;
-}
-@media (min-width: 801px) {
-  .night-screen {
-    grid-template-columns: minmax(0, 1fr) 380px;
-  }
-}
-.night-side {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-.tonight-card {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.tonight-card[data-state='ended'],
-.tonight-card[data-state='closed'] {
-  /* Nothing left to act on. */
-  background: var(--frame-quiet);
-  box-shadow: var(--frame-quiet-line);
-}
-.tonight-card[data-urgent] {
-  box-shadow:
-    inset 0 0 0 2px var(--evil),
-    0 0 0 2px var(--ink),
-    0 0 14px color-mix(in srgb, var(--red-top) 45%, transparent);
-}
-.tonight-card h2,
-.tonight-card > p {
-  margin: 0;
-}
-/* The night choice's countdown: the time in words beside the title, then a
-   bar that shortens with it. */
-.choice-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-.choice-head h2 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-.choice-timer {
-  display: grid;
-  flex: none;
-  justify-items: end;
-  text-align: right;
-}
-.choice-timer strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-figures);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--bright);
-  font-size: 1.75rem;
-  line-height: 1.1;
-}
-.choice-timer strong svg {
-  width: 19px;
-  height: 19px;
-  color: var(--gold);
-}
-.choice-timer.timer-urgent strong svg {
-  color: currentColor;
-}
-.choice-timer small {
-  color: var(--mute);
-  font-size: 0.8125rem;
-}
-.choice-timer.timer-urgent small {
-  font-weight: 700;
-}
-.choice-timer[data-ended] strong {
-  color: var(--muted-foreground);
-}
-.choice-meter {
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--night);
-  box-shadow: 0 0 0 1.5px var(--edge);
-}
-.choice-meter i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--gold-mid), var(--fire));
-  transition: width 0.2s ease;
-}
-.choice-meter[data-urgent] i {
-  background: var(--evil);
-}
-.choice-ended {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-.choice-ended svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: 2px;
-  color: var(--muted-foreground);
-}
-/* The role's icon beside the night choice's title. */
-.choice-role {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: var(--shape-field);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  color: var(--gold);
-}
-.choice-role .role-icon {
-  width: 28px;
-  height: 28px;
-}
 /* The sent card (app/table/page/ability-card.tsx): the chosen players with
    the ability's mark, the sent line, then the Storyteller's answer. */
 .ability-sent {
@@ -2670,6 +2536,7 @@ h3,
 .ability-targets {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 12px 20px;
   margin: 0;
   padding: 8px 0 0;
@@ -2679,19 +2546,19 @@ h3,
   display: grid;
   justify-items: center;
   gap: 6px;
-  max-width: 96px;
+  max-width: 118px;
   min-width: 0;
   text-align: center;
 }
 .ability-avatar {
   position: relative;
   display: inline-grid;
-  width: 56px;
-  height: 56px;
+  width: 84px;
+  height: 84px;
 }
 .ability-avatar .portrait-stage {
-  width: 56px;
-  height: 56px;
+  width: 84px;
+  height: 84px;
 }
 .ability-target-name {
   font-size: 0.875rem;
@@ -2705,7 +2572,9 @@ h3,
 .ability-made {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
+  text-align: center;
 }
 .ability-made p {
   margin: 0;
@@ -2714,9 +2583,10 @@ h3,
 .ability-status {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 .ability-status svg {
@@ -2727,8 +2597,10 @@ h3,
 .ability-answer {
   display: grid;
   gap: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+  padding: 12px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  text-align: center;
 }
 .ability-answer p {
   margin: 0;
@@ -2875,131 +2747,7 @@ h3,
   border: 1.5px solid var(--edge);
   border-radius: 50%;
 }
-.tonight-card .bubble-field {
-  margin-bottom: 0;
-}
-.night-choice-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.night-choice-actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.night-choice-actions svg {
-  width: 18px;
-  height: 18px;
-}
-@media (max-width: 800px) {
-  .night-choice-actions .primary {
-    flex: 1 1 100%;
-  }
-}
-.panel.vigil-card {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-}
-.vigil-scene {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--shape-field);
-  background: var(--well) var(--vigil-scene) center / cover;
-  box-shadow: 0 0 0 1.5px var(--edge);
-}
-.vigil-scene[data-pattern='board'] {
-  --vigil-scene: url('/rite/scenes/village-landscape.webp');
-}
-.vigil-scene[data-pattern='grid'] {
-  --vigil-scene: url('/rite/scenes/street-landscape.webp');
-}
-.vigil-scene[data-pattern='ritual'] {
-  --vigil-scene: url('/rite/scenes/gate-landscape.webp');
-}
-.vigil-scene[data-pattern='lab'] {
-  --vigil-scene: url('/rite/scenes/square-landscape.webp');
-}
-.vigil-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.vigil-text h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.vigil-text p {
-  margin: 0;
-  font-size: 0.85rem;
-}
-.vigil-members {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.vigil-status[data-turn] {
-  color: var(--gold);
-  font-weight: 700;
-}
-.vigil-card > button {
-  min-height: 44px;
-  padding: 0 16px;
-}
-@media (min-width: 801px) {
-  .panel.vigil-card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 0 0 16px;
-    overflow: hidden;
-  }
-  .vigil-scene {
-    width: 100%;
-    height: 96px;
-    border-radius: 0;
-  }
-  .vigil-text,
-  .vigil-card > button {
-    margin: 0 16px;
-  }
-  .vigil-text h2 {
-    font-size: 1.3rem;
-  }
-}
-.panel.puzzle-room-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  color: var(--foreground);
-  text-decoration: none;
-}
-.puzzle-room-row:hover {
-  filter: brightness(1.08);
-}
-.puzzle-room-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: var(--shape-field);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  color: var(--gold);
-}
-.puzzle-room-icon svg {
-  width: 22px;
-  height: 22px;
-}
-.puzzle-room-row strong {
-  flex: 1;
-}
+/* The puzzle of a player's vigil on its own screen. */
 .vigil-screen {
   display: grid;
   gap: 16px;
@@ -3018,26 +2766,6 @@ h3,
 }
 .vigil-screen .night-choice-notice {
   margin: 0;
-}
-
-/* Divine Celestials night choices */
-.night-guesses {
-  display: grid;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-.night-guess-row {
-  display: grid;
-  gap: 0.5rem;
-  min-width: 0;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--line);
-}
-.night-guess-row > .bubble-field {
-  margin-bottom: 0;
-}
-.night-guess-row > .text-action {
-  justify-self: start;
 }
 
 /* Seat portraits remain decorative: names and life status stay readable. */

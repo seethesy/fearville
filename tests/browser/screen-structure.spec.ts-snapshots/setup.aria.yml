@@ -1,151 +1,151 @@
 - main:
-  - region "Sandbox point of view":
-    - strong: Storyteller view
-    - paragraph: Sandbox · timers disabled
-    - text: ""
-    - radiogroup "Point of view":
-      - radio "Storyteller" [checked]
-      - radio "Player 1"
-      - radio "Player 2"
-      - radio "Player 3"
-      - radio "Player 4"
-      - radio "Player 5"
-      - radio "Player 6"
-      - radio "Player 7"
-      - radio "Player 8"
-      - radio "Player 9"
-      - radio /Player \d+/
-      - radio /Player \d+/
-      - radio /Player \d+/
-  - button "Lobby, back to the game"
-  - button "Copy table code QALOBY"
-  - button /\d+ seated/
-  - heading "Setup" [level=1]
-  - tabpanel "Setup":
-    - navigation "Setup steps":
-      - list:
-        - listitem:
-          - button "Roles, something left to do"
-        - listitem:
-          - button "Seats, something left to do"
-        - listitem:
-          - button "Setup, something left to do"
-        - listitem:
-          - button "Night Rite, done"
-    - region "Roles step":
-      - heading "Script and role set" [level=2]
-      - text: Script
-      - 'button "Script: Horrors of Fearville Plus"'
-      - text: Preset
-      - 'button "Preset: Choose…"'
-      - button "Randomize"
-      - heading "Role distribution" [level=3]
-      - paragraph: Standard counts are visible to everyone at the table.
-      - button "Change role distribution"
-      - heading "Role set" [level=2]
-      - paragraph: Tap characters and curses to build the role set, or start from a preset or Randomize above. Save it, then place each role on a seat in the Seats step.
-      - paragraph:
-        - strong: /0 \/ \d+ selected/
-      - region "Balance (Storyteller only)":
-        - heading "Balance" [level=3]
-        - status: No verdict yet
-        - paragraph: Choose Villagers and Evil roles to compare the teams.
-        - button "Good strength none in play"
-        - button "Evil strength none in play"
-      - heading "Villagers · 0 / 8" [level=3]
-      - group "Villagers":
-        - text: ""
-        - button "Doctor": Strength 4 of 5
-        - button "About Doctor"
-        - button "Detective": Strength 4 of 5
-        - button "About Detective"
-        - button "Watchman": Strength 4 of 5
-        - button "About Watchman"
-        - button "Judge": Strength 4 of 5
-        - button "About Judge"
-        - button "Mortician": Strength 3 of 5
-        - button "About Mortician"
-        - button "Vigilante": Strength 4 of 5
-        - button "About Vigilante"
-        - button "Librarian": Strength 2 of 5
-        - button "About Librarian"
-        - button "Teacher": Strength 2 of 5
-        - button "About Teacher"
-        - button "Carpenter": Strength 2 of 5
-        - button "About Carpenter"
-        - button "Mayor": Strength 2 of 5
-        - button "About Mayor"
-        - button "Hunter": Strength 2 of 5
-        - button "About Hunter"
-        - button "Apothecary": Strength 2 of 5
-        - button "About Apothecary"
-        - button "Tracker": Strength 3 of 5
-        - button "About Tracker"
-        - button "Medium": Strength 3 of 5
-        - button "About Medium"
-        - button "Body Double": Strength 4 of 5
-        - button "About Body Double"
-        - button "Pastor": Strength 3 of 5
-        - button "About Pastor"
-        - button "Magistrate": Strength 3 of 5
-        - button "About Magistrate"
-        - button "Exorcist": Strength 2 of 5
-        - button "About Exorcist"
-      - heading "Travelers · 0 / 1" [level=3]
-      - group "Travelers":
-        - text: ""
-        - button "Executioner": Leans Evil
-        - button "About Executioner"
-        - button "Drifter": Neutral
-        - button "About Drifter"
-        - button "Guardian": Leans Good
-        - button "About Guardian"
-        - button "Juror": Leans Evil
-        - button "About Juror"
-      - heading "Haunts · 0 / 2" [level=3]
-      - group "Haunts":
-        - text: ""
-        - button "Banshee": Strength 2 of 5
-        - button "About Banshee"
-        - button "Basilisk": Strength 4 of 5
-        - button "About Basilisk"
-        - button "Gargoyle": Strength 3 of 5
-        - button "About Gargoyle"
-        - button "Succubus": Strength 4 of 5
-        - button "About Succubus"
-        - button "Hexer": Strength 3 of 5
-        - button "About Hexer"
-      - heading "Horrors · 0 / 1" [level=3]
-      - group "Horrors":
-        - text: ""
-        - button "Monster": Strength 3 of 5
-        - button "About Monster"
-        - button "Wraith": Strength 4 of 5
-        - button "About Wraith"
-        - button "Ghoul": Strength 5 of 5
-        - button "About Ghoul"
-      - heading "Curses to place · 0 / 2" [level=3]
-      - group "Curses":
-        - text: ""
-        - button "Drunk": Takes 3 from Good
-        - button "About Drunk (curse)"
-        - button "Vengeful": Takes 2 from Good
-        - button "About Vengeful (curse)"
-        - button "Sinful": Takes 3 from Good
-        - button "About Sinful (curse)"
-        - button "Fractured": Takes 1 from Good
-        - button "About Fractured (curse)"
-        - button "Amnesiac": Takes 2 from Good
-        - button "About Amnesiac (curse)"
-      - button "Save role set" [disabled]
-      - 'button "Next: seats" [disabled]'
-      - list:
-        - listitem:
-          - text: Expected 8 Villagers (2
-          - button "Cursed"
-          - text: ), 1 Traveler, 2 Haunts and 1 Horror.
-        - listitem:
-          - text: Choose 2
-          - button "curses"
-          - text: for the role set (0 chosen).
-  - button "Close lobby for everyone"
+    - region "Sandbox point of view":
+        - strong: Storyteller view
+        - paragraph: Sandbox · timers disabled
+        - text: ''
+        - radiogroup "Point of view":
+            - radio "Storyteller" [checked]
+            - radio "Player 1"
+            - radio "Player 2"
+            - radio "Player 3"
+            - radio "Player 4"
+            - radio "Player 5"
+            - radio "Player 6"
+            - radio "Player 7"
+            - radio "Player 8"
+            - radio "Player 9"
+            - radio /Player \d+/
+            - radio /Player \d+/
+            - radio /Player \d+/
+    - button "Lobby, back to the game"
+    - button "Copy table code QALOBY"
+    - button /\d+ seated/
+    - heading "Setup" [level=1]
+    - tabpanel "Setup":
+        - navigation "Setup steps":
+            - list:
+                - listitem:
+                    - button "Roles, something left to do"
+                - listitem:
+                    - button "Seats, something left to do"
+                - listitem:
+                    - button "Setup, something left to do"
+                - listitem:
+                    - button "Night Rite, done"
+        - region "Roles step":
+            - heading "Script and role set" [level=2]
+            - text: Script
+            - 'button "Script: Horrors of Fearville Plus"'
+            - text: Preset
+            - 'button "Preset: Choose…"'
+            - button "Randomize"
+            - heading "Role distribution" [level=3]
+            - paragraph: Standard counts are visible to everyone at the table.
+            - button "Change role distribution"
+            - heading "Role set" [level=2]
+            - paragraph: Tap characters and curses to build the role set, or start from a preset or Randomize above. Save it, then place each role on a seat in the Seats step.
+            - paragraph:
+                - strong: /0 \/ \d+ selected/
+            - region "Balance (Storyteller only)":
+                - heading "Balance" [level=3]
+                - status: No verdict yet
+                - paragraph: Choose Villagers and Evil roles to compare the teams.
+                - button "Good strength none in play"
+                - button "Evil strength none in play"
+            - heading "Villagers · 0 / 8" [level=3]
+            - group "Villagers":
+                - text: ''
+                - button "Doctor": Strength 4 of 5
+                - button "About Doctor"
+                - button "Detective": Strength 4 of 5
+                - button "About Detective"
+                - button "Watchman": Strength 4 of 5
+                - button "About Watchman"
+                - button "Judge": Strength 4 of 5
+                - button "About Judge"
+                - button "Mortician": Strength 3 of 5
+                - button "About Mortician"
+                - button "Vigilante": Strength 4 of 5
+                - button "About Vigilante"
+                - button "Librarian": Strength 2 of 5
+                - button "About Librarian"
+                - button "Teacher": Strength 2 of 5
+                - button "About Teacher"
+                - button "Carpenter": Strength 2 of 5
+                - button "About Carpenter"
+                - button "Mayor": Strength 2 of 5
+                - button "About Mayor"
+                - button "Hunter": Strength 2 of 5
+                - button "About Hunter"
+                - button "Apothecary": Strength 2 of 5
+                - button "About Apothecary"
+                - button "Tracker": Strength 3 of 5
+                - button "About Tracker"
+                - button "Medium": Strength 3 of 5
+                - button "About Medium"
+                - button "Body Double": Strength 4 of 5
+                - button "About Body Double"
+                - button "Pastor": Strength 3 of 5
+                - button "About Pastor"
+                - button "Magistrate": Strength 3 of 5
+                - button "About Magistrate"
+                - button "Exorcist": Strength 2 of 5
+                - button "About Exorcist"
+            - heading "Travelers · 0 / 1" [level=3]
+            - group "Travelers":
+                - text: ''
+                - button "Executioner": Leans Evil
+                - button "About Executioner"
+                - button "Drifter": Neutral
+                - button "About Drifter"
+                - button "Guardian": Leans Good
+                - button "About Guardian"
+                - button "Juror": Leans Evil
+                - button "About Juror"
+            - heading "Haunts · 0 / 2" [level=3]
+            - group "Haunts":
+                - text: ''
+                - button "Banshee": Strength 2 of 5
+                - button "About Banshee"
+                - button "Basilisk": Strength 4 of 5
+                - button "About Basilisk"
+                - button "Gargoyle": Strength 3 of 5
+                - button "About Gargoyle"
+                - button "Succubus": Strength 4 of 5
+                - button "About Succubus"
+                - button "Hexer": Strength 3 of 5
+                - button "About Hexer"
+            - heading "Horrors · 0 / 1" [level=3]
+            - group "Horrors":
+                - text: ''
+                - button "Monster": Strength 3 of 5
+                - button "About Monster"
+                - button "Wraith": Strength 4 of 5
+                - button "About Wraith"
+                - button "Ghoul": Strength 5 of 5
+                - button "About Ghoul"
+            - heading "Curses to place · 0 / 2" [level=3]
+            - group "Curses":
+                - text: ''
+                - button "Drunk": Takes 3 from Good
+                - button "About Drunk (curse)"
+                - button "Vengeful": Takes 2 from Good
+                - button "About Vengeful (curse)"
+                - button "Sinful": Takes 3 from Good
+                - button "About Sinful (curse)"
+                - button "Fractured": Takes 1 from Good
+                - button "About Fractured (curse)"
+                - button "Amnesiac": Takes 2 from Good
+                - button "About Amnesiac (curse)"
+            - button "Save role set" [disabled]
+            - 'button "Next: seats" [disabled]'
+            - list:
+                - listitem:
+                    - text: Expected 8 Villagers (2
+                    - button "Cursed"
+                    - text: ), 1 Traveler, 2 Haunts and 1 Horror.
+                - listitem:
+                    - text: Choose 2
+                    - button "curses"
+                    - text: for the role set (0 chosen).
+    - button "Close lobby for everyone"

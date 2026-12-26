@@ -109,6 +109,13 @@ button.ring-seat {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
+@media (min-width: 801px) {
+  .player-tiles,
+  .player-tiles[data-across='4'] {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 9px;
+  }
+}
 .player-tile {
   position: relative;
   display: flex;
@@ -144,9 +151,11 @@ button.ring-seat {
 }
 .player-tile:disabled {
   --tile: var(--notch-off);
+  opacity: 1;
+  color: var(--mute);
   cursor: not-allowed;
 }
-.player-tile:disabled :is(.portrait-stage, strong) {
+.player-tile:disabled .portrait-stage {
   opacity: 0.45;
 }
 .player-tile-check {

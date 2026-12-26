@@ -1,7 +1,7 @@
 'use client';
-// A player's Game tab at night: one Tonight card first (their night choice,
-// or a card of the same shape while they wait), then their vigil's card or a
-// way into the Puzzle Room. The vigil's puzzle
+// A player's Game tab at night: Tonight first (their night choice, or a quiet
+// frame while they wait), then the Night Rite row or a way into the Puzzle
+// Room. The vigil's puzzle
 // opens on its own screen. Every player gets this layout whatever their role,
 // so a glance at a screen does not show who acts tonight.
 import {
@@ -12,11 +12,14 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { ArrowLeft, Hourglass, Puzzle } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Hourglass, Moon, Puzzle } from 'lucide-react';
 import AppLink from '@/components/app-link';
 import { NightRite } from '@/components/rite/night-rite';
+import { Fuse, type ChoiceClock } from '@/components/night-choice/fuse';
+import { ChoiceHead } from '@/components/night-choice/head';
+import { PlayerAvatar } from '@/components/player-avatar';
+import { NightRiteMark } from '@/components/table-marks/marks';
 import {
-  ChoiceHead,
   ReopenNightChoice,
   TableNightChoice,
 } from '@/components/table-night-choice';
@@ -217,12 +220,20 @@ export function PlayerNight({
   const screen = useRef<HTMLDivElement>(null);
   useDeeperPage(tonight.puzzleOpen && !!rite, () => screen.current, {
     returnTo: () =>
-      screen.current?.querySelector<HTMLElement>('.vigil-card .primary'),
+      screen.current?.querySelector<HTMLElement>('.vigil-row button'),
   });
   const deadline = tonight.prompt?.deadline ?? null;
   const clock =
     tonight.state === 'choosing' && deadline !== null
       ? choiceClock(deadline, now, game.timerLength)
+      : null;
+  // The table's own night clock runs at the top of the page for everyone. A
+  // window opened just for this choice has another end, shown in its frame.
+  const shared = game.nightChoiceDeadline;
+  const figures = deadline !== shared;
+  const tableClock =
+    shared !== null && shared > now
+      ? choiceClock(shared, now, game.timerLength)
       : null;
   const card = useSentCard(game, tonight);
   // The sent card replaces the Confirm button: focus moves to the card.
@@ -254,9 +265,7 @@ export function PlayerNight({
     <div className="night-screen" ref={screen}>
       <section
         id={cardId}
-        className={
-          'panel frame-gold tonight-card' + (flash ? ' rite-flash' : '')
-        }
+        className={'tonight-card' + (flash ? ' rite-flash' : '')}
         aria-label="Tonight"
         data-state={game.automatic?.reopen ? 'ended' : tonight.state}
         data-urgent={clock?.urgent || undefined}
@@ -266,76 +275,54 @@ export function PlayerNight({
         {game.automatic?.reopen ? (
           <ReopenNightChoice game={game} refresh={refresh} />
         ) : tonight.sent && tonight.prompt ? (
-          <>
-            <ChoiceHead
-              clock={tonight.state === 'choosing' ? clock : null}
-              roleId={roleId}
-            />
-            <NightChoiceSent
-              game={game}
-              prompt={tonight.prompt}
-              choice={tonight.sent}
-              answers={card.answers}
-              playing={card.playing}
-              answerPlaying={card.answerPlaying}
-              kind={tonight.prompt.kind ?? null}
-            />
-            {tonight.state === 'choosing' && (
-              <div className="night-choice-actions">
+          <ChoiceHead
+            clock={clock}
+            figures={figures}
+            roleId={roleId}
+            body={
+              <NightChoiceSent
+                game={game}
+                prompt={tonight.prompt}
+                choice={tonight.sent}
+                answers={card.answers}
+                playing={card.playing}
+                answerPlaying={card.answerPlaying}
+                kind={tonight.prompt.kind ?? null}
+              />
+            }
+            foot={
+              tonight.state === 'choosing' && (
                 <button
                   type="button"
-                  className="secondary"
+                  className="secondary choice-change"
                   onClick={tonight.change}
                 >
                   Change choice
                 </button>
-              </div>
-            )}
-          </>
+              )
+            }
+          />
         ) : tonight.state === 'choosing' && tonight.prompt ? (
           <TableNightChoice
             key={tonight.prompt.round + tonight.prompt.task}
             game={game}
             clock={clock}
+            figures={figures}
             roleId={roleId}
             prompt={tonight.prompt}
             refresh={refresh}
             onSent={tonight.onSent}
           />
-        ) : tonight.state === 'ended' ? (
-          <>
-            <ChoiceHead
-              clock={{ seconds: 0, share: 0, urgent: false }}
-              roleId={roleId}
-            />
-            <p className="choice-ended">
-              <Hourglass aria-hidden="true" />
-              <span>
-                {game.automatic
-                  ? 'The night choice timer has ended.'
-                  : 'The night choice timer has ended. The Storyteller will decide.'}
-              </span>
-            </p>
-          </>
-        ) : tonight.state === 'closed' ? (
-          <>
-            <h2>Your night choice</h2>
-            <p className="muted">
-              {game.automatic
-                ? 'Wait for dawn.'
-                : 'The Storyteller will decide.'}
-            </p>
-          </>
         ) : (
-          <>
-            <h2>No choice tonight</h2>
-            <p className="muted">
-              {rite?.puzzle &&
+          <QuietNight
+            game={game}
+            state={tonight.state}
+            clock={tableClock}
+            solving={
+              !!rite?.puzzle &&
               !['done', 'locked', 'day'].includes(rite.puzzle.phase)
-                ? 'Solve the puzzle with your vigil until dawn.'
-                : 'Wait for dawn.'}
-            </p>
-          </>
+            }
+          />
         )}
         {!game.automatic?.reopen && tonight.state !== 'choosing' && (
           <AiTablePause automatic={game.automatic} night />
@@ -345,7 +332,7 @@ export function PlayerNight({
       </section>
       <div className="night-side">
         {rite ? (
-          <VigilCard
+          <VigilRow
             game={game}
             rite={rite}
             onOpen={() => tonight.setPuzzleOpen(true)}
@@ -356,7 +343,7 @@ export function PlayerNight({
               <Puzzle />
             </span>
             <strong>Puzzle Room</strong>
-            <span className="secondary">Open</span>
+            <ChevronRight aria-hidden="true" />
           </AppLink>
         )}
       </div>
@@ -364,11 +351,62 @@ export function PlayerNight({
   );
 }
 
-/** What the player's vigil is doing, for its card. */
+/** The night with nothing left to choose: the time ran out, the choice went
+ * away, or there was none. The dead have their own words. */
+function QuietNight({
+  game,
+  state,
+  clock,
+  solving,
+}: {
+  game: GameView;
+  state: Tonight['state'];
+  clock: ChoiceClock | null;
+  /** The player's vigil still has a puzzle to play. */
+  solving: boolean;
+}) {
+  const me = game.players.find((p) => p.id === game.me);
+  const decides = game.automatic
+    ? 'Wait for dawn.'
+    : 'The Storyteller will decide.';
+  if (state === 'ended' || state === 'closed')
+    return (
+      <div className="panel quiet-night">
+        <Hourglass aria-hidden="true" />
+        <h2>{state === 'ended' ? 'Time is up' : 'Your night choice'}</h2>
+        <p>
+          {state === 'ended' && 'The night choice timer has ended. '}
+          {decides}
+        </p>
+      </div>
+    );
+  const dead = me && !me.alive;
+  return (
+    <div className="panel quiet-night">
+      {dead ? (
+        <span className="quiet-night-face">
+          <PlayerAvatar id={me.id} avatar={me.avatar} dead />
+        </span>
+      ) : (
+        <Moon aria-hidden="true" />
+      )}
+      <h2>{dead ? 'You are dead' : 'No choice tonight'}</h2>
+      <p>
+        {solving
+          ? 'Solve the puzzle with your vigil until dawn.'
+          : 'Wait for dawn.'}
+      </p>
+      {clock && <Fuse clock={clock} />}
+    </div>
+  );
+}
+
+/** What the player's vigil is doing, for its row. */
+const OPEN_VIGIL = 'Solve it before dawn.';
 function vigilStatus(rite: PlayerRite): string {
   const p = rite.puzzle;
   if (rite.status === 'complete') return 'The Rite is complete.';
-  if (!p) return rite.redealing ? 'Preparing your puzzle.' : '';
+  if (!p) return rite.redealing ? 'Preparing your puzzle.' : OPEN_VIGIL;
   if (p.vote && !p.vote.answered && p.vote.canVote)
     return 'Your vigil is voting.';
   switch (p.phase) {
@@ -383,11 +421,16 @@ function vigilStatus(rite: PlayerRite): string {
     case 'done':
       return 'Solved tonight.';
     default:
-      return '';
+      return OPEN_VIGIL;
   }
 }
 
-function VigilCard({
+/**
+ * The way to the player's vigil. It has the same words and marks for every
+ * player at the same point of the Rite, whether or not they have a night
+ * choice, so a glance at a phone gives nothing away.
+ */
+function VigilRow({
   game,
   rite,
   onOpen,
@@ -396,12 +439,6 @@ function VigilCard({
   rite: PlayerRite;
   onOpen: () => void;
 }) {
-  const titleId = useId();
-  const others = rite.squad.members
-    .filter((m) => m.id !== game.me)
-    .map((m) => m.name);
-  const members = others.length ? `${others.join(', ')} and you` : 'Just you';
-  const status = vigilStatus(rite);
   // The turn cue sounds here too, so a player waiting on this screen hears it.
   const phase = rite.puzzle?.phase;
   const previous = useRef(phase);
@@ -410,24 +447,35 @@ function VigilCard({
       playSound('rite.turn.start', undefined, { fallback: 'phase' });
     previous.current = phase;
   }, [phase]);
+  const seats = new Map(game.players.map((p) => [p.id, p]));
+  const members = rite.squad.members;
+  const others = members.filter((m) => m.id !== game.me).map((m) => m.name);
   return (
-    <section className="panel vigil-card" aria-labelledby={titleId}>
-      <span
-        className="vigil-scene"
-        data-pattern={rite.squad.kind}
-        aria-hidden="true"
-      />
+    <section className="panel vigil-row" aria-label="Your vigil">
+      <NightRiteMark />
       <div className="vigil-text">
-        <h2 id={titleId}>{rite.squad.title}</h2>
-        <p className="muted vigil-members">{members}</p>
-        {status && (
-          <p className="vigil-status" data-turn={phase === 'turn' || undefined}>
-            {status}
-          </p>
-        )}
+        <h2>Night Rite</h2>
+        <p className="vigil-status" data-turn={phase === 'turn' || undefined}>
+          {vigilStatus(rite)}
+        </p>
+        <span className="vigil-members">
+          {members.map((m) => (
+            <span key={m.id} className="vigil-member">
+              <PlayerAvatar id={m.id} avatar={seats.get(m.id)?.avatar} />
+            </span>
+          ))}
+          <span className="sr-only">
+            {others.length ? `With ${others.join(', ')}` : 'Just you'}
+          </span>
+        </span>
       </div>
-      <button type="button" className="primary" onClick={onOpen}>
-        Open puzzle
+      <button
+        type="button"
+        className="secondary"
+        aria-label="Open puzzle"
+        onClick={onOpen}
+      >
+        Open
       </button>
     </section>
   );

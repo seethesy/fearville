@@ -1,21 +1,20 @@
-// A player's night choice (in the Tonight card on their Game tab), and the
-// other replaced dropdowns, are bubble pickers. Player bubbles are one neutral colour (no team colours),
-// every picker works by keyboard and fits a 390×844 phone.
+// A player's night choice (in the Tonight card on their Game tab) is a grid
+// of player tiles with no team colours; the settings that hold one value of a
+// few are bubble pickers. Each works by keyboard and fits a 390×844 phone.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   PHONE,
+  choiceTiles,
   closeNightPopups,
   expectNoSidewaysScroll,
   expectWithinWidth,
   openFixture,
+  openTiles,
+  playerTile,
   skipTutorials,
 } from './support';
-import { computed } from './look';
 
 test.use({ viewport: PHONE });
-
-const background = (locator: Locator) =>
-  locator.evaluate((el) => getComputedStyle(el).backgroundImage);
 
 /** Every bubble fits the phone and is at least 44 px tall. */
 async function expectTouchable(radios: Locator) {
@@ -24,25 +23,6 @@ async function expectTouchable(radios: Locator) {
     const box = (await radio.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
-}
-
-/** Move focus with the arrow keys to the first choosable bubble, pick it with
- * the keyboard and return its name. */
-async function pickByKeyboard(page: Page, group: Locator, key = 'Enter') {
-  const radios = group.getByRole('radio');
-  await group.locator('[role="radio"][tabindex="0"]').focus();
-  const count = await radios.count();
-  for (let i = 0; i < count; i++) {
-    const focused = group.locator('[role="radio"]:focus');
-    if ((await focused.getAttribute('aria-disabled')) !== 'true') {
-      const name = (await focused.getAttribute('aria-label'))!;
-      await page.keyboard.press(key);
-      await expect(focused).toHaveAttribute('aria-checked', 'true');
-      return name;
-    }
-    await page.keyboard.press('ArrowRight');
-  }
-  throw Error('no choosable bubble');
 }
 
 /**
@@ -59,8 +39,8 @@ async function openPlayerChoice(page: Page, multi = false) {
   const identity = page.locator('header.table-header .table-identity');
   const dialog = page.getByRole('region', { name: 'Tonight' });
   const choose = multi
-    ? dialog.getByRole('group', { name: /^Choose \d players$/ })
-    : dialog.getByRole('radiogroup', { name: 'Choose a player' });
+    ? choiceTiles(page, /^Choose \d players$/)
+    : choiceTiles(page, 'Choose a player');
   const seats = (
     await pov
       .getByRole('radio')
@@ -82,55 +62,43 @@ async function openPlayerChoice(page: Page, multi = false) {
   throw Error(`no seat has a night choice of ${multi ? 'two' : 'one'} player`);
 }
 
-test('a night choice shows the players as neutral bubbles, picked by keyboard', async ({
+test('a night choice shows every player’s picture, picked by keyboard', async ({
   page,
 }) => {
   const { dialog, choose, seat } = await openPlayerChoice(page);
-  // No dropdowns left in the card.
+  // No dropdowns in the card.
   await expect(dialog.locator('select')).toHaveCount(0);
   await expect(dialog.getByRole('combobox')).toHaveCount(0);
 
-  // Every seat is a bubble named by the player; the living ones are
-  // choosable, the viewer is greyed with the reason.
-  const radios = choose.getByRole('radio');
-  await expect(radios).not.toHaveCount(0);
-  const self = choose.getByRole('radio', { name: seat, exact: true });
-  if (await self.count()) {
-    await expect(self).toHaveAttribute('aria-disabled', 'true');
-    await expect(self).toHaveAccessibleDescription(/can’t choose yourself/);
-  }
-  await expect(
-    radios.and(page.locator(':not([aria-disabled])')),
-  ).not.toHaveCount(0);
-
-  // One neutral frame, never a team colour.
-  const quiet = await computed(page, 'background-image', 'var(--frame-quiet)');
-  for (const radio of await radios.all()) {
-    await expect(radio).toHaveAttribute('data-tone', 'neutral');
-    if ((await radio.getAttribute('aria-disabled')) !== 'true')
-      expect(await background(radio)).toBe(quiet);
-  }
-  await expect(
-    dialog.locator(
-      '[data-tone="good"], [data-tone="evil"], [data-tone="traveler"]',
-    ),
-  ).toHaveCount(0);
+  // Every seat is a tile with the player's picture and name; the viewer is
+  // gray with the reason, whether or not the role may choose itself.
+  const tiles = choose.getByRole('button');
+  await expect(tiles).not.toHaveCount(0);
+  const self = playerTile(choose, seat);
+  if (await self.isDisabled())
+    await expect(self).toContainText('You can’t choose yourself.');
+  await expect(choose.locator('.portrait-stage')).toHaveCount(
+    await tiles.count(),
+  );
+  // No team colour anywhere.
+  await expect(dialog.locator('[data-tone], [data-team]')).toHaveCount(0);
 
   // Fits the phone with 44 px targets.
-  await expectTouchable(radios);
+  await expectTouchable(tiles);
   await expectNoSidewaysScroll(page);
 
-  // Pick by keyboard, then confirm.
-  const picked = await pickByKeyboard(page, choose);
-  await expect(
-    dialog.getByRole('status').or(dialog.locator('output')),
-  ).toHaveText('Ready. Confirm your choice below.');
-  // Still neutral once chosen (lit gold, not a team).
-  await expect(
-    choose.getByRole('radio', { name: picked, exact: true }),
-  ).toHaveAttribute('data-tone', 'neutral');
-  const confirm = dialog.getByRole('button', { name: `Confirm ${picked}` });
-  await confirm.focus();
+  // Pick by keyboard, then confirm: the button names the choice.
+  const picked = (await openTiles(choose)).find((name) => name !== seat)!;
+  await playerTile(choose, picked).focus();
+  await page.keyboard.press('Enter');
+  await expect(playerTile(choose, picked)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(dialog.locator('output')).toHaveText(
+    'Ready. Confirm your choice.',
+  );
+  await dialog.getByRole('button', { name: `Confirm ${picked}` }).focus();
   await page.keyboard.press('Enter');
   // The picker gives way to the chosen player and the sent line.
   await expect(dialog.locator('output')).toHaveText('Sent to the Storyteller');
@@ -138,11 +106,12 @@ test('a night choice shows the players as neutral bubbles, picked by keyboard', 
   await expect(
     dialog.getByRole('list', { name: 'Your choice' }).getByText(picked),
   ).toBeVisible();
-  // Change choice opens the picker again with the sent choice checked.
+  // Change choice opens the picker again with the sent choice lit.
   await dialog.getByRole('button', { name: 'Change choice' }).click();
-  await expect(
-    choose.getByRole('radio', { name: picked, exact: true }),
-  ).toHaveAttribute('aria-checked', 'true');
+  await expect(playerTile(choose, picked)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(dialog.locator('output')).toHaveText(
     'Sent. Waiting for Storyteller confirmation.',
   );
@@ -212,23 +181,24 @@ test('profile privacy and the wallet filter are keyboard bubble pickers that fit
   );
 });
 
-test('a night choice of two players is a group of neutral checkbox bubbles', async ({
+test('a night choice of two players lights both tiles and names them', async ({
   page,
 }) => {
-  const { dialog, choose } = await openPlayerChoice(page, true);
-  const boxes = choose.getByRole('checkbox');
-  await expect(boxes).not.toHaveCount(0);
-  await expect(choose.getByRole('radio')).toHaveCount(0);
-  for (const box of await boxes.all())
-    await expect(box).toHaveAttribute('data-tone', 'neutral');
-  await expectTouchable(boxes);
-  // Space toggles two choosable players on; Confirm unlocks.
-  const free = boxes.and(page.locator(':not([aria-disabled])'));
-  await free.nth(0).focus();
-  await page.keyboard.press(' ');
-  await free.nth(1).focus();
-  await page.keyboard.press(' ');
-  await expect(free.nth(0)).toBeChecked();
-  await expect(free.nth(1)).toBeChecked();
-  await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeEnabled();
+  const { dialog, choose, seat } = await openPlayerChoice(page, true);
+  await expect(
+    dialog.getByRole('button', { name: /^Choose \d players$/ }),
+  ).toBeDisabled();
+  const [first, second] = (await openTiles(choose)).filter((n) => n !== seat);
+  // Space lights two players; the button then names both.
+  for (const name of [first, second]) {
+    await playerTile(choose, name).focus();
+    await page.keyboard.press(' ');
+    await expect(playerTile(choose, name)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  }
+  await expect(
+    dialog.getByRole('button', { name: `Confirm ${first} and ${second}` }),
+  ).toBeEnabled();
 });

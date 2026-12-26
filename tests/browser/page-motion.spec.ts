@@ -204,7 +204,7 @@ test.describe('phone vigil', () => {
     await closeNightPopups(page);
     await openFixture(page, 'rite-board');
     await viewAs(page, 'Player 1');
-    const vigil = page.getByRole('region', { name: 'Escape Fearville' });
+    const vigil = page.getByRole('region', { name: 'Your vigil' });
     const open = vigil.getByRole('button', { name: 'Open puzzle' });
     await clearMotions(page);
     await open.click();
