@@ -218,10 +218,14 @@ for (const [label, viewport] of [
       await expect(result(page)).toBeVisible();
       await passTime(page, 5_000);
       await expect(verdict(page)).toContainText('qualify for execution.');
+      await expect(verdict(page)).toContainText('Nominations go on.');
       expect(await shownCounts(page)).toEqual({
         yes: final.yes,
         no: final.no,
       });
+      await expect(result(page).locator('.lantern[data-lit]')).toHaveCount(
+        Math.min(final.yes, final.threshold),
+      );
     });
 
     test('Reduce motion shows the final count and verdict with nothing moving', async ({

@@ -1,5 +1,5 @@
-// A player's day screen on phones and desktop: the focus card with the
-// current task and its main action on the first screen, revealing their
+// A player's day screen on phones and desktop: the stage with the phase's
+// own action on the first screen, revealing their
 // character, role tips inline under it, the timer warning, the table title
 // with no stray "0" beside it and the sandbox toolbar.
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -43,14 +43,10 @@ async function expectOnFirstScreen(page: Page, locator: Locator) {
   }).toPass({ timeout: 10_000 });
 }
 
-const focusCard = (page: Page) => page.locator('.day-focus');
-
-// Each day phase before the vote: the task's heading and its main action.
+// Each day phase before the vote: its title and what the player does there.
 const DAY_PHASES = [
-  ['discovery', 'Find a quiet conversation.', 'Message Storyteller'],
-  ['discussion', 'Let the town talk.', 'Message Storyteller'],
-  ['nomination', 'Who will you nominate?', 'Make a nomination'],
-  ['defense', /^Player \d+ is nominated$/, 'Message Storyteller'],
+  ['nomination', 'Nominations', 'Choose a player'],
+  ['defense', /^Player \d+$/, null],
 ] as const;
 
 for (const [label, viewport] of [
@@ -67,7 +63,7 @@ for (const [label, viewport] of [
       await openFixture(page, 'discovery');
       await viewAs(page, 'Player 3');
       await expect(
-        page.getByRole('heading', { name: 'Find a quiet conversation.' }),
+        page.getByRole('heading', { level: 1, name: 'Discovery' }),
       ).toBeVisible();
 
       // The character stays hidden until the player asks for it.
@@ -101,40 +97,41 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('each day phase leads with one focus card holding the task and its main action', async ({
+    test('the stage, its title and the phase’s own action are on the first screen', async ({
       page,
     }) => {
       await ownRateLimit(page);
       await skipTutorials(page);
       await closeNightPopups(page);
-      for (const [fixture, task, action] of DAY_PHASES) {
+      for (const [fixture, title, action] of DAY_PHASES) {
         await openFixture(page, fixture);
         await viewAs(page, 'Player 3');
         await hideSandboxToolbar(page);
-        const card = focusCard(page);
-        const heading = card.getByRole('heading', { level: 2 });
-        await expect(heading).toHaveText(task);
-        // The phase, the task and its main action are on the first screen.
-        await expectOnFirstScreen(
-          page,
-          page.getByRole('heading', { level: 1 }),
-        );
+        const heading = page.getByRole('heading', { level: 1 });
+        await expect(heading).toHaveText(title);
         await expectOnFirstScreen(page, heading);
-        await expectOnFirstScreen(
-          page,
-          card.getByRole('button', { name: action, exact: true }),
-        );
-        // The banner alone names the phase: the card does not repeat it.
-        const phase = await page.getByRole('heading', { level: 1 }).innerText();
-        await expect(card).not.toContainText(phase);
-        // The card comes first; the Night Rite follows.
+        if (action)
+          await expectOnFirstScreen(
+            page,
+            page.getByRole('button', { name: action, exact: true }),
+          );
+        else {
+          await expectOnFirstScreen(page, page.locator('.day-stage'));
+          await expectOnFirstScreen(
+            page,
+            page.getByRole('heading', { name: 'The defense' }),
+          );
+        }
+        // The phase comes first; the Night Rite follows or stands beside it.
         const rite = page.getByRole('region', { name: 'Night Rite' });
-        if (await rite.count())
-          expect((await boxOf(rite)).y).toBeGreaterThan((await boxOf(card)).y);
+        if (viewport === PHONE && (await rite.count()))
+          expect((await boxOf(rite)).y).toBeGreaterThan(
+            (await boxOf(page.locator('.day-main'))).y,
+          );
         await expectNoSidewaysScroll(page);
       }
-      // The main action with no game control of its own opens Messages.
-      await focusCard(page)
+      // The way to write to the Storyteller stands beside it.
+      await page
         .getByRole('button', { name: 'Message Storyteller', exact: true })
         .click();
       await expect(page.getByRole('tab', { name: 'Messages' })).toHaveAttribute(
@@ -143,7 +140,7 @@ for (const [label, viewport] of [
       );
     });
 
-    test('the clock warns under 20 seconds above the focus card', async ({
+    test('the clock warns under 20 seconds at the top of the page', async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -156,10 +153,6 @@ for (const [label, viewport] of [
       await expect(clock).toHaveAttribute('data-urgent');
       await expect(clock).toHaveText(/^0:1\d$/);
       await expectOnFirstScreen(page, clock);
-      await expectOnFirstScreen(
-        page,
-        focusCard(page).getByRole('button', { name: 'Message Storyteller' }),
-      );
       // Stop rewriting views before the page closes.
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
