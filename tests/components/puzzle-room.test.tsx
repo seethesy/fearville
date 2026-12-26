@@ -5,8 +5,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { AccountProvider } from '@/components/hub/account-context';
+import { CampaignTab } from '@/components/puzzles/campaign-tab';
 import { LevelSlider } from '@/components/puzzles/level-slider';
 import { PlayTab } from '@/components/puzzles/play-tab';
+import { SavedTab } from '@/components/puzzles/saved-tab';
 import { PuzzleRoom, type RoomTab } from '@/components/puzzles/room';
 import type { SoundRequest } from '@/components/hub/sound';
 import type { Pattern } from '@/lib/rite/types';
@@ -367,4 +369,73 @@ test('at 320px nothing runs past the edge, with four games and Larger text too',
     }
   }
   document.documentElement.classList.remove('larger-text');
+});
+
+test('more than ten campaign levels go on over more maps, the first lowest', async () => {
+  const onPlay = vi.fn();
+  await render(
+    <CampaignTab
+      game="board"
+      others={[]}
+      progress={{
+        pattern: 'board',
+        levels: 23,
+        solved: Array.from({ length: 11 }, (_, i) => i + 1),
+        unfinished: [],
+      }}
+      busy={false}
+      error=""
+      back={{ current: null }}
+      onGame={() => {}}
+      onPlay={onPlay}
+    />,
+  );
+  const maps = [...document.querySelectorAll('.campaign-map')].map((map) => ({
+    top: map.getBoundingClientRect().top,
+    levels: map.querySelectorAll('.campaign-level').length,
+    signs: map.querySelectorAll('.campaign-sign').length,
+  }));
+  expect(maps.map(({ levels }) => levels)).toEqual([10, 10, 3]);
+  expect(maps.map(({ signs }) => signs)).toEqual([0, 1, 0]);
+  expect(maps[0].top).toBeGreaterThan(maps[1].top);
+  expect(maps[1].top).toBeGreaterThan(maps[2].top);
+  const level = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await level('Level 12, play').click();
+  await level('Level 3, solved').click();
+  await level('Level 13, locked').click({ force: true });
+  expect(onPlay.mock.calls).toEqual([[12], [3]]);
+});
+
+test('a saved puzzle whose game is off stays in the list and cannot be opened', async () => {
+  const onRemove = vi.fn(() => Promise.resolve(true));
+  await render(
+    <SavedTab
+      saved={[
+        {
+          id: 'a',
+          pattern: 'ritual',
+          level: 4,
+          solved: true,
+          available: false,
+        },
+      ]}
+      busy={false}
+      error=""
+      back={{ current: null }}
+      onPlay={() => {}}
+      onRemove={onRemove}
+    />,
+  );
+  await expect
+    .element(
+      page.getByRole('button', {
+        name: 'Ritual of Divination, level 4, unavailable',
+      }),
+    )
+    .toBeDisabled();
+  await page
+    .getByRole('button', { name: 'Remove Ritual of Divination, level 4' })
+    .click();
+  expect(onRemove).toHaveBeenCalledWith('a');
 });

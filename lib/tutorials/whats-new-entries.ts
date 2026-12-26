@@ -7,6 +7,17 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-26',
+    points: [
+      'The Puzzle Room has a new screen: pick a game by its picture, set the Difficulty Level from 1 to 10 and press Play. Levels 7 to 10 are new, with larger Escape Fearville boards and more liquids in the Alchemist’s Laboratory. The Sphinx’s Riddles stop at level 6 for now.',
+      'Every puzzle has a clock now. Tap it to pause: the puzzle is hidden and the time stands still until you resume. Leaving the app pauses too.',
+      'Leave a puzzle whenever you like. Continue, under the game’s name, brings it back as you left it, on another device too when you are signed in.',
+      'Save the puzzles you like and find them in the Saved tab.',
+      'New: a campaign for Escape Fearville and for the Alchemist’s Laboratory. Follow the lane through the graveyard, ten puzzles each, all the way to the crypt.',
+      'Puzzles no longer give hints, and the Ritual of Divination is taking a rest.',
+    ],
+  },
+  {
     date: '2026-12-25',
     points: [
       'Fearville has a new look: a moonlit town in blue and gold, with new frames, buttons and lettering on every screen, puzzles included.',
