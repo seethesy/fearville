@@ -140,7 +140,8 @@ Observed in code:
   `assignRole` (the Seats step) and each curse on a Villager with
   `saveSetup`'s `curse_<id>` fields; `shuffleRoles` and `randomAssign`
   are never offered and are refused in every script, because nothing
-  places a role on a seat at random. Setup
+  places a role on a seat at random. `assignRole` with an empty role takes a
+  player's role back. Setup
   checks mark Roles until the set's curses match the Cursed count and
   Seats until every curse is placed (`curseChecks`). Masks, targets and
   the Sinful Villager stay Setup picks. `assignRole` keeps the set in step: a seat changed to
@@ -257,6 +258,15 @@ Observed in code:
   reason. `ruling`, with what each execution would ask for, is in the
   Storyteller's view only. At a table the server runs `finishDay` executes the
   leader and may end the game, and `noExecution` stays false.
+- **Naming the winners** (`engine/ending.ts`). `end` takes the side and, for
+  each Traveler whose goal the rules know (`travelerGoals` of the script), a
+  yes or no in `traveler_<id>`; one that is not named wins by the rules. While
+  the game runs it ends the game. After the end the same command corrects the
+  result: the finished game is recorded again and its records, ratings, XP and
+  Elo are settled from scratch, so any number of corrections comes to what the
+  last one alone would have. MVP votes stay, the recap keeps one ending, and a
+  canceled game cannot be corrected. The Storyteller's view has what the rules
+  say (`rulesWinner`, `endControl`); nobody else's does.
 
 ## Data and dependencies
 
