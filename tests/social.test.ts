@@ -152,6 +152,11 @@ const { socialView, profileView, tableView } =
 const { incomingInvites, sessionInvites } =
   await import('../lib/social/invites.ts');
 const { sendRequest } = await import('../lib/social/friends.ts');
+const { statsFor } = await import('../lib/social/stats.ts');
+const { setPrivacy } = await import('../lib/social/privacy.ts');
+const { markLeft, markSeen, ONLINE_FOR } =
+  await import('../lib/accounts/presence.ts');
+const { saveSettings } = await import('../lib/accounts/profile.ts');
 const { ratingForGame } = await import('../lib/social/ratings.ts');
 const { profileDefaults, saveProfile } =
   await import('../lib/accounts/profile.ts');
@@ -278,4 +283,142 @@ void test('a seat falls back to the username until a display name is saved', asy
   assert.equal((await profileDefaults('me', 'h_me')).lobbyName, 'h_me');
   await saveProfile('me', { lobbyName: ' Ash ', avatar: AVATAR });
   assert.equal((await profileDefaults('me', 'h_me')).lobbyName, 'Ash');
+});
+
+const HOUR = 3_600_000;
+const friendOf = async (now: number) =>
+  (await socialView('me', now)).friends[0];
+
+void test('a friend is online while they are here, and afterwards last seen when they left', async () => {
+  town(['me', 'f'], [['me', 'f', 'accepted']]);
+  assert.equal((await friendOf(HOUR)).online, false);
+  assert.ok(!('lastSeen' in (await friendOf(HOUR))), 'never here');
+
+  await markSeen('f', HOUR).run();
+  assert.equal((await friendOf(HOUR + 1000)).online, true);
+  await markLeft('f', HOUR + 1000).run();
+  const left = await friendOf(HOUR + 1000);
+  assert.equal(left.online, false, 'away at once');
+  assert.ok(HOUR + 1000 - left.lastSeen! <= ONLINE_FOR);
+  const later = await friendOf(3 * HOUR);
+  assert.equal(later.online, false);
+  assert.ok(Math.abs(3 * HOUR - later.lastSeen! - 2 * HOUR) <= ONLINE_FOR);
+  // Leaving again, much later, does not count as having been here.
+  await markLeft('f', 3 * HOUR).run();
+  assert.equal((await friendOf(3 * HOUR)).lastSeen, later.lastSeen);
+});
+
+void test('hiding the online status hides the time too, and showing it again tells nothing of the time between', async () => {
+  town(['me', 'f'], [['me', 'f', 'accepted']]);
+  await markSeen('f', HOUR).run();
+  await saveSettings('f', { showOnline: false });
+  await markSeen('f', 2 * HOUR).run();
+  const hidden = await friendOf(2 * HOUR);
+  assert.equal(hidden.online, false);
+  assert.ok(!('lastSeen' in hidden));
+
+  await saveSettings('f', { showOnline: true });
+  const shown = await friendOf(2 * HOUR);
+  assert.equal(shown.online, false);
+  assert.ok(!('lastSeen' in shown));
+  await markSeen('f', 3 * HOUR).run();
+  assert.equal((await friendOf(3 * HOUR)).online, true);
+});
+
+/** `n` finished games for `account`, won and lost in turn. */
+function played(
+  sqlite: ReturnType<typeof town>,
+  account: string,
+  deltas: number[],
+) {
+  deltas.forEach((delta, i) => {
+    const id = `${account}-${i}`;
+    sqlite
+      .prepare(
+        "INSERT INTO games(id,code,host_account,host_name,winner,reason,players,days,nights,started,ended,script,ranked,host_xp) VALUES (?,'X',NULL,'Host','good','Good',1,1,1,0,?,'horrors',1,0)",
+      )
+      .run(id, i + 1);
+    sqlite
+      .prepare(
+        "INSERT INTO game_players(game,player,account,name,role,team,won,alive,base_xp,mvp_xp,elo_delta) VALUES (?,'p',?,'Seat','judge','good',?,1,400,0,?)",
+      )
+      .run(id, account, Number(delta > 0), delta);
+  });
+}
+
+void test("a friend's level, Elo and win rate match their own record, and are missing when private", async () => {
+  const sqlite = town(['me', 'f'], [['f', 'me', 'accepted']]);
+  assert.deepEqual(
+    { ...(await friendOf(1)), id: '', name: '' },
+    {
+      id: '',
+      name: '',
+      handle: 'h_f',
+      avatar: (await friendOf(1)).avatar,
+      since: 1,
+      online: false,
+      level: 1,
+      elo: 1000,
+      peakElo: 1000,
+      winRate: null,
+      together: 0,
+      lastPlayed: null,
+    },
+  );
+  played(sqlite, 'f', [200, 150, -180, -40, 60, -30]);
+  sqlite.exec(
+    "INSERT INTO games(id,code,host_account,host_name,winner,reason,players,days,nights,started,ended,script,host_xp) VALUES ('told','X','f','Host','good','Good',1,1,1,0,9,'horrors',300);" +
+      "INSERT INTO admin_progression(account,xp_offset) VALUES ('f',50)",
+  );
+  const own = await statsFor('f');
+  const friend = await friendOf(1);
+  assert.deepEqual(
+    [friend.level, friend.elo, friend.peakElo, friend.winRate],
+    [own.progression.level, own.elo, own.peakElo, own.winRate],
+  );
+  assert.deepEqual(
+    [friend.elo, friend.peakElo, friend.winRate],
+    [1160, 1350, 50],
+  );
+  assert.ok(friend.level! > 1);
+
+  await setPrivacy('f', { stats: 'private' });
+  const hidden = await friendOf(1);
+  for (const key of ['level', 'elo', 'peakElo', 'winRate'])
+    assert.ok(!(key in hidden), key);
+});
+
+void test('requests bring the picture the other player uses', async () => {
+  town(
+    ['me', 'a', 'b'],
+    [
+      ['a', 'me', 'pending'],
+      ['me', 'b', 'pending'],
+    ],
+  );
+  await saveProfile('a', { lobbyName: 'A', avatar: 'witch:moss' });
+  const { incoming, outgoing } = await socialView('me', 1);
+  assert.equal(incoming[0].avatar, 'witch:moss');
+  assert.ok(outgoing[0].avatar, 'the default picture');
+});
+
+void test('a hundred friends take no more queries than one', async () => {
+  const count = async (friends: number) => {
+    const ids = Array.from({ length: friends }, (_, i) => 'f' + i);
+    town(
+      ['me', ...ids],
+      ids.map((id) => ['me', id, 'accepted']),
+    );
+    const db = workerEnvironment.DB as D1Database;
+    let queries = 0;
+    workerEnvironment.DB = {
+      prepare: (sql: string) => {
+        queries++;
+        return db.prepare(sql);
+      },
+    };
+    assert.equal((await socialView('me', 1)).friends.length, friends);
+    return queries;
+  };
+  assert.equal(await count(100), await count(1));
 });

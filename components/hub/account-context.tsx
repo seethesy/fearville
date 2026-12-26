@@ -219,7 +219,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const accountId = state?.account?.id;
   useEffect(() => {
     if (!accountId) return;
-    const ping = () => {
+    const say = () => {
       void fetch('/api/accounts/presence', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -227,12 +227,16 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         keepalive: true,
       }).catch(() => {});
     };
+    // A hidden page has said once that it left: another device may be in use.
+    const ping = () => {
+      if (!document.hidden) say();
+    };
     ping();
     const timer = setInterval(ping, 45000);
-    document.addEventListener('visibilitychange', ping);
+    document.addEventListener('visibilitychange', say);
     return () => {
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', ping);
+      document.removeEventListener('visibilitychange', say);
     };
   }, [accountId]);
   return (

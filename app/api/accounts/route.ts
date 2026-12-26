@@ -23,6 +23,7 @@ import {
   revokeApple,
 } from '@/lib/accounts/service';
 import { random } from '@/lib/accounts/oidc';
+import { markLeft } from '@/lib/accounts/presence';
 import {
   savePreferences,
   saveProfile,
@@ -126,9 +127,7 @@ export async function POST(r: Request) {
       const sessionHash = await hash(accountToken(r));
       const seatToken = tokenOf(r);
       const results = await db.batch([
-        db
-          .prepare('UPDATE account_profiles SET last_seen=0 WHERE account=?')
-          .bind(a.id),
+        markLeft(a.id, Date.now()),
         db
           .prepare('DELETE FROM account_sessions WHERE hash=?')
           .bind(sessionHash),

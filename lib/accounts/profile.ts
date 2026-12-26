@@ -75,7 +75,7 @@ export async function saveProfile(
  * Merge settings onto the saved ones, in one statement: a read and a write
  * apart could undo another save that landed between them. Friends read whether
  * the player shows online from its own column, so this is the one place that
- * writes it.
+ * writes it. Hiding it also forgets when they were last here (`presence.ts`).
  */
 async function mergePreferences(account: string, part: Partial<Preferences>) {
   await database()
@@ -84,7 +84,8 @@ async function mergePreferences(account: string, part: Partial<Preferences>) {
        VALUES (?1,?2,coalesce(json_extract(?2,'$.showOnline'),1))
        ON CONFLICT(account) DO UPDATE SET
          settings=json_patch(account_profiles.settings,?2),
-         online_visible=coalesce(json_extract(?2,'$.showOnline'),account_profiles.online_visible)`,
+         online_visible=coalesce(json_extract(?2,'$.showOnline'),account_profiles.online_visible),
+         last_seen=CASE WHEN json_extract(?2,'$.showOnline')=0 THEN 0 ELSE account_profiles.last_seen END`,
     )
     .bind(account, JSON.stringify(part))
     .run();

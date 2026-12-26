@@ -85,7 +85,8 @@ type Aggregate = {
 };
 const sum = (rows: Aggregate[], key: keyof Aggregate) =>
   rows.reduce((n, r) => n + Number(r[key] ?? 0), 0);
-const ratio = (n: number, total: number) =>
+/** Percent with one decimal; null when there is nothing to count. */
+export const ratio = (n: number, total: number) =>
   total ? Math.round((n / total) * 1000) / 10 : null;
 function breakdown(rows: Aggregate[]): Breakdown {
   const played = sum(rows, 'played'),
