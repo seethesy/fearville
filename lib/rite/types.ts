@@ -68,6 +68,19 @@ export type Vial = {
   /** How many units it holds: 4 when absent. The same for a whole board. */
   units?: number;
 };
+/**
+ * What a case is about: as many suspects as places and activities. Absent on
+ * a case saved without one, which has all five suspects and places, the first
+ * five activities and no killing.
+ */
+export type CaseScope = {
+  suspects: number[];
+  /** Side by side along the street, west to east. */
+  places: number[];
+  activities: number[];
+  /** Where the killing happened, shown from the start. */
+  scene?: number;
+};
 export type Triple = { character: number; location: number; activity: number };
 export type Fact = {
   a: 'character' | 'location' | 'activity';
@@ -177,6 +190,7 @@ export type LabState = {
 };
 export type GridState = {
   type: 'grid';
+  scope?: CaseScope;
   solution: Triple[];
   clues: Clue[];
   placements: Record<string, Triple[]>;

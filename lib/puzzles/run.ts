@@ -1,8 +1,9 @@
 import { boardSize, boardSolved, slide } from '../rite/board.ts';
+import { LOCATIONS, openStreet, validPlacements } from '../rite/grid.ts';
 import { labSolved, pour } from '../rite/lab.ts';
 import type { StandalonePuzzle } from '../rite/puzzle.ts';
 import { CONTROL_COUNTS } from '../rite/ritual.ts';
-import type { Altar, Block, Triple, Vial } from '../rite/types.ts';
+import type { Altar, Block, CaseScope, Triple, Vial } from '../rite/types.ts';
 
 /** A puzzle as a player's browser may hold it: no answer, no fewest moves. */
 export type OpenPuzzle = {
@@ -20,11 +21,7 @@ export type Position = {
 export const startPosition = (puzzle: OpenPuzzle): Position => ({
   blocks: puzzle.board?.blocks ?? [],
   vials: puzzle.lab?.vials ?? [],
-  placements: Array.from({ length: 5 }, (_, location) => ({
-    location,
-    character: -1,
-    activity: -1,
-  })),
+  placements: openStreet(puzzle.grid?.scope),
   altar: puzzle.ritual?.altar ?? [],
 });
 
@@ -33,7 +30,8 @@ export const startPosition = (puzzle: OpenPuzzle): Position => ({
  * sent as its moves and never as positions:
  *   b3:2       Escape: block b3 comes to rest at 2 along its line
  *   v1>v5      Laboratory: vial v1 is poured into v5
- *   =0-31...   Riddles: a token for each place, character then activity
+ *   =0-3f...   Cases: a pair for each of the five places, west to east, the
+ *              suspect and then the activity as one digit in base 36
  *   =4021      Ritual: each control's setting
  *   u          undo the last move
  *   r          put the puzzle back as it was dealt
@@ -45,13 +43,13 @@ export const CHECK = 'c';
 export const slideStep = (block: Block, to: { x: number; y: number }) =>
   `${block.id}:${block.horiz ? to.x : to.y}`;
 export const pourStep = (from: string, to: string) => `${from}>${to}`;
-const digit = (value: number) => (value < 0 ? '-' : String(value));
+const digit = (value: number) => (value < 0 ? '-' : value.toString(36));
 export const placeStep = (placements: Triple[]) =>
   '=' +
-  [...placements]
-    .sort((a, b) => a.location - b.location)
-    .map((row) => digit(row.character) + digit(row.activity))
-    .join('');
+  LOCATIONS.map((_, place) => {
+    const row = placements.find(({ location }) => location === place);
+    return digit(row?.character ?? -1) + digit(row?.activity ?? -1);
+  }).join('');
 export const altarStep = (altar: Altar) =>
   '=' + altar.map((entry) => entry.value).join('');
 
@@ -72,22 +70,16 @@ export const startRun = (puzzle: OpenPuzzle, moves = 0, checks = 0): Run => ({
   solved: false,
 });
 
-const distinct = (values: number[]) => {
-  const placed = values.filter((value) => value >= 0);
-  return new Set(placed).size === placed.length;
-};
-function placements(text: string): Triple[] | null {
-  if (!/^=([0-4-]{2}){5}$/.test(text)) return null;
-  const value = (at: number) => (text[at] === '-' ? -1 : Number(text[at]));
+function placements(text: string, scope?: CaseScope): Triple[] | null {
+  if (!/^=([\da-z-]{2}){5}$/.test(text)) return null;
+  const value = (at: number) =>
+    text[at] === '-' ? -1 : parseInt(text[at], 36);
   const rows = Array.from({ length: 5 }, (_, location) => ({
     location,
     character: value(1 + location * 2),
     activity: value(2 + location * 2),
   }));
-  return distinct(rows.map((row) => row.character)) &&
-    distinct(rows.map((row) => row.activity))
-    ? rows
-    : null;
+  return validPlacements(rows, scope) ? rows : null;
 }
 function altar(text: string, now: Altar): Altar | null {
   if (text[0] !== '=' || text.length !== now.length + 1) return null;
@@ -121,7 +113,7 @@ function moved(puzzle: OpenPuzzle, at: Position, step: string) {
     return vials && { ...at, vials };
   }
   if (puzzle.grid) {
-    const next = placements(step);
+    const next = placements(step, puzzle.grid.scope);
     return next && { ...at, placements: next };
   }
   const next = altar(step, at.altar);

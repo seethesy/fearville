@@ -1,16 +1,18 @@
+import { validTriples } from './answers.ts';
 import { UserError } from '../../http/response.ts';
 import { rng, shuffle } from '../random.ts';
 import type { Triple, Clue, GridState } from '../types.ts';
 import { CLUES_PER_PLAYER } from './vocabulary.ts';
 import {
   type World,
-  WORDS,
+  EVERYTHING,
+  allAnswers,
   and,
+  bits,
+  compile,
+  every,
   popcount,
   worldOf,
-  world,
-  compile,
-  bits,
 } from './solver.ts';
 import { difficulty } from './difficulty.ts';
 import { type R, pick, render } from './prose.ts';
@@ -18,7 +20,11 @@ import { type Card, makeCard, people, MAKERS } from './makers.ts';
 // ---------------------------------------------------------------------------
 // Generator
 // ---------------------------------------------------------------------------
-export type GridDifficulty = { rounds: number; stalled: boolean };
+export type GridDifficulty = {
+  rounds: number;
+  steps: number;
+  stalled: boolean;
+};
 export type GridGenerationOptions = {
   difficulty?: 'easy' | 'standard' | 'hard';
   candidateCount?: number;
@@ -87,8 +93,7 @@ export function buildSet(
     r,
   );
   // Greedily add informative cards until one answer remains…
-  let live = new Uint32Array(WORDS).fill(0xffffffff);
-  live[WORDS - 1] = 0xffffffff;
+  let live = every(allAnswers());
   const chosen: Card[] = [];
   for (const c of cards) {
     // Easier profiles admit more direct anchors; dense cards stay limited.
@@ -113,10 +118,7 @@ export function buildSet(
   // …then drop any card the others already imply, so every card matters.
   for (const c of shuffle(chosen, r)) {
     const rest = chosen.filter((x) => x !== c);
-    const all = rest.reduce(
-      (acc, x) => and(acc, x.bits),
-      new Uint32Array(WORDS).fill(0xffffffff),
-    );
+    const all = rest.reduce((acc, x) => and(acc, x.bits), every(allAnswers()));
     if (popcount(all) === 1) chosen.splice(chosen.indexOf(c), 1);
   }
   if (chosen.length > size) return null;
@@ -241,12 +243,18 @@ export function forgedCard(r: R, solution: Triple[]): Card {
   // pastimes) and false of the real one, so it reads like any other clue.
   for (let attempt = 0; attempt < 256; attempt++) {
     const w = worldOf(solution),
-      [p, q] = people(r, 2);
+      [p, q] = people(r, EVERYTHING, 2);
     const loc = w.loc.slice(),
       act = w.act.slice();
     if (r() < 0.5) [loc[p], loc[q]] = [loc[q], loc[p]];
     else [act[p], act[q]] = [act[q], act[p]];
-    const decoy = world(loc, act);
+    const decoy = worldOf(
+      loc.map((location, character) => ({
+        character,
+        location,
+        activity: act[character],
+      })),
+    );
     const c = makeCard(
       r,
       decoy,
@@ -263,7 +271,7 @@ export function forgedCard(r: R, solution: Triple[]): Card {
     a: { cat: 'character' as const, id: 0 },
     b: { cat: 'location' as const, id: worldOf(solution).loc[1] },
   };
-  const values = bits(compile(logic));
+  const values = bits(compile(logic), allAnswers());
   return {
     logic,
     pattern: 'direct',
@@ -272,6 +280,10 @@ export function forgedCard(r: R, solution: Triple[]): Card {
     count: popcount(values),
   };
 }
+/**
+ * The riddles replay links from before the cases open: five suspects, places
+ * and activities, and no killing. A change to what it draws would change them.
+ */
 export function generateGrid(
   seed: string,
   members: string[],
@@ -322,41 +334,3 @@ export function generateGrid(
     }
   return { type: 'grid', solution, clues, placements: {}, submissions: {} };
 }
-export function validTriples(value: unknown): value is Triple[] {
-  return (
-    Array.isArray(value) &&
-    value.length === 5 &&
-    ['character', 'location', 'activity'].every(
-      (k) =>
-        new Set(value.map((t) => t?.[k])).size === 5 &&
-        value.every((t) => Number.isInteger(t?.[k]) && t[k] >= 0 && t[k] < 5),
-    )
-  );
-}
-export function validPlacements(value: unknown): value is Triple[] {
-  return (
-    Array.isArray(value) &&
-    value.length === 5 &&
-    value.every(
-      (t, i) =>
-        t?.location === i &&
-        ['character', 'activity'].every(
-          (k) => Number.isInteger(t[k]) && t[k] >= -1 && t[k] < 5,
-        ),
-    ) &&
-    ['character', 'activity'].every((k) => {
-      const used = value.map((t) => t[k]).filter((x) => x >= 0);
-      return new Set(used).size === used.length;
-    })
-  );
-}
-export const sameSolution = (a: Triple[], b: Triple[]) =>
-  validTriples(a) &&
-  a.every((t) =>
-    b.some(
-      (s) =>
-        s.character === t.character &&
-        s.location === t.location &&
-        s.activity === t.activity,
-    ),
-  );

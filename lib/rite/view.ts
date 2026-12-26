@@ -5,6 +5,7 @@ import {
   type Pattern,
   type Squad,
   type Block,
+  type CaseScope,
   type BoardSize,
   type Vial,
   type Triple,
@@ -40,6 +41,8 @@ export type RitePuzzleView = {
     text?: string;
     forged?: boolean;
   }[];
+  /** Crack the Case: who, where and what the case is about. */
+  scope?: CaseScope;
   placements?: Triple[];
   submission?: Triple[];
   book?: Page[];
@@ -186,6 +189,7 @@ export function riteView(g: Game, a: Actor, now: number) {
               ...(c.forged ? { forged: true } : {}),
             },
       );
+    if (state.scope) puzzle.scope = structuredClone(state.scope);
     puzzle.placements = structuredClone(state.placements[a.id] ?? []);
     puzzle.submission = structuredClone(state.submissions[a.id] ?? []);
   } else {

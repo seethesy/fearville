@@ -372,9 +372,9 @@ void test('submissions are private, replaceable, majority checked at dawn, and n
     s = r.squads[0],
     state = s.state as GridState;
   const wrong = structuredClone(state.solution);
-  [wrong[0].activity, wrong[1].activity] = [
-    wrong[1].activity,
-    wrong[0].activity,
+  [wrong[0].character, wrong[1].character] = [
+    wrong[1].character,
+    wrong[0].character,
   ];
   action(g, s.members[0], { action: 'riteGridSubmit', solution: wrong });
   action(g, s.members[0], {

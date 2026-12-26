@@ -1,4 +1,5 @@
 import type { Level } from '../rite/levels.ts';
+import type { PuzzleRequest } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
 import type { OpenPuzzle } from './run.ts';
 
@@ -13,6 +14,7 @@ export type PuzzleSource =
       level: Level;
       seed?: string;
       revision?: number;
+      edition?: PuzzleRequest['edition'];
     }
   | { source: 'campaign'; pattern: Pattern; stage: number }
   | { source: 'saved'; save: string };
@@ -44,6 +46,7 @@ export type AttemptView = AttemptState & {
   level: Level;
   seed: string;
   revision: number;
+  edition?: PuzzleRequest['edition'];
   puzzle: OpenPuzzle;
   /** The steps since the last reset. */
   steps: string[];
@@ -79,6 +82,7 @@ export type PuzzleShelf = {
     level: Level;
     seed: string;
     revision: number;
+    edition?: PuzzleRequest['edition'];
     active: number;
   }[];
   saved: SavedPuzzle[];

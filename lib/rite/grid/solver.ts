@@ -1,5 +1,5 @@
-import type { Triple, Clue, Ent, Logic } from '../types.ts';
-import { satisfies } from './vocabulary.ts';
+import type { CaseScope, Triple, Clue, Ent, Logic } from '../types.ts';
+import { satisfies, KILLING } from './vocabulary.ts';
 // ---------------------------------------------------------------------------
 // Logic: every clue is a small formula over "who is who" and street positions
 // ---------------------------------------------------------------------------
@@ -10,22 +10,16 @@ export type World = {
   atLoc: number[];
   atAct: number[];
 };
-export function world(loc: number[], act: number[]): World {
-  const atLoc = [0, 0, 0, 0, 0],
-    atAct = [0, 0, 0, 0, 0];
-  loc.forEach((l, c) => (atLoc[l] = c));
-  act.forEach((a, c) => (atAct[a] = c));
-  return { loc, act, atLoc, atAct };
-}
-export const worldOf = (solution: Triple[]) => {
-  const loc = [0, 0, 0, 0, 0],
-    act = [0, 0, 0, 0, 0];
+export function worldOf(solution: Triple[]): World {
+  const w: World = { loc: [], act: [], atLoc: [], atAct: [] };
   for (const t of solution) {
-    loc[t.character] = t.location;
-    act[t.character] = t.activity;
+    w.loc[t.character] = t.location;
+    w.act[t.character] = t.activity;
+    w.atLoc[t.location] = t.character;
+    w.atAct[t.activity] = t.character;
   }
-  return world(loc, act);
-};
+  return w;
+}
 export type Pred = (w: World) => boolean;
 export type Num = (w: World) => number;
 // Whose row an entity belongs to (characters index the rows).
@@ -137,7 +131,6 @@ export function clueHolds(
     ? compile(clue.logic)(worldOf(solution))
     : satisfies(solution, clue.facts ?? []);
 }
-// Every possible answer: 120 location orders x 120 activity orders.
 export function permutations(items: number[]): number[][] {
   return items.length
     ? items.flatMap((x, i) =>
@@ -145,20 +138,67 @@ export function permutations(items: number[]): number[][] {
       )
     : [[]];
 }
-export const PERMS = permutations([0, 1, 2, 3, 4]);
-export let worldCache: World[] | undefined;
-export function worlds() {
-  return (worldCache ??= PERMS.flatMap((loc) =>
-    PERMS.map((act) => world(loc, act)),
-  ));
+// ---------------------------------------------------------------------------
+// The answers a riddle allows before anyone reads a clue
+// ---------------------------------------------------------------------------
+const FIVE = [0, 1, 2, 3, 4];
+/** Five suspects at five places, busy with the first five activities. */
+export const EVERYTHING: CaseScope = {
+  suspects: FIVE,
+  places: FIVE,
+  activities: FIVE,
+};
+export type Space = {
+  scope: CaseScope;
+  worlds: World[];
+  /** 32-bit words in a set of its worlds. */
+  words: number;
+  /**
+   * The cells each world uses in the three cross-off grids (suspect and place,
+   * suspect and activity, place and activity): three a suspect.
+   */
+  cells: Uint8Array;
+};
+export function space(scope: CaseScope): Space {
+  const { suspects, places, activities, scene } = scope;
+  const n = suspects.length;
+  const free = activities.filter(
+    (id) => scene === undefined || id !== KILLING,
+  );
+  const acts = permutations(free);
+  const worlds: World[] = [];
+  for (const order of permutations(places))
+    for (const rest of acts) {
+      let next = 0;
+      worlds.push(
+        worldOf(
+          order.map((location, i) => ({
+            character: suspects[i],
+            location,
+            activity: location === scene ? KILLING : rest[next++],
+          })),
+        ),
+      );
+    }
+  const cells = new Uint8Array(worlds.length * n * 3);
+  let k = 0;
+  for (const w of worlds)
+    for (let i = 0; i < n; i++) {
+      const place = places.indexOf(w.loc[suspects[i]]),
+        activity = activities.indexOf(w.act[suspects[i]]);
+      cells[k++] = i * n + place;
+      cells[k++] = n * n + i * n + activity;
+      cells[k++] = 2 * n * n + place * n + activity;
+    }
+  return { scope, worlds, words: Math.ceil(worlds.length / 32), cells };
 }
-export const WORDS = 450;
-// 14400 worlds / 32 bits
-export function bits(pred: Pred) {
-  const ws = worlds(),
-    out = new Uint32Array(WORDS);
-  for (let i = 0; i < ws.length; i++)
-    if (pred(ws[i])) out[i >>> 5] |= 1 << (i & 31);
+let everything: Space | undefined;
+/** 120 orders of the places by 120 of the activities. */
+export const allAnswers = () => (everything ??= space(EVERYTHING));
+export function bits(pred: Pred, { worlds, words }: Space) {
+  const out = new Uint32Array(words);
+  for (let i = 0; i < worlds.length; i++)
+    if (pred(worlds[i])) out[i >>> 5] |= 1 << (i & 31);
   return out;
 }
 export function popcount(a: Uint32Array) {
@@ -171,19 +211,22 @@ export function popcount(a: Uint32Array) {
   return n;
 }
 export function and(a: Uint32Array, b: Uint32Array) {
-  const out = new Uint32Array(WORDS);
-  for (let i = 0; i < WORDS; i++) out[i] = a[i] & b[i];
+  const out = new Uint32Array(a.length);
+  for (let i = 0; i < a.length; i++) out[i] = a[i] & b[i];
   return out;
 }
+export const every = (space: Space) => bits(() => true, space);
 export const toTriples = (w: World): Triple[] =>
   w.loc.map((location, character) => ({
     character,
     location,
     activity: w.act[character],
   }));
+/** The answers that fit every clue, up to `stopAfter` of them. */
 export function solveGrid(
   clues: Pick<Clue, 'facts' | 'logic'>[],
   stopAfter = 2,
+  within = allAnswers(),
 ) {
   const preds = clues.map((c) =>
     c.logic
@@ -191,9 +234,10 @@ export function solveGrid(
       : (w: World) => satisfies(toTriples(w), c.facts ?? []),
   );
   const out: Triple[][] = [];
-  for (const w of worlds())
+  for (const w of within.worlds)
     if (preds.every((p) => p(w))) {
-      out.push(toTriples(w));
+      // A suspect who is not in the case leaves a gap in the list.
+      out.push(toTriples(w).filter(Boolean));
       if (out.length >= stopAfter) return out;
     }
   return out;
