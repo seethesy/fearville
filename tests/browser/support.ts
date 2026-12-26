@@ -401,7 +401,7 @@ export async function expectTapHeight(locator: Locator) {
 /** The smallest phone width the day checks cover. */
 export const SMALL_PHONE = { width: 320, height: 640 };
 
-type Box = { x: number; y: number; width: number; height: number };
+export type Box = { x: number; y: number; width: number; height: number };
 
 /** The visible element's bounding box (it must be rendered). */
 export async function boxOf(locator: Locator): Promise<Box> {

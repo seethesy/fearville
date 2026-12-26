@@ -377,6 +377,7 @@ void test('Friends, invitations and ratings', async (context) => {
       assert.equal(viewB.invites.length, 1);
       assert.equal(viewB.invites[0].code, code);
       assert.equal(viewB.invites[0].sender.handle, handles[0]);
+      assert.equal(viewB.invites[0].script, 'horrors');
       await bad(
         social(tC, { action: 'acceptInvite', invite: viewB.invites[0].id }),
         400,

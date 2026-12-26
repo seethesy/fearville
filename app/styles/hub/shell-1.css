@@ -113,9 +113,3 @@ h2,
 .skip-link:focus {
   top: 12px;
 }
-.saved-game small {
-  display: block;
-  margin-top: 4px;
-  color: var(--mute);
-  font-size: 0.875rem;
-}

@@ -193,6 +193,7 @@ export type IncomingInvite = {
   expires: number;
   sender: PublicAccount;
   hostName: string;
+  script: string;
   players: number;
   /** Present when the AI Storyteller runs the table. */
   automatic?: TableNotice;
@@ -201,7 +202,7 @@ export type IncomingInvite = {
 export async function incomingInvites(me: string, now: number) {
   const rows = await database()
     .prepare(
-      `SELECT i.id,i.code,i.created,i.expires,a.id AS senderID,${shownName()} AS senderName,a.handle AS senderHandle,json_extract(s.state,'$.hostName') AS hostName,json_extract(s.state,'$.phase') AS phase,json_array_length(s.state,'$.players') AS players,json_extract(s.state,'$.automatic') IS NOT NULL AS automatic,json_extract(s.state,'$.online') IS NOT NULL AS online,COALESCE((SELECT json_extract(p.state,'$.config.enabled') FROM session_parts p WHERE p.code=s.code AND p.part='rite'),json_extract(s.state,'$.rite.config.enabled')) IS 1 AS rite FROM session_invites i JOIN accounts a ON a.id=i.sender ${withProfile()} JOIN sessions s ON s.code=i.code WHERE i.recipient=? AND i.status='pending' AND i.expires>? ORDER BY i.created DESC LIMIT 50`,
+      `SELECT i.id,i.code,i.created,i.expires,a.id AS senderID,${shownName()} AS senderName,a.handle AS senderHandle,json_extract(s.state,'$.hostName') AS hostName,json_extract(s.state,'$.script') AS script,json_extract(s.state,'$.phase') AS phase,json_array_length(s.state,'$.players') AS players,json_extract(s.state,'$.automatic') IS NOT NULL AS automatic,json_extract(s.state,'$.online') IS NOT NULL AS online,COALESCE((SELECT json_extract(p.state,'$.config.enabled') FROM session_parts p WHERE p.code=s.code AND p.part='rite'),json_extract(s.state,'$.rite.config.enabled')) IS 1 AS rite FROM session_invites i JOIN accounts a ON a.id=i.sender ${withProfile()} JOIN sessions s ON s.code=i.code WHERE i.recipient=? AND i.status='pending' AND i.expires>? ORDER BY i.created DESC LIMIT 50`,
     )
     .bind(me, now)
     .all<{
@@ -213,6 +214,7 @@ export async function incomingInvites(me: string, now: number) {
       senderName: string;
       senderHandle: string | null;
       hostName: string;
+      script: string | null;
       phase: string;
       players: number;
       automatic: number;
@@ -228,6 +230,7 @@ export async function incomingInvites(me: string, now: number) {
       expires: i.expires,
       sender: { id: i.senderID, name: i.senderName, handle: i.senderHandle },
       hostName: i.hostName,
+      script: i.script ?? 'horrors',
       players: i.players,
       ...(i.automatic
         ? {

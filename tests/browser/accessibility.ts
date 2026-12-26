@@ -19,6 +19,8 @@ export const SCREENS = [
   'game end',
   'help',
   'profile',
+  'friend card',
+  'history',
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 

@@ -22,7 +22,8 @@ export function NamePlate({
   /** Left out when the player keeps it private: no Elo and no badge show. */
   elo?: number;
   peakElo?: number;
-  heading?: 'h1' | 'h2';
+  /** `p` in a popup, whose own title says the name. */
+  heading?: 'h1' | 'h2' | 'p';
   /** An icon button at the plate's end. */
   action?: ReactNode;
 }) {
