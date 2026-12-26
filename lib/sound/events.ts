@@ -46,6 +46,8 @@ export const SOUND_EVENTS = {
   'rite.timeout': 300,
   'rite.vote.open': DEFAULT_GAP,
   'rite.vote.result': DEFAULT_GAP,
+  // The slider itself asks once a change, so none is dropped.
+  'puzzle.level': 0,
   'puzzle.solved': DEFAULT_GAP,
   'puzzle.failed': 300,
   'rite.complete': DEFAULT_GAP,

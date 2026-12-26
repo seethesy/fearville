@@ -9,7 +9,7 @@ import {
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** The workshop on the Standard laboratory, with a server that keeps saves. */
+/** The workshop on the level 4 laboratory, with a server that keeps saves. */
 async function openLab() {
   const saved: GenerationSettings[] = [];
   vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
@@ -35,15 +35,14 @@ test('the laboratory shows its liquids and units, and publishes both', async () 
   const saved = await openLab();
   await expect.element(liquids()).toHaveValue(6);
   await expect.element(units()).toHaveValue(4);
-  await liquids().fill('4');
-  await units().fill('4');
-  await page.getByLabelText('Maximum optimal pours').fill('14');
+  await liquids().fill('7');
+  await page.getByLabelText('Maximum optimal pours').fill('19');
   await publish().click();
   await expect.element(page.getByText('Published revision 1.')).toBeVisible();
-  expect(saved[0].profiles.standard.lab).toEqual({
+  expect(saved[0].levels[4].lab).toEqual({
     minMoves: 14,
-    maxMoves: 14,
-    colors: 4,
+    maxMoves: 19,
+    colors: 7,
     units: 4,
   });
 });
@@ -55,7 +54,33 @@ test('a size with no stored board is refused with the sizes to choose from', asy
   await expect
     .element(page.getByRole('alert'))
     .toHaveTextContent(
-      /standard: no stored laboratory has 6 liquids of 5 units\. Choose 3 or 4 liquids of 3 units/,
+      /Level 4: no stored laboratory has 6 liquids of 5 units\. Choose 3 or 4 liquids of 3 units/,
     );
   expect(saved).toHaveLength(0);
+});
+
+test('publishing refuses a level no harder than the one before, and every level can be chosen', async () => {
+  const saved = await openLab();
+  const level = page.getByRole('combobox', { name: 'Edit level' });
+  await level.selectOptions('10');
+  await expect.element(units()).toHaveValue(6);
+  await level.selectOptions('5');
+  await page.getByLabelText('Minimum optimal pours').fill('14');
+  await publish().click();
+  await expect
+    .element(page.getByRole('alert'))
+    .toHaveTextContent(/more pours than the level before it/);
+  expect(saved).toHaveLength(0);
+});
+
+test('a reasoning puzzle is edited at the levels that have settings of their own', async () => {
+  await openLab();
+  await page.getByRole('combobox', { name: 'Edit level' }).selectOptions('5');
+  await page.getByRole('combobox', { name: /^Puzzle/ }).selectOptions('grid');
+  await expect
+    .element(page.getByRole('combobox', { name: 'Edit level' }))
+    .toHaveValue('4');
+  await expect
+    .element(page.getByLabelText('Target deduction rounds'))
+    .toHaveValue(2);
 });

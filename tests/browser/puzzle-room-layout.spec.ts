@@ -1,70 +1,55 @@
 // The Puzzle Room's playing screen puts the puzzle first on phones: its own
-// top row, compact metrics, the board, and Undo, Reset and Hint as a row on
-// the bottom edge that stays there while a long puzzle scrolls.
+// top row, the counts and the clock in one row, the board, and Undo and Reset as
+// a row on the bottom edge.
 import { expect, test } from '@playwright/test';
-import { box, DESKTOP, openPuzzle, PHONE, type PuzzlePattern } from './puzzles';
+import { box, DESKTOP, openPuzzle, PHONE } from './puzzles';
+import { withSwitches } from './support';
 
-const PATTERNS: PuzzlePattern[] = ['board', 'lab', 'grid', 'ritual'];
+withSwitches({ 'rite.ritual': 'on' });
 
 test.describe('phone', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
 
-  for (const pattern of PATTERNS)
-    test(`${pattern}: the tools stay on the bottom edge while the page scrolls`, async ({
+  for (const pattern of ['board', 'lab'] as const)
+    test(`${pattern}: Undo and Reset stand on the bottom edge, a notice above them`, async ({
       page,
     }) => {
       await openPuzzle(page, pattern);
-      for (const name of ['Undo', 'Reset', 'Hint']) {
+      for (const name of ['Undo', 'Reset']) {
         const tool = await box(page.getByRole('button', { name, exact: true }));
         expect(tool.top, name).toBeGreaterThanOrEqual(PHONE.height / 2);
         expect(tool.bottom, name).toBeLessThanOrEqual(PHONE.height);
       }
-      await page.getByRole('button', { name: 'Hint', exact: true }).click();
-      const hint = page.locator('.puzzle-hint');
-      await expect(hint).toBeVisible();
-      // The hint shows above the tools, not under them.
+      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      const notice = page.locator('.puzzle-feedback');
+      await expect(notice).toHaveText('Puzzle reset.');
       const tools = await box(page.locator('.puzzle-tools'));
-      expect((await box(hint)).bottom).toBeLessThanOrEqual(tools.top);
-      // Scrolled further down, the toolbar stays on screen. The Sphinx's
-      // clues and the Ritual's sections run past the first screen.
-      const scrolls = await page.evaluate(
-        () => document.scrollingElement!.scrollHeight > window.innerHeight + 1,
-      );
-      if (pattern === 'grid' || pattern === 'ritual')
-        expect(scrolls).toBe(true);
-      await page.mouse.wheel(0, 400);
-      if (scrolls)
-        await expect
-          .poll(() => page.evaluate(() => window.scrollY))
-          .toBeGreaterThan(0);
-      await expect
-        .poll(async () => {
-          const now = await box(page.locator('.puzzle-tools'));
-          return now.bottom <= PHONE.height && now.top >= 0;
-        })
-        .toBe(true);
+      expect((await box(notice)).bottom).toBeLessThanOrEqual(tools.top);
     });
 
   test('the metrics form one labelled row', async ({ page }) => {
-    await openPuzzle(page, 'grid');
-    for (const term of ['Changes', 'Checks', 'Hints', 'Placed'])
+    for (const [pattern, terms] of [
+      ['grid', ['Checks', 'Placed']],
+      ['board', ['Moves']],
+    ] as const) {
+      await openPuzzle(page, pattern);
       await expect(
-        page.getByRole('term').filter({ hasText: term }),
-      ).toBeVisible();
-    const metrics = await box(page.locator('.puzzle-metrics'));
-    expect(metrics.height).toBeLessThan(40);
-    await openPuzzle(page, 'board');
-    for (const term of ['Moves', 'Best possible', 'Hints'])
-      await expect(
-        page.getByRole('term').filter({ hasText: term }),
-      ).toBeVisible();
+        page.locator('.puzzle-metrics').getByRole('term'),
+      ).toHaveText([...terms]);
+      const clock = await box(page.getByRole('button', { name: /^Pause/ }));
+      expect(clock.height).toBeGreaterThanOrEqual(44);
+      expect(clock.width).toBeGreaterThanOrEqual(44);
+      expect((clock.left + clock.right) / 2).toBeCloseTo(PHONE.width / 2, 0);
+      const metrics = await box(page.locator('.puzzle-metrics'));
+      expect(metrics.height).toBeLessThan(50);
+    }
   });
 });
 
 test.describe('desktop', () => {
   test.use({ viewport: DESKTOP, reducedMotion: 'reduce' });
 
-  test('wide boards keep the full width with the tools above them', async ({
+  test('wide boards keep the full width with the counts and the clock above them', async ({
     page,
   }) => {
     for (const pattern of ['lab', 'grid', 'ritual'] as const) {
@@ -72,13 +57,13 @@ test.describe('desktop', () => {
       await expect(
         page.getByRole('region', { name: 'How to play' }),
       ).toBeVisible();
-      const tools = await box(page.locator('.puzzle-tools'));
+      const counts = await box(page.locator('.puzzle-metrics'));
       const board = await box(page.locator('.puzzle-board'));
-      expect(tools.bottom, pattern).toBeLessThanOrEqual(board.top);
-      expect(tools.bottom, pattern).toBeLessThan(DESKTOP.height / 2);
+      expect(counts.bottom, pattern).toBeLessThanOrEqual(board.top);
+      expect(counts.bottom, pattern).toBeLessThan(DESKTOP.height / 2);
     }
     // The laboratory keeps its landscape shelves, whole on the first screen.
-    await openPuzzle(page, 'lab', 'browser-1', 'hard');
+    await openPuzzle(page, 'lab', 'browser-1', 6);
     const shelves = await box(page.locator('.lab-shelves'));
     expect(shelves.width).toBeGreaterThan(shelves.height);
     expect(shelves.bottom).toBeLessThanOrEqual(DESKTOP.height);

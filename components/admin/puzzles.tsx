@@ -3,14 +3,16 @@ import { useEffect, useState } from 'react';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
 import {
   DEFAULT_GENERATION,
-  DIFFICULTIES,
+  NIGHT_LEVELS,
   TUNING_FIELDS,
+  checkLevelsRise,
   generationSettings,
   type GenerationSettings,
-  type PuzzleDifficulty,
 } from '@/lib/rite/generation-settings';
+import { settingsLevel, tunedLevels, type Level } from '@/lib/rite/levels';
 import { NIGHT_LAB_SIZE, STORED_LAB_SIZES } from '@/lib/rite/lab';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
+import { answers } from '@/lib/puzzles/run';
 import { PuzzlePlayer } from '@/components/puzzles/player';
 type TuningResponse = {
   error?: string;
@@ -31,7 +33,7 @@ const LAB_LIMITS = [...STORED_LAB_SIZES]
 export function PuzzleTuning() {
   const [settings, setSettings] = useState<GenerationSettings>(),
     [revision, setRevision] = useState(0),
-    [difficulty, setDifficulty] = useState<PuzzleDifficulty>('standard'),
+    [chosen, setLevel] = useState<Level>(4),
     [pattern, setPattern] = useState<Pattern>('board'),
     [seed, setSeed] = useState('workshop-1'),
     [preview, setPreview] = useState<StandalonePuzzle>(),
@@ -39,6 +41,8 @@ export function PuzzleTuning() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
+  // The reasoning puzzles have settings at levels 2, 4 and 6 alone.
+  const level = settingsLevel(pattern, chosen);
   async function load() {
     setBusy(true);
     setError('');
@@ -66,6 +70,7 @@ export function PuzzleTuning() {
     setNotice('');
     try {
       const validated = generationSettings(settings);
+      if (action === 'save') checkLevelsRise(validated);
       const response = await fetch('/api/admin/puzzles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -74,7 +79,7 @@ export function PuzzleTuning() {
           settings: validated,
           revision,
           pattern,
-          difficulty,
+          level,
           seed,
         }),
       });
@@ -113,8 +118,7 @@ export function PuzzleTuning() {
     setSettings((current) => {
       if (!current) return current;
       const next = structuredClone(current);
-      (next.profiles[difficulty][pattern] as Record<string, number>)[key] =
-        value;
+      (next.levels[level][pattern] as Record<string, number>)[key] = value;
       return next;
     });
     setPreview(undefined);
@@ -138,17 +142,17 @@ export function PuzzleTuning() {
         <legend>Generation settings</legend>
         <div className="admin-filters">
           <label className="field">
-            Night Rite difficulty
+            Night Rite level
             <select
-              value={settings.nightDifficulty}
+              value={settings.nightLevel}
               onChange={(e) =>
                 setSettings({
                   ...settings,
-                  nightDifficulty: e.target.value as PuzzleDifficulty,
+                  nightLevel: Number(e.target.value) as Level,
                 })
               }
             >
-              {DIFFICULTIES.map((level) => (
+              {NIGHT_LEVELS.map((level) => (
                 <option key={level} value={level}>
                   {level}
                 </option>
@@ -156,15 +160,15 @@ export function PuzzleTuning() {
             </select>
           </label>
           <label className="field">
-            Edit difficulty
+            Edit level
             <select
-              value={difficulty}
+              value={level}
               onChange={(e) => {
-                setDifficulty(e.target.value as PuzzleDifficulty);
+                setLevel(Number(e.target.value) as Level);
                 setPreview(undefined);
               }}
             >
-              {DIFFICULTIES.map((level) => (
+              {tunedLevels(pattern).map((level) => (
                 <option key={level} value={level}>
                   {level}
                 </option>
@@ -198,12 +202,9 @@ export function PuzzleTuning() {
                 max={field.max}
                 step={1}
                 value={
-                  (
-                    settings.profiles[difficulty][pattern] as Record<
-                      string,
-                      number
-                    >
-                  )[field.key]
+                  (settings.levels[level][pattern] as Record<string, number>)[
+                    field.key
+                  ]
                 }
                 onChange={(e) => updateField(field.key, e.target.valueAsNumber)}
               />
@@ -211,12 +212,15 @@ export function PuzzleTuning() {
           ))}
         </div>
         <p className="hint">
-          Move ranges are exact optimal solution lengths and must increase
-          across levels. Laboratory sizes and their most pours: {LAB_LIMITS}.
-          Night Rite tables always use {NIGHT_LAB_SIZE.colors} liquids of{' '}
-          {NIGHT_LAB_SIZE.units} units, with the pour range of the Night Rite
-          difficulty. Sphinx rounds are a selection target; every result has one
-          solution. Ritual rules are shown to players in execution order.
+          Move ranges are exact optimal solution lengths and must rise from
+          level to level. Laboratory sizes and their most pours: {LAB_LIMITS}.
+          Night Rite tables always use 6 by 6 Escape boards and{' '}
+          {NIGHT_LAB_SIZE.colors} liquids of {NIGHT_LAB_SIZE.units} units, with
+          the move ranges of the Night Rite level. The Sphinx and the Ritual
+          have settings at levels 2, 4 and 6; the levels between use the nearest
+          one below, and level 1 uses level 2. Sphinx rounds are a selection
+          target; every result has one solution. Ritual rules are shown to
+          players in execution order.
         </p>
         <label className="field">
           Preview seed
@@ -255,10 +259,15 @@ export function PuzzleTuning() {
       {preview && (
         <div className="puzzle-arcade">
           <h3>
-            Unpublished preview · {PATTERNS[preview.pattern]} ·{' '}
-            {preview.difficulty}
+            Unpublished preview · {PATTERNS[preview.pattern]} · Level{' '}
+            {preview.level}
           </h3>
-          <PuzzlePlayer key={previewKey} puzzle={preview} />
+          <PuzzlePlayer
+            key={previewKey}
+            pattern={preview.pattern}
+            puzzle={preview}
+            judge={(position) => answers(preview, position)}
+          />
         </div>
       )}
     </section>

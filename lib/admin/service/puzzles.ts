@@ -1,10 +1,11 @@
 import { UserError } from '../../http/response.ts';
 import {
+  checkLevelsRise,
   generationSettings,
   DEFAULT_GENERATION,
   TUNING_FIELDS,
-  DIFFICULTIES,
 } from '../../rite/generation-settings';
+import { offeredLevels } from '../../rite/bank';
 import { readGeneration } from '../../rite/generation-store';
 import { createPuzzle, puzzleRequest } from '../../rite/puzzle';
 import { assertSQL } from '../lobbies';
@@ -27,12 +28,16 @@ export async function tunePuzzles(admin: Admin, body: Record<string, unknown>) {
   const before = await readGeneration();
   if (!Number.isSafeInteger(body.revision) || body.revision !== before.revision)
     throw new UserError('Puzzle tuning changed. Reload before saving.');
-  // Check the whole profile against certified movement-bank coverage before
+  // A page opened before there were levels sends three profiles; its editor
+  // cannot see, or mend, the levels between them.
+  if ((body.settings as { version?: unknown }).version === 2)
+    checkLevelsRise(settings);
+  // Check every level against certified movement-bank coverage before
   // publishing. Unsupported combinations can never strand live tables.
-  for (const difficulty of DIFFICULTIES)
-    for (const pattern of ['board', 'lab'] as const)
+  for (const pattern of ['board', 'lab'] as const)
+    for (const level of offeredLevels(pattern))
       createPuzzle(
-        { pattern, difficulty, seed: 'validate-profile' },
+        { pattern, level, seed: 'validate-profile' },
         { revision: 0, settings },
       );
   const revision = before.revision + 1;

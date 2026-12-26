@@ -1,0 +1,206 @@
+import { boardSize, boardSolved, slide } from '../rite/board.ts';
+import { labSolved, pour } from '../rite/lab.ts';
+import type { StandalonePuzzle } from '../rite/puzzle.ts';
+import { CONTROL_COUNTS } from '../rite/ritual.ts';
+import type { Altar, Block, Triple, Vial } from '../rite/types.ts';
+
+/** A puzzle as a player's browser may hold it: no answer, no fewest moves. */
+export type OpenPuzzle = {
+  board?: Omit<NonNullable<StandalonePuzzle['board']>, 'par'>;
+  lab?: Omit<NonNullable<StandalonePuzzle['lab']>, 'par'>;
+  grid?: Omit<NonNullable<StandalonePuzzle['grid']>, 'solution'>;
+  ritual?: Omit<NonNullable<StandalonePuzzle['ritual']>, 'target'>;
+};
+export type Position = {
+  blocks: Block[];
+  vials: Vial[];
+  placements: Triple[];
+  altar: Altar;
+};
+export const startPosition = (puzzle: OpenPuzzle): Position => ({
+  blocks: puzzle.board?.blocks ?? [],
+  vials: puzzle.lab?.vials ?? [],
+  placements: Array.from({ length: 5 }, (_, location) => ({
+    location,
+    character: -1,
+    activity: -1,
+  })),
+  altar: puzzle.ritual?.altar ?? [],
+});
+
+/*
+ * What a player does, one short word a step, so that an attempt is stored and
+ * sent as its moves and never as positions:
+ *   b3:2       Escape: block b3 comes to rest at 2 along its line
+ *   v1>v5      Laboratory: vial v1 is poured into v5
+ *   =0-31...   Riddles: a token for each place, character then activity
+ *   =4021      Ritual: each control's setting
+ *   u          undo the last move
+ *   r          put the puzzle back as it was dealt
+ *   c          ask whether the answer is right
+ */
+export const UNDO = 'u';
+export const RESET = 'r';
+export const CHECK = 'c';
+export const slideStep = (block: Block, to: { x: number; y: number }) =>
+  `${block.id}:${block.horiz ? to.x : to.y}`;
+export const pourStep = (from: string, to: string) => `${from}>${to}`;
+const digit = (value: number) => (value < 0 ? '-' : String(value));
+export const placeStep = (placements: Triple[]) =>
+  '=' +
+  [...placements]
+    .sort((a, b) => a.location - b.location)
+    .map((row) => digit(row.character) + digit(row.activity))
+    .join('');
+export const altarStep = (altar: Altar) =>
+  '=' + altar.map((entry) => entry.value).join('');
+
+/** An attempt in play: where it stands, and what brought it there. */
+export type Run = {
+  position: Position;
+  /** The positions Undo goes back through, oldest first. */
+  trail: Position[];
+  moves: number;
+  checks: number;
+  solved: boolean;
+};
+export const startRun = (puzzle: OpenPuzzle, moves = 0, checks = 0): Run => ({
+  position: startPosition(puzzle),
+  trail: [],
+  moves,
+  checks,
+  solved: false,
+});
+
+const distinct = (values: number[]) => {
+  const placed = values.filter((value) => value >= 0);
+  return new Set(placed).size === placed.length;
+};
+function placements(text: string): Triple[] | null {
+  if (!/^=([0-4-]{2}){5}$/.test(text)) return null;
+  const value = (at: number) => (text[at] === '-' ? -1 : Number(text[at]));
+  const rows = Array.from({ length: 5 }, (_, location) => ({
+    location,
+    character: value(1 + location * 2),
+    activity: value(2 + location * 2),
+  }));
+  return distinct(rows.map((row) => row.character)) &&
+    distinct(rows.map((row) => row.activity))
+    ? rows
+    : null;
+}
+function altar(text: string, now: Altar): Altar | null {
+  if (text[0] !== '=' || text.length !== now.length + 1) return null;
+  const next = now.map((entry, i) => ({
+    ...entry,
+    value: Number(text[i + 1]),
+  }));
+  return next.every(
+    ({ control, value }) =>
+      Number.isInteger(value) && value >= 0 && value < CONTROL_COUNTS[control],
+  )
+    ? next
+    : null;
+}
+/** The position after one move, or null when the puzzle does not allow it. */
+function moved(puzzle: OpenPuzzle, at: Position, step: string) {
+  if (puzzle.board) {
+    const [id, to, rest] = step.split(':');
+    const block = at.blocks.find((b) => b.id === id);
+    if (!block || !/^\d$/.test(to ?? '') || rest !== undefined) return null;
+    const move = block.horiz
+      ? { block: id, x: Number(to), y: block.y }
+      : { block: id, x: block.x, y: Number(to) };
+    const blocks = slide(at.blocks, move, boardSize(puzzle.board));
+    return blocks && { ...at, blocks };
+  }
+  if (puzzle.lab) {
+    const [from, to, rest] = step.split('>');
+    if (!to || rest !== undefined) return null;
+    const vials = pour(at.vials, { from, to });
+    return vials && { ...at, vials };
+  }
+  if (puzzle.grid) {
+    const next = placements(step);
+    return next && { ...at, placements: next };
+  }
+  const next = altar(step, at.altar);
+  return next && { ...at, altar: next };
+}
+/** Solved by where the pieces stand; the other two puzzles are checked. */
+const clear = (puzzle: OpenPuzzle, at: Position) =>
+  puzzle.board ? boardSolved(at.blocks) : !!puzzle.lab && labSolved(at.vials);
+export const canUndo = (puzzle: OpenPuzzle) => !!(puzzle.board || puzzle.lab);
+
+/**
+ * The attempt after one step, or null when it is not allowed. Every move and
+ * every Undo counts as a move; a reset keeps the counts. `right` answers a
+ * check: only a server that knows the solution can.
+ */
+export function takeStep(
+  puzzle: OpenPuzzle,
+  run: Run,
+  step: string,
+  right: (at: Position) => boolean = () => false,
+): Run | null {
+  if (run.solved) return null;
+  if (step === RESET)
+    return { ...run, position: startPosition(puzzle), trail: [] };
+  if (step === CHECK)
+    return canUndo(puzzle)
+      ? null
+      : { ...run, checks: run.checks + 1, solved: right(run.position) };
+  if (step === UNDO) {
+    const position = run.trail.at(-1);
+    if (!position || !canUndo(puzzle)) return null;
+    return {
+      ...run,
+      position,
+      trail: run.trail.slice(0, -1),
+      moves: run.moves + 1,
+    };
+  }
+  const position = moved(puzzle, run.position, step);
+  return (
+    position && {
+      position,
+      trail: [...run.trail, run.position],
+      moves: run.moves + 1,
+      checks: run.checks,
+      solved: clear(puzzle, position),
+    }
+  );
+}
+
+/** The steps since the last reset: all that a position and its Undo need. */
+export const sinceReset = (steps: readonly string[]) =>
+  steps.slice(steps.lastIndexOf(RESET) + 1);
+
+/** An attempt put back from its steps since the last reset and its counts. */
+export function replay(
+  puzzle: OpenPuzzle,
+  steps: readonly string[],
+  counts: { moves: number; checks: number },
+): Run | null {
+  let run: Run | null = startRun(puzzle);
+  for (const step of steps) run = run && takeStep(puzzle, run, step);
+  return run && { ...run, ...counts };
+}
+
+/** Whether an answer is the puzzle's own. */
+export function answers(puzzle: StandalonePuzzle, at: Position) {
+  if (puzzle.grid)
+    return puzzle.grid.solution.every((right) =>
+      at.placements.some(
+        (row) =>
+          row.location === right.location &&
+          row.character === right.character &&
+          row.activity === right.activity,
+      ),
+    );
+  return !!puzzle.ritual?.target.every((right) =>
+    at.altar.some(
+      (entry) => entry.control === right.control && entry.value === right.value,
+    ),
+  );
+}

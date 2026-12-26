@@ -1,0 +1,465 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  claimAttempts,
+  playAttempt,
+  reopenAttempt,
+  startAttempt,
+  type AttemptWord,
+  type Owner,
+} from '../lib/puzzles/attempts.ts';
+import { campaignPuzzle } from '../lib/puzzles/campaign.ts';
+import { sourceFrom, wordFrom } from '../lib/puzzles/request.ts';
+import { MOST_SAVED, savePuzzle, unsavePuzzle } from '../lib/puzzles/saves.ts';
+import { puzzleShelf } from '../lib/puzzles/shelf.ts';
+import type { PuzzleSource } from '../lib/puzzles/types.ts';
+import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';
+import type { StandalonePuzzle } from '../lib/rite/puzzle.ts';
+import { pruneExpired } from '../lib/runtime/expiry.ts';
+import { answerSteps } from './puzzle-solving.ts';
+import { migratedD1 } from './sqlite-d1.ts';
+
+const switchedOff = (...off: string[]) => ({
+  off,
+  maintenance: null,
+  builds: {},
+});
+const DAY = 24 * 60 * 60 * 1000;
+const guest: Owner = { account: null, guest: 'browser' };
+const ann: Owner = { account: 'ann', guest: null };
+const bob: Owner = { account: 'bob', guest: null };
+const free: PuzzleSource = {
+  source: 'free',
+  pattern: 'board',
+  level: 1,
+  seed: 'one',
+};
+
+function room() {
+  const { db, sqlite } = migratedD1();
+  for (const id of ['ann', 'bob'])
+    sqlite
+      .prepare("INSERT INTO accounts(id,name,email,created) VALUES (?,?,'',0)")
+      .run(id, id);
+  const stored = (id: string) =>
+    sqlite.prepare('SELECT * FROM puzzle_attempts WHERE id=?').get(id) as
+      | Record<string, never>
+      | undefined;
+  return {
+    db,
+    sqlite,
+    stored,
+    solution: (id: string) =>
+      answerSteps(JSON.parse(stored(id)!.puzzle) as StandalonePuzzle),
+    start: (
+      owner: Owner,
+      wanted: PuzzleSource,
+      now: number,
+      holder = 'page',
+      flags: Parameters<typeof startAttempt>[3]['flags'] = null,
+    ) =>
+      startAttempt(db, owner, wanted, {
+        holder,
+        flags,
+        generation: async () => ({ revision: 0, settings: DEFAULT_GENERATION }),
+        now,
+      }),
+    play: (
+      owner: Owner,
+      word: Partial<AttemptWord> & { id: string },
+      now: number,
+    ) =>
+      playAttempt(
+        db,
+        owner,
+        { holder: 'page', from: 0, steps: [], ...word },
+        now,
+      ),
+    shelf: (owner: Owner, now: number, browser: string | null = null) =>
+      puzzleShelf(db, owner, { guest: browser, flags: null, now }),
+  };
+}
+
+void test('a finished attempt is stored with its time, moves and checks', async () => {
+  const r = room();
+  const wanted: PuzzleSource = { ...free, pattern: 'grid', level: 2 };
+  const { id } = await r.start(ann, wanted, 1000);
+  const [place, check] = r.solution(id);
+  const empty = '=----------';
+  let state = await r.play(ann, { id, steps: [empty, check] }, 5000);
+  assert.deepEqual(state, {
+    seq: 2,
+    moves: 1,
+    checks: 1,
+    active: 4000,
+    running: true,
+    solved: false,
+  });
+  await r.play(ann, { id, from: 2, run: false }, 7000);
+  await r.play(ann, { id, from: 2, run: true }, 60_000);
+  state = await r.play(ann, { id, from: 2, steps: [place, check] }, 64_000);
+  assert.deepEqual(state, {
+    seq: 4,
+    moves: 2,
+    checks: 2,
+    active: 10_000,
+    running: false,
+    solved: true,
+  });
+  const row = r.stored(id)!;
+  assert.equal(row.solved, 64_000);
+  assert.equal(row.active, 10_000);
+  assert.equal(row.expires, null, 'an account keeps it');
+  // A late or repeated word changes nothing.
+  assert.deepEqual(await r.play(ann, { id, run: true }, 99_000), state);
+});
+
+void test('a request counts once however often it arrives', async () => {
+  const r = room();
+  const { id } = await r.start(guest, { ...free, level: 3 }, 0);
+  const [a, b, c] = r.solution(id);
+  await r.play(guest, { id, steps: [a, b] }, 1000);
+  const again = await r.play(guest, { id, steps: [a, b, c] }, 2000);
+  assert.deepEqual([again.seq, again.moves], [3, 3]);
+  // The page may not skip ahead of what the server has.
+  await assert.rejects(r.play(guest, { id, from: 9, steps: [a] }, 3000), {
+    code: 'ATTEMPT_STEP',
+  });
+});
+
+void test('a made-up solve is refused', async () => {
+  const r = room();
+  const { id } = await r.start(ann, { ...free, level: 3 }, 0);
+  const steps = r.solution(id);
+  const refused = { code: 'ATTEMPT_STEP', status: 400 };
+  await assert.rejects(
+    r.play(ann, { id, steps: steps.toReversed() }, 1000),
+    refused,
+  );
+  // One wrong step refuses the whole request.
+  await assert.rejects(
+    r.play(ann, { id, steps: [steps[0], 'b1:9'] }, 1000),
+    refused,
+  );
+  assert.equal(r.stored(id)!.seq, 0);
+  for (const other of [bob, guest, { account: null, guest: null }])
+    await assert.rejects(r.play(other, { id, steps }, 1000), {
+      code: 'ATTEMPT_GONE',
+      status: 404,
+    });
+  await r.play(ann, { id, run: false }, 2000);
+  await assert.rejects(r.play(ann, { id, steps }, 3000), refused);
+  const riddles = await r.start(ann, { ...free, pattern: 'grid', level: 2 }, 0);
+  const wrong = await r.play(
+    ann,
+    { id: riddles.id, steps: ['=0011223344', 'c'] },
+    1000,
+  );
+  assert.deepEqual([wrong.checks, wrong.solved], [1, false]);
+});
+
+void test('what a browser receives has neither the answer nor the fewest moves', async () => {
+  const r = room();
+  for (const pattern of ['board', 'lab', 'grid', 'ritual'] as const) {
+    const attempt = await r.start(
+      guest,
+      { ...free, pattern, level: 2 },
+      0,
+      'page',
+      switchedOff(),
+    );
+    const puzzle = JSON.parse(r.stored(attempt.id)!.puzzle) as StandalonePuzzle;
+    const text = JSON.stringify(attempt);
+    assert.doesNotMatch(text, /"(par|solution|target|decoys|logic|facts)"/);
+    for (const secret of [puzzle.grid?.solution, puzzle.ritual?.target])
+      if (secret) assert.ok(!text.includes(JSON.stringify(secret)));
+  }
+});
+
+void test('a puzzle left unfinished opens again as it was, its clock stopped', async () => {
+  const r = room();
+  const { id, puzzle } = await r.start(ann, { ...free, level: 3 }, 0);
+  const [a, b] = r.solution(id);
+  await r.play(
+    ann,
+    { id, steps: [a, b], notes: { marked: ['x'] }, run: false, leave: true },
+    4000,
+  );
+  const back = await r.start(ann, { ...free, level: 3 }, 9000, 'phone');
+  assert.equal(back.id, id);
+  assert.deepEqual(back.puzzle, puzzle);
+  assert.deepEqual(back.steps, [a, b]);
+  assert.deepEqual(back.notes, { marked: ['x'] });
+  assert.deepEqual(
+    [back.active, back.running, back.moves, back.seq],
+    [4000, false, 2, 2],
+  );
+  // The page that opened it last carries on; the other one is told.
+  await assert.rejects(r.play(ann, { id, from: 2, run: true }, 9500), {
+    code: 'ATTEMPT_ELSEWHERE',
+    status: 409,
+  });
+  await r.play(ann, { id, holder: 'phone', from: 2, run: true }, 10_000);
+  // The phone vanishes: at most half a minute of the silence counts.
+  const again = await reopenAttempt(r.db, ann, id, 'page', 3_600_000);
+  assert.deepEqual([again.active, again.running], [34_000, false]);
+  await assert.rejects(reopenAttempt(r.db, bob, id, 'page', 0), {
+    code: 'ATTEMPT_GONE',
+  });
+});
+
+void test('one unfinished puzzle is kept for each game', async () => {
+  const r = room();
+  const seeds = (now: number) =>
+    r
+      .shelf(ann, now)
+      .then((s) => s.unfinished.map((row) => `${row.pattern} ${row.seed}`));
+  const first = await r.start(ann, free, 0);
+  await r.play(ann, { id: first.id, run: false, leave: true }, 10);
+  const lab = await r.start(ann, { ...free, pattern: 'lab' }, 20);
+  await r.play(ann, { id: lab.id }, 25);
+  assert.deepEqual((await seeds(30)).sort(), ['board one', 'lab one']);
+  // A new one replaces it only by being left unfinished too.
+  const second = await r.start(ann, { ...free, seed: 'two' }, 40);
+  await r.play(ann, { id: second.id, steps: r.solution(second.id) }, 50);
+  assert.deepEqual((await seeds(60)).sort(), ['board one', 'lab one']);
+  const third = await r.start(ann, { ...free, seed: 'three' }, 70);
+  await r.play(ann, { id: third.id, run: false, leave: true }, 80);
+  assert.equal(r.stored(first.id), undefined);
+  assert.deepEqual((await seeds(90)).sort(), ['board three', 'lab one']);
+  assert.ok(r.stored(second.id), 'a solved one stays');
+});
+
+void test('a puzzle that never reached its page takes no other one’s place', async () => {
+  const r = room();
+  const played = await r.start(ann, free, 0);
+  await r.play(
+    ann,
+    { id: played.id, steps: r.solution(played.id).slice(0, 1) },
+    10,
+  );
+  await r.play(ann, { id: played.id, from: 1, run: false, leave: true }, 20);
+  const lost = await r.start(ann, { ...free, seed: 'lost' }, 100);
+  assert.deepEqual(
+    (await r.shelf(ann, 200)).unfinished.map((row) => row.seed),
+    ['one'],
+  );
+  const next = await r.start(ann, { ...free, seed: 'next' }, 60_000);
+  assert.equal(r.stored(lost.id), undefined);
+  assert.ok(r.stored(played.id));
+  await r.play(ann, { id: next.id, run: false, leave: true }, 61_000);
+  assert.equal(r.stored(played.id), undefined);
+});
+
+void test('a puzzle being played on another device stays when one is left here', async () => {
+  const r = room();
+  const phone = await r.start(ann, free, 0, 'phone');
+  const here = await r.start(ann, { ...free, seed: 'two' }, 1000);
+  await r.play(ann, { id: phone.id, holder: 'phone' }, 20_000);
+  await r.play(ann, { id: here.id, run: false, leave: true }, 21_000);
+  assert.ok(r.stored(phone.id));
+  await r.play(
+    ann,
+    { id: phone.id, holder: 'phone', run: false, leave: true },
+    40_000,
+  );
+  assert.ok(r.stored(phone.id));
+  assert.equal(r.stored(here.id), undefined);
+});
+
+void test('a puzzle solved on one page is shown as solved by the other', async () => {
+  const r = room();
+  const { id } = await r.start(ann, { ...free, pattern: 'grid', level: 2 }, 0);
+  await reopenAttempt(r.db, ann, id, 'phone', 1000);
+  await r.play(
+    ann,
+    { id, holder: 'phone', steps: r.solution(id), run: true },
+    2000,
+  );
+  await assert.rejects(r.play(ann, { id, run: true }, 3000), {
+    code: 'ATTEMPT_ELSEWHERE',
+  });
+  const back = await reopenAttempt(r.db, ann, id, 'page', 4000);
+  assert.deepEqual([back.solved, back.running], [true, false]);
+});
+
+void test('unfinished attempts go after 30 days, solved ones stay with the account', async () => {
+  const r = room();
+  const left = await r.start(ann, free, 0);
+  const solved = await r.start(ann, { ...free, seed: 'two' }, 0);
+  await r.play(ann, { id: solved.id, steps: r.solution(solved.id) }, 10);
+  const visitor = await r.start(guest, { ...free, seed: 'two' }, 0);
+  await r.play(guest, { id: visitor.id, steps: r.solution(visitor.id) }, 10);
+  assert.deepEqual((await r.shelf(ann, 30 * DAY)).unfinished, []);
+  await assert.rejects(r.play(ann, { id: left.id }, 30 * DAY), {
+    code: 'ATTEMPT_GONE',
+  });
+  await pruneExpired(r.db, 30 * DAY);
+  assert.equal(r.stored(left.id), undefined);
+  assert.ok(r.stored(solved.id) && r.stored(visitor.id));
+  await pruneExpired(r.db, 366 * DAY);
+  assert.ok(r.stored(solved.id));
+  assert.equal(r.stored(visitor.id), undefined);
+});
+
+void test('campaign levels open in order, in one account wherever it plays', async () => {
+  const r = room();
+  const level = (stage: number): PuzzleSource => ({
+    source: 'campaign',
+    pattern: 'board',
+    stage,
+  });
+  await assert.rejects(r.start(guest, level(2), 0), /Solve the level before/);
+  await assert.rejects(r.start(guest, level(0), 0), /no such level/);
+  const one = await r.start(guest, level(1), 0);
+  assert.equal(one.stage, 1);
+  assert.deepEqual(
+    one.puzzle.board?.blocks,
+    campaignPuzzle('board', 1).board?.blocks,
+  );
+  await r.play(guest, { id: one.id, steps: r.solution(one.id) }, 3000);
+  const two = await r.start(guest, level(2), 4000);
+  await r.play(guest, { id: two.id, run: false, leave: true }, 6000);
+  const progress = async (owner: Owner, browser: string | null = null) => {
+    const shelf = await r.shelf(owner, 7000, browser);
+    return { ...shelf.campaign[0], unclaimed: shelf.unclaimed };
+  };
+  const reached = {
+    pattern: 'board',
+    levels: 10,
+    solved: [1],
+    unfinished: [{ stage: 2, active: 2000 }],
+    unclaimed: false,
+  };
+  assert.deepEqual(await progress(guest), reached);
+  // Signing in on that browser moves it to the account.
+  assert.equal((await progress(ann, 'browser')).unclaimed, true);
+  await claimAttempts(r.db, 'ann', 'browser');
+  assert.deepEqual(await progress(ann, 'browser'), reached);
+  assert.deepEqual((await progress(guest)).solved, []);
+  assert.equal(r.stored(one.id)!.expires, null);
+  // A solved level can be played again, and nothing is lost by leaving it.
+  const again = await r.start(ann, level(1), 8000);
+  assert.notEqual(again.id, one.id);
+  assert.equal(r.stored(again.id)!.replay, 1);
+  assert.deepEqual((await progress(ann)).solved, [1]);
+});
+
+void test('saved puzzles belong to their account, once each and up to a limit', async () => {
+  const r = room();
+  const played = await r.start(ann, free, 0);
+  await savePuzzle(r.db, 'ann', played.id, 1);
+  await savePuzzle(r.db, 'ann', played.id, 2);
+  await assert.rejects(savePuzzle(r.db, 'bob', played.id, 3), { status: 404 });
+  const [kept, ...more] = (await r.shelf(ann, 4)).saved;
+  assert.deepEqual(more, []);
+  assert.deepEqual(
+    [kept.pattern, kept.level, kept.solved, kept.available],
+    ['board', 1, false, true],
+  );
+  await assert.rejects(r.start(bob, { source: 'saved', save: kept.id }, 5), {
+    status: 404,
+  });
+  const again = await r.start(ann, { source: 'saved', save: kept.id }, 6);
+  assert.deepEqual([again.saved, again.save], [true, kept.id]);
+  assert.deepEqual(again.puzzle, played.puzzle);
+  assert.equal(r.stored(again.id)!.replay, 1);
+  await r.play(ann, { id: again.id, steps: r.solution(again.id) }, 7);
+  assert.equal((await r.shelf(ann, 8)).saved[0].solved, true);
+
+  const insert = r.sqlite.prepare(
+    "INSERT INTO puzzle_saves SELECT 'copy-'||?1,account,pattern,level,seed,revision,'key-'||?1,puzzle,0 FROM puzzle_saves WHERE id=?2",
+  );
+  for (let i = 1; i < MOST_SAVED; i++) insert.run(i, kept.id);
+  const other = await r.start(ann, { ...free, seed: 'other' }, 9);
+  await assert.rejects(savePuzzle(r.db, 'ann', other.id, 10), {
+    code: 'SAVES_FULL',
+    message: /100 saved puzzles/,
+  });
+  // Let go of and saved again, it is the saved puzzle it was.
+  await unsavePuzzle(r.db, 'ann', { save: kept.id });
+  await savePuzzle(r.db, 'ann', played.id, 10);
+  assert.ok((await r.shelf(ann, 11)).saved.some(({ id }) => id === kept.id));
+  // One already kept is no trouble at the limit.
+  await savePuzzle(r.db, 'ann', played.id, 11);
+  await unsavePuzzle(r.db, 'bob', { save: kept.id });
+  assert.equal((await r.shelf(ann, 12)).saved.length, MOST_SAVED);
+  await unsavePuzzle(r.db, 'ann', { attempt: played.id });
+  await savePuzzle(r.db, 'ann', other.id, 13);
+  assert.equal(
+    (await r.start(ann, { ...free, seed: 'other' }, 14)).saved,
+    true,
+  );
+});
+
+void test('a game that is off opens nothing and keeps what was left', async () => {
+  const r = room();
+  const { id } = await r.start(ann, free, 0);
+  await savePuzzle(r.db, 'ann', id, 1);
+  const off = switchedOff('rite.board');
+  const shelf = await puzzleShelf(r.db, ann, {
+    guest: null,
+    flags: off,
+    now: 2,
+  });
+  assert.deepEqual(shelf.unfinished, []);
+  assert.deepEqual(
+    shelf.campaign.map((game) => game.pattern),
+    ['lab'],
+  );
+  assert.equal(shelf.saved[0].available, false);
+  await assert.rejects(r.start(ann, free, 3, 'page', off), /not available/);
+  // The page that is already playing may finish.
+  const state = await r.play(ann, { id, steps: r.solution(id) }, 4);
+  assert.equal(state.solved, true);
+});
+
+void test('deleting an account deletes its attempts and saved puzzles', async () => {
+  const r = room();
+  const { id } = await r.start(ann, free, 0);
+  await savePuzzle(r.db, 'ann', id, 1);
+  await r.start(bob, free, 0);
+  r.sqlite.prepare("DELETE FROM accounts WHERE id='ann'").run();
+  const left = (table: string) =>
+    r.sqlite.prepare(`SELECT account FROM ${table}`).all().length;
+  assert.deepEqual([left('puzzle_attempts'), left('puzzle_saves')], [1, 0]);
+});
+
+void test('a request says what it means or is refused', () => {
+  const word = { id: 'a-1', holder: 'h', from: 0, steps: ['u'] };
+  assert.deepEqual(wordFrom({ ...word, notes: { marked: ['q'], more: 1 } }), {
+    ...word,
+    notes: { marked: ['q'] },
+    run: undefined,
+    leave: undefined,
+    idle: undefined,
+  });
+  for (const change of [
+    { id: 7 },
+    { holder: '' },
+    { from: -1 },
+    { steps: 'u' },
+    { steps: ['b1:2 r'] },
+    { steps: Array(301).fill('u') },
+    { run: 'yes' },
+    { idle: -5 },
+    { notes: { marked: 'q' } },
+  ])
+    assert.throws(() => wordFrom({ ...word, ...change }), /not valid/);
+  assert.deepEqual(sourceFrom({ source: 'free', pattern: 'lab', level: 3 }), {
+    source: 'free',
+    pattern: 'lab',
+    level: 3,
+  });
+  assert.deepEqual(
+    sourceFrom({ source: 'campaign', pattern: 'lab', stage: 2, seed: 'x' }),
+    { source: 'campaign', pattern: 'lab', stage: 2 },
+  );
+  for (const body of [
+    {},
+    { source: 'free', pattern: 'lab', level: 11 },
+    { source: 'campaign', pattern: 'constructor', stage: 1 },
+    { source: 'saved', save: "'" },
+  ])
+    assert.throws(() => sourceFrom(body), { status: 400 });
+});

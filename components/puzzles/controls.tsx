@@ -1,8 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { Altar, Triple, Vial } from '@/lib/rite/types';
-import type { StandalonePuzzle } from '@/lib/rite/puzzle';
+import type { OpenPuzzle } from '@/lib/puzzles/run';
 import type { Pour } from '@/lib/rite/lab';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
 import {
@@ -24,7 +24,6 @@ import { lockNotice, sameShelves } from '@/lib/rite/vials';
 export function LaboratoryPuzzle({
   vials,
   disabled,
-  hinted,
   onPour,
   onPicked,
   onRefused,
@@ -32,10 +31,8 @@ export function LaboratoryPuzzle({
 }: {
   vials: Vial[];
   disabled: boolean;
-  /** The pour a hint proposes, marked on the shelves. */
-  hinted?: Pour;
   /** A pour the shelves allow; `after` is the shelves after it. */
-  onPour: (after: Vial[]) => void;
+  onPour: (pour: Pour, after: Vial[]) => void;
   /** A vial was picked or put back: an earlier refusal is past. */
   onPicked: () => void;
   /** Says why a vial cannot be picked or poured. */
@@ -53,8 +50,9 @@ export function LaboratoryPuzzle({
     shelves,
     onPicked,
     onRefused,
-    onPour: ({ from: source, to: target }, after) => {
-      onPour(after);
+    onPour: (pour, after) => {
+      const { from: source, to: target } = pour;
+      onPour(pour, after);
       setPoured({
         text: `Poured vial ${number(source)} into vial ${number(target)}. ${lockNotice(vials, after)}`.trim(),
         after,
@@ -67,7 +65,6 @@ export function LaboratoryPuzzle({
         vials={vials}
         selected={from}
         disabled={disabled}
-        hinted={hinted}
         takePour={takePour}
         onRest={onRest}
         onSelect={(vial) => {
@@ -102,17 +99,24 @@ function TokenArt({ kind, value }: { kind: TokenKind; value: number }) {
 export function SphinxPuzzle({
   puzzle,
   placements,
+  marked,
+  onMark,
   disabled,
   onChange,
   onCheck,
+  reset,
 }: {
-  puzzle: NonNullable<StandalonePuzzle['grid']>;
+  puzzle: NonNullable<OpenPuzzle['grid']>;
   placements: Triple[];
+  /** The clues the player has crossed out, by id. */
+  marked: readonly string[];
+  onMark: (marked: string[]) => void;
   disabled: boolean;
   onChange: (next: Triple[]) => void;
   onCheck: () => void;
+  /** The Reset button, beside Check solution. */
+  reset: ReactNode;
 }) {
-  const [marked, setMarked] = useState<string[]>([]);
   // Tap a token, then a place. A picked token is only local state.
   const [pick, setPick] = useState<{ kind: TokenKind; value: number } | null>(
     null,
@@ -262,6 +266,7 @@ export function SphinxPuzzle({
             >
               Check solution
             </button>
+            {reset}
           </div>
         </div>
         <section className="rite-clues" data-panel="clues" aria-label="Clues">
@@ -275,10 +280,10 @@ export function SphinxPuzzle({
                 type="checkbox"
                 checked={marked.includes(clue.id)}
                 onChange={() =>
-                  setMarked((current) =>
-                    current.includes(clue.id)
-                      ? current.filter((id) => id !== clue.id)
-                      : [...current, clue.id],
+                  onMark(
+                    marked.includes(clue.id)
+                      ? marked.filter((id) => id !== clue.id)
+                      : [...marked, clue.id],
                   )
                 }
               />
@@ -320,12 +325,15 @@ export function DivinationPuzzle({
   disabled,
   onChange,
   onCheck,
+  reset,
 }: {
-  puzzle: NonNullable<StandalonePuzzle['ritual']>;
+  puzzle: NonNullable<OpenPuzzle['ritual']>;
   altar: Altar;
   disabled: boolean;
   onChange: (next: Altar) => void;
   onCheck: () => void;
+  /** The Reset button, beside Perform the ritual. */
+  reset: ReactNode;
 }) {
   // Below 1000px the omens, grimoire and altar are tabs under a
   // sticky bar that always shows the altar's settings; from 1000px the
@@ -419,9 +427,12 @@ export function DivinationPuzzle({
               </div>
             ))}
           </div>
-          <button className="primary" disabled={disabled} onClick={onCheck}>
-            Perform the ritual
-          </button>
+          <div className="puzzle-perform">
+            <button className="primary" disabled={disabled} onClick={onCheck}>
+              Perform the ritual
+            </button>
+            {reset}
+          </div>
         </section>
       </div>
     </div>

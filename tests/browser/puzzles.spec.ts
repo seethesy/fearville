@@ -1,5 +1,5 @@
 // The Puzzle Room at phone and desktop width. Each test starts one
-// of the four puzzles from its card, checks the board is in view, makes one
+// of the four puzzles from its picture, checks the board is in view, makes one
 // legal move and checks the board changed. At 390 px the board and its tools
 // fit without sideways scrolling; the Sphinx street scrolls inside its own
 // region and shows its east edge cue instead.
@@ -9,20 +9,24 @@ import {
   PHONE,
   expectNoSidewaysScroll,
   expectWithinWidth,
+  withSwitches,
 } from './support';
 import { pour } from '../../lib/rite/lab.ts';
 import {
   escapeBlock,
   freeEscapeBlock,
   ownRateLimit,
+  playButton,
   readEscape,
   readShelves,
   swipeEscape,
 } from './puzzles';
 
+withSwitches({ 'rite.ritual': 'on' });
+
 type Puzzle = {
   name: string;
-  /** The metric that counts moves: "Moves" or "Changes". */
+  /** The metric that counts on the left: "Moves" or "Checks". */
   count: string;
   /** The first part of the board, which must be on screen once it starts. */
   board: (play: Locator) => Locator;
@@ -30,18 +34,19 @@ type Puzzle = {
   move: (play: Locator) => Promise<void>;
 };
 
-// Start a puzzle from its card on the Puzzle Room's choosing screen
+// Start a puzzle from its picture on the Puzzle Room's choosing screen
 // (`/puzzles`). Standalone puzzles need no account. Returns the current
 // puzzle region.
 async function startPuzzle(page: Page, name: string) {
   await ownRateLimit(page);
   await page.goto('/puzzles');
-  await tapCard(page, name);
+  await playGame(page, name);
   return page.getByRole('region', { name: 'Current puzzle' });
 }
 
-async function tapCard(page: Page, name: string) {
-  await page.getByRole('button', { name: new RegExp('^' + name) }).click();
+async function playGame(page: Page, name: string) {
+  await page.getByRole('button', { name, exact: true }).click();
+  await playButton(page).click();
 }
 
 // The playing screen opens at the top with focus on the puzzle's heading,
@@ -53,7 +58,7 @@ async function expectBoardInView(page: Page, play: Locator, puzzle: Puzzle) {
   await expect(puzzle.board(play)).toBeInViewport();
 }
 
-// The "Moves" or "Changes" count in the puzzle's metrics.
+// The "Moves" or "Checks" count in the puzzle's metrics.
 const metric = (play: Locator, name: string) =>
   play
     .locator('dt', { hasText: new RegExp(`^${name}$`) })
@@ -115,7 +120,7 @@ const PUZZLES: Puzzle[] = [
   },
   {
     name: 'The Sphinx’s Riddles',
-    count: 'Changes',
+    count: 'Checks',
     board: (play) =>
       play.getByRole('region', { name: 'Street, scroll from west to east' }),
     move: async (play) => {
@@ -130,13 +135,12 @@ const PUZZLES: Puzzle[] = [
         .getByRole('button', { name: /^Put .+ at the / })
         .first()
         .click();
-      await expect(metric(play, 'Changes')).toHaveText('1');
-      await expect(metric(play, 'Placed')).toHaveText('1 / 10');
+      await expect(metric(play, 'Placed')).toHaveText('1/10');
     },
   },
   {
     name: 'Ritual of Divination',
-    count: 'Changes',
+    count: 'Checks',
     board: (play) => play.getByRole('region', { name: 'Omens' }),
     move: async (play) => {
       // Change the first altar control that has a setting to choose: a
@@ -164,7 +168,6 @@ const PUZZLES: Puzzle[] = [
       await expect
         .poll(() => target!.evaluate((el) => el.outerHTML))
         .not.toBe(before);
-      await expect(metric(play, 'Changes')).toHaveText('1');
       // Back to the omens, which the layout checks below look at.
       const omensTab = sections.getByRole('button', { name: 'Omens' });
       if (await omensTab.isVisible()) await omensTab.click();
@@ -188,10 +191,11 @@ for (const puzzle of PUZZLES)
     await expectWithinWidth(
       page.getByRole('heading', { level: 1, name: puzzle.name }),
     );
-    for (const tool of ['Undo', 'Reset', 'Hint'])
+    for (const tool of puzzle.count === 'Moves' ? ['Undo', 'Reset'] : [])
       await expectWithinWidth(
         play.getByRole('button', { name: tool, exact: true }),
       );
+    await expectWithinWidth(play.getByRole('button', { name: /^Pause/ }));
     if (puzzle.name === 'The Sphinx’s Riddles') {
       // The street is wider than the phone and scrolls in its own region,
       // with the east edge cue showing there is more.
@@ -207,11 +211,11 @@ for (const puzzle of PUZZLES)
       await expectWithinWidth(cue);
     } else await expectWithinWidth(puzzle.board(play));
 
-    // Desktop: back to choosing, and the same card starts a new puzzle of
+    // Desktop: back to choosing, and Play starts a new puzzle of
     // that kind in view.
     await page.setViewportSize(DESKTOP);
     await page.getByRole('button', { name: 'Back to Puzzle Room' }).click();
-    await tapCard(page, puzzle.name);
+    await playGame(page, puzzle.name);
     await expect(metric(play, puzzle.count)).toHaveText('0');
     await expectBoardInView(page, play, puzzle);
     await expectNoSidewaysScroll(page);

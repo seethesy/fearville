@@ -18,7 +18,7 @@ import {
   passTime,
   skipTutorials,
 } from './support';
-import { startFromCard } from './puzzles';
+import { startGame } from './puzzles';
 
 /** The music files a page asks for, by name, from now on. */
 function musicRequests(page: Page) {
@@ -228,7 +228,7 @@ test('from home through every main tab and into a puzzle the same track plays wi
     await expect(link).toHaveAttribute('aria-current', 'page');
     await goesOn(tab);
   }
-  await startFromCard(page, 'board');
+  await startGame(page, 'board');
   await goesOn('the puzzle');
   expect(requested.size).toBe(1);
 });

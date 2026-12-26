@@ -1,154 +1,95 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Link2,
-  LoaderCircle,
-  Play,
-} from 'lucide-react';
-import { useConfirmed, useDone } from '@/hooks/use-tap';
-import { ActionLabel } from '@/components/action-label';
-import AppLink from '@/components/app-link';
-import { addAddress, changingPage, keepAddress } from '@/lib/page-change';
-import { HubShell } from '@/components/hub/shell';
-import { BubblePicker } from '@/components/bubble-picker';
-import { PATTERNS, type Pattern } from '@/lib/rite/types';
-import type { StandalonePuzzle } from '@/lib/rite/puzzle';
-import { PuzzlePlayer, type PuzzleResult } from './player';
-import { HowToPlayButton } from './how-to-play';
+import { useDone } from '@/hooks/use-tap';
 import { useDeeperPage } from '@/hooks/use-page-motion';
+import { addAddress, changingPage, keepAddress } from '@/lib/page-change';
+import {
+  CAMPAIGN_GAMES,
+  type AttemptView,
+  type PuzzleSource,
+} from '@/lib/puzzles/types';
+import type { Pattern } from '@/lib/rite/types';
+import type { Level } from '@/lib/rite/levels';
+import {
+  addressOf,
+  gameFrom,
+  levelFrom,
+  puzzleUrl,
+  readAddress,
+  type PuzzleAddress,
+} from './address';
+import { useAttempts, type OpenAttempt } from './attempt';
+import {
+  rememberedGame,
+  rememberedLevel,
+  rememberGame,
+  rememberLevel,
+} from './device';
+import { useOfferedGames } from './offered';
+import { PlayingScreen } from './playing';
+import { CampaignTab } from './campaign-tab';
+import { ContinueButton, PlayTab } from './play-tab';
+import { PuzzleRoom, type RoomTab } from './room';
+import { SavedTab } from './saved-tab';
+import { askToSave } from './saving';
+import { usePuzzleShelf } from './shelf';
 
-type Difficulty = StandalonePuzzle['difficulty'];
-type Progress = { solved: string[]; unassisted: string[] };
-/** What a URL asks to play; `null` is the choosing screen. */
-type Request = {
-  pattern: Pattern;
-  difficulty: Difficulty;
-  seed: string;
-  revision?: number;
-};
-const LEVELS: Difficulty[] = ['easy', 'standard', 'hard'];
-const LEVEL_NAMES: Record<Difficulty, string> = {
-  easy: 'Easy',
-  standard: 'Standard',
-  hard: 'Hard',
-};
-const ORDER: Pattern[] = ['board', 'grid', 'ritual', 'lab'];
-const STORAGE_KEY = 'fearville-puzzles-progress-v1';
-const DIFFICULTY_KEY = 'fearville-puzzles-difficulty-v1';
-/** Marks a history entry the choosing screen pushed when a card opened it. */
+/** The tab each kind of puzzle is opened from. */
+const TAB_OF = { free: 'play', campaign: 'campaign', saved: 'saved' } as const;
+/** Marks a history entry that the Puzzle Room added when it opened a puzzle. */
 const FROM_CHOOSER = 'fearvillePuzzleFromChooser';
 
-const identity = (puzzle: StandalonePuzzle) =>
-  `${puzzle.pattern}:${puzzle.difficulty}:${puzzle.revision}:${puzzle.seed}`;
-const newSeed = () => `night-${crypto.randomUUID().slice(0, 12)}`;
-const isLevel = (value: unknown): value is Difficulty =>
-  LEVELS.includes(value as Difficulty);
-const puzzleUrl = (puzzle: StandalonePuzzle) => {
-  const url = new URL('/puzzles', window.location.origin);
-  url.search = new URLSearchParams({
-    pattern: puzzle.pattern,
-    difficulty: puzzle.difficulty,
-    seed: puzzle.seed,
-    revision: String(puzzle.revision),
-  }).toString();
-  return url;
-};
-/** The puzzle a replay URL names, or null for the choosing screen. */
-function readRequest(search: string): Request | null {
-  const query = new URLSearchParams(search);
-  const seed = query.get('seed')?.trim();
-  if (!seed) return null;
-  const kind = query.get('pattern');
-  const level = query.get('difficulty');
-  const revision = query.has('revision')
-    ? Number(query.get('revision'))
-    : undefined;
-  return {
-    pattern:
-      kind && Object.hasOwn(PATTERNS, kind) ? (kind as Pattern) : 'board',
-    difficulty: isLevel(level) ? level : 'easy',
-    seed,
-    revision:
-      revision !== undefined && Number.isSafeInteger(revision) && revision >= 0
-        ? revision
-        : undefined,
-  };
-}
-const matches = (puzzle: StandalonePuzzle | null, request: Request) =>
-  !!puzzle &&
-  puzzle.pattern === request.pattern &&
-  puzzle.difficulty === request.difficulty &&
-  puzzle.seed === request.seed &&
-  (request.revision === undefined || puzzle.revision === request.revision);
+const NO_SHELF =
+  'Your puzzles could not be loaded. Check your connection and try again.';
 
-function readProgress(): Progress {
-  try {
-    const saved: unknown = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || 'null',
-    );
-    if (
-      saved &&
-      typeof saved === 'object' &&
-      'solved' in saved &&
-      'unassisted' in saved &&
-      Array.isArray(saved.solved) &&
-      Array.isArray(saved.unassisted)
-    )
-      return {
-        solved: saved.solved
-          .filter((value): value is string => typeof value === 'string')
-          .slice(-2000),
-        unassisted: saved.unassisted
-          .filter((value): value is string => typeof value === 'string')
-          .slice(-2000),
-      };
-  } catch {
-    /* Private browsing may disable device storage. Puzzles still work. */
-  }
-  return { solved: [], unassisted: [] };
+/** The puzzle after a solved one: another of its game and level, or the
+ * campaign's next level. */
+function onwardFrom(attempt: AttemptView) {
+  const { source, pattern, level, stage = 1, stages = 1 } = attempt;
+  if (source === 'free')
+    return { label: 'Next puzzle', wanted: { source, pattern, level } };
+  if (source === 'campaign' && stage < stages)
+    return {
+      label: 'Next level',
+      wanted: { source, pattern, stage: stage + 1 },
+    };
 }
-function rememberDifficulty(level: Difficulty) {
-  try {
-    localStorage.setItem(DIFFICULTY_KEY, level);
-  } catch {
-    /* The choice simply is not remembered. */
-  }
-}
+const CAMPAIGNS: readonly Pattern[] = CAMPAIGN_GAMES;
 
 /**
- * The Puzzle Room: a choosing screen (difficulty and one card per puzzle)
- * and a playing screen (Back, the board and its tools). Opening a puzzle from
- * a card adds a history entry, so the browser's back returns to choosing; the
- * playing screen's URL is the puzzle's replay link.
+ * The Puzzle Room: a choosing screen (the game, the difficulty and Play) and
+ * a playing screen (Back, the board and its tools). Play adds a history
+ * entry, so the browser's back returns to choosing; the playing screen's URL
+ * is the puzzle's replay link.
  */
 export function PuzzleArcade() {
-  const [view, setView] = useState<Request | null>(null);
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
-  const [puzzle, setPuzzle] = useState<StandalonePuzzle | null>(null);
-  const [pending, setPending] = useState<Pattern | 'next' | 'url' | null>(null);
+  /** The puzzle on the playing screen; null is the choosing screen. */
+  const [view, setView] = useState<PuzzleAddress | null>(null);
+  const [tab, setTab] = useState('play');
+  const [level, setLevel] = useState<Level>(1);
+  const [wantedGame, setWantedGame] = useState<Pattern>();
+  /** This device's last game and level have been read. */
+  const [remembered, setRemembered] = useState(false);
+  const { games, levels, answered } = useOfferedGames();
+  const game =
+    wantedGame && games.includes(wantedGame) ? wantedGame : games.at(0);
+  const {
+    attempt,
+    setAttempt,
+    pending,
+    error,
+    open,
+    cancel,
+    leaving,
+    onLeave,
+  } = useAttempts();
   // Next puzzle shows Done before the new puzzle takes the screen.
   const [nextDone, finishNext] = useDone();
-  const [error, setError] = useState('');
-  const [seedOpen, setSeedOpen] = useState(false);
-  const [seed, setSeed] = useState('');
-  const [saveNote, setSaveNote] = useState('');
-  // The identity of a puzzle solved in this visit; its Solved card then
-  // carries Copy replay link instead of the header.
-  const [solvedId, setSolvedId] = useState('');
   // Opened from a table's Game tab: the choosing screen offers the way back.
   const [fromTable, setFromTable] = useState(false);
-  const [progress, setProgress] = useState<Progress>({
-    solved: [],
-    unassisted: [],
-  });
-  const request = useRef<AbortController | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const seedField = useRef<HTMLInputElement>(null);
-  const cards = useRef(new Map<Pattern, HTMLButtonElement>());
+  const chosen = useRef<HTMLButtonElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   // A puzzle slides in over the choosing screen, and Back slides it out;
   // the effect below moves focus and scroll.
@@ -157,141 +98,105 @@ export function PuzzleArcade() {
     scroll: false,
   });
   // Where focus goes once the next screen has rendered.
-  const focusNext = useRef<Pattern | 'title' | null>(null);
-  const puzzleRef = useRef(puzzle);
-  useEffect(() => {
-    puzzleRef.current = puzzle;
-  }, [puzzle]);
+  const focusNext = useRef<'game' | 'title' | null>(null);
+  const { shelf, failed, unsaved, refresh } = usePuzzleShelf(!view, leaving);
+  /** The last puzzle on the screen: the room comes back to where it was. */
+  const [left, setLeft] = useState<PuzzleAddress>();
+  const [removeError, setRemoveError] = useState('');
 
-  const generate = useCallback(
-    async (wanted: Request, kind: Pattern | 'next' | 'url') => {
-      request.current?.abort();
-      const controller = new AbortController();
-      request.current = controller;
-      setPending(kind);
-      setError('');
-      try {
-        const response = await fetch('/api/puzzles', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            pattern: wanted.pattern,
-            difficulty: wanted.difficulty,
-            seed: wanted.seed.trim() || newSeed(),
-            ...(wanted.revision === undefined
-              ? {}
-              : { revision: wanted.revision }),
-          }),
-          signal: controller.signal,
-        });
-        const data = (await response.json()) as {
-          puzzle?: StandalonePuzzle;
-          error?: string;
-        };
-        if (!response.ok || !data.puzzle)
-          throw new Error(
-            data.error ||
-              'The puzzle could not be generated. Please try another seed.',
-          );
-        if (controller.signal.aborted) return null;
-        setPuzzle(data.puzzle);
-        setSaveNote('');
-        return data.puzzle;
-      } catch (failure) {
-        if (!controller.signal.aborted)
-          setError(
-            failure instanceof Error
-              ? failure.message
-              : 'The puzzle could not be loaded. Please try again.',
-          );
-        return null;
-      } finally {
-        if (!controller.signal.aborted) setPending(null);
-      }
-    },
-    [],
-  );
+  const chooseLevel = useCallback((level: Level) => {
+    setLevel(level);
+    rememberLevel(level);
+  }, []);
+  const chooseGame = useCallback((game: Pattern) => {
+    setWantedGame(game);
+    rememberGame(game);
+  }, []);
 
-  // Show the screen the address names: the choosing screen, or the puzzle a
-  // replay URL names (generated again unless it is the one already open).
+  // Show the screen the address names: the choosing screen, or the puzzle, as
+  // it was left if it is unfinished. A puzzle that leaves the screen is left.
   const follow = useCallback(() => {
     // A step back to another page is not this screen's to follow.
     if (window.location.pathname !== '/puzzles') return;
-    const wanted = readRequest(window.location.search);
+    const wanted = readAddress(window.location.search);
+    setAttempt(null);
     if (!wanted) {
-      request.current?.abort();
-      setPending(null);
-      setError('');
+      cancel();
       setView((current) => {
-        if (current) focusNext.current = current.pattern;
+        if (current) focusNext.current = 'game';
         return null;
       });
       return;
     }
     setView(wanted);
-    setSolvedId('');
-    setDifficulty(wanted.difficulty);
-    rememberDifficulty(wanted.difficulty);
+    setLeft(wanted);
+    setTab(TAB_OF[wanted.source]);
+    if (wanted.source === 'free') chooseLevel(wanted.level);
+    if (wanted.source !== 'saved') chooseGame(wanted.pattern);
     focusNext.current = 'title';
-    if (!matches(puzzleRef.current, wanted)) {
-      setPuzzle(null);
-      void generate(wanted, 'url');
-    }
-  }, [generate]);
+    void open(wanted, 'url').then((next) => next && setAttempt(next));
+  }, [cancel, chooseGame, chooseLevel, open, setAttempt]);
 
   useEffect(() => {
     const initialize = setTimeout(() => {
-      setProgress(readProgress());
       const query = new URLSearchParams(window.location.search);
       setFromTable(query.get('from') === 'table');
-      let saved: string | null = null;
-      try {
-        saved = localStorage.getItem(DIFFICULTY_KEY);
-      } catch {
-        /* No remembered difficulty. */
-      }
-      const level = query.get('difficulty');
-      if (isLevel(level)) setDifficulty(level);
-      else if (isLevel(saved)) setDifficulty(saved);
+      setLevel(
+        levelFrom(query.get('level'), query.get('difficulty')) ??
+          rememberedLevel() ??
+          1,
+      );
+      setWantedGame(gameFrom(query.get('pattern')) ?? rememberedGame());
+      if (query.get('tab') === 'saved') setTab('saved');
+      setRemembered(true);
       follow();
     }, 0);
     window.addEventListener('popstate', follow);
     return () => {
       clearTimeout(initialize);
       window.removeEventListener('popstate', follow);
-      request.current?.abort();
     };
   }, [follow]);
 
   // Each screen starts at the top, with focus on its heading (playing) or on
-  // the card of the puzzle just left (choosing).
+  // the small picture of the game just left (choosing).
   useEffect(() => {
     const target = focusNext.current;
     if (!target) return;
     if (target === 'title' && !title.current) return;
     focusNext.current = null;
     window.scrollTo(0, 0);
-    const element =
-      target === 'title' ? title.current : cards.current.get(target);
-    element?.focus({ preventScroll: true });
-  }, [view, puzzle]);
+    const to =
+      target === 'title'
+        ? title.current
+        : (chosen.current ?? screen.current?.querySelector('h1'));
+    to?.focus({ preventScroll: true });
+  }, [view, attempt]);
 
-  const choose = (level: Difficulty) => {
-    setDifficulty(level);
-    rememberDifficulty(level);
+  const show = (next: OpenAttempt) => {
+    focusNext.current = 'title';
+    setAttempt(next);
+    setView(addressOf(next.view));
+    setLeft(addressOf(next.view));
   };
-  const open = async (kind: Pattern) => {
-    const wanted = { pattern: kind, difficulty, seed };
-    const next = await generate(wanted, kind);
+  /** Opens a puzzle from the Puzzle Room, a step back away from it. */
+  const play = async (wanted: PuzzleSource) => {
+    const next = await open(wanted, 'play');
     // The viewer has pressed on to another page meanwhile.
     if (!next || changingPage()) return;
-    rememberDifficulty(next.difficulty);
-    setSolvedId('');
-    setSeed('');
-    setSeedOpen(false);
-    focusNext.current = 'title';
-    setView({ ...wanted, seed: next.seed, revision: next.revision });
-    addAddress(puzzleUrl(next), { [FROM_CHOOSER]: true });
+    show(next);
+    addAddress(puzzleUrl(addressOf(next.view)), { [FROM_CHOOSER]: true });
+  };
+  /** Opens a puzzle in the place of the one on the screen. */
+  const replace = async (wanted: PuzzleSource | { id: string }, on = false) => {
+    const next = await open(
+      wanted,
+      on ? 'next' : 'play',
+      on ? finishNext : undefined,
+    );
+    if (!next || changingPage()) return;
+    show(next);
+    keepAddress(puzzleUrl(addressOf(next.view)), window.history.state);
   };
   const back = () => {
     if (window.history.state?.[FROM_CHOOSER]) {
@@ -302,301 +207,127 @@ export function PuzzleArcade() {
     addAddress('/puzzles');
     follow();
   };
-  const nextPuzzle = async (current: StandalonePuzzle) => {
-    const next = await generate(
-      { pattern: current.pattern, difficulty: current.difficulty, seed: '' },
-      'next',
-    );
-    if (!next) return;
-    await finishNext();
-    if (changingPage()) return;
-    focusNext.current = 'title';
-    setView({
-      pattern: next.pattern,
-      difficulty: next.difficulty,
-      seed: next.seed,
-      revision: next.revision,
-    });
-    keepAddress(puzzleUrl(next), window.history.state);
-  };
-  const recordCompletion = (result: PuzzleResult) => {
-    if (!puzzle) return;
-    const id = identity(puzzle);
-    const next = {
-      solved: progress.solved.includes(id)
-        ? progress.solved
-        : [...progress.solved, id].slice(-2000),
-      unassisted:
-        result.hints || progress.unassisted.includes(id)
-          ? progress.unassisted
-          : [...progress.unassisted, id].slice(-2000),
-    };
-    setProgress(next);
-    setSolvedId(id);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      setSaveNote('Saved on this device.');
-    } catch {
-      setSaveNote('This browser could not save your progress.');
-    }
-  };
-  const count = (kind: Pattern, level: Difficulty) =>
-    progress.solved.filter((id) => id.startsWith(`${kind}:${level}:`)).length;
+  const unfinished = shelf?.unfinished.find((row) => row.pattern === game);
 
-  if (view) {
-    const shown = matches(puzzle, view) ? puzzle : null;
+  if (view)
     return (
-      <HubShell active="Puzzles" className="puzzle-room-playing">
-        <div className="puzzle-arcade puzzle-play-screen" ref={screen}>
-          <header className="puzzle-play-top">
-            <button
-              type="button"
-              className="secondary puzzle-icon-button puzzle-back"
-              aria-label="Back to Puzzle Room"
-              onClick={back}
-            >
-              <ArrowLeft size={20} aria-hidden="true" />
-              <span className="puzzle-back-label">Puzzle Room</span>
-            </button>
-            <div className="puzzle-play-title">
-              <h1 ref={title} tabIndex={-1}>
-                {PATTERNS[view.pattern]}
-              </h1>
-              <p className="puzzle-level">{LEVEL_NAMES[view.difficulty]}</p>
-            </div>
-            <HowToPlayButton pattern={view.pattern} />
-            {shown && solvedId !== identity(shown) && (
-              <CopyReplayLink puzzle={shown} className="puzzle-top-copy" />
-            )}
-          </header>
-          <section
-            className="night-rite puzzle-play"
-            aria-label="Current puzzle"
-            aria-busy={!!pending}
-          >
-            {shown ? (
-              <PuzzlePlayer
-                puzzle={shown}
-                onComplete={recordCompletion}
-                solvedActions={(restart) => (
-                  <>
-                    <div className="puzzle-solved-actions">
-                      <button
-                        type="button"
-                        className={`primary ${pending === 'next' || nextDone ? 'action-pending' : ''}`}
-                        disabled={!!pending || nextDone}
-                        onClick={() => void nextPuzzle(shown)}
-                      >
-                        <ActionLabel
-                          state={
-                            pending === 'next'
-                              ? 'sending'
-                              : nextDone
-                                ? 'done'
-                                : 'idle'
-                          }
-                          sending="Next puzzle"
-                        >
-                          Next puzzle
-                          <ArrowRight size={18} aria-hidden="true" />
-                        </ActionLabel>
-                      </button>
-                      <CopyReplayLink puzzle={shown} />
-                      <button
-                        type="button"
-                        className="quiet-link"
-                        onClick={() => {
-                          setSolvedId('');
-                          restart();
-                        }}
-                      >
-                        Play again
-                      </button>
-                      <button
-                        type="button"
-                        className="quiet-link"
-                        onClick={back}
-                      >
-                        Choose another puzzle
-                      </button>
-                    </div>
-                    <div aria-live="polite">
-                      {error && <p className="error">{error}</p>}
-                      {saveNote && (
-                        <p className="puzzle-save-note">{saveNote}</p>
-                      )}
-                    </div>
-                  </>
-                )}
-              />
-            ) : (
-              <div aria-live="polite">
-                {error ? (
-                  <p className="error" role="alert">
-                    {error}
-                  </p>
-                ) : (
-                  <p className="puzzle-loading">
-                    Finding a solvable puzzle for your chosen difficulty…
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
-        </div>
-      </HubShell>
+      <PlayingScreen
+        address={view}
+        attempt={attempt}
+        busy={!!pending}
+        next={pending === 'next' ? 'sending' : nextDone ? 'done' : 'idle'}
+        error={error}
+        screen={screen}
+        title={title}
+        onBack={back}
+        onward={attempt ? onwardFrom(attempt.view) : undefined}
+        onOnward={(wanted) => void replace(wanted, true)}
+        onAgain={() => void replace(view)}
+        onReopen={({ id }) => void replace({ id })}
+        onLeave={onLeave}
+      />
     );
-  }
 
-  const solved = progress.solved.length;
-  return (
-    <HubShell active="Puzzles" title="Puzzle Room">
-      <div className="puzzle-arcade puzzle-chooser" ref={screen}>
-        {fromTable && (
-          <AppLink className="secondary puzzle-table-back" href="/table">
-            <ArrowLeft aria-hidden="true" size={18} />
-            Back to the table
-          </AppLink>
-        )}
-        <div className="puzzle-chooser-options">
-          <BubblePicker
-            label="Difficulty"
-            kind="plain"
-            options={LEVELS.map((level) => ({
-              value: level,
-              label: LEVEL_NAMES[level],
-            }))}
-            value={difficulty}
-            disabled={!!pending}
-            onChange={(level) => choose(level as Difficulty)}
-          />
-          {seedOpen && (
-            <label className="field puzzle-seed">
-              Replay seed
-              <input
-                ref={seedField}
-                value={seed}
-                maxLength={80}
-                autoComplete="off"
+  const campaigns = CAMPAIGNS.filter((kind) => games.includes(kind));
+  const campaign =
+    game && campaigns.includes(game) ? game : (campaigns.at(0) ?? 'board');
+  const turn = campaigns.indexOf(campaign) + 1;
+  const trouble = failed && !shelf ? NO_SHELF : '';
+  const tabs: RoomTab[] = [
+    {
+      id: 'play',
+      label: 'Play',
+      content: () => (
+        <PlayTab
+          games={games}
+          game={game}
+          // Only the chosen game's big picture is ever loaded.
+          ready={remembered && (!wantedGame || wantedGame === game || answered)}
+          onGame={chooseGame}
+          level={level}
+          onLevel={chooseLevel}
+          levels={levels(game)}
+          onPlay={(pattern) => {
+            rememberGame(pattern);
+            void play({ source: 'free', pattern, level });
+          }}
+          continued={
+            unfinished && (
+              <ContinueButton
+                active={unfinished.active}
                 disabled={!!pending}
-                onChange={(event) => setSeed(event.target.value)}
-              />
-              <span className="hint">
-                Tap a puzzle to play this seed. Leave it blank for a new puzzle.
-              </span>
-            </label>
-          )}
-        </div>
-        <div className="puzzle-cards">
-          {ORDER.map((kind) => {
-            const solvedHere = count(kind, difficulty);
-            return (
-              <button
-                type="button"
-                key={kind}
-                ref={(element) => {
-                  if (element) cards.current.set(kind, element);
-                  else cards.current.delete(kind);
+                onClick={() => {
+                  chooseLevel(unfinished.level);
+                  void play({ source: 'free', ...unfinished });
                 }}
-                className={`puzzle-card ${pending === kind ? 'action-pending' : ''}`}
-                data-pattern={kind}
-                disabled={!!pending}
-                onClick={() => void open(kind)}
-              >
-                <span className="puzzle-card-art" aria-hidden="true" />
-                <span className="puzzle-card-text">
-                  <span className="puzzle-card-name">{PATTERNS[kind]}</span>
-                  <span className="puzzle-card-stat">
-                    {solvedHere
-                      ? `${solvedHere} solved on ${LEVEL_NAMES[difficulty]}`
-                      : `None solved on ${LEVEL_NAMES[difficulty]}`}
-                  </span>
-                </span>
-                {pending === kind ? (
-                  <LoaderCircle
-                    className="action-spinner puzzle-card-icon"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Play
-                    className="puzzle-card-icon"
-                    size={18}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <div aria-live="polite" aria-atomic="true">
-          {pending && (
-            <p className="puzzle-loading">
-              Finding a solvable puzzle for your chosen difficulty…
-            </p>
-          )}
-          {error && <p className="error">{error}</p>}
-        </div>
-        <div className="puzzle-chooser-foot">
-          <button
-            type="button"
-            className="quiet-link"
-            aria-expanded={seedOpen}
-            onClick={() => {
-              const opening = !seedOpen;
-              setSeedOpen(opening);
-              if (opening) setTimeout(() => seedField.current?.focus(), 0);
-              else setSeed('');
-            }}
-          >
-            {seedOpen ? 'Close replay seed' : 'Open a replay seed'}
-          </button>
-          <p className="puzzle-record">
-            {solved} {solved === 1 ? 'puzzle' : 'puzzles'} solved,{' '}
-            {progress.unassisted.length} without hints.
-          </p>
-        </div>
-      </div>
-    </HubShell>
-  );
-}
-
-/** Copies the puzzle's replay link and says so beside the button. */
-function CopyReplayLink({
-  puzzle,
-  className = '',
-}: {
-  puzzle: StandalonePuzzle;
-  className?: string;
-}) {
-  const [note, setNote] = useState('');
-  const [copied, confirmCopied] = useConfirmed();
-  return (
-    <span className={`puzzle-copy ${className}`}>
-      <button
-        type="button"
-        className="secondary"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(puzzleUrl(puzzle).toString());
-            setNote('Replay link copied.');
-            confirmCopied();
-          } catch {
-            setNote('Copy this page’s address to share the puzzle.');
+              />
+            )
           }
-        }}
-      >
-        {copied ? (
-          <Check size={18} aria-hidden="true" className="tap-copied" />
-        ) : (
-          <Link2 size={18} aria-hidden="true" />
-        )}
-        Copy replay link
-      </button>
-      <output className="puzzle-copy-note">
-        <span key={note} className="tap-note">
-          {note}
-        </span>
-      </output>
-    </span>
+          pending={!!pending}
+          error={error}
+          chosen={chosen}
+        />
+      ),
+    },
+    ...(campaigns.length
+      ? [
+          {
+            id: 'campaign',
+            label: 'Campaign',
+            content: () => (
+              <CampaignTab
+                game={campaign}
+                others={[
+                  ...campaigns.slice(turn),
+                  ...campaigns.slice(0, turn - 1),
+                ]}
+                progress={shelf?.campaign.find(
+                  ({ pattern }) => pattern === campaign,
+                )}
+                busy={!!pending}
+                error={error || trouble}
+                left={left?.source === 'campaign' ? left.stage : undefined}
+                back={chosen}
+                onGame={chooseGame}
+                onPlay={(stage) =>
+                  void play({ source: 'campaign', pattern: campaign, stage })
+                }
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      id: 'saved',
+      label: 'Saved',
+      content: () => (
+        <SavedTab
+          saved={shelf?.saved}
+          busy={!!pending}
+          error={error || removeError || unsaved || trouble}
+          left={left?.source === 'saved' ? left.save : undefined}
+          back={chosen}
+          onPlay={(save) => void play({ source: 'saved', save })}
+          onRemove={async (save) => {
+            const said = await askToSave({ action: 'remove', save });
+            setRemoveError(said.error ?? '');
+            await refresh();
+            return !said.error;
+          }}
+        />
+      ),
+    },
+  ];
+  return (
+    <PuzzleRoom
+      tabs={tabs}
+      tab={tab}
+      onTab={(next) => {
+        cancel();
+        setTab(next);
+      }}
+      fromTable={fromTable}
+      screen={screen}
+    />
   );
 }

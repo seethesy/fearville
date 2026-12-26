@@ -13,7 +13,7 @@ import {
   skipTutorials,
   viewAs,
 } from './support';
-import { ownRateLimit, PUZZLE_NAMES } from './puzzles';
+import { ownRateLimit, playButton } from './puzzles';
 
 type Motion = { kind: string; where: string; duration: number };
 
@@ -133,7 +133,7 @@ for (const [size, viewport] of [
       await expect(panel).not.toHaveAttribute('data-page-motion');
     });
 
-    test('a puzzle slides in from its card and Back slides the choosing screen in; a tap mid-slide lands', async ({
+    test('a puzzle slides in from Play and Back slides the choosing screen in; a tap mid-slide lands', async ({
       page,
     }) => {
       await recordMotion(page);
@@ -141,9 +141,7 @@ for (const [size, viewport] of [
       await ownRateLimit(page);
       await page.goto('/puzzles');
       await clearMotions(page);
-      await page
-        .getByRole('button', { name: new RegExp('^' + PUZZLE_NAMES.board) })
-        .click();
+      await playButton(page).click();
       const back = page.getByRole('button', { name: 'Back to Puzzle Room' });
       // Back is pressed while the puzzle is still sliding in.
       await back.click({ timeout: 10_000 });

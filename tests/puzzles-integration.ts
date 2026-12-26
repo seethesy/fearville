@@ -1,0 +1,312 @@
+// The Puzzle Room over HTTP: attempts, the time they take, who may touch them,
+// saved puzzles, the campaign and the settings new puzzles are made from. The
+// rules behind the routes are in tests/puzzle-attempts.test.ts.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import type {
+  AttemptState,
+  AttemptView,
+  PuzzleShelf,
+} from '../lib/puzzles/types.ts';
+import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';
+import type { StandalonePuzzle } from '../lib/rite/puzzle.ts';
+import { steps } from './cases.ts';
+import { d1 } from './local-d1.ts';
+import { adminHeaders, resetSwitch, setSwitch } from './local-switches.ts';
+import { answerSteps } from './puzzle-solving.ts';
+import { waitFor } from './wait-for.ts';
+
+const base = process.env.CT_TEST_URL || 'http://localhost:3000';
+const run = 'puzzles-' + randomBytes(4).toString('hex');
+
+type Answer = {
+  error: string;
+  code: string;
+  attempt: AttemptView;
+  state: AttemptState;
+  saved: boolean;
+} & PuzzleShelf;
+
+/** A browser: it keeps its cookies, and an account it has signed in with. */
+function browser(name: string) {
+  const cookies = new Map<string, string>();
+  let account = '';
+  const call = async (
+    path: string,
+    body?: Record<string, unknown>,
+    extra: Record<string, string> = {},
+  ) => {
+    const response = await fetch(base + path, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'cf-connecting-ip': `${run}-${name}`,
+        cookie: [...cookies]
+          .map(([key, value]) => `${key}=${value}`)
+          .join('; '),
+        ...(account ? { 'X-Account-Authorization': `Bearer ${account}` } : {}),
+        ...extra,
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    for (const line of response.headers.getSetCookie()) {
+      assert.match(line, /; HttpOnly; SameSite=Lax; Path=\/api\/puzzles; /);
+      const [key, value] = line.split(';')[0].split('=');
+      if (/Max-Age=0\b/.test(line)) cookies.delete(key);
+      else cookies.set(key, value);
+    }
+    return { status: response.status, data: await response.json<Answer>() };
+  };
+  return {
+    signIn: (token: string) => (account = token),
+    cookies,
+    shelf: async () => (await call('/api/puzzles/attempts')).data,
+    attempts: (body: Record<string, unknown>, extra?: Record<string, string>) =>
+      call('/api/puzzles/attempts', { holder: name, ...body }, extra),
+    saves: (body: Record<string, unknown>) => call('/api/puzzles/saves', body),
+    call,
+  };
+}
+function makeAccount(name: string) {
+  const token = randomBytes(32).toString('base64url');
+  const hash = createHash('sha256').update(token).digest('hex');
+  const id = `${run}-${name}`;
+  d1(
+    `INSERT INTO accounts(id,name,email,created) VALUES ('${id}','${name}','${id}@example.invalid',0); INSERT INTO account_sessions(hash,account,expires) VALUES ('${hash}','${id}',${Date.now() + 600_000});`,
+  );
+  return token;
+}
+const stored = (id: string) =>
+  d1(`SELECT * FROM puzzle_attempts WHERE id='${id}'`)[0].results[0] as Record<
+    string,
+    string & number
+  >;
+const solution = (id: string) =>
+  answerSteps(JSON.parse(stored(id).puzzle) as StandalonePuzzle);
+const free = { action: 'start', source: 'free', pattern: 'board', level: 1 };
+
+void test('The Puzzle Room', async (t) => {
+  const step = steps(t);
+  const guest = browser('guest');
+  const ann = browser('ann');
+  const token = makeAccount('ann');
+  ann.signIn(token);
+  const bob = browser('bob');
+  bob.signIn(makeAccount('bob'));
+  try {
+    await step(
+      'a guest solves a puzzle in the time the server saw',
+      async () => {
+        const { status, data } = await guest.attempts(free);
+        assert.equal(status, 200, JSON.stringify(data));
+        const { id, puzzle, running } = data.attempt;
+        assert.ok(running && puzzle.board);
+        assert.doesNotMatch(JSON.stringify(data), /"(par|solution|target)"/);
+        const { created } = stored(id);
+        // The clock runs on the server: wait until it has some time to count.
+        await waitFor(async () => Date.now() - created > 1200);
+        const moves = solution(id);
+        const done = await guest.attempts({
+          action: 'play',
+          id,
+          from: 0,
+          steps: moves,
+          // Nothing a page says about time is listened to.
+          active: 1,
+          solved: true,
+        });
+        const { state } = done.data;
+        assert.deepEqual(
+          [state.solved, state.running, state.moves, state.checks],
+          [true, false, moves.length, 0],
+        );
+        const row = stored(id);
+        assert.equal(row.active, state.active);
+        assert.ok(Math.abs(row.active - (row.solved - row.created)) < 1000);
+      },
+    );
+
+    await step(
+      'an attempt is its own player’s, and its solve must be real',
+      async () => {
+        const { id } = (await ann.attempts({ ...free, level: 4 })).data.attempt;
+        const play = { action: 'play', id, from: 0 };
+        const refusals: [
+          Promise<{ status: number; data: Answer }>,
+          number,
+          string,
+        ][] = [
+          [ann.attempts({ ...play, steps: ['b0:9'] }), 400, 'ATTEMPT_STEP'],
+          [bob.attempts({ ...play, steps: [] }), 404, 'ATTEMPT_GONE'],
+          [guest.attempts({ ...play, steps: [] }), 404, 'ATTEMPT_GONE'],
+          [bob.attempts({ action: 'open', id }), 404, 'ATTEMPT_GONE'],
+        ];
+        for (const [asked, status, code] of refusals) {
+          const answer = await asked;
+          assert.deepEqual([answer.status, answer.data.code], [status, code]);
+        }
+        const elsewhere = await ann.attempts(
+          { ...play, steps: solution(id) },
+          { origin: 'https://elsewhere.example' },
+        );
+        assert.ok(elsewhere.status >= 400);
+        assert.equal(stored(id).seq, 0);
+        const nonsense = await ann.attempts({ action: 'win', id });
+        assert.equal(nonsense.status, 400);
+      },
+    );
+
+    await step(
+      'an attempt open in two places goes on in the last one',
+      async () => {
+        const phone = browser('phone');
+        phone.signIn(token);
+        const { id } = (await ann.attempts({ ...free, pattern: 'lab' })).data
+          .attempt;
+        const [first, second] = solution(id);
+        const play = { action: 'play', id };
+        await ann.attempts({ ...play, from: 0, steps: [first] });
+        const opened = (await phone.attempts({ action: 'open', id })).data;
+        assert.deepEqual(opened.attempt.steps, [first]);
+        assert.equal(opened.attempt.running, false);
+        const late = await ann.attempts({ ...play, from: 1, steps: [second] });
+        assert.deepEqual(
+          [late.status, late.data.code],
+          [409, 'ATTEMPT_ELSEWHERE'],
+        );
+        await phone.attempts({ ...play, from: 1, steps: [], run: true });
+        const on = await phone.attempts({
+          ...play,
+          from: 1,
+          steps: [second],
+          run: false,
+          leave: true,
+        });
+        assert.deepEqual([on.data.state.seq, on.data.state.moves], [2, 2]);
+        const left = (await ann.shelf()).unfinished;
+        const lab = left.find((row) => row.pattern === 'lab');
+        assert.equal(lab?.active, on.data.state.active);
+      },
+    );
+
+    await step(
+      'a guest’s campaign goes with them when they sign in',
+      async () => {
+        const level = (stage: number) =>
+          guest.attempts({
+            action: 'start',
+            source: 'campaign',
+            pattern: 'board',
+            stage,
+          });
+        const locked = await level(2);
+        assert.equal(locked.status, 400);
+        assert.match(locked.data.error, /Solve the level before/);
+        const { id } = (await level(1)).data.attempt;
+        await guest.attempts({
+          action: 'play',
+          id,
+          from: 0,
+          steps: solution(id),
+        });
+        const save = await guest.saves({ action: 'save', attempt: id });
+        assert.equal(save.status, 401);
+        guest.signIn(token);
+        assert.equal((await guest.shelf()).unclaimed, true);
+        assert.equal((await guest.attempts({ action: 'claim' })).status, 200);
+        assert.equal(guest.cookies.size, 0);
+        const { campaign, signedIn, unclaimed } = await ann.shelf();
+        assert.deepEqual([signedIn, unclaimed], [true, false]);
+        assert.deepEqual(campaign[0].solved, [1]);
+        assert.equal((await level(2)).status, 200);
+        // What was played as a guest can be saved now.
+        assert.equal(
+          (await guest.saves({ action: 'save', attempt: id })).data.saved,
+          true,
+        );
+      },
+    );
+
+    await step('saved puzzles are private and count once', async () => {
+      const [kept] = (await ann.shelf()).saved;
+      const again = (
+        await ann.attempts({ action: 'start', source: 'saved', save: kept.id })
+      ).data.attempt;
+      assert.equal(again.saved, true);
+      await ann.saves({ action: 'save', attempt: again.id });
+      assert.equal((await ann.shelf()).saved.length, 1);
+      assert.deepEqual((await bob.shelf()).saved, []);
+      const peek = await bob.attempts({
+        action: 'start',
+        source: 'saved',
+        save: kept.id,
+      });
+      assert.equal(peek.status, 404);
+      await bob.saves({ action: 'remove', save: kept.id });
+      assert.equal((await ann.shelf()).saved.length, 1);
+      await ann.saves({ action: 'remove', attempt: again.id });
+      assert.deepEqual((await ann.shelf()).saved, []);
+    });
+
+    await step('a game switched off is not offered or opened', async () => {
+      await setSwitch(base, 'rite.lab', 'off');
+      try {
+        const { data } = await ann.call('/api/puzzles');
+        const { games } = data as unknown as {
+          games: { pattern: string; levels: number[] }[];
+        };
+        assert.deepEqual(
+          games.map((game) => game.pattern),
+          ['board', 'grid'],
+        );
+        const shut = await ann.attempts({ ...free, pattern: 'lab' });
+        assert.equal(shut.status, 400);
+        assert.match(shut.data.error, /not available right now/);
+        const shelf = await ann.shelf();
+        assert.ok(shelf.unfinished.every((row) => row.pattern !== 'lab'));
+      } finally {
+        await resetSwitch(base, 'rite.lab');
+      }
+      const back = (await ann.shelf()).unfinished;
+      assert.ok(back.some((row) => row.pattern === 'lab'));
+    });
+
+    await step(
+      'new settings make new puzzles and leave the old ones be',
+      async () => {
+        const before = (
+          await ann.attempts({ ...free, seed: 'fixed', level: 2 })
+        ).data.attempt;
+        // Every new board of level 2 now takes the fewest moves it may.
+        const settings = structuredClone(DEFAULT_GENERATION);
+        const { board } = settings.levels[2];
+        board.maxMoves = board.minMoves;
+        const publish = (revision: number, next = settings) =>
+          bob.call(
+            '/api/admin/puzzles',
+            { action: 'save', revision, settings: next },
+            adminHeaders(),
+          );
+        const published = await publish(before.revision);
+        assert.equal(published.status, 200, JSON.stringify(published.data));
+        assert.equal((await publish(before.revision)).status, 400);
+        const fresh = (await ann.attempts({ ...free, seed: 'fresh', level: 2 }))
+          .data.attempt;
+        assert.ok(fresh.revision > before.revision);
+        assert.equal(solution(fresh.id).length, board.minMoves);
+        const link = (
+          await bob.attempts({
+            ...free,
+            seed: 'fixed',
+            level: 2,
+            revision: before.revision,
+          })
+        ).data.attempt;
+        assert.deepEqual(link.puzzle, before.puzzle);
+      },
+    );
+  } finally {
+    d1(`DELETE FROM accounts WHERE id LIKE '${run}-%';`);
+  }
+});

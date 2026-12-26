@@ -12,7 +12,10 @@ import {
   openTab,
   skipTutorials,
   viewAs,
+  withSwitches,
 } from './support';
+
+withSwitches({ 'rite.ritual': 'on' });
 
 const SIZES = [
   { name: 'phone', viewport: { width: 390, height: 844 } },

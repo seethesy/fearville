@@ -608,7 +608,10 @@ export async function runLoad(
       await table.host.act(config, { measured: false });
       const ids = table.host.view.players.map((player) => player.id),
         count = Math.round(ids.length / 3);
-      const kinds = ['board', 'lab', 'grid', 'ritual'];
+      const { off } = await (await fetch(base + '/api/flags')).json();
+      const kinds = ['board', 'lab', 'grid', 'ritual'].filter(
+        (kind) => !off.includes('rite.' + kind),
+      );
       const plans = Array.from({ length: count }, (_, i) => {
         const size =
           Math.floor(ids.length / count) + Number(i < ids.length % count);

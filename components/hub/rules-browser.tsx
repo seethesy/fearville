@@ -1,12 +1,12 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import { RulesReference } from '@/components/rules-reference';
+import { useRemoteSwitches } from '@/components/remote-switches';
+import { puzzleGamesOn } from '@/lib/flags/catalog';
 import {
   REFERENCE_SCRIPTS,
   type ReferenceScript,
 } from '@/lib/game/rules-reference';
-
-const ALL_GUIDES = ['board', 'grid', 'ritual', 'lab'];
 
 /** localStorage: the script whose sign was chosen last on this device. */
 const SCRIPT_KEY = 'fearville-rules-script';
@@ -27,14 +27,18 @@ function rememberScript(script: ReferenceScript) {
 }
 const never = () => () => {};
 
-/** The public rules, starting on the script chosen last. */
+/**
+ * The public rules, starting on the script chosen last. Only the puzzle games
+ * that are on have a guide.
+ */
 export function RulesBrowser() {
+  const guides = puzzleGamesOn(useRemoteSwitches());
   const start = useSyncExternalStore(never, lastScript, () => undefined);
   return (
     <RulesReference
       start={start}
       onScript={rememberScript}
-      riteGuides={ALL_GUIDES}
+      riteGuides={guides}
     />
   );
 }

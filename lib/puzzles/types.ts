@@ -1,0 +1,91 @@
+import type { Level } from '../rite/levels.ts';
+import type { Pattern } from '../rite/types.ts';
+import type { OpenPuzzle } from './run.ts';
+
+/** The games with a campaign. */
+export const CAMPAIGN_GAMES = ['board', 'lab'] as const satisfies Pattern[];
+
+/** Which puzzle to open: a new or named one, a campaign level, a saved one. */
+export type PuzzleSource =
+  | {
+      source: 'free';
+      pattern: Pattern;
+      level: Level;
+      seed?: string;
+      revision?: number;
+    }
+  | { source: 'campaign'; pattern: Pattern; stage: number }
+  | { source: 'saved'; save: string };
+
+/** What a player marks beside a puzzle: the clues they have crossed out. */
+export type AttemptNotes = { marked?: string[] };
+
+/** Where an attempt stands, as every answer about it says. */
+export type AttemptState = {
+  /** How many steps the server has taken in. */
+  seq: number;
+  moves: number;
+  checks: number;
+  /** Milliseconds played. */
+  active: number;
+  running: boolean;
+  solved: boolean;
+};
+/** An attempt as the player's browser opens it: never its answer. */
+export type AttemptView = AttemptState & {
+  id: string;
+  source: PuzzleSource['source'];
+  /** The campaign level, counted from 1, and how many there are. */
+  stage?: number;
+  stages?: number;
+  /** The saved puzzle it was opened from. */
+  save?: string;
+  pattern: Pattern;
+  level: Level;
+  seed: string;
+  revision: number;
+  puzzle: OpenPuzzle;
+  /** The steps since the last reset. */
+  steps: string[];
+  notes: AttemptNotes;
+  /** Kept among the player's saved puzzles. */
+  saved: boolean;
+};
+
+export type SavedPuzzle = {
+  id: string;
+  pattern: Pattern;
+  level: Level;
+  solved: boolean;
+  /** False while its game is switched off. */
+  available: boolean;
+};
+/** One game's campaign, as far as this player has come. */
+export type CampaignProgress = {
+  pattern: Pattern;
+  levels: number;
+  solved: number[];
+  /** A level left unfinished, with the time played. */
+  unfinished: { stage: number; active: number }[];
+};
+/** What the Puzzle Room shows of a player outside a puzzle. */
+export type PuzzleShelf = {
+  signedIn: boolean;
+  /** This browser played as a guest before its account signed in. */
+  unclaimed: boolean;
+  /** The free-play puzzle each game has left unfinished. */
+  unfinished: {
+    pattern: Pattern;
+    level: Level;
+    seed: string;
+    revision: number;
+    active: number;
+  }[];
+  saved: SavedPuzzle[];
+  campaign: CampaignProgress[];
+};
+
+/** `code` of a refusal the playing screen answers in its own way. */
+export const ATTEMPT_GONE = 'ATTEMPT_GONE';
+export const ATTEMPT_ELSEWHERE = 'ATTEMPT_ELSEWHERE';
+export const ATTEMPT_STEP = 'ATTEMPT_STEP';

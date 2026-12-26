@@ -1,0 +1,86 @@
+import { UserError } from '../http/response.ts';
+import { puzzleRequest } from '../rite/puzzle.ts';
+import { PATTERNS, type Pattern } from '../rite/types.ts';
+import type { AttemptWord } from './attempts.ts';
+import type { AttemptNotes, PuzzleSource } from './types.ts';
+
+/** The most steps one request may carry; a page sends the rest after it. */
+export const STEPS_AT_ONCE = 300;
+const CLUES = 60;
+
+type Body = Record<string, unknown>;
+const bad = () => new UserError('That puzzle request is not valid.');
+/** An id, a holder's name or a clue's: short and plain. */
+export function idFrom(value: unknown): string {
+  if (typeof value !== 'string' || !/^[\w:.-]{1,64}$/.test(value)) throw bad();
+  return value;
+}
+const count = (value: unknown) => {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+    throw bad();
+  return value;
+};
+const choice = (value: unknown) => {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'boolean') throw bad();
+  return value;
+};
+
+/** Which puzzle a request asks to open. */
+export function sourceFrom(body: Body): PuzzleSource {
+  if (body.source === 'saved')
+    return { source: 'saved', save: idFrom(body.save) };
+  if (body.source === 'campaign') {
+    if (
+      typeof body.pattern !== 'string' ||
+      !Object.hasOwn(PATTERNS, body.pattern)
+    )
+      throw bad();
+    return {
+      source: 'campaign',
+      pattern: body.pattern as Pattern,
+      stage: count(body.stage),
+    };
+  }
+  if (body.source !== 'free') throw bad();
+  // A new puzzle gets its seed from the server.
+  const { seed, ...request } = puzzleRequest(
+    body.seed === undefined ? { ...body, seed: 'new' } : body,
+  );
+  return {
+    source: 'free',
+    ...request,
+    ...(body.seed === undefined ? {} : { seed }),
+  };
+}
+
+function notesFrom(value: unknown): AttemptNotes | undefined {
+  if (value === undefined) return undefined;
+  const marked = (value as AttemptNotes | null)?.marked;
+  if (!Array.isArray(marked) || marked.length > CLUES) throw bad();
+  return { marked: marked.map(idFrom) };
+}
+
+/** What a page in play reports. */
+export function wordFrom(body: Body): AttemptWord {
+  const { steps } = body;
+  if (
+    !Array.isArray(steps) ||
+    steps.length > STEPS_AT_ONCE ||
+    !steps.every(
+      (step): step is string =>
+        typeof step === 'string' && /^\S{1,16}$/.test(step),
+    )
+  )
+    throw bad();
+  return {
+    id: idFrom(body.id),
+    holder: idFrom(body.holder),
+    from: count(body.from),
+    steps,
+    notes: notesFrom(body.notes),
+    run: choice(body.run),
+    idle: body.idle === undefined ? undefined : count(body.idle),
+    leave: choice(body.leave),
+  };
+}

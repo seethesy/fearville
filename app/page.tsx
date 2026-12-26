@@ -1,17 +1,24 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen, Puzzle } from 'lucide-react';
 import AppLink from '@/components/app-link';
 import { useAccount } from '@/components/hub/account-context';
 import { Play } from '@/components/hub/play/play';
+import { waitingSave } from '@/components/puzzles/device';
 import { Brand, HubShell } from '@/components/hub/shell';
 import { Scene } from '@/components/scene';
 import { UiText, useText } from '@/components/ui-text';
+import { goTo } from '@/lib/page-change';
 
 export default function Home() {
   const text = useText();
   const { state, error } = useAccount();
   const [signIn, setSignIn] = useState(false);
+  const signedIn = !!state?.account;
+  // Signed in to save a puzzle: back to the Puzzle Room, which saves it.
+  useEffect(() => {
+    if (signedIn && waitingSave()) goTo('/puzzles?tab=saved');
+  }, [signedIn]);
   const play = <Play signIn={signIn} onSignIn={setSignIn} />;
   if (!state && !error)
     return (

@@ -171,26 +171,6 @@ test('the point of view switcher is a keyboard bubble picker that fits a phone',
   );
 });
 
-test('the Puzzle Room difficulty is a keyboard bubble picker that fits a phone', async ({
-  page,
-}) => {
-  await page.goto('/puzzles');
-  const difficulty = page.getByRole('radiogroup', { name: 'Difficulty' });
-  await expect(difficulty).toBeVisible();
-  await expect(page.locator('main select')).toHaveCount(0);
-  await expectTouchable(difficulty.getByRole('radio'));
-  await expectNoSidewaysScroll(page);
-  const before = (await difficulty
-    .getByRole('radio', { checked: true })
-    .getAttribute('aria-label'))!;
-  await difficulty.getByRole('radio', { checked: true }).focus();
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('Enter');
-  await expect(
-    difficulty.getByRole('radio', { checked: true }),
-  ).not.toHaveAttribute('aria-label', before);
-});
-
 test('profile privacy and the wallet filter are keyboard bubble pickers that fit a phone', async ({
   page,
 }) => {

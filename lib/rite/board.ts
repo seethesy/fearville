@@ -171,6 +171,7 @@ const DEFAULT_MOVES: Record<BoardSize, readonly [number, number]> = {
   6: BOARD_PAR,
   7: [8, 20],
 };
+const MOST_SLIDES = 60;
 export type BoardGenerationOptions = {
   size?: BoardSize;
   minMoves?: number;
@@ -190,7 +191,7 @@ export function boardGenerationOptions(options: BoardGenerationOptions = {}) {
     options.minMoves,
     DEFAULT_MOVES[size][0],
     1,
-    40,
+    MOST_SLIDES,
     'Minimum slides',
   );
   return {
@@ -200,7 +201,7 @@ export function boardGenerationOptions(options: BoardGenerationOptions = {}) {
       options.maxMoves,
       Math.max(minMoves, DEFAULT_MOVES[size][1]),
       minMoves,
-      40,
+      MOST_SLIDES,
       'Maximum slides',
     ),
     maxRemovedBlocks: generationInteger(

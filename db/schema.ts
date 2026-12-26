@@ -720,3 +720,74 @@ export const featureFlags = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.key, t.environment] })],
 );
+
+// ---------------------------------------------------------------------------
+// The Puzzle Room. An attempt holds the puzzle itself, solution included, so
+// neither newer boards nor newer settings change one in play. `puzzle`,
+// `steps` and the rest of the row never leave the server as they are
+// (lib/puzzles/attempts.ts builds what a browser gets).
+// ---------------------------------------------------------------------------
+
+export const puzzleAttempts = sqliteTable(
+  'puzzle_attempts',
+  {
+    id: text('id').primaryKey(),
+    // One of the two: the account, or the hash of the browser's guest cookie.
+    account: text('account').references(() => accounts.id, {
+      onDelete: 'cascade',
+    }),
+    guest: text('guest'),
+    // free | campaign | saved, and which campaign level or saved puzzle.
+    source: text('source').notNull(),
+    ref: text('ref'),
+    pattern: text('pattern').notNull(),
+    level: integer('level').notNull(),
+    seed: text('seed').notNull(),
+    revision: integer('revision').notNull(),
+    // The same for any two boards that are the same puzzle (lib/puzzles/key.ts).
+    boardKey: text('board_key').notNull(),
+    // 1 when this player had tried the same board before.
+    replay: integer('replay').notNull().default(0),
+    puzzle: text('puzzle').notNull(),
+    // The steps since the last reset (lib/puzzles/run.ts), and how many the
+    // attempt has taken in all, which is how a repeated request is known.
+    steps: text('steps').notNull().default(''),
+    seq: integer('seq').notNull().default(0),
+    notes: text('notes').notNull().default('{}'),
+    moves: integer('moves').notNull().default(0),
+    checks: integer('checks').notNull().default(0),
+    // Milliseconds played, and since when the clock runs (lib/puzzles/clock.ts).
+    active: integer('active').notNull().default(0),
+    since: integer('since'),
+    // The open page that may move this attempt on.
+    holder: text('holder').notNull(),
+    solved: integer('solved'),
+    created: integer('created').notNull(),
+    updated: integer('updated').notNull(),
+    // Null for an account's solved attempt, which is kept.
+    expires: integer('expires'),
+  },
+  (t) => [
+    index('idx_puzzle_attempts_account').on(t.account, t.source, t.updated),
+    index('idx_puzzle_attempts_guest').on(t.guest, t.source, t.updated),
+    index('idx_puzzle_attempts_board').on(t.boardKey),
+    index('idx_puzzle_attempts_expires').on(t.expires),
+  ],
+);
+export const puzzleSaves = sqliteTable(
+  'puzzle_saves',
+  {
+    id: text('id').primaryKey(),
+    account: text('account')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    pattern: text('pattern').notNull(),
+    level: integer('level').notNull(),
+    seed: text('seed').notNull(),
+    revision: integer('revision').notNull(),
+    boardKey: text('board_key').notNull(),
+    puzzle: text('puzzle').notNull(),
+    created: integer('created').notNull(),
+  },
+  (t) => [uniqueIndex('idx_puzzle_saves_board').on(t.account, t.boardKey)],
+);

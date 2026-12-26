@@ -2,9 +2,17 @@
 // tests/flags.test.ts); the GameTable object calls them with current flags.
 import { UserError } from '../http/response.ts';
 import { uuid, type Game } from '../game/types.ts';
-import { PATTERNS, type Pattern, type Plan } from '../rite/types.ts';
+import {
+  DEFAULT_CONFIG,
+  PATTERNS,
+  fittingPatterns,
+  movePlans,
+  type Pattern,
+  type RiteConfig,
+} from '../rite/types.ts';
 import {
   newGamesAllowed,
+  offeredPatterns,
   patternEnabled,
   riteEnabled,
   scriptEnabled,
@@ -65,28 +73,47 @@ export function closeRite(g: Game, now: number, text = RITE_CLOSED) {
 function replan(g: Game, patterns: Pattern[], now: number, text: string) {
   const r = g.rite!;
   if (!patterns.length) return closeRite(g, now, text);
-  let next = 0;
-  const plans: Plan[] = [];
-  for (const plan of r.plans) {
-    if (patterns.includes(plan.kind)) {
-      plans.push(plan);
-      continue;
-    }
-    const fits = patterns.filter(
-      (k) => k !== 'ritual' || plan.members.length === 3,
-    );
-    // e.g. only Divination left for a team that isn't three players.
-    if (!fits.length) return closeRite(g, now, text);
-    plans.push({ ...plan, kind: fits[next++ % fits.length] });
-  }
+  // e.g. only Divination left for a team that isn't three players.
+  if (
+    r.plans.some(
+      (p) =>
+        !patterns.includes(p.kind) &&
+        !fittingPatterns(patterns, p.members.length).length,
+    )
+  )
+    return closeRite(g, now, text);
   r.config = { ...r.config, patterns };
-  r.plans = plans;
+  r.plans = movePlans(r.plans, patterns);
   return true;
 }
 
 /**
+ * The settings a Storyteller saves for the Night Rite, checked against the
+ * switches. Settings that name no puzzles get the default ones that are on;
+ * settings that name one that is off are refused, whatever client sent them.
+ */
+export function riteConfigAllowed(
+  value: unknown,
+  f: Flags,
+): Partial<RiteConfig> {
+  const config = (value ?? {}) as Partial<RiteConfig>;
+  const patterns =
+    config.patterns ?? offeredPatterns(f, DEFAULT_CONFIG.patterns);
+  if (config.enabled !== false) {
+    if (!riteEnabled(f) || !patterns.length)
+      throw new UserError('The Night Rite is unavailable right now.');
+    if (Array.isArray(patterns) && !patterns.every((p) => patternEnabled(f, p)))
+      throw new UserError(
+        'Some Night Rite puzzles are unavailable right now. Turn them off and save again.',
+      );
+  }
+  return patterns.length ? { ...config, patterns } : config;
+}
+
+/**
  * Called just before a game starts: switches are captured here. Turned-off
- * patterns leave the Rite (vigils are re-planned); a turned-off Rite is off.
+ * patterns leave the Rite (vigils are re-planned), and a setup that named no
+ * others plays the puzzles that are on; a turned-off Rite is off.
  * Throws when the game may not start at all.
  */
 export function applyStartFlags(g: Game, f: Flags, now: number) {
@@ -108,11 +135,12 @@ export function applyStartFlags(g: Game, f: Flags, now: number) {
     });
     return;
   }
-  const kept = r.config.patterns.filter((p) => patternEnabled(f, p));
-  if (kept.length === r.config.patterns.length) return;
-  const dropped = r.config.patterns
-    .filter((p) => !kept.includes(p))
-    .map((p) => PATTERNS[p]);
+  const wanted = r.config.patterns;
+  const on = wanted.filter((p) => patternEnabled(f, p));
+  if (on.length === wanted.length) return;
+  const dropped = wanted.filter((p) => !on.includes(p)).map((p) => PATTERNS[p]);
+  // The AI Storyteller plays its own listed puzzles and no others.
+  const kept = g.automatic ? on : offeredPatterns(f, wanted);
   if (replan(g, kept, now, unavailable))
     g.log.push({
       id: uuid(),

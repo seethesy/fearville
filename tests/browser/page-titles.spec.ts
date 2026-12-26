@@ -8,7 +8,7 @@ import {
   skipTutorials,
   viewAs,
 } from './support';
-import { ownRateLimit } from './puzzles';
+import { ownRateLimit, playButton } from './puzzles';
 
 const SIZES = [
   { width: 390, height: 844 },
@@ -132,7 +132,7 @@ test('Hub pages and the Puzzle Room show their title alone', async ({
 
   // A puzzle in play: its name is the heading and its level follows it.
   await page.goto('/puzzles');
-  await page.getByRole('button', { name: /^Escape Fearville/ }).click();
+  await playButton(page).click();
   await expect(page.locator('.escape-board')).toBeVisible();
   for (const size of SIZES) {
     await page.setViewportSize(size);

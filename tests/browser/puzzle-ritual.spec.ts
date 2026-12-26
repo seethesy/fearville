@@ -3,6 +3,9 @@
 // the altar side by side.
 import { expect, test } from '@playwright/test';
 import { box, DESKTOP, metric, openPuzzle, PHONE } from './puzzles';
+import { withSwitches } from './support';
+
+withSwitches({ 'rite.ritual': 'on' });
 
 test.describe('phone', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
@@ -10,7 +13,7 @@ test.describe('phone', () => {
   test('the altar is one tap from the omens and the grimoire', async ({
     page,
   }) => {
-    await openPuzzle(page, 'ritual', 'browser-1', 'standard');
+    await openPuzzle(page, 'ritual', 'browser-1', 4);
     const sections = page.getByRole('group', { name: 'Ritual sections' });
     const altarTab = sections.getByRole('button', { name: 'Your altar' });
     const strip = page.getByRole('button', {
@@ -64,11 +67,10 @@ test.describe('phone', () => {
     expect(first.top).toBeLessThan(PHONE.height);
 
     // Controls keep their names and keyboard support.
-    const button = control.getByRole('button').first();
+    const button = altar.locator('.altar-control').getByRole('button').first();
     await expect(button).toHaveAccessibleName(/\S/);
     await button.focus();
     await page.keyboard.press('Enter');
-    await expect(metric(page, 'Changes')).toHaveText('1');
     await page.getByRole('button', { name: 'Perform the ritual' }).click();
     await expect(metric(page, 'Checks')).toHaveText('1');
   });
@@ -78,7 +80,7 @@ test.describe('desktop', () => {
   test.use({ viewport: DESKTOP, reducedMotion: 'reduce' });
 
   test('the grimoire and the altar are visible together', async ({ page }) => {
-    await openPuzzle(page, 'ritual', 'browser-1', 'standard');
+    await openPuzzle(page, 'ritual', 'browser-1', 4);
     await expect(page.locator('.puzzle-ritual-bar')).toBeHidden();
     const grimoire = page.getByRole('region', {
       name: 'Grimoire',

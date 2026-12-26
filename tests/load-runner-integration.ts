@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hostFixtureFetch } from './host-fixture.ts';
+import { resetSwitch, setSwitch } from './local-switches.ts';
 import { runLoad } from '../scripts/load-table.mjs';
 const base = process.env.CT_TEST_URL || 'http://127.0.0.1:3001';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 
-void test('The load runner plays two cycles at a table of eighteen', async () => {
+void test('The load runner plays two cycles at a table of eighteen', async (t) => {
+  // One vigil has the Ritual of Divination, which starts off.
+  await setSwitch(base, 'rite.ritual', 'on');
+  t.after(() => resetSwitch(base, 'rite.ritual'));
   const report = await runLoad(
     {
       url: base,

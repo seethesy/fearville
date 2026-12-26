@@ -56,7 +56,7 @@
   .bubble-trigger,
   .vote-choice,
   .phase-code,
-  .puzzle-card
+  .puzzle-game
 ) {
   transition: transform var(--motion-press) var(--ease-out);
 }
@@ -73,7 +73,7 @@
     .bubble-trigger,
     .vote-choice,
     .phase-code,
-    .puzzle-card
+    .puzzle-game
   ):active:not(:disabled, .action-pending) {
   transform: scale(0.96);
 }
@@ -92,7 +92,7 @@
       .bubble-trigger,
       .vote-choice,
       .phase-code,
-      .puzzle-card
+      .puzzle-game
     ):active:not(:disabled, .action-pending) {
     transform: none;
   }
@@ -111,7 +111,7 @@
     .bubble-trigger,
     .vote-choice,
     .phase-code,
-    .puzzle-card
+    .puzzle-game
   ):active:not(:disabled, .action-pending) {
   transform: none;
 }
@@ -135,9 +135,11 @@
   height: 1em;
   animation: tap-pop var(--motion-expand) var(--ease-pop);
 }
-/* A picker option's check, a chosen vote's icon, Copy's check. */
+/* A picker option's check, a chosen vote's icon, Copy's check, and the
+   jack-o'-lantern the difficulty's marker turns into at its last level. */
 .tap-check,
-.tap-copied {
+.tap-copied,
+.level-slider-jack {
   animation: tap-pop var(--motion-expand) var(--ease-pop);
 }
 .tap-confirm {

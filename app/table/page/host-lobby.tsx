@@ -6,7 +6,9 @@ import { ShareInvite } from '@/components/share-invite';
 import { InviteFriends } from '@/components/social/invite-friends';
 import { TablePlayers } from '@/components/table-players';
 import { seatedText, unseatedText } from '@/lib/game/seat-order';
-import { PATTERN_SHORT, vigilNames } from '@/lib/rite/types';
+import { useRemoteSwitches } from '@/components/remote-switches';
+import { offeredPatterns } from '@/lib/flags/catalog';
+import { PATTERN_SHORT, movePlans, vigilNames } from '@/lib/rite/types';
 import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
 import { ActionLabel } from '@/components/action-label';
@@ -69,6 +71,11 @@ export function HostLobby({
   const by = checksByStep(game.setupChecks);
   // With the Night Rite off nothing here mentions it; its step turns it on.
   const rite = game.rite?.host && game.rite.enabled ? game.rite : null;
+  // The puzzles the game will start with: one that is off is left out then.
+  const patterns = offeredPatterns(
+    useRemoteSwitches(),
+    rite?.config.patterns ?? [],
+  );
   // A table with no pick to make (no curses, masks or targets) has no row
   // for them.
   const decisions =
@@ -180,11 +187,13 @@ export function HostLobby({
               <span className="ready-text">
                 <strong>Night Rite</strong>
                 <span className="ready-left">
-                  {'On · ' +
-                    (rite.plans.length
-                      ? vigilNames(rite.plans, true)
-                      : rite.config.patterns.map((p) => PATTERN_SHORT[p])
-                    ).join(', ')}
+                  {patterns.length
+                    ? 'On · ' +
+                      (rite.plans.length
+                        ? vigilNames(movePlans(rite.plans, patterns), true)
+                        : patterns.map((p) => PATTERN_SHORT[p])
+                      ).join(', ')
+                    : 'Every puzzle is turned off right now.'}
                 </span>
               </span>
               <button

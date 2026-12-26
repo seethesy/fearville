@@ -21,8 +21,6 @@ export type ShelfVial = {
   /** Full of one liquid: corked and lit. */
   locked: boolean;
   outline: GlassOutline;
-  /** An arrow over the vial: `out` to pour from it, `in` to pour into it. */
-  arrow?: 'out' | 'in';
 };
 export type ShelfView = {
   layout: ShelfLayout;
@@ -209,7 +207,6 @@ export function createShelf(
         Math.ceil((glass.width + 12) * density) / density,
         Math.ceil((glass.height + 12) * density) / density,
       );
-    if (vial.arrow) drawArrow(ctx, glass.width / 2, vial.arrow);
     ctx.restore();
     if (moving) return 'moving';
     if (!lit || still) return 'still';
@@ -293,34 +290,6 @@ export function createShelf(
       view = null;
     },
   };
-}
-
-/** Points at a hinted vial: up out of the source, down into the target. */
-function drawArrow(
-  ctx: CanvasRenderingContext2D,
-  middle: number,
-  way: 'out' | 'in',
-) {
-  const tip = way === 'out' ? -23 : -7,
-    tail = way === 'out' ? -7 : -23,
-    neck = (tip + tail) / 2;
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(middle, tip);
-  ctx.lineTo(middle + 9, neck);
-  ctx.lineTo(middle + 3.5, neck);
-  ctx.lineTo(middle + 3.5, tail);
-  ctx.lineTo(middle - 3.5, tail);
-  ctx.lineTo(middle - 3.5, neck);
-  ctx.lineTo(middle - 9, neck);
-  ctx.closePath();
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#0b0f10';
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.fillStyle = '#ffd97a';
-  ctx.fill();
-  ctx.restore();
 }
 
 /** Turns the drawing so that `pivot`, in a vial's coordinates, is at `at`. */
