@@ -326,7 +326,7 @@ function BubbleGroup({
               const descId = `${id}-d${i}`;
               return (
                 <button
-                  key={b.value || 'none'}
+                  key={`b-${b.value}`}
                   type="button"
                   role={multiple ? 'checkbox' : 'radio'}
                   ref={(el) => {

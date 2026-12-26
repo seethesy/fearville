@@ -188,7 +188,8 @@ receipt keeps at most 240 characters of the summary or error, and all
 receipts together stay under 400 KB of the metadata row: past that the
 oldest receipt of the seat holding the most goes
 (`lib/game/table-object/receipts.ts`). A `preview` command writes no receipt
-and reads none, so the real command can follow under the same `requestId`.
+and reads none, so the real command can follow under the same `requestId`; it
+pushes nothing, so its ack always carries the reply in `data`.
 Night Rite predicts only the acting player's slides, pours, grid marks and
 altar picks. A rejected ack clears the prediction, reveals the latest server
 view and shows the refusal ([night-rite.md](night-rite.md)).

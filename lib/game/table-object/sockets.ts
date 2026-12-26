@@ -300,9 +300,11 @@ export async function webSocketMessageMethod(
       seat.session,
     );
     const failed = 'error' in result && !!result.error;
-    // Opted-in clients take the view from the push, once.
+    // Opted-in clients take the view from the push, once. A preview pushes
+    // nothing, so its answer is in the reply.
     const viewByPush =
       (command as Command).viewByPush === true &&
+      !(command as Command).preview &&
       !(
         command.action === 'configureRite' || command.action.startsWith('rite')
       );

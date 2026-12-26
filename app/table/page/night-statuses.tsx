@@ -72,7 +72,10 @@ export function NightStatuses({
     );
   };
   return (
-    <fieldset className="status-bubbles" aria-label="Player status">
+    <fieldset
+      className="status-bubbles"
+      aria-label={`${step.playerName}’s states`}
+    >
       {step.statuses.map((status) => (
         <button
           type="button"
@@ -85,8 +88,8 @@ export function NightStatuses({
           aria-pressed={status.active}
           aria-label={
             'locked' in status && status.locked
-              ? `Edit ${step.playerName}'s character`
-              : `${status.active ? 'Remove' : 'Add'} ${status.name.toLowerCase()} for ${step.playerName}`
+              ? `${status.name}: edit ${step.playerName}’s character`
+              : undefined
           }
           onClick={() => press(status)}
         >
