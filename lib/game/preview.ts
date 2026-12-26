@@ -9,6 +9,7 @@ import {
   type Game,
   type RoleScript,
 } from './types.ts';
+import { hostPicture } from './avatars.ts';
 import { tableNotice, type TableNotice } from './storyteller/table.ts';
 
 /** One answer for a code nobody uses, a closed table and a finished one. */
@@ -31,8 +32,8 @@ export type TableFacts = {
 export type TablePreview = TableFacts & {
   code: string;
   hostName: string;
-  /** The Storyteller's own picture; null when they have no account. */
-  hostAvatar: string | null;
+  /** The Storyteller's picture at this table. */
+  hostAvatar: string;
   /** The most players the table seats. */
   seats: number;
   /** Still gathering. False once the game has started. */
@@ -74,7 +75,7 @@ export function holdsSeat(g: Game, held: HeldSeat[]) {
 export function previewTable(
   g: Game,
   held: HeldSeat[] = [],
-): Omit<TablePreview, 'hostAvatar'> | null {
+): TablePreview | null {
   const seated = holdsSeat(g, held);
   if (!seated && (g.sandbox || g.phase === 'ended')) return null;
   const lobby = g.phase === 'lobby';
@@ -83,6 +84,7 @@ export function previewTable(
   return {
     code: g.code,
     hostName: g.hostName,
+    hostAvatar: hostPicture(g),
     ...tableFacts(g),
     seats: seatLimit(g),
     lobby,

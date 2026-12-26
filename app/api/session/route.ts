@@ -7,7 +7,7 @@ import {
   requirePlayerRequest,
 } from '@/lib/accounts/service';
 import { profileDefaults } from '@/lib/accounts/profile';
-import { hostAvatar } from '@/lib/accounts/table-host';
+import { hostPicture } from '@/lib/game/avatars';
 import { newGame, newOnline, uuid } from '@/lib/game/types';
 import { newSandboxGame } from '@/lib/game/sandbox';
 import { tableFacts } from '@/lib/game/preview';
@@ -54,15 +54,15 @@ export async function GET(r: Request) {
   try {
     const { actor, code, game } = await authenticatedRead(r);
     // What the home shows beside the way back in.
-    const facts = async () => ({
+    const facts = () => ({
       ...tableFacts(game),
       day: game.day,
       night: game.night,
-      hostAvatar: await hostAvatar(code),
+      hostAvatar: hostPicture(game),
     });
     if (actor.observer)
       return json({
-        ...(await facts()),
+        ...facts(),
         code,
         host: false,
         observer: true,
@@ -76,7 +76,7 @@ export async function GET(r: Request) {
       'This seat is no longer available.',
     );
     return json({
-      ...(await facts()),
+      ...facts(),
       code,
       host: actor.host,
       name: actor.host ? game.hostName : player!.name,
@@ -238,8 +238,8 @@ export async function POST(r: Request) {
         const game =
           made?.game ??
           (body.action === 'createSandbox'
-            ? newSandboxGame(code, name)
-            : newGame(code, name));
+            ? newSandboxGame(code, name, undefined, defaults?.avatar)
+            : newGame(code, name, defaults?.avatar));
         if (script) game.script = script as RoleScript;
         else if (
           !made &&

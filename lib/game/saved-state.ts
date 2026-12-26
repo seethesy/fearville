@@ -37,6 +37,7 @@ const GAME_KEYS = new Set<string>(
     assignmentSeed: true,
     code: true,
     hostName: true,
+    hostAvatar: true,
     phase: true,
     day: true,
     night: true,

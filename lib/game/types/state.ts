@@ -317,6 +317,9 @@ export type SessionRecap = {
    * credit, to rate or to count MVP votes from.
    */
   storyteller?: 'ai';
+  /** Who ran the game, as the table saw them. Older recaps have neither. */
+  hostName?: string;
+  hostAvatar?: string;
   /** A finished game the AI Storyteller ran: how its story turned. */
   storyNotes?: StoryNote[];
 };
@@ -544,6 +547,8 @@ export type Game = {
   assignmentSeed?: string;
   code: string;
   hostName: string;
+  /** The Storyteller's picture at this table. A table without one shows `hostPicture`. */
+  hostAvatar?: string;
   phase: Phase;
   day: number;
   night: number;
@@ -638,8 +643,9 @@ export function newPlayer(name: string, seat: number): Player {
     notes: '',
   };
 }
-export function newGame(code: string, name: string): Game {
+export function newGame(code: string, name: string, avatar?: string): Game {
   return {
+    ...(avatar === undefined ? {} : { hostAvatar: avatar }),
     script: 'horrors',
     assignmentSeed: uuid(),
     decisions: [],

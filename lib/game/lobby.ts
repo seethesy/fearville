@@ -5,7 +5,7 @@ import {
   type Game,
   type SessionRecap,
 } from './types.ts';
-import { assignAvatars } from './avatars.ts';
+import { assignAvatars, hostPicture } from './avatars.ts';
 
 export function recapOf(g: Game, ended: number): SessionRecap {
   const endedAt =
@@ -39,6 +39,8 @@ export function recapOf(g: Game, ended: number): SessionRecap {
     decisions: g.decisions ?? [],
     messages: g.messages,
     votes: g.mvpVotes ?? {},
+    hostName: g.hostName,
+    hostAvatar: hostPicture(g),
     ...(g.hms?.travelerWins?.length
       ? { travelerWins: [...g.hms.travelerWins] }
       : {}),
@@ -52,7 +54,7 @@ export function recapOf(g: Game, ended: number): SessionRecap {
 
 export function returnToLobby(g: Game, now: number) {
   const recap = recapOf(g, now);
-  const fresh = newGame(g.code, g.hostName);
+  const fresh = newGame(g.code, g.hostName, g.hostAvatar);
   // A table the server runs stays one, with the same organizer.
   if (g.automatic) fresh.automatic = { ...g.automatic };
   fresh.sandbox = g.sandbox;

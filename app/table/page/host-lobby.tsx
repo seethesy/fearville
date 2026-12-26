@@ -4,6 +4,7 @@ import { CircleCheck, Moon, TriangleAlert } from 'lucide-react';
 import { GlossaryText } from '@/components/glossary-text';
 import { ShareInvite } from '@/components/share-invite';
 import { InviteFriends } from '@/components/social/invite-friends';
+import { StorytellerAppearance } from '@/components/storyteller-appearance';
 import { TablePlayers } from '@/components/table-players';
 import { seatedText, unseatedText } from '@/lib/game/seat-order';
 import { useRemoteSwitches } from '@/components/remote-switches';
@@ -116,6 +117,7 @@ export function HostLobby({
           <span className="players-count">{seatedText(game.players)}</span>
         </div>
         <TablePlayers game={game} refresh={refresh} mode="manage" />
+        <StorytellerAppearance game={game} refresh={refresh} />
         <div className="players-invite" data-tutorial="session-code">
           {!game.sandboxHost && (
             <p className="muted">

@@ -141,14 +141,23 @@ export function AvatarChoices({
   );
 }
 
+/**
+ * A person's picture at this table: a player's, or the Storyteller's own,
+ * which takes no character and color from the seats.
+ */
 export function AvatarPicker({
   game,
   refresh,
+  onSaved,
 }: {
   game: GameView;
   refresh: () => Promise<void>;
+  /** Runs once a new picture is saved. */
+  onSaved?: () => void;
 }) {
-  const me = game.players.find((p) => p.id === game.me);
+  const me = game.host
+    ? { id: 'host', name: game.hostName, avatar: game.hostAvatar }
+    : game.players.find((p) => p.id === game.me);
   const actionFetch = useTableActions();
   const online = useTableOnline();
   const [choice, setChoice] = useState<string | null>(null);
@@ -175,7 +184,7 @@ export function AvatarPicker({
   const selected = choice ?? saved;
   // Photos may repeat; an avatar and color pair belongs to one seat.
   const ownerOf = (avatar: string) =>
-    parsePreset(avatar)
+    !game.host && parsePreset(avatar)
       ? game.players.find(
           (p) => p.id !== me.id && normalizeAvatar(p.avatar) === avatar,
         )?.name
@@ -200,7 +209,8 @@ export function AvatarPicker({
         throw Error(result.error || 'Unable to save your avatar.');
       await refresh();
       setChoice(null);
-      setNotice('Appearance saved for this table.');
+      if (onSaved) onSaved();
+      else setNotice('Appearance saved for this table.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to save your avatar.');
     } finally {
@@ -209,11 +219,11 @@ export function AvatarPicker({
   }
   return (
     <section className="panel avatar-picker">
-      <h2>Your appearance</h2>
+      {!game.host && <h2>Your appearance</h2>}
       <p className="muted">
-        Choose who you play as. Players can share a character, but each
-        character and color pair belongs to one seat. Appearance locks when the
-        game starts.
+        {game.host
+          ? 'Players see this picture beside your name, on your messages and when they rate the game. It locks when the game starts.'
+          : 'Choose who you play as. Players can share a character, but each character and color pair belongs to one seat. Appearance locks when the game starts.'}
       </p>
       <AvatarChoices
         value={selected}

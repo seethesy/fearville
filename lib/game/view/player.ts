@@ -1,4 +1,4 @@
-import { resolvedAvatars } from '../avatars.ts';
+import { hostPicture, resolvedAvatars } from '../avatars.ts';
 import { riteView } from '../../rite/view.ts';
 import {
   SCRIPTS,
@@ -226,6 +226,7 @@ export function view(
     ...setupFields(g, a),
     ...aftermathFields(g, a),
     hostName: g.hostName,
+    hostAvatar: hostPicture(g),
     host: a.host,
     me: a.id,
     phase: g.phase,

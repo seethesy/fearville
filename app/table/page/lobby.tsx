@@ -2,6 +2,7 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { Armchair, ScrollText, UserPlus } from 'lucide-react';
 import { PlayerAvatar } from '@/components/player-avatar';
+import { StorytellerFace } from '@/components/storyteller-face';
 import { ShareInvite } from '@/components/share-invite';
 import { InviteFriends } from '@/components/social/invite-friends';
 import { useAccount } from '@/components/hub/account-context';
@@ -180,6 +181,8 @@ export function PlayerLobby({
           )}
         </div>
       </section>
+
+      <StorytellerFace name={game.hostName} avatar={game.hostAvatar} />
 
       <div className="lobby-actions">
         {me?.seat ? (

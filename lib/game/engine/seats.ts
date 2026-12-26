@@ -153,15 +153,17 @@ export function executeSeatCommand(
       g.phase === 'lobby',
       'Appearance can only be changed in the pregame lobby.',
     );
-    const player = g.players.find((p) => p.id === actor.id && !p.departed);
-    requireThat(
-      !actor.host && player,
-      'Choose your own player seat to change its avatar.',
-    );
     requireThat(
       validAvatar(c.avatar),
       'Choose a preset or a small JPEG portrait.',
     );
+    // The Storyteller has no seat, so their picture is held against nobody's.
+    if (actor.host) {
+      g.hostAvatar = normalizeAvatar(c.avatar)!;
+      return 'Avatar updated.';
+    }
+    const player = g.players.find((p) => p.id === actor.id && !p.departed);
+    requireThat(player, 'Choose your own player seat to change its avatar.');
     requireThat(
       c.deathEffect === undefined || validDeathEffect(c.deathEffect),
       'Choose a death effect.',
@@ -329,6 +331,7 @@ export function executeSeatCommand(
     // Names belong to the current membership, including snapshots stored
     // separately from the live table before a member was renamed.
     state.hostName = g.hostName;
+    if (g.hostAvatar) state.hostAvatar = g.hostAvatar;
     for (const player of state.players) {
       const current = g.players.find((p) => p.id === player.id);
       if (current) player.name = current.name;

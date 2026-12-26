@@ -111,6 +111,7 @@ export async function removalPlan(account: string, code?: string) {
       if (seat.host) {
         cancelGame(game, Date.now());
         game.hostName = 'Storyteller unavailable';
+        delete game.hostAvatar;
       } else removeFromGame(game, seat.player, Date.now());
       statements.push(
         db

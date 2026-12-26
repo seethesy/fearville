@@ -1423,28 +1423,31 @@ h3,
   display: flex;
   flex-direction: row-reverse;
   justify-content: flex-end;
-  gap: 6px;
-  margin: 14px 0 18px;
+  gap: 4px;
+  margin: 14px 0 12px;
   padding: 0;
   border: none;
 }
 .star {
-  padding: 0 2px;
-  font-size: 2rem;
-  line-height: 1;
-  color: var(--teal-line);
-  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
   border-radius: 4px;
+  cursor: pointer;
 }
-.star.lit,
-.star-row:hover .star:hover,
-.star-row:hover .star:hover ~ .star {
-  color: var(--gold);
-  text-shadow: 0 0 10px color-mix(in srgb, var(--fire) 60%, transparent);
+.star img {
+  width: 38px;
+  height: 38px;
 }
-.star-row:hover .star:not(:hover):not(:hover ~ .star) {
-  color: var(--teal-line);
-  text-shadow: none;
+.star.lit img {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--fire) 60%, transparent));
+}
+@media (hover: hover) {
+  .star-row:hover .star:hover img,
+  .star-row:hover .star:hover ~ .star img {
+    filter: brightness(1.25);
+  }
 }
 .star:has(input:focus-visible) {
   outline: 3px solid var(--focus);

@@ -1,14 +1,19 @@
 'use client';
+/* oxlint-disable next/no-img-element -- Local drawn art. */
 import AppLink from '@/components/app-link';
 import { useCallback, useEffect, useState } from 'react';
+import { StorytellerFace } from '@/components/storyteller-face';
 import { social, load } from './api';
 
 /** Sent on the window with the game's ID once its rating is saved. */
 export const RATED = 'fearville:storyteller-rated';
+const WHO_SEES =
+  'Only the Storyteller sees your comment; the average is public to their friends.';
 type Rating = {
   game: string;
   storyteller: { name: string; handle: string | null } | null;
   hostName: string;
+  hostAvatar: string;
   host: boolean;
   played: boolean;
   canRate: boolean;
@@ -127,13 +132,18 @@ export function RecapRating({
     ) : null;
   return (
     <div className="social-inline recap-rating">
-      {!brief && <h3>Rate your Storyteller</h3>}
-      <p className="muted">
-        How was {rating.storyteller?.name || rating.hostName}&rsquo;s
-        storytelling?
-        {(!brief || stars > 0) &&
-          ' Only the Storyteller sees your comment; the average is public to their friends.'}
-      </p>
+      {brief ? (
+        <p className="muted">
+          How was {rating.storyteller?.name || rating.hostName}&rsquo;s
+          storytelling?
+          {stars > 0 && ` ${WHO_SEES}`}
+        </p>
+      ) : (
+        <>
+          <h3>Rate your Storyteller</h3>
+          <StorytellerFace name={rating.hostName} avatar={rating.hostAvatar} />
+        </>
+      )}
       <fieldset className="star-row">
         <legend className="sr-only">Storyteller rating</legend>
         {[5, 4, 3, 2, 1].map((n) => (
@@ -148,15 +158,21 @@ export function RecapRating({
               value={n}
               className="sr-only"
               checked={stars === n}
+              aria-label={n + (n === 1 ? ' star' : ' stars')}
               onChange={() => {
                 setStars(n);
                 setSaved(false);
               }}
             />
-            ★
+            <img
+              src={stars >= n ? '/marks/star.svg' : '/marks/star-empty.svg'}
+              alt=""
+              draggable={false}
+            />
           </label>
         ))}
       </fieldset>
+      {!brief && <p className="muted">{WHO_SEES}</p>}
       {stars > 0 && (
         <>
           <label className="field">
