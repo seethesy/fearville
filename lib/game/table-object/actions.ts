@@ -2,6 +2,7 @@ import { logTableFault, UserError } from '../../http/response.ts';
 import { loadDecision } from '../store';
 import { errorResponse } from '@/lib/http';
 import { execute, tick, snapshot, requireThat } from '../engine';
+import { decisionName } from '../engine/decision-names.ts';
 import { endSessions, isOnlineAction } from '../online.ts';
 import { commsContext, liveSessions } from './comms.ts';
 import { riteAction, tickRite } from '../../rite/engine';
@@ -139,7 +140,7 @@ export function actionMethod(
               c.epoch === (g.rite?.epoch ?? '') && c.night === g.night,
               'This Rite action belongs to an earlier window.',
             );
-          snapshot(g, 'Night Rite: ' + c.action, now);
+          snapshot(g, decisionName(g, actor, c), now);
         }
       } else if (
         // Who is where changes all the time; it applies to the table as it is.

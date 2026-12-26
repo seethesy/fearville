@@ -55,15 +55,19 @@ function TabLabel({ tab, phone }: { tab: TableTab; phone: boolean }) {
 
 /**
  * The table's tabs in the navigation shell: a sidebar list on a PC, the bar
- * of icons on a phone, where a label is only the tab's spoken name. A phone bar holds four items, so the Storyteller's
- * six become three tabs and More.
+ * of icons on a phone, where a label is only the tab's spoken name. A phone
+ * bar holds four items, so the Storyteller's six become three tabs and More.
  */
 export function TableNavigation({
   game,
   compact,
   tab,
   setActiveTab,
-}: Pick<TableContext, 'game' | 'compact' | 'tab' | 'setActiveTab'>) {
+  setSettingsOpen,
+}: Pick<
+  TableContext,
+  'game' | 'compact' | 'tab' | 'setActiveTab' | 'setSettingsOpen'
+>) {
   const tabs = tableTabs(game);
   const { bar, more } = compact ? phoneBar(tabs) : { bar: tabs, more: [] };
   const unread = <MessageBadge key={game.code + game.me} game={game} />;
@@ -96,6 +100,7 @@ export function TableNavigation({
           tab={tab}
           setActiveTab={setActiveTab}
           badge={more.some((item) => item.unread) ? unread : null}
+          onSettings={game.host ? () => setSettingsOpen(true) : undefined}
         />
       )}
     </div>
@@ -108,11 +113,14 @@ export function MoreTabs({
   tab,
   setActiveTab,
   badge,
+  onSettings,
 }: {
   items: TableTab[];
   tab: string;
   setActiveTab: (value: string) => void;
   badge: React.ReactNode;
+  /** Adds Settings under the tabs. */
+  onSettings?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -191,6 +199,21 @@ export function MoreTabs({
               </button>
             );
           })}
+          {onSettings && (
+            <button
+              type="button"
+              role="menuitem"
+              className="shell-item"
+              onClick={() => {
+                setOpen(false);
+                toggle.current?.focus();
+                onSettings();
+              }}
+            >
+              <Settings aria-hidden="true" />
+              <span className="shell-label">Settings</span>
+            </button>
+          )}
         </div>
       )}
     </div>

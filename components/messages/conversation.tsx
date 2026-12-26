@@ -42,7 +42,8 @@ export function Conversation({
   /** The region's name. */
   label: string;
   title: string;
-  note?: string;
+  /** Under the title: who this is at the table. */
+  note?: ReactNode;
   picture: ReactNode;
   /** A phone shows one thing at a time; a computer has the list beside it. */
   onBack?: () => void;
@@ -98,7 +99,7 @@ export function Conversation({
         {picture}
         <div className="correspondence-title">
           <h2>{title}</h2>
-          {note && <p>{note}</p>}
+          {note && <div className="correspondence-who">{note}</div>}
         </div>
         {actions}
       </header>
@@ -177,6 +178,7 @@ export function Composer({
   onSend,
   sending,
   online,
+  blocked = false,
   error,
 }: {
   field?: Ref<HTMLTextAreaElement>;
@@ -188,10 +190,12 @@ export function Composer({
   onSend: () => void;
   sending: boolean;
   online: boolean;
+  /** Nobody is chosen to send it to yet. */
+  blocked?: boolean;
   /** Why the last try failed; the text stays in the field. */
   error: string;
 }) {
-  const ready = online && !sending && !!value.trim();
+  const ready = online && !sending && !blocked && !!value.trim();
   return (
     <form
       className="composer"

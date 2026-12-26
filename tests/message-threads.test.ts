@@ -7,7 +7,9 @@ import {
   conversationRows,
   firstLine,
   inConversation,
+  openMessages,
   playerRows,
+  unreadMessages,
 } from '../components/message-threads.ts';
 
 const players = ['a', 'b', 'c', 'd'].map((id, i) => ({
@@ -114,4 +116,52 @@ void test('a player has the Storyteller first, then announcements, and the chann
       ['channel', 0],
     ],
   );
+});
+
+void test('the bar counts exactly what the Storyteller’s letters count', () => {
+  const messages = [
+    msg('a', 'host', 10),
+    msg('a', 'host', 20),
+    // Written in the Medium's channel, which only the night keeps open.
+    msg('b', 'channel:c1', 30),
+    // The writer was taken off the table.
+    msg('gone', 'host', 40),
+    msg('host', 'c', 50),
+  ];
+  const read = [messages[0].id];
+  for (const phase of ['night', 'discussion'] as const) {
+    const game = {
+      host: true,
+      me: 'host',
+      phase,
+      players,
+      messages,
+      channel: null,
+    };
+    const counted = conversationRows(players, openMessages(game, messages), {
+      read,
+      pins: [],
+    }).reduce((sum, row) => sum + row.unread, 0);
+    assert.equal(counted, phase === 'night' ? 2 : 1);
+    assert.equal(unreadMessages(game, read), counted);
+  }
+});
+
+void test('a player’s bar leaves out a closed channel and somebody they blocked', () => {
+  const messages = [
+    msg('host', 'a', 10),
+    msg('b', 'channel:c1', 20),
+    msg('host', 'all', 30),
+  ];
+  const game = {
+    host: false,
+    me: 'a',
+    players,
+    messages,
+    channel: { id: 'c1', with: 'Player 2' },
+  };
+  const night = { ...game, phase: 'night' as const };
+  assert.equal(unreadMessages(night, []), 3);
+  assert.equal(unreadMessages({ ...game, phase: 'discovery' as const }, []), 2);
+  assert.equal(unreadMessages({ ...night, blockedChatSenders: ['b'] }, []), 2);
 });

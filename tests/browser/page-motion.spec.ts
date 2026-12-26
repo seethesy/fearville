@@ -176,8 +176,8 @@ test.describe('phone conversations', () => {
     await openFixture(page, 'discussion');
     await openTab(page, 'Messages');
     const list = page.getByRole('navigation', { name: 'Conversations' });
-    const row = list.locator('.thread-row').nth(1);
-    const name = (await row.locator('.thread-name strong').textContent())!;
+    const row = list.locator('.letter').nth(1);
+    const name = (await row.locator('.letter-words strong').textContent())!;
     await clearMotions(page);
     await row.click();
     await expect(
@@ -186,7 +186,7 @@ test.describe('phone conversations', () => {
     // Back during the slide still lands.
     await page.getByRole('button', { name: 'Back to messages' }).click();
     await expect(
-      list.locator('.thread-row').filter({ hasText: name }),
+      list.locator('.letter').filter({ hasText: name }),
     ).toBeFocused();
     const seen = await motions(page);
     expect(seen.map((m) => m.kind)).toEqual(['slide-in', 'slide-back']);

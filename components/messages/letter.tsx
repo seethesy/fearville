@@ -20,16 +20,23 @@ export function ShortTime({
   );
 }
 
-/** The conversations as a pile of letters. */
+/** The conversations as a pile of letters, smaller where there are `many`. */
 export function Letters({
   ref,
+  many = false,
   children,
 }: {
   ref?: React.Ref<HTMLElement>;
+  many?: boolean;
   children: ReactNode;
 }) {
   return (
-    <nav className="letters" aria-label="Conversations" ref={ref}>
+    <nav
+      className="letters"
+      data-many={many || undefined}
+      aria-label="Conversations"
+      ref={ref}
+    >
       <ul>{children}</ul>
     </nav>
   );
