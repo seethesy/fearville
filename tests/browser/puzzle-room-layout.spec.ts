@@ -29,7 +29,7 @@ test.describe('phone', () => {
 
   test('the metrics form one labelled row', async ({ page }) => {
     for (const [pattern, terms] of [
-      ['grid', ['Checks', 'Placed']],
+      ['ritual', ['Checks']],
       ['board', ['Moves']],
     ] as const) {
       await openPuzzle(page, pattern);
@@ -43,6 +43,17 @@ test.describe('phone', () => {
       const metrics = await box(page.locator('.puzzle-metrics'));
       expect(metrics.height).toBeLessThan(50);
     }
+    // A case has only the clock, in the top row, and shows its checks on the
+    // button that checks.
+    await openPuzzle(page, 'grid');
+    await expect(page.locator('.puzzle-metrics').getByRole('term')).toHaveCount(
+      0,
+    );
+    const clock = await box(page.getByRole('button', { name: /^Pause/ }));
+    expect(clock.height).toBeGreaterThanOrEqual(44);
+    expect(clock.bottom).toBeLessThanOrEqual(
+      (await box(page.locator('.case-street'))).top,
+    );
   });
 });
 

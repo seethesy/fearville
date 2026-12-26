@@ -25,7 +25,12 @@ import {
   type Run,
 } from '@/lib/puzzles/run';
 import { EscapeBoard } from '@/components/rite/escape-board';
-import { LaboratoryPuzzle, SphinxPuzzle, DivinationPuzzle } from './controls';
+import { culpritLine, culpritOf } from '@/lib/rite/placing';
+import { NO_NOTES } from '@/lib/rite/case-notes';
+import type { AttemptNotes } from '@/lib/puzzles/types';
+import { CaseStory, useCaseStory } from '@/components/rite/case/story';
+import { CasePuzzle } from './case';
+import { LaboratoryPuzzle, DivinationPuzzle } from './controls';
 import { HowToPlayText } from './how-to-play';
 import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
 import { EscapeEnding, useEscapeEnding } from '@/components/rite/escape-ending';
@@ -51,7 +56,7 @@ type PlayerProps = {
     moves: number;
     checks: number;
     solved?: boolean;
-    marked?: string[];
+    notes?: AttemptNotes;
   };
   /** An attempt's line to the server, which answers its checks and keeps its
       clock. Without one the puzzle is played on this page alone. */
@@ -69,8 +74,7 @@ type PlayerProps = {
 
 /**
  * The tools' height, set on the player as `--puzzle-dock-height`, for a
- * control that must stay on screen just above them (the Sphinx's Check
- * solution while its clues scroll).
+ * control that must stay on screen just above them.
  */
 function useDockHeight(shown: boolean) {
   const dock = useRef<HTMLDivElement>(null);
@@ -112,6 +116,7 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
   const [solvedAt, setSolvedAt] = useState(0);
   // A new number for each fresh start: a reset puts every control back.
   const [reset, setReset] = useState(0);
+  const [wrong, setWrong] = useState(0);
 
   const settle = (next: Run) => {
     setRun(next);
@@ -187,11 +192,12 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
     setAsking(false);
     settle({ ...checked, solved: right });
     if (right) return;
+    setWrong(wrong + 1);
+    // The case's own board says what a wrong check means.
+    if (puzzle.grid) return void playSound('case.wrong');
     playSound('puzzle.failed');
     setNotice(
-      puzzle.grid
-        ? 'The solution is not consistent with all the clues yet. Revisit your deductions and try again.'
-        : 'The ritual falters. Check each omen and apply the inscription in order.',
+      'The ritual falters. Check each omen and apply the inscription in order.',
     );
   };
   return {
@@ -201,6 +207,7 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
     asking,
     solvedAt,
     reset,
+    wrong,
     move,
     undo,
     restart,
@@ -222,7 +229,17 @@ export function PuzzlePlayer(props: PlayerProps) {
   const { position, moves, checks } = run;
   const done = run.solved;
   const covered = !!view && !view.running && !view.solved && !done;
-  const [marked, setMarked] = useState(props.opening?.marked ?? []);
+  const [notes, setNotes] = useState({
+    ...NO_NOTES,
+    ...props.opening?.notes,
+  });
+  // A player's first case opens with the story, and its clock waits.
+  const [telling, start] = useCaseStory(
+    !!puzzle.grid && !done && !props.opening?.steps.length,
+  );
+  useEffect(() => {
+    if (telling) line?.pause();
+  }, [telling, line]);
   const solvedId = useId();
   const solvedCard = useRef<HTMLElement>(null);
   const dock = useDockHeight(!covered);
@@ -258,8 +275,18 @@ export function PuzzlePlayer(props: PlayerProps) {
         ?.focus({ preventScroll: true });
     wasCovered.current = covered;
   }, [covered]);
+  if (telling)
+    return (
+      <CaseStory
+        onStart={() => {
+          start();
+          line?.resume();
+        }}
+      />
+    );
   if (covered) return props.paused?.(view);
 
+  const culprit = culpritOf(position.placements);
   const undoes = canUndo(puzzle);
   const count = undoes
     ? plural(moves, 'move', 'moves')
@@ -289,9 +316,11 @@ export function PuzzlePlayer(props: PlayerProps) {
       data-ending={ending || undefined}
     >
       <div className="puzzle-metrics">
-        <Metric name={undoes ? 'Moves' : 'Checks'}>
-          <Tick value={undoes ? moves : checks} />
-        </Metric>
+        {!puzzle.grid && (
+          <Metric name={undoes ? 'Moves' : 'Checks'}>
+            <Tick value={undoes ? moves : checks} />
+          </Metric>
+        )}
         {line && view && (
           <PuzzleClock
             view={view}
@@ -301,21 +330,6 @@ export function PuzzlePlayer(props: PlayerProps) {
               playSound('ui.toggle');
             }}
           />
-        )}
-        {puzzle.grid && (
-          <Metric name="Placed">
-            <Tick
-              landing
-              value={position.placements.reduce(
-                (total, row) =>
-                  total +
-                  Number(row.character >= 0) +
-                  Number(row.activity >= 0),
-                0,
-              )}
-            />
-            /10
-          </Metric>
         )}
       </div>
       <HowToPlayText pattern={pattern} />
@@ -351,19 +365,30 @@ export function PuzzlePlayer(props: PlayerProps) {
           />
         )}
         {puzzle.grid && (
-          <SphinxPuzzle
-            key={reset}
+          <CasePuzzle
             puzzle={puzzle.grid}
             placements={position.placements}
-            marked={marked}
-            onMark={(next) => {
-              setMarked(next);
-              line?.note({ marked: next });
-            }}
-            disabled={done || asking}
-            onChange={(placements) => play.move(placeStep(placements))}
-            onCheck={play.check}
+            notes={notes}
+            checks={checks}
+            wrong={play.wrong}
+            asking={asking}
+            solved={solved}
             reset={resetButton}
+            notice={
+              <div aria-live="polite">
+                {stuck ? (
+                  <p className="puzzle-feedback">{stuck}</p>
+                ) : (
+                  <span className="sr-only">{notice}</span>
+                )}
+              </div>
+            }
+            onPlace={(placements) => play.move(placeStep(placements))}
+            onNotes={(next) => {
+              setNotes(next);
+              line?.note(next);
+            }}
+            onCheck={play.check}
           />
         )}
         {puzzle.ritual && (
@@ -382,7 +407,7 @@ export function PuzzlePlayer(props: PlayerProps) {
           the bottom edge. */}
       <div className="puzzle-dock" ref={dock}>
         <div className="puzzle-notes" aria-live="polite" aria-atomic="true">
-          {(stuck || notice) && (
+          {!puzzle.grid && (stuck || notice) && (
             <p className="puzzle-feedback">{stuck || notice}</p>
           )}
         </div>
@@ -418,6 +443,7 @@ export function PuzzlePlayer(props: PlayerProps) {
           <h2 id={solvedId} tabIndex={-1}>
             Solved
           </h2>
+          {culprit && <p className="puzzle-culprit">{culpritLine(culprit)}</p>}
           <p>
             {count}
             {view && ` in ${clockText(view.active)}`}.
@@ -456,20 +482,13 @@ function Metric({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-/**
- * A count that pulses once when it changes (never on the first render). With
- * `landing` the new count shows as a glide lands, `MOTION.glide` later.
- */
-function Tick({ value, landing }: { value: number; landing?: boolean }) {
+/** A count that pulses once when it changes (never on the first render). */
+function Tick({ value }: { value: number }) {
   const [first] = useState(value);
   const [changed, setChanged] = useState(false);
   if (!changed && value !== first) setChanged(true);
   return (
-    <span
-      key={value}
-      className={changed ? 'metric-tick' : undefined}
-      data-landing={landing || undefined}
-    >
+    <span key={value} className={changed ? 'metric-tick' : undefined}>
       {value}
     </span>
   );

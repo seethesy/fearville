@@ -4,6 +4,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { d1 } from '../local-d1.ts';
 import {
   box,
+  caseClues,
+  casePiece,
+  caseSlot,
   DESKTOP,
   expectPlaying,
   freeEscapeBlock,
@@ -73,14 +76,11 @@ for (const [name, viewport] of [
     }) => {
       const seed = newSeed();
       await controlTime(page);
-      await openPuzzle(page, 'grid', seed);
-      await page
-        .getByRole('group', { name: 'Characters' })
-        .getByRole('button', { name: /^Doctor/ })
-        .click();
-      await page
-        .getByRole('button', { name: 'Put Doctor at the Garden' })
-        .click();
+      // A case of five places, so the Doctor and the Garden are in it.
+      await openPuzzle(page, 'grid', seed, 6);
+      const garden = { kind: 'suspect', place: 1 } as const;
+      await casePiece(page, 'Doctor').click();
+      await caseSlot(page, garden, 'empty').click();
       await expect(pause(page)).toHaveText(/0:0[1-9]/);
       const area = await box(pause(page));
       expect(area.height).toBeGreaterThanOrEqual(44);
@@ -101,7 +101,7 @@ for (const [name, viewport] of [
       await resume(page).click();
       await expect(paused(page)).toHaveCount(0);
       await expect(pause(page)).toBeFocused();
-      await expect(metric(page, 'Placed')).toHaveText('1/10');
+      await expect(caseSlot(page, garden, 'Doctor')).toBeVisible();
       await expect.poll(() => kept(seed).since).not.toBeNull();
       expect(kept(seed).active).toBe(active);
     });
@@ -259,15 +259,16 @@ test.describe('phone', () => {
   }) => {
     const seed = newSeed();
     await openPuzzle(page, 'grid', seed);
-    await page.getByRole('button', { name: 'Clues' }).click();
-    const clue = page.getByRole('checkbox').first();
-    await clue.check();
+    // The clue moves to the bottom of the list as it is crossed out.
+    const clue = page.locator('.case-clue[aria-pressed="true"]');
+    await caseClues(page).first().click();
+    await expect(clue).toHaveCount(1);
+    const text = await clue.innerText();
     await expect.poll(() => kept(seed).notes).toMatch(/marked":\["/);
     await page.reload();
     await expect(paused(page)).toBeVisible();
     await resume(page).click();
-    await page.getByRole('button', { name: 'Clues' }).click();
-    await expect(clue).toBeChecked();
+    await expect(clue).toHaveText(text);
   });
 
   test('a new puzzle replaces the one left only when it is left too', async ({

@@ -104,6 +104,23 @@ for (const [name, viewport] of [
     });
   });
 
+test('every game with a campaign has its turn on the map, and a case opens from it', async ({
+  page,
+}) => {
+  await openCampaign(page);
+  for (const [from, to] of [
+    ['Escape Fearville', 'Alchemist’s Laboratory'],
+    ['Alchemist’s Laboratory', 'Crack the Case'],
+  ])
+    await page
+      .getByRole('button', { name: new RegExp(`^${from}.*change to ${to}`) })
+      .click();
+  await expect(levels(page)).toHaveCount(10);
+  await level(page, 1, 'play').click();
+  await expect(page).toHaveURL(/\?campaign=grid&stage=1$/);
+  await expect(page.locator('.case-place[data-place]')).toHaveCount(3);
+});
+
 test('a locked level opened by its address is refused', async ({ page }) => {
   await skipTutorials(page);
   await page.goto('/puzzles?campaign=lab&stage=4');
@@ -112,8 +129,8 @@ test('a locked level opened by its address is refused', async ({ page }) => {
 });
 
 test.describe('with a game switched off', () => {
-  withSwitches({ 'rite.board': 'off' });
-  test('only the other game has a campaign', async ({ page }) => {
+  withSwitches({ 'rite.board': 'off', 'rite.grid': 'off' });
+  test('only the game that is left has a campaign', async ({ page }) => {
     await openCampaign(page);
     await expect(
       page.getByRole('heading', { level: 2, name: 'Alchemist’s Laboratory' }),

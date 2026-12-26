@@ -4,11 +4,15 @@ import { catchingUp, EASE, MOTION, prefersReducedMotion } from '@/lib/motion';
 import { glideLeft, glideStart } from '@/lib/rite/motion';
 
 type Rest = { x: number; y: number; at: string };
+/** Where a piece that a finger carried was let go: its centre, on the screen. */
+export type LetGo = { id: string; x: number; y: number };
 type GlideOptions = {
   /** An Escape block: a short glide that stops hard, with no lift. */
   slide?: boolean;
   /** A piece moved from one `data-glide-at` to another, with motion on. */
   onGlide?: (id: string, from: string, to: string) => void;
+  /** Set as a carried piece is let go, and cleared once its glide has begun. */
+  letGoRef?: RefObject<LetGo | null>;
 };
 type Flight = {
   animation: Animation;
@@ -27,8 +31,9 @@ type Flight = {
  * `data-glide-at` changes, so a re-render, a resize or the server's echo of
  * a move the player already sees never plays it again. A piece that first
  * appears flies in from the element marked `data-glide-from` with the same
- * identity (a token tray). A piece still gliding when it moves again goes on
- * from where it is. Under Reduce motion, and while the page catches up after
+ * identity (a picker's icon). A piece let go by a finger (`letGoRef`) glides
+ * on from there, also when it goes back to where it was. A piece still gliding
+ * when it moves again goes on from where it is. Under Reduce motion, and while the page catches up after
  * being away (`catchingUp()`), pieces change place at once.
  *
  * The glide lifts the piece slightly while it travels, except an Escape block
@@ -38,7 +43,7 @@ type Flight = {
  */
 export function useGlide(
   root: RefObject<HTMLElement | null>,
-  { slide = false, onGlide }: GlideOptions = {},
+  { slide = false, onGlide, letGoRef }: GlideOptions = {},
 ) {
   const rests = useRef(new Map<string, Rest>());
   const flights = useRef(new Map<string, Flight>());
@@ -77,10 +82,18 @@ export function useGlide(
         at,
       };
       next.set(id, rest);
-      const before = rests.current.get(id) ?? rests.current.get('from:' + id);
+      const dropped =
+        letGoRef?.current?.id === id ? letGoRef.current : undefined;
+      const before = dropped
+        ? {
+            x: dropped.x - origin.left - rect.width / 2,
+            y: dropped.y - origin.top - rect.height / 2,
+            at: '',
+          }
+        : (rests.current.get(id) ?? rests.current.get('from:' + id));
       if (!before || before.at === at || !play) continue;
       if (before.at) onGlide?.(id, before.at, at);
-      const start = glideStart(before, rest, left);
+      const start = glideStart(before, rest, dropped ? undefined : left);
       if (Math.abs(start.x) < 1 && Math.abs(start.y) < 1) continue;
       flight?.animation.cancel();
       const options = {
@@ -141,6 +154,8 @@ export function useGlide(
       });
     }
     rests.current = next;
+    if (letGoRef?.current && next.has(letGoRef.current.id))
+      letGoRef.current = null;
   });
 }
 

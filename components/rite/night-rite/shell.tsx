@@ -11,7 +11,7 @@ import { optimisticPuzzle } from '@/lib/rite/optimistic';
 import { RiteSetup } from './setup.tsx';
 import { Escape } from './escape.tsx';
 import { Laboratory } from './laboratory.tsx';
-import { Sphinx } from './sphinx.tsx';
+import { Case } from './case.tsx';
 import { Divination } from './divination.tsx';
 import { HostVigil } from './vigil.tsx';
 import { useVigilSolve, VigilResult } from './result.tsx';
@@ -372,8 +372,9 @@ export function NightRite({
                     />
                   )}
                   {own.type === 'grid' && (
-                    <Sphinx
-                      key={r.epoch}
+                    <Case
+                      key={`${r.epoch}:${game.me}`}
+                      name={`${game.code}:${r.epoch}:${r.squad.id}:${game.me}`}
                       puzzle={own}
                       send={send}
                       busy={busy || !online}

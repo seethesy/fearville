@@ -133,7 +133,7 @@ function Playing({
     <PuzzlePlayer
       pattern={view.pattern}
       puzzle={view.puzzle}
-      opening={{ steps, moves, checks, solved, marked: notes.marked }}
+      opening={{ steps, moves, checks, solved, notes }}
       line={line}
       paused={({ active }) => (
         <PauseScreen

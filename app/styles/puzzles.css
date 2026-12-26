@@ -793,6 +793,9 @@
   color: var(--soft);
   font-size: 0.9375rem;
 }
+.night-rite .puzzle-how .hint + .hint {
+  margin-top: 8px;
+}
 .puzzle-dock {
   display: grid;
   gap: 10px;
@@ -816,7 +819,6 @@
   padding: 0;
 }
 /* The button that checks an answer, with Reset beside it. */
-.sphinx-check,
 .puzzle-perform {
   display: flex;
   gap: 10px;
@@ -824,7 +826,6 @@
 .puzzle-perform {
   margin-top: 12px;
 }
-.sphinx-check > .primary,
 .puzzle-perform > .primary {
   flex: 1;
   min-width: 0;
@@ -974,49 +975,6 @@
   min-height: 20px;
   color: var(--soft);
 }
-.puzzle-street {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  margin: 20px 0 10px;
-}
-.puzzle-place h3 {
-  color: var(--bright);
-  font-weight: 400;
-}
-.puzzle-place h3 span {
-  color: var(--gold);
-}
-.puzzle-clue {
-  display: flex;
-  gap: 12px;
-  align-items: start;
-  min-height: 44px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--text);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  cursor: pointer;
-}
-.puzzle-clue input {
-  flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--gold);
-}
-.puzzle-clue:last-child {
-  border-bottom: 0;
-}
-.puzzle-clue b {
-  color: var(--gold);
-  font: 700 1.0625rem/1 var(--font-figures);
-}
-.puzzle-clue-marked span {
-  color: var(--mute);
-  text-decoration: line-through;
-}
 .puzzle-ritual-reference > section + section {
   margin-top: 20px;
 }
@@ -1059,118 +1017,6 @@
   .puzzle-altar {
     grid-template-columns: 1fr;
   }
-}
-
-.puzzle-player .puzzle-street {
-  min-width: 640px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding-bottom: 120px;
-  border-radius: var(--shape-field);
-  background: var(--well) url('/rite/surfaces/sphinx/street@2x.webp') center
-    bottom / 100% auto no-repeat;
-}
-/* The painted wooden stand of one place. */
-.puzzle-player .puzzle-place {
-  min-width: 0;
-  padding: 6px;
-  border: 10px solid transparent;
-  border-image: url('/rite/frames/character-tray.webp') 68 fill / 14px / 0
-    stretch;
-}
-.puzzle-place .rite-place-art {
-  width: 100%;
-  height: 95px;
-}
-/* Tap-to-place tokens. Names always show in full. */
-.sphinx-tokens {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-  margin: 0 0 10px;
-  padding: 0;
-  border: 0;
-}
-.sphinx-token,
-.sphinx-slot {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 4px 12px 4px 6px;
-  border: 1.5px solid var(--edge);
-  border-radius: var(--shape-field);
-  background: linear-gradient(var(--raised), var(--slate-end));
-  color: var(--bright);
-  font-size: 0.875rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.sphinx-token .rite-art,
-.sphinx-slot .rite-art {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-}
-.sphinx-token[aria-pressed='true'] {
-  border-color: var(--gold);
-  background: var(--amber);
-  box-shadow: var(--glow);
-  color: var(--gold);
-}
-.sphinx-token-placed:not([aria-pressed='true']) {
-  opacity: 0.6;
-  border-style: dashed;
-}
-.sphinx-place-target {
-  display: block;
-  width: 100%;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--shape-chip);
-  background: none;
-  color: inherit;
-  text-align: center;
-}
-.sphinx-puzzle:has(.sphinx-token[aria-pressed='true'])
-  .sphinx-place-target:not(:disabled, :focus-visible) {
-  outline: 2px dashed var(--gold);
-  outline-offset: 2px;
-  cursor: copy;
-}
-.puzzle-player .puzzle-place h3 {
-  margin: 6px 0;
-  font-size: 1.0625rem;
-  line-height: 1.15;
-}
-.puzzle-slots {
-  display: grid;
-  gap: 6px;
-}
-.puzzle-slots .sphinx-slot {
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  width: 100%;
-  min-width: 0;
-  min-height: 64px;
-  padding: 4px 0;
-  font-size: 0.8125rem;
-}
-.puzzle-slots .sphinx-slot .rite-art {
-  width: 30px;
-  height: 30px;
-}
-.sphinx-slot-empty {
-  border-style: dashed;
-  background: color-mix(in srgb, var(--night) 60%, transparent);
-  color: var(--mute);
-  font-weight: 600;
-}
-.puzzle-player .rite-clues {
-  max-height: none;
-  overflow: visible;
 }
 /* Below 1000px the omens, grimoire and altar are tabs under a
    sticky bar that always shows the altar; from 1000px they sit side by side. */
@@ -1255,106 +1101,7 @@
     margin-top: 0;
   }
 }
-@media (max-width: 600px) {
-  .sphinx-tokens {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 4px;
-    margin-bottom: 6px;
-  }
-  .sphinx-tokens .sphinx-token {
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    min-height: 60px;
-    padding: 4px 0;
-    font-size: 0.8125rem;
-    letter-spacing: -0.02em;
-  }
-  .sphinx-tokens .sphinx-token .rite-art {
-    width: 28px;
-    height: 28px;
-  }
-}
 /* The narrowest phones: three tokens to a row, the picture beside the name. */
-@media (max-width: 350px) {
-  .sphinx-tokens {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .sphinx-tokens .sphinx-token {
-    flex-direction: row;
-    gap: 3px;
-    min-height: 44px;
-  }
-  .sphinx-tokens .sphinx-token .rite-art {
-    width: 22px;
-    height: 22px;
-  }
-}
-/* Below 1000px the street and the clues are tabs under the tokens. The
-   clues come before Check solution, which stays on screen above the tools
-   while a long clue list scrolls, and the top row with Back stays at the
-   top. */
-.sphinx-tabs {
-  margin: 0 0 8px;
-}
-@media (max-width: 999px) {
-  .sphinx-layout {
-    display: flex;
-    flex-direction: column;
-  }
-  .sphinx-main {
-    display: contents;
-  }
-  .sphinx-check {
-    order: 1;
-  }
-  .sphinx-layout[data-view='street'] [data-panel='clues'],
-  .sphinx-layout[data-view='clues'] [data-panel='street'] {
-    display: none;
-  }
-  .sphinx-layout .rite-clues {
-    margin: 0 0 12px;
-  }
-  .puzzle-play .sphinx-layout[data-view='clues'] .sphinx-check {
-    position: sticky;
-    bottom: calc(
-      12px + env(safe-area-inset-bottom) + var(--puzzle-dock-height, 0px)
-    );
-    z-index: 39;
-    margin: 0 -10px;
-    padding: 14px 10px 8px;
-    background: linear-gradient(transparent, var(--slate-end) 14px);
-    box-shadow: 0 14px 0 var(--slate-end);
-  }
-  /* A clue reached with the keyboard is not hidden under the top row or
-     Check solution. */
-  .puzzle-play .sphinx-layout[data-view='clues'] .puzzle-clue {
-    scroll-margin: 72px 0 calc(var(--puzzle-dock-height, 0px) + 90px);
-  }
-  .puzzle-play-screen:has(.sphinx-layout[data-view='clues']) .puzzle-play-top {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    margin: calc(-1 * max(8px, env(safe-area-inset-top))) -12px 0;
-    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
-    background: var(--background);
-  }
-}
-@media (min-width: 1000px) {
-  .sphinx-tabs {
-    display: none;
-  }
-  .sphinx-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
-    gap: 20px;
-    align-items: start;
-  }
-  .sphinx-layout .rite-clues {
-    margin-top: 0;
-  }
-}
 .puzzle-altar.altar-scene {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 }
@@ -1447,18 +1194,6 @@
     margin-inline: -11px;
     padding: 0;
   }
-  /* The Sphinx's tokens, tabs, street and Check solution fit above the
-     tools. */
-  .puzzle-play .puzzle-player .puzzle-street {
-    margin: 4px 0;
-    padding-bottom: 18px;
-  }
-  .puzzle-play .puzzle-place .rite-place-art {
-    height: 78px;
-  }
-  .puzzle-play .sphinx-street-panel > .hint {
-    margin: 0 0 8px;
-  }
   .puzzle-player .escape-frame {
     margin: 4px auto;
   }
@@ -1545,6 +1280,96 @@
   }
   .puzzle-play .puzzle-altar .altar-control h4 {
     margin: 0 0 2px;
+  }
+}
+
+/* Crack the Case (app/styles/rite/case.css). On phones the board runs from edge
+   to edge without a frame, the notes take the height that is left, and the
+   clock stands at the end of the top row. */
+.puzzle-culprit {
+  color: var(--bright);
+  font-weight: 700;
+}
+.case-check > .primary small {
+  margin-left: 8px;
+  font: 700 0.875rem/1 var(--font-geist-sans);
+}
+/* The clock is alone in its row. */
+.puzzle-player[data-pattern='grid'] .puzzle-clock {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+@media (min-width: 801px) {
+  /* The board comes first: it needs the height. */
+  .puzzle-play .puzzle-player[data-pattern='grid'] {
+    grid-template-areas:
+      'metrics'
+      'board'
+      'tools'
+      'how';
+  }
+}
+@media (min-width: 1100px) {
+  /* The result stands beside the street, where the clues were. */
+  .puzzle-play .puzzle-player-complete[data-pattern='grid'] {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+    grid-template-areas:
+      'metrics metrics'
+      'board tools'
+      'how how';
+    column-gap: 24px;
+    align-items: start;
+  }
+}
+@media (max-width: 800px) {
+  .puzzle-play.night-rite:has(.case-board) {
+    width: auto;
+    margin-inline: -12px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .hub.puzzle-room-playing .shell-main:has(.case-board) {
+    padding-bottom: 0;
+  }
+  .puzzle-player[data-pattern='grid']:not(.puzzle-player-complete)
+    :is(.puzzle-board, .case, .case-board) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .puzzle-play .case-foot {
+    padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .puzzle-play .case-check button {
+    min-height: 54px;
+  }
+  .puzzle-play .puzzle-player[data-pattern='grid'] .puzzle-solved {
+    margin: 0 12px auto;
+  }
+}
+@media (min-width: 361px) and (max-width: 800px) {
+  /* The clock leaves its own frame for the end of the top row. */
+  .puzzle-play-screen:has(.case-board) {
+    position: relative;
+  }
+  .puzzle-play:has(.case-board),
+  .puzzle-player[data-pattern='grid'] {
+    position: static;
+  }
+  .puzzle-play-screen:has(.case-board) .puzzle-play-top {
+    grid-template-columns: 46px minmax(0, 1fr) 46px 100px;
+  }
+  .puzzle-play .puzzle-player[data-pattern='grid'] .puzzle-metrics {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0;
+  }
+  .puzzle-player[data-pattern='grid'] .puzzle-clock {
+    min-width: 100px;
+    padding: 0 10px;
   }
 }
 
