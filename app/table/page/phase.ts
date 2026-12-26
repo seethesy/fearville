@@ -34,6 +34,29 @@ export function phaseHeadline(game: PhaseGame): {
   return { title: game.phaseLabel, day: game.day ? `Day ${game.day}` : null };
 }
 
+/**
+ * A player's title while someone is on the block: who defends themselves,
+ * then the question the vote answers, also while a closed vote (`counted`) is
+ * read out. Null for everyone else and at every other time.
+ */
+export function stageTitle(
+  game: Pick<GameView, 'host' | 'phase' | 'me'> & {
+    active: { target: string } | null;
+    players: readonly { id: string; name: string }[];
+  },
+  counted?: { target: string },
+): string | null {
+  const target = counted?.target ?? game.active?.target;
+  if (game.host || !target) return null;
+  const mine = target === game.me;
+  const name = game.players.find((p) => p.id === target)?.name;
+  if (!name) return null;
+  if (counted || game.phase === 'voting')
+    return `Execute ${mine ? 'you' : name}?`;
+  if (game.phase === 'defense') return mine ? 'You are nominated' : name;
+  return null;
+}
+
 export type PhaseClock = {
   /** Whole seconds left, never below 0. */
   seconds: number;

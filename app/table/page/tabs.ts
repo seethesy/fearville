@@ -47,6 +47,13 @@ const messages: TableTab = {
   tutorial: 'tab-messages',
 };
 
+const appearance: TableTab = {
+  value: 'cosmetic',
+  label: 'Cosmetic',
+  icon: 'cosmetic',
+  tutorial: 'tab-cosmetic',
+};
+
 const recap: TableTab = {
   value: 'recap',
   label: 'Session Recap',
@@ -64,12 +71,7 @@ export function tableTabs(game: Viewer): TableTab[] {
   ];
   if (lobby && !game.host)
     tabs.push(
-      {
-        value: 'cosmetic',
-        label: 'Cosmetic',
-        icon: 'cosmetic',
-        tutorial: 'tab-cosmetic',
-      },
+      appearance,
       // An Online Play table talks in the Village Square before the game.
       ...(game.online ? [messages] : []),
       recap,
@@ -95,6 +97,7 @@ export function tableTabs(game: Viewer): TableTab[] {
       messages,
     );
   if (game.host) tabs.push(recap);
+  else if (!lobby) tabs.push(appearance, recap);
   tabs.push({
     value: 'script',
     label: 'Rules',
@@ -120,7 +123,7 @@ export function pageTitle(game: Viewer, tab: string) {
 /** The most items a phone's bar holds in one row. */
 export const BAR_ITEMS = 4;
 /** The order of the tabs a phone lists under More. */
-const MORE_ORDER = ['control', 'recap', 'script'];
+const MORE_ORDER = ['control', 'cosmetic', 'recap', 'script'];
 
 /**
  * A phone's bar. Up to four tabs sit in it. With more, the first

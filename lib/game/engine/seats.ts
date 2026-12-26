@@ -120,15 +120,15 @@ export function executeSeatCommand(
   }
   if (c.action === 'setAvatar') {
     requireThat(
-      g.phase === 'lobby',
-      'Appearance can only be changed in the pregame lobby.',
-    );
-    requireThat(
       validAvatar(c.avatar),
       'Choose a preset or a small JPEG portrait.',
     );
     // The Storyteller has no seat, so their picture is held against nobody's.
     if (actor.host) {
+      requireThat(
+        g.phase === 'lobby',
+        'Your picture can only be changed in the lobby.',
+      );
       g.hostAvatar = normalizeAvatar(c.avatar)!;
       return 'Avatar updated.';
     }
@@ -299,13 +299,15 @@ export function executeSeatCommand(
     const entry = g.history[index];
     const state = savedGame(entry.before);
     const heldNight = g.nightChoicePausedAt !== undefined;
-    // Names belong to the current membership, including snapshots stored
-    // separately from the live table before a member was renamed.
+    // Names and pictures belong to the current membership, including snapshots
+    // stored separately from the live table before a member changed theirs.
     state.hostName = g.hostName;
     if (g.hostAvatar) state.hostAvatar = g.hostAvatar;
     for (const player of state.players) {
       const current = g.players.find((p) => p.id === player.id);
-      if (current) player.name = current.name;
+      if (!current) continue;
+      player.name = current.name;
+      if (current.avatar) player.avatar = current.avatar;
     }
     requireThat(
       g.players.every((p) => state.players.some((q: Player) => q.id === p.id)),

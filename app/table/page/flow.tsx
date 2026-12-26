@@ -21,7 +21,6 @@ export function TableFlow({
   name,
   button,
   flash,
-  predictions,
   openSetupStep,
   tonight,
   serverTime,
@@ -47,7 +46,6 @@ export function TableFlow({
   | 'name'
   | 'button'
   | 'flash'
-  | 'predictions'
   | 'openSetupStep'
   | 'submit'
   | 'controlPending'
@@ -134,15 +132,15 @@ export function TableFlow({
       <PlayerGame
         {...{
           game,
-          refresh,
           core,
           name,
           button,
           flash,
-          predictions,
           submit,
           controlPending,
           rite,
+          setActiveTab,
+          socket,
         }}
       />
     );

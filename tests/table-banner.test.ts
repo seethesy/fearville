@@ -6,6 +6,7 @@ import {
   phaseClock,
   phaseHeadline,
   setupKind,
+  stageTitle,
 } from '../app/table/page/phase.ts';
 
 type Headed = Parameters<typeof phaseHeadline>[0];
@@ -42,6 +43,28 @@ void test('the headline is the phase, with the day above it by day', () => {
     }),
     { title: 'Evil Wins', day: null, detail: 'No Traveler wins.' },
   );
+});
+
+void test('a player’s title names who is on the block and asks the question; the Storyteller’s stays the phase', () => {
+  const at = (phase: Headed['phase'], me: string, host = false) => ({
+    phase,
+    me,
+    host,
+    active: { target: 'b' },
+    players: [
+      { id: 'a', name: 'Ann' },
+      { id: 'b', name: 'Bea' },
+    ],
+  });
+  assert.equal(stageTitle(at('defense', 'a')), 'Bea');
+  assert.equal(stageTitle(at('defense', 'b')), 'You are nominated');
+  assert.equal(stageTitle(at('voting', 'a')), 'Execute Bea?');
+  assert.equal(stageTitle(at('voting', 'b')), 'Execute you?');
+  assert.equal(stageTitle(at('voting', 'a', true)), null);
+  // A closed vote keeps its question while it is read out.
+  const after = { ...at('nomination', 'a'), active: null };
+  assert.equal(stageTitle(after, { target: 'b' }), 'Execute Bea?');
+  assert.equal(stageTitle(after), null);
 });
 
 void test('the clock shows only while a timer runs or is paused', () => {

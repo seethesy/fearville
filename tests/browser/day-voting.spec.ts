@@ -1,6 +1,6 @@
-// A player's vote on phones and desktop: the nominee, the yes count against
-// the votes needed to execute and their own Yes, No and Abstain on the first
-// screen; a tap casts or changes the vote, every count updates live, the
+// A player's vote on phones and desktop: the nominee on the stage, a lantern
+// for each vote an execution needs and their own Yes, No and Abstain on the
+// first screen; a tap casts or changes the vote, every count updates live, the
 // votes needed follow a death during the vote, a refused vote is taken back
 // with the server's reason, and a dead player's counted yes spends their dead
 // vote.
@@ -12,11 +12,9 @@ import {
   type WebSocketRoute,
 } from '@playwright/test';
 import {
-  DESKTOP,
-  PHONE,
-  SMALL_PHONE,
   boxOf,
   closeNightPopups,
+  DESKTOP,
   expectAccessible,
   expectNoSidewaysScroll,
   expectWithinWidth,
@@ -24,9 +22,13 @@ import {
   openFixture,
   openSizedFixture,
   openTab,
-  skipTutorials,
-  viewAs,
+  patchViews,
+  PHONE,
+  refetch,
   seatRow,
+  skipTutorials,
+  SMALL_PHONE,
+  viewAs,
 } from './support';
 
 const count = (page: Page) => page.getByRole('region', { name: 'Vote count' });
@@ -34,18 +36,16 @@ const groups = (page: Page) => page.getByRole('region', { name: 'Live votes' });
 const choice = (page: Page, name: 'Yes' | 'No' | 'Abstain') =>
   page.locator('.player-vote').getByRole('button', { name, exact: true });
 
-/** The yes count the meter shows. */
+/** The count in words, as a screen reader hears it: "5 of 6 votes needed". */
 async function yesCount(page: Page) {
-  const text = await count(page).innerText();
-  return Number(/^(\d+)\s*yes/.exec(text)?.[1]);
+  const text = await count(page).getByRole('status').innerText();
+  return Number(/^(\d+) of/.exec(text)?.[1]);
 }
+const lit = (page: Page) => count(page).locator('.lantern[data-lit]');
 
-/** The players the live list shows under one answer. */
-function group(page: Page, label: 'Yes' | 'No' | 'Waiting' | 'Abstained') {
-  return groups(page)
-    .locator('.vote-group')
-    .filter({ has: page.getByText(new RegExp(`^${label} · \\d+$`)) });
-}
+/** The players the live list shows with one answer. */
+const group = (page: Page, answer: 'yes' | 'no' | 'waiting' | 'abstain') =>
+  groups(page).locator(`li[data-answer="${answer}"]`);
 
 /** On the first screen: in the viewport and above a phone's tab bar. */
 async function expectOnFirstScreen(page: Page, locator: Locator) {
@@ -102,20 +102,22 @@ for (const [label, viewport] of [
       await expect(nominee).toBeVisible();
       await expect(page.getByText('Nominated by Player 1')).toBeVisible();
       // The engine's threshold: half the living players, rounded up.
-      await expect(count(page)).toContainText(
-        /6 votes to execute · \d more needed/,
+      await expect(count(page).getByRole('status')).toHaveText(
+        /^\d of 6 votes needed$/,
       );
       const before = await yesCount(page);
-      await expect(count(page)).toContainText(
-        `6 votes to execute · ${6 - before} more needed`,
-      );
+      await expect(count(page)).toContainText(`${6 - before} more needed`);
+      await expect(count(page).locator('.lantern')).toHaveCount(6);
+      await expect(lit(page)).toHaveCount(before);
       await expect(page.getByText('You have not voted yet.')).toBeVisible();
       for (const name of ['Yes', 'No', 'Abstain'] as const)
         await expect(choice(page, name)).toHaveAttribute(
           'aria-pressed',
           'false',
         );
-      await expect(group(page, 'Waiting')).toContainText('You');
+      await expect(
+        group(page, 'waiting').filter({ hasText: /^You/ }),
+      ).toHaveCount(1);
       if (viewport === PHONE) await expectAccessible(page, 'day vote');
 
       // A live table has no Sandbox toolbar: the nominee, the count and the
@@ -133,19 +135,21 @@ for (const [label, viewport] of [
           await expectOnFirstScreen(page, part);
       }
 
-      // No sits on the left, Yes on the right.
+      // Yes, No and Abstain in one row, all in easy reach.
       const [no, yes] = await Promise.all([
         boxOf(choice(page, 'No')),
         boxOf(choice(page, 'Yes')),
       ]);
-      expect(no.x + no.width).toBeLessThanOrEqual(yes.x);
+      expect(yes.x + yes.width).toBeLessThanOrEqual(no.x);
       expect(yes.height).toBeGreaterThanOrEqual(46);
 
       await choice(page, 'Yes').click();
       await expect(page.getByText('Your vote: Yes')).toBeVisible();
       await expect(choice(page, 'Yes')).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(() => yesCount(page)).toBe(before + 1);
-      await expect(group(page, 'Yes')).toContainText('You');
+      await expect(group(page, 'yes').filter({ hasText: /^You/ })).toHaveCount(
+        1,
+      );
 
       await choice(page, 'No').click();
       await expect(page.getByText('Your vote: No')).toBeVisible();
@@ -155,7 +159,10 @@ for (const [label, viewport] of [
         'false',
       );
       await expect.poll(() => yesCount(page)).toBe(before);
-      await expect(group(page, 'No')).toContainText('You');
+      await expect(lit(page)).toHaveCount(before);
+      await expect(group(page, 'no').filter({ hasText: /^You/ })).toHaveCount(
+        1,
+      );
       await expectWithinWidth(choice(page, 'Abstain'));
       await expectNoSidewaysScroll(page);
     });
@@ -193,7 +200,9 @@ for (const [label, viewport] of [
       ).toHaveAttribute('aria-pressed', 'true');
 
       await expect.poll(() => yesCount(page)).toBe(before + 1);
-      await expect(group(page, 'Yes')).toContainText('Player 8');
+      await expect(
+        group(page, 'yes').filter({ hasText: /^Player 8/ }),
+      ).toHaveCount(1);
       await storyteller.close();
     });
 
@@ -212,8 +221,8 @@ for (const [label, viewport] of [
       await closeNightPopups(storyteller);
       await storyteller.goto('/table');
       // One vote short of enough, then Player 7's own Yes.
-      const waiting = await group(page, 'Waiting')
-        .locator('li')
+      const waiting = await group(page, 'waiting')
+        .locator('.voter-name')
         .allInnerTexts();
       for (const name of waiting.filter((n) => n !== 'You')) {
         const yes = await yesCount(page);
@@ -243,7 +252,7 @@ for (const [label, viewport] of [
       // Eleven alive: 6 votes to execute; ten alive: 5.
       await openSizedFixture(page, 'voting', { seats: 11 });
       await viewAs(page, 'Player 7');
-      await expect(count(page)).toContainText('6 votes to execute');
+      await expect(count(page)).toContainText('of 6 votes needed');
 
       await viewAs(page, 'Storyteller');
       // Five yes votes in the fixture: one more is needed.
@@ -254,7 +263,7 @@ for (const [label, viewport] of [
       await expect(counts).toContainText('Enough to execute');
 
       await viewAs(page, 'Player 7');
-      await expect(count(page)).toContainText('5 votes to execute');
+      await expect(count(page)).toContainText('of 5 votes needed');
       await expect(page.locator('.phase-banner')).toContainText('10 alive');
     });
 
@@ -310,7 +319,9 @@ for (const [label, viewport] of [
       );
       await expect(choice(page, 'Yes')).toBeEnabled();
       expect(await yesCount(page)).toBe(before);
-      await expect(group(page, 'Waiting')).toContainText('You');
+      await expect(
+        group(page, 'waiting').filter({ hasText: /^You/ }),
+      ).toHaveCount(1);
     });
   });
 
@@ -331,8 +342,17 @@ test.describe('phone', () => {
     // Dead, Player 7 still votes, and votes yes.
     await viewAs(page, 'Player 7');
     await openTab(page, 'Game');
-    await expect(page.getByText('You have not voted yet.')).toBeVisible();
+    await expect(
+      page.getByText('This is your last vote. Only a Yes uses it up.'),
+    ).toBeVisible();
+    // A Yes is asked about first, and "Not yet" sends nothing.
     await choice(page, 'Yes').click();
+    const ask = page.getByRole('dialog', { name: 'Use your last vote?' });
+    await ask.getByRole('button', { name: 'Not yet' }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(choice(page, 'Yes')).toHaveAttribute('aria-pressed', 'false');
+    await choice(page, 'Yes').click();
+    await ask.getByRole('button', { name: 'Vote Yes' }).click();
     await expect(page.getByText('Your vote: Yes')).toBeVisible();
 
     // The Storyteller closes the vote: the yes counts and spends the token.
@@ -348,5 +368,92 @@ test.describe('phone', () => {
     );
     await openTab(page, 'Seats');
     await expect(seat.getByText('Dead vote spent')).toBeVisible();
+  });
+
+  test('who has no vote is told why in place of the buttons', async ({
+    page,
+  }) => {
+    let spent = false;
+    await patchViews(
+      page,
+      (raw) => {
+        const view = raw as {
+          host?: boolean;
+          me: string;
+          controls: { action: string }[];
+          active: { eligible: string[] } | null;
+          players: { id: string; alive: boolean; ghost: boolean }[];
+        };
+        if (view.host || !spent) return;
+        view.controls = view.controls.filter((c) => c.action !== 'vote');
+        const me = view.players.find((p) => p.id === view.me)!;
+        me.alive = me.ghost = false;
+        view.active!.eligible = view.active!.eligible.filter(
+          (id) => id !== view.me,
+        );
+      },
+      { dropDeltas: true },
+    );
+    await skipTutorials(page);
+    await closeNightPopups(page);
+    await openFixture(page, 'voting');
+    await viewAs(page, 'Player 2');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Execute you?',
+    );
+    await expect(page.getByText('You don’t vote on yourself.')).toBeVisible();
+    await expect(choice(page, 'Yes')).toHaveCount(0);
+    spent = true;
+    await viewAs(page, 'Player 7');
+    await expect(
+      page.locator('.player-vote').getByText('You have used your last vote.'),
+    ).toBeVisible();
+    await expect(choice(page, 'Yes')).toHaveCount(0);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+});
+
+test.describe('smallest phone', () => {
+  test.use({ viewport: { width: 320, height: 600 } });
+
+  test('eleven lanterns stand in even rows above three buttons on the first screen, and more votes than needed are a number', async ({
+    page,
+  }) => {
+    let needed = 11;
+    await patchViews(
+      page,
+      (raw) => {
+        const active = raw.active as { threshold: number } | null;
+        if (active) active.threshold = needed;
+      },
+      { dropDeltas: true },
+    );
+    await skipTutorials(page);
+    await closeNightPopups(page);
+    await openSizedFixture(page, 'voting', { seats: 20 });
+    await viewAs(page, 'Player 20');
+    await page.addStyleTag({
+      content: '.sandbox-toolbar { display: none !important; }',
+    });
+    const lanterns = count(page).locator('.lantern');
+    await expect(lanterns).toHaveCount(11);
+    const rows = await lanterns.evaluateAll((els) => {
+      const tops = els.map((el) => Math.round(el.getBoundingClientRect().top));
+      return [...new Set(tops)].map(
+        (top) => tops.filter((t) => t === top).length,
+      );
+    });
+    expect(rows).toEqual([6, 5]);
+    for (const name of ['Yes', 'No', 'Abstain'] as const)
+      await expectOnFirstScreen(page, choice(page, name));
+    await expectNoSidewaysScroll(page);
+
+    const yes = await yesCount(page);
+    needed = yes - 2;
+    await refetch(page);
+    await expect(count(page)).toContainText('Enough to execute');
+    await expect(count(page)).toContainText('+2');
+    await expect(lit(page)).toHaveCount(needed);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 });

@@ -46,8 +46,9 @@ function seatName({ seat, player, mine, note }: RingSeat) {
 /**
  * The table's seats around a middle, seat 1 at the front and then clockwise:
  * each player's picture with their name under it, a stump for an empty seat
- * and the viewer's own seat lit. Above twelve seats the pictures carry the
- * seat number and the names are only spoken. Every seat is at least 44px, and
+ * and the viewer's own seat lit. A dead player's picture is gray and carries
+ * the seat number; above twelve seats every picture does, and the names are
+ * only spoken. Every seat is at least 44px, and
  * a tap calls `onSeat`; without it the ring is a picture of the table.
  * `seatProps` adds to a seat's button, for a ring whose seats can be dragged,
  * picked or moved with keys.
@@ -99,7 +100,7 @@ export function SeatRing({
                 ) : (
                   <img src="/marks/stump.webp" alt="" draggable={false} />
                 )}
-                {(!named || !player) && (
+                {(!named || !player || player.dead) && (
                   <span className="ring-number figure" aria-hidden="true">
                     {seat.seat}
                   </span>

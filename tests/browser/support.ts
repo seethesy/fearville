@@ -766,6 +766,24 @@ export async function patchViews(
 }
 
 /**
+ * Have the table read its view again, as it does when its page is shown
+ * again. A page already waiting for a view asks for no second one, so this
+ * repeats until a request has gone out.
+ */
+export async function refetch(page: Page) {
+  let asked = false;
+  const watch = (request: { url: () => string }) => {
+    if (request.url().includes('/api/game?')) asked = true;
+  };
+  page.on('request', watch);
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+    expect(asked).toBe(true);
+  }).toPass({ intervals: [50] });
+  page.off('request', watch);
+}
+
+/**
  * Make the table page throw the next time it renders, as a bug in it would:
  * every view it reads has a player that is not there, and the table's socket,
  * which would bring a sound one, stays closed. Returns the way back.

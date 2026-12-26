@@ -19,7 +19,7 @@ const tabsFor = (viewer: (typeof viewers)[number]) =>
   tableTabs({ phase: viewer.phase, host: viewer.host, players });
 const labels = (tabs: TableTab[]) => tabs.map((tab) => tab.label);
 
-void test('the Storyteller has six tabs and a player has four, in sidebar order', () => {
+void test('the Storyteller and a player in a game have six tabs and a player in the lobby four, in sidebar order', () => {
   assert.deepEqual(labels(tabsFor(viewers[0])), [
     'Lobby',
     'Setup',
@@ -46,6 +46,8 @@ void test('the Storyteller has six tabs and a player has four, in sidebar order'
     'Game',
     'Notes',
     'Messages',
+    'Cosmetic',
+    'Session Recap',
     'Rules',
   ]);
 });
@@ -87,11 +89,11 @@ void test('the first tab is Lobby before the game and Game once it starts', () =
   }
 });
 
-void test('a phone bar holds four tabs; with more, three stay and More lists Controls, Recap and Rules', () => {
+void test('a phone bar holds four tabs; with more, three stay and More lists the others', () => {
   for (const viewer of viewers) {
     const tabs = tabsFor(viewer);
     const { bar, more } = phoneBar(tabs);
-    if (!viewer.host) {
+    if (!viewer.host && viewer.phase === 'lobby') {
       assert.equal(bar.length, BAR_ITEMS, viewer.name);
       assert.deepEqual(bar, tabs, viewer.name);
       assert.deepEqual(more, [], viewer.name);
@@ -104,7 +106,7 @@ void test('a phone bar holds four tabs; with more, three stay and More lists Con
     );
     assert.deepEqual(
       more.map((tab) => tab.short ?? tab.label),
-      ['Controls', 'Recap', 'Rules'],
+      [viewer.host ? 'Controls' : 'Cosmetic', 'Recap', 'Rules'],
       viewer.name,
     );
     assert.equal(bar.length + more.length, tabs.length, viewer.name);

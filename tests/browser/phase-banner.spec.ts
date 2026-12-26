@@ -60,30 +60,30 @@ async function bannerBottom(page: Page) {
   });
 }
 
-// The Storyteller's headline names what they decide during a vote and at the
-// end of the day; a player's names the phase.
+// The title each side reads. The Storyteller's names what they decide during a
+// vote and at the end of the day; a player's names who stands on the stage.
 const PHASES = [
   ['lobby', 'Lobby', 'Lobby', null, 'square'],
   ['night-1', 'Night 1', 'Night 1', null, 'night'],
   ['discovery', 'Discovery', 'Discovery', 'Day 1', 'day'],
   ['discussion', 'Discussion', 'Discussion', 'Day 1', 'day'],
   ['nomination', 'Nominations', 'Nominations', 'Day 1', 'court'],
-  ['defense', 'Defense', 'Defense', 'Day 1', 'court'],
-  ['voting', 'Execute Player 2?', 'Voting', 'Day 1', 'court'],
+  ['defense', 'Defense', 'Player 2', 'Day 1', 'court'],
+  ['voting', 'Execute Player 2?', 'Execute Player 2?', 'Day 1', 'court'],
   ['day-review', 'Enough votes', 'Execution review', 'Day 1', 'court'],
 ] as const;
 
 test.describe('phone', () => {
   test.use({ viewport: PHONE });
 
-  test('in every phase the banner is the same for the Storyteller and a player and takes at most a fifth of the screen', async ({
+  test('in every phase the banner is the same for the Storyteller and a player, apart from the nominee in a player’s title, and takes at most a fifth of the screen', async ({
     page,
   }) => {
     test.setTimeout(120_000);
     await skipTutorials(page);
     await closeNightPopups(page);
     const limit = PHONE.height * 0.2;
-    for (const [fixture, title, phase, day, place] of PHASES) {
+    for (const [fixture, title, player, day, place] of PHASES) {
       await open(page, fixture);
       await expect(heading(page)).toHaveText(title);
       await expect(scene(page)).toHaveAttribute('data-place', place);
@@ -105,12 +105,13 @@ test.describe('phone', () => {
       );
 
       await viewAs(page, 'Player 3');
-      await expect(heading(page)).toHaveText(phase);
+      await expect(heading(page)).toHaveText(player);
       await expect(scene(page)).toHaveAttribute('data-place', place);
       await expect(seated).toHaveCount(0);
+      const upper = storyteller.toUpperCase();
       await expect
-        .poll(() => banner(page).innerText())
-        .toBe(storyteller.replace(title, phase));
+        .poll(async () => (await banner(page).innerText()).toUpperCase())
+        .toBe(upper.replace(title.toUpperCase(), player.toUpperCase()));
       expect(await bannerBottom(page), `${fixture}, player`).toBeLessThan(
         limit,
       );

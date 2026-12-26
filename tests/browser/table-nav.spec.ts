@@ -307,7 +307,7 @@ test('On a phone the Storyteller’s bar holds Game, Seats, Messages and More', 
   await expect(more(page)).not.toHaveAttribute('data-current', 'true');
 });
 
-test('Players have their four tabs in the sidebar on a PC and in the bar on a phone', async ({
+test('Players have all their tabs in the sidebar on a PC, and three and More on a phone', async ({
   page,
 }) => {
   await skipTutorials(page);
@@ -315,10 +315,17 @@ test('Players have their four tabs in the sidebar on a PC and in the bar on a ph
   await page.setViewportSize({ width: 1280, height: 800 });
   await openFixture(page, 'discussion');
   await viewAs(page, 'Player 1');
-  await expect(tabs(page)).toHaveCount(4);
-  expect(await labels(page)).toEqual(['Game', 'Notes', 'Messages', 'Rules']);
+  await expect(tabs(page)).toHaveCount(6);
+  expect(await labels(page)).toEqual([
+    'Game',
+    'Notes',
+    'Messages',
+    'Cosmetic',
+    'Session Recap',
+    'Rules',
+  ]);
   const drawn = await icons(tabs(page));
-  expect(new Set(drawn).size, drawn.join(' ')).toBe(4);
+  expect(new Set(drawn).size, drawn.join(' ')).toBe(6);
   expect(drawn).not.toContain('lucide-settings');
 
   // On a PC the tabs are in the sidebar: nothing floats over the page.
@@ -333,11 +340,17 @@ test('Players have their four tabs in the sidebar on a PC and in the bar on a ph
     await expectNoScrollbar(page, `player at ${size.width}×${size.height}`);
   }
 
-  // On a phone the same four are the bar, with no More.
+  // On a phone the first three are the bar; More lists the rest.
   await page.setViewportSize(PHONE);
-  await expect(tabs(page)).toHaveCount(4);
+  await expect(tabs(page)).toHaveCount(3);
   expect((await barLook(page)).position).toBe('fixed');
-  await expect(more(page)).toHaveCount(0);
+  await more(page).click();
+  await expect(
+    page
+      .getByRole('menu', { name: 'More sections' })
+      .getByRole('menuitemradio'),
+  ).toHaveText(['Cosmetic', 'Recap', 'Rules']);
+  await page.keyboard.press('Escape');
   const tops = await tabs(page).evaluateAll((all) =>
     all.map((tab) => Math.round(tab.getBoundingClientRect().top)),
   );

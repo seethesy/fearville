@@ -8,26 +8,23 @@
 // character reveal.
 import { expect, test, type Page } from '@playwright/test';
 import {
-  DESKTOP,
-  PHONE,
   choiceTiles,
   closeNightPopups,
+  DESKTOP,
   expectNoSidewaysScroll,
   nightTaskPlayer,
   openFixture,
   openTiles,
   patchViews,
+  PHONE,
   playerTile,
+  refetch,
   skipTutorials,
   viewAs,
 } from './support';
 
 const tonight = (page: Page) => page.getByRole('region', { name: 'Tonight' });
 const sentCard = (page: Page) => tonight(page).locator('.ability-sent');
-
-/** The table refetches its view when its page is shown again. */
-const refetch = (page: Page) =>
-  page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
 
 /** Turn the animations back on (the suite starts with them off). */
 const motionOn = (page: Page) =>

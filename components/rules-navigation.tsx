@@ -189,6 +189,7 @@ export function ReferenceNavProvider({
   scripts,
   onScript,
   riteGuides,
+  openOn,
   root,
   end,
   children,
@@ -198,6 +199,7 @@ export function ReferenceNavProvider({
   scripts: { id: string; name: string }[];
   onScript: (script: ReferenceScript) => void;
   riteGuides: string[];
+  openOn?: string;
   root: RefObject<HTMLElement | null>;
   end: RefObject<HTMLElement | null>;
   children: ReactNode;
@@ -271,11 +273,16 @@ export function ReferenceNavProvider({
     if (reveal(target) || --target.tries <= 0) pending.current = null;
   });
 
-  // Following a link to an anchor in the reference opens its card and part.
+  // Following a link to an anchor in the reference opens its card and part;
+  // so does the entry it starts on.
   const latestJump = useRef(jump);
   useEffect(() => {
     latestJump.current = jump;
   });
+  const start = useRef(openOn);
+  useEffect(() => {
+    if (start.current) latestJump.current(start.current);
+  }, []);
   useEffect(() => {
     const follow = () => {
       const id = decodeURIComponent(window.location.hash.slice(1));

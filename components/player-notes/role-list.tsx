@@ -1,13 +1,12 @@
 'use client';
-// The role list behind a player's role guess: "No guess", then the script's
-// roles by role type, leaving out the roles this player has ruled out.
+// The role list behind a player's role guess: the shared sheet of role tiles,
+// leaving out the roles this player has ruled out, with "No guess" at its foot.
 import { useState } from 'react';
 import { guessableRoles } from '@/lib/game/notebook';
 import type { Notebook } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
-import { BubblePicker } from '@/components/bubble-picker';
 import { PlayerAvatar } from '@/components/player-avatar';
-import { Sheet } from '@/components/ui/sheet';
+import { RoleSheet } from '@/components/role-sheet';
 
 type Seat = GameView['players'][number];
 
@@ -30,39 +29,25 @@ export function RoleGuessDialog({
   const current = shown ? (notes.players[shown.id]?.role ?? '') : '';
   const { listed, hidden } = guessableRoles(game.script, notes, current);
   return (
-    <Sheet
+    <RoleSheet
       open={!!player}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+      onClose={onClose}
       title={shown && `${shown.name}’s role`}
       lead={
         shown && (
-          <span className="notes-avatar">
-            <PlayerAvatar
-              avatar={shown.avatar}
-              id={shown.id}
-              dead={!shown.alive}
-            />
-          </span>
+          <PlayerAvatar
+            avatar={shown.avatar}
+            id={shown.id}
+            dead={!shown.alive}
+          />
         )
       }
+      label={`Role for ${shown?.name ?? ''}`}
+      roles={listed}
+      value={current}
+      none="No guess"
+      onPick={(value) => shown && onPick(shown.id, value)}
     >
-      {shown && (
-        <BubblePicker
-          inline
-          kind="role"
-          hideLabel
-          label={`Role for ${shown.name}`}
-          script={game.script}
-          options={[
-            { value: '', label: 'No guess' },
-            ...listed.map((r) => ({ value: r.id, label: r.name })),
-          ]}
-          value={current}
-          onChange={(value) => onPick(shown.id, value)}
-        />
-      )}
       {hidden > 0 && (
         <p className="muted notes-hidden-count">
           {hidden === 1
@@ -70,6 +55,6 @@ export function RoleGuessDialog({
             : `${hidden} ruled out roles are hidden.`}
         </p>
       )}
-    </Sheet>
+    </RoleSheet>
   );
 }

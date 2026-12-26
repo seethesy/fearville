@@ -46,6 +46,7 @@ export function RoleRevealCard({
   dealt = false,
   onTurn,
   onFace,
+  onRules,
   onClose,
   finalFocus,
 }: {
@@ -59,6 +60,8 @@ export function RoleRevealCard({
   onTurn?: () => void;
   /** The face is up, or was as the card closed. */
   onFace?: () => void;
+  /** Opens the rules on this character; without it there is no such button. */
+  onRules?: () => void;
   onClose: () => void;
   /** What takes focus back when the card closes: the small card. */
   finalFocus: () => HTMLElement | null;
@@ -172,17 +175,28 @@ export function RoleRevealCard({
               {faceShown && (
                 <>
                   <CardFace id={faceId} {...{ character, script }} />
-                  <button
-                    ref={hideRef}
-                    type="button"
-                    className="secondary"
-                    aria-label="Hide character"
-                    aria-describedby={faceId}
-                    onClick={hide}
-                  >
-                    <EyeOff aria-hidden="true" />
-                    Hide
-                  </button>
+                  <div className="role-reveal-actions">
+                    {onRules && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={onRules}
+                      >
+                        Rules
+                      </button>
+                    )}
+                    <button
+                      ref={hideRef}
+                      type="button"
+                      className="secondary"
+                      aria-label="Hide character"
+                      aria-describedby={faceId}
+                      onClick={hide}
+                    >
+                      <EyeOff aria-hidden="true" />
+                      Hide
+                    </button>
+                  </div>
                 </>
               )}
             </div>

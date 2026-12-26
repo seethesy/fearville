@@ -52,6 +52,7 @@ export function SettingsPanel() {
           setting="muteInBackground"
           label="Mute when the app is in the background"
         />
+        <SettingSwitch setting="vibration" label="Vibration" />
       </SettingsGroup>
       <SettingsGroup title="Display">
         <SettingSwitch setting="reducedMotion" label="Reduce motion" />

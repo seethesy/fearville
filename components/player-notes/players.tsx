@@ -2,7 +2,7 @@
 // The Players tab: one row per seat with the role this player guesses for
 // them. An opened row edits the guess (a role list in a dialog), how sure it
 // is, and a note about that player.
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -28,6 +28,7 @@ import { BubblePicker } from '@/components/bubble-picker';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { RoleIcon } from '@/components/role-icon';
 import { RoleGuessDialog } from './role-list.tsx';
+import { wantedNote } from './store.ts';
 import { useExpand } from '@/hooks/use-tap';
 
 const blank: PlayerNote = { role: '', confidence: '' };
@@ -44,7 +45,17 @@ export function NotesPlayers({
   update: (next: Notebook) => void;
 }) {
   const base = useId();
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(
+    () => wantedNote() || null,
+  );
+  const list = useRef<HTMLUListElement>(null);
+  // Opened from a player's sheet: that player's row comes into view.
+  useEffect(() => {
+    if (wantedNote(true))
+      list.current
+        ?.querySelector('[aria-expanded="true"]')
+        ?.scrollIntoView({ block: 'center' });
+  }, []);
   const row = useExpand(openId);
   // The player whose role list is open.
   const [listFor, setListFor] = useState<string | null>(null);
@@ -66,15 +77,18 @@ export function NotesPlayers({
     });
   const listed = players.find((p) => p.id === listFor);
   return (
-    <section className="panel notes-players" aria-label="Players">
-      <ul className="notes-player-list">
+    <section className="notes-players" aria-label="Players">
+      <ul className="notes-player-list" ref={list}>
         {players.map((p) => {
           const entry = entryOf(p.id);
           const guessed = role(entry.role);
           const open = openId === p.id;
           const editor = `${base}-${p.id}`;
           return (
-            <li className="notes-player" key={p.id}>
+            <li
+              className={'panel notes-player' + (open ? ' frame-gold' : '')}
+              key={p.id}
+            >
               <button
                 type="button"
                 className="notes-player-row"
@@ -94,34 +108,30 @@ export function NotesPlayers({
                   <small>
                     {p.alive ? 'Alive' : 'Dead'}
                     {p.departed ? ' · Left table' : ''}
-                    {marksOf(entry.marks).map((m) => (
-                      <span
-                        key={m.kind}
-                        className="notes-mark"
-                        data-mark={m.kind}
-                      >
-                        <span className="sr-only">
-                          , {markName(m.label, m.nights)}
-                        </span>
-                        <span aria-hidden="true" className="notes-mark-text">
-                          {' '}
-                          <span>
-                            · {m.label} {shortNights(m.nights)}
-                          </span>
-                        </span>
-                        <span aria-hidden="true" className="notes-mark-icon">
-                          <MarkIcon kind={m.kind} />
-                          {shortNights(m.nights)}
-                        </span>
-                      </span>
-                    ))}
                   </small>
                 </span>
-                {p.id === game.me ? (
-                  <span className="notes-guess is-you">You</span>
-                ) : (
-                  <GuessChip entry={entry} />
-                )}
+                <span className="notes-chips">
+                  {p.id === game.me ? (
+                    <span className="notes-guess is-you">You</span>
+                  ) : (
+                    <GuessChip entry={entry} />
+                  )}
+                  {marksOf(entry.marks).map((m) => (
+                    <span
+                      key={m.kind}
+                      className="notes-mark"
+                      data-mark={m.kind}
+                    >
+                      <MarkIcon kind={m.kind} />
+                      <span className="sr-only">
+                        {markName(m.label, m.nights)}
+                      </span>
+                      <span aria-hidden="true">
+                        {m.label} {shortNights(m.nights)}
+                      </span>
+                    </span>
+                  ))}
+                </span>
                 <ChevronDown aria-hidden="true" className="notes-chevron" />
               </button>
               {row.shown === p.id && (
@@ -280,6 +290,7 @@ function GuessChip({ entry }: { entry: PlayerNote }) {
     <span className="notes-guess" data-confidence={entry.confidence || 'none'}>
       {entry.confidence === 'confirmed' && <Check aria-hidden="true" />}
       {entry.confidence === 'suspected' && <CircleHelp aria-hidden="true" />}
+      <RoleIcon role={guessed.id} tone="neutral" />
       <span className="notes-guess-name">{guessed.name}</span>
       {sure && <span className="sr-only">, {sure.toLowerCase()}</span>}
     </span>

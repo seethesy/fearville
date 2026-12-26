@@ -338,6 +338,7 @@ function lived(g: Game) {
   Object.assign(d, { curse: 'fractured', fractured: a.role });
   if (!g.hms) return g;
   g.hms.stRole = b.role;
+  g.hms.declared = { [a.id]: { day: g.day, what: 'kill', target: b.id } };
   if (g.phase === 'night') {
     g.hms.channel = { id: 'channel', a: a.id, b: b.id, night: g.night };
     g.hms.deathQueue = [

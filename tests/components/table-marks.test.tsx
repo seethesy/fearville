@@ -88,14 +88,15 @@ test('a seat says its number, who sits there and what is marked on it', async ()
     'Seat 4, empty',
     'Seat 5, Sam, you, dead, voted Yes',
   ]);
-  // Names under the pictures, and the empty seat's own number.
+  // Names under the pictures, and the number of an empty seat and a dead
+  // player's.
   expect(all('.ring-name').map((el) => el.textContent)).toEqual([
     'Player 1',
     'Player 2',
     'Player 3',
     'You',
   ]);
-  expect(all('.ring-number').map((el) => el.textContent)).toEqual(['4']);
+  expect(all('.ring-number').map((el) => el.textContent)).toEqual(['4', '5']);
   await screen.getByRole('button', { name: 'Seat 4, empty' }).click();
   expect(onSeat).toHaveBeenCalledWith(table[3]);
 });

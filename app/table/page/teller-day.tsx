@@ -13,7 +13,7 @@ import { TellerResult, useTellerResult } from './teller-result.tsx';
 import { reviewOnStage, TellerReview } from './teller-review.tsx';
 import { TellerStage } from './teller-stage.tsx';
 import { TellerVote } from './teller-vote.tsx';
-import { Town } from './town.tsx';
+import { TellerTown } from './teller-town.tsx';
 import { readingOut } from './vote-result.tsx';
 
 /** What each day phase offers in its own card, beside the step forward. */
@@ -127,7 +127,7 @@ export function StorytellerDay({
         <Stage game={game} name={name} result={result} />
         {voting || result ? [votes, card] : [card, votes]}
         <div className="teller-column teller-right">
-          <Town game={game} open={open} />
+          <TellerTown game={game} open={open} />
         </div>
       </div>
       {rite}

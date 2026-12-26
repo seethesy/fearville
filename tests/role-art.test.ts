@@ -48,7 +48,7 @@ void test('only screens where the viewer knows the team color an icon by it', ()
       .sort(),
     [
       // Every role of the script, in Notes: no player is named beside one.
-      'components/player-notes/notebook.tsx',
+      'components/player-notes/roles.tsx',
       // The Storyteller's placement chips, pills and cards.
       'components/role-assignment-palette.tsx',
       'components/role-button.tsx',

@@ -6,6 +6,7 @@
 // and never under Reduce motion. Other phase changes put up a sign instead.
 import { expect, test, type Page } from '@playwright/test';
 import {
+  choiceTiles,
   DESKTOP,
   PHONE,
   closeNightPopups,
@@ -13,6 +14,8 @@ import {
   motionOn,
   nightTaskPlayer,
   openFixture,
+  openTiles,
+  playerTile,
   openTab,
   passTime,
   skipTutorials,
@@ -112,15 +115,11 @@ for (const [label, viewport] of [
       await expect(card(player)).toBeVisible();
       await passTime(player, 2_500);
       await expect(card(player)).toHaveCount(0);
-      const tonight = player.getByRole('region', { name: 'Tonight' });
       // The Judge compares two players.
-      const choose = tonight.getByRole('group', { name: 'Choose 2 players' });
-      await expect(choose).toBeVisible();
-      const option = choose
-        .locator('[role="checkbox"]:not([aria-disabled="true"])')
-        .first();
+      const choose = choiceTiles(player, 'Choose 2 players');
+      const option = playerTile(choose, (await openTiles(choose))[0]);
       await option.click();
-      await expect(option).toHaveAttribute('aria-checked', 'true');
+      await expect(option).toHaveAttribute('aria-pressed', 'true');
       await player.close();
     });
 

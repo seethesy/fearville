@@ -1,51 +1,75 @@
 - main:
-    - region "Sandbox point of view":
-        - strong: Viewing as Player 7
-        - paragraph: Sandbox · timers disabled
-        - text: ''
-        - radiogroup "Point of view":
-            - radio "Storyteller"
-            - radio "Player 1"
-            - radio "Player 2"
-            - radio "Player 3"
-            - radio "Player 4"
-            - radio "Player 5"
-            - radio "Player 6"
-            - radio "Player 7" [checked]
-            - radio "Player 8"
-            - radio "Player 9"
-            - radio /Player \d+/
-            - radio /Player \d+/
-            - radio /Player \d+/
-    - button "Copy table code QAVOTQ"
-    - text: Day 1
-    - group: /\d+ alive/
-    - heading "Voting" [level=1]
-    - tabpanel "Game":
-        - heading "Execute Player 2?" [level=2]
-        - paragraph: Nominated by Player 1
-        - region "Vote count":
-            - paragraph:
-                - strong: '5'
-                - text: yes 6 votes to execute · 1 more needed
-        - paragraph: You have not voted yet.
-        - button "No"
-        - button "Yes"
-        - button "Abstain"
-        - paragraph: Votes are public. You can change yours until voting closes.
-        - region "Live votes":
-            - paragraph: Yes · 5
-            - list:
-                - listitem: Player 1
-                - listitem: Player 3
-                - listitem: Player 4
-                - listitem: Player 5
-                - listitem: Player 6
-            - paragraph: Waiting · 6
-            - list:
-                - listitem: You
-                - listitem: Player 8
-                - listitem: Player 9
-                - listitem: /Player \d+/
-                - listitem: /Player \d+/
-                - listitem: /Player \d+/
+  - region "Sandbox point of view":
+    - strong: Viewing as Player 7
+    - paragraph: Sandbox · timers disabled
+    - text: ""
+    - radiogroup "Point of view":
+      - radio "Storyteller"
+      - radio "Player 1"
+      - radio "Player 2"
+      - radio "Player 3"
+      - radio "Player 4"
+      - radio "Player 5"
+      - radio "Player 6"
+      - radio "Player 7" [checked]
+      - radio "Player 8"
+      - radio "Player 9"
+      - radio /Player \d+/
+      - radio /Player \d+/
+      - radio /Player \d+/
+  - button "Copy table code QAVOTQ"
+  - text: Day 1
+  - group: /\d+ alive/
+  - heading "Execute Player 2?" [level=1]
+  - tabpanel "Game":
+    - region "Vote count":
+      - status: 5 of 6 votes needed
+      - paragraph:
+        - strong: 1 more needed
+        - text: Nominated by Player 1
+    - group "Your vote":
+      - button "Yes"
+      - button "No"
+      - button "Abstain"
+    - paragraph: You have not voted yet.
+    - region "Live votes":
+      - list "Votes":
+        - listitem:
+          - text: Player 1
+          - strong: "Yes"
+        - listitem:
+          - text: Player 3
+          - strong: "Yes"
+        - listitem:
+          - text: Player 4
+          - strong: "Yes"
+        - listitem:
+          - text: Player 5
+          - strong: "Yes"
+        - listitem:
+          - text: Player 6
+          - strong: "Yes"
+        - listitem:
+          - text: You
+          - strong: Thinking
+        - listitem:
+          - text: Player 8
+          - strong: Thinking
+        - listitem:
+          - text: Player 9
+          - strong: Thinking
+        - listitem:
+          - text: /Player \d+/
+          - strong: Thinking
+        - listitem:
+          - text: /Player \d+/
+          - strong: Thinking
+        - listitem:
+          - text: /Player \d+/
+          - strong: Thinking
+    - region "What you can do now":
+      - heading "Declarations" [level=2]
+      - button "Make a declaration"
+    - region "Last night":
+      - paragraph: No one died in the night.
+    - button "Message Storyteller"

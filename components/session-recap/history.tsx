@@ -1,28 +1,27 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ChevronRight, Crown } from 'lucide-react';
+import { ChevronDown, ChevronRight, Crown, Moon, Sun } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import { SCRIPTS } from '@/lib/game/types';
 import { PlayerAvatar } from '../player-avatar';
-import { SeatChartZoom } from '../seat-chart-zoom';
+import { Sheet } from '../ui/sheet';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '../ui/dialog';
-import { type Recap, roleColor, gameDuration } from './shared.tsx';
+  type Recap,
+  type RecapPlayer,
+  roleColor,
+  gameDuration,
+} from './shared.tsx';
 import { PlayerDetails } from './details.tsx';
 import { RecapRating } from '../social/rate-storyteller';
-import { winnerSentence } from '@/lib/game/winner';
+import { winnerSentence, winnerVerdict } from '@/lib/game/winner';
+import { countOf } from '@/lib/utils';
 import { storyLines } from '@/lib/game/story-notes';
 export function SessionRecaps({
   game,
   expanded = false,
   onReopen,
 }: {
-  game: Pick<GameView, 'recaps' | 'me' | 'host'> & { code?: string };
+  game: Pick<GameView, 'recaps' | 'me' | 'host'>;
   expanded?: boolean;
   /** Opens the last game's ending again, while its votes are open. */
   onReopen?: () => void;
@@ -75,6 +74,18 @@ export function SessionRecaps({
   ]);
   const recap = loaded?.key === selectionKey ? loaded.recap : summary;
   const player = recap?.players.find((p) => p.id === selected?.player);
+  // The sheet keeps its player while it slides away.
+  const [shown, setShown] = useState<{
+    recap: Recap;
+    player: RecapPlayer;
+  } | null>(null);
+  if (recap && player && (shown?.recap !== recap || shown.player !== player))
+    setShown({ recap, player });
+  const numberOf = (r: Recap) =>
+    r.number ?? game.recaps.findIndex(({ id }) => id === r.id) + 1;
+  const titleOf = (r: Recap) => `Session ${numberOf(r)}`;
+  // The latest game first.
+  const recaps = game.recaps.toReversed();
   return (
     <section className="session-recaps">
       {!game.recaps.length && (
@@ -83,142 +94,199 @@ export function SessionRecaps({
           <p>Your completed games will appear here.</p>
         </div>
       )}
-      {game.recaps.map((r, index) => {
-        const mine = r.players.find((p) => p.id === game.me);
-        return (
-          <details
-            className="panel session-recap"
-            key={r.id}
-            open={expanded || undefined}
-          >
-            <summary>
-              <ChevronRight className="recap-arrow" size={20} />
-              <strong>Session {r.number ?? index + 1}</strong>
-              <span style={{ color: mine ? roleColor(mine) : undefined }}>
-                {game.host
-                  ? 'Storyteller'
-                  : (mine?.role ?? 'Not in this session')}
-              </span>
-            </summary>
-            {/* A game the AI Storyteller ran has no Storyteller to rate. */}
-            {!game.host && r.storyteller !== 'ai' && (
-              <RecapRating game={r.id} />
-            )}
-            <div className="recap-heading">
-              <h3>{winnerSentence(r.winner)}</h3>
-              <span>{gameDuration(r)}</span>
-            </div>
-            <p className="muted">{SCRIPTS[r.script]}</p>
-            {onReopen && r.voting && (
-              <button type="button" className="secondary" onClick={onReopen}>
-                Open the ending and MVP vote
-              </button>
-            )}
-            <StoryNotes recap={r} />
-            <SeatChartZoom
-              width={Math.max(520, r.players.length * 57)}
-              height={Math.max(520, r.players.length * 57)}
-            >
-              <div
-                className="seat-circle recap-circle"
-                style={{
-                  width: Math.max(520, r.players.length * 57),
-                  height: Math.max(520, r.players.length * 57),
-                  minWidth: Math.max(520, r.players.length * 57),
-                }}
-              >
-                <div className="circle-center">
-                  Session {r.number ?? index + 1}
-                  <br />
-                  <small>Click a player to explore</small>
-                </div>
-                {r.players.map((p, i) => {
-                  const angle =
-                    (2 * Math.PI * i) / r.players.length - Math.PI / 2;
-                  return (
-                    <button
-                      key={p.id}
-                      className="circle-seat recap-seat"
-                      style={{
-                        left: `${50 + 37 * Math.cos(angle)}%`,
-                        top: `${50 + 36 * Math.sin(angle)}%`,
-                      }}
-                      onClick={() => {
-                        setLoaded(null);
-                        setLoadError('');
-                        setSelected({ recap: r.id, player: p.id });
-                      }}
-                      aria-label={`View ${p.name}'s session recap`}
-                    >
-                      <small
-                        className="recap-role"
-                        style={{ color: roleColor(p) }}
-                      >
-                        {p.role || 'Unassigned'}
-                      </small>
-                      <PlayerAvatar
-                        avatar={p.avatar}
-                        id={p.id}
-                        dead={p.alive === false}
-                      />
-                      <span className="recap-player-name">
-                        {p.name}
-                        <span
-                          className="mvp-count"
-                          aria-label={`${r.mvpCounts[p.id] ?? 0} MVP votes`}
-                        >
-                          <Crown size={15} />
-                          {r.mvpCounts[p.id] ?? 0}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </SeatChartZoom>
-          </details>
-        );
-      })}
-      <Dialog
+      {recaps.map((r) => (
+        <PastGame
+          key={r.id}
+          recap={r}
+          title={titleOf(r)}
+          me={game.me}
+          host={game.host}
+          expanded={expanded}
+          onReopen={onReopen}
+          onPlayer={(player) => {
+            setLoaded(null);
+            setLoadError('');
+            setSelected({ recap: r.id, player });
+          }}
+        />
+      ))}
+      <Sheet
         open={!!player}
         onOpenChange={(open) => {
           if (!open) setSelected(null);
         }}
+        title={shown?.player.name}
+        lead={
+          shown && (
+            <PlayerAvatar
+              avatar={shown.player.avatar}
+              id={shown.player.id}
+              dead={shown.player.alive === false}
+            />
+          )
+        }
       >
-        <DialogContent className="action-dialog recap-player-dialog">
-          <DialogHeader>
-            <DialogTitle>{player?.name}</DialogTitle>
-            <DialogDescription>
-              {player?.role} · Session{' '}
-              {recap?.number ?? (recap ? game.recaps.indexOf(recap) + 1 : '')}
-            </DialogDescription>
-          </DialogHeader>
-          {recap &&
-            player &&
-            (recap.detailsDeferred ? (
-              <div>
-                <p role={loadError ? 'alert' : 'status'}>
-                  {loadError || 'Loading session details…'}
-                </p>
-                {loadError && (
-                  <button
-                    className="secondary"
-                    onClick={() => setAttempt((old) => old + 1)}
-                  >
-                    Try again
-                  </button>
-                )}
-              </div>
-            ) : (
-              <PlayerDetails
-                key={recap.id + player.id}
-                recap={recap}
-                player={player}
-              />
-            ))}
-        </DialogContent>
-      </Dialog>
+        {shown && (
+          <p className="muted">
+            {shown.player.role} · {titleOf(shown.recap)}
+          </p>
+        )}
+        {shown &&
+          (shown.recap.detailsDeferred ? (
+            <div>
+              <p role={loadError ? 'alert' : 'status'}>
+                {loadError || 'Loading session details…'}
+              </p>
+              {loadError && (
+                <button
+                  className="secondary"
+                  onClick={() => setAttempt((old) => old + 1)}
+                >
+                  Try again
+                </button>
+              )}
+            </div>
+          ) : (
+            <PlayerDetails
+              key={shown.recap.id + shown.player.id}
+              recap={shown.recap}
+              player={shown.player}
+            />
+          ))}
+      </Sheet>
     </section>
+  );
+}
+
+/** The players with the most MVP votes; none when nobody voted. */
+function mvpsOf(recap: Recap) {
+  const votes = (p: RecapPlayer) => recap.mvpCounts[p.id] ?? 0;
+  const most = Math.max(0, ...recap.players.map(votes));
+  return most ? recap.players.filter((p) => votes(p) === most) : [];
+}
+
+const WON = { good: 'Good won', evil: 'Evil won' };
+
+/**
+ * One finished game: who won, how long it took and its MVP, over everything
+ * kept of it, with a row for each player that opens what they did.
+ */
+function PastGame({
+  recap: r,
+  title,
+  me,
+  host,
+  expanded,
+  onReopen,
+  onPlayer,
+}: {
+  recap: Recap;
+  title: string;
+  me: string;
+  host: boolean;
+  expanded: boolean;
+  onReopen?: () => void;
+  onPlayer: (id: string) => void;
+}) {
+  const mine = r.players.find((p) => p.id === me);
+  const { side, headline } = winnerVerdict(r.winner);
+  const Mark = side === 'evil' ? Moon : Sun;
+  const mvps = mvpsOf(r);
+  return (
+    <details className="panel past-game" open={expanded || undefined}>
+      <summary>
+        <span className="past-game-mark" data-side={side ?? undefined}>
+          <Mark aria-hidden="true" />
+        </span>
+        <span className="past-game-name">
+          <strong>{side ? WON[side] : headline}</strong>
+          <small>
+            <span>{title}</span> · {gameDuration(r)}
+          </small>
+          {!host && (
+            <small>
+              {mine ? (
+                <>
+                  You were{' '}
+                  <b style={{ color: roleColor(mine) }}>
+                    {mine.role || 'unassigned'}
+                  </b>
+                </>
+              ) : (
+                'Not in this session'
+              )}
+            </small>
+          )}
+        </span>
+        {mvps.length > 0 && (
+          <span className="past-game-mvp">
+            <Crown aria-hidden="true" />
+            <span className="sr-only">
+              MVP: {mvps.map((p) => p.name).join(', ')}
+            </span>
+            {mvps.length > 1 ? (
+              <b className="figure" aria-hidden="true">
+                {mvps.length}
+              </b>
+            ) : (
+              <PlayerAvatar avatar={mvps[0].avatar} id={mvps[0].id} />
+            )}
+          </span>
+        )}
+        <ChevronDown className="past-game-open" aria-hidden="true" />
+      </summary>
+      {/* A game the AI Storyteller ran has no Storyteller to rate. */}
+      {!host && r.storyteller !== 'ai' && <RecapRating game={r.id} />}
+      <h3>{winnerSentence(r.winner)}</h3>
+      <p className="muted">{SCRIPTS[r.script]}</p>
+      {onReopen && r.voting && (
+        <button type="button" className="secondary" onClick={onReopen}>
+          Open the ending and MVP vote
+        </button>
+      )}
+      <StoryNotes recap={r} />
+      <ol className="past-players" aria-label="Players in seat order">
+        {r.players.map((p) => {
+          const votes = r.mvpCounts[p.id] ?? 0;
+          return (
+            <li key={p.id}>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => onPlayer(p.id)}
+              >
+                <PlayerAvatar
+                  avatar={p.avatar}
+                  id={p.id}
+                  dead={p.alive === false}
+                />
+                <span className="past-player-name">
+                  <strong>{p.name}</strong>
+                  <small>
+                    <span style={{ color: roleColor(p) }}>
+                      {p.role || 'Unassigned'}
+                    </span>
+                    {p.alive === false && ' · Dead'}
+                  </small>
+                </span>
+                {votes > 0 && (
+                  <span className="past-player-votes">
+                    <Crown aria-hidden="true" />
+                    <b className="figure" aria-hidden="true">
+                      {votes}
+                    </b>
+                    <span className="sr-only">
+                      {countOf(votes, 'MVP vote')}
+                    </span>
+                  </span>
+                )}
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </details>
   );
 }
 

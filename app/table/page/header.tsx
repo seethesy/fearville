@@ -16,7 +16,7 @@ import {
   ScrollText,
   Settings,
   SlidersHorizontal,
-  Users,
+  VenetianMask,
 } from 'lucide-react';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HelpMenu } from '@/components/tutorials/help-menu';
@@ -29,7 +29,7 @@ import { distributionText, setupKind } from './phase.ts';
 // One drawing per tab; none is the Settings gear.
 const ICONS: Record<TabIcon, ShellIcon> = {
   game: Play,
-  cosmetic: Users,
+  cosmetic: VenetianMask,
   seats: Armchair,
   setup: ListChecks,
   notes: NotebookPen,

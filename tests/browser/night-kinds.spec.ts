@@ -11,6 +11,7 @@ import {
   openFixture,
   patchViews,
   playerTile,
+  refetch,
   skipTutorials,
   viewAs,
 } from './support';
@@ -20,9 +21,6 @@ test.use({ viewport: { width: 320, height: 600 } });
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
 const tonight = (page: Page) => page.getByRole('region', { name: 'Tonight' });
-const refetch = (page: Page) =>
-  page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
-
 const PLAIN = {
   task: 'monster:test',
   deadline: null as number | null,
@@ -335,5 +333,8 @@ test('after a reload the fuse stands where the server’s time says', async ({
   await page.reload();
   await viewAs(page, 'Player 3');
   await expect(page.locator('.fuse')).toBeVisible();
-  expect(Math.abs((await share()) - 25)).toBeLessThanOrEqual(1);
+  // It keeps burning while the page loads.
+  const back = await share();
+  expect(back).toBeGreaterThan(20);
+  expect(back).toBeLessThanOrEqual(26);
 });

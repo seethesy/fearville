@@ -530,7 +530,7 @@
 }
 
 /* The town: three figures, then everyone in seat order. */
-.town-figures {
+.teller-town-figures {
   display: grid;
   grid-template-columns: 1fr 1fr 1.4fr;
   margin: 0 0 12px;
@@ -538,25 +538,25 @@
   border-bottom: 1px solid var(--line);
   text-align: center;
 }
-.town-figures > div {
+.teller-town-figures > div {
   display: flex;
   flex-direction: column-reverse;
 }
-.town-figures > div + div {
+.teller-town-figures > div + div {
   border-left: 1px solid var(--line);
 }
-.town-figures dt {
+.teller-town-figures dt {
   color: var(--mute);
   font-size: 0.8125rem;
   font-weight: 700;
 }
-.town-figures dd {
+.teller-town-figures dd {
   margin: 0;
   color: var(--bright);
   font-size: 2.125rem;
   line-height: 1.05;
 }
-.town-grid {
+.teller-town-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
   gap: 8px 4px;
@@ -564,7 +564,7 @@
   padding: 0;
   list-style: none;
 }
-.town-player {
+.teller-town-player {
   display: grid;
   justify-items: center;
   align-content: start;
@@ -582,35 +582,35 @@
   text-align: center;
 }
 @media (hover: hover) {
-  .town-player:hover {
+  .teller-town-player:hover {
     background: var(--well);
   }
 }
-.town-player strong {
+.teller-town-player strong {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.town-player[data-dead] strong {
+.teller-town-player[data-dead] strong {
   color: var(--mute);
 }
-.town-player small {
+.teller-town-player small {
   color: var(--soft);
   font-size: 0.8125rem;
 }
-.town-player small[data-curse] {
+.teller-town-player small[data-curse] {
   color: var(--curse);
 }
-.town-picture {
+.teller-town-picture {
   position: relative;
   width: 46px;
   height: 46px;
   margin-bottom: 4px;
 }
-.town-picture .portrait-stage {
+.teller-town-picture .portrait-stage {
   width: 100%;
   height: 100%;
 }
-.town-role {
+.teller-town-role {
   position: absolute;
   right: -9px;
   bottom: -5px;
@@ -622,8 +622,8 @@
   background: var(--slate-end);
   box-shadow: 0 0 0 1.5px var(--edge);
 }
-.town-role svg,
-.town-role img {
+.teller-town-role svg,
+.teller-town-role img {
   width: 18px;
   height: 18px;
 }

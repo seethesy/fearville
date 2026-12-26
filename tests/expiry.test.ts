@@ -31,7 +31,8 @@ function seed(sqlite: Sqlite, table: string, values: Record<string, unknown>) {
   const row: Record<string, unknown> = {};
   for (const c of columns) {
     if (c.name in values) row[c.name] = values[c.name];
-    else if (/INT/i.test(c.type) && c.pk) continue; // the database numbers it
+    else if (/INT/i.test(c.type) && c.pk)
+      continue; // the database numbers it
     else if (c.notnull && c.dflt_value === null)
       row[c.name] = /INT|REAL/i.test(c.type) ? 0 : `${c.name}-${++filled}`;
   }

@@ -61,6 +61,7 @@ export {
   type DeathItem,
   type DawnChange,
   type Visit,
+  type DeclarationKind,
   type HmsState,
   type Notebook,
   type PlayerNote,

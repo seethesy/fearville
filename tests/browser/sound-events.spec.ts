@@ -19,6 +19,7 @@ import {
   openFixture,
   openTab,
   passTime,
+  playerTile,
   skipTutorials,
   viewAs,
   withSwitches,
@@ -223,16 +224,12 @@ for (const [label, viewport] of [
         await closeNightPopups(page);
         await openFixture(page, 'nomination');
         await viewAs(page, 'Player 3');
-        await page.getByRole('button', { name: 'Make a nomination' }).click();
-        const dialog = page.getByRole('dialog', { name: 'Make a nomination' });
-        await dialog
-          .getByRole('radiogroup', { name: 'Nominee' })
-          .getByRole('radio', { name: 'Player 5', exact: true })
-          .click();
+        const choose = page.getByRole('region', { name: 'Nominate a player' });
+        await playerTile(choose, 'Player 5').click();
         await forget(page);
-        await dialog.getByRole('button', { name: 'Make a nomination' }).click();
+        await page.getByRole('button', { name: 'Nominate Player 5' }).click();
         await expect(
-          page.getByRole('heading', { name: 'Player 5 is nominated' }),
+          page.getByRole('heading', { level: 1, name: 'Player 5' }),
         ).toBeVisible();
         await expect.poll(() => heard(page)).toContain('ui.tap');
         await passTime(page, 1_000);

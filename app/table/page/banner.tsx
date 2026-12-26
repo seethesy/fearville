@@ -24,15 +24,18 @@ import {
   distributionText,
   phaseHeadline,
   setupKind,
+  stageTitle,
   type PhaseClock,
 } from './phase.ts';
 import { pageTitle } from './tabs.ts';
 import { tellerTitle } from './teller-text.ts';
+import { useCountedBallot } from './vote-result.tsx';
 
 /**
  * What stands over the table's scene. On the game itself: the code, the day
  * and the head count in one row, then the phase as the page's title with
- * nothing written under it. On the table's other pages the title is the
+ * nothing written under it, or, for a player while someone is on the block,
+ * that player's name and the question of the vote. On the table's other pages the title is the
  * page's own, and the row starts with the way back to the game. The
  * Storyteller's clock follows, except by day on the game itself, where the
  * day card holds it. Their lobby leads with the code to join by, large, with
@@ -48,6 +51,7 @@ export function PhaseBanner({
   tab,
   setActiveTab,
   compact,
+  rulesPage,
 }: Pick<
   TableContext,
   | 'game'
@@ -59,11 +63,16 @@ export function PhaseBanner({
   | 'tab'
   | 'setActiveTab'
   | 'compact'
+  | 'rulesPage'
 >) {
   const { title, day, detail } = phaseHeadline(game);
   // The Storyteller's own words for the vote and the end of the day.
   const own = tellerTitle(game);
+  const counted = useCountedBallot(game);
   const page = tab === 'flow' ? null : pageTitle(game, tab);
+  // Rules opened from the player's own card go back to the page under it.
+  const under = rulesPage.under ?? 'flow';
+  const back = under === 'flow' ? title : pageTitle(game, under);
   // A new phase by day: its sign drops in, and the title follows it.
   const sign = usePhaseSign(game, title);
   if (game.host && game.phase === 'lobby' && !page)
@@ -86,11 +95,15 @@ export function PhaseBanner({
             <button
               type="button"
               className="phase-back"
-              aria-label={`${title}, back to the game`}
-              onClick={() => setActiveTab('flow')}
+              aria-label={
+                under === 'flow'
+                  ? `${title}, back to the game`
+                  : `Back to ${back}`
+              }
+              onClick={() => setActiveTab(under)}
             >
               <ChevronLeft aria-hidden="true" />
-              {title}
+              {back}
             </button>
           )}
           <CodeChip code={game.code} />
@@ -104,7 +117,7 @@ export function PhaseBanner({
           {timer?.note && <span className="phase-note">{timer.note}</span>}
           {!page && <TableFacts game={game} />}
         </div>
-        <h1>{page ?? own ?? title}</h1>
+        <h1>{page ?? own ?? stageTitle(game, counted) ?? title}</h1>
         {detail && !page && <p className="phase-detail">{detail}</p>}
       </div>
       {(page || !DAY_PHASES.includes(game.phase)) && (

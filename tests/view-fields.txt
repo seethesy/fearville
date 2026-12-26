@@ -265,6 +265,9 @@ online.visit.house: string
 online.visit.id: string
 online.visit.session: string
 online.warning: boolean
+ownDeclaration: null | object
+ownDeclaration.target: string
+ownDeclaration.what: string
 pendingBodyguard: null
 pendingDeaths: number
 phase: string
@@ -775,6 +778,7 @@ online.square.send: boolean
 online.transcript: string
 online.visit: null
 online.warning: boolean
+ownDeclaration: null
 pendingBodyguard: null | string
 pendingDeaths: number
 phase: string

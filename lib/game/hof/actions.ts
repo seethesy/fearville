@@ -25,7 +25,7 @@ import {
   message,
   healthy,
 } from '../engine/shared.ts';
-import { hms, seats, actsAs } from '../rules/shared.ts';
+import { hms, seats, actsAs, noteDeclaration } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { heldInPause } from '../rules/choice-clock.ts';
 import {
@@ -106,6 +106,7 @@ export function hofAction(
       requireThat(c.confirm === true, 'Confirm your declaration.');
       me.used = true;
       s.vigilante = { player: me.id, target: target.id };
+      noteDeclaration(g, me, 'kill', target.id);
       // An Amnesiac never sees their role's name, even in public text.
       const amnesiac = me.curse === 'amnesiac';
       message(
@@ -146,13 +147,15 @@ export function hofAction(
       delete s.vigilante;
       const amnesiac = p.curse === 'amnesiac';
       const who = amnesiac ? 'The' : 'The Vigilante’s';
-      if (!declared)
+      if (!declared) {
+        noteDeclaration(g, p, 'kill', target.id);
         message(
           g,
           'all',
           `${p.name}: “${amnesiac ? 'I' : 'I am the Vigilante and I'} declare that I want to kill ${target.name}.”`,
           now,
         );
+      }
       if (outcome === 'kill') {
         enqueueDeath(g, target.id, amnesiac ? 'a declaration' : 'Vigilante', {
           ready: true,
@@ -196,6 +199,7 @@ export function hofAction(
       requireThat(c.confirm === true, 'Confirm your pardon.');
       me.used = true;
       s.magistrate = { player: me.id, target };
+      noteDeclaration(g, me, 'pardon', target);
       message(g, 'all', pardonWords(me, nameOf(g, target)), now);
       log(
         g,
@@ -227,7 +231,10 @@ export function hofAction(
         'This differs from the suggested outcome.',
         c,
       );
-      if (!declared) message(g, 'all', pardonWords(p, nameOf(g, target)), now);
+      if (!declared) {
+        noteDeclaration(g, p, 'pardon', target);
+        message(g, 'all', pardonWords(p, nameOf(g, target)), now);
+      }
       return rulePardon(g, p, target, outcome === 'pardon', now);
     }
     case 'researcherDeclare': {
@@ -255,6 +262,7 @@ export function hofAction(
       const correct = guesses.every((x) => person(g, x.player).role === x.role);
       p.used = true;
       (s.research ??= {})[p.id] = { guesses, correct };
+      noteDeclaration(g, p, 'roles');
       message(
         g,
         'all',

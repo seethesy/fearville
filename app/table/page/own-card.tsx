@@ -10,6 +10,7 @@ import { SphinxGlimpse } from '@/components/sphinx-glimpse';
 import { useTutorialBlocker } from '@/components/tutorials/provider';
 import type { GameView } from '@/lib/game/view';
 import type { TableContext } from './display.tsx';
+import { ownRulesAnchor } from './player-pages.tsx';
 import { useOwnCard } from './turned-card.ts';
 
 type Reveal = Pick<TableContext, 'game' | 'revealed' | 'setRevealed'>;
@@ -43,8 +44,10 @@ export function OwnCard({
   game,
   revealed,
   setRevealed,
+  openOwnRules,
   held,
 }: Reveal & {
+  openOwnRules: TableContext['openOwnRules'];
   /** A moment plays over the page: a dealt card waits for it. */
   held: boolean;
 }) {
@@ -64,6 +67,7 @@ export function OwnCard({
       dealt={dealt}
       onTurn={() => setRevealed(true)}
       onFace={card.turned}
+      onRules={() => openOwnRules(ownRulesAnchor(game))}
       onClose={() => {
         setPutAway(card.seal);
         setRevealed(false);

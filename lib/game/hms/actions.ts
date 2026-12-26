@@ -7,6 +7,7 @@ import {
   ok,
   actsAs,
   usageHolder,
+  noteDeclaration,
 } from '../rules/shared.ts';
 import { enqueueDeath, requireNoPendingDeath } from '../rules/night.ts';
 import { declare } from '../rules/vengeful.ts';
@@ -96,6 +97,7 @@ export function celestialAction(
         'Choose another living player.',
       );
       u!.used = true;
+      noteDeclaration(g, me, 'shield', target.id);
       // An Amnesiac never sees their role's name, even in public text, so
       // their declaration names them rather than the Polestar.
       const who = me.curse === 'amnesiac' ? me.name : 'The Polestar';

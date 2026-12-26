@@ -1,0 +1,162 @@
+/* Choosing a picture (components/avatar-picker.tsx): the framed picture large
+   on top, then four characters and eight backgrounds, four in a row. */
+.avatar-picker {
+  max-width: 30rem;
+  margin: 0 auto;
+}
+.avatar-choices {
+  max-width: 30rem;
+}
+.avatar-preview {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  /* The hat and horns rise above the frame. */
+  padding-top: 52px;
+  text-align: center;
+}
+.avatar-preview :is(.portrait-stage, .player-avatar) {
+  width: 168px;
+  height: 168px;
+}
+.avatar-preview .portrait-stage {
+  margin-bottom: 10px;
+}
+.avatar-preview .player-avatar.is-preset {
+  filter: drop-shadow(0 0 9px var(--avatar-rim));
+}
+.avatar-preview strong {
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: 1.5625rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.avatar-preview small {
+  min-height: 1.4em;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.avatar-choice-label {
+  margin: 14px 0 0;
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+/* Scoped to the picker so hub fieldset and button styles don't apply. */
+.avatar-choices :is(.avatar-options, .avatar-colors) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 8px;
+  min-width: 0;
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+}
+.avatar-choices :is(.avatar-options, .avatar-colors) button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: none;
+  box-shadow: none;
+  color: var(--soft);
+  font-family: var(--font-geist-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.avatar-choices .avatar-options button {
+  padding-top: 20px;
+}
+.avatar-options :is(.portrait-stage, .player-avatar) {
+  width: 60px;
+  height: 60px;
+}
+.avatar-options span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar-options .portrait-stage,
+.avatar-options .portrait-stage span {
+  overflow: visible;
+}
+.avatar-options small {
+  max-width: 100%;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+/* The chosen one has a gold outline that follows its arch, and gold words. */
+.avatar-choices button[aria-pressed='true'] {
+  color: var(--gold);
+}
+.avatar-choices
+  button[aria-pressed='true']
+  :is(.portrait-stage, .avatar-swatch) {
+  filter: drop-shadow(2px 0 0 var(--gold)) drop-shadow(-2px 0 0 var(--gold))
+    drop-shadow(0 -2px 0 var(--gold)) drop-shadow(0 2px 0 var(--gold))
+    drop-shadow(var(--glow));
+}
+.avatar-options button:disabled {
+  opacity: 0.55;
+}
+.avatar-swatch {
+  position: relative;
+  display: block;
+  width: 60px;
+  height: 60px;
+}
+.avatar-choices .avatar-colors button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+.avatar-colors button:disabled .avatar-swatch {
+  opacity: 0.4;
+}
+.avatar-swatch-lock {
+  position: absolute;
+  right: calc(50% - 32px);
+  bottom: -2px;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--gold);
+}
+.avatar-taken {
+  margin: 4px 0 14px;
+  color: var(--gold);
+  font-size: 0.875rem;
+}
+/* Saving, in view wherever the page is scrolled. */
+.panel.avatar-save {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 8px;
+}
+@media (max-width: 800px) {
+  .panel.avatar-save {
+    bottom: var(--shell-bar-top);
+  }
+}
+.sheet .panel.avatar-save {
+  bottom: 0;
+}
+.avatar-save .error {
+  margin: 4px 8px;
+}
