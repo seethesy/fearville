@@ -1,0 +1,431 @@
+/* The shop signs (components/shop-signs.tsx), the cards of the rules
+   reference and its role tiles (components/rules-reference.tsx). */
+
+/* Wooden signs on chains under a beam, one for each script. */
+.shop-signs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 clamp(8px, 6%, 40px);
+  padding: 13px 4px 6px;
+}
+/* The beam lies over the first ring of each chain. */
+.shop-signs::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 18px;
+  background: url('/scenes/beam.svg') 50% 0 / 390px 18px repeat-x;
+  pointer-events: none;
+}
+.shop-sign {
+  position: relative;
+  width: 128px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: none;
+  color: var(--soft);
+}
+/* The light behind the chosen sign. */
+.shop-sign::before {
+  content: '';
+  position: absolute;
+  inset: 0 -30px 0;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--fire) 62%, transparent),
+    color-mix(in srgb, var(--fire) 20%, transparent) 55%,
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-expand) linear;
+}
+.shop-sign[aria-checked='true']::before {
+  opacity: 1;
+}
+/* The sign swings, its button stays put. */
+.shop-sign-swing {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  transform-origin: 50% 0;
+}
+.shop-signs:not([data-still]) .shop-sign-swing {
+  animation: shop-swing 5s ease-in-out infinite;
+}
+.shop-signs:not([data-still]) .shop-sign:nth-child(even) .shop-sign-swing {
+  animation-delay: -1.7s;
+}
+@keyframes shop-swing {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+.shop-sign-art {
+  position: relative;
+  width: 120px;
+  height: 162px;
+  background: url('/scenes/sign-mask.svg') 50% 0 no-repeat;
+}
+.shop-sign[data-art='moon'] .shop-sign-art {
+  background-image: url('/scenes/sign-moon.svg');
+}
+/* The mask's eyes glow once it is lit. */
+.shop-sign[data-art='mask'] .shop-sign-art::after {
+  content: '';
+  position: absolute;
+  left: 40px;
+  top: 86px;
+  width: 40px;
+  height: 8px;
+  background:
+    radial-gradient(circle at 4px 50%, var(--fire) 3.5px, transparent 4.5px),
+    radial-gradient(circle at 36px 50%, var(--fire) 3.5px, transparent 4.5px);
+  opacity: 0;
+}
+.shop-sign[aria-checked='true'] .shop-sign-art::after {
+  opacity: 1;
+}
+.shop-sign-board {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 52px;
+  margin-top: -2px;
+  padding: 8px 12px 6px;
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.05;
+  text-align: center;
+}
+/* The ring that holds the board, and the board under its words. */
+.shop-sign-board::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  background: url('/scenes/chain.svg') 0 0 / 14px 14px;
+}
+.shop-sign-board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/scenes/sign-board.svg') 0 0 / 100% 100% no-repeat;
+}
+.shop-sign-board > span {
+  position: relative;
+  z-index: 1;
+  text-wrap: balance;
+  text-shadow:
+    0 0 3px var(--ink),
+    0 1px 2px var(--ink);
+}
+/* An unlit sign is in the dark; its words stay readable. */
+.shop-sign:not([aria-checked='true']) .shop-sign-art,
+.shop-sign:not([aria-checked='true']) .shop-sign-board::before,
+.shop-sign:not([aria-checked='true']) .shop-sign-board::after {
+  filter: brightness(0.62) saturate(0.75);
+}
+.shop-sign[aria-checked='true'] {
+  color: var(--gold);
+}
+@media (hover: hover) {
+  .shop-sign:not(:disabled):hover {
+    color: var(--bright);
+  }
+  .shop-sign[aria-checked='true']:hover {
+    color: var(--gold);
+  }
+}
+.shop-sign:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* The rules reference. Each card is a quiet frame that opens in full; the
+   parts inside stand between lines and close alone. */
+.rules-page .hub-title {
+  margin-bottom: 14px;
+}
+.rules-reference .shop-signs {
+  max-width: 1140px;
+  margin-bottom: 14px;
+}
+.rules-main {
+  display: grid;
+  gap: 12px;
+}
+.rules-find {
+  display: grid;
+  gap: 8px;
+}
+.rules-find .rules-search-status:empty {
+  display: none;
+}
+.rules-card h2,
+.rules-card h3 {
+  margin: 0;
+}
+.rules-card :is(h2, h3) > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 17px;
+  border: 0;
+  border-radius: var(--shape-panel);
+  background: none;
+  color: var(--bright);
+  font: inherit;
+  text-align: left;
+}
+.rules-card h3 > button {
+  min-height: 48px;
+  padding: 10px 0;
+  border-radius: var(--shape-chip);
+  font-family: var(--font-geist-sans);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.rules-card :is(h2, h3) svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--mute);
+}
+.rules-card [aria-expanded='true'] > svg {
+  color: var(--gold);
+  transform: rotate(180deg);
+}
+.rules-card-body {
+  padding: 0 17px 12px;
+}
+.rules-card-body > :is(p, .statistics-table-wrap) {
+  margin: 0 0 12px;
+}
+.rules-part {
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.rules-part-body {
+  padding-bottom: 14px;
+}
+.rules-part-body > p {
+  margin: 0;
+  color: var(--soft);
+}
+.rules-part-body > * + p {
+  margin-top: 8px;
+}
+.rules-part-body > ol {
+  margin: 0;
+  padding-left: 26px;
+  list-style: decimal;
+}
+.rules-part-body > ol > li {
+  padding: 3px 0 3px 4px;
+}
+.reference-intro .plus-badge {
+  margin-left: 0;
+}
+
+/* The roles and curses (components/rules-roles.tsx): a filter by side over
+   notched tiles, three across, and the popup a tile opens. One color for each
+   team. */
+.role-wall {
+  container-type: inline-size;
+  margin: 10px 0;
+}
+.role-wall .bubble-field {
+  margin-bottom: 0;
+}
+.role-wall-left {
+  margin: 10px 0 0;
+  color: var(--soft);
+  font-weight: 700;
+}
+.role-wall-left:empty {
+  display: none;
+}
+:is(.role-wall-side, .role-tile, .role-entry) {
+  --tc: var(--good);
+}
+:is(.role-wall-side, .role-tile, .role-entry)[data-team='traveler'] {
+  --tc: var(--traveler);
+}
+:is(.role-wall-side, .role-tile, .role-entry)[data-team='evil'] {
+  --tc: var(--evil);
+}
+:is(.role-wall-side, .role-tile, .role-entry)[data-team='curse'] {
+  --tc: var(--curse);
+}
+.role-wall-side {
+  margin-top: 22px;
+}
+.role-wall-side > h2 {
+  margin: 0 0 4px;
+  color: var(--tc);
+}
+.role-wall-side > p {
+  margin: 0 0 12px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.role-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@container (min-width: 480px) {
+  .role-tiles {
+    gap: 12px;
+  }
+}
+.role-tile:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 108px;
+  padding: 12px 6px;
+  color: var(--bright);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.role-tile > svg {
+  width: 46px;
+  height: 46px;
+}
+.role-tile-name {
+  max-width: 100%;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.role-tile .plus-badge {
+  margin: 0;
+  line-height: 1.25;
+}
+/* The longest name keeps to one line in a narrow tile. */
+@container (max-width: 330px) {
+  .role-tiles {
+    gap: 6px 4px;
+  }
+  .role-tile:not([hidden]) {
+    padding-inline: 1px;
+    font-size: 0.8125rem;
+    letter-spacing: -0.03em;
+  }
+}
+.role-tile:focus-visible {
+  outline-offset: -1px;
+}
+@media (hover: hover) {
+  .role-tile:hover {
+    filter: brightness(1.12);
+  }
+}
+
+.role-entry {
+  --popup-width: 460px;
+}
+.role-entry .popup-head {
+  align-items: center;
+  gap: 6px;
+  /* As much as the close button takes on the other side. */
+  padding-left: 38px;
+  text-align: center;
+}
+.role-entry-icon {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 6px;
+  border: 2px solid var(--tc);
+  border-radius: 50%;
+  background: var(--well);
+}
+.role-entry-icon > svg {
+  width: 64px;
+  height: 64px;
+}
+.role-entry .popup-title {
+  font-size: 2rem;
+}
+.role-entry-side {
+  margin: 0;
+  color: var(--tc);
+  font-weight: 700;
+}
+.role-entry > :is(p, section) > p,
+.role-entry > p {
+  margin: 0;
+  line-height: 1.5;
+}
+.role-entry-text {
+  font-size: 1.0625rem;
+}
+.role-entry > section {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+.role-entry h3 {
+  margin: 0 0 6px;
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: 1.3125rem;
+  font-weight: 400;
+}
+.role-entry ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+.role-entry li {
+  padding: 3px 0;
+  line-height: 1.5;
+}
+/* The way on stays in view while a long entry scrolls. It covers the end of
+   the popup's frame, so it carries that part of the gold line. */
+.role-entry-steps {
+  position: sticky;
+  bottom: -22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -22px -22px;
+  padding: 10px 22px 16px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--shape-gold) var(--shape-gold);
+  background: var(--plate-end);
+  box-shadow:
+    inset 2px 0 var(--gold-line),
+    inset -2px 0 var(--gold-line),
+    inset 0 -2px var(--gold-line);
+  color: var(--soft);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.role-entry-steps .secondary {
+  width: 60px;
+}

@@ -1,5 +1,5 @@
 // Signed-in players open the Puzzle Room from Puzzles in the navigation; the
-// Play page has no Puzzle Room link of its own. Guests have a Puzzle Room row
+// Play page has no Puzzle Room link of its own. Guests have a Puzzle Room link
 // on their home.
 import { expect, test, type Page } from '@playwright/test';
 import { DESKTOP, PHONE } from './puzzles';
@@ -50,7 +50,7 @@ test('signed-out visitors open the Puzzle Room from the guest home', async ({
   await page.goto('/');
   await expect(
     page
-      .getByRole('region', { name: 'More ways in' })
+      .getByRole('navigation', { name: 'More to do' })
       .getByRole('link', { name: /^Puzzle Room/ }),
   ).toHaveAttribute('href', '/puzzles');
 });

@@ -59,6 +59,7 @@ export function AvatarChoices({
   previewId,
   takenBy = () => undefined,
   disabled = false,
+  preview = true,
   onChange,
 }: {
   value: string;
@@ -66,6 +67,8 @@ export function AvatarChoices({
   previewId: string;
   takenBy?: (preset: string) => string | undefined;
   disabled?: boolean;
+  /** Off where the page shows the choice itself. */
+  preview?: boolean;
   onChange: (value: string) => void;
 }) {
   const { current, characters, swatches, takenLine } = avatarChoices(
@@ -74,15 +77,17 @@ export function AvatarChoices({
   );
   return (
     <div className="avatar-choices">
-      <div className="avatar-preview">
-        <PlayerAvatar avatar={value} id={previewId} />
-        <strong>{current ? current.avatar.name : 'Your photo'}</strong>
-        <small>
-          {current && `on ${current.color.name} · ${current.color.pattern}`}
-          {current && value !== saved && ' · '}
-          {value !== saved && 'not saved yet'}
-        </small>
-      </div>
+      {preview && (
+        <div className="avatar-preview">
+          <PlayerAvatar avatar={value} id={previewId} />
+          <strong>{current ? current.avatar.name : 'Your photo'}</strong>
+          <small>
+            {current && `on ${current.color.name} · ${current.color.pattern}`}
+            {current && value !== saved && ' · '}
+            {value !== saved && 'not saved yet'}
+          </small>
+        </div>
+      )}
       <p className="avatar-choice-label">Character</p>
       <fieldset className="avatar-options" aria-label="Character">
         {characters.map(({ avatar, pair }) => (

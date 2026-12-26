@@ -212,17 +212,17 @@ export const SECTIONS: Tutorial[] = [
     section: 'friends',
     platforms: ['web'],
     title: 'Friends',
-    summary: 'Handles, friend requests and table invitations.',
+    summary: 'Friends, requests and table invitations.',
     audience: 'all',
     steps: [
       {
-        title: 'Your handle',
-        body: 'Choose a handle first. It is the only way other players can find you; your email is never shown.',
+        title: 'Your username',
+        body: 'Other players find you by your username. Set it on your Profile page; your email is never shown.',
         illustration: 'friends',
       },
       {
         title: 'Friends and invitations',
-        body: 'Send requests by handle. Friends can invite each other to a table, and invitations you receive wait here for 24 hours.',
+        body: 'Add a friend by username. Friends can invite each other to a table, and invitations you receive wait here for 24 hours.',
         illustration: 'invite',
       },
     ],
@@ -254,7 +254,7 @@ export const SECTIONS: Tutorial[] = [
     steps: [
       {
         title: 'Profiles',
-        body: 'A profile shows a player’s record and recent games, as far as their privacy settings allow. Set yours from your account page.',
+        body: 'A profile shows a player’s record and recent games, as far as their privacy settings allow. Set what they see in Settings.',
         illustration: 'profile',
       },
     ],

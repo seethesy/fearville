@@ -56,7 +56,7 @@ export function InviteFriends({ code }: { code: string }) {
       </div>
       {state.friends.length === 0 ? (
         <p className="muted">
-          Add friends by handle on your{' '}
+          Add friends by username on your{' '}
           <AppLink href="/friends">Friends page</AppLink>, then invite them
           here.
         </p>

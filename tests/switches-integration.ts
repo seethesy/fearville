@@ -237,6 +237,24 @@ void test('Feature switches', async (t) => {
         assert.equal((await configure({ enabled: false })).status, 200);
       },
     );
+    await step('no table is made on a script that is off', async () => {
+      const tables = () =>
+        db.prepare('SELECT COUNT(*) AS n FROM sessions').first<{ n: number }>();
+      assert.equal((await flip('script.holyMoonStars', 'off')).status, 200);
+      const before = await tables();
+      const refused = await req('/api/session', 'alice', {
+        action: 'create',
+        name: 'Alice',
+        script: 'holyMoonStars',
+      });
+      assert.equal(refused.status, 400);
+      assert.equal(
+        refused.error,
+        'Divine Celestials is unavailable right now. Choose another script.',
+      );
+      assert.deepEqual(await tables(), before);
+      assert.equal((await flip('script.holyMoonStars', 'on')).status, 200);
+    });
 
     await step('a table refuses a Night Rite puzzle that is off', async () => {
       // A switched-off Rite puzzle is refused by the table, whatever the client sends.

@@ -130,13 +130,20 @@ for (const [label, viewport] of [
       await expect(card.getByText('Evil', { exact: true })).toBeVisible();
       await expect(card.getByText(/^Travelers/)).toHaveCount(0);
 
-      // Rules: every role card and curse carries its pips for the Storyteller.
+      // Rules: the popup of a role or curse carries its pips for the
+      // Storyteller.
       await openTab(page, 'Rules');
       const rules = page.getByRole('tabpanel', { name: 'Rules & roles' });
-      await expect(rules.getByText('Halo strength 4 of 5')).toBeAttached();
-      await expect(
-        rules.getByText('Drunk curse strength 3 of 5'),
-      ).toBeAttached();
+      for (const [tile, strength] of [
+        ['Halo (Villager)', 'Halo strength 4 of 5'],
+        ['Drunk (Curse)', 'Drunk curse strength 3 of 5'],
+      ]) {
+        await rules.getByRole('button', { name: tile, exact: true }).click();
+        const popup = page.getByRole('dialog');
+        await expect(popup.getByText(strength)).toBeAttached();
+        await popup.getByRole('button', { name: 'Close' }).click();
+        await expect(popup).toHaveCount(0);
+      }
 
       // Setup: with a Randomize role set placed on the seats, each Horror
       // mask on offer carries its strength.

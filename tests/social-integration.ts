@@ -377,6 +377,7 @@ void test('Friends, invitations and ratings', async (context) => {
       assert.equal(viewB.invites.length, 1);
       assert.equal(viewB.invites[0].code, code);
       assert.equal(viewB.invites[0].sender.handle, handles[0]);
+      assert.equal(viewB.invites[0].script, 'horrors');
       await bad(
         social(tC, { action: 'acceptInvite', invite: viewB.invites[0].id }),
         400,
@@ -411,15 +412,15 @@ void test('Friends, invitations and ratings', async (context) => {
   let state: GameView;
 
   await step(
-    "an accepted invitation gives a seat under the account's name",
+    'an accepted invitation gives a seat under the username until a name is saved',
     async () => {
-      // The invitee sits at the table under their account name, seat saved.
+      // The seat is saved, and never says what the account itself is called.
       state = await ok(
         call('/api/game', '', undefined, hostToken),
         'host state',
       );
       assert.equal(state.players.length, 1);
-      assert.equal(state.players[0].name, 'Player B');
+      assert.equal(state.players[0].name, handles[1]);
       assert.equal(
         (await ok(call('/api/accounts', tB), 'B seats')).seats[0].code,
         code,
@@ -485,7 +486,7 @@ void test('Friends, invitations and ratings', async (context) => {
       );
       assert.deepEqual(
         state.players.map((p) => p.name),
-        ['Player B', 'Effie', 'Guest 1', 'Guest 2', 'Guest 3'],
+        [handles[1], 'Effie', 'Guest 1', 'Guest 2', 'Guest 3'],
       );
       for (let i = 0; i < 5; i++) {
         const p = state.players[i];

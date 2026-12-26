@@ -29,19 +29,21 @@ async function hubLook(page: Page): Promise<Look> {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const home = await readLook(page);
-  await page.goto('/account');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  const account = await readLook(page);
+  await page.goto('/account?tab=history');
+  await expect(
+    page.getByRole('heading', { name: 'Storyteller feedback' }),
+  ).toBeVisible();
+  const history = await readLook(page);
   const reference: Look = {
     page: home.page,
-    primary: [...new Set([...home.primary, ...account.primary])],
-    secondary: [...new Set([...home.secondary, ...account.secondary])],
-    panel: [...new Set([...home.panel, ...account.panel])],
-    field: [...new Set([...home.field, ...account.field])],
-    lowContrast: [...home.lowContrast, ...account.lowContrast],
-    oddGold: [...home.oddGold, ...account.oddGold],
+    primary: [...new Set([...home.primary, ...history.primary])],
+    secondary: [...new Set([...home.secondary, ...history.secondary])],
+    panel: [...new Set([...home.panel, ...history.panel])],
+    field: [...new Set([...home.field, ...history.field])],
+    lowContrast: [...home.lowContrast, ...history.lowContrast],
+    oddGold: [...home.oddGold, ...history.oddGold],
   };
-  expect(account.page, 'hub pages share a background').toBe(home.page);
+  expect(history.page, 'hub pages share a background').toBe(home.page);
   for (const part of ['primary', 'secondary', 'panel', 'field'] as const)
     expect.soft(reference[part], `hub ${part} has one style`).toHaveLength(1);
   expect.soft(reference.lowContrast, 'hub text contrast').toEqual([]);

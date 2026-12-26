@@ -376,7 +376,7 @@ for (const [label, viewport] of [
         await expect.poll(() => heard(page)).toContain('app.open');
         await page.reload();
         await expect(
-          page.getByRole('textbox', { name: 'Session code' }),
+          page.getByRole('textbox', { name: 'Enter A Code' }),
         ).toBeVisible();
         await passTime(page, 1_000);
         expect(await heard(page)).not.toContain('app.open');

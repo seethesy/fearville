@@ -8,6 +8,7 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-26',
+    id: '2026-12-26-b',
     points: [
       'The Puzzle Room has a new screen: pick a game by its picture, set the Difficulty Level from 1 to 10 and press Play. Levels 7 to 10 are new, with larger Escape Fearville boards and more liquids in the Alchemist’s Laboratory. The Sphinx’s Riddles stop at level 6 for now.',
       'Every puzzle has a clock now. Tap it to pause: the puzzle is hidden and the time stands still until you resume. Leaving the app pauses too.',
@@ -15,6 +16,18 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       'Save the puzzles you like and find them in the Saved tab.',
       'New: a campaign for Escape Fearville and for the Alchemist’s Laboratory. Follow the lane through the graveyard, ten puzzles each, all the way to the crypt.',
       'Puzzles no longer give hints, and the Ritual of Divination is taking a rest.',
+    ],
+  },
+  {
+    date: '2026-12-26',
+    points: [
+      'Play opens at the town gate. Type a table’s code on six stones, see whose table it is before you sit down, and watch the gate open as you enter. The Storyteller now picks the script while hosting.',
+      'Your profile is you, in a boat on the lake, with your level around the moon, a name plate and a badge for your rank. Your name, username, character and photo are all changed in one place.',
+      'On Social your friends sit around a campfire. Tap one to see how they play and when they were last here, or to invite them to your table.',
+      'History lists every game with your role and how it ended, and shows stars on the ones you can still rate.',
+      'The Rules page has shop signs for the scripts and a tile for every role and curse. Tap one for its night order, rulings and tips.',
+      'Settings save themselves as you change them.',
+      'Other players see your display name and username, never the name of your Google or Apple account.',
     ],
   },
   {

@@ -1,6 +1,6 @@
 // The Night Rite puzzle guides on the public rules page, at phone and desktop
-// width: every picture is a scene drawn with the live puzzle art and carries
-// its text alternative.
+// width: the card opens them all, and every picture is a scene drawn with the
+// live puzzle art and carries its text alternative.
 import { expect, test } from '@playwright/test';
 import {
   DESKTOP,
@@ -22,11 +22,10 @@ test.describe('with every puzzle game on', () => {
     for (const size of [PHONE, DESKTOP]) {
       await page.setViewportSize(size);
       await page.goto('/rules');
-      // The guides live on the Rules tab when the page has tabs.
-      const rulesTab = page.getByRole('button', { name: 'Rules', exact: true });
-      if (await rulesTab.count()) await rulesTab.click();
       const guides = page.getByRole('region', { name: 'Puzzle guides' });
-      await expect(guides).toBeVisible();
+      // The card opens every guide at once.
+      await expect(guides.getByRole('img').first()).toBeHidden();
+      await guides.getByRole('button', { name: 'Puzzle guides' }).click();
 
       for (const id of RITE_DIAGRAMS) {
         const picture = guides.getByRole('img', {
@@ -77,6 +76,7 @@ test.describe('with a puzzle game off', () => {
     await skipTutorials(page);
     await page.goto('/rules');
     const guides = page.getByRole('region', { name: 'Puzzle guides' });
+    await guides.getByRole('button', { name: 'Puzzle guides' }).click();
     await expect(guides.getByRole('heading', { level: 3 })).toHaveText([
       'Escape Fearville',
       'The Sphinx’s Riddles',

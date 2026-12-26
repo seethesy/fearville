@@ -9,6 +9,7 @@ import {
   audibleVolume,
   defaultPreferences,
   normalizePreferences,
+  normalizeSettings,
   normalizeSound,
   withMute,
   withVolume,
@@ -58,6 +59,14 @@ void test('a save of the volumes and mutes names only those, checked', () => {
   assert.throws(() => normalizeSound({ musicMuted: 1 }), /settings/);
   for (const value of [undefined, null, [], {}, { largerText: true }])
     assert.throws(() => normalizeSound(value), /settings/);
+});
+void test('a save of one setting names only that one, checked', () => {
+  assert.deepEqual(normalizeSettings({ reducedMotion: true, theme: 'x' }), {
+    reducedMotion: true,
+  });
+  assert.throws(() => normalizeSettings({ showOnline: 'no' }), /settings/);
+  for (const value of [undefined, null, [], {}, { theme: 'x' }])
+    assert.throws(() => normalizeSettings(value), /settings/);
 });
 void test('Music starts at 40 where nothing is saved, and a saved 0 stays 0', () => {
   assert.equal(defaultPreferences.music, 40);

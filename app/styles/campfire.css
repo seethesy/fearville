@@ -1,0 +1,224 @@
+/* The Social page: friends around the fire of the campfire scene, a friend's
+   card, and the letters and lists under the fire. */
+
+/* As tall as the fire and whoever sits in front of it (`--end`, in the
+   scene's units). `--above` is where the page's content starts. */
+.campfire {
+  --above: calc(76px + max(8px, env(safe-area-inset-top)));
+  position: relative;
+  height: calc(var(--end, 392) * var(--u) - var(--above));
+}
+@media (min-width: 801px) {
+  .campfire {
+    --above: 46px;
+  }
+}
+.camper {
+  position: absolute;
+  top: calc(var(--y) * var(--u) - var(--above));
+  left: calc(50% + (var(--x) - 195) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--w) * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  translate: -50% 0;
+}
+.camper :is(.portrait-stage, .player-avatar) {
+  width: 100%;
+  height: 100%;
+}
+.camper .portrait-stage {
+  filter: drop-shadow(
+    0 1px 6px color-mix(in srgb, var(--fire) 60%, transparent)
+  );
+}
+/* Out of the firelight. */
+.camper.is-away .portrait-stage,
+.friend-avatar.is-away .portrait-stage {
+  filter: brightness(0.52) saturate(0.7);
+}
+.camper b {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  width: calc(84 * var(--u));
+  overflow: hidden;
+  color: var(--bright);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 3px var(--night),
+    0 0 6px var(--night);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.camper.is-back b {
+  top: auto;
+  bottom: calc(100% + 1px);
+}
+.camper.is-away b {
+  color: var(--soft);
+}
+
+.campfire-page {
+  display: grid;
+  gap: 14px;
+  max-width: 620px;
+  margin: 0 auto;
+}
+/* An invitation or a friend request. */
+.letter {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
+}
+.letter-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.letter-head > :last-child {
+  min-width: 0;
+}
+.letter .letter-head h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.letter-head h2 a {
+  color: inherit;
+}
+.letter-head p {
+  margin: 2px 0 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.letter-ways {
+  display: flex;
+  gap: 8px;
+}
+.letter-ways > button {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 8px;
+}
+
+.friend-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 10px;
+}
+.friend-list .friend-list-head h2 {
+  margin: 0;
+}
+.friend-list-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.friend-list ul,
+.other-players ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.friend-line {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+  color: var(--text);
+  text-align: left;
+}
+.friend-line-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.friend-line-name strong {
+  overflow: hidden;
+  color: var(--bright);
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend-line-name small {
+  font-size: 0.875rem;
+}
+.friend-line-games {
+  color: var(--mute);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.friend-line-games b {
+  display: block;
+  color: var(--gold);
+  font-size: 1.125rem;
+}
+.other-players li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.other-players li > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.other-players small {
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+
+/* A friend's card. */
+.friend-card {
+  --popup-width: 372px;
+}
+.friend-card-picture {
+  display: grid;
+  place-items: center;
+  margin: -14px 0 -6px;
+}
+.friend-card-picture :is(.portrait-stage, .player-avatar) {
+  width: 132px;
+  height: 132px;
+}
+.friend-card-seen {
+  margin: -6px 0 0;
+  text-align: center;
+}
+.friend-card-seen:empty {
+  display: none;
+}
+.friend-card-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+/* What the invitation says, under both buttons. */
+.friend-card-ways > :is(.friend-card-say, .error) {
+  grid-column: 1 / -1;
+  order: 1;
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.friend-card-say:empty {
+  display: none;
+}

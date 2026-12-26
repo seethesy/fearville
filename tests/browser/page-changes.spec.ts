@@ -19,7 +19,7 @@ const TABS = [
   { name: 'Puzzles', path: '/puzzles', title: 'Puzzle Room' },
   { name: 'Social', path: '/friends', title: '' },
   { name: 'Rules', path: '/rules', title: 'Know the town.' },
-  { name: 'Profile', path: '/account', title: 'Your place in the town.' },
+  { name: 'Profile', path: '/account', title: 'Profile' },
 ] as const;
 
 const link = (page: Page, name: string) =>
@@ -227,7 +227,8 @@ test('an answer that arrives after another tab was pressed does not move the vie
     await made;
     await route.fulfill({ json: {} });
   });
-  await page.getByRole('button', { name: 'Storytell a private table' }).click();
+  await page.getByRole('button', { name: 'Sandbox' }).click();
+  await page.getByRole('button', { name: 'Open the sandbox' }).click();
   await link(page, 'Rules').click();
   await expectTab(page, TABS[3]);
   answerTable();
@@ -253,7 +254,7 @@ test('leaving a table by a tab closes its socket and keeps nothing of it', async
   await expectTab(page, TABS[0]);
   await mark(page);
   const socket = page.waitForEvent('websocket');
-  await page.getByRole('link', { name: 'Return to game' }).click();
+  await page.getByRole('button', { name: 'Rejoin' }).first().click();
   await expect(tabs).toBeVisible();
   const table = await socket;
   const read = (await (await page.request.get('/api/game')).json()) as {
@@ -316,11 +317,10 @@ test('a page opens at the address its link names, also from itself', async ({
   await expect(page).toHaveURL(/tab=history$/);
   await link(page, 'Profile').click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByRole('heading', { name: 'Past games' })).toHaveCount(
-    0,
-  );
+  const games = page.getByRole('heading', { name: 'Games' });
+  await expect(games).toHaveCount(0);
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Past games' })).toBeVisible();
+  await expect(games).toBeVisible();
   expect(await kept(page)).toBe(true);
 });
 
