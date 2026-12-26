@@ -13,7 +13,8 @@ import { UiText } from '@/components/ui-text';
 import { showNotice } from '@/components/short-notice';
 import { type TableContext } from './display.tsx';
 import { SeatedChip } from './seated-chip.tsx';
-import { useBannerChange } from './moments.tsx';
+import { usePhaseSign } from './moments.tsx';
+import { PhaseSign } from './phase-sign.tsx';
 import {
   distributionText,
   phaseHeadline,
@@ -54,17 +55,17 @@ export function PhaseBanner({
 >) {
   const { title, day } = phaseHeadline(game);
   const page = tab === 'flow' ? null : pageTitle(game, tab);
-  // A change of phase by day: the old title rises out, the new one in.
-  const change = useBannerChange(game, title);
-  const changing = page ? null : change;
+  // A new phase by day: its sign drops in, and the title follows it.
+  const sign = usePhaseSign(game, title);
   const controls = game.host
     ? game.controls.filter((c) => TIMER_ACTIONS.includes(c.action))
     : [];
   return (
     <div
-      className={changing ? 'phase-band is-changing' : 'phase-band'}
+      className={sign && !page ? 'phase-band is-changing' : 'phase-band'}
       data-page={page ? '' : undefined}
     >
+      {sign && <PhaseSign key={sign} name={title} />}
       {/* A phone has the clock in its top row, beside the buttons. */}
       {timer && !compact && <TableClock timer={timer} clock={clock} />}
       <div className="phase-banner">
@@ -91,14 +92,7 @@ export function PhaseBanner({
           {timer?.note && <span className="phase-note">{timer.note}</span>}
           {!page && <TableFacts game={game} />}
         </div>
-        <div className="phase-title">
-          {changing && (
-            <span className="phase-title-ghost" aria-hidden="true">
-              {changing.from}
-            </span>
-          )}
-          <h1 key={changing?.key}>{page ?? title}</h1>
-        </div>
+        <h1>{page ?? title}</h1>
       </div>
       {controls.length > 0 && (
         <div className="timer-actions" data-tutorial="timer-actions">

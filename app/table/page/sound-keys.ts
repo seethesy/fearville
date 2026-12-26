@@ -55,7 +55,7 @@ export function tableChangeSounds(
 ): SoundCall[] {
   const sounds: SoundCall[] = [];
   const banner = bannerKey(after);
-  // Nightfall and dawn have their own cue with the title card.
+  // Nightfall and dawn have their own cue with the change of sky.
   if (
     banner &&
     banner !== bannerKey(before) &&
@@ -193,7 +193,7 @@ export function countdownSound(
   return null;
 }
 
-/** The cue of a title card: the game's start on its first night, nightfall
+/** The cue of a change of sky: the game's start on its first night, nightfall
  * on every later one (night and dusk are one boundary), dawn by day. */
 export function titleSound(moment: TitleMoment): SoundEvent {
   if (moment.kind === 'dawn') return 'dawn.announce';

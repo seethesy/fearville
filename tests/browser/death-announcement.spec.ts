@@ -1,7 +1,7 @@
 // A public death is announced on every device that shows it: the player's
 // portrait and name move to the centre and two strokes cross the portrait
 // out (the first at 1.8 s), then the screen the table shows for that moment
-// appears. At dawn the title card comes first. A tap ends it on that device
+// appears. At dawn the sunrise comes first. A tap ends it on that device
 // only; a reload or a rewind never replays it; under Reduce motion nothing
 // moves.
 import {
@@ -187,7 +187,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('dawn plays the title card, then the death on the Storyteller’s and a player’s device, then the dawn dialog; a tap ends it on one device, and a reload does not replay it', async ({
+    test('dawn plays the sunrise, then the death on the Storyteller’s and a player’s device, then the dawn dialog; a tap ends it on one device, and a reload does not replay it', async ({
       page,
     }) => {
       test.setTimeout(120_000);
@@ -202,11 +202,11 @@ for (const [label, viewport] of [
 
       for (const device of [page, player]) {
         await expect(card(device)).toHaveText(/Dawn\s*Day 2/);
-        // The death waits for the card; the dawn dialog waits for both.
+        // The death waits for the sunrise; the dawn dialog waits for both.
         await expect(announcement(device)).toHaveCount(0);
         await expect(dawnDialog(device)).toHaveCount(0);
       }
-      await passTime(page, 2_500);
+      await passTime(page, 3_200);
       for (const device of [page, player]) {
         await expect(announcement(device)).toBeVisible();
         await expect(announcement(device)).toContainText(victim);

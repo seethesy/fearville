@@ -21,7 +21,7 @@ import {
 const host = { id: 'host', host: true };
 const NOW = Date.now();
 
-void test('a night has the nightfall card and each day its dawn card, the same for everyone', () => {
+void test('a night has its nightfall and each day its sunrise, the same for everyone', () => {
   const night = buildFixture('night-2-no-rite', NOW);
   const seat = night.players[2].id;
   const card = titleMoment(view(night, host, 1, NOW));
@@ -36,7 +36,7 @@ void test('a night has the nightfall card and each day its dawn card, the same f
   const dawn = titleMoment(view(day, host, 1, NOW));
   assert.equal(dawn?.kind, 'dawn');
   assert.equal(dawn?.number, 1);
-  // Every phase of one day shares its dawn card, so moving through the
+  // Every phase of one day shares its sunrise, so moving through the
   // day plays none.
   execute(day, host, { action: 'advance' }, NOW + 1);
   assert.equal(view(day, host, 2, NOW).phase, 'nomination');
@@ -48,7 +48,7 @@ void test('a night has the nightfall card and each day its dawn card, the same f
   );
 });
 
-void test('a card belongs to its game: the same night of a later game is a new event', () => {
+void test('a change of sky belongs to its game: the same night of a later game is a new event', () => {
   const g = buildFixture('night-2-no-rite', NOW);
   const first = titleMoment(view(g, host, 1, NOW))?.key;
   g.gameStartedAt = (g.gameStartedAt ?? 0) + 1;
@@ -138,6 +138,10 @@ void test('an execution is announced once its death is public, until the next da
 });
 
 void test('one death lasts the death length with its first stroke at 1.8 s; each further death adds its extra', () => {
+  assert.deepEqual(
+    [MOTION.nightfall, MOTION.sunrise, MOTION.phaseSign],
+    [2400, 3200, 1800],
+  );
   assert.equal(deathLength(1), MOTION.death);
   assert.equal(deathLength(3), MOTION.death + 2 * MOTION.deathExtra);
   assert.equal(strokeAt(0), 1800);
@@ -153,7 +157,7 @@ void test('the banner change belongs to each day phase but Discovery, and to eac
   }
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(keys.every(Boolean));
-  // The night and dawn have the title card instead.
+  // The night and dawn turn the sky instead.
   for (const fixture of ['night-2-no-rite', 'discovery', 'lobby'] as const)
     assert.equal(
       bannerKey(view(buildFixture(fixture, NOW), host, 1, NOW)),

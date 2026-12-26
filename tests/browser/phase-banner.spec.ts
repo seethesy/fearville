@@ -245,12 +245,11 @@ test('the Storyteller prepares the game by night while the players wait in the s
   await expect(scene(page)).toHaveAttribute('data-place', 'square');
 });
 
-// By day a phase change animates the banner's title: the old title rises
-// out as a ghost no pointer reaches, the new one rises in, within about
-// half a second. The new phase's controls work at once; the night and dawn
-// have their title card instead; a reload and Reduce motion show the new
-// phase without it.
-const ghost = (page: Page) => page.locator('.phase-title-ghost');
+// By day a new phase's name drops in on a sign over the title and lifts away
+// again within 1.8 s. No tap stops at it, so the new phase's controls work at
+// once; the night and dawn turn the sky instead; a reload and Reduce motion
+// show the new phase without it.
+const sign = (page: Page) => page.getByTestId('phase-sign');
 
 for (const [label, viewport] of [
   ['phone', PHONE],
@@ -263,7 +262,7 @@ for (const [label, viewport] of [
       await controlTime(page);
     });
 
-    test('Discussion to Nominations rises the new title in on the Storyteller’s and a player’s device, and a reload shows it still', async ({
+    test('Discussion to Nominations drops the sign in on the Storyteller’s and a player’s device, and a reload shows none', async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -276,19 +275,19 @@ for (const [label, viewport] of [
       await expect(heading(player)).toHaveText('Discussion');
 
       await page.getByRole('button', { name: 'Open nominations' }).click();
-      // Both devices at once: each change lasts about half a second.
+      // Both devices at once: the page is the new phase's at once.
       await Promise.all(
         [page, player].map(async (device) => {
-          await expect(ghost(device)).toHaveText('Discussion');
+          await expect(sign(device)).toHaveText('Nominations');
           await expect(heading(device)).toHaveText('Nominations');
         }),
       );
-      await passTime(page, 600);
+      await passTime(page, 1_800);
       for (const device of [page, player])
-        await expect(ghost(device)).toHaveCount(0);
+        await expect(sign(device)).toHaveCount(0);
       await player.reload();
       await expect(heading(player)).toHaveText('Nominations');
-      await expect(ghost(player)).toHaveCount(0);
+      await expect(sign(player)).toHaveCount(0);
       await player.close();
     });
 
@@ -299,15 +298,15 @@ for (const [label, viewport] of [
       await open(page, 'discussion');
       const open_ = page.getByRole('button', { name: 'Open nominations' });
       await open_.click();
-      await expect(ghost(page)).toBeVisible();
+      await expect(sign(page)).toBeVisible();
       await expect(open_).toHaveCount(0);
-      await expect(ghost(page)).toHaveCSS('pointer-events', 'none');
-      // Pressed while the title still moves.
+      await expect(sign(page)).toHaveCSS('pointer-events', 'none');
+      // Pressed while the sign still hangs there.
       await page.getByRole('button', { name: 'Close nominations' }).click();
       await expect(heading(page)).toHaveText('Execution review');
     });
 
-    test('starting a night shows the title card and no banner change', async ({
+    test('starting a night turns the sky and shows no sign', async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -328,7 +327,7 @@ for (const [label, viewport] of [
       await page.getByRole('button', { name: 'Start the night' }).click();
       await expect(page.getByTestId('title-card')).toBeVisible();
       await expect(heading(page)).toHaveText('Night 2');
-      await expect(ghost(page)).toHaveCount(0);
+      await expect(sign(page)).toHaveCount(0);
       await expect(page.locator('.phase-band.is-changing')).toHaveCount(0);
     });
 
@@ -338,7 +337,7 @@ for (const [label, viewport] of [
       await open(page, 'discussion');
       await page.getByRole('button', { name: 'Open nominations' }).click();
       await expect(heading(page)).toHaveText('Nominations');
-      await expect(ghost(page)).toHaveCount(0);
+      await expect(sign(page)).toHaveCount(0);
       expect(
         await heading(page).evaluate((el) => el.getAnimations().length),
       ).toBe(0);

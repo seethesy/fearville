@@ -32,17 +32,17 @@ const DAY_PHASES = [
 
 const gameOf = (game: MomentGame) => `${game.code}:${game.gameStartedAt ?? 0}`;
 
-/** The title card a phase shows: nightfall at night, dawn by day. */
+/** The change of sky a phase brings: nightfall at night, sunrise by day. */
 export type TitleMoment = {
   key: string;
   kind: 'night' | 'dawn';
-  /** The night's or the day's number, as the card names it. */
+  /** The night's or the day's number, as its title names it. */
   number: number;
 };
 
 /**
- * The title card of the phase on screen. A night has its own; every day
- * phase shares its day's dawn card, so only the change from night to day
+ * The change of sky of the phase on screen. A night has its own; every day
+ * phase shares its day's sunrise, so only the change from night to day
  * (or from day to night) plays one.
  */
 export function titleMoment(game: MomentGame): TitleMoment | null {
@@ -121,7 +121,7 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
 }
 
 /**
- * The event of the phase banner's title change: every phase but the night,
+ * The event of the phase sign: every phase but the night,
  * Discovery (reached at dawn) and the lobby and game end, which have their
  * own moments. Repeated phases of one day differ by the ballot.
  */

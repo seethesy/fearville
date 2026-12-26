@@ -44,7 +44,7 @@ void test('a day phase change asks for the phase cue once, named by its event', 
   assert.deepEqual(tableChangeSounds(after, after), []);
 });
 
-void test('nightfall and dawn are left to their title card', () => {
+void test('nightfall and dawn are left to their change of sky', () => {
   const day = buildFixture('day-review', NOW);
   const before = view(day, host, 1, NOW);
   const after = {

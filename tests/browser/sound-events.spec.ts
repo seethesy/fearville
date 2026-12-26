@@ -1,5 +1,5 @@
 // Which sounds each device asks for. The table's sounds play on the
-// Storyteller's device only: nightfall starts with its title card, and a
+// Storyteller's device only: nightfall starts with the turning sky, and a
 // reload does not replay it. A player's phone asks for no table sound; its
 // night prompt vibrates instead. A device plays its own feedback: a tap for
 // a press the server accepts, one knock per tab change, the organ with the
@@ -37,7 +37,7 @@ type Heard = { event: string; occurrence?: string; at: number };
 type Ears = { sounds: Heard[]; vibrations: number; cardAt: number | null };
 
 /** Record every sound this page asks for, every vibration, and when the
- * title card first shows. Each document starts a fresh record. */
+ * sky first turns. Each document starts a fresh record. */
 async function listen(page: Page) {
   await page.addInitScript(() => {
     const ears: Ears = { sounds: [], vibrations: 0, cardAt: null };
@@ -54,7 +54,7 @@ async function listen(page: Page) {
       },
     });
     new MutationObserver(() => {
-      if (ears.cardAt === null && document.querySelector('.title-card'))
+      if (ears.cardAt === null && document.querySelector('.sky-change'))
         ears.cardAt = performance.now();
     }).observe(document, { childList: true, subtree: true });
   });
@@ -124,10 +124,10 @@ for (const [label, viewport] of [
     test.beforeEach(({ page }) => controlTime(page));
 
     test.describe('the table', () => {
-      // The title card is a moment, and every spec starts past the moments.
+      // The change of sky is a moment, and every spec starts past the moments.
       test.beforeEach(({ context }) => motionOn(context));
 
-      test('nightfall sounds on the Storyteller’s device with its title card and on no player’s; a reload does not replay it', async ({
+      test('nightfall sounds on the Storyteller’s device as the sky turns and on no player’s; a reload does not replay it', async ({
         page,
       }) => {
         await listen(page);

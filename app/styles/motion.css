@@ -9,7 +9,6 @@
   --motion-popup: 230ms;
   --motion-page-fade: 190ms;
   --motion-page-slide: 300ms;
-  --motion-banner: 560ms;
   --motion-flare: 500ms;
   --motion-plank: 300ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -24,7 +23,6 @@
     --motion-popup: 0ms;
     --motion-page-fade: 0ms;
     --motion-page-slide: 0ms;
-    --motion-banner: 0ms;
     --motion-flare: 0ms;
     --motion-plank: 0ms;
   }
@@ -37,7 +35,6 @@
   --motion-popup: 0ms;
   --motion-page-fade: 0ms;
   --motion-page-slide: 0ms;
-  --motion-banner: 0ms;
   --motion-flare: 0ms;
   --motion-plank: 0ms;
 }
@@ -412,70 +409,125 @@ html[data-first-open='reopen'] body {
   position: relative;
 }
 
-/* Title card: nightfall and dawn. 2.5s (MOTION.titleCard): the card fades
-   in, the sun and moon trade places, the name rises, and the card fades
-   out over the new phase. */
-.title-card {
-  animation:
-    moment-fade-in 340ms linear both,
-    moment-fade-out 400ms linear 2100ms forwards;
+/* Nightfall and sunrise (app/table/page/sky-change.tsx, lengths in MOTION):
+   the scene turns by itself (components/sky-moves.ts) while the page over it
+   is out of sight and comes back at the end. What opens during it waits out
+   of sight too. */
+[data-sky='clear']
+  :is(.table-shell > :not(.scene), body > [data-base-ui-portal]) {
+  animation: moment-fade-out 240ms linear both;
 }
-.title-card > .title-card-sky {
+[data-sky='back']
+  :is(.table-shell > :not(.scene), body > [data-base-ui-portal]) {
+  animation: moment-fade-in 400ms linear both;
+}
+/* On the table's other pages the whole scene stands in for their strip. */
+[data-sky-open] .table-shell > .scene {
+  position: fixed;
+}
+[data-sky-open] .table-shell > .scene .scene-sky {
+  /* Over its place for a scrolled page. */
+  animation: none !important;
+  transform: none !important;
+}
+.sky-change {
+  overflow: hidden;
+}
+.sky-change > .sky-cover {
   position: absolute;
   inset: 0;
+  background: var(--night);
+  opacity: 0;
 }
-.title-card.is-night > .title-card-sky {
-  background:
-    radial-gradient(
-      circle at 50% 38%,
-      color-mix(in srgb, var(--gold-top) 17%, transparent),
-      transparent 210px
-    ),
-    linear-gradient(var(--teal-top), var(--slate-end) 62%, var(--night));
+.sky-change > .sky-bat {
+  position: absolute;
+  left: 0;
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  animation: sky-bat linear both;
 }
-.title-card.is-dawn > .title-card-sky {
-  background: radial-gradient(
-    ellipse 130% 90% at 50% 100%,
-    color-mix(in srgb, var(--gold-end) 85%, var(--amber)),
-    var(--amber) 32%,
-    var(--slate-top) 72%,
-    var(--slate-end)
-  );
+.sky-bat svg {
+  display: block;
+  width: 100%;
+  fill: var(--night);
+  transform-origin: 50% 40%;
+  animation: sky-flap 240ms ease-in-out infinite;
 }
-.title-card-orb {
+.sky-change > .sky-words {
+  position: absolute;
+  inset: 46% 0 auto;
   display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  margin-bottom: 6px;
-  color: var(--gold-top);
-  filter: drop-shadow(0 0 16px var(--fire));
+  justify-items: center;
+  gap: 6px;
 }
-.title-card-orb > svg {
-  grid-area: 1 / 1;
-  width: 56px;
-  height: 56px;
+.sky-words::before {
+  content: '';
+  position: absolute;
+  inset: -70px 0;
+  background: radial-gradient(
+    ellipse 60% 50%,
+    color-mix(in srgb, var(--night) 90%, transparent),
+    color-mix(in srgb, var(--night) 56%, transparent) 45%,
+    transparent 72%
+  );
+  animation: moment-fade-in 400ms linear 300ms both;
 }
-.title-card-before {
-  animation: title-card-orb-out 420ms ease-in 380ms both;
+[data-sky='back'] .sky-words::before {
+  animation: moment-fade-out 300ms linear both;
 }
-.title-card-after {
-  animation: title-card-orb-in 480ms var(--ease-out) 640ms both;
+.sky-words > * {
+  position: relative;
 }
-.title-card-line {
-  color: var(--soft);
-  font-size: 1.125rem;
-  animation: moment-rise-10 300ms var(--ease-out) 700ms both;
+.sky-line {
+  color: var(--gold);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  text-shadow: 0 2px 6px var(--night);
+  animation: moment-rise-10 300ms var(--ease-out) 520ms both;
 }
-.title-card-name {
+.sky-name {
+  color: var(--bright);
   font-family: var(--font-heading);
   font-size: clamp(4rem, 9vw, 5.5rem);
-  line-height: 1.05;
-  color: var(--bright);
+  line-height: 1;
   text-shadow:
-    0 2px 8px var(--night),
-    0 0 24px var(--night);
-  animation: moment-rise-14 380ms var(--ease-out) 800ms both;
+    0 3px 10px var(--night),
+    0 0 26px color-mix(in srgb, var(--gold) 32%, transparent);
+  animation: sky-land 300ms cubic-bezier(0.3, 0, 0.2, 1) 1030ms both;
+}
+.sky-change.is-dawn .sky-line {
+  animation-delay: 1000ms;
+}
+.sky-change.is-dawn .sky-name {
+  animation-delay: 1300ms;
+}
+@media (min-width: 801px) {
+  /* Under the scene's own middle, beside where the sidebar comes back. */
+  .sky-change > .sky-words {
+    left: var(--nav-width);
+  }
+}
+@keyframes sky-land {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes sky-bat {
+  from {
+    transform: translate(calc(-100% - 20px), calc(40 * var(--u)));
+  }
+  50% {
+    transform: translate(50vw, calc(var(--climb) * 0.4 * var(--u)));
+  }
+  to {
+    transform: translate(calc(100vw + 30px), calc(var(--climb) * var(--u)));
+  }
+}
+@keyframes sky-flap {
+  50% {
+    transform: scaleY(0.35);
+  }
 }
 @keyframes moment-fade-in {
   from {
@@ -499,19 +551,6 @@ html[data-first-open='reopen'] body {
     transform: translateY(14px);
   }
 }
-@keyframes title-card-orb-out {
-  to {
-    opacity: 0;
-    transform: rotate(80deg) scale(0.5);
-  }
-}
-@keyframes title-card-orb-in {
-  from {
-    opacity: 0;
-    transform: rotate(-80deg) scale(0.5);
-  }
-}
-
 /* Death announcement: Crossed out. --moment-length is the whole
    announcement (MOTION.death, plus MOTION.deathExtra per further death);
    each player's --stroke is when their first stroke lands; --from is
@@ -705,34 +744,74 @@ html[data-first-open='reopen'] body {
   }
 }
 
-/* Phase banner: by day, the old title moves up and fades out, the new one
-   rises in and the page below fades in to the new phase, within
-   --motion-banner (0 under Reduce motion). The clock is not animated, and
-   the old title is a ghost no pointer reaches. */
-.phase-title {
-  display: grid;
-  min-width: 0;
-}
-.phase-title > * {
-  grid-area: 1 / 1;
-}
-.phase-title-ghost {
-  font-family: var(--font-heading);
+/* Phase sign (app/table/page/phase-sign.tsx): by day a new phase's name
+   drops in on two chains and lifts away for the page's title, within
+   MOTION.phaseSign. The page under it works at once: no tap stops here. */
+.phase-sign {
+  position: fixed;
+  top: 0;
+  z-index: 45;
+  padding-top: calc(56px + env(safe-area-inset-top));
+  filter: drop-shadow(
+    0 9px 12px color-mix(in srgb, var(--night) 70%, transparent)
+  );
   pointer-events: none;
-  animation: phase-title-out calc(var(--motion-banner) * 0.3) ease-in both;
+  translate: -50%;
+  animation:
+    phase-sign-drop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) 40ms both,
+    phase-sign-lift 260ms ease-in 1350ms forwards;
+}
+.phase-sign strong {
+  display: block;
+  min-width: 210px;
+  max-width: calc(100vw - 40px);
+  padding: 12px 26px 15px;
+  border-radius: 14px;
+  background: var(--frame-gold);
+  box-shadow:
+    inset 0 0 0 2px var(--gold-line),
+    0 0 0 2.5px var(--ink);
+  color: var(--gold);
+  font-family: var(--font-heading);
+  font-size: 2.125rem;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 2px 5px var(--night);
+}
+/* The chains, and as much again above for the bounce. */
+.phase-sign::before,
+.phase-sign::after {
+  content: '';
+  position: absolute;
+  top: -60px;
+  left: 28px;
+  width: 8px;
+  height: calc(118px + env(safe-area-inset-top));
+  background: radial-gradient(
+      ellipse 3px 6px at 50% 50%,
+      transparent 38%,
+      var(--gold-line) 42% 78%,
+      var(--ink) 82% 100%,
+      transparent 102%
+    )
+    0 0 / 8px 12px;
+}
+.phase-sign::after {
+  left: auto;
+  right: 28px;
 }
 .phase-band.is-changing h1 {
-  animation: moment-rise-14 calc(var(--motion-banner) * 0.46) var(--ease-out)
-    calc(var(--motion-banner) * 0.36) both;
+  animation: moment-rise-8 260ms var(--ease-out) 1510ms both;
 }
-.phase-band.is-changing ~ * {
-  animation: moment-fade-in calc(var(--motion-banner) * 0.41) linear
-    calc(var(--motion-banner) * 0.2) both;
+@keyframes phase-sign-drop {
+  from {
+    transform: translateY(-170px);
+  }
 }
-@keyframes phase-title-out {
+@keyframes phase-sign-lift {
   to {
-    opacity: 0;
-    transform: translateY(-12px);
+    transform: translateY(-170px);
   }
 }
 

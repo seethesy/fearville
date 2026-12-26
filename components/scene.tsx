@@ -309,14 +309,23 @@ const PICTURES: Record<Place, () => ReactNode> = {
       <Fog top={300} height={70} slow />
     </>
   ),
-  // The sun stands between the sky and the roofs, so it can rise.
+  // The sun stands between the sky and the roofs, so it can rise. The dusk,
+  // the flush of red and the rays show only while it does (sky-moves.ts).
   day: () => (
     <>
       <Art src="day-sky.webp" at={[0, 0, 390, 400]} />
+      <i className="scene-flush" />
+      <i className="scene-dusk" />
+      <i
+        className="scene-at scene-rays"
+        style={style({ '--x': 4, '--y': -160, '--w': 600, '--h': 600 })}
+      />
       <i
         className="scene-at scene-sun"
         style={style({ '--x': 184, '--y': 20, '--w': 240, '--h': 240 })}
-      />
+      >
+        <b className="scene-sun-low" />
+      </i>
       <Art src="day-town.webp" at={[0, 0, 390, 400]} className="scene-town" />
       <Ground y={400} />
       <Birds of={DAY_BIRDS} />

@@ -19,7 +19,7 @@
   user-select: none;
 }
 /* A low strip behind the title of a table's other pages. */
-.scene[data-strip] {
+:root:not([data-sky-open]) .scene[data-strip] {
   height: min(calc(210 * var(--u)), 100dvh);
 }
 /* The night sky: tokens alone, so it stands when a picture does not load. */
@@ -216,7 +216,7 @@
     var(--night)
   );
 }
-.table-shell > .scene[data-strip] .scene-dim {
+:root:not([data-sky-open]) .table-shell > .scene[data-strip] .scene-dim {
   background: linear-gradient(
     color-mix(in srgb, var(--night) 62%, transparent),
     color-mix(in srgb, var(--night) 48%, transparent) 40%,
@@ -290,6 +290,92 @@
       color-mix(in srgb, var(--gold-top) 32%, transparent) 25%,
       transparent 50%
     );
+}
+/* What only a sunrise shows: the night it chases off, a flush of red over
+   the roofs, its rays, and the sun itself low and red. */
+.scene-dusk,
+.scene-flush {
+  position: absolute;
+  inset: 0 -100vw auto;
+  height: calc(400 * var(--u));
+  opacity: 0;
+}
+.scene-dusk {
+  background: linear-gradient(
+    var(--night),
+    var(--slate-end) 45%,
+    var(--plate-top) 72%,
+    var(--teal-top)
+  );
+}
+.scene-flush {
+  background: radial-gradient(
+    ellipse calc(340 * var(--u)) calc(170 * var(--u)) at
+      calc(50% + 39 * var(--u)) 58%,
+    color-mix(in srgb, var(--fire) 80%, transparent),
+    color-mix(in srgb, var(--red-top) 56%, transparent) 45%,
+    color-mix(in srgb, var(--red-end) 30%, transparent) 75%,
+    transparent
+  );
+}
+.scene-rays {
+  --ray: var(--gold-top);
+  border-radius: 50%;
+  background: conic-gradient(
+    transparent 5deg,
+    color-mix(in srgb, var(--ray) 28%, transparent) 12deg,
+    transparent 19deg,
+    transparent 33deg,
+    color-mix(in srgb, var(--ray) 19%, transparent) 38deg,
+    transparent 43deg,
+    transparent 52deg,
+    color-mix(in srgb, var(--ray) 31%, transparent) 61deg,
+    transparent 70deg,
+    transparent 86deg,
+    color-mix(in srgb, var(--ray) 20%, transparent) 92deg,
+    transparent 98deg,
+    transparent 110deg,
+    color-mix(in srgb, var(--ray) 27%, transparent) 118deg,
+    transparent 126deg,
+    transparent 143deg,
+    color-mix(in srgb, var(--ray) 24%, transparent) 150deg,
+    transparent 157deg,
+    transparent 172deg,
+    color-mix(in srgb, var(--ray) 30%, transparent) 182deg,
+    transparent 192deg,
+    transparent 207deg,
+    color-mix(in srgb, var(--ray) 18%, transparent) 212deg,
+    transparent 217deg,
+    transparent 228deg,
+    color-mix(in srgb, var(--ray) 27%, transparent) 236deg,
+    transparent 244deg,
+    transparent 255deg,
+    color-mix(in srgb, var(--ray) 22%, transparent) 262deg,
+    transparent 269deg,
+    transparent 280deg,
+    color-mix(in srgb, var(--ray) 32%, transparent) 290deg,
+    transparent 300deg,
+    transparent 313deg,
+    color-mix(in srgb, var(--ray) 19%, transparent) 318deg,
+    transparent 323deg,
+    transparent 336deg,
+    color-mix(in srgb, var(--ray) 27%, transparent) 344deg,
+    transparent 352deg
+  );
+  opacity: 0;
+  mask: radial-gradient(#000 8%, transparent 62%);
+}
+.scene-sun-low {
+  position: absolute;
+  left: calc(95 * var(--u));
+  top: calc(95 * var(--u));
+  width: calc(50 * var(--u));
+  height: calc(50 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(var(--gold-top), var(--fire) 70%, var(--red-top));
+  box-shadow: 0 0 calc(26 * var(--u)) calc(8 * var(--u))
+    color-mix(in srgb, var(--fire) 62%, transparent);
+  opacity: 0;
 }
 .scene-eyelids path {
   fill: color-mix(in srgb, var(--traveler-text) 82%, var(--ink));
