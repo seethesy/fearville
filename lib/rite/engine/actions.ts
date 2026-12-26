@@ -132,7 +132,7 @@ export function riteAction(
   if (c.action === 'riteNotes') {
     check(
       s.state.type === 'grid' && validPlacements(c.placements, s.state.scope),
-      'Choose five different characters, places, and activities.',
+      'Use each suspect and activity once, and leave the killing where it is.',
     );
     s.state.placements[actor.id] = structuredClone(c.placements);
     return 'Working board saved.';

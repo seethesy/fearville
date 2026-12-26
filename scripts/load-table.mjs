@@ -7,7 +7,9 @@ import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { TableConnection } from '../lib/game/socket-client.ts';
 import { boardMoves } from '../lib/rite/board.ts';
+import { openStreet } from '../lib/rite/grid/answers.ts';
 import { pour } from '../lib/rite/lab.ts';
+import { put } from '../lib/rite/placing.ts';
 import { claimSeats } from '../tests/claim-seats.ts';
 import { startPicks } from '../tests/start-picks.ts';
 import { dealCommands } from '../lib/staging/role-set.ts';
@@ -328,11 +330,11 @@ async function riteBurst(table) {
           : puzzle.type === 'grid'
             ? {
                 action: 'riteNotes',
-                placements: Array.from({ length: 5 }, (_, location) => ({
-                  location,
-                  character: location,
-                  activity: location,
-                })),
+                placements: put(
+                  openStreet(puzzle.scope),
+                  { kind: 'character', value: puzzle.scope.suspects[0] },
+                  puzzle.scope.places[0],
+                ),
               }
             : { action: 'riteRitualPick', altar: puzzle.altar };
     return [
