@@ -20,10 +20,28 @@ const said = (vote: boolean | null) =>
  * than the question in front of them: the vote, and the end of the day.
  */
 export function tellerTitle(
-  game: Pick<GameView, 'host' | 'phase' | 'active' | 'players'>,
+  game: Pick<
+    GameView,
+    'host' | 'phase' | 'active' | 'players' | 'ballots' | 'execution'
+  > &
+    Pick<Partial<GameView>, 'ruling'>,
 ): string | null {
   if (!game.host) return null;
-  const name = (id: string) => game.players.find((p) => p.id === id)?.name;
+  const player = (id: string) => game.players.find((p) => p.id === id);
+  const name = (id: string) => player(id)?.name ?? '';
+  if (game.phase === 'dayReview' && game.ruling) {
+    const { ruled, why, about } = game.ruling;
+    if (ruled === 'execution')
+      return `${name(game.execution)} ${player(game.execution)?.alive ? 'lives' : 'is dead'}`;
+    if (ruled === 'none') return 'No execution';
+    if (why === 'pardoned') return `${name(about)} is pardoned`;
+    if (why === 'shielded') return `${name(about)} is shielded`;
+    if (why === 'dead') return `${name(about)} is already dead`;
+    if (why === 'tied') return 'A tie';
+    if (why === 'none')
+      return game.ballots.length ? 'Not enough votes' : 'End of the day';
+    return 'Enough votes';
+  }
   if (game.phase === 'voting' && game.active)
     return `Execute ${name(game.active.target)}?`;
   return null;

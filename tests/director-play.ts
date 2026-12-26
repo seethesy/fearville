@@ -15,6 +15,8 @@ import type { Command, Game } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { FakeTable, type TableEvent } from './director-table.ts';
 import { playTurns } from './rite-play.ts';
+import { dayLeader, ruledToday } from '../lib/game/engine/ruling.ts';
+import { followVotes, nightOrWinner } from './end-day.ts';
 
 const host = { id: 'host', host: true };
 export const seat = (n: number) => ({ id: seatId(n), host: false });
@@ -263,7 +265,10 @@ export function replayByHand(events: readonly TableEvent[], game?: Game) {
         break;
       }
       case 'day-end':
-        execute(g, host, { action: 'finishDay' }, e.now);
+        // The Storyteller rules as the votes have it, then announces the
+        // side the rules name or begins the night.
+        if (!ruledToday(g) && dayLeader(g).leader) followVotes(g, e.now);
+        else nightOrWinner(g, e.now);
         break;
     }
   }

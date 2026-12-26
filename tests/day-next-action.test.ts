@@ -25,7 +25,7 @@ const STEPS: [FixtureId, string, string][] = [
   ['nomination', 'End the day', 'advance'],
   ['defense', 'Open voting', 'advance'],
   ['voting', 'Close voting', 'advance'],
-  ['day-review', 'Start the night', 'finishDay'],
+  ['day-review', 'No execution', 'noExecution'],
 ];
 
 void test('every day phase names its step forward, and every other control stays', () => {
@@ -59,11 +59,15 @@ void test('pressing the step forward moves the day on and names the following st
     'Open nominations',
     'End the day',
   ]);
-  // Closing nominations opens the day's review, whose step starts the night.
+  // Closing nominations opens the day's review. Its step is the ruling, and
+  // then the night.
   const c = next(g).day!.next.control!;
   execute(g, host, { action: c.action, ...controlValues(c) }, NOW + 3);
   assert.equal(g.phase, 'dayReview');
-  assert.equal(next(g).day!.next.label, 'Start the night');
+  assert.equal(next(g).day!.next.label, 'No execution');
+  execute(g, host, { action: 'noExecution' }, NOW + 4);
+  assert.equal(next(g).day!.next.label, `Start night ${g.night + 1}`);
+  assert.equal(next(g).day!.next.control?.action, 'finishDay');
 });
 
 void test('a death waiting to be resolved is the next action', () => {
@@ -90,7 +94,7 @@ void test('a death waiting to be resolved is the next action', () => {
   assert.ok(day!.rest.some((c) => c.action === 'advance'));
 });
 
-void test('a pardon awaiting a ruling holds back the start of the night, with its reason', () => {
+void test('a pardon awaiting a ruling holds back the end of the day, with its reason', () => {
   const g = buildFixture('day-review', NOW);
   const [magistrate, target] = g.players;
   g.hms = {
@@ -98,14 +102,19 @@ void test('a pardon awaiting a ruling holds back the start of the night, with it
     magistrate: { player: magistrate.id, target: target.id },
   };
   const { day } = next(g);
-  assert.equal(day!.next.label, 'Start the night');
-  assert.equal(day!.next.control?.action, 'finishDay');
+  assert.equal(day!.next.control?.action, 'noExecution');
+  const steps = [day!.next.control!, ...day!.rest].filter((c) =>
+    ['execute', 'noExecution'].includes(c.action),
+  );
+  assert.equal(steps.length, 2);
+  assert.ok(steps.every((c) => c.reason === day!.next.reason));
   assert.equal(day!.next.reason, 'Resolve the Magistrate’s pardon first.');
   // The server refuses it for the same reason.
-  assert.throws(
-    () => execute(g, host, { action: 'finishDay' }, NOW),
-    /Magistrate’s pardon/,
-  );
+  for (const action of ['finishDay', 'noExecution'])
+    assert.throws(
+      () => execute(g, host, { action }, NOW),
+      /Magistrate’s pardon/,
+    );
 });
 
 void test('a day phase without its step still shows the card, disabled with a reason', () => {

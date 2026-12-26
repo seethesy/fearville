@@ -13,11 +13,14 @@ import { polestarShielded } from '../rules/shared.ts';
 import { requireThat, person, enforce, nameOf, clean, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
+import { noExecution, settleDay } from './ruling.ts';
 import { winnerSentence } from '../winner.ts';
 /**
- * Confirms the day's outcome. An execution that queues a death returns for
- * that death to be resolved first; called again, it checks for a winner and
- * otherwise begins the next night.
+ * Ends the day. At a Storyteller's table it begins the next night, once they
+ * have ruled on the execution; it never ends the game, which is theirs to
+ * announce. A table the server runs executes the leader here: an execution
+ * that queues a death returns for that death to be resolved first, and called
+ * again it checks for a winner and otherwise begins the next night.
  */
 export function finishDay(g: Game, now: number): string {
   requireThat(g.phase === 'dayReview', 'Wait for the execution review.');
@@ -27,6 +30,11 @@ export function finishDay(g: Game, now: number): string {
     !rulesFor(g).pardonPending?.(g),
     'Resolve the Magistrate’s pardon before confirming the day outcome.',
   );
+  if (!g.director) {
+    settleDay(g, now);
+    beginNight(g, now);
+    return 'Begin the next night.';
+  }
   // A Magistrate's pardon stops every execution today; so does
   // the Polestar's shield when its player leads the vote.
   const top = candidate(g).target;
@@ -34,9 +42,9 @@ export function finishDay(g: Game, now: number): string {
   const leader = rulesFor(g).pardoned?.(g) || shielded ? '' : top;
   // A declared kill may have removed the leader during review. The
   // ballot never transfers to a runner-up.
-  const eligible =
-    !g.director ||
-    g.players.some((p) => p.id === leader && p.alive && !p.departed);
+  const eligible = g.players.some(
+    (p) => p.id === leader && p.alive && !p.departed,
+  );
   if (leader && eligible && !g.execution) {
     const result = hmsAction(
       g,
@@ -142,6 +150,9 @@ export function voteCommand(
     case 'finishDay':
       return finishDay(g, now);
 
+    case 'noExecution':
+      return noExecution(g, now);
+
     case 'end': {
       requireThat(
         ['good', 'evil'].includes(clean(c.winner)),
@@ -165,6 +176,8 @@ export function voteCommand(
         'Choose a supported phase.',
       );
       if (g.active) g.active = null;
+      // Back into the day: whether there is an execution is open again.
+      if (c.phase !== 'night') delete g.noExecution;
       setPhase(g, c.phase as Phase, now);
       log(g, 'Phase changed manually.', now);
       return (

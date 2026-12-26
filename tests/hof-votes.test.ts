@@ -22,6 +22,7 @@ import { pendingDeath } from '../lib/game/hms.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { fillRequiredPicks, placeRoleSet } from './setup-picks.ts';
 import { presetsFor } from '../lib/game/hof/presets.ts';
+import { followVotes } from './end-day.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -155,14 +156,13 @@ function ballot(
   assert.equal(g.phase, 'nomination', 'the ballot closed');
   return g.ballots.at(-1)!;
 }
-// Ends the day: the automatic execution, its death, then night.
+// Ends the day as the votes have it: the leader's execution, their death, then
+// night.
 function endDay(g: Game) {
   execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
+  followVotes(g, later());
+  settle(g);
   execute(g, host, { action: 'finishDay' }, later());
-  if (pendingDeath(g)) {
-    settle(g);
-    execute(g, host, { action: 'finishDay' }, later());
-  }
 }
 
 // ---------------------------------------------------------------- Succubus
@@ -381,7 +381,12 @@ void test('a pardon after a passed vote stops that execution and any other that 
       (l) => l.public && /P8 is pardoned and is not executed/.test(l.text),
     ),
   );
-  assert.match(form(g, 'finishDay')!.description, /Pardoned today: P8/);
+  const { ruling } = view(g, host, 1, later());
+  assert.deepEqual(
+    [ruling!.leader, ruling!.why, ruling!.about],
+    ['', 'pardoned', P(g, 8).id],
+  );
+  assert.ok(!form(g, 'execute') && form(g, 'noExecution'));
   // A later nomination that passes is not executed either.
   ballot(g, 5, 7, [1, 3, 4, 5, 6]);
   execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
@@ -487,7 +492,7 @@ void test('a Juror who voted yes on two executions of other players wins as a Tr
   dawn(g);
   ballot(g, 4, 9, ALL_YES);
   execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
-  execute(g, host, { action: 'finishDay' }, later());
+  followVotes(g, later());
   const death = form(g, 'resolveDeath')!;
   assert.match(
     death.description ?? '',

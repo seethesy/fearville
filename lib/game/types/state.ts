@@ -23,7 +23,7 @@ export const phaseName: Record<Phase, string> = {
 };
 /**
  * The Storyteller's step that moves each day phase forward, as the day
- * card's button names it: `advance` until the day's review, then `finishDay`.
+ * card's button names it. The day's review has steps of its own.
  */
 export const dayStep: Partial<Record<Phase, string>> = {
   discovery: 'Start discussion',
@@ -31,7 +31,6 @@ export const dayStep: Partial<Record<Phase, string>> = {
   nomination: 'End the day',
   defense: 'Open voting',
   voting: 'Close voting',
-  dayReview: 'Start the night',
 };
 export type Player = {
   avatar?: string;
@@ -580,6 +579,10 @@ export type Game = {
   bluffs: string[];
   redHerring: string;
   execution: string;
+  /** The Storyteller's ruling that a day has no execution. It holds for that
+   * day and the night after it. `spared` is the leader they let live, which
+   * no player is told before the recap. */
+  noExecution?: { day: number; spared?: string };
   winner: string;
   messages: Message[];
   log: Log[];

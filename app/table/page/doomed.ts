@@ -4,7 +4,8 @@ import { ballotTally } from './tally.ts';
 type DoomedGame = Pick<
   GameView,
   'phase' | 'active' | 'ballots' | 'players' | 'code'
->;
+> &
+  Partial<Pick<GameView, 'noExecution'>>;
 
 /**
  * Who would be executed as things stand, or '': the one player with the most
@@ -12,7 +13,8 @@ type DoomedGame = Pick<
  * vote counts the Yes votes everyone can see; a closed vote counts what was
  * published for it, so if the two differ the plank follows the published
  * count and says nothing about why. `counting` is a closed vote whose result
- * this device has not read out yet: it still counts as the live one.
+ * this device has not read out yet: it still counts as the live one. Nobody
+ * is doomed any more once the table was told that no one is executed.
  */
 export function doomedPlayer(
   game: DoomedGame,
@@ -20,6 +22,7 @@ export function doomedPlayer(
 ) {
   if (!['nomination', 'defense', 'voting', 'dayReview'].includes(game.phase))
     return '';
+  if (game.noExecution) return '';
   const live = counting ?? (game.phase === 'voting' ? game.active : null);
   const counts = game.ballots
     .filter((ballot) => ballot.id !== live?.id)

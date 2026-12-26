@@ -16,6 +16,7 @@ import {
   eligibleVoters,
   healthy,
 } from '../engine/shared.ts';
+import { ruledToday } from '../engine/ruling.ts';
 import { hms, actsAs } from '../rules/shared.ts';
 import { isHof, isDay, roleName, isWoken } from './shared.ts';
 import { winTraveler } from './traveler.ts';
@@ -95,7 +96,7 @@ export const pardonPending = (g: Game) => isHof(g) && !!g.hms?.magistrate;
 // The player about to be executed: today's ballot leader, once no ballot is
 // open and nobody has been executed or pardoned.
 export function aboutToBeExecuted(g: Game) {
-  if (!isHof(g) || !isDay(g) || g.active || g.execution) return '';
+  if (!isHof(g) || !isDay(g) || g.active || ruledToday(g)) return '';
   if (pardonedToday(g) || pardonPending(g)) return '';
   const target = candidate(g).target;
   if (

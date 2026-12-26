@@ -45,7 +45,9 @@ export function dayNextAction(
   if (!DAY_PHASES.includes(phase)) return null;
   const control =
     controls.find((c) => c.action === 'resolveDeath') ??
-    controls.find((c) => c.action === FORWARD[phase]);
+    controls.find((c) => c.action === FORWARD[phase]) ??
+    // Before the ruling the review's step is the ruling itself.
+    controls.find((c) => c.action === 'noExecution');
   const rest = controls.filter((c) => c !== control);
   if (!control)
     return {

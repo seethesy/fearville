@@ -54,6 +54,7 @@ const GAME_KEYS = new Set<string>(
     bluffs: true,
     redHerring: true,
     execution: true,
+    noExecution: true,
     winner: true,
     messages: true,
     log: true,

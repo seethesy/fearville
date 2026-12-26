@@ -393,6 +393,7 @@ void test('every day phase of both scripts has its next step, with or without a 
       step('advance');
       if ((g.phase as string) === 'nomination') step('advance');
       assert.equal(g.phase, 'dayReview');
+      step('noExecution');
       assert.ok(offered(g, 0).includes('finishDay'));
       assert.deepEqual(steps.slice(0, 4), [
         'discovery: Start discussion',

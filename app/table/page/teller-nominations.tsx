@@ -102,7 +102,7 @@ export function DayNominations({
           </li>
         ))}
       </ul>
-      <p className="day-leader">{leaderText(game)}</p>
+      {!game.ruling?.ruled && <p className="day-leader">{leaderText(game)}</p>}
     </section>
   );
 }

@@ -2,6 +2,7 @@
 // Storyteller sees which ones the count left out.
 import { type Game, type Actor } from '../types.ts';
 import { candidate, eligibleVoters, nameOf, voteThreshold } from '../engine.ts';
+import { ruledToday } from '../engine/ruling.ts';
 import { rulesFor } from '../engine/script.ts';
 /** What the open vote will count, when a role replaces an answer. */
 function counting(g: Game) {
@@ -41,7 +42,8 @@ export function voteFields(g: Game, a: Actor) {
       correctable:
         a.host &&
         !g.active &&
-        ['nomination', 'dayReview'].includes(g.phase) &&
+        (g.phase === 'nomination' ||
+          (g.phase === 'dayReview' && !ruledToday(g))) &&
         b.id === g.ballots.at(-1)?.id &&
         !!b.voterState,
       eligible:

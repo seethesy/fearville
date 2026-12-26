@@ -39,6 +39,14 @@ function requireAutomaticPlay(g: Game, actor: Actor, c: Command) {
     ORGANIZER_ONLY,
   );
 }
+/** How a decision is named where the Storyteller can go back to it. */
+const DECISION: Record<string, string> = {
+  night: 'Resolve night task',
+  execute: 'Execution',
+  noExecution: 'No execution',
+  withdrawNomination: 'Withdraw a nomination',
+  fillVotes: 'Answer for everyone waiting',
+};
 export function executeCommand(
   g: Game,
   actor: Actor,
@@ -132,6 +140,7 @@ export function executeCommand(
     'nightSkip',
     'nightDefer',
     'finishDay',
+    'noExecution',
     'undo',
     'rewind',
     'end',
@@ -151,11 +160,9 @@ export function executeCommand(
   if (!['vote', 'clearVote', 'chat'].includes(c.action))
     snapshot(
       g,
-      c.action === 'night'
-        ? 'Resolve night task'
-        : c.action === 'edit'
-          ? 'Edit ' + nameOf(g, clean(c.player))
-          : c.action,
+      c.action === 'edit'
+        ? 'Edit ' + nameOf(g, clean(c.player))
+        : (DECISION[c.action] ?? c.action),
       now,
     );
   if (
@@ -286,6 +293,8 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
     if (c.action === 'withdrawNomination') involved.add(ballot.by);
     for (const id of filled) involved.add(id);
   }
+  if (c.action === 'noExecution' && g.noExecution?.spared)
+    involved.add(g.noExecution.spared);
   if (c.action === 'vote' || c.action === 'correctVote') {
     const voter = actor.host ? clean(c.player) : actor.id;
     involved.add(voter);

@@ -435,12 +435,14 @@ void test('An eight-player Divine Celestials table', async (context) => {
       });
       while (await confirmNext(t));
       t.state = (await call('/api/game', t.host)).data;
+      // The Storyteller announces a side the rules name; the game never ends
+      // by itself.
       if (t.state.phase === 'dayReview')
-        await t.action({
-          action: 'finishDay',
-          override: true,
-          reason: 'integration',
-        });
+        await t.action(
+          t.state.rulesWinner
+            ? { action: 'end', winner: t.state.rulesWinner.toLowerCase() }
+            : { action: 'finishDay', override: true, reason: 'integration' },
+        );
     }
     assert.equal(t.state.phase, 'ended', `${size}: reaches a game end`);
     assert.match(t.state.winner, /^(Good|Evil)/, `${size}: has a winner`);

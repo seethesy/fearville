@@ -17,6 +17,7 @@ import {
   strokeAt,
   titleMoment,
 } from '../app/table/page/moment-keys.ts';
+import { followVotes } from './end-day.ts';
 
 const host = { id: 'host', host: true };
 const NOW = Date.now();
@@ -118,7 +119,7 @@ void test('an execution is announced once its death is public, until the next da
   const seat = g.players.find((p) => p.alive)!;
   const look = () => deathMoment(view(g, { id: seat.id, host: false }, 1, NOW));
   assert.equal(look(), null);
-  execute(g, host, { action: 'finishDay' }, NOW + 1);
+  followVotes(g, NOW + 1);
   // Chosen, but the death is still the Storyteller's to resolve.
   assert.ok(g.execution);
   assert.equal(look(), null);

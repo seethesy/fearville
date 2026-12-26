@@ -10,7 +10,6 @@ import {
   TEAM_ORDER,
   TEAM_NAMES,
   playerRange,
-  dayStep,
   type Game,
   type Player,
   type Actor,
@@ -18,13 +17,14 @@ import {
   type Control,
   type Option,
 } from '../types.ts';
-import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
+import { tasks, setupIssues, winHints } from '../engine.ts';
 import { pendingDeath, choiceSpec, ST, type Task } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
 import { bluffsNeeded } from '../rules/setup.ts';
 import { CHARGED, detectiveInPlay } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
 import { clockControls } from './clock.ts';
+import { rulingControls } from './ruling.ts';
 import {
   curseVerdict,
   sinfulVerdict,
@@ -412,23 +412,6 @@ export function hostPhaseControls(
     }
 
     clockControls(g, now, add);
-    if (g.phase === 'dayReview') {
-      add(
-        'finishDay',
-        dayStep.dayReview!,
-        (g.execution
-          ? `Executed today: ${nameOf(g, g.execution)}.`
-          : rulesFor(g).pardoned?.(g)
-            ? `Pardoned today: ${nameOf(g, g.hms!.pardon!.target)}. Nobody is executed today.`
-            : candidate(g).target
-              ? `Ballot leader: ${nameOf(g, candidate(g).target)}. Their execution and all win conditions will be calculated automatically.`
-              : 'No execution today.') +
-          ' Confirm to apply the automatic result.',
-        [],
-      );
-      if (rulesFor(g).pardonPending?.(g))
-        result[result.length - 1].reason =
-          'Resolve the Magistrate’s pardon first.';
-    }
+    rulingControls(g, result, add);
   }
 }

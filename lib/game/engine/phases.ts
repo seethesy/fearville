@@ -16,6 +16,7 @@ import { requireThat, enforce, log, person, nameOf } from './shared.ts';
 import { setPhase, tasks, winHints } from './lifecycle.ts';
 import { tally } from './voting.ts';
 import { clockCommand } from './clock.ts';
+import { ruledToday } from './ruling.ts';
 /**
  * Ends the night: applies what waits for morning, announces the night's
  * deaths and opens Discovery. Every night task must be done, unless the
@@ -144,7 +145,8 @@ export function phaseCommand(
       const b = g.ballots.at(-1);
       requireThat(
         !g.active &&
-          ['nomination', 'dayReview'].includes(g.phase) &&
+          (g.phase === 'nomination' ||
+            (g.phase === 'dayReview' && !ruledToday(g))) &&
           b &&
           b.id === c.ballot &&
           b.voterState &&

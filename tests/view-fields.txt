@@ -182,6 +182,7 @@ nightConfirmation: null
 nightIntroduction: null | object
 nightIntroduction.id: string
 nightIntroduction.text: string
+noExecution: boolean
 notebook: null | object
 notebook.players: object
 notebook.players{}: object
@@ -652,6 +653,7 @@ nightConfirmation.statuses[].locked: boolean
 nightConfirmation.statuses[].name: string
 nightConfirmation.task: string
 nightIntroduction: null
+noExecution: boolean
 notebook: null
 observer: boolean
 online: null | object
@@ -1002,6 +1004,20 @@ roleSet.preset: null | string
 roleSet.roles: array
 roleSet.roles[]: string
 rulesWinner: null
+ruling: null | object
+ruling.about: string
+ruling.executions: array
+ruling.executions[]: object
+ruling.executions[].fields: array
+ruling.executions[].guardian: string
+ruling.executions[].notes: array
+ruling.executions[].notes[]: string
+ruling.executions[].player: string
+ruling.executions[].saved: string
+ruling.leader: string
+ruling.ruled: string
+ruling.spared: string
+ruling.why: string
 sandbox: boolean
 sandboxHost: boolean
 script: string

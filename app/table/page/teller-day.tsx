@@ -10,6 +10,7 @@ import { doomedPlayer } from './doomed.ts';
 import { ballotTally, countSoFar } from './tally.ts';
 import { DayNominations, WithdrawNomination } from './teller-nominations.tsx';
 import { TellerResult, useTellerResult } from './teller-result.tsx';
+import { reviewOnStage, TellerReview } from './teller-review.tsx';
 import { TellerStage } from './teller-stage.tsx';
 import { TellerVote } from './teller-vote.tsx';
 import { Town } from './town.tsx';
@@ -17,8 +18,14 @@ import { readingOut } from './vote-result.tsx';
 
 /** What each day phase offers in its own card, beside the step forward. */
 const CARD_ACTIONS = ['nominate', 'resolveDeath', 'advance', 'finishDay'];
-/** What the vote page offers in its own way. */
-const VOTE_ACTIONS = ['vote', 'fillVotes', 'withdrawNomination'];
+/** What the vote page and the end of the day offer in their own way. */
+const PAGE_ACTIONS = [
+  'vote',
+  'fillVotes',
+  'withdrawNomination',
+  'execute',
+  'noExecution',
+];
 
 /**
  * The Storyteller's day: one card with the next step, the clock and what the
@@ -64,29 +71,38 @@ export function StorytellerDay({
   if (!day) return null;
   const own = day.rest.filter((c) => CARD_ACTIONS.includes(c.action));
   const others = day.rest.filter(
-    (c) => ![...CARD_ACTIONS, ...VOTE_ACTIONS].includes(c.action),
+    (c) => ![...CARD_ACTIONS, ...PAGE_ACTIONS].includes(c.action),
   );
   const withdraw = day.rest.find((c) => c.action === 'withdrawNomination');
   const won = game.rulesWinner ?? null;
   const voting = !!game.active && game.phase === 'voting';
   const waiting = day.rest.some((c) => c.action === 'fillVotes');
+  // The day's ruling is the step, until it is made.
+  const ruling = !result && day.next.control?.action === 'noExecution';
   const card = (
     <div className="teller-column teller-left" key="left">
       {won && <WinnersPrompt won={won} {...{ game, open }} />}
-      <NextActionCard
-        quiet={!!won || (voting && waiting)}
-        bar={(voting || !!result) && compact}
-        next={result ? afterResult(game, result, day.next) : day.next}
-        actions={result ? [] : own}
-        {...{ game, open, socket, submit, controlPending, clock, timer }}
-      >
-        {withdraw && (
-          <WithdrawNomination
-            control={withdraw}
-            {...{ submit, controlPending, socket }}
-          />
-        )}
-      </NextActionCard>
+      {ruling ? (
+        <TellerReview
+          quiet={!!won}
+          {...{ game, name, open, socket, submit, controlPending }}
+        />
+      ) : (
+        <NextActionCard
+          quiet={!!won || (voting && waiting)}
+          bar={(voting || !!result) && compact}
+          next={result ? afterResult(game, result, day.next) : day.next}
+          actions={result ? [] : own}
+          {...{ game, open, socket, submit, controlPending, clock, timer }}
+        >
+          {withdraw && (
+            <WithdrawNomination
+              control={withdraw}
+              {...{ submit, controlPending, socket }}
+            />
+          )}
+        </NextActionCard>
+      )}
       <DayNeeds
         controls={others}
         hints={won ? game.hints.slice(1) : game.hints}
@@ -119,8 +135,8 @@ export function StorytellerDay({
   );
 }
 
-/** Who stands on the scaffold now: the nominee, or whoever was just voted
- * on. Nobody while nominations are open. */
+/** Who stands on the scaffold now: the nominee, whoever was just voted on, or
+ * at the end of the day whom it is about. Nobody while nominations are open. */
 function Stage({
   game,
   name,
@@ -129,7 +145,18 @@ function Stage({
   result: ReturnType<typeof useTellerResult>;
 }) {
   const ballot = result?.hold.ballot ?? game.active;
-  if (!ballot) return null;
+  if (!ballot) {
+    const review = reviewOnStage(game);
+    return (
+      review && (
+        <TellerStage
+          doomed={doomedPlayer(game)}
+          {...{ game, name }}
+          {...review}
+        />
+      )
+    );
+  }
   const open = game.active;
   const yes = result
     ? countSoFar(ballot.votes, result.hold.voters, result.hold.shown).yes

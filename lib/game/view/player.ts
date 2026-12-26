@@ -37,6 +37,7 @@ import { seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
 import { aftermathFields, nightFields, type ChoiceTask } from './night.ts';
 import { recapFields } from './recaps.ts';
+import { rulingFields } from './ruling.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
 import {
@@ -266,6 +267,7 @@ export function view(
     ratingPreview: ratingPreview(g, a),
     notebook: ownNotebook(g, a),
     execution: g.execution,
+    ...rulingFields(g, a),
     recaps: recapFields(g, a, now, compactRecaps),
     players: seatFields(g, a),
     character: characterView(g, a, me),

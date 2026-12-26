@@ -150,33 +150,41 @@
     0 6px 14px color-mix(in srgb, var(--night) 70%, transparent);
   text-align: center;
 }
-.teller-counts dl {
+.teller-counts dl,
+.teller-figures {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   margin: 0;
 }
-.teller-counts dl > div {
+.teller-counts dl > div,
+.teller-figures > div {
   display: flex;
   flex-direction: column-reverse;
 }
-.teller-counts dt {
+.teller-counts dt,
+.teller-figures dt {
   color: var(--mute);
   font-size: 0.8125rem;
   font-weight: 700;
 }
-.teller-counts dd {
+.teller-counts dd,
+.teller-figures dd {
   margin: 0;
   color: var(--soft);
   font-size: 2.0625rem;
   line-height: 1.05;
 }
-.teller-counts [data-answer='yes'] dd {
+:is(.teller-counts, .teller-figures) [data-answer='yes'] dd {
   color: var(--good);
 }
-.teller-counts [data-answer='no'] dd {
+:is(.teller-counts, .teller-figures) [data-answer='no'] dd {
   color: var(--horror);
 }
-.teller-counts [data-answer='waiting'] dd {
+:is(
+    .teller-counts [data-answer='waiting'],
+    .teller-figures [data-answer='needed']
+  )
+  dd {
   color: var(--gold);
 }
 .teller-counts p {
@@ -278,6 +286,24 @@
 
 .teller-result .vote-result {
   margin: 0;
+}
+
+/* The end of the day: how the leader's vote came out, what the execution asks
+   and does, and the ruling. */
+.teller-figures {
+  text-align: center;
+}
+.teller-day .teller-note,
+.sheet .teller-note {
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.teller-wins {
+  margin: 0;
+  color: var(--gold);
+  font-weight: 700;
+  text-align: center;
 }
 
 /* Today's votes. */
