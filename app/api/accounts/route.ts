@@ -27,6 +27,7 @@ import {
   savePreferences,
   saveProfile,
   saveRoleTipsPreference,
+  saveSettings,
   saveSoundPreferences,
 } from '@/lib/accounts/profile';
 import { setHandle } from '@/lib/social/friends';
@@ -73,6 +74,10 @@ export async function POST(r: Request) {
       await savePreferences(a.id, body.settings);
       return json(await accountView(r));
     }
+    // One setting, or a few, by name. The whole object (`preferences`) and
+    // `roleTips` stay for clients that send those.
+    if (body.action === 'settings')
+      return json({ settings: await saveSettings(a.id, body.settings) });
     if (body.action === 'sound')
       return json({ sound: await saveSoundPreferences(a.id, body.sound) });
     if (body.action === 'roleTips') {

@@ -144,27 +144,14 @@ void test('a failed save is tried again a few times; a refused one never', async
   assert.equal(sent.length, 2 + RETRY_DELAYS.length);
 });
 
-void test('a save of every setting and the volumes never overtake each other', async (t) => {
+void test('a change waits for the save before it, so the last one lands last', async (t) => {
   const { saver, sent, wait, answer } = open(t);
   saver.loaded('a', true, saver.version());
-  let finish = () => {};
-  const all = saver.inOrder(
-    () => new Promise<void>((resolve) => (finish = resolve)),
-  );
   saver.change(at(20));
   await wait(SAVE_DELAY);
-  assert.deepEqual(sent, [], 'the volumes wait for it');
-  finish();
-  await all;
-  await settle();
+  saver.change(at(30));
+  await wait(SAVE_DELAY);
   assert.deepEqual(sent, [20]);
-  let started = false;
-  void saver.inOrder(() => {
-    started = true;
-    return Promise.resolve();
-  });
-  await settle();
-  assert.equal(started, false, 'it waits for the volumes');
   await answer('saved');
-  assert.equal(started, true);
+  assert.deepEqual(sent, [20, 30]);
 });

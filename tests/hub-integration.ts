@@ -207,6 +207,18 @@ void test('Accounts, tables and recaps', async (t) => {
         (await ok(call('/api/accounts', tokens[1]))).profile.settings.music,
         25,
       );
+      // The setting saved by itself does the same, and another leaves it.
+      const online = async (settings: Record<string, boolean>) => {
+        await ok(
+          call('/api/accounts', tokens[1], { action: 'settings', settings }),
+        );
+        await ok(call('/api/accounts/presence', tokens[1], { online: true }));
+        return (await ok(call('/api/social', tokens[2]))).friends[0].online;
+      };
+      assert.equal(await online({ showOnline: true }), true);
+      assert.equal(await online({ largerText: true }), true);
+      assert.equal(await online({ showOnline: false }), false);
+      assert.equal(await online({ largerText: false }), false);
     });
     async function act(body?: Body, member = host.token) {
       game = await ok(call('/api/game', '', undefined, member));

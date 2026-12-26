@@ -212,6 +212,29 @@ void test('Accounts and saved seats', async (t) => {
     },
   );
 
+  await step('each setting is saved apart from the others', async () => {
+    const save = (settings: unknown) =>
+      call('/api/accounts', tokenB, { action: 'settings', settings });
+    const saved = async () =>
+      (await call('/api/accounts', tokenB)).data.profile.settings;
+    const before = await saved();
+    const change = {
+      largerText: true,
+      keepAwake: false,
+      muteInBackground: false,
+    };
+    // Saved at the same moment, none undoes another.
+    const answers = await Promise.all(
+      Object.entries(change).map(([key, on]) => save({ [key]: on })),
+    );
+    for (const answer of answers) assert.equal(answer.status, 200);
+    assert.deepEqual(answers[0].data, { settings: { largerText: true } });
+    assert.deepEqual(await saved(), { ...before, ...change });
+    for (const refused of [{ largerText: 'no' }, { theme: 'day' }, {}, null])
+      assert.equal((await save(refused)).status, 400);
+    assert.deepEqual(await saved(), { ...before, ...change });
+  });
+
   await step('signing out ends that session and its seat', async () => {
     assert.equal(
       (await call('/api/accounts', tokenA, { action: 'signout' }, member))
