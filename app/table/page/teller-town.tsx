@@ -19,7 +19,10 @@ function openSeat(game: GameView, open: TableContext['open'], player: string) {
  * picture once dead, and every state the Storyteller tracks for them. A tap
  * opens the player's sheet. Storyteller only: it reads roles and states.
  */
-export function TellerTown({ game, open }: Pick<TableContext, 'game' | 'open'>) {
+export function TellerTown({
+  game,
+  open,
+}: Pick<TableContext, 'game' | 'open'>) {
   const living = game.players.filter((p) => p.alive).length;
   return (
     <section className="panel teller-town" aria-label="The town">
