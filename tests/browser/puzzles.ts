@@ -75,6 +75,7 @@ export async function openPuzzle(
  * whatever the levels deal: every attempt opened from here on is at `puzzle`.
  */
 export async function serveAttempts(page: Page, puzzle: OpenPuzzle) {
+  let seed = 'next';
   let run = startRun(puzzle);
   const state = { seq: 0, active: 0, running: true };
   const now = () => ({
@@ -87,8 +88,10 @@ export async function serveAttempts(page: Page, puzzle: OpenPuzzle) {
   await page.route('**/api/puzzles/attempts', async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     const body = route.request().postDataJSON() as Partial<AttemptWord> &
-      Partial<AttemptView> & { action: string };
+      Partial<AttemptView> & { action: string; replayOf?: string };
     if (body.action === 'start') {
+      if (body.replayOf) expect(body.replayOf).toBe('attempt');
+      else seed = body.seed ?? 'next';
       run = startRun(puzzle);
       Object.assign(state, { seq: 0, running: true });
       const attempt: AttemptView = {
@@ -97,7 +100,7 @@ export async function serveAttempts(page: Page, puzzle: OpenPuzzle) {
         source: 'free',
         pattern: body.pattern!,
         level: body.level!,
-        seed: body.seed ?? 'next',
+        seed,
         revision: 1,
         puzzle,
         steps: [],
