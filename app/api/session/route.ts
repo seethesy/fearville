@@ -214,8 +214,8 @@ export async function POST(r: Request) {
     )
       .trim()
       .slice(0, 32);
-    requireThat(name, 'Enter your name.');
     if (creates) {
+      requireThat(name, 'Enter your name.');
       await limited(r, 'create', 5);
       const alphabet = '0123456789';
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -319,6 +319,8 @@ export async function POST(r: Request) {
         }
       }
     }
+    // Only a new seat needs a name: whoever comes back already has theirs.
+    requireThat(name, 'Enter your name.');
     requireThat(
       account || enabled(flags, 'guests'),
       'Guest play is paused right now. Sign in to join this table.',
