@@ -49,7 +49,10 @@ test('a one-tap action shows Sending… until its ack, and a rejection shows the
   // phase, is a one-tap control.
   await openFixture(page, 'discovery');
   const title = page.getByRole('heading', { level: 1 });
-  const advance = page.locator('section.next-action').getByRole('button');
+  const advance = page
+    .locator('section.next-action')
+    .getByRole('button')
+    .first();
   await expect(advance).toHaveAccessibleName('Start discussion');
   await expect(advance).toBeEnabled();
   const before = (await title.textContent()) ?? '';

@@ -116,16 +116,9 @@ async function readyDawn(page: Page, victim: string) {
   await closesAfterDone(death);
 }
 
-/** The Execution review: the vote's leader, Player 2, is executed. */
+/** The end of the day: the vote's leader, Player 2, is executed. */
 async function execute(page: Page) {
-  const start = page.getByRole('button', { name: 'Start the night' });
-  await start.click();
-  await page.getByRole('button', { name: 'Resolve death · Player 2' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Resolve death · Player 2' });
-  await dialog
-    .getByRole('button', { name: 'Resolve death · Player 2' })
-    .click();
-  await closesAfterDone(dialog);
+  await page.getByRole('button', { name: 'Execute Player 2' }).click();
 }
 
 type Announcement = { names: string[]; playerIds?: string[] } | null;
@@ -282,7 +275,7 @@ for (const [label, viewport] of [
       await skipTutorials(page);
       await closeNightPopups(page);
       await openFixture(page, 'day-review');
-      await expect(heading(page)).toHaveText('Execution review');
+      await expect(heading(page)).toHaveText('Enough votes');
       const player = await playerDevice(page, 'Player 3');
 
       await execute(page);
@@ -297,7 +290,7 @@ for (const [label, viewport] of [
       await passTime(player, 4_800);
       await expect(announcement(player)).toHaveCount(0);
 
-      await page.getByRole('button', { name: 'Start the night' }).click();
+      await page.getByRole('button', { name: 'Start night 2' }).click();
       for (const device of [page, player])
         await expect(card(device)).toHaveText(/Night falls\s*Night 2/);
       await card(page).click();

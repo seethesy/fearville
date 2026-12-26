@@ -185,8 +185,8 @@ for (const [label, viewport] of [
       await closeNightPopups(storyteller);
       await storyteller.goto('/table');
       const row = storyteller
-        .locator('.vote-grid-row')
-        .filter({ hasText: /^Player 8/ });
+        .locator('.teller-voter')
+        .filter({ hasText: 'Player 8' });
       await row.getByRole('button', { name: 'Yes', exact: true }).click();
       await expect(
         row.getByRole('button', { name: 'Yes', exact: true }),
@@ -219,8 +219,8 @@ for (const [label, viewport] of [
         const yes = await yesCount(page);
         if (yes === 5) break;
         const row = storyteller
-          .locator('.vote-grid-row')
-          .filter({ hasText: new RegExp(`^${name}\\b`) });
+          .locator('.teller-voter')
+          .filter({ hasText: new RegExp(`${name}(?!\\d)`) });
         await row.getByRole('button', { name: 'Yes', exact: true }).click();
         await expect.poll(() => yesCount(page)).toBe(yes + 1);
       }
@@ -246,11 +246,12 @@ for (const [label, viewport] of [
       await expect(count(page)).toContainText('6 votes to execute');
 
       await viewAs(page, 'Storyteller');
-      const bar = page.locator('.vote-count-bar');
-      await expect(bar).toContainText('6 votes to execute');
+      // Five yes votes in the fixture: one more is needed.
+      const counts = page.locator('.teller-counts');
+      await expect(counts).toContainText('1 more to execute');
       await markDead(page, 9, 'Player 9');
       await openTab(page, 'Game');
-      await expect(bar).toContainText('5 votes to execute');
+      await expect(counts).toContainText('Enough to execute');
 
       await viewAs(page, 'Player 7');
       await expect(count(page)).toContainText('5 votes to execute');
@@ -342,7 +343,9 @@ test.describe('phone', () => {
     );
     await expect(page.locator('.phase-banner')).toContainText('Day 1');
     // Five living yes votes in the fixture, plus Player 7's.
-    await expect(page.locator('.ballots')).toContainText(/Player 2\s*6\s*yes/);
+    await expect(page.locator('.day-nominations')).toContainText(
+      /Player 2.*6 Yes/,
+    );
     await openTab(page, 'Seats');
     await expect(seat.getByText('Dead vote spent')).toBeVisible();
   });

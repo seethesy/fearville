@@ -11,7 +11,6 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
-  closesAfterDone,
   controlTime,
   motionOn,
   openTab,
@@ -61,15 +60,17 @@ async function bannerBottom(page: Page) {
   });
 }
 
+// The Storyteller's headline names what they decide during a vote and at the
+// end of the day; a player's names the phase.
 const PHASES = [
-  ['lobby', 'Lobby', null, 'square'],
-  ['night-1', 'Night 1', null, 'night'],
-  ['discovery', 'Discovery', 'Day 1', 'day'],
-  ['discussion', 'Discussion', 'Day 1', 'day'],
-  ['nomination', 'Nominations', 'Day 1', 'court'],
-  ['defense', 'Defense', 'Day 1', 'court'],
-  ['voting', 'Voting', 'Day 1', 'court'],
-  ['day-review', 'Execution review', 'Day 1', 'court'],
+  ['lobby', 'Lobby', 'Lobby', null, 'square'],
+  ['night-1', 'Night 1', 'Night 1', null, 'night'],
+  ['discovery', 'Discovery', 'Discovery', 'Day 1', 'day'],
+  ['discussion', 'Discussion', 'Discussion', 'Day 1', 'day'],
+  ['nomination', 'Nominations', 'Nominations', 'Day 1', 'court'],
+  ['defense', 'Defense', 'Defense', 'Day 1', 'court'],
+  ['voting', 'Execute Player 2?', 'Voting', 'Day 1', 'court'],
+  ['day-review', 'Enough votes', 'Execution review', 'Day 1', 'court'],
 ] as const;
 
 test.describe('phone', () => {
@@ -82,7 +83,7 @@ test.describe('phone', () => {
     await skipTutorials(page);
     await closeNightPopups(page);
     const limit = PHONE.height * 0.2;
-    for (const [fixture, title, day, place] of PHASES) {
+    for (const [fixture, title, phase, day, place] of PHASES) {
       await open(page, fixture);
       await expect(heading(page)).toHaveText(title);
       await expect(scene(page)).toHaveAttribute('data-place', place);
@@ -104,10 +105,12 @@ test.describe('phone', () => {
       );
 
       await viewAs(page, 'Player 3');
-      await expect(heading(page)).toHaveText(title);
+      await expect(heading(page)).toHaveText(phase);
       await expect(scene(page)).toHaveAttribute('data-place', place);
       await expect(seated).toHaveCount(0);
-      await expect.poll(() => banner(page).innerText()).toBe(storyteller);
+      await expect
+        .poll(() => banner(page).innerText())
+        .toBe(storyteller.replace(title, phase));
       expect(await bannerBottom(page), `${fixture}, player`).toBeLessThan(
         limit,
       );
@@ -302,7 +305,7 @@ for (const [label, viewport] of [
       await expect(sign(page)).toHaveCSS('pointer-events', 'none');
       // Pressed while the sign still hangs there.
       await page.getByRole('button', { name: 'End the day' }).click();
-      await expect(heading(page)).toHaveText('Execution review');
+      await expect(heading(page)).toHaveText('End of the day');
     });
 
     test('starting a night turns the sky and shows no sign', async ({
@@ -311,19 +314,9 @@ for (const [label, viewport] of [
       await skipTutorials(page);
       await closeNightPopups(page);
       await open(page, 'day-review');
-      await page.getByRole('button', { name: 'Start the night' }).click();
-      const dialog = page.getByRole('dialog', {
-        name: 'Resolve death · Player 2',
-      });
-      await page
-        .getByRole('button', { name: 'Resolve death · Player 2' })
-        .click();
-      await dialog
-        .getByRole('button', { name: 'Resolve death · Player 2' })
-        .click();
-      await closesAfterDone(dialog);
+      await page.getByRole('button', { name: 'Execute Player 2' }).click();
       await page.getByTestId('death-announcement').click();
-      await page.getByRole('button', { name: 'Start the night' }).click();
+      await page.getByRole('button', { name: 'Start night 2' }).click();
       await expect(page.getByTestId('title-card')).toBeVisible();
       await expect(heading(page)).toHaveText('Night 2');
       await expect(sign(page)).toHaveCount(0);
