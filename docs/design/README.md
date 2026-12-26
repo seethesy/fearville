@@ -2,7 +2,7 @@
 
 The four PNG files and `night-rite-v2-design.md` were supplied by Sean. They are preserved as design references. The SVG companions were recreated from the implementation's own vector artwork; they are **not the original vector sources** for those PNGs.
 
-`scripts/rite-design-assets.tsx` recreates the companions. From the repository root:
+`scripts/rite-design-assets.tsx` recreates the companions, except the laboratory's, whose vials are drawn on a canvas. From the repository root:
 
 ```powershell
 node -e "import('esbuild').then(e=>e.build({entryPoints:['scripts/rite-design-assets.tsx'],outfile:'work/rite-design-assets.mjs',bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic'}))"

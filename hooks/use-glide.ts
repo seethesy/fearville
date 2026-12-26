@@ -1,8 +1,7 @@
 'use client';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { catchingUp, EASE, MOTION, prefersReducedMotion } from '@/lib/motion';
-import { glideLeft, glideStart, pourBetween } from '@/lib/rite/motion';
-import type { Vial } from '@/lib/rite/types';
+import { glideLeft, glideStart } from '@/lib/rite/motion';
 
 type Rest = { x: number; y: number; at: string };
 type GlideOptions = {
@@ -145,92 +144,6 @@ export function useGlide(
   });
 }
 
-/**
- * Plays a pour on the laboratory shelves inside `root` when `vials` changes
- * by one pour, whoever made it: the source vial (marked `data-vial`) lifts
- * and tips, a drop of the poured liquid travels to the target, and both
- * settle, in `MOTION.glide`. The server's echo of a pour the player already
- * sees changes nothing, so it does not play again. Nothing plays under
- * Reduce motion or while the page catches up after being away.
- */
-export function usePour(
-  root: RefObject<HTMLElement | null>,
-  vials: Vial[],
-  colors: readonly string[],
-) {
-  const last = useRef(vials);
-  useLayoutEffect(() => {
-    const before = last.current;
-    last.current = vials;
-    const box = root.current;
-    const pour = before === vials ? null : pourBetween(before, vials);
-    if (
-      !box ||
-      !pour ||
-      typeof Element.prototype.animate !== 'function' ||
-      prefersReducedMotion() ||
-      catchingUp()
-    )
-      return;
-    const vial = (id: string) =>
-      box.querySelector<HTMLElement>(`[data-vial="${CSS.escape(id)}"]`);
-    const from = vial(pour.from),
-      to = vial(pour.to);
-    if (!from || !to) return;
-    const origin = box.getBoundingClientRect();
-    const a = from.getBoundingClientRect(),
-      b = to.getBoundingClientRect();
-    const timing = { duration: MOTION.glide, composite: 'add' as const };
-    const tip = b.left >= a.left ? 10 : -10;
-    from.animate(
-      [
-        { transform: 'translateY(0px) rotate(0deg)' },
-        {
-          transform: `translateY(-12px) rotate(${tip}deg)`,
-          offset: 0.35,
-          easing: EASE.out,
-        },
-        { transform: `translateY(-12px) rotate(${tip}deg)`, offset: 0.65 },
-        { transform: 'translateY(0px) rotate(0deg)' },
-      ],
-      timing,
-    );
-    to.animate(
-      [
-        { transform: 'translateY(0px)' },
-        { transform: 'translateY(0px)', offset: 0.6 },
-        { transform: 'translateY(3px)', offset: 0.8 },
-        { transform: 'translateY(0px)' },
-      ],
-      timing,
-    );
-    const drop = document.createElement('i');
-    drop.className = 'pour-drop';
-    drop.setAttribute('aria-hidden', 'true');
-    drop.style.left = `${a.left - origin.left + a.width / 2}px`;
-    drop.style.top = `${a.top - origin.top}px`;
-    drop.style.setProperty('--pour-color', colors[pour.color] ?? 'var(--soft)');
-    box.appendChild(drop);
-    const dx = b.left - a.left + (b.width - a.width) / 2,
-      dy = b.top - a.top;
-    drop.animate(
-      [
-        { opacity: 0, transform: 'translate(0px, -12px) scale(0.6)' },
-        {
-          opacity: 1,
-          transform: `translate(${dx * 0.5}px, ${Math.min(0, dy) * 0.5 - 36}px) scale(1)`,
-          offset: 0.5,
-        },
-        {
-          opacity: 0,
-          transform: `translate(${dx}px, ${dy + 8}px) scale(0.7)`,
-        },
-      ],
-      { duration: MOTION.glide, easing: EASE.inOut },
-    ).onfinish = () => drop.remove();
-  }, [root, vials, colors]);
-}
-
 const outlined = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 
 /**
@@ -284,6 +197,8 @@ export function refuse({
     easing: EASE.out,
     composite: 'add' as const,
   };
+  // For a piece whose picture is drawn apart from it and follows it.
+  piece.dispatchEvent(new CustomEvent('piece-nudge', { bubbles: true }));
   if (!length) {
     // Nothing on the board is in the way: a small shake in place.
     piece.animate(

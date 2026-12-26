@@ -12,7 +12,6 @@
 /* The frame around a painted board: an ink line on each side of the gray-teal
    one. It is drawn outside the board, so the board keeps its size. */
 .escape-frame,
-.lab-viewport,
 .puzzle-altar.altar-scene,
 .altar-scene {
   border-radius: var(--shape-panel);
@@ -339,30 +338,6 @@
 /* The red carriage once it has left. */
 .escape-piece[data-gone] {
   visibility: hidden;
-}
-.lab-shelves {
-  display: grid;
-  /* Twelve vials: two shelves of six. */
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 22px 8px;
-}
-.lab-shelves .vial {
-  background: transparent !important;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-  border-radius: 8px;
-  transition: transform 0.15s;
-}
-.vial svg {
-  width: 100%;
-  display: block;
-}
-.vial.selected {
-  transform: translateY(-5px);
-}
-.vial:disabled {
-  opacity: 0.85;
 }
 .rite-vote-sheet {
   position: relative;

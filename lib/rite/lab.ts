@@ -3,23 +3,26 @@ import { rng, shuffle } from './random.ts';
 import type { Vial, LabState } from './types.ts';
 import { generationInteger } from './generation-limits.ts';
 export type Pour = { from: string; to: string };
+/** The units a vial holds when its board does not say. */
+export const LAB_UNITS = 4;
+export const vialUnits = (vial: Pick<Vial, 'units'>) => vial.units ?? LAB_UNITS;
+/** A vial full of one liquid is finished: nothing pours out of it. */
+export const vialLocked = (vial: Vial) =>
+  vial.layers.length >= vialUnits(vial) &&
+  vial.layers.every((color) => color === vial.layers[0]);
 export function pour(vials: Vial[], move: Pour): Vial[] | null {
   const from = vials.find((v) => v.id === move.from),
     to = vials.find((v) => v.id === move.to);
-  if (
-    !from ||
-    !to ||
-    from === to ||
-    !from.layers.length ||
-    to.layers.length >= 4
-  )
+  if (!from || !to || from === to || !from.layers.length || vialLocked(from))
     return null;
+  const room = vialUnits(to) - to.layers.length;
+  if (room <= 0) return null;
   const color = from.layers.at(-1)!;
   if (to.layers.length && to.layers.at(-1) !== color) return null;
   let run = 0;
   for (let i = from.layers.length - 1; i >= 0 && from.layers[i] === color; i--)
     run++;
-  const n = Math.min(run, 4 - to.layers.length);
+  const n = Math.min(run, room);
   return vials.map((v) =>
     v.id === from.id
       ? { ...v, layers: v.layers.slice(0, -n) }
@@ -28,28 +31,52 @@ export function pour(vials: Vial[], move: Pour): Vial[] | null {
         : v,
   );
 }
-export const labSolved = (vials: Vial[]) =>
-  vials.every((v) => v.layers.every((c) => c === v.layers[0]));
+/** Solved once every liquid is gathered in a single vial of its own. */
+export function labSolved(vials: Vial[]) {
+  const gathered = new Set<number>();
+  for (const { layers } of vials) {
+    if (!layers.length) continue;
+    if (gathered.has(layers[0]) || layers.some((c) => c !== layers[0]))
+      return false;
+    gathered.add(layers[0]);
+  }
+  return true;
+}
 // Liquids as letters: a vial is a string, bottom first.
 const enc = (layers: number[]) =>
   layers.map((c) => String.fromCharCode(97 + c)).join('');
+/**
+ * A lower bound on the pours left, 0 exactly when the lab is solved. Every
+ * liquid ends as one run at the bottom of its own vial. A pour joins at most
+ * one run to another, and only a pour into an empty vial, which joins none,
+ * gives a liquid its first run at a bottom. So each run beyond one per
+ * liquid, and each liquid with no run at a bottom, costs a pour of its own.
+ */
 function heuristic(state: string[]) {
-  // A vial is done once it holds a single liquid (labSolved), and each pour
-  // removes at most one boundary between unlike liquids: a lower bound.
-  let n = 0;
+  let runs = 0,
+    seen = 0,
+    grounded = 0;
   for (const v of state)
-    for (let i = 1; i < v.length; i++) if (v[i] !== v[i - 1]) n++;
-  return n;
+    for (let i = 0; i < v.length; i++) {
+      const bit = 1 << (v.charCodeAt(i) - 97);
+      seen |= bit;
+      if (!i) grounded |= bit;
+      if (!i || v[i] !== v[i - 1]) runs++;
+    }
+  for (let missing = seen & ~grounded; missing; missing &= missing - 1) runs++;
+  for (; seen; seen &= seen - 1) runs--;
+  return runs;
 }
 export function solveLab(
   vials: Vial[],
   cap = 60000,
   deadline = Infinity,
 ): Pour[] | null | undefined {
-  // A* with an admissible boundary heuristic. Canonical keys (sorted vial
+  // A* with an admissible heuristic. Canonical keys (sorted vial
   // contents) remove shape and empty-vial permutations, while each node
   // records the real vial identifiers of the pour that reached it.
-  const ids = vials.map((v) => v.id);
+  const ids = vials.map((v) => v.id),
+    units = vialUnits(vials[0] ?? {});
   const states: string[][] = [vials.map((v) => enc(v.layers))];
   const parent = [-1],
     moves: [number, number][] = [[-1, -1]],
@@ -96,7 +123,7 @@ export function solveLab(
       g = depth[node];
     if (best.get(key(state)) !== g) continue;
     if (f[node] === g) {
-      // h = 0: every vial holds a single liquid, so the lab is solved.
+      // h = 0: every liquid has a vial of its own, so the lab is solved.
       const path: Pour[] = [];
       for (let n = node; parent[n] >= 0; n = parent[n])
         path.push({ from: ids[moves[n][0]], to: ids[moves[n][1]] });
@@ -112,13 +139,13 @@ export function solveLab(
       while (run < v.length && v[v.length - 1 - run] === top) run++;
       for (let j = 0; j < state.length; j++) {
         const w = state[j];
-        if (j === i || w.length >= 4) continue;
+        if (j === i || w.length >= units) continue;
         if (!w.length) {
           // Moving a whole single-liquid vial into an empty one changes
           // nothing, and every empty vial is alike, so try only the first.
           if (run === v.length || j !== firstEmpty) continue;
         } else if (w[w.length - 1] !== top) continue;
-        const n = Math.min(run, 4 - w.length);
+        const n = Math.min(run, units - w.length);
         const next = state.slice();
         next[i] = v.slice(0, v.length - n);
         next[j] = w + top.repeat(n);
@@ -138,14 +165,66 @@ export function solveLab(
   }
   return null;
 }
-// These remain the legacy defaults for existing callers and saved games.
-export const LAB_COLORS = 10;
+export type LabSize = {
+  colors: number;
+  units: number;
+  minMoves: number;
+  maxMoves: number;
+};
+/**
+ * The ten sizes, easiest first: how many liquids, how many units a vial
+ * holds, and the fewest pours a board of that size takes. This is the one
+ * place a size is described; the stored boards, the difficulty defaults and
+ * the settings limits all read it.
+ */
+export const LAB_SIZES: readonly LabSize[] = [
+  { colors: 3, units: 3, minMoves: 3, maxMoves: 8 },
+  { colors: 4, units: 3, minMoves: 5, maxMoves: 10 },
+  { colors: 4, units: 4, minMoves: 9, maxMoves: 14 },
+  { colors: 6, units: 4, minMoves: 14, maxMoves: 20 },
+  { colors: 8, units: 4, minMoves: 22, maxMoves: 28 },
+  { colors: 10, units: 4, minMoves: 28, maxMoves: 35 },
+  { colors: 9, units: 5, minMoves: 32, maxMoves: 39 },
+  { colors: 10, units: 5, minMoves: 37, maxMoves: 43 },
+  { colors: 9, units: 6, minMoves: 40, maxMoves: 49 },
+  { colors: 10, units: 6, minMoves: 45, maxMoves: 53 },
+];
+/**
+ * Every size the stored boards cover. Published settings may also name 7
+ * liquids of 4 units, up to 20 pours, which none of the ten levels uses.
+ */
+export const STORED_LAB_SIZES: readonly LabSize[] = [
+  ...LAB_SIZES,
+  { colors: 7, units: 4, minMoves: 14, maxMoves: 20 },
+];
+export const storedLabSize = (colors: number, units: number) =>
+  STORED_LAB_SIZES.find(
+    (size) => size.colors === colors && size.units === units,
+  );
+/** The stored sizes in words, for errors and the workshop's hint. */
+export const labSizesText = () =>
+  [...new Set(STORED_LAB_SIZES.map((size) => size.units))]
+    .map((units) => {
+      const counts = STORED_LAB_SIZES.filter((size) => size.units === units)
+        .map((size) => size.colors)
+        .sort((a, b) => a - b);
+      return `${counts.slice(0, -1).join(', ')} or ${counts.at(-1)} liquids of ${units} units`;
+    })
+    .join('; ');
+/** The size every Night Rite board has: twelve vials of four units. */
+export const NIGHT_LAB_SIZE = LAB_SIZES[5];
+export const LAB_COLORS = NIGHT_LAB_SIZE.colors;
 export const LAB_EMPTY = 2;
-export const LAB_PAR = [28, 32] as const;
+export const LAB_PAR = [
+  NIGHT_LAB_SIZE.minMoves,
+  NIGHT_LAB_SIZE.maxMoves,
+] as const;
+const MOST_POURS = Math.max(...LAB_SIZES.map((size) => size.maxMoves));
 export type LabGenerationOptions = {
   minMoves?: number;
   maxMoves?: number;
   colors?: number;
+  units?: number;
   emptyVials?: number;
   candidateLimit?: number;
   searchLimit?: number;
@@ -155,7 +234,7 @@ export function labGenerationOptions(options: LabGenerationOptions = {}) {
     options.minMoves,
     LAB_PAR[0],
     1,
-    40,
+    MOST_POURS,
     'Minimum pours',
   );
   return {
@@ -164,10 +243,11 @@ export function labGenerationOptions(options: LabGenerationOptions = {}) {
       options.maxMoves,
       Math.max(minMoves, LAB_PAR[1]),
       minMoves,
-      40,
+      MOST_POURS,
       'Maximum pours',
     ),
     colors: generationInteger(options.colors, LAB_COLORS, 3, 10, 'Liquids'),
+    units: generationInteger(options.units, LAB_UNITS, 3, 6, 'Units per vial'),
     emptyVials: generationInteger(
       options.emptyVials,
       LAB_EMPTY,
@@ -191,6 +271,19 @@ export function labGenerationOptions(options: LabGenerationOptions = {}) {
     ),
   };
 }
+/** A board as dealt, nothing poured yet. */
+export function labState(vials: Vial[], par: number): LabState {
+  return {
+    type: 'lab',
+    vials,
+    original: structuredClone(vials),
+    nightStart: structuredClone(vials),
+    par,
+    distance: par,
+    solved: false,
+    history: [],
+  };
+}
 export function labCandidate(
   seed: string,
   _members: number,
@@ -199,16 +292,18 @@ export function labCandidate(
 ): LabState | null {
   const settings = labGenerationOptions(options);
   const random = rng(`${seed}:${attempt}`);
-  const units = shuffle(
-    Array.from({ length: settings.colors * 4 }, (_, i) => i >> 2),
+  const { colors, units } = settings;
+  const layers = shuffle(
+    Array.from({ length: colors * units }, (_, i) => Math.floor(i / units)),
     random,
   );
   let vials: Vial[] = Array.from(
-    { length: settings.colors + settings.emptyVials },
+    { length: colors + settings.emptyVials },
     (_, i) => ({
       id: `v${i}`,
       shape: Math.floor(random() * 7),
-      layers: i < settings.colors ? units.slice(i * 4, i * 4 + 4) : [],
+      layers: i < colors ? layers.slice(i * units, (i + 1) * units) : [],
+      ...(units === LAB_UNITS ? {} : { units }),
     }),
   );
   const solution = solveLab(vials, settings.searchLimit);
@@ -231,16 +326,7 @@ export function labCandidate(
     id: `v${i}`,
     layers: v.layers.map((c) => palette[c]),
   }));
-  return {
-    type: 'lab',
-    vials,
-    original: structuredClone(vials),
-    nightStart: structuredClone(vials),
-    par: target,
-    distance: target,
-    solved: false,
-    history: [],
-  };
+  return labState(vials, target);
 }
 export function generateLab(
   seed: string,

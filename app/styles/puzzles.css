@@ -176,7 +176,7 @@
   color: var(--mute);
   font-size: 0.8125rem;
 }
-.puzzle-copy-note:empty {
+.puzzle-copy-note:not(:has(.tap-note:not(:empty))) {
   display: none;
 }
 .puzzle-play.night-rite {
@@ -302,8 +302,12 @@
   max-width: 600px;
 }
 .puzzle-play .lab-viewport {
-  max-width: 760px;
+  max-width: 860px;
   margin: 0 auto;
+}
+/* Under the metrics, How to play and the tools, whole on the first screen. */
+.puzzle-play .lab-viewport .lab-shelves {
+  height: clamp(300px, calc(100dvh - 480px), 480px);
 }
 @media (min-width: 801px) {
   .puzzle-play .puzzle-player {
@@ -340,6 +344,15 @@
     justify-self: start;
     width: min(100%, 420px);
   }
+  /* One low band, so the corked vials stay in view under it. */
+  .puzzle-play .puzzle-player[data-pattern='lab'] .puzzle-solved {
+    width: 100%;
+  }
+  .puzzle-player[data-pattern='lab'] .puzzle-solved-actions {
+    grid-template-columns: repeat(auto-fit, minmax(150px, auto));
+    justify-content: center;
+    align-items: center;
+  }
 }
 @media (min-width: 1100px) {
   .puzzle-play .puzzle-player[data-pattern='board'] {
@@ -371,13 +384,6 @@
 }
 .puzzle-player button:disabled {
   cursor: default;
-}
-.puzzle-player-complete .vial:disabled {
-  opacity: 1;
-}
-.puzzle-player .lab-shelves {
-  max-width: 760px;
-  margin: 20px auto;
 }
 .puzzle-selection {
   display: block;
@@ -998,72 +1004,78 @@
   }
 }
 
-/* Puzzle Room laboratory. A selected vial lifts off the shelf, and
-   the vial that receives a pour glows briefly (statically under reduced
-   motion). Phones lay the vials out four to a shelf so each is larger. */
-.puzzle-player .lab-scene.lab-shelves .vial {
-  transition: transform 0.15s;
+/* Laboratory. On phones the board takes all the height the screen has left, so
+   it shows whole with the tools under it. A notice covers the line under the
+   shelves instead of taking height from the board, and a solved board keeps
+   the size it had while the Solved card joins the page. */
+.puzzle-player[data-pattern='lab'] .puzzle-selection {
+  min-height: 40px;
+  padding: 10px 12px 0;
+  color: var(--bright);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
 }
-.puzzle-player .lab-scene.lab-shelves .vial.selected {
-  transform: translateY(-10px);
-  filter: drop-shadow(0 0 8px var(--fire));
-}
-.vial-pour {
-  position: absolute;
-  inset: -4px;
-  border: 2px solid var(--gold);
-  border-radius: var(--shape-small);
-  box-shadow: var(--glow);
-  pointer-events: none;
-  animation: vial-pour 0.9s ease-out both;
-}
-@keyframes vial-pour {
-  0% {
-    opacity: 0;
-    transform: scale(0.9);
+@media (max-width: 800px) {
+  /* No bottom bar covers a puzzle in play. */
+  html:has(.puzzle-room-playing) {
+    scroll-padding-bottom: 12px;
   }
-  20% {
-    opacity: 1;
-    transform: scale(1.04);
+  .puzzle-player[data-pattern='lab'] :is(.puzzle-board, .lab-puzzle) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
-  100% {
-    opacity: 0.35;
-    transform: scale(1);
+  .puzzle-player[data-pattern='lab'] .puzzle-board {
+    /* Up to the panel's own side lines. */
+    margin: 0 -8.5px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vial-pour {
-    animation: none;
-  }
-  .puzzle-player .lab-scene.lab-shelves .vial {
-    transition: none;
-  }
-}
-.reduce-motion .vial-pour {
-  animation: none;
-}
-.reduce-motion .puzzle-player .lab-scene.lab-shelves .vial {
-  transition: none;
-}
-@media (max-width: 600px) {
-  .puzzle-player .lab-shelf-rooms .lab-shelves.lab-scene {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 30px 8px;
-    aspect-ratio: auto;
-    min-width: 0;
-    padding: 28px 10px 26px;
-    background-size: cover;
-    background-position: center;
-  }
-  .puzzle-player .lab-scene.lab-shelves .vial {
-    position: relative;
-    left: auto;
-    top: auto;
-    justify-self: center;
+  .puzzle-player[data-pattern='lab'] .lab-viewport {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
     width: 100%;
-    max-width: 72px;
+  }
+  .puzzle-player[data-pattern='lab'] .lab-viewport .lab-shelves {
+    flex: 1 1 0;
     height: auto;
-    aspect-ratio: 60 / 106;
+    min-height: 300px;
+  }
+  .puzzle-player[data-pattern='lab'] .lab-room {
+    border-radius: 0;
+    box-shadow:
+      0 -1px 0 var(--edge),
+      0 1px 0 var(--edge);
+  }
+  .puzzle-player-complete[data-pattern='lab'] .lab-viewport .lab-shelves {
+    flex: none;
+    height: var(--shelf-height);
+  }
+  .puzzle-player[data-pattern='lab'] .puzzle-notes {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+    left: 0;
+  }
+  .puzzle-player[data-pattern='lab'] :is(.puzzle-feedback, .puzzle-hint) {
+    padding: 8px 12px;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  /* They lie over the board, so each also casts a shadow. */
+  .puzzle-player[data-pattern='lab'] .puzzle-feedback {
+    box-shadow:
+      inset 0 0 0 1.5px var(--edge),
+      0 2px 10px var(--ink);
+  }
+  .puzzle-player[data-pattern='lab'] .puzzle-hint {
+    box-shadow:
+      inset 0 0 0 1.5px var(--amber-line),
+      0 2px 10px var(--ink);
+  }
+}
+@media (max-width: 360px) {
+  .puzzle-player[data-pattern='lab'] :is(.puzzle-feedback, .puzzle-hint) {
+    font-size: 0.8125rem;
   }
 }

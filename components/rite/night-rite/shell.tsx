@@ -34,10 +34,10 @@ export type Send = (
   action: string,
   payload?: Record<string, unknown>,
 ) => Promise<boolean>;
-/** The sound of each accepted puzzle move, on the acting player's device. */
+/** The sound of each accepted puzzle move, on the acting player's device. The
+ * laboratory's shelves sound their own pours. */
 const MOVE_SOUNDS: Partial<Record<string, SoundEvent>> = {
   riteBoardMove: 'rite.move.escape',
-  riteLabPour: 'rite.move.lab',
   riteNotes: 'rite.move.sphinx',
   riteGridSubmit: 'rite.move.sphinx',
   riteRitualPick: 'rite.move.ritual',
@@ -178,7 +178,7 @@ export function NightRite({
   const seconds = deadline
     ? Math.max(0, Math.ceil((deadline - clock.now - clock.offset) / 1000))
     : null;
-  const { solving, phase, ending, live } = useVigilSolve(
+  const { done, onRest, solving, phase, ending, live } = useVigilSolve(
     own,
     r && !r.host ? `${game.code}:${r.epoch}:${r.squad.id}` : '',
   );
@@ -337,10 +337,10 @@ export function NightRite({
                     Plan together by day. Act when night falls.
                   </p>
                 )}
-                {own.phase === 'done' && own.type !== 'board' && result}
+                {done && own.type !== 'board' && result}
                 <div
                   className="rite-board"
-                  data-solved={own.phase === 'done' || undefined}
+                  data-solved={done || undefined}
                   data-pattern={own.type}
                   data-solving={solving || undefined}
                 >
@@ -366,6 +366,9 @@ export function NightRite({
                       puzzle={own}
                       send={send}
                       busy={busy || !online}
+                      onPicked={() => setError('')}
+                      onRefused={fail}
+                      onRest={onRest}
                     />
                   )}
                   {own.type === 'grid' && (
@@ -389,10 +392,7 @@ export function NightRite({
                 </div>
                 {/* Below an Escape board, once its ending is over: the board
                     stays put while the scene plays on it. */}
-                {own.phase === 'done' &&
-                  own.type === 'board' &&
-                  !ending &&
-                  result}
+                {done && own.type === 'board' && !ending && result}
               </>
             )}
           </>

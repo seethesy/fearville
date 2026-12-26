@@ -10,7 +10,7 @@ import { solveLab } from '../../lib/rite/lab.ts';
 import { controlLabel, OFFERINGS } from '../../lib/rite/ritual.ts';
 import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
 import { slideBlocker, slideRange } from '../../lib/rite/motion.ts';
-import type { Block, BoardSize } from '../../lib/rite/types.ts';
+import type { Block, BoardSize, Vial } from '../../lib/rite/types.ts';
 
 export const PHONE = { width: 390, height: 844 };
 export const DESKTOP = { width: 1440, height: 900 };
@@ -62,6 +62,34 @@ export async function openPuzzle(
     `/puzzles?pattern=${pattern}&difficulty=${difficulty}&seed=${seed}`,
   );
   await expectPlaying(page, pattern);
+}
+
+/**
+ * Open the Puzzle Room on a laboratory board of the spec's own, whatever the
+ * difficulties deal: each vial as letters, bottom first, `a` for liquid 0.
+ */
+export async function openLabBoard(
+  page: Page,
+  shelves: readonly string[],
+  units: number,
+) {
+  const vials: Vial[] = shelves.map((liquids, i) => ({
+    id: `v${i}`,
+    shape: 0,
+    layers: Array.from(liquids, (letter) => letter.charCodeAt(0) - 97),
+    units,
+  }));
+  const puzzle: StandalonePuzzle = {
+    pattern: 'lab',
+    difficulty: 'hard',
+    seed: 'board',
+    revision: 1,
+    lab: { vials, par: solveLab(vials)?.length ?? 0 },
+  };
+  await page.route('**/api/puzzles', (route) =>
+    route.fulfill({ json: { puzzle } }),
+  );
+  await openPuzzle(page, 'lab', 'board', 'hard');
 }
 
 /** Tap a puzzle's card on the choosing screen; its playing screen opens. */
@@ -244,6 +272,50 @@ export async function swipeEscape(
     await drive.move(x + (block.horiz ? by : 0), y + (block.horiz ? 0 : by));
   }
   await drive.up();
+}
+
+const COLORS = [
+  'green',
+  'red',
+  'blue',
+  'purple',
+  'yellow',
+  'teal',
+  'pink',
+  'ink',
+  'orange',
+  'silver',
+];
+
+/**
+ * The vials on the shelves, read from their spoken names (`vialName` in
+ * lib/rite/vials.ts): "Vial 2, from the bottom: 1 unit of red with bubbles,
+ * 2 units of green with eyes; room for 1 more unit". `units` is what each
+ * holds: its liquid and the room left.
+ */
+export async function readShelves(
+  scope: Page | Locator,
+): Promise<(Vial & { units: number; name: string })[]> {
+  const vials = await scope.locator('.lab-shelves .vial').evaluateAll((els) =>
+    els.map((el) => ({
+      id: (el as HTMLElement).dataset.vial ?? '',
+      name: el.getAttribute('aria-label') ?? '',
+    })),
+  );
+  return vials.map(({ id, name }) => {
+    const [contents, left] = name.slice(name.indexOf(': ') + 2).split('; ');
+    const layers =
+      contents === 'empty'
+        ? []
+        : contents.split(', ').flatMap((run) => {
+            const [, count, color] = /^(\d+) units? of (\w+) with \w+$/.exec(
+              run,
+            )!;
+            return Array<number>(Number(count)).fill(COLORS.indexOf(color));
+          });
+    const room = Number(/^room for (\d+)/.exec(left)?.[1] ?? 0);
+    return { id, name, shape: 0, layers, units: layers.length + room };
+  });
 }
 
 /** Practice puzzles carry their solution for local checks. */

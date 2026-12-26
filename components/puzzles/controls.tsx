@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Altar, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
+import type { Pour } from '@/lib/rite/lab';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
 import {
   CONTROL_COUNTS,
@@ -10,60 +11,76 @@ import {
   ritualRuleText,
 } from '@/lib/rite/ritual';
 import { PlaceArt, CharacterArt, ActivityArt } from '@/components/rite/art';
-import { LaboratoryShelves, OmensTablet } from '@/components/rite/art/surfaces';
+import { OmensTablet } from '@/components/rite/art/surfaces';
+import { LaboratoryShelves } from '@/components/rite/art/laboratory/shelves';
 import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { StreetViewport } from '@/components/rite/street-viewport';
 import { SectionTabs } from '@/components/rite/section-tabs';
-import { refusePour, useGlide } from '@/hooks/use-glide';
+import { useGlide } from '@/hooks/use-glide';
+import { useVialTaps } from '@/hooks/use-vials';
+import { lockNotice, sameShelves } from '@/lib/rite/vials';
 
 export function LaboratoryPuzzle({
   vials,
   disabled,
+  hinted,
   onPour,
+  onPicked,
+  onRefused,
+  onRest,
 }: {
   vials: Vial[];
   disabled: boolean;
-  /** Returns whether the pour was legal (and counted as a move). */
-  onPour: (from: string, to: string) => boolean;
+  /** The pour a hint proposes, marked on the shelves. */
+  hinted?: Pour;
+  /** A pour the shelves allow; `after` is the shelves after it. */
+  onPour: (after: Vial[]) => void;
+  /** A vial was picked or put back: an earlier refusal is past. */
+  onPicked: () => void;
+  /** Says why a vial cannot be picked or poured. */
+  onRefused: (reason: string) => void;
+  /** Called with the vials once every pour into them has played. */
+  onRest: (vials: Vial[]) => void;
 }) {
-  const [from, setFrom] = useState('');
-  // The vial that just received a pour stays marked for 900ms.
-  const [received, setReceived] = useState<{ id: string; key: number }>();
-  const [poured, setPoured] = useState('');
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // The last pour in words, shown only while the shelves are as it left them,
+  // so an undone pour is not still announced.
+  const [poured, setPoured] = useState<{ text: string; after: Vial[] }>();
   const number = (id: string) => vials.findIndex((vial) => vial.id === id) + 1;
   const shelves = useRef<HTMLDivElement>(null);
+  const { from, takePour, tap } = useVialTaps({
+    vials,
+    shelves,
+    onPicked,
+    onRefused,
+    onPour: ({ from: source, to: target }, after) => {
+      onPour(after);
+      setPoured({
+        text: `Poured vial ${number(source)} into vial ${number(target)}. ${lockNotice(vials, after)}`.trim(),
+        after,
+      });
+    },
+  });
   return (
     <div className="lab-puzzle" ref={shelves}>
       <LaboratoryShelves
         vials={vials}
         selected={from}
         disabled={disabled}
-        numbered
-        received={received}
+        hinted={hinted}
+        takePour={takePour}
+        onRest={onRest}
         onSelect={(vial) => {
-          setPoured('');
-          if (from && from !== vial.id) {
-            const legal = onPour(from, vial.id);
-            if (!legal) refusePour(shelves.current, from, vial.id);
-            if (legal) {
-              setReceived({ id: vial.id, key: (received?.key ?? 0) + 1 });
-              setPoured(
-                `Poured vial ${number(from)} into vial ${number(vial.id)}.`,
-              );
-              clearTimeout(timer.current);
-              timer.current = setTimeout(() => setReceived(undefined), 900);
-            }
-            setFrom('');
-          } else setFrom(from === vial.id ? '' : vial.id);
+          setPoured(undefined);
+          tap(vial);
         }}
       />
       <output className="puzzle-selection">
         {from
           ? `Vial ${number(from)} selected. Choose where to pour.`
-          : poured || 'Choose a vial to begin a pour.'}
+          : poured && sameShelves(poured.after, vials)
+            ? poured.text
+            : 'Choose a vial to begin a pour.'}
       </output>
     </div>
   );

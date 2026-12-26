@@ -45,7 +45,7 @@ export const MOTION = {
   gameEnd: 2000,
   /** The longest an ability's mark plays on its sent card. */
   abilityMark: 1300,
-  /** A puzzle piece gliding to its new place (a slide, a token, a pour). */
+  /** A puzzle piece gliding to its new place (a slide, a token). */
   glide: 320,
   /** An Escape block gliding from where the finger let go to its space. */
   slide: 130,

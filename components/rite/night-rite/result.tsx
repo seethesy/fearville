@@ -1,5 +1,7 @@
 'use client';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { Vial } from '@/lib/rite/types';
+import { sameShelves } from '@/lib/rite/vials';
 import type { RitePuzzleView } from '@/lib/rite/view';
 import { InlineFeedback } from '@/components/feedback/inline';
 import { useSolvedMoment } from '@/components/rite/solved-moment';
@@ -10,14 +12,20 @@ import { useEscapeEnding } from '@/components/rite/escape-ending';
  * the vigil (its table, Rite and squad), or is empty where the viewer is in
  * none. Every device that shows the puzzle plays the moment once when it is
  * solved; a load or reconnect into a solved puzzle does not. Escape Fearville
- * has its own ending in place of the shared solved moment.
+ * has its own ending in place of the shared solved moment. The laboratory's
+ * last pour plays to its end first: `onRest` takes its vials as they come to
+ * rest, and `done` says that the puzzle shows as solved.
  */
 export function useVigilSolve(own: RitePuzzleView | null, rite: string) {
-  const key = own?.phase === 'done' && rite ? `rite-solved:${rite}` : null;
+  const [rested, onRest] = useState<Vial[]>();
+  const settled =
+    own?.type !== 'lab' || (!!rested && sameShelves(rested, own.vials ?? []));
+  const done = own?.phase === 'done' && settled;
+  const key = done && rite ? `rite-solved:${rite}` : null;
   const escape = own?.type === 'board';
-  const solving = useSolvedMoment(escape ? null : key);
+  const solving = useSolvedMoment(escape ? null : key, settled);
   const ending = useEscapeEnding(escape ? key : null, own?.blocks);
-  return { solving, ...ending };
+  return { done, onRest, solving, ...ending };
 }
 
 /** A solved vigil's result: the Solved card and the rating. */

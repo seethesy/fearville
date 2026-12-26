@@ -5,7 +5,8 @@ import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import { boardSize, boardSolved, slide, solveBoard } from '@/lib/rite/board';
-import { labSolved, pour, solveLab } from '@/lib/rite/lab';
+import { labSolved, solveLab, type Pour } from '@/lib/rite/lab';
+import { sameShelves } from '@/lib/rite/vials';
 import { slideLength, slideSound } from '@/lib/rite/motion';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
 import { controlLabel } from '@/lib/rite/ritual';
@@ -18,10 +19,10 @@ import { playSound } from '@/components/hub/sound';
 import type { SoundEvent } from '@/lib/sound/events';
 import type { Pattern } from '@/lib/rite/types';
 
-/** Each puzzle's move sound, as in the Night Rite. */
-const MOVE_SOUND: Record<Pattern, SoundEvent> = {
+/** Each puzzle's move sound, as in the Night Rite. The laboratory's shelves
+ * sound their own pours. */
+const MOVE_SOUND: Partial<Record<Pattern, SoundEvent>> = {
   board: 'rite.move.escape',
-  lab: 'rite.move.lab',
   grid: 'rite.move.sphinx',
   ritual: 'rite.move.ritual',
 };
@@ -78,7 +79,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   const [moves, setMoves] = useState(0);
   const [checks, setChecks] = useState(0);
   const [hints, setHints] = useState(0);
-  const [solved, setSolved] = useState(false);
+  const [done, setDone] = useState(false);
+  // The laboratory's vials as they last stood still: the pour that solves the
+  // puzzle plays to its end before the puzzle shows as solved.
+  const [rested, setRested] = useState<Vial[]>();
+  const solved =
+    done && (!puzzle.lab || (!!rested && sameShelves(rested, position.vials)));
   // When this attempt was solved: names the solve, so each one plays its
   // solved moment once.
   const [solvedAt, setSolvedAt] = useState(0);
@@ -92,6 +98,8 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   const result = solved && !ending;
   const [notice, setNotice] = useState('');
   const [hint, setHint] = useState('');
+  // The pour the hint proposes, marked on the shelves while the hint shows.
+  const [hintedPour, setHintedPour] = useState<Pour>();
   const [reset, setReset] = useState(0);
   // Arrow keys pressed in a row on one Escape block count as one move, like a
   // swipe; this holds that block's id between presses.
@@ -103,7 +111,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     setNudging('');
     setMoves(0);
     setChecks(0);
-    setSolved(false);
+    setDone(false);
     setSolvedAt(0);
     setHint('');
     setNotice(
@@ -112,7 +120,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     setReset(reset + 1);
   };
   const complete = (result: PuzzleResult) => {
-    setSolved(true);
+    setDone(true);
     setSolvedAt(Date.now());
     setNotice('');
     setHint('');
@@ -143,14 +151,17 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     return () => observer.disconnect();
   }, []);
   /** The move sound for going from the present position to `next`. */
-  const sound = (next: Position) =>
-    playSound(
-      MOVE_SOUND[puzzle.pattern],
-      undefined,
-      puzzle.board && slideSound(slideLength(position.blocks, next.blocks)),
-    );
+  const sound = (next: Position) => {
+    const event = MOVE_SOUND[puzzle.pattern];
+    if (event)
+      playSound(
+        event,
+        undefined,
+        puzzle.board && slideSound(slideLength(position.blocks, next.blocks)),
+      );
+  };
   const change = (next: Position, nudge = '') => {
-    if (solved) return;
+    if (done) return;
     let count = moves + 1;
     const before = history[history.length - 1];
     if (nudge && nudge === nudging && before) {
@@ -166,11 +177,13 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     setMoves(count);
     setNotice('');
     setHint('');
-    // The pour that solves the laboratory sounds as the solve. The slide that
-    // ends an Escape board lands with its own sound before the ending's.
-    const labDone = puzzle.pattern === 'lab' && labSolved(next.vials);
-    if (!labDone) sound(next);
-    if (labDone || (puzzle.pattern === 'board' && boardSolved(next.blocks)))
+    // The move that solves the puzzle has its own sound too: the solved sound
+    // starts once the slide has landed or the pour has played.
+    sound(next);
+    if (
+      (puzzle.pattern === 'board' && boardSolved(next.blocks)) ||
+      (puzzle.pattern === 'lab' && labSolved(next.vials))
+    )
       complete({ moves: count, checks, hints });
   };
   /** A move the puzzle does not allow: its reason, and the refusal sound. */
@@ -229,9 +242,10 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     } else if (puzzle.lab) {
       const path = solveLab(position.vials, 25000, performance.now() + 100);
       const move = path?.[0];
-      if (move)
-        text = `Pour vial ${position.vials.findIndex((vial) => vial.id === move.from) + 1} into vial ${position.vials.findIndex((vial) => vial.id === move.to) + 1}. This is the next step on a solution path.`;
-      else {
+      if (move) {
+        text = `Pour vial ${position.vials.findIndex((vial) => vial.id === move.from) + 1} into vial ${position.vials.findIndex((vial) => vial.id === move.to) + 1}, marked with arrows.`;
+        setHintedPour(move);
+      } else {
         setNotice(
           path === null
             ? 'This arrangement has no solution. Undo a pour or reset to the original puzzle.'
@@ -362,16 +376,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
           <LaboratoryPuzzle
             key={reset}
             vials={position.vials}
-            disabled={solved}
-            onPour={(from, to) => {
-              const vials = pour(position.vials, { from, to });
-              if (vials) change({ ...position, vials });
-              else
-                refused(
-                  'That pour is not possible. Use an empty vial or a matching top substance with room remaining.',
-                );
-              return !!vials;
-            }}
+            disabled={done}
+            hinted={hint ? hintedPour : undefined}
+            onPour={(vials) => change({ ...position, vials })}
+            onPicked={() => setNotice('')}
+            onRefused={refused}
+            onRest={setRested}
           />
         )}
         {puzzle.grid && (
@@ -379,7 +389,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             key={reset}
             puzzle={puzzle.grid}
             placements={position.placements}
-            disabled={solved}
+            disabled={done}
             onChange={(placements) => change({ ...position, placements })}
             onCheck={check}
           />
@@ -389,7 +399,7 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             key={reset}
             puzzle={puzzle.ritual}
             altar={position.altar}
-            disabled={solved}
+            disabled={done}
             onChange={(altar) => change({ ...position, altar })}
             onCheck={check}
           />
@@ -406,13 +416,14 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             </p>
           )}
         </div>
-        {/* While the solved moment plays, the tools fade out under the
-            rising card; an Escape board's fade before its card shows. */}
+        {/* From the solving move on the tools take no taps. While the solved
+            moment plays they fade out under the rising card; an Escape
+            board's fade before its card shows. */}
         {(!result || solving) && (
           <div
             className="puzzle-tools"
-            inert={solving || ending || undefined}
-            aria-hidden={solving || ending || undefined}
+            inert={done || undefined}
+            aria-hidden={done || undefined}
           >
             <button
               type="button"

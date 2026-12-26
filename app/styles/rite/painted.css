@@ -101,68 +101,98 @@
   cursor: default;
 }
 
-/* Both orientation and vial anchors switch on this container, never on viewport width. */
+/* The laboratory's shelves (components/rite/art/laboratory/). The field's
+   height is set here, before anything is drawn, and the whole board is sized
+   to fit it. A field from 640px wide shows the landscape room. */
 .lab-viewport {
   container: laboratory / inline-size;
-  overflow-x: auto;
 }
-.lab-shelf-rooms .lab-shelves.lab-scene {
+.lab-shelves {
   position: relative;
-  display: block;
-  min-width: 288px;
-  width: 100%;
-  max-width: none;
-  aspect-ratio: 9 / 16;
-  margin: 0;
-  padding: 0;
-  border-radius: var(--shape-panel);
-  background: url('/rite/scenes/laboratory-portrait.webp') center / 100% 100%
-    no-repeat;
-  --vial-width: clamp(44px, 13cqw, 64px);
-}
-.lab-scene.lab-shelves .vial {
-  position: absolute;
-  left: calc(var(--vial-x) - var(--vial-width) / 2);
-  top: calc(var(--shelf-y) - var(--vial-width) * var(--vial-baseline));
-  width: var(--vial-width);
-  height: calc(var(--vial-width) * 106 / 60);
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  margin: 0;
-  transform: none;
-}
-.lab-scene .vial svg {
-  width: 100%;
-  height: 100%;
-}
-.lab-scene .vial.selected {
-  border-radius: var(--shape-small);
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-  background: color-mix(in srgb, var(--fire) 16%, transparent) !important;
-}
-.lab-scene .vial > span {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
-  padding: 1px 7px;
-  border-radius: var(--shape-chip);
-  background: color-mix(in srgb, var(--night) 88%, transparent);
-  color: var(--bright);
-  font: 700 0.9375rem/1.2 var(--font-figures);
+  height: clamp(340px, calc(100dvh - 250px), 560px);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 @container laboratory (min-width: 640px) {
-  .lab-shelf-rooms .lab-shelves.lab-scene {
-    aspect-ratio: 16 / 9;
-    background-image: url('/rite/scenes/laboratory-landscape.webp');
-    --vial-width: clamp(44px, 8.5cqw, 72px);
+  .lab-shelves {
+    height: clamp(300px, calc(100dvh - 330px), 440px);
   }
-  .lab-scene.lab-shelves .vial {
-    left: calc(var(--vial-x-wide) - var(--vial-width) / 2);
-    top: calc(var(--shelf-y-wide) - var(--vial-width) * var(--vial-baseline));
+}
+.lab-room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--shape-panel);
+  background: var(--night);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 3.5px var(--edge),
+    0 0 0 5.5px var(--ink);
+}
+.lab-room-art {
+  position: absolute;
+  background: center / 100% 100% no-repeat;
+  filter: brightness(0.7);
+}
+.lab-canvas {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+/* A vial's button is clear: its picture is on the canvas and follows the
+   button's transform, so a lift or a nudge moves both. */
+.lab-shelves .vial {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  transition: transform 0.15s;
+}
+.lab-shelves .vial.selected {
+  transform: translateY(-14px);
+}
+.lab-shelves .vial:disabled {
+  cursor: default;
+}
+.lab-shelves .vial:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+/* The vial that refused a pour is outlined around the glass rather than
+   around the wider tap target. */
+.lab-shelves .vial[data-refused-by][data-refused-by] {
+  outline: none;
+}
+.lab-shelves .vial[data-refused-by]::after {
+  content: '';
+  position: absolute;
+  left: var(--glass-left);
+  top: var(--glass-top);
+  width: var(--glass-width);
+  height: var(--glass-height);
+  border-radius: 6px 6px 22px 22px;
+  pointer-events: none;
+  outline: 3px solid var(--destructive);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-shelves .vial {
+    transition: none;
   }
+}
+:is(.reduce-motion, [data-reduced-motion='true']) .lab-shelves .vial {
+  transition: none;
+}
+.lab-puzzle {
+  color: var(--text);
+}
+.rite-board .lab-viewport {
+  margin-top: 14px;
 }
 
 .sphinx-viewport {
@@ -577,8 +607,7 @@
   line-height: 1.15;
 }
 .grimoire-reader:focus-visible,
-.sphinx-viewport:focus-visible,
-.lab-viewport:focus-visible {
+.sphinx-viewport:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }

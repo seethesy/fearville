@@ -143,9 +143,9 @@
   width: 64px;
   height: 32px;
 }
-.rite-scene-ring-centre svg {
-  width: 32px;
-  height: 57px;
+.rite-scene-ring-centre .vial-art {
+  width: 26px;
+  height: auto;
 }
 
 /* Laboratory: the puzzle's vials before and after one pour. */
@@ -168,7 +168,7 @@
   gap: var(--vial-gap);
   padding-top: 24px;
 }
-.rite-scene-vials svg {
+.rite-scene-vials .vial-art {
   width: var(--vial);
   height: auto;
 }

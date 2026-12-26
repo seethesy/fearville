@@ -12,6 +12,7 @@ import {
 } from '@playwright/test';
 import { MOTION } from '../../lib/motion.ts';
 import { solveBoard } from '../../lib/rite/board.ts';
+import { pour, vialLocked } from '../../lib/rite/lab.ts';
 import type { Block } from '../../lib/rite/types.ts';
 import {
   blockedEscapeBlock,
@@ -25,6 +26,7 @@ import {
   PHONE,
   PUZZLE_NAMES,
   readEscape,
+  readShelves,
   solvePuzzle,
   swipeEscape,
   type PuzzlePattern,
@@ -127,6 +129,9 @@ async function settled(locator: Locator) {
     .poll(() => locator.evaluate((el) => el.getAnimations().length))
     .toBe(0);
 }
+
+/** Longer than any pour of the laboratory plays. */
+const POUR = 2_500;
 
 test.beforeEach(({ page }) => controlTime(page));
 
@@ -235,32 +240,31 @@ for (const [name, viewport] of [
       expect(await glidesOf(page, 'character-1')).toHaveLength(2);
     });
 
-    test('a pour lifts the source vial and carries a drop to the target', async ({
+    test('a pour plays once from the source to the target, then the shelves rest', async ({
       page,
     }) => {
-      await recordAnimations(page);
+      await motionOn(page);
       await openPuzzle(page, 'lab');
       await page.getByRole('button', { name: 'Hint', exact: true }).click();
       const hint = (await page.locator('.puzzle-hint').textContent()) ?? '';
       const [, from, to] = /Pour vial (\d+) into vial (\d+)/.exec(hint)!;
       const vial = (n: string) =>
         page.locator('.lab-shelves .vial').nth(Number(n) - 1);
+      const ids = await Promise.all(
+        [from, to].map((n) => vial(n).getAttribute('data-vial')),
+      );
+      const shelves = page.locator('.lab-shelves');
       await vial(from).click();
-      await clearPlayed(page);
+      await expect(shelves).not.toHaveAttribute('data-pouring');
       await vial(to).click();
       await expect(metric(page, 'Moves')).toHaveText('1');
-      const entries = await played(page);
-      expect(
-        entries.some((entry) => entry.className.includes('pour-drop')),
-      ).toBe(true);
-      expect(
-        entries.filter(
-          (entry) =>
-            entry.className.startsWith('vial') && entry.duration === 320,
-        ).length,
-      ).toBe(2);
-      await passTime(page, MOTION.glide);
-      await expect(page.locator('.pour-drop')).toHaveCount(0);
+      await expect(shelves).toHaveAttribute('data-pouring', ids.join(' '));
+      await passTime(page, POUR);
+      await expect(shelves).not.toHaveAttribute('data-pouring');
+      // An undone pour shows at once.
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect(metric(page, 'Moves')).not.toHaveText('');
+      await expect(shelves).not.toHaveAttribute('data-pouring');
     });
 
     test('a changed altar setting lifts its painting and its fill glides to the new choice', async ({
@@ -527,26 +531,17 @@ for (const [name, viewport] of [
       await recordAnimations(page);
       await openPuzzle(page, 'lab');
       const vials = page.locator('.lab-shelves .vial');
-      const tops = await vials.evaluateAll((els) =>
-        els.map((el) => {
-          const body = (el.getAttribute('aria-label') ?? '').split(': ')[1];
-          const layers = body === 'empty' ? [] : body.split(', ');
-          return {
-            top: layers.at(-1)?.split(' ')[0] ?? '',
-            full: layers.length >= 4,
-            empty: !layers.length,
-          };
-        }),
-      );
+      const shelves = await readShelves(page);
       let pair: [number, number] | null = null;
-      for (const [a, source] of tops.entries())
-        for (const [b, target] of tops.entries())
+      for (const [a, source] of shelves.entries())
+        for (const [b, target] of shelves.entries())
           if (
             !pair &&
             a !== b &&
-            !source.empty &&
-            !target.empty &&
-            (target.full || target.top !== source.top)
+            source.layers.length &&
+            target.layers.length &&
+            !vialLocked(source) &&
+            !pour(shelves, { from: source.id, to: target.id })
           )
             pair = [a, b];
       expect(pair, 'an impossible pour').not.toBeNull();
@@ -691,6 +686,18 @@ for (const [name, viewport] of [
         await openPuzzle(page, pattern);
         await clearStyled(page);
         await solvePuzzle(page, pattern);
+        if (pattern === 'lab') {
+          // The last pour plays to its end first.
+          await expect(page.locator('[data-pouring]')).toBeAttached();
+          await expect(page.locator('.solved-burst')).toHaveCount(0);
+          // In small steps, so no time of the solved moment passes with it.
+          await expect(async () => {
+            await passTime(page, 100);
+            await expect(page.locator('[data-pouring]')).toHaveCount(0, {
+              timeout: 50,
+            });
+          }).toPass({ intervals: [20] });
+        }
         // The board dims, two rings burst, the tools fade and the card rises.
         await expect(
           page.locator('.puzzle-player[data-solving]'),
