@@ -25,7 +25,6 @@ import {
   type Command,
   type Game,
 } from '../lib/game/types.ts';
-import { riteHint } from '../lib/rite/hints.ts';
 import { riteView } from '../lib/rite/view.ts';
 import {
   BOARD_SIZES,
@@ -287,11 +286,11 @@ void test('a vigil saved in the middle of a board without a size plays on as 6 b
   assert.equal(board(g).distance, 1);
   assert.equal(board(g).turn!.token, token);
   assert.deepEqual(phases(g, 1000).sort(), ['turn', 'wait', 'wait']);
-  const hint = riteHint(g.rite!.squads[0]) as { block: string };
+  const [slide] = solveBoard(board(g).blocks, undefined, undefined, 6)!;
   act(
     g,
     board(g).turn!.order[0],
-    { action: 'riteBoardMove', ...hint, turn: token },
+    { action: 'riteBoardMove', ...slide, turn: token },
     1000,
   );
   assert.deepEqual(phases(g, 1000), ['done', 'done', 'done']);

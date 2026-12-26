@@ -53,6 +53,16 @@
   --red: #b23a2a;
   --red-end: #6c1a14;
   --red-text: #fff1e2;
+  /* The difficulty slider alone: easy to hard along its bar, and the marker. */
+  --difficulty: linear-gradient(
+    90deg,
+    #3f9a4a,
+    #8fae3a 30%,
+    #e0a92e 55%,
+    #e2662a 78%,
+    #c4202a
+  );
+  --marker: radial-gradient(circle at 38% 32%, #fffbe8, #f0dcae 55%, #c9a468);
   /* A count of things waiting; its white figure passes 4.5 to 1. */
   --count: #c93a22;
   --count-text: #ffffff;

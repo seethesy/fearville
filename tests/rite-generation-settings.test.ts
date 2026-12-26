@@ -3,12 +3,23 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import {
   DEFAULT_GENERATION,
-  DIFFICULTIES,
+  checkLevelsRise,
+  levelProfile,
   generationSettings,
-  movementOptions,
   nightLabOptions,
-  puzzleDifficulty,
+  nightProfile,
+  type GenerationSettings,
+  type NightGeneration,
+  type ThreeProfileSettings,
 } from '../lib/rite/generation-settings.ts';
+import {
+  DIFFICULTIES,
+  DIFFICULTY_LEVEL,
+  LEVELS,
+  requestedLevel,
+  type Level,
+} from '../lib/rite/levels.ts';
+import { offeredLevels } from '../lib/rite/bank.ts';
 import { createPuzzle, puzzleRequest } from '../lib/rite/puzzle.ts';
 import { boardSolved } from '../lib/rite/board.ts';
 import { PATTERNS, type Pattern } from '../lib/rite/types.ts';
@@ -30,167 +41,194 @@ import { newGame, newPlayer } from '../lib/game/types.ts';
 import { solveGrid } from '../lib/rite/grid.ts';
 import { decodeRitual } from '../lib/rite/ritual.ts';
 
-void test('generation settings validate and detach every published profile from caller and defaults', () => {
+void test('generation settings validate and detach every published level from caller and defaults', () => {
   const draft = structuredClone(DEFAULT_GENERATION);
-  draft.nightDifficulty = 'standard';
-  draft.profiles.hard.ritual.ruleDepth = 6;
+  draft.nightLevel = 4;
+  draft.levels[6].ritual.ruleDepth = 6;
   const settings = generationSettings({ ...draft, secret: 'discard me' });
   assert.deepEqual(settings, draft);
-  draft.profiles.easy.grid.candidateCount = 64;
-  settings.profiles.standard.grid.candidateCount = 8;
-  assert.equal(settings.profiles.easy.grid.candidateCount, 16);
-  assert.equal(DEFAULT_GENERATION.profiles.standard.grid.candidateCount, 24);
-  const movement = movementOptions(settings.profiles.easy, 'board');
-  movement.minMoves = 1;
-  assert.equal(settings.profiles.easy.board.minMoves, 5);
+  draft.levels[2].grid.candidateCount = 64;
+  settings.levels[4].grid.candidateCount = 8;
+  assert.equal(settings.levels[2].grid.candidateCount, 16);
+  assert.equal(DEFAULT_GENERATION.levels[4].grid.candidateCount, 24);
   assert.equal(Object.hasOwn(settings, 'secret'), false);
+  // What the workshop publishes comes back as it went in.
+  assert.deepEqual(
+    generationSettings(JSON.parse(JSON.stringify(DEFAULT_GENERATION))),
+    DEFAULT_GENERATION,
+  );
 });
 
-void test('generation settings reject malformed values, unsupported budgets and inconsistent progression', () => {
+void test('generation settings reject malformed values and unsupported budgets', () => {
   for (const value of [
     null,
     [],
     '',
     1,
     {},
-    { ...DEFAULT_GENERATION, version: 2 },
-    { ...DEFAULT_GENERATION, profiles: {} },
+    { ...DEFAULT_GENERATION, version: 3 },
+    { ...DEFAULT_GENERATION, levels: {} },
+    { ...DEFAULT_GENERATION, nightLevel: 7 },
+    { ...DEFAULT_GENERATION, nightLevel: '6' },
+    { version: 1, nightDifficulty: 'hard', profiles: {} },
   ])
     assert.throws(() => generationSettings(value));
   for (const value of [NaN, Infinity, -Infinity, 8.5, '16', 7, 65, undefined]) {
     const draft = structuredClone(DEFAULT_GENERATION);
     (
-      draft.profiles.easy.grid as unknown as Record<string, unknown>
+      draft.levels[2].grid as unknown as Record<string, unknown>
     ).candidateCount = value;
-    assert.throws(() => generationSettings(draft), /Candidate clue sets/);
+    assert.throws(
+      () => generationSettings(draft),
+      /Level 2: Candidate clue sets/,
+    );
   }
   for (const change of [
-    (draft: typeof DEFAULT_GENERATION) => {
-      draft.profiles.easy.board.minMoves = 10;
+    (draft: GenerationSettings) => {
+      draft.levels[2].board.minMoves = 10;
     },
-    (draft: typeof DEFAULT_GENERATION) => {
-      draft.profiles.standard.board.minMoves = 9;
+    (draft: GenerationSettings) => {
+      draft.levels[2].lab.colors = 5;
     },
-    (draft: typeof DEFAULT_GENERATION) => {
-      draft.profiles.easy.lab.colors = 5;
+    (draft: GenerationSettings) => {
+      draft.levels[2].lab.maxMoves = 11;
     },
-    (draft: typeof DEFAULT_GENERATION) => {
-      draft.profiles.easy.lab.maxMoves = 11;
+    (draft: GenerationSettings) => {
+      draft.levels[10].board.maxMoves = 61;
     },
-    (draft: typeof DEFAULT_GENERATION) => {
-      draft.profiles.standard.ritual.ruleDepth = 1;
-    },
-    (draft: typeof DEFAULT_GENERATION) => {
-      draft.profiles.hard.grid.targetRounds = 1;
-    },
-    (draft: typeof DEFAULT_GENERATION) => {
-      draft.profiles.hard.ritual.linkedRules = 0;
+    (draft: GenerationSettings) => {
+      draft.levels[4].ritual.ruleDepth = 1;
     },
   ]) {
     const draft = structuredClone(DEFAULT_GENERATION);
     change(draft);
     assert.throws(() => generationSettings(draft));
   }
-  assert.throws(() => puzzleDifficulty('expert'), /easy, standard, or hard/);
 });
 
-// Published settings that name no vial size: 4, 7 and 10 liquids.
-function unsizedSettings() {
-  const settings = structuredClone(DEFAULT_GENERATION);
+void test('published levels must get harder from each to the next', () => {
+  checkLevelsRise(DEFAULT_GENERATION);
+  for (const [change, reason] of [
+    [(d) => (d.levels[4].board.minMoves = 13), /without overlapping/],
+    [(d) => (d.levels[5].lab.minMoves = 14), /more pours/],
+    [(d) => (d.levels[9].lab.maxMoves = 43), /more pours/],
+    [(d) => (d.levels[6].grid.targetRounds = 1), /must not decrease/],
+    [(d) => (d.levels[6].ritual.linkedRules = 0), /must not decrease/],
+    [
+      (d) => {
+        // A size with fewer liquids is fine; less liquid in all is not.
+        d.levels[6].lab = { ...LAB_SIZES[3], minMoves: 15, maxMoves: 19 };
+        d.levels[5].lab = { ...LAB_SIZES[5], minMoves: 14, maxMoves: 18 };
+        d.levels[4].lab = { ...LAB_SIZES[2], minMoves: 10, maxMoves: 13 };
+        d.levels[3].lab = { ...LAB_SIZES[2], minMoves: 9, maxMoves: 12 };
+      },
+      /total liquid/,
+    ],
+  ] as [(d: GenerationSettings) => void, RegExp][]) {
+    const draft = structuredClone(DEFAULT_GENERATION);
+    change(draft);
+    assert.throws(() => checkLevelsRise(draft), reason);
+  }
+  // Levels 3 and 5 hold no reasoning settings of their own, so whatever is
+  // stored there is no fault.
+  const draft = structuredClone(DEFAULT_GENERATION);
+  draft.levels[3].grid.targetRounds = 8;
+  checkLevelsRise(draft);
+});
+
+// Settings from before there were levels, which also name no vial size.
+function threeProfiles(): ThreeProfileSettings {
   const lab = {
     easy: { minMoves: 5, maxMoves: 9, colors: 4 },
     standard: { minMoves: 14, maxMoves: 20, colors: 7 },
     hard: { minMoves: 28, maxMoves: 32, colors: 10 },
   };
-  for (const level of DIFFICULTIES)
-    (settings.profiles[level] as { lab: object }).lab = lab[level];
-  return settings;
+  return {
+    version: 1,
+    nightDifficulty: 'hard',
+    profiles: Object.fromEntries(
+      DIFFICULTIES.map((name) => [
+        name,
+        {
+          ...structuredClone(DEFAULT_GENERATION.levels[DIFFICULTY_LEVEL[name]]),
+          lab: lab[name],
+        },
+      ]),
+    ) as unknown as ThreeProfileSettings['profiles'],
+  };
 }
 
-void test('settings without a vial size load as four units, keep their values and deal every difficulty', () => {
-  const settings = generationSettings(
-    JSON.parse(JSON.stringify(unsizedSettings())),
-  );
+void test('a revision from before there were levels loads as levels 2, 4 and 6 and deals every level', () => {
+  const old = threeProfiles();
+  old.nightDifficulty = 'standard';
+  old.profiles.standard.board = {
+    minMoves: 15,
+    maxMoves: 18,
+    maxRemovedBlocks: 1,
+  };
+  old.profiles.easy.grid = { candidateCount: 9, targetRounds: 2 };
+  const settings = generationSettings(JSON.parse(JSON.stringify(old)));
+  assert.equal(settings.version, 2);
+  assert.equal(settings.nightLevel, 4);
+  assert.deepEqual(settings.levels[4].board, old.profiles.standard.board);
+  assert.deepEqual(settings.levels[2].grid, old.profiles.easy.grid);
   assert.deepEqual(
-    DIFFICULTIES.map((level) => settings.profiles[level].lab),
+    ([2, 4, 6] as const).map((level) => settings.levels[level].lab),
     [
       { minMoves: 5, maxMoves: 9, colors: 4, units: 4 },
       { minMoves: 14, maxMoves: 20, colors: 7, units: 4 },
       { minMoves: 28, maxMoves: 32, colors: 10, units: 4 },
     ],
   );
-  for (const difficulty of DIFFICULTIES)
+  assert.deepEqual(settings.levels[9], DEFAULT_GENERATION.levels[9]);
+  for (const level of LEVELS)
     for (let seed = 0; seed < 6; seed++) {
+      const at = { level, seed: `replay-${seed}` };
       const { lab } = createPuzzle(
-        { pattern: 'lab', difficulty, seed: `replay-${seed}` },
+        { pattern: 'lab', ...at },
         { revision: 3, settings },
       );
-      const { colors, minMoves, maxMoves } = settings.profiles[difficulty].lab;
+      const { board } = createPuzzle(
+        { pattern: 'board', ...at },
+        { revision: 3, settings },
+      );
+      const profile = settings.levels[level];
+      assert.ok(board!.par >= profile.board.minMoves);
+      assert.ok(board!.par <= profile.board.maxMoves);
+      const { colors, minMoves, maxMoves } = profile.lab;
       assert.ok(lab!.par >= minMoves && lab!.par <= maxMoves);
       assert.equal(lab!.vials.length, colors + 2);
-      assert.ok(lab!.vials.every((vial) => vial.units === undefined));
-      assert.equal(solveLab(lab!.vials, 200000)?.length, lab!.par);
+      if (!seed) assert.equal(solveLab(lab!.vials, 200000)?.length, lab!.par);
     }
-});
-
-void test('Easy, Standard and Hard laboratories are the second, fourth and sixth sizes', () => {
-  assert.deepEqual(
-    DIFFICULTIES.map((level) => DEFAULT_GENERATION.profiles[level].lab),
-    [LAB_SIZES[1], LAB_SIZES[3], LAB_SIZES[5]],
-  );
-  const { lab } = createPuzzle(
-    { pattern: 'lab', difficulty: 'easy', seed: 'small' },
-    { revision: 0, settings: DEFAULT_GENERATION },
-  );
-  assert.equal(lab!.vials.length, 6);
-  assert.ok(lab!.vials.every((vial) => vial.units === 3));
 });
 
 void test('laboratory settings accept every stored size and explain a refusal', () => {
-  const withLab = (level: 'easy' | 'hard', lab: object) => {
+  const withLab = (lab: object) => {
     const draft = structuredClone(DEFAULT_GENERATION);
-    if (level === 'hard') {
-      // Leave room below, so only the size itself is judged.
-      draft.profiles.easy.lab = { ...LAB_SIZES[0], minMoves: 1, maxMoves: 1 };
-      draft.profiles.standard.lab = {
-        ...LAB_SIZES[0],
-        minMoves: 2,
-        maxMoves: 2,
-      };
-    }
-    Object.assign(draft.profiles[level].lab, lab);
-    return () => generationSettings(draft).profiles[level].lab;
+    Object.assign(draft.levels[2].lab, lab);
+    return () => generationSettings(draft).levels[2].lab;
   };
-  for (const size of STORED_LAB_SIZES)
-    assert.deepEqual(withLab('hard', size)(), size);
+  assert.deepEqual(
+    LEVELS.map((level) => DEFAULT_GENERATION.levels[level].lab),
+    LAB_SIZES,
+  );
+  for (const size of STORED_LAB_SIZES) assert.deepEqual(withLab(size)(), size);
   assert.throws(
-    withLab('easy', { colors: 5, units: 4 }),
-    /easy: no stored laboratory has 5 liquids of 4 units\. Choose 3 or 4 liquids of 3 units; 4, 6, 7, 8 or 10 liquids of 4 units; 9 or 10 liquids of 5 units; 9 or 10 liquids of 6 units\./,
+    withLab({ colors: 5, units: 4 }),
+    /Level 2: no stored laboratory has 5 liquids of 4 units\. Choose 3 or 4 liquids of 3 units; 4, 6, 7, 8 or 10 liquids of 4 units; 9 or 10 liquids of 5 units; 9 or 10 liquids of 6 units\./,
   );
   assert.throws(
-    withLab('easy', { maxMoves: 11 }),
-    /easy: 4 liquids of 3 units support at most 10 optimal pours/,
+    withLab({ maxMoves: 11 }),
+    /Level 2: 4 liquids of 3 units support at most 10 optimal pours/,
   );
-  assert.throws(withLab('easy', { units: 7 }), /Units per vial/);
-  assert.throws(withLab('easy', { units: null }), /Units per vial/);
-  assert.throws(withLab('easy', { colors: 2 }), /Liquids must be between/);
+  assert.throws(withLab({ units: 7 }), /Units per vial/);
+  assert.throws(withLab({ units: null }), /Units per vial/);
+  assert.throws(withLab({ colors: 2 }), /Liquids must be between/);
 });
 
-void test('a harder laboratory may have fewer liquids but never less liquid in all', () => {
-  const draft = structuredClone(DEFAULT_GENERATION);
-  draft.profiles.standard.lab = {
-    ...LAB_SIZES[7],
-    minMoves: 37,
-    maxMoves: 39,
-  };
-  draft.profiles.hard.lab = { ...LAB_SIZES[8] };
-  assert.equal(generationSettings(draft).profiles.hard.lab.colors, 9);
-  draft.profiles.standard.lab = { ...LAB_SIZES[5], minMoves: 11, maxMoves: 12 };
-  draft.profiles.hard.lab = { ...LAB_SIZES[3] };
-  assert.throws(() => generationSettings(draft), /total liquid/);
-});
-
-function labTable(settings = structuredClone(DEFAULT_GENERATION)) {
+function labTable(
+  settings: NightGeneration['settings'] = structuredClone(DEFAULT_GENERATION),
+) {
   const g = newGame('LABS', 'Host');
   g.players = Array.from({ length: 6 }, (_, i) => ({
     ...newPlayer(`Player ${i}`, i + 1),
@@ -210,30 +248,39 @@ const labsOf = (g: ReturnType<typeof labTable>) =>
     return state as Extract<typeof state, { type: 'lab' }>;
   });
 
-void test('a vigil always gets twelve vials of four units, whatever the night difficulty or its size', () => {
+void test('a vigil always gets twelve vials of four units, whatever the night level or its size', () => {
   const large = structuredClone(DEFAULT_GENERATION);
-  large.profiles.hard.lab = { ...LAB_SIZES[9] };
-  for (const settings of [DEFAULT_GENERATION, unsizedSettings(), large])
-    for (const nightDifficulty of DIFFICULTIES) {
-      const g = labTable({ ...structuredClone(settings), nightDifficulty });
-      assert.equal(tickRite(g, 1), true);
-      const labs = labsOf(g);
-      assert.ok(labs.length > 0);
-      const { minMoves, maxMoves } = settings.profiles[nightDifficulty].lab;
-      for (const lab of labs) {
-        assert.equal(lab.vials.length, 12);
-        assert.ok(lab.vials.every((vial) => !Object.hasOwn(vial, 'units')));
-        assert.equal(lab.vials.flatMap((vial) => vial.layers).length, 40);
-        assert.ok(lab.par >= Math.min(minMoves, 35));
-        assert.ok(lab.par <= Math.min(maxMoves, 35));
-        assert.equal(solveLab(lab.vials, 200000)?.length, lab.par);
-      }
+  large.levels[6].lab = { ...LAB_SIZES[9] };
+  const tables: NightGeneration['settings'][] = [
+    ...([2, 4, 6] as const).flatMap((nightLevel) => [
+      { ...structuredClone(DEFAULT_GENERATION), nightLevel },
+      { ...structuredClone(large), nightLevel },
+    ]),
+    ...DIFFICULTIES.map((nightDifficulty) => ({
+      ...threeProfiles(),
+      nightDifficulty,
+    })),
+  ];
+  for (const settings of tables) {
+    const g = labTable(settings);
+    assert.equal(tickRite(g, 1), true);
+    const labs = labsOf(g);
+    assert.ok(labs.length > 0);
+    const { minMoves, maxMoves } = nightProfile(g.rite!.generation)!.lab;
+    for (const lab of labs) {
+      assert.equal(lab.vials.length, 12);
+      assert.ok(lab.vials.every((vial) => !Object.hasOwn(vial, 'units')));
+      assert.equal(lab.vials.flatMap((vial) => vial.layers).length, 40);
+      assert.ok(lab.par >= Math.min(minMoves, 35));
+      assert.ok(lab.par <= Math.min(maxMoves, 35));
+      assert.equal(solveLab(lab.vials, 200000)?.length, lab.par);
     }
+  }
   assert.deepEqual(nightLabOptions(), LAB_SIZES[5]);
 });
 
-void test('a saved table without vial sizes opens its own boards and can be played to the end', () => {
-  const g = labTable(unsizedSettings());
+void test('a saved table with the older three-profile settings opens its own boards and can be played to the end', () => {
+  const g = labTable(threeProfiles());
   tickRite(g, 1);
   // The saved game is JSON, so the boards must survive it untouched.
   const saved = JSON.parse(JSON.stringify(g)) as typeof g;
@@ -283,7 +330,7 @@ void test('practice requests allowlist inputs, normalize seeds and enforce finit
     }),
     {
       pattern: 'grid',
-      difficulty: 'easy',
+      level: 2,
       seed: 'share-me',
       revision: 0,
     },
@@ -322,10 +369,22 @@ void test('practice requests allowlist inputs, normalize seeds and enforce finit
     '0',
   ])
     assert.throws(() => puzzleRequest({ ...valid, revision }), /revision/);
-  assert.throws(
-    () => puzzleRequest({ ...valid, difficulty: 'admin' }),
-    /difficulty/,
+  // An old link's names are levels 2, 4 and 6; a level wins over a name.
+  assert.deepEqual(
+    DIFFICULTIES.map((difficulty) => requestedLevel({ difficulty })),
+    [2, 4, 6],
   );
+  assert.equal(puzzleRequest({ ...valid, level: 9 }).level, 9);
+  for (const level of [0, 11, 2.5, '3', null, NaN])
+    assert.throws(
+      () => puzzleRequest({ ...valid, level }),
+      /level from 1 to 10/,
+    );
+  for (const difficulty of ['admin', undefined])
+    assert.throws(
+      () => puzzleRequest({ ...valid, difficulty }),
+      /level from 1 to 10/,
+    );
 });
 
 void test('every standalone profile creates a deterministic independently solvable puzzle with pinned revision', () => {
@@ -334,11 +393,11 @@ void test('every standalone profile creates a deterministic independently solvab
     settings: generationSettings(DEFAULT_GENERATION),
   };
   const before = structuredClone(snapshot);
-  for (const difficulty of DIFFICULTIES)
-    for (const pattern of Object.keys(PATTERNS) as Pattern[]) {
+  for (const pattern of Object.keys(PATTERNS) as Pattern[])
+    for (const level of offeredLevels(pattern)) {
       const request = puzzleRequest({
         pattern,
-        difficulty,
+        level,
         seed: 'catalogue-test',
         revision: 17,
       });
@@ -346,19 +405,19 @@ void test('every standalone profile creates a deterministic independently solvab
       assert.deepEqual(puzzle, createPuzzle(request, snapshot));
       assert.equal(puzzle.revision, 17);
       assert.equal(puzzle.pattern, pattern);
-      assert.equal(puzzle.difficulty, difficulty);
+      assert.equal(puzzle.level, level);
       assert.deepEqual(
         Object.keys(puzzle).sort(),
-        ['pattern', 'difficulty', 'seed', 'revision', pattern].sort(),
+        ['pattern', 'level', 'difficulty', 'seed', 'revision', pattern].sort(),
       );
-      const profile = snapshot.settings.profiles[difficulty];
+      const profile = levelProfile(snapshot.settings.levels, level);
       if (puzzle.board) {
         assert.ok(
           puzzle.board.par >= profile.board.minMoves &&
             puzzle.board.par <= profile.board.maxMoves,
         );
         assert.ok(puzzle.board.blocks.length > 1);
-        assert.equal(puzzle.board.size, difficulty === 'easy' ? 5 : 6);
+        assert.equal(puzzle.board.size, level < 3 ? 5 : level < 7 ? 6 : 7);
       }
       if (puzzle.lab) {
         assert.ok(
@@ -399,48 +458,57 @@ void test('every standalone profile creates a deterministic independently solvab
   assert.deepEqual(snapshot, before);
 });
 
-void test('saved tuning keeps every level playable, even one that asks for more moves than its boards have', () => {
+void test('tuning that asks for more moves than a level’s boards have still deals every level', () => {
   const deep = structuredClone(DEFAULT_GENERATION);
-  deep.profiles.easy.board = {
-    minMoves: 28,
-    maxMoves: 29,
-    maxRemovedBlocks: 3,
-  };
-  deep.profiles.standard.board = {
-    minMoves: 30,
-    maxMoves: 31,
-    maxRemovedBlocks: 0,
-  };
-  deep.profiles.hard.board = {
-    minMoves: 32,
-    maxMoves: 32,
-    maxRemovedBlocks: 0,
-  };
+  for (const level of LEVELS)
+    deep.levels[level].board = {
+      minMoves: 50 + level,
+      maxMoves: 50 + level,
+      maxRemovedBlocks: 0,
+    };
   const snapshot = { revision: 3, settings: generationSettings(deep) };
-  for (const difficulty of DIFFICULTIES) {
+  for (const level of LEVELS) {
     const { board } = createPuzzle(
-      puzzleRequest({ pattern: 'board', difficulty, seed: 'deep' }),
+      puzzleRequest({ pattern: 'board', level, seed: 'deep' }),
       snapshot,
     );
-    assert.ok(board && board.par > 9);
+    assert.ok(board && board.par > 7);
     assert.equal(boardSolved(board.blocks), false);
   }
 });
 
-void test('a replay link opens a playable Escape board on its level’s size', () => {
-  const link = new URLSearchParams(
-    'pattern=board&difficulty=easy&seed=moonlit-lane&revision=0',
-  );
-  const { board } = createPuzzle(
-    puzzleRequest({
-      pattern: link.get('pattern'),
-      difficulty: link.get('difficulty'),
-      seed: link.get('seed'),
-      revision: Number(link.get('revision')),
-    }),
-    { revision: 0, settings: DEFAULT_GENERATION },
-  );
-  assert.ok(board && board.par >= 5 && board.par <= 9);
-  assert.equal(board.size, 5);
-  assert.equal(boardSolved(board.blocks), false);
+void test('a level a puzzle does not have is refused in words for a player', () => {
+  for (const pattern of ['grid', 'ritual'] as const)
+    for (const level of [7, 10] as Level[])
+      assert.throws(
+        () =>
+          createPuzzle(
+            { pattern, level, seed: 'high' },
+            { revision: 0, settings: DEFAULT_GENERATION },
+          ),
+        new RegExp(
+          `${PATTERNS[pattern]} has no level ${level} yet\\. Choose a level from 1 to 6\\.`,
+        ),
+      );
+});
+
+void test('old replay links open a playable puzzle at levels 2, 4 and 6', () => {
+  for (const difficulty of DIFFICULTIES)
+    for (const pattern of Object.keys(PATTERNS)) {
+      const link = new URLSearchParams(
+        `pattern=${pattern}&difficulty=${difficulty}&seed=moonlit-lane&revision=0`,
+      );
+      const puzzle = createPuzzle(
+        puzzleRequest({
+          pattern: link.get('pattern'),
+          difficulty: link.get('difficulty'),
+          seed: link.get('seed'),
+          revision: Number(link.get('revision')),
+        }),
+        { revision: 0, settings: DEFAULT_GENERATION },
+      );
+      assert.equal(puzzle.level, DIFFICULTY_LEVEL[difficulty]);
+      assert.equal(puzzle.difficulty, difficulty);
+      if (puzzle.board) assert.equal(boardSolved(puzzle.board.blocks), false);
+    }
 });

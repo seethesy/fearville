@@ -14,20 +14,20 @@ The web account boundary and native root present the admin shell instead of play
 
 Enter `help` for the authoritative registry and argument syntax. Account arguments accept a username or account ID; lobby arguments accept a session code. Commands target registered accounts, not anonymous guest identities.
 
-| Commands                                            | Behavior                                                                                                                                                                                                                                          |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inspect <account>`                                 | Account, moderation, progression and owned items                                                                                                                                                                                                  |
-| `xp give/remove/set <account> <amount>`             | Nonnegative XP balance; derived level updates with the existing progression curve                                                                                                                                                                 |
-| `catalog`, `grant/revoke <account> <item>`          | Durable ownership from the server catalog; existing free cosmetics remain free                                                                                                                                                                    |
-| `ban <account> [reason]`, `unban <account>`         | Ban revokes access and removes table memberships; unban requires a fresh sign-in                                                                                                                                                                  |
-| `mute <account> [minutes]`, `unmute <account>`      | Block chat and social outreach (friend requests and accepting them, invitations and accepting them, ratings, username changes); blocking, unblocking, removing friends, declining, revoking and privacy stay open. Omitted duration is indefinite |
-| `signout <account>`                                 | Revoke account, seat and pending native sign-in credentials                                                                                                                                                                                       |
-| `reset <account>`                                   | Reset XP, Elo and granted items while retaining game history                                                                                                                                                                                      |
-| `lobbies`, `lobby <code>`                           | List up to 100 active tables or inspect a specific table                                                                                                                                                                                          |
-| `kick <account> [code]`                             | Remove from one table or all tables                                                                                                                                                                                                               |
-| `endgame <code>`                                    | Administrative cancellation without winner rewards                                                                                                                                                                                                |
-| `storyteller <code> <account>`                      | Revoke the prior host's credentials and save a host seat for the replacement account                                                                                                                                                              |
-| `text history <key>`, `text revert <key> <version>` | Inspect recent versions or publish a previous version as a new version                                                                                                                                                                            |
+| Commands | Behavior |
+| --- | --- |
+| `inspect <account>` | Account, moderation, progression and owned items |
+| `xp give/remove/set <account> <amount>` | Nonnegative XP balance; derived level updates with the existing progression curve |
+| `catalog`, `grant/revoke <account> <item>` | Durable ownership from the server catalog; existing free cosmetics remain free |
+| `ban <account> [reason]`, `unban <account>` | Ban revokes access and removes table memberships; unban requires a fresh sign-in |
+| `mute <account> [minutes]`, `unmute <account>` | Block chat and social outreach (friend requests and accepting them, invitations and accepting them, ratings, username changes); blocking, unblocking, removing friends, declining, revoking and privacy stay open. Omitted duration is indefinite |
+| `signout <account>` | Revoke account, seat and pending native sign-in credentials |
+| `reset <account>` | Reset XP, Elo and granted items while retaining game history |
+| `lobbies`, `lobby <code>` | List up to 100 active tables or inspect a specific table |
+| `kick <account> [code]` | Remove from one table or all tables |
+| `endgame <code>` | Administrative cancellation without winner rewards |
+| `storyteller <code> <account>` | Revoke the prior host's credentials and save a host seat for the replacement account |
+| `text history <key>`, `text revert <key> <version>` | Inspect recent versions or publish a previous version as a new version |
 
 Ban, reset and endgame first show the proposed change. Confirmation uses a five-minute, single-use token bound to the admin session, command and previewed state. If the target changes, preview again. The console supports Up/Down command history and retains responses during the session. Privileged accounts cannot be moderation or progression targets.
 
@@ -54,9 +54,11 @@ Admin game changes use the split-part store and preserve concurrent-write guards
 **Remote switches** tab. Switches are stored per environment in `feature_flags` (`lib/flags/`). Workers cache them for about 30 seconds; the public subset is served at `/api/flags`, which the maintenance banner and setup screens poll.
 
 - **on / off**: off affects new games and new requests only. A game captures switches when it starts: switched-off Rite puzzles leave its Rite (vigils are re-planned) and a switched-off script can't be started.
+- **Puzzle games** (`rite.board`, `rite.grid`, `rite.ritual`, `rite.lab`): one switch for each game, in the Puzzle Room and the Night Rite alike. Off, the server refuses to make that puzzle in the Puzzle Room (`/api/puzzles`), a new Night Rite cannot use it and the Rules page leaves out its guide; turned on again, all of it comes back. The **Ritual of Divination** starts **off**; the others start on.
+- **Night Rite** (`rite`): off, new games have no Night Rite. The Puzzle Room keeps every game that is on.
 - **kill** (Night Rite and each puzzle): off, and running games end it. Killing the Rite closes it with no reward and a message. Killing one puzzle withdraws its unfinished vigils and the remaining vigils decide the Rite. Kills need a confirmation; running tables in this environment are notified immediately.
 - **Online Play** (`online`): off refuses creating a table with Online Play (the Play page never offers it); running Online Play tables continue. Kill also turns it off at every running table, in any phase, with a message to the table; those tables play on in person and do not get it back.
-- **AI Storyteller tables** (`ai`): the one switch that starts **off**. Until it is turned on nobody can make a table the AI Storyteller runs. The Play page never offers one. Turned off again, no new table is made and no new game starts at an existing one; a game already running plays on, with neutral picks in place of scored ones. It has no kill.
+- **AI Storyteller tables** (`ai`): starts **off**. Until it is turned on nobody can make a table the AI Storyteller runs. The Play page never offers one. Turned off again, no new table is made and no new game starts at an existing one; a game already running plays on, with neutral picks in place of scored ones. It has no kill.
 - **AI Storyteller scored choices** (`ai.scoring`): starts on and matters only while `ai` is on. Turn it off first when a scored deal or clue looks wrong: tables stay open, new games are dealt and played on neutral picks among the legal options, and a game already running changes to them at its next step and stays that way until it ends. It has no kill.
 - **Accounts**: `signups` off refuses new accounts (existing sign-ins work); `guests` off refuses joining a table without an account.
 - **Reserved** (push, shop, purchases): stored and audited now; the features that ship later enforce them.

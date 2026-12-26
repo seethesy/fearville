@@ -21,6 +21,7 @@ import {
   passTime,
   skipTutorials,
   viewAs,
+  withSwitches,
 } from './support';
 import {
   blockedEscapeBlock,
@@ -32,6 +33,8 @@ import {
   solvePuzzle,
   type PuzzlePattern,
 } from './puzzles';
+
+withSwitches({ 'rite.ritual': 'on' });
 
 type Heard = { event: string; occurrence?: string; at: number };
 type Ears = { sounds: Heard[]; vibrations: number; cardAt: number | null };
@@ -354,8 +357,8 @@ for (const [label, viewport] of [
           // Opening the page again plays neither sound.
           await page.reload();
           await expect(
-            page.getByRole('button', { name: 'Hint', exact: true }),
-          ).toBeVisible();
+            page.getByRole('button', { name: 'Reset', exact: true }),
+          ).toBeEnabled();
           await passTime(page, 3_000);
           expect(await heard(page)).not.toContain(SOLVED);
         });

@@ -4,7 +4,6 @@
 // a side fit a phone (components/rite/escape-board.tsx).
 import { expect, test, type Page } from '@playwright/test';
 import { slide, solveBoard } from '../../lib/rite/board.ts';
-import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
 import type { Block, BoardSize } from '../../lib/rite/types.ts';
 import {
   blockedEscapeBlock,
@@ -19,6 +18,7 @@ import {
   PHONE,
   pointer,
   readEscape,
+  serveAttempts,
   swipeEscape,
 } from './puzzles';
 import { expectNoSidewaysScroll } from './support';
@@ -46,16 +46,7 @@ const board = (size: BoardSize): Block[] =>
 async function openBoard(page: Page, size: BoardSize) {
   const blocks = board(size);
   const par = solveBoard(blocks, 200000, Infinity, size)!.length;
-  const puzzle: StandalonePuzzle = {
-    pattern: 'board',
-    difficulty: 'easy',
-    seed: 'browser-1',
-    revision: 1,
-    board: { size, blocks, par },
-  };
-  await page.route('**/api/puzzles', (route) =>
-    route.fulfill({ json: { puzzle } }),
-  );
+  await serveAttempts(page, { board: { size, blocks } });
   await openPuzzle(page, 'board');
   const shown = await readEscape(page);
   expect(shown.size).toBe(size);
@@ -189,14 +180,14 @@ for (const [name, viewport, touch] of [
       // One Undo takes the whole run back.
       await page.getByRole('button', { name: 'Undo' }).click();
       expect(await placeOf(page, block.id)).toBe(`${block.x},${block.y}`);
+      await expect(metric(page, 'Moves')).toHaveText('2');
       // There and back is no move, and an arrow across the line does nothing.
-      await page.getByRole('button', { name: 'Reset' }).click();
       await el.focus();
       await page.keyboard.press(there);
       await page.keyboard.press(block.horiz ? 'ArrowDown' : 'ArrowRight');
-      await expect(metric(page, 'Moves')).toHaveText('1');
+      await expect(metric(page, 'Moves')).toHaveText('3');
       await page.keyboard.press(back);
-      await expect(metric(page, 'Moves')).toHaveText('0');
+      await expect(metric(page, 'Moves')).toHaveText('2');
       await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
     });
   });
@@ -233,7 +224,7 @@ test.describe('with a keyboard alone', () => {
       blocks = slide(blocks, step, 5)!;
     }
     const solved = page.getByRole('region', { name: 'Solved' });
-    await expect(solved).toContainText(`${par} moves, the best possible`);
+    await expect(solved).toContainText(`${par} moves in `);
     await expect(metric(page, 'Moves')).toHaveText(String(par));
     await expect(escapeBlock(page, 'key')).toBeHidden();
     await expect(

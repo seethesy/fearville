@@ -3,17 +3,32 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, newOnline, newPlayer, type Game } from '../lib/game/types.ts';
 import { beginNight } from '../lib/game/engine.ts';
-import { DEFAULT_CONFIG, type Pattern } from '../lib/rite/types.ts';
-import { configureRite, resolveRite } from '../lib/rite/engine.ts';
+import {
+  DEFAULT_CONFIG,
+  PATTERNS,
+  type Pattern,
+  type RiteConfig,
+  type RitualState,
+} from '../lib/rite/types.ts';
+import {
+  configureRite,
+  resolveRite,
+  riteAction,
+  riteSetupIssues,
+} from '../lib/rite/engine.ts';
 import {
   automaticEnabled,
   scoringEnabled,
   DEFAULT_FLAGS,
   fromRows,
+  offeredPatterns,
   parseValue,
   publicEnabled,
   publicFlags,
+  puzzleGameOn,
+  puzzleGamesOn,
   state,
+  SWITCHES,
   type Flags,
 } from '../lib/flags/catalog.ts';
 import {
@@ -22,6 +37,7 @@ import {
   NEW_GAMES_OFF,
   ONLINE_CLOSED,
   RITE_CLOSED,
+  riteConfigAllowed,
 } from '../lib/flags/game.ts';
 
 const flags = (switches: Flags['switches'], extra: Partial<Flags> = {}) => ({
@@ -29,7 +45,14 @@ const flags = (switches: Flags['switches'], extra: Partial<Flags> = {}) => ({
   switches,
   ...extra,
 });
-function lobby(patterns: Pattern[] = ['grid', 'ritual'], n = 6): Game {
+const ritualOn = (switches: Flags['switches'] = {}) =>
+  flags({ 'rite.ritual': 'on', ...switches });
+const GAMES = Object.keys(PATTERNS) as Pattern[];
+function lobby(
+  patterns: Pattern[] = ['grid', 'ritual'],
+  n = 6,
+  config: Partial<RiteConfig> = {},
+): Game {
   const g = newGame('FLAG', 'Host');
   g.players = Array.from({ length: n }, (_, i) => ({
     ...newPlayer(`Player ${i}`, i + 1),
@@ -39,13 +62,16 @@ function lobby(patterns: Pattern[] = ['grid', 'ritual'], n = 6): Game {
   }));
   configureRite(g, {
     action: 'configureRite',
-    config: { ...DEFAULT_CONFIG, enabled: true, patterns },
+    config: { ...DEFAULT_CONFIG, enabled: true, patterns, ...config },
     redeal: true, // Shuffle
   });
   return g;
 }
-function running(patterns: Pattern[] = ['grid', 'ritual']) {
-  const g = lobby(patterns);
+function running(
+  patterns: Pattern[] = ['grid', 'ritual'],
+  config: Partial<RiteConfig> = {},
+) {
+  const g = lobby(patterns, 6, config);
   g.gameStartedAt = 1;
   beginNight(g, 100);
   beginNight(g, 200); // night 2: the Rite opens
@@ -83,7 +109,7 @@ void test('switch values validate; unknown or broken rows never take features do
   ]);
   assert.deepEqual(f.switches, { 'rite.lab': 'off' });
   const p = publicFlags(flags({ rite: 'kill', guests: 'on' }));
-  assert.deepEqual(p.off, ['rite', 'ai']);
+  assert.deepEqual(p.off, ['rite', 'rite.ritual', 'ai']);
   assert.equal(publicEnabled(p, 'rite.grid'), false);
   assert.equal(publicEnabled(p, 'guests'), true);
   assert.equal(publicEnabled(null, 'rite'), true);
@@ -97,17 +123,187 @@ void test('a switch that starts off is off until a row turns it on', () => {
   // A client that has not loaded its switches offers nothing that starts off.
   assert.equal(publicEnabled(null, 'ai'), false);
   assert.equal(publicEnabled(publicFlags(none), 'ai'), false);
-  const on = flags({ ai: 'on' });
+  const on = flags({ ai: 'on', 'rite.ritual': 'on' });
   assert.equal(automaticEnabled(on), true);
   assert.deepEqual(publicFlags(on).off, []);
   assert.equal(publicEnabled(publicFlags(on), 'ai'), true);
   // Turned off again by a row, it is listed once.
-  assert.deepEqual(publicFlags(flags({ ai: 'off' })).off, ['ai']);
+  assert.deepEqual(publicFlags(flags({ ai: 'off' })).off, [
+    'ai',
+    'rite.ritual',
+  ]);
   // It has no kill: a running game is never ended by it.
   assert.throws(() => parseValue('ai', 'kill'), /no kill/);
   // Every other switch still starts on.
   assert.equal(state(none, 'online'), 'on');
   assert.equal(state(none, 'guests'), 'on');
+});
+
+void test('each puzzle game has one switch, grouped apart from the Night Rite; the Ritual starts off', () => {
+  const games = SWITCHES.filter((s) => s.group === 'Puzzle games');
+  assert.deepEqual(
+    games.map((s) => s.key),
+    ['rite.board', 'rite.grid', 'rite.ritual', 'rite.lab'],
+  );
+  assert.deepEqual(
+    SWITCHES.filter((s) => s.group === 'Night Rite').map((s) => s.key),
+    ['rite'],
+  );
+  for (const f of [flags({}), publicFlags(flags({})), null, undefined])
+    assert.deepEqual(puzzleGamesOn(f), ['board', 'grid', 'lab']);
+  // A stored row wins over how a switch starts, both ways.
+  for (const f of [
+    ritualOn({ 'rite.lab': 'off' }),
+    publicFlags(ritualOn({ 'rite.lab': 'off' })),
+  ])
+    assert.deepEqual(puzzleGamesOn(f), ['board', 'grid', 'ritual']);
+  // A killed game is off too.
+  assert.equal(puzzleGameOn(flags({ 'rite.grid': 'kill' }), 'grid'), false);
+});
+
+void test('turning off the Night Rite leaves every puzzle game on for the Puzzle Room', () => {
+  for (const value of ['off', 'kill'] as const) {
+    const f = ritualOn({ rite: value });
+    assert.deepEqual(puzzleGamesOn(f), GAMES);
+    assert.deepEqual(puzzleGamesOn(publicFlags(f)), GAMES);
+    // The Night Rite itself has none.
+    assert.equal(publicEnabled(publicFlags(f), 'rite.board'), false);
+  }
+});
+
+void test('a Night Rite setup offers the puzzles it names that are on, or all that are on', () => {
+  const none = flags({});
+  assert.deepEqual(offeredPatterns(none, DEFAULT_CONFIG.patterns), [
+    'board',
+    'grid',
+    'lab',
+  ]);
+  assert.deepEqual(offeredPatterns(none, ['ritual', 'lab']), ['lab']);
+  assert.deepEqual(offeredPatterns(none, ['ritual']), ['board', 'grid', 'lab']);
+  assert.deepEqual(offeredPatterns(ritualOn(), DEFAULT_CONFIG.patterns), GAMES);
+  // Boxes the Storyteller cleared stay cleared.
+  assert.deepEqual(offeredPatterns(none, []), []);
+  const allOff = flags(
+    Object.fromEntries(GAMES.map((p) => ['rite.' + p, 'off' as const])),
+  );
+  assert.deepEqual(offeredPatterns(allOff, GAMES), []);
+});
+
+void test('a saved Night Rite cannot name a puzzle that is off', () => {
+  // Settings that name no puzzles get the defaults that are on.
+  assert.deepEqual(riteConfigAllowed({ enabled: true }, flags({})).patterns, [
+    'board',
+    'grid',
+    'lab',
+  ]);
+  assert.deepEqual(
+    riteConfigAllowed({ enabled: true }, ritualOn()).patterns,
+    GAMES,
+  );
+  assert.throws(
+    () =>
+      riteConfigAllowed(
+        { enabled: true, patterns: ['board', 'ritual'] },
+        flags({}),
+      ),
+    /unavailable/,
+  );
+  assert.throws(
+    () =>
+      riteConfigAllowed(
+        { enabled: true, patterns: ['board'] },
+        flags({ rite: 'off' }),
+      ),
+    /unavailable/,
+  );
+  // Turning the Rite off is always allowed.
+  const off = { enabled: false, patterns: ['ritual' as const] };
+  assert.deepEqual(riteConfigAllowed(off, flags({ rite: 'off' })), off);
+});
+
+void test('a table whose saved setup has the Ritual plays the games that are on', () => {
+  const mixed = lobby(GAMES, 12);
+  assert.ok(mixed.rite!.plans.some((p) => p.kind === 'ritual'));
+  const teams = mixed.rite!.plans.map((p) => p.members);
+  applyStartFlags(mixed, flags({}), 1);
+  assert.deepEqual(mixed.rite!.config.patterns, ['board', 'grid', 'lab']);
+  assert.ok(mixed.rite!.plans.every((p) => p.kind !== 'ritual'));
+  assert.deepEqual(
+    mixed.rite!.plans.map((p) => p.members),
+    teams,
+  );
+  // A setup of the Ritual alone falls back to every game that is on.
+  const alone = lobby(['ritual']);
+  applyStartFlags(alone, flags({ 'rite.grid': 'off' }), 1);
+  assert.equal(alone.rite!.config.enabled, true);
+  assert.deepEqual(alone.rite!.config.patterns, ['board', 'lab']);
+  assert.ok(alone.rite!.plans.every((p) => ['board', 'lab'].includes(p.kind)));
+  assert.deepEqual(riteSetupIssues(alone), []);
+  // With every game off there is no Night Rite.
+  const none = lobby(['ritual']);
+  applyStartFlags(
+    none,
+    flags({ 'rite.board': 'off', 'rite.grid': 'off', 'rite.lab': 'off' }),
+    1,
+  );
+  assert.equal(none.rite!.config.enabled, false);
+  // A table the AI Storyteller runs plays its own puzzles or none.
+  const automatic = lobby(['board', 'lab']);
+  automatic.automatic = { organizer: 'p0', account: 'a0' };
+  applyStartFlags(
+    automatic,
+    flags({ 'rite.board': 'off', 'rite.lab': 'off' }),
+    1,
+  );
+  assert.equal(automatic.rite!.config.enabled, false);
+  // Turned on again, the Ritual is dealt as it was set up.
+  const back = lobby(['ritual']);
+  applyStartFlags(back, ritualOn(), 1);
+  assert.deepEqual(back.rite!.config.patterns, ['ritual']);
+});
+
+void test('a Night Rite already playing the Ritual finishes with its switch off by default', () => {
+  const g = running(['ritual'], { ritualFirstNight: 2 });
+  const before = JSON.stringify(g);
+  assert.equal(enforceKills(g, flags({}), 300), false);
+  assert.equal(JSON.stringify(g), before);
+  for (const { state } of g.rite!.squads)
+    for (const [id, ritual] of Object.entries((state as RitualState).rituals))
+      riteAction(
+        g,
+        { id, host: false },
+        {
+          action: 'riteRitualPerform',
+          epoch: g.rite!.epoch,
+          night: g.night,
+          altar: ritual.target,
+        },
+        350,
+      );
+  resolveRite(g, 400, true);
+  assert.equal(g.rite!.status, 'complete');
+  // One still waiting for its first night keeps its vigils too.
+  const dormant = lobby(['ritual']);
+  dormant.gameStartedAt = 1;
+  beginNight(dormant, 100);
+  assert.equal(enforceKills(dormant, flags({}), 150), false);
+  beginNight(dormant, 200);
+  assert.ok(dormant.rite!.squads.every((s) => s.kind === 'ritual'));
+});
+
+void test('settings saved without a puzzle move its vigils and keep the teams', () => {
+  const g = lobby(GAMES, 12);
+  const teams = g.rite!.plans.map((p) => p.members);
+  configureRite(g, {
+    action: 'configureRite',
+    config: { enabled: true, patterns: ['board', 'grid', 'lab'] },
+  });
+  assert.ok(g.rite!.plans.every((p) => p.kind !== 'ritual'));
+  assert.deepEqual(
+    g.rite!.plans.map((p) => p.members),
+    teams,
+  );
+  assert.deepEqual(riteSetupIssues(g), []);
 });
 
 void test('scored choices have a switch of their own and never outlive the pilot’s', () => {
@@ -123,13 +319,13 @@ void test('scored choices have a switch of their own and never outlive the pilot
   assert.equal(scoringEnabled(flags({ ai: 'off', 'ai.scoring': 'on' })), false);
   // Neither has a kill: a running game is never ended by a switch.
   assert.throws(() => parseValue('ai.scoring', 'kill'), /no kill/);
-  assert.deepEqual(publicFlags(neutral).off, ['ai.scoring']);
+  assert.deepEqual(publicFlags(neutral).off, ['ai.scoring', 'rite.ritual']);
 });
 
 void test('starting a game captures switches: off patterns leave the Rite, off scripts and paused games refuse', () => {
   const g = lobby(['grid', 'ritual', 'board']);
   const teams = g.rite!.plans.map((p) => p.members);
-  applyStartFlags(g, flags({ 'rite.board': 'off' }), 1);
+  applyStartFlags(g, ritualOn({ 'rite.board': 'off' }), 1);
   assert.deepEqual(g.rite!.config.patterns, ['grid', 'ritual']);
   assert.ok(g.rite!.plans.every((p) => p.kind !== 'board'));
   // The Storyteller's teams stay as placed; only patterns move.
@@ -145,7 +341,7 @@ void test('starting a game captures switches: off patterns leave the Rite, off s
 
   // Only Divination left with a count it can't split: the Rite turns off.
   const odd = lobby(['grid', 'ritual'], 7);
-  applyStartFlags(odd, flags({ 'rite.grid': 'off' }), 1);
+  applyStartFlags(odd, ritualOn({ 'rite.grid': 'off' }), 1);
   assert.equal(odd.rite!.config.enabled, false);
 
   assert.throws(

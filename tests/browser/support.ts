@@ -2,12 +2,14 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import {
   expect,
+  test,
   type BrowserContext,
   type Locator,
   type Page,
   type Route,
   type WebSocketRoute,
 } from '@playwright/test';
+import { resetSwitch, setSwitch } from '../local-switches.ts';
 import { ALLOWED, judge, type Screen } from './accessibility';
 import { OPENED_KEY } from '../../lib/first-paint.ts';
 import { MOTION, MOTION_OFF_KEY } from '../../lib/motion.ts';
@@ -26,6 +28,23 @@ export async function motionOn(target: Page | BrowserContext) {
     },
     { off: MOTION_OFF_KEY, opened: OPENED_KEY },
   );
+}
+
+/**
+ * Set remote switches for the tests of this file or `describe`, and put them
+ * back to how they start afterwards. The Ritual of Divination starts off, so
+ * a spec that plays or sets it up turns `rite.ritual` on.
+ */
+export function withSwitches(switches: Record<string, 'on' | 'off'>) {
+  test.beforeAll(async () => {
+    const { baseURL } = test.info().project.use;
+    for (const [key, value] of Object.entries(switches))
+      await setSwitch(baseURL!, key, value);
+  });
+  test.afterAll(async () => {
+    const { baseURL } = test.info().project.use;
+    for (const key of Object.keys(switches)) await resetSwitch(baseURL!, key);
+  });
 }
 
 /**

@@ -1,8 +1,28 @@
 import { UserError } from '@/lib/http';
 import { checkOrigin, errorResponse, json, limited } from '@/lib/http';
 import { puzzleRequest, createPuzzle } from '@/lib/rite/puzzle';
+import { readFlags } from '@/lib/flags/flags';
+import {
+  PUZZLE_GAME_OFF,
+  puzzleGameOn,
+  puzzleGamesOn,
+} from '@/lib/flags/catalog';
+import { offeredLevels } from '@/lib/rite/bank';
 import { readGeneration } from '@/lib/rite/generation-store';
 
+/** The games the Puzzle Room offers, each with the levels it can be played at. */
+export async function GET(request: Request) {
+  try {
+    return json({
+      games: puzzleGamesOn(await readFlags()).map((pattern) => ({
+        pattern,
+        levels: offeredLevels(pattern),
+      })),
+    });
+  } catch (error) {
+    return errorResponse(error, request);
+  }
+}
 export async function POST(request: Request) {
   try {
     checkOrigin(request);
@@ -10,6 +30,8 @@ export async function POST(request: Request) {
     const raw = await request.text();
     if (raw.length > 2048) throw new UserError('Request is too large.');
     const input = puzzleRequest(JSON.parse(raw));
+    if (!puzzleGameOn(await readFlags(), input.pattern))
+      throw new UserError(PUZZLE_GAME_OFF);
     const snapshot = await readGeneration(input.revision);
     return json({ puzzle: createPuzzle(input, snapshot) });
   } catch (error) {

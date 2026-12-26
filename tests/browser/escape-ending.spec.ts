@@ -4,9 +4,15 @@
 // frame step by step; then the result shows over a frame that stays lit.
 import { expect, test, type Page } from '@playwright/test';
 import { ENDING, ESCAPE_LANDING } from '../../lib/rite/escape-ending.ts';
-import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
 import type { Block, BoardSize } from '../../lib/rite/types.ts';
-import { box, DESKTOP, metric, openPuzzle, PHONE } from './puzzles';
+import {
+  box,
+  DESKTOP,
+  metric,
+  openPuzzle,
+  PHONE,
+  serveAttempts,
+} from './puzzles';
 import { controlTime, expectNoSidewaysScroll, motionOn } from './support';
 
 /** The harp's last chime, from its start. */
@@ -28,12 +34,7 @@ async function oneMoveLeft(page: Page, size: BoardSize) {
     { id: 'a', kind: 'wood', x: size - 1, y: row, len: 2, horiz: false },
     { id: 'b', kind: 'crates', x: 1, y: 0, len: 2, horiz: true },
   ];
-  await page.route('**/api/puzzles', async (route) => {
-    const response = await route.fetch();
-    const reply = (await response.json()) as { puzzle: StandalonePuzzle };
-    reply.puzzle.board = { ...reply.puzzle.board!, blocks, size, par: 1 };
-    await route.fulfill({ response, json: reply });
-  });
+  await serveAttempts(page, { board: { size, blocks } });
 }
 
 /** Open the board with its time stopped: only `at` moves it from here. */
@@ -42,7 +43,8 @@ async function open(page: Page, size: BoardSize = 6) {
   await motionOn(page);
   await oneMoveLeft(page, size);
   await openPuzzle(page, 'board');
-  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  // A longer jump would look like a computer that slept, and pause the puzzle.
+  await page.clock.pauseAt(new Date(Date.now() + 20_000));
 }
 const frame = (page: Page) => page.locator('.escape-frame');
 const result = (page: Page) => page.getByRole('region', { name: 'Solved' });
@@ -217,13 +219,13 @@ test.describe('skipping', () => {
     await open(page);
     await solve(page);
     await at(page, 300);
-    const address = page.url();
     // Where the result's Next puzzle will stand.
     await page.clock.runFor(ENDING.total);
     const next = result(page).getByRole('button', { name: 'Next puzzle' });
     const spot = await box(next);
     await result(page).getByRole('button', { name: 'Play again' }).click();
     await page.evaluate(() => scrollTo(0, 0));
+    await expect(result(page)).toHaveCount(0);
 
     await solve(page);
     await at(page, 300);
@@ -234,7 +236,7 @@ test.describe('skipping', () => {
     await expectResult(page);
     await page.clock.runFor(2_000);
     await expectResult(page);
-    expect(page.url()).toBe(address);
+    expect(page.url()).toContain('&seed=browser-1');
     // The result's own buttons take the next tap.
     await result(page).getByRole('button', { name: 'Play again' }).tap();
     await expect(result(page)).toHaveCount(0);

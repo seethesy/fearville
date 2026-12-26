@@ -1,0 +1,492 @@
+import type { AnyFlags } from '../flags/catalog.ts';
+import { PUZZLE_GAME_OFF, puzzleGameOn } from '../flags/catalog.ts';
+import { UserError } from '../http/response.ts';
+import type { GenerationSnapshot } from '../rite/generation-settings.ts';
+import type { Level } from '../rite/levels.ts';
+import { createPuzzle, type StandalonePuzzle } from '../rite/puzzle.ts';
+import type { Pattern } from '../rite/types.ts';
+import { campaignLength, campaignOpen, campaignPuzzle } from './campaign.ts';
+import {
+  heard,
+  reopened,
+  SILENCE_MS,
+  started,
+  stopped,
+  type Clock,
+} from './clock.ts';
+import { boardKey } from './key.ts';
+import {
+  answers,
+  replay,
+  sinceReset,
+  takeStep,
+  type OpenPuzzle,
+} from './run.ts';
+import {
+  ATTEMPT_ELSEWHERE,
+  ATTEMPT_GONE,
+  ATTEMPT_STEP,
+  type AttemptNotes,
+  type AttemptState,
+  type AttemptView,
+  type PuzzleSource,
+} from './types.ts';
+
+/** Whose attempts: an account's, this browser's as a guest, or both. */
+export type Owner = { account: string | null; guest: string | null };
+/** Matches an owner's rows, with the account and the guest bound first. */
+export const OWNED = '(account=?1 OR (account IS NULL AND guest=?2))';
+
+const DAY = 24 * 60 * 60 * 1000;
+/** An attempt nobody finishes is kept this long after it was last played. */
+const UNFINISHED_MS = 30 * DAY;
+/** A guest's solved attempts last as long as the cookie that names them. */
+export const GUEST_MS = 365 * DAY;
+/** Steps since the last reset, in characters. */
+const MOST_STEPS = 24_000;
+
+type AttemptRow = Clock & {
+  id: string;
+  account: string | null;
+  source: PuzzleSource['source'];
+  ref: string | null;
+  pattern: Pattern;
+  level: Level;
+  seed: string;
+  revision: number;
+  board_key: string;
+  puzzle: string;
+  steps: string;
+  seq: number;
+  notes: string;
+  moves: number;
+  checks: number;
+  holder: string;
+  solved: number | null;
+  /** When the server last heard about it. */
+  updated: number;
+};
+
+const gone = () =>
+  new UserError(
+    'This puzzle is no longer kept. Start a new one.',
+    404,
+    ATTEMPT_GONE,
+  );
+
+/** The puzzle without its answer and without the fewest moves it takes. */
+export function openPuzzle(puzzle: StandalonePuzzle): OpenPuzzle {
+  const { board, lab, grid, ritual } = puzzle;
+  if (board) return { board: { size: board.size, blocks: board.blocks } };
+  if (lab) return { lab: { vials: lab.vials } };
+  if (grid)
+    return {
+      grid: {
+        clues: grid.clues.map(({ id, text, holder, revealNight }) => ({
+          id,
+          text,
+          holder,
+          revealNight,
+        })),
+      },
+    };
+  const { book, omens, altar, rules } = ritual!;
+  return { ritual: { book, omens, altar, rules } };
+}
+const steps = (text: string) => (text ? text.split(' ') : []);
+
+async function attemptView(
+  db: D1Database,
+  row: AttemptRow,
+): Promise<AttemptView> {
+  const saved =
+    row.account &&
+    (await db
+      .prepare('SELECT 1 FROM puzzle_saves WHERE account=? AND board_key=?')
+      .bind(row.account, row.board_key)
+      .first());
+  return {
+    id: row.id,
+    source: row.source,
+    ...(row.source === 'campaign'
+      ? { stage: Number(row.ref), stages: campaignLength(row.pattern) }
+      : {}),
+    ...(row.source === 'saved' && row.ref ? { save: row.ref } : {}),
+    pattern: row.pattern,
+    level: row.level,
+    seed: row.seed,
+    revision: row.revision,
+    puzzle: openPuzzle(JSON.parse(row.puzzle) as StandalonePuzzle),
+    steps: steps(row.steps),
+    notes: JSON.parse(row.notes) as AttemptNotes,
+    saved: !!saved,
+    ...stateOf(row),
+  };
+}
+const stateOf = (row: AttemptRow): AttemptState => ({
+  seq: row.seq,
+  moves: row.moves,
+  checks: row.checks,
+  active: row.active,
+  running: row.since !== null,
+  solved: row.solved !== null,
+});
+
+/** The campaign levels of a game this player has solved. */
+export async function solvedStages(
+  db: D1Database,
+  owner: Owner,
+  pattern: Pattern,
+) {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT ref FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND pattern=?3 AND solved IS NOT NULL`,
+    )
+    .bind(owner.account, owner.guest, pattern)
+    .all<{ ref: string }>();
+  return new Set(results.map((row) => Number(row.ref)));
+}
+
+/**
+ * True of an attempt a page has shown. A puzzle whose opening never reached
+ * its page is not heard of again, and must not push out one that was played.
+ */
+export const SHOWN = 'updated>created';
+/**
+ * Keeps one unfinished free-play puzzle of a game: the last one played. One
+ * that is being played on another page or device stays too, until it is left.
+ */
+const settleFree = (
+  db: D1Database,
+  owner: Owner,
+  pattern: Pattern,
+  now: number,
+) =>
+  db
+    .prepare(
+      `DELETE FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND pattern=?3 AND solved IS NULL AND (since IS NULL OR since<?4) AND id NOT IN (SELECT id FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND pattern=?3 AND solved IS NULL ORDER BY ${SHOWN} DESC, updated DESC, created DESC LIMIT 1)`,
+    )
+    .bind(owner.account, owner.guest, pattern, now - SILENCE_MS)
+    .run();
+
+type Opened = { ref: string | null; puzzle: () => Promise<StandalonePuzzle> };
+/** What a request asks for, refused when the player may not open it. */
+async function opened(
+  db: D1Database,
+  owner: Owner,
+  wanted: PuzzleSource,
+  generation: (revision?: number) => Promise<GenerationSnapshot>,
+): Promise<Opened & { pattern: Pattern }> {
+  if (wanted.source === 'free') {
+    const { pattern, level, revision } = wanted;
+    const seed = wanted.seed ?? `night-${crypto.randomUUID().slice(0, 12)}`;
+    return {
+      pattern,
+      ref: null,
+      puzzle: async () =>
+        createPuzzle({ pattern, level, seed }, await generation(revision)),
+    };
+  }
+  if (wanted.source === 'campaign') {
+    const { pattern, stage } = wanted;
+    const puzzle = campaignPuzzle(pattern, stage);
+    if (!campaignOpen(stage, await solvedStages(db, owner, pattern)))
+      throw new UserError('Solve the level before this one to open it.');
+    return { pattern, ref: String(stage), puzzle: async () => puzzle };
+  }
+  const row = await db
+    .prepare(
+      'SELECT id,pattern,puzzle FROM puzzle_saves WHERE id=? AND account=?',
+    )
+    .bind(wanted.save, owner.account)
+    .first<{ id: string; pattern: Pattern; puzzle: string }>();
+  if (!row)
+    throw new UserError('This puzzle is not among your saved puzzles.', 404);
+  return {
+    pattern: row.pattern,
+    ref: row.id,
+    puzzle: async () => JSON.parse(row.puzzle) as StandalonePuzzle,
+  };
+}
+
+/** The attempt this very request left unfinished, if any. */
+function unfinished(
+  db: D1Database,
+  owner: Owner,
+  wanted: PuzzleSource,
+  { pattern, ref }: { pattern: Pattern; ref: string | null },
+  now: number,
+) {
+  const where = `SELECT * FROM puzzle_attempts WHERE ${OWNED} AND source=?3 AND pattern=?4 AND solved IS NULL AND expires>?5`;
+  const order = 'ORDER BY updated DESC LIMIT 1';
+  if (wanted.source !== 'free')
+    return db
+      .prepare(`${where} AND ref=?6 ${order}`)
+      .bind(owner.account, owner.guest, wanted.source, pattern, now, ref)
+      .first<AttemptRow>();
+  if (wanted.seed === undefined) return null;
+  return db
+    .prepare(
+      `${where} AND seed=?6 AND level=?7 AND (?8 IS NULL OR revision=?8) ${order}`,
+    )
+    .bind(
+      owner.account,
+      owner.guest,
+      wanted.source,
+      pattern,
+      now,
+      wanted.seed,
+      wanted.level,
+      wanted.revision ?? null,
+    )
+    .first<AttemptRow>();
+}
+
+/**
+ * Opens a puzzle. One the player left unfinished comes back as it was, its
+ * clock stopped; any other starts at once.
+ */
+export async function startAttempt(
+  db: D1Database,
+  owner: Owner,
+  wanted: PuzzleSource,
+  {
+    holder,
+    flags,
+    generation,
+    now,
+  }: {
+    /** Names the open page, which alone may move the attempt on. */
+    holder: string;
+    flags: AnyFlags;
+    generation: (revision?: number) => Promise<GenerationSnapshot>;
+    now: number;
+  },
+): Promise<AttemptView> {
+  const target = await opened(db, owner, wanted, generation);
+  if (!puzzleGameOn(flags, target.pattern))
+    throw new UserError(PUZZLE_GAME_OFF);
+  const left = await unfinished(db, owner, wanted, target, now);
+  if (left) return reopenAttempt(db, owner, left.id, holder, now);
+  const puzzle = await target.puzzle();
+  const key = await boardKey(puzzle);
+  if (wanted.source === 'free')
+    await settleFree(db, owner, target.pattern, now);
+  const replayed = await db
+    .prepare(
+      `SELECT 1 FROM puzzle_attempts WHERE ${OWNED} AND board_key=?3 LIMIT 1`,
+    )
+    .bind(owner.account, owner.guest, key)
+    .first();
+  const row: AttemptRow = {
+    id: crypto.randomUUID(),
+    account: owner.account,
+    source: wanted.source,
+    ref: target.ref,
+    pattern: puzzle.pattern,
+    level: puzzle.level,
+    seed: puzzle.seed,
+    revision: puzzle.revision,
+    board_key: key,
+    puzzle: JSON.stringify(puzzle),
+    steps: '',
+    seq: 0,
+    notes: '{}',
+    moves: 0,
+    checks: 0,
+    active: 0,
+    since: now,
+    holder,
+    solved: null,
+    updated: now,
+  };
+  await db
+    .prepare(
+      'INSERT INTO puzzle_attempts(id,account,guest,source,ref,pattern,level,seed,revision,board_key,replay,puzzle,since,holder,created,updated,expires) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    )
+    .bind(
+      row.id,
+      owner.account,
+      owner.account ? null : owner.guest,
+      row.source,
+      row.ref,
+      row.pattern,
+      row.level,
+      row.seed,
+      row.revision,
+      row.board_key,
+      replayed ? 1 : 0,
+      row.puzzle,
+      row.since,
+      row.holder,
+      now,
+      now,
+      now + UNFINISHED_MS,
+    )
+    .run();
+  return attemptView(db, row);
+}
+
+const find = (db: D1Database, owner: Owner, id: string, now: number) =>
+  db
+    .prepare(
+      `SELECT * FROM puzzle_attempts WHERE ${OWNED} AND id=?3 AND (expires IS NULL OR expires>?4)`,
+    )
+    .bind(owner.account, owner.guest, id, now)
+    .first<AttemptRow>();
+
+/** Matches a row that nothing has changed since it was read. */
+const AS_READ = 'id=? AND holder=? AND seq=? AND active=? AND since IS ?';
+const asRead = (row: AttemptRow) =>
+  [row.id, row.holder, row.seq, row.active, row.since] as const;
+/** Every try met a change made in between. */
+const busy = () => new UserError('The puzzle is busy. Try again.', 409);
+
+/**
+ * Hands an attempt to the page that opens it, its clock stopped. A solved one
+ * comes back as it ended.
+ */
+export async function reopenAttempt(
+  db: D1Database,
+  owner: Owner,
+  id: string,
+  holder: string,
+  now: number,
+) {
+  for (let tries = 0; tries < 4; tries++) {
+    const row = await find(db, owner, id, now);
+    if (!row) throw gone();
+    if (row.solved !== null) return attemptView(db, row);
+    const clock = reopened(row, now);
+    const { meta } = await db
+      .prepare(
+        `UPDATE puzzle_attempts SET holder=?,active=?,since=NULL,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
+      )
+      .bind(holder, clock.active, now, now + UNFINISHED_MS, ...asRead(row))
+      .run();
+    if (meta.changes) return attemptView(db, { ...row, ...clock, holder });
+  }
+  throw busy();
+}
+
+/** One word from the page that is playing. */
+export type AttemptWord = {
+  id: string;
+  holder: string;
+  /** How many steps the attempt had before `steps`. */
+  from: number;
+  steps: string[];
+  notes?: AttemptNotes;
+  /** Starts or stops the clock; left out, it goes on as it was. */
+  run?: boolean;
+  /**
+   * How much of the time since the server last heard from the page the clock
+   * stood still, in milliseconds: said when a pause, or the end of one, could
+   * not be sent as it happened.
+   */
+  idle?: number;
+  /** The player goes back to the Puzzle Room. */
+  leave?: boolean;
+};
+
+/**
+ * Takes in what the page has done since it last got through. A request that
+ * arrives twice counts once, and one from a page that no longer holds the
+ * attempt changes nothing. The time is the server's own: everything since the
+ * page was last heard from, while the clock ran. The page can only say that it
+ * was idle for some of it, as it does when it pauses.
+ */
+export async function playAttempt(
+  db: D1Database,
+  owner: Owner,
+  word: AttemptWord,
+  now: number,
+): Promise<AttemptState> {
+  for (let tries = 0; tries < 4; tries++) {
+    const row = await find(db, owner, word.id, now);
+    if (!row) throw gone();
+    if (row.holder !== word.holder)
+      throw new UserError(
+        'This puzzle is open somewhere else.',
+        409,
+        ATTEMPT_ELSEWHERE,
+      );
+    if (row.solved !== null) return stateOf(row);
+    const next = advance(row, word, now);
+    const { meta } = await db
+      .prepare(
+        `UPDATE puzzle_attempts SET steps=?,seq=?,notes=?,moves=?,checks=?,active=?,since=?,solved=?,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
+      )
+      .bind(
+        next.steps,
+        next.seq,
+        next.notes,
+        next.moves,
+        next.checks,
+        next.active,
+        next.since,
+        next.solved,
+        now,
+        next.solved === null
+          ? now + UNFINISHED_MS
+          : row.account
+            ? null
+            : now + GUEST_MS,
+        ...asRead(row),
+      )
+      .run();
+    // Another request of this page got in between: take it from there.
+    if (!meta.changes) continue;
+    if (word.leave && row.source === 'free' && next.solved === null)
+      await settleFree(db, owner, row.pattern, now);
+    return stateOf(next);
+  }
+  throw busy();
+}
+
+const refused = () =>
+  new UserError('That move is not allowed.', 400, ATTEMPT_STEP);
+
+/** The attempt after a word from its page. */
+function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
+  if (word.from > row.seq) throw refused();
+  const fresh = word.steps.slice(row.seq - word.from);
+  // Nothing can be played while the clock stands still. A word that starts it
+  // may bring what was played before a pause and could not be sent then.
+  if (fresh.length && row.since === null && !word.run) throw refused();
+  const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
+  const before = steps(row.steps);
+  let run = replay(puzzle, before, row);
+  for (const step of fresh) {
+    run = run && takeStep(puzzle, run, step, (at) => answers(puzzle, at));
+    if (!run) throw refused();
+  }
+  const kept = sinceReset([...before, ...fresh]).join(' ');
+  if (kept.length > MOST_STEPS)
+    throw new UserError(
+      'This puzzle has all the moves it can hold. Reset it to go on.',
+    );
+  const clock = word.run
+    ? started(row, now, row.updated, word.idle)
+    : heard(row, now, word.idle);
+  return {
+    ...row,
+    ...(run?.solved || word.run === false ? stopped(clock) : clock),
+    updated: now,
+    steps: kept,
+    seq: row.seq + fresh.length,
+    notes: word.notes ? JSON.stringify(word.notes) : row.notes,
+    moves: run?.moves ?? row.moves,
+    checks: run?.checks ?? row.checks,
+    solved: run?.solved ? now : null,
+  };
+}
+
+/** What this browser played as a guest becomes the account's. */
+export const claimAttempts = (db: D1Database, account: string, guest: string) =>
+  db
+    .prepare(
+      'UPDATE puzzle_attempts SET account=?1,guest=NULL,expires=CASE WHEN solved IS NULL THEN expires ELSE NULL END WHERE account IS NULL AND guest=?2',
+    )
+    .bind(account, guest)
+    .run();

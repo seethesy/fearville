@@ -1,0 +1,81 @@
+import { database } from '@/db';
+import {
+  checkOrigin,
+  errorResponse,
+  json,
+  limited,
+  limitedBy,
+  UserError,
+} from '@/lib/http';
+import { readFlags } from '@/lib/flags/flags';
+import {
+  playAttempt,
+  reopenAttempt,
+  startAttempt,
+} from '@/lib/puzzles/attempts';
+import { ownerKey, player, reader } from '@/lib/puzzles/owner';
+import { idFrom, sourceFrom, wordFrom } from '@/lib/puzzles/request';
+import { puzzleShelf } from '@/lib/puzzles/shelf';
+import { readGeneration } from '@/lib/rite/generation-store';
+
+// GET  /api/puzzles/attempts   the player's shelf (lib/puzzles/types.ts)
+// POST /api/puzzles/attempts   { action: 'start', holder, source, ... }
+//                               { action: 'open', holder, id }
+//                               { action: 'play', holder, id, from, steps, ... }
+//                               { action: 'claim' }
+// `start` and `open` answer { attempt }, `play` answers { state }.
+
+export async function GET(request: Request) {
+  try {
+    const { owner, guest } = await reader(request);
+    const flags = await readFlags();
+    return json(
+      await puzzleShelf(database(), owner, { guest, flags, now: Date.now() }),
+    );
+  } catch (error) {
+    return errorResponse(error, request);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    checkOrigin(request);
+    const raw = await request.text();
+    if (raw.length > 12_000) throw new UserError('Request is too large.');
+    const body = (JSON.parse(raw) ?? {}) as Record<string, unknown>;
+    // Before a browser gets a name of its own, so that a new one each time
+    // does not get around the limit.
+    if (body.action !== 'play') await limited(request, 'puzzle-open', 40);
+    const { owner, headers } = await player(request, body.action === 'start');
+    const db = database();
+    const now = Date.now();
+    if (body.action === 'play') {
+      await limitedBy(ownerKey(owner), 'puzzle-play', 240);
+      return json(
+        { state: await playAttempt(db, owner, wordFrom(body), now) },
+        200,
+        headers,
+      );
+    }
+    if (body.action === 'claim') return json({ ok: true }, 200, headers);
+    const holder = idFrom(body.holder);
+    if (body.action === 'open')
+      return json(
+        {
+          attempt: await reopenAttempt(db, owner, idFrom(body.id), holder, now),
+        },
+        200,
+        headers,
+      );
+    if (body.action !== 'start') throw new UserError('Unknown puzzle action.');
+    const attempt = await startAttempt(db, owner, sourceFrom(body), {
+      holder,
+      flags: await readFlags(),
+      generation: readGeneration,
+      now,
+    });
+    return json({ attempt }, 200, headers);
+  } catch (error) {
+    return errorResponse(error, request);
+  }
+}

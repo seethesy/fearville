@@ -12,7 +12,7 @@ import {
   passTime,
   skipTutorials,
 } from './support';
-import { ownRateLimit } from './puzzles';
+import { ownRateLimit, playButton } from './puzzles';
 
 const TABS = [
   { name: 'Play', path: '/', title: 'Play' },
@@ -197,18 +197,22 @@ test('an answer that arrives after another tab was pressed does not move the vie
   });
   let answerPuzzle = () => {};
   const answered = new Promise<void>((resolve) => (answerPuzzle = resolve));
-  await page.route('**/api/puzzles', async (route) => {
+  await page.route('**/api/puzzles/attempts', async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     await answered;
     await route.continue();
   });
   const asked = page.waitForRequest(
-    (r) => r.url().endsWith('/api/puzzles') && r.method() === 'POST',
+    (r) => r.url().endsWith('/api/puzzles/attempts') && r.method() === 'POST',
   );
-  await page.locator('.puzzle-card').first().click();
+  await playButton(page).click();
   await asked;
   await link(page, 'Rules').click();
-  const answer = page.waitForResponse('**/api/puzzles');
+  const answer = page.waitForResponse(
+    (r) =>
+      r.url().endsWith('/api/puzzles/attempts') &&
+      r.request().method() === 'POST',
+  );
   answerPuzzle();
   await (await answer).finished();
   release();
@@ -294,7 +298,7 @@ test('leaving a table by a tab closes its socket and keeps nothing of it', async
 test('a page opens at the address its link names, also from itself', async ({
   page,
 }) => {
-  await open(page, '/puzzles?pattern=board&difficulty=easy&seed=browser-1');
+  await open(page, '/puzzles?pattern=board&level=2&seed=browser-1');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Escape Fearville' }),
   ).toBeVisible();

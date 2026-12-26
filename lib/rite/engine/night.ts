@@ -12,6 +12,7 @@ import { rng, shuffle } from '../random.ts';
 import { settledBoard } from '../board.ts';
 import { solveLab } from '../lab.ts';
 import { generateGrid } from '../grid.ts';
+import { nightProfile } from '../generation-settings.ts';
 import { generateRitual } from '../ritual.ts';
 import { check, riteSetupCheck } from './setup.ts';
 export function deal(g: Game, plan: Plan): Squad {
@@ -22,10 +23,7 @@ export function deal(g: Game, plan: Plan): Squad {
         role(g.players.find((p) => p.id === id)?.role ?? '')?.team ?? '',
       ),
     );
-  const difficulty = r.generation?.settings.nightDifficulty;
-  const profile = difficulty
-    ? r.generation!.settings.profiles[difficulty]
-    : undefined;
+  const profile = nightProfile(r.generation);
   const state =
     plan.kind === 'board' || plan.kind === 'lab'
       ? r.prepared?.[`${plan.id}:${plan.kind}:${plan.members.length}`]
@@ -36,13 +34,17 @@ export function deal(g: Game, plan: Plan): Squad {
             evil,
             r.config.opensNight,
             r.config.forgedPerEvil,
-            profile ? { ...profile.grid, difficulty } : undefined,
+            profile
+              ? { ...profile.grid, difficulty: profile.difficulty }
+              : undefined,
           )
         : generateRitual(
             seed,
             plan.members,
             evil,
-            profile ? { ...profile.ritual, difficulty } : undefined,
+            profile
+              ? { ...profile.ritual, difficulty: profile.difficulty }
+              : undefined,
           );
   check(
     state,

@@ -1,0 +1,230 @@
+'use client';
+import { useState, type ReactNode, type RefObject } from 'react';
+import { ArrowLeft, ArrowRight, Check, Link2 } from 'lucide-react';
+import { useConfirmed } from '@/hooks/use-tap';
+import { ActionLabel } from '@/components/action-label';
+import { HubShell } from '@/components/hub/shell';
+import type { AttemptLine } from '@/lib/puzzles/line';
+import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
+import { PATTERNS } from '@/lib/rite/types';
+import { addressOf, puzzleUrl, type PuzzleAddress } from './address';
+import { useLeaving, useLine, type OpenAttempt } from './attempt';
+import { PauseScreen, PuzzleOver } from './pause';
+import { PuzzlePlayer } from './player';
+import { SaveButton, useSaving } from './saving';
+import { HowToPlayButton } from './how-to-play';
+
+type PlayingProps = {
+  address: PuzzleAddress;
+  /** The puzzle, or null while it loads or when it could not be opened. */
+  attempt: OpenAttempt | null;
+  busy: boolean;
+  /** Where the button that goes on to another puzzle stands. */
+  next: 'idle' | 'sending' | 'done';
+  error: string;
+  screen: RefObject<HTMLDivElement | null>;
+  title: RefObject<HTMLHeadingElement | null>;
+  onBack: () => void;
+  /** Goes on to another puzzle, by this name; none after the last one. */
+  onward?: { label: string; wanted: PuzzleSource };
+  onOnward: (wanted: PuzzleSource) => void;
+  /** Plays the same puzzle from its start, as a new attempt. */
+  onAgain: () => void;
+  /** Opens this attempt again on this page. */
+  onReopen: (attempt: AttemptView) => void;
+  onLeave: (line: AttemptLine) => void;
+};
+
+/** The playing screen: Back, the board and its tools. */
+export function PlayingScreen(props: PlayingProps) {
+  const { address, attempt, busy, error, screen, title, onBack } = props;
+  const named = attempt?.view ?? (address.source === 'saved' ? null : address);
+  const level =
+    address.source === 'campaign'
+      ? address.stage
+      : (attempt?.view.level ??
+        (address.source === 'free' ? address.level : undefined));
+  return (
+    <HubShell active="Puzzles" className="puzzle-room-playing">
+      <div className="puzzle-arcade puzzle-play-screen" ref={screen}>
+        <header className="puzzle-play-top">
+          <button
+            type="button"
+            className="secondary puzzle-icon-button puzzle-back"
+            aria-label="Back to Puzzle Room"
+            onClick={onBack}
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
+            <span className="puzzle-back-label">Puzzle Room</span>
+          </button>
+          <div className="puzzle-play-title">
+            <h1 ref={title} tabIndex={-1}>
+              {named ? PATTERNS[named.pattern] : 'Saved puzzle'}
+            </h1>
+            <p className="puzzle-level">{level && `Level ${level}`}</p>
+          </div>
+          {named && <HowToPlayButton pattern={named.pattern} />}
+          {attempt?.view.source === 'free' && (
+            <CopyReplayLink
+              address={addressOf(attempt.view)}
+              className="puzzle-top-copy"
+            />
+          )}
+        </header>
+        <section
+          className="night-rite puzzle-play"
+          aria-label="Current puzzle"
+          aria-busy={busy}
+        >
+          {attempt ? (
+            <Playing key={attempt.key} {...props} attempt={attempt} />
+          ) : (
+            <div className="puzzle-unopened">
+              <div aria-live="polite">
+                {error ? (
+                  <p className="error" role="alert">
+                    {error}
+                  </p>
+                ) : (
+                  <p className="puzzle-loading">Opening the puzzle…</p>
+                )}
+              </div>
+              {error && (
+                <button type="button" className="primary" onClick={onBack}>
+                  Go to the Puzzle Room
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
+    </HubShell>
+  );
+}
+
+/** An attempt on the screen: its puzzle, or what stands in its place. */
+function Playing({
+  attempt: { view, line },
+  busy,
+  next,
+  error,
+  onBack,
+  onward,
+  onOnward,
+  onAgain,
+  onReopen,
+  onLeave,
+}: PlayingProps & { attempt: OpenAttempt }) {
+  const over = useLine(line)?.over;
+  const saving = useSaving(view.id, view.saved);
+  useLeaving(line, onLeave);
+  if (over)
+    return (
+      <PuzzleOver
+        why={over}
+        busy={busy}
+        error={error}
+        onAgain={() => (over === 'gone' ? onAgain() : onReopen(view))}
+        onLeave={onBack}
+      />
+    );
+  const { steps, moves, checks, solved, notes } = view;
+  return (
+    <PuzzlePlayer
+      pattern={view.pattern}
+      puzzle={view.puzzle}
+      opening={{ steps, moves, checks, solved, marked: notes.marked }}
+      line={line}
+      paused={({ active }) => (
+        <PauseScreen
+          active={active}
+          onResume={() => line.resume()}
+          saver={<SaveButton saving={saving} />}
+          onLeave={onBack}
+        />
+      )}
+      solvedActions={(kept) => (
+        <>
+          <div className="puzzle-solved-actions">
+            {onward && (
+              <button
+                type="button"
+                className={`primary ${next === 'idle' ? '' : 'action-pending'}`}
+                disabled={!kept || busy || next !== 'idle'}
+                onClick={() => onOnward(onward.wanted)}
+              >
+                <ActionLabel state={next} sending={onward.label}>
+                  {onward.label}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </ActionLabel>
+              </button>
+            )}
+            {view.source === 'free' && (
+              <CopyReplayLink address={addressOf(view)} />
+            )}
+            {kept && <SaveButton saving={saving} />}
+            <QuietButton disabled={!kept || busy} onClick={onAgain}>
+              Play again
+            </QuietButton>
+            <QuietButton onClick={onBack}>
+              {view.source === 'free'
+                ? 'Choose another puzzle'
+                : 'Back to the Puzzle Room'}
+            </QuietButton>
+          </div>
+          <div aria-live="polite">
+            {error && <p className="error">{error}</p>}
+          </div>
+        </>
+      )}
+    />
+  );
+}
+function QuietButton(props: {
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return <button type="button" className="quiet-link" {...props} />;
+}
+
+/** Copies the puzzle's replay link and says so beside the button. */
+function CopyReplayLink({
+  address,
+  className = '',
+}: {
+  address: PuzzleAddress;
+  className?: string;
+}) {
+  const [note, setNote] = useState('');
+  const [copied, confirmCopied] = useConfirmed();
+  return (
+    <span className={`puzzle-copy ${className}`}>
+      <button
+        type="button"
+        className="secondary"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(puzzleUrl(address).toString());
+            setNote('Replay link copied.');
+            confirmCopied();
+          } catch {
+            setNote('Copy this page’s address to share the puzzle.');
+          }
+        }}
+      >
+        {copied ? (
+          <Check size={18} aria-hidden="true" className="tap-copied" />
+        ) : (
+          <Link2 size={18} aria-hidden="true" />
+        )}
+        Copy replay link
+      </button>
+      <output className="puzzle-copy-note">
+        <span key={note} className="tap-note">
+          {note}
+        </span>
+      </output>
+    </span>
+  );
+}

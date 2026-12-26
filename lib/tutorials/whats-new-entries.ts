@@ -8,6 +8,28 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-26',
+    id: '2026-12-26-c',
+    points: [
+      'Every phase of a game now has its own place: the town by night, the square by day, and the court with its stage for nominations and votes.',
+      'Night falls and the sun rises over the town itself, and a sign drops in for every other phase.',
+      'A death crosses out the player’s picture, and a wooden Doomed plank lands on a nominee the moment the votes are enough.',
+      'A game ends at the open town gate when Good wins, and under the burning chapel when Evil wins.',
+    ],
+  },
+  {
+    date: '2026-12-26',
+    id: '2026-12-26-b',
+    points: [
+      'The Puzzle Room has a new screen: pick a game by its picture, set the Difficulty Level from 1 to 10 and press Play. Levels 7 to 10 are new, with larger Escape Fearville boards and more liquids in the Alchemist’s Laboratory. The Sphinx’s Riddles stop at level 6 for now.',
+      'Every puzzle has a clock now. Tap it to pause: the puzzle is hidden and the time stands still until you resume. Leaving the app pauses too.',
+      'Leave a puzzle whenever you like. Continue, under the game’s name, brings it back as you left it, on another device too when you are signed in.',
+      'Save the puzzles you like and find them in the Saved tab.',
+      'New: a campaign for Escape Fearville and for the Alchemist’s Laboratory. Follow the lane through the graveyard, ten puzzles each, all the way to the crypt.',
+      'Puzzles no longer give hints, and the Ritual of Divination is taking a rest.',
+    ],
+  },
+  {
+    date: '2026-12-26',
     points: [
       'Play opens at the town gate. Type a table’s code on six stones, see whose table it is before you sit down, and watch the gate open as you enter. The Storyteller now picks the script while hosting.',
       'Your profile is you, in a boat on the lake, with your level around the moon, a name plate and a badge for your rank. Your name, username, character and photo are all changed in one place.',
@@ -16,10 +38,6 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       'The Rules page has shop signs for the scripts and a tile for every role and curse. Tap one for its night order, rulings and tips.',
       'Settings save themselves as you change them.',
       'Other players see your display name and username, never the name of your Google or Apple account.',
-      'Every phase of a game now has its own place: the town by night, the square by day, and the court with its stage for nominations and votes.',
-      'Night falls and the sun rises over the town itself, and a sign drops in for every other phase.',
-      'A death crosses out the player’s picture, and a wooden Doomed plank lands on a nominee the moment the votes are enough.',
-      'A game ends at the open town gate when Good wins, and under the burning chapel when Evil wins.',
     ],
   },
   {

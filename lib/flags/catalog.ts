@@ -34,6 +34,7 @@ export type SwitchDef = {
   label: string;
   group:
     | 'Night Rite'
+    | 'Puzzle games'
     | 'Scripts'
     | 'Online Play'
     | 'AI Storyteller'
@@ -50,12 +51,15 @@ export type SwitchDef = {
 
 export const SWITCHES: SwitchDef[] = [
   { key: 'rite', label: 'Night Rite', group: 'Night Rite', killable: true },
+  // Each puzzle game, in the Night Rite and the Puzzle Room alike. `rite`
+  // above ends the Night Rite alone; the Puzzle Room never asks for it.
   ...(Object.entries(PATTERNS) as [Pattern, string][]).map(
     ([pattern, label]) => ({
       key: 'rite.' + pattern,
       label,
-      group: 'Night Rite' as const,
+      group: 'Puzzle games' as const,
       killable: true,
+      ...(pattern === 'ritual' ? { initial: 'off' as const } : {}),
     }),
   ),
   ...(Object.entries(SCRIPTS) as [RoleScript, string][]).map(
@@ -263,8 +267,37 @@ export function publicFlags(f: Flags): PublicFlags {
 }
 /** Client-side check against the public subset. */
 export function publicEnabled(p: PublicFlags | null | undefined, key: string) {
+  if (key.startsWith('rite.') && p?.off.includes('rite')) return false;
+  return publicOn(p, key);
+}
+function publicOn(p: PublicFlags | null | undefined, key: string) {
   // Until the switches load, each one is as it starts.
-  if (!p) return switchDef(key)?.initial !== 'off';
-  if (key.startsWith('rite.') && p.off.includes('rite')) return false;
-  return !p.off.includes(key);
+  return p ? !p.off.includes(key) : switchDef(key)?.initial !== 'off';
+}
+
+/** What a player reads when they ask for a puzzle game that is off. */
+export const PUZZLE_GAME_OFF =
+  'This puzzle is not available right now. Choose another one.';
+/** The server's switches, or the public subset (null until it loads). */
+export type AnyFlags = Flags | PublicFlags | null | undefined;
+/**
+ * Whether a puzzle game is on, wherever it is played. The Night Rite's own
+ * switch (`rite`) does not count: with it off the Puzzle Room keeps every
+ * game. For a puzzle in a Night Rite, `patternEnabled` and `publicEnabled`
+ * ask for both.
+ */
+export function puzzleGameOn(f: AnyFlags, pattern: Pattern): boolean {
+  const key = 'rite.' + pattern;
+  return f && 'switches' in f ? enabled(f, key) : publicOn(f, key);
+}
+/** The puzzle games that are on, in their usual order. */
+export const puzzleGamesOn = (f: AnyFlags) =>
+  (Object.keys(PATTERNS) as Pattern[]).filter((p) => puzzleGameOn(f, p));
+/**
+ * The puzzles a Night Rite set up with `wanted` can use: those of them that
+ * are on, or every game that is on when none of them is.
+ */
+export function offeredPatterns(f: AnyFlags, wanted: Pattern[]): Pattern[] {
+  const kept = wanted.filter((p) => puzzleGameOn(f, p));
+  return kept.length || !wanted.length ? kept : puzzleGamesOn(f);
 }

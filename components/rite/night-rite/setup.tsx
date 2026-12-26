@@ -1,17 +1,56 @@
 'use client';
 import { useState } from 'react';
 import { useRemoteSwitches } from '@/components/remote-switches';
-import { publicEnabled } from '@/lib/flags/catalog';
+import {
+  offeredPatterns,
+  publicEnabled,
+  puzzleGamesOn,
+} from '@/lib/flags/catalog';
 import type { GameView } from '@/lib/game/view';
 import {
   PATTERNS,
   vigilNames,
   vigilSlots,
+  type Pattern,
   type Plan,
   type RiteConfig,
 } from '@/lib/rite/types';
 import { type Send } from './shell.tsx';
 import { BubblePicker } from '@/components/bubble-picker';
+
+/** The puzzles this Rite may use: one box for each game that is on. */
+function PatternBoxes({
+  games,
+  patterns,
+  onChange,
+}: {
+  games: Pattern[];
+  patterns: Pattern[];
+  onChange: (patterns: Pattern[]) => void;
+}) {
+  return (
+    <fieldset>
+      <legend>Puzzle patterns</legend>
+      {games.map((kind) => (
+        <label key={kind} className="rite-check">
+          <input
+            type="checkbox"
+            checked={patterns.includes(kind)}
+            onChange={(e) =>
+              onChange(
+                e.target.checked
+                  ? [...patterns, kind]
+                  : patterns.filter((p) => p !== kind),
+              )
+            }
+          />
+          {PATTERNS[kind]}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 export function RiteSetup({
   game,
   config,
@@ -33,14 +72,16 @@ export function RiteSetup({
     setDraft((d) => ({ ...d, [key]: value }));
   // Switched-off puzzles leave new-game setup (the server refuses them).
   const switches = useRemoteSwitches();
-  const available = (kind: string) => publicEnabled(switches, 'rite.' + kind);
-  const riteAvailable = publicEnabled(switches, 'rite');
-  const kept = stored.patterns.filter(available);
+  const games = puzzleGamesOn(switches);
+  const riteAvailable = publicEnabled(switches, 'rite') && games.length > 0;
+  const kept = offeredPatterns(switches, stored.patterns);
   const draft: RiteConfig = {
     ...stored,
-    patterns: kept.length ? kept : stored.patterns,
+    patterns: games.length ? kept : stored.patterns,
     enabled: stored.enabled && riteAvailable && kept.length > 0,
   };
+  // Settings that only the Divination reads leave with it.
+  const divination = games.includes('ritual');
   // The Storyteller places every seat; unplaced seats start blank.
   const seated = game.players
     .filter((p) => !p.departed)
@@ -92,7 +133,11 @@ export function RiteSetup({
         </span>
       </button>
       {!riteAvailable && (
-        <p className="hint">The Night Rite is unavailable right now.</p>
+        <p className="hint">
+          {games.length
+            ? 'The Night Rite is unavailable right now.'
+            : 'Every puzzle is turned off right now, so new games have no Night Rite.'}
+        </p>
       )}
       {!on && (
         <p className="hint rite-off-note">
@@ -100,7 +145,7 @@ export function RiteSetup({
           Rite controls. The Puzzle Room stays open from the Game tab.
         </p>
       )}
-      {on && (
+      {on && games.length > 0 && (
         <>
           <label className="rite-check">
             <input
@@ -138,39 +183,24 @@ export function RiteSetup({
               </label>
             </div>
           )}
-          <fieldset>
-            <legend>Puzzle patterns</legend>
-            {Object.entries(PATTERNS)
-              .filter(([kind]) => available(kind))
-              .map(([kind, title]) => (
-                <label key={kind} className="rite-check">
-                  <input
-                    type="checkbox"
-                    checked={draft.patterns.includes(
-                      kind as keyof typeof PATTERNS,
-                    )}
-                    onChange={(e) =>
-                      update(
-                        'patterns',
-                        e.target.checked
-                          ? [...draft.patterns, kind]
-                          : draft.patterns.filter((p) => p !== kind),
-                      )
-                    }
-                  />
-                  {title}
-                </label>
-              ))}
-          </fieldset>
+          <PatternBoxes
+            games={games}
+            patterns={draft.patterns}
+            onChange={(patterns) => update('patterns', patterns)}
+          />
           <div className="rite-settings">
             {[
               { key: 'opensNight', title: 'Opening night', min: 2, max: 20 },
-              {
-                key: 'ritualFirstNight',
-                title: 'Divination first attempt',
-                min: 2,
-                max: 20,
-              },
+              ...(divination
+                ? [
+                    {
+                      key: 'ritualFirstNight',
+                      title: 'Divination first attempt',
+                      min: 2,
+                      max: 20,
+                    },
+                  ]
+                : []),
               {
                 key: 'forgedPerEvil',
                 title: 'Forged clues per Evil player',
@@ -217,8 +247,8 @@ export function RiteSetup({
               <legend>Vigil membership</legend>
               <p className="hint">
                 Place every seat in a vigil. Keep teams as equal as possible
-                (two to four players). Dead players keep their team. Divination
-                needs exactly three.
+                (two to four players). Dead players keep their team.
+                {divination && ' Divination needs exactly three.'}
               </p>
               {/* Bubble pickers, named exactly as the old selects. */}
               {teams.map((t, i) => (

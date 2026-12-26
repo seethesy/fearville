@@ -4,30 +4,16 @@ import type { Vial } from '@/lib/rite/types';
 import { RITE_ART } from '@/lib/rite/art-assets';
 import { pour, vialLocked, vialUnits, type Pour } from '@/lib/rite/lab';
 import { vialName } from '@/lib/rite/vials';
-import { SHELF_MARGIN, SHELF_OVERHANG, type ShelfVial } from './shelf';
+import type { GlassOutline } from './glass';
+import { SHELF_MARGIN, SHELF_OVERHANG } from './shelf';
 import { usePour } from './use-pour';
 import { useShelf, useShelfLayout } from './use-shelf';
 
-/** What a vial's drawing marks: the picked vial, a hint, or where to pour. */
-function marks(
-  vials: Vial[],
-  vial: Vial,
-  selected: string,
-  hinted?: Pour,
-): Pick<ShelfVial, 'outline' | 'arrow'> {
-  const picked = vial.id === selected;
-  if (hinted) {
-    const arrow =
-      vial.id === hinted.to
-        ? 'in'
-        : vial.id === hinted.from && !picked
-          ? 'out'
-          : undefined;
-    return { outline: picked ? 'picked' : arrow ? 'marked' : 'plain', arrow };
-  }
-  if (picked) return { outline: 'picked' };
+/** A vial's outline: the picked vial, or one that can take the pour. */
+function outline(vials: Vial[], vial: Vial, selected: string): GlassOutline {
+  if (vial.id === selected) return 'picked';
   const takes = selected && pour(vials, { from: selected, to: vial.id });
-  return { outline: takes ? 'marked' : 'plain' };
+  return takes ? 'marked' : 'plain';
 }
 
 /**
@@ -40,7 +26,6 @@ export function LaboratoryShelves({
   selected,
   disabled,
   onSelect,
-  hinted,
   takePour,
   watching = false,
   onRest,
@@ -49,8 +34,6 @@ export function LaboratoryShelves({
   selected: string;
   disabled: boolean;
   onSelect: (vial: Vial) => void;
-  /** The pour a hint proposes: both vials are marked on the shelves. */
-  hinted?: Pour;
   /** Hands over the pour this device just made (`useVialTaps`), which sounds. */
   takePour: () => Pour | null;
   /** Also plays, without sound, the pours of others. */
@@ -69,7 +52,7 @@ export function LaboratoryShelves({
       id: vial.id,
       layers: vial.layers,
       locked: vialLocked(vial),
-      ...marks(vials, vial, selected, hinted),
+      outline: outline(vials, vial, selected),
     })),
   );
   usePour({

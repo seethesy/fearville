@@ -1,6 +1,6 @@
 import { UserError } from '../http/response.ts';
 import { boardSize } from './board.ts';
-import { preparedPuzzle } from './bank.ts';
+import { levelPuzzle, offeredLevels } from './bank.ts';
 import { generateGrid } from './grid.ts';
 import { generateRitual } from './ritual.ts';
 import {
@@ -16,16 +16,24 @@ import {
   type RitualRule,
 } from './types.ts';
 import {
-  BOARD_SIZE_BY_LEVEL,
-  puzzleDifficulty,
-  type PuzzleDifficulty,
+  levelProfile,
   type GenerationSnapshot,
 } from './generation-settings.ts';
+import {
+  BOARD_SIZE_BY_LEVEL,
+  difficultyOf,
+  notOffered,
+  requestedLevel,
+  type Level,
+  type PuzzleDifficulty,
+} from './levels.ts';
 
 // Practice puzzles are independent of tables. This payload must never be built
 // from a live squad: solutions are intentionally available for local practice.
 export type StandalonePuzzle = {
   pattern: Pattern;
+  level: Level;
+  /** The level's old name, for pages opened before there were levels. */
   difficulty: PuzzleDifficulty;
   seed: string;
   revision: number;
@@ -43,7 +51,7 @@ export type StandalonePuzzle = {
 };
 export type PuzzleRequest = {
   pattern: Pattern;
-  difficulty: PuzzleDifficulty;
+  level: Level;
   seed: string;
   revision?: number;
 };
@@ -72,7 +80,7 @@ export function puzzleRequest(raw: unknown): PuzzleRequest {
     throw new UserError('Invalid puzzle revision.');
   return {
     pattern: value.pattern as Pattern,
-    difficulty: puzzleDifficulty(value.difficulty),
+    level: requestedLevel(value),
     seed: value.seed.trim(),
     ...(value.revision === undefined
       ? {}
@@ -83,30 +91,33 @@ export function createPuzzle(
   request: PuzzleRequest,
   snapshot: GenerationSnapshot,
 ): StandalonePuzzle {
-  const { pattern, difficulty, seed } = request;
-  const options = snapshot.settings.profiles[difficulty];
+  const { pattern, level, seed } = request;
+  const offered = offeredLevels(pattern);
+  if (!offered.includes(level))
+    throw new UserError(notOffered(pattern, level, offered));
+  const options = levelProfile(snapshot.settings.levels, level);
+  const difficulty = difficultyOf(level);
   const result: StandalonePuzzle = {
     pattern,
+    level,
     difficulty,
     seed,
     revision: snapshot.revision,
   };
-  const generationSeed = `puzzle-v1:${pattern}:${difficulty}:${seed}`;
-  if (pattern === 'board' || pattern === 'lab') {
-    const state = preparedPuzzle(
-      pattern,
-      generationSeed,
-      pattern === 'board'
-        ? { ...options.board, size: BOARD_SIZE_BY_LEVEL[difficulty] }
-        : options.lab,
-    );
-    if (state.type === 'board')
-      result.board = {
-        size: boardSize(state),
-        blocks: state.blocks,
-        par: state.par,
-      };
-    else result.lab = { vials: state.vials, par: state.par };
+  const generationSeed = `puzzle-v2:${pattern}:${level}:${seed}`;
+  if (pattern === 'board') {
+    const state = levelPuzzle('board', generationSeed, {
+      ...options.board,
+      size: BOARD_SIZE_BY_LEVEL[level],
+    });
+    result.board = {
+      size: boardSize(state),
+      blocks: state.blocks,
+      par: state.par,
+    };
+  } else if (pattern === 'lab') {
+    const state = levelPuzzle('lab', generationSeed, options.lab);
+    result.lab = { vials: state.vials, par: state.par };
   } else if (pattern === 'grid') {
     const state = generateGrid(
       generationSeed,

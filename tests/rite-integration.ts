@@ -8,8 +8,14 @@ import { assembleGame } from '../lib/game/parts.ts';
 import { beginNight } from '../lib/game/engine.ts';
 import { generateBoard, boardMoves } from '../lib/rite/board.ts';
 import { generateLab, solveLab } from '../lib/rite/lab.ts';
-import type { BoardState, GridState, LabState } from '../lib/rite/types.ts';
+import type {
+  BoardState,
+  GridState,
+  LabState,
+  RitualState,
+} from '../lib/rite/types.ts';
 import { d1 } from './local-d1.ts';
+import { resetSwitch, setSwitch } from './local-switches.ts';
 const base = process.env.CT_TEST_URL || 'http://localhost:3001';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 async function call<P extends string, B extends Body | undefined = undefined>(
@@ -40,6 +46,9 @@ function sql(query: string) {
 
 void test('The Night Rite at a twelve-player table', async (t) => {
   const step = steps(t);
+  // One vigil has the Ritual of Divination, which starts off.
+  await setSwitch(base, 'rite.ritual', 'on');
+  t.after(() => resetSwitch(base, 'rite.ritual'));
   const host = await call('/api/session', '', {
       action: 'create',
       name: 'Rite HTTP QA',
@@ -74,10 +83,12 @@ void test('The Night Rite at a twelve-player table', async (t) => {
   hr = await call('/api/rite', host.token, {
     action: 'configureRite',
     version: hr.version,
-    config: { enabled: true },
+    config: { enabled: true, ritualFirstNight: 2 },
     plans,
   });
   assert.equal(hr.rite.plans.length, 4);
+  // Off again: this Night Rite has the Ritual and plays it to the end.
+  await resetSwitch(base, 'rite.ritual');
 
   await step('a player cannot force the Night Rite', async () => {
     await call('/api/rite', seats[0].token, { action: 'riteForce' }, 400);
@@ -281,6 +292,27 @@ void test('The Night Rite at a twelve-player table', async (t) => {
       true,
     );
   });
+
+  await step(
+    'a Ritual begun before its switch went off is played',
+    async () => {
+      const off = (await call('/api/flags')).off;
+      assert.ok(off.includes('rite.ritual'));
+      hr = await call('/api/rite', host.token);
+      const vigil = hr.rite.squads.find((s) => s.kind === 'ritual')!;
+      const performer = vigil.members[0];
+      const { target } = (vigil.state as RitualState).rituals[performer];
+      const seat = await call('/api/rite', tokenFor(performer));
+      await call('/api/rite', tokenFor(performer), {
+        action: 'riteRitualPerform',
+        epoch: seat.rite.epoch,
+        night: 2,
+        altar: target,
+      });
+      const after = await call('/api/rite', tokenFor(performer));
+      assert.equal(after.rite.puzzle!.performed, true);
+    },
+  );
 
   await step('the Storyteller forces the rest and the night ends', async () => {
     hr = await call('/api/rite', host.token);

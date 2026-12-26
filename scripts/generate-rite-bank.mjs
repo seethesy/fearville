@@ -1,9 +1,8 @@
 // Offline only: certify varied puzzles and their optimal paths. Live requests
-// take suffixes of these paths, so difficulty changes never need a solver.
-import { writeFileSync } from 'node:fs';
+// play these paths and their endings, so difficulty changes never need a solver.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { decodeBoard, encodeBoard } from '../lib/rite/board-code.ts';
 import {
-  boardCandidate,
-  boardSize,
   boardSolved,
   generateBoard,
   slide,
@@ -11,12 +10,22 @@ import {
 } from '../lib/rite/board.ts';
 import { decodeLab, encodeLab } from '../lib/rite/lab-code.ts';
 import {
+  LAB_SIZES,
+  LAB_UNITS,
+  NIGHT_LAB_SIZE,
   STORED_LAB_SIZES,
   labCandidate,
   labSolved,
   pour,
   solveLab,
 } from '../lib/rite/lab.ts';
+import {
+  BOARD_SIZE_BY_LEVEL,
+  ESCAPE_MOVES,
+  LEVELS,
+} from '../lib/rite/levels.ts';
+import { rng, shuffle } from '../lib/rite/random.ts';
+import { sameEscape, sameLaboratory } from '../lib/rite/same-puzzle.ts';
 
 const check = (ok, message) => {
   if (!ok) throw Error(`Laboratory certification failed: ${message}`);
@@ -28,31 +37,6 @@ const position = (vials) =>
     .map((vial) => vial.layers.join())
     .sort()
     .join('|');
-const orders = (items) =>
-  items.length < 2
-    ? [items]
-    : items.flatMap((item) =>
-        orders(items.filter((other) => other !== item)).map((rest) => [
-          item,
-          ...rest,
-        ]),
-      );
-// The same text for two boards that differ only in which liquid is which.
-// Only the smallest sizes are likely to repeat a board, so only they are
-// compared this closely.
-function boardKey(vials, colors) {
-  const liquids = [...new Set(vials.flatMap((vial) => vial.layers))];
-  if (colors > 4) return position(vials);
-  return orders(liquids)
-    .map((order) =>
-      position(
-        vials.map((vial) => ({
-          layers: vial.layers.map((color) => order.indexOf(color)),
-        })),
-      ),
-    )
-    .sort()[0];
-}
 // The fewest pours by trying every pour from every position, one step at a
 // time. It shares only the pour rule and the goal with the solver, so the two
 // agreeing shows that the solver's shortcuts lose nothing.
@@ -78,7 +62,7 @@ function fewestPours(start) {
 }
 // Reads the stored text back, as a deal does, and proves the board from it.
 function certifyLab(entry, { colors, units, minMoves, maxMoves }) {
-  const { vials, solution } = decodeLab(entry);
+  const { vials, solution } = decodeLab(entry, { colors, units });
   check(vials.length === colors + 2, 'wrong number of vials');
   check(
     vials.every((vial) => vial.layers.length <= units),
@@ -113,93 +97,165 @@ function certifyLab(entry, { colors, units, minMoves, maxMoves }) {
     );
 }
 
-const bank = { board: [], lab: [] };
-// Keeps a board only with a shortest solution that plays back to a clear row.
-function certifyBoard(puzzle, maxRemovedBlocks) {
-  const size = boardSize(puzzle);
-  const solution = solveBoard(puzzle.blocks, 200000, Infinity, size);
-  const end = solution?.reduce(
-    (blocks, move) => blocks && slide(blocks, move, size),
-    puzzle.blocks,
+// Reads a stored Escape board back, as a deal does, and proves it.
+function certifyBoard(code, size, [least, most]) {
+  const { blocks, solution } = decodeBoard(code);
+  const end = solution.reduce(
+    (at, move) => at && !boardSolved(at) && slide(at, move, size),
+    blocks,
   );
-  if (!end || !boardSolved(end) || solution.length !== puzzle.par)
-    throw Error('Escape certification failed.');
-  bank.board.push({ puzzle, solution, maxRemovedBlocks });
+  if (
+    !end ||
+    !boardSolved(end) ||
+    solution.length < least ||
+    solution.length > most ||
+    solveBoard(blocks, 400000, Infinity, size)?.length !== solution.length
+  )
+    throw Error(`Escape certification failed: ${code}`);
 }
-// 6 by 6: the seed layouts, with none to three of their blocks taken out.
+
+const bank = {
+  night: { board: [], lab: undefined },
+  levels: { board: [], lab: [] },
+};
+// Vigils, 6 by 6: the seed layouts, with none to three of their blocks taken
+// out. Each entry covers every number of moves up to its own.
 for (const [maxRemovedBlocks, moves, count] of [
   [0, 31, 32],
   [1, 19, 16],
   [2, 13, 16],
   [3, 8, 16],
 ]) {
-  for (let i = 0; i < count; i++)
-    certifyBoard(
-      generateBoard(`escape-v2-${maxRemovedBlocks}-${i}`, 3, {
-        size: 6,
-        minMoves: moves,
-        maxMoves: moves,
-        maxRemovedBlocks,
-      }),
+  const boards = Array.from({ length: count }, (_, i) => {
+    const { blocks } = generateBoard(`escape-v2-${maxRemovedBlocks}-${i}`, 3, {
+      size: 6,
+      minMoves: moves,
+      maxMoves: moves,
       maxRemovedBlocks,
-    );
-  console.log(
-    `Certified ${count} Escape layouts (6 by 6, removal budget ${maxRemovedBlocks}).`,
-  );
-}
-// 5 by 5: random layouts, most of them too easy to keep. Each entry covers
-// every number of moves up to its own.
-const SMALL = 48;
-for (let attempt = 0, kept = 0; kept < SMALL; attempt++) {
-  const puzzle = boardCandidate('escape-5', 3, attempt, {
-    size: 5,
-    minMoves: 9,
-    maxMoves: 40,
+    });
+    const code = encodeBoard(blocks, solveBoard(blocks, 200000, Infinity, 6));
+    certifyBoard(code, 6, [moves, moves]);
+    return code;
   });
-  if (!puzzle) continue;
-  certifyBoard(puzzle, 0);
-  kept++;
-}
-console.log(`Certified ${SMALL} Escape layouts (5 by 5).`);
-// A solution as long as its size allows gives every shorter board too, from
-// its last pours. Only the smallest size has too few such boards to fill its
-// share: the rest are fresh deals, all vials full, that take a pour or two less.
-const PER_SIZE = 24;
-for (const size of STORED_LAB_SIZES) {
-  const { colors, units, maxMoves } = size;
-  const known = new Set();
-  const lengths = {};
-  for (let pours = maxMoves; known.size < PER_SIZE; pours--) {
-    check(pours >= size.minMoves, 'too few different boards');
-    for (let n = 0; n < 6000 && known.size < PER_SIZE; n++) {
-      const seed = `laboratory-v3-${colors}-${units}-${pours}`;
-      const puzzle = labCandidate(seed, 3, n, {
-        colors,
-        units,
-        minMoves: pours,
-        maxMoves: pours,
-        searchLimit: 200000,
-      });
-      if (!puzzle) continue;
-      const fresh = puzzle.vials.every((vial) =>
-        [0, units].includes(vial.layers.length),
-      );
-      const key = boardKey(puzzle.vials, colors);
-      if ((pours < maxMoves && !fresh) || known.has(key)) continue;
-      known.add(key);
-      const entry = {
-        colors,
-        units,
-        ...encodeLab(puzzle.vials, solveLab(puzzle.vials, 200000)),
-      };
-      certifyLab(entry, size);
-      bank.lab.push(entry);
-      lengths[pours] = (lengths[pours] ?? 0) + 1;
-    }
-  }
+  bank.night.board.push({ size: 6, maxRemovedBlocks, boards });
   console.log(
-    `Certified ${PER_SIZE} Laboratory layouts (${colors} liquids of ${units} units; boards by pours: ${JSON.stringify(lengths)}).`,
+    `Certified ${count} vigil Escape boards (removal budget ${maxRemovedBlocks}).`,
   );
+}
+// The Puzzle Room's Escape boards: every layout of `escape-boards.txt`.
+const layouts = readFileSync(
+  new URL('./escape-boards.txt', import.meta.url),
+  'utf8',
+)
+  .split('\n')
+  .filter((line) => line && !line.startsWith('#'));
+const known = new Set();
+for (const size of [5, 6, 7]) {
+  const levels = LEVELS.filter((level) => BOARD_SIZE_BY_LEVEL[level] === size);
+  const counts = {};
+  const boards = layouts
+    .filter((line) => line.startsWith(`${size} `))
+    .map((line) => {
+      const { blocks } = decodeBoard(`${line.slice(2)}.`);
+      const solution = solveBoard(blocks, 400000, Infinity, size);
+      const level = levels.find(
+        (level) =>
+          solution?.length >= ESCAPE_MOVES[level][0] &&
+          solution.length <= ESCAPE_MOVES[level][1],
+      );
+      const key = sameEscape({ size, blocks });
+      if (!level || known.has(key))
+        throw Error(`A repeated or unusable Escape layout: ${line}`);
+      known.add(key);
+      counts[level] = (counts[level] ?? 0) + 1;
+      const code = encodeBoard(blocks, solution);
+      certifyBoard(code, size, ESCAPE_MOVES[level]);
+      return code;
+    });
+  bank.levels.board.push({ size, boards });
+  console.log(
+    `Certified ${boards.length} Escape boards (${size} by ${size}; by level: ${JSON.stringify(counts)}).`,
+  );
+}
+
+// `count` different boards of a size, spread over its numbers of pours. A
+// fresh deal, every vial full, is taken as it is when it needs a number of
+// pours the size still wants. The smallest size has too few such deals, so up
+// to five pours at random come first there.
+function laboratories(size, count) {
+  const { colors, units, minMoves, maxMoves } = size;
+  const boards = new Map();
+  const lengths = {};
+  const most = Math.ceil((count / (maxMoves - minMoves + 1)) * 2);
+  const wanted = (pours) =>
+    pours >= minMoves && pours <= maxMoves && (lengths[pours] ?? 0) < most;
+  for (let n = 0; n < 20000 && boards.size < count; n++) {
+    const random = rng(`laboratory-v4-${colors}-${units}-${n}`);
+    const liquid = shuffle(
+      Array.from({ length: colors * units }, (_, i) => Math.floor(i / units)),
+      random,
+    );
+    let vials = Array.from({ length: colors + 2 }, (_, i) => ({
+      id: `v${i}`,
+      shape: 0,
+      layers: i < colors ? liquid.slice(i * units, (i + 1) * units) : [],
+      ...(units === LAB_UNITS ? {} : { units }),
+    }));
+    for (let pours = colors * units <= 9 ? n % 6 : 0; pours; pours--) {
+      const ids = shuffle(
+        vials.flatMap((from) =>
+          vials.map((to) => ({ from: from.id, to: to.id })),
+        ),
+        random,
+      );
+      vials = ids.map((move) => pour(vials, move)).find(Boolean) ?? vials;
+    }
+    const solution = solveLab(vials, 200000);
+    const key = sameLaboratory(vials);
+    if (!solution || !wanted(solution.length) || boards.has(key)) continue;
+    const code = encodeLab(vials, solution);
+    certifyLab(code, size);
+    boards.set(key, code);
+    lengths[solution.length] = (lengths[solution.length] ?? 0) + 1;
+  }
+  check(boards.size === count, `only ${boards.size} different boards`);
+  console.log(
+    `Certified ${count} Laboratory boards (${colors} liquids of ${units} units; by pours: ${JSON.stringify(lengths)}).`,
+  );
+  return { colors, units, boards: [...boards.values()] };
+}
+for (const [i, size] of LAB_SIZES.entries())
+  bank.levels.lab.push(laboratories(size, i < 6 ? 210 : 110));
+// Published settings may still name a size that no level uses.
+for (const size of STORED_LAB_SIZES.slice(LAB_SIZES.length))
+  bank.levels.lab.push(laboratories(size, 30));
+
+// Vigils: solutions as long as the size allows give every shorter board too,
+// from their last pours.
+{
+  const size = NIGHT_LAB_SIZE;
+  const { colors, units, maxMoves } = size;
+  const boards = new Set();
+  for (let n = 0; boards.size < 24; n++) {
+    const puzzle = labCandidate(
+      `laboratory-v3-${colors}-${units}-${maxMoves}`,
+      3,
+      n,
+      {
+        colors,
+        units,
+        minMoves: maxMoves,
+        maxMoves,
+        searchLimit: 200000,
+      },
+    );
+    if (!puzzle) continue;
+    const code = encodeLab(puzzle.vials, solveLab(puzzle.vials, 200000));
+    certifyLab(code, size);
+    boards.add(code);
+  }
+  bank.night.lab = { colors, units, boards: [...boards] };
+  console.log(`Certified ${boards.size} vigil Laboratory boards.`);
 }
 writeFileSync(
   'lib/rite/bank-data.ts',
