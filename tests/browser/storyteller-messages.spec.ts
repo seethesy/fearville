@@ -250,6 +250,11 @@ test.describe('desktop', () => {
     const threadBox = (await thread(page, first).boundingBox())!;
     expect(threadBox.x).toBeGreaterThan(listBox.x + listBox.width - 1);
     expect(threadBox.y).toBeLessThan(listBox.y + listBox.height);
+    // The page opens at its top, and the field to write in is on the screen.
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+    await expect(
+      thread(page, first).getByRole('textbox', { name: /^Message/ }),
+    ).toBeInViewport({ ratio: 1 });
 
     // Another row swaps the thread; the list stays.
     await rowOf(page, 'Player 3').click();
