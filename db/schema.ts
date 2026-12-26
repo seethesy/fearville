@@ -812,3 +812,27 @@ export const puzzleSaves = sqliteTable(
   },
   (t) => [uniqueIndex('idx_puzzle_saves_board').on(t.account, t.boardKey)],
 );
+
+export const puzzleChallenges = sqliteTable(
+  'puzzle_challenges',
+  {
+    id: text('id').primaryKey(),
+    sender: text('sender')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    recipient: text('recipient')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    boardKey: text('board_key').notNull(),
+    attempt: text('attempt')
+      .notNull()
+      .references(() => puzzleAttempts.id, { onDelete: 'cascade' }),
+    created: integer('created').notNull(),
+    expires: integer('expires').notNull(),
+    dismissed: integer('dismissed'),
+  },
+  (t) => [
+    uniqueIndex('challenge_once').on(t.sender, t.recipient, t.boardKey),
+    index('challenge_inbox').on(t.recipient, t.expires),
+  ],
+);

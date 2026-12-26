@@ -3,6 +3,7 @@ import {
   puzzleGamesOn,
   type AnyFlags,
 } from '../flags/catalog.ts';
+import { challenges } from './challenges.ts';
 import type { Level } from '../rite/levels.ts';
 import type { Pattern } from '../rite/types.ts';
 import { EDITION, OWNED, SHOWN, type Owner } from './attempts.ts';
@@ -66,6 +67,9 @@ export async function puzzleShelf(
   const games = puzzleGamesOn(flags);
   return {
     results: stats.results,
+    ...(owner.account
+      ? { challenges: await challenges(db, owner.account, now, flags) }
+      : {}),
     signedIn: !!owner.account,
     unclaimed: !!waiting,
     unfinished: games.flatMap((game) => {

@@ -79,3 +79,5 @@ Answers to feedback and bug report forms (`feedback_submissions`: star ratings, 
 - In-app: **Profile → Settings → Delete account** on web and in the apps (type DELETE).
 - Web: https://fearville.app/delete-account (the URL for Google Play's account-deletion field).
 - Code: `lib/accounts/deletion.ts`. Test: `tests/account-deletion-integration.ts`.
+
+Puzzle challenges (`puzzle_challenges`) retain sender, recipient, board key, source attempt and timing for duplicate prevention and score comparisons. Pending invitations expire after thirty days. Either account deletion cascades to the challenge.

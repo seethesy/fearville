@@ -1,3 +1,5 @@
+import { requirePlayerAccount, requireUnmuted } from '@/lib/admin/access';
+import { sendChallenges, dismissChallenge } from '@/lib/puzzles/challenges';
 import { database } from '@/db';
 import {
   checkOrigin,
@@ -49,6 +51,26 @@ export async function POST(request: Request) {
     const { owner, headers } = await player(request, body.action === 'start');
     const db = database();
     const now = Date.now();
+    if (body.action === 'send' || body.action === 'dismiss') {
+      const me = owner.account;
+      if (!me) throw new UserError('Sign in first.', 401);
+      await requirePlayerAccount(me);
+      if (body.action === 'send') {
+        await requireUnmuted(me);
+        await limited(request, 'puzzle-send', 10);
+        await limitedBy(me, 'puzzle-send', 10);
+        if (!Array.isArray(body.friends))
+          throw new UserError('Choose friends.');
+        await sendChallenges(
+          db,
+          me,
+          idFrom(body.attempt),
+          body.friends.map(idFrom),
+          now,
+        );
+      } else await dismissChallenge(db, me, idFrom(body.id), now);
+      return json({ ok: true }, 200, headers);
+    }
     if (body.action === 'play') {
       await limitedBy(ownerKey(owner), 'puzzle-play', 240);
       return json(

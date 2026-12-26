@@ -1,3 +1,4 @@
+import { challengeBoard } from './challenges.ts';
 import { scorePuzzle, scoreVersion } from './score.ts';
 import type { AnyFlags } from '../flags/catalog.ts';
 import { PUZZLE_GAME_OFF, puzzleGameOn } from '../flags/catalog.ts';
@@ -114,6 +115,7 @@ async function attemptView(
   return {
     id: row.id,
     source: row.source,
+    ...(row.source === 'challenge' && row.ref ? { challenge: row.ref } : {}),
     ...(row.ref === 'practice' ? { practice: true } : {}),
     ...(row.source === 'campaign'
       ? { stage: Number(row.ref), stages: campaignLength(row.pattern) }
@@ -189,8 +191,17 @@ async function opened(
   db: D1Database,
   owner: Owner,
   wanted: PuzzleSource,
+  now: number,
   generation: (revision?: number) => Promise<GenerationSnapshot>,
 ): Promise<Opened & { pattern: Pattern }> {
+  if (wanted.source === 'challenge') {
+    const row = await challengeBoard(db, owner.account, wanted.challenge, now);
+    return {
+      pattern: row.pattern,
+      ref: wanted.challenge,
+      puzzle: async () => JSON.parse(row.puzzle) as StandalonePuzzle,
+    };
+  }
   if (wanted.source === 'free') {
     const { pattern, level, revision } = wanted;
     // A campaign share is practice. It grants no campaign progress.
@@ -297,7 +308,7 @@ export async function startAttempt(
     now: number;
   },
 ): Promise<AttemptView> {
-  const target = await opened(db, owner, wanted, generation);
+  const target = await opened(db, owner, wanted, now, generation);
   if (!puzzleGameOn(flags, target.pattern))
     throw new UserError(PUZZLE_GAME_OFF);
   const left = await unfinished(db, owner, wanted, target, now);

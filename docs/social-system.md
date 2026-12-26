@@ -49,3 +49,7 @@ The Account page offers separate Public / Friends / Private settings for statist
 The D1 statements for the start snapshot, results, MVP sync and seat linking are in `lib/social/records.ts` and take the database as an argument; `lib/social/start.ts` and `lib/social/results.ts` call them with the Worker's. `tests/storyteller-pilot.test.ts` runs them on a migrated in-memory database (`tests/sqlite-d1.ts`).
 
 `tests/progression.test.ts` checks formulas, all tier/calibration boundaries, opposing-team averages, fractional MVP rewards, exponential thresholds, privacy, and snapshot redaction. `tests/progression-integration.ts` exercises the actual local D1/API flow, including eligibility, ranked reservations and rollback, rewards, rewind withdrawal, archived votes/recovery, script rematches, casual Elo, profile/history privacy, concurrent friendship requests and invitation acceptance, and invitation withdrawal. The existing social suite also covers account linking, invites, feedback, rewind, and deletion.
+
+### Puzzle challenges
+
+A player may send a solved non-campaign board to friends once per recipient. A pending challenge lasts thirty days or until dismissed or solved. The Puzzle Room shows both results when the recipient solves their attempt. Blocks hide both directions. Disabled games keep pending challenges unavailable.

@@ -34,6 +34,8 @@ const whole = (text: string | null) => {
 /** The puzzle an address names, or null for the Puzzle Room itself. */
 export function readAddress(search: string): PuzzleAddress | null {
   const query = new URLSearchParams(search);
+  const challenge = query.get('challenge');
+  if (challenge) return { source: 'challenge', challenge };
   const save = query.get('saved');
   if (save) return { source: 'saved', save };
   const campaign = gameFrom(query.get('campaign'));
@@ -59,21 +61,23 @@ export function readAddress(search: string): PuzzleAddress | null {
 export function puzzleUrl(address: PuzzleAddress) {
   const url = new URL('/puzzles', window.location.origin);
   const query: Record<string, string> =
-    address.source === 'saved'
-      ? { saved: address.save }
-      : address.source === 'campaign'
-        ? { campaign: address.pattern, stage: String(address.stage) }
-        : {
-            pattern: address.pattern,
-            level: String(address.level),
-            seed: address.seed,
-            ...(address.revision === undefined
-              ? {}
-              : { revision: String(address.revision) }),
-            ...(address.edition === undefined
-              ? {}
-              : { edition: String(address.edition) }),
-          };
+    address.source === 'challenge'
+      ? { challenge: address.challenge }
+      : address.source === 'saved'
+        ? { saved: address.save }
+        : address.source === 'campaign'
+          ? { campaign: address.pattern, stage: String(address.stage) }
+          : {
+              pattern: address.pattern,
+              level: String(address.level),
+              seed: address.seed,
+              ...(address.revision === undefined
+                ? {}
+                : { revision: String(address.revision) }),
+              ...(address.edition === undefined
+                ? {}
+                : { edition: String(address.edition) }),
+            };
   url.search = new URLSearchParams(query).toString();
   return url;
 }
@@ -81,6 +85,8 @@ export function puzzleUrl(address: PuzzleAddress) {
 /** Where an attempt's puzzle is found again. */
 export function addressOf(attempt: AttemptView): PuzzleAddress {
   const { pattern, level, seed, revision, edition, stage, save } = attempt;
+  if (attempt.source === 'challenge' && attempt.challenge)
+    return { source: 'challenge', challenge: attempt.challenge };
   if (attempt.source === 'campaign')
     return { source: 'campaign', pattern, stage: stage ?? 1 };
   if (attempt.source === 'saved' && save) return { source: 'saved', save };

@@ -324,6 +324,43 @@ void test('The Puzzle Room', async (t) => {
         assert.deepEqual(link.puzzle, before.puzzle);
       },
     );
+    await step(
+      'a friend opens and answers a challenge, a stranger cannot receive it',
+      async () => {
+        const first = (await ann.attempts({ ...free, seed: 'challenge-board' }))
+          .data.attempt;
+        const solve = (who: typeof ann, id: string) =>
+          who.attempts({ action: 'play', id, from: 0, steps: solution(id) });
+        const original = (await solve(ann, first.id)).data.state.score!;
+        makeAccount('stranger');
+        d1(
+          `INSERT INTO friendships(requester,addressee,status,created,updated) VALUES ('${run}-ann','${run}-bob','accepted',0,0)`,
+        );
+        const send = (name: string) =>
+          ann.attempts({
+            action: 'send',
+            attempt: first.id,
+            friends: [run + '-' + name],
+          });
+        assert.equal((await send('stranger')).status, 403);
+        assert.equal((await send('bob')).status, 200);
+        assert.equal((await send('bob')).status, 200);
+        const rows = (await bob.shelf()).challenges!;
+        assert.equal(rows.length, 1);
+        assert.equal(rows[0].target, original.total);
+        const opened = (
+          await bob.attempts({
+            action: 'start',
+            source: 'challenge',
+            challenge: rows[0].id,
+          })
+        ).data.attempt;
+        assert.deepEqual(opened.puzzle, first.puzzle);
+        const score = (await solve(bob, opened.id)).data.state.score!;
+        for (const who of [ann, bob])
+          assert.equal((await who.shelf()).challenges?.[0].result, score.total);
+      },
+    );
   } finally {
     d1(`DELETE FROM accounts WHERE id LIKE '${run}-%';`);
   }

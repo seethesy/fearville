@@ -8,6 +8,11 @@ import {
   type AttemptWord,
   type Owner,
 } from '../lib/puzzles/attempts.ts';
+import {
+  sendChallenges,
+  waitingChallenges,
+  dismissChallenge,
+} from '../lib/puzzles/challenges.ts';
 import { campaignPuzzle } from '../lib/puzzles/campaign.ts';
 import { sourceFrom, wordFrom } from '../lib/puzzles/request.ts';
 import { MOST_SAVED, savePuzzle, unsavePuzzle } from '../lib/puzzles/saves.ts';
@@ -538,4 +543,67 @@ void test('a slower campaign replay keeps the best result, including after sign-
     204000,
   );
   assert.deepEqual((await r.shelf(bob, 205000)).results, []);
+});
+
+void test('friends challenge the same board once and blocks hide both scores', async () => {
+  const r = room();
+  const first = await r.start(ann, free, 0);
+  const send = () => sendChallenges(r.db, 'ann', first.id, ['bob'], 2000);
+  r.sqlite.exec("INSERT INTO friendships VALUES ('ann','bob','accepted',0,0)");
+  await assert.rejects(send);
+  const result = await r.play(
+    ann,
+    { id: first.id, steps: r.solution(first.id) },
+    1000,
+  );
+  await assert.rejects(
+    sendChallenges(r.db, 'ann', first.id, ['stranger'], 2000),
+  );
+  await send();
+  await send();
+  const rows = (await r.shelf(bob, 3000)).challenges!;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].target, result.score?.total);
+  assert.doesNotMatch(
+    JSON.stringify(rows),
+    /"(par|solution|targetMoves|puzzle)"/,
+  );
+  const wanted = { source: 'challenge', challenge: rows[0].id } as const;
+  await assert.rejects(r.start(ann, wanted, 3500));
+  assert.equal((await waitingChallenges(r.db, 'bob', 3000))?.n, 1);
+  const second = await r.start(bob, wanted, 4000);
+  assert.deepEqual(second.puzzle, first.puzzle);
+  const answer = await r.play(
+    bob,
+    { id: second.id, steps: r.solution(second.id) },
+    6500,
+  );
+  for (const who of [ann, bob])
+    assert.equal(
+      (await r.shelf(who, 6700)).challenges?.[0].result,
+      answer.score?.total,
+    );
+  assert.equal((await waitingChallenges(r.db, 'bob', 7000))?.n, 0);
+  r.sqlite.exec("INSERT INTO friendships VALUES ('bob','ann','blocked',0,0)");
+  await assert.rejects(send);
+  for (const who of [ann, bob])
+    assert.deepEqual((await r.shelf(who, 8000)).challenges, []);
+  r.sqlite.exec("DELETE FROM accounts WHERE id='bob'");
+  assert.equal(
+    r.sqlite.prepare('SELECT * FROM puzzle_challenges').get(),
+    undefined,
+  );
+});
+void test('dismissal and expiry close a challenge', async () => {
+  const r = room();
+  r.sqlite.exec("INSERT INTO friendships VALUES ('bob','ann','accepted',0,0)");
+  const { id } = await r.start(ann, free, 0);
+  await r.play(ann, { id, steps: r.solution(id) }, 1000);
+  await sendChallenges(r.db, 'ann', id, ['bob'], 2000);
+  const [row] = (await r.shelf(bob, 3000)).challenges!;
+  assert.deepEqual((await r.shelf(bob, 31 * DAY)).challenges, []);
+  await dismissChallenge(r.db, 'bob', row.id, 4000);
+  await assert.rejects(
+    r.start(bob, { source: 'challenge', challenge: row.id }, 5000),
+  );
 });

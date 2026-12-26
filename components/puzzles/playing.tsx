@@ -1,4 +1,5 @@
 'use client';
+import { ChallengeButton } from './challenges';
 import { ScoreCard } from './score-card';
 import { InlineFeedback } from '@/components/feedback/inline';
 import { keepAddress } from '@/lib/page-change';
@@ -41,7 +42,7 @@ type PlayingProps = {
 /** The playing screen: Back, the board and its tools. */
 export function PlayingScreen(props: PlayingProps) {
   const { address, attempt, busy, error, screen, title, onBack } = props;
-  const named = attempt?.view ?? (address.source === 'saved' ? null : address);
+  const named = attempt?.view ?? ('pattern' in address ? address : null);
   const level =
     address.source === 'campaign'
       ? address.stage
@@ -172,6 +173,9 @@ function Playing({
                 </ActionLabel>
               </button>
             )}
+            {status?.result?.score &&
+              view.source !== 'campaign' &&
+              !view.practice && <ChallengeButton attempt={view.id} />}
             <CopyReplayLink address={addressOf({ ...view, source: 'free' })} />
             {kept && <SaveButton saving={saving} />}
             <QuietButton disabled={!kept || busy} onClick={onAgain}>

@@ -21,6 +21,7 @@ export type PuzzleSource =
       edition?: PuzzleRequest['edition'];
     }
   | { source: 'campaign'; pattern: Pattern; stage: number }
+  | { source: 'challenge'; challenge: string }
   | { source: 'saved'; save: string };
 
 /**
@@ -68,6 +69,7 @@ export type AttemptView = AttemptState & {
   stage?: number;
   stages?: number;
   /** The saved puzzle it was opened from. */
+  challenge?: string;
   save?: string;
   pattern: Pattern;
   level: Level;
@@ -100,7 +102,18 @@ export type CampaignProgress = {
   unfinished: { stage: number; active: number }[];
 };
 /** What the Puzzle Room shows of a player outside a puzzle. */
+export type Challenge = {
+  id: string;
+  name: string;
+  pattern: Pattern;
+  level: Level;
+  target: number;
+  result: number | null;
+  incoming: boolean;
+  available: boolean;
+};
 export type PuzzleShelf = {
+  challenges?: Challenge[];
   signedIn: boolean;
   results?: Results[];
   /** This browser played as a guest before its account signed in. */
