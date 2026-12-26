@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { AccountPanel } from '@/components/account-panel';
-import { SettingsPanel } from './settings';
+import { SettingsGroup, SettingsPanel } from './settings';
 import { ResetTutorials } from '@/components/tutorials/help-menu';
 import { FeedbackButtons } from '@/components/feedback/dialog';
 import {
@@ -31,33 +31,42 @@ export function AccountSettings({
   return (
     <>
       <div className="settings-layout">
-        <SettingsPanel />
-        <ResetTutorials />
-        <section className="panel">
-          <h2>Feedback</h2>
-          <FeedbackButtons />
-        </section>
-        <section className="panel">
-          <h2>Account & connections</h2>
-          <p className="muted">{email}</p>
-          <AccountPanel />
-          <div className="stack section-gap">
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() => void act('signout')}
-            >
-              Sign out
-            </button>
-            <button
-              className="danger"
-              disabled={busy}
-              onClick={() => setDeleting(true)}
-            >
-              Delete account
-            </button>
-          </div>
-        </section>
+        <div>
+          <SettingsPanel />
+        </div>
+        <div>
+          <SettingsGroup title="Tutorials and help">
+            <ResetTutorials />
+            <div className="setting-row">
+              <FeedbackButtons />
+            </div>
+          </SettingsGroup>
+          <SettingsGroup title="Account">
+            <div className="setting-row">
+              <p className="muted">{email}</p>
+              <AccountPanel />
+            </div>
+            <div className="setting-row setting-actions">
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => void act('signout')}
+              >
+                Sign out
+              </button>
+              <button
+                className="danger"
+                disabled={busy}
+                onClick={() => {
+                  setConfirm('');
+                  setDeleting(true);
+                }}
+              >
+                Delete account
+              </button>
+            </div>
+          </SettingsGroup>
+        </div>
       </div>
       <AlertDialog open={deleting} onOpenChange={setDeleting}>
         <AlertDialogContent>

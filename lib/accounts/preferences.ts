@@ -38,7 +38,7 @@ export const withVolume = (
   volume: number,
 ): Preferences => ({ ...settings, [kind]: volume, [MUTE[kind]]: false });
 
-/** The volumes and mutes alone: what a signed-out device keeps. */
+/** The volumes and mutes alone, which are saved together. */
 export type SoundSettings = Pick<
   Preferences,
   'music' | 'sfx' | 'musicMuted' | 'sfxMuted'
@@ -89,12 +89,17 @@ export function normalizePreferences(value: unknown): Preferences {
   return result;
 }
 
-/** The volumes and mutes a request names, checked; it may name some of them. */
-export function normalizeSound(value: unknown): Partial<SoundSettings> {
-  const checked = soundSettings(normalizePreferences(value));
-  const named = Object.entries(checked).filter(
+/** The settings of `checked` that a request names; it names at least one. */
+function named<T extends object>(checked: T, value: unknown): Partial<T> {
+  const part = Object.entries(checked).filter(
     ([key]) => (value as Record<string, unknown>)[key] !== undefined,
   );
-  if (!named.length) throw new UserError('Choose valid settings.');
-  return Object.fromEntries(named);
+  if (!part.length) throw new UserError('Choose valid settings.');
+  return Object.fromEntries(part) as Partial<T>;
 }
+/** The settings a request names, checked. */
+export const normalizeSettings = (value: unknown): Partial<Preferences> =>
+  named(normalizePreferences(value), value);
+/** The volumes and mutes a request names, checked. */
+export const normalizeSound = (value: unknown): Partial<SoundSettings> =>
+  named(soundSettings(normalizePreferences(value)), value);

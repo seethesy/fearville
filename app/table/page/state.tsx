@@ -1,7 +1,8 @@
 'use client';
 import { playSound } from '@/components/hub/sound';
 import { haptic } from '@/lib/native/bridge';
-import { useKeepAwake, useKeepAwakeSetting } from '@/hooks/use-keep-awake';
+import { useAccount } from '@/components/hub/account-context';
+import { useKeepAwake } from '@/hooks/use-keep-awake';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { noteTable } from '@/lib/crash-reports/client';
 import { newestView } from '@/lib/game/live';
@@ -57,7 +58,7 @@ export function useTableState() {
   );
   // Keep phones from auto-locking while seated at this table (lobby through
   // game end). Leaving the table screen unmounts this and releases the lock.
-  const { enabled: keepAwake } = useKeepAwakeSetting();
+  const { keepAwake } = useAccount().preferences;
   useKeepAwake(keepAwake && !!game);
   const [followChoice, setFollowChoice] = useState(true);
   const confirmation =

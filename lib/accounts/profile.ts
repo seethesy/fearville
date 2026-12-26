@@ -9,6 +9,7 @@ import { validDeathEffect } from '@/lib/game/cosmetics';
 import {
   defaultPreferences,
   normalizePreferences,
+  normalizeSettings,
   normalizeSound,
   type Preferences,
   type ProfileDefaults,
@@ -66,28 +67,37 @@ export async function saveProfile(
     .run();
   return profileDefaults(account);
 }
-export async function savePreferences(account: string, value: unknown) {
-  const settings = normalizePreferences(value);
-  await database()
-    .prepare(
-      'INSERT INTO account_profiles(account,settings,online_visible) VALUES (?,?,?) ON CONFLICT(account) DO UPDATE SET settings=excluded.settings,online_visible=excluded.online_visible',
-    )
-    .bind(account, JSON.stringify(settings), Number(settings.showOnline))
-    .run();
-  return settings;
-}
-
 /**
- * Merge a few settings onto the saved ones, in one statement: a read and a
- * write apart could undo another save that landed between them.
+ * Merge settings onto the saved ones, in one statement: a read and a write
+ * apart could undo another save that landed between them. Friends read whether
+ * the player shows online from its own column, so this is the one place that
+ * writes it.
  */
 async function mergePreferences(account: string, part: Partial<Preferences>) {
   await database()
     .prepare(
-      'INSERT INTO account_profiles(account,settings) VALUES (?1,?2) ON CONFLICT(account) DO UPDATE SET settings=json_patch(account_profiles.settings,?2)',
+      `INSERT INTO account_profiles(account,settings,online_visible)
+       VALUES (?1,?2,coalesce(json_extract(?2,'$.showOnline'),1))
+       ON CONFLICT(account) DO UPDATE SET
+         settings=json_patch(account_profiles.settings,?2),
+         online_visible=coalesce(json_extract(?2,'$.showOnline'),account_profiles.online_visible)`,
     )
     .bind(account, JSON.stringify(part))
     .run();
+}
+
+/** Save the settings a request names; the others stay as saved. */
+export async function saveSettings(account: string, value: unknown) {
+  const settings = normalizeSettings(value);
+  await mergePreferences(account, settings);
+  return settings;
+}
+
+/** Save every setting: one a client leaves out goes back to its default. */
+export async function savePreferences(account: string, value: unknown) {
+  const settings = normalizePreferences(value);
+  await mergePreferences(account, settings);
+  return settings;
 }
 
 export async function saveRoleTipsPreference(

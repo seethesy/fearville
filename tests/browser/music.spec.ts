@@ -405,7 +405,7 @@ test('muting during a track and unmuting it downloads nothing new', async ({
   }
 });
 
-test('volumes and mutes are kept over a reload without Save, for a guest and signed in', async ({
+test('volumes, mutes and switches are kept over a reload at once, for a guest and signed in', async ({
   page,
   browser,
 }) => {
@@ -424,13 +424,7 @@ test('volumes and mutes are kept over a reload without Save, for a guest and sig
       const effects = dialog.getByRole('slider', {
         name: 'Sound effects volume',
       });
-      if (device === page) {
-        await expect(
-          dialog.getByRole('button', { name: 'Save settings' }),
-        ).toBeEnabled();
-        // Shown but never saved: only Save settings keeps it.
-        await dialog.getByRole('checkbox', { name: 'Larger text' }).check();
-      }
+      await dialog.getByRole('checkbox', { name: 'Larger text' }).check();
       for (const value of ['50', '40', '30']) await effects.fill(value);
       await dialog.getByRole('button', { name: 'Mute music' }).click();
       await device.keyboard.press('Escape');
@@ -449,7 +443,7 @@ test('volumes and mutes are kept over a reload without Save, for a guest and sig
       ).toHaveValue('30');
       await expect(
         again.getByRole('checkbox', { name: 'Larger text' }),
-      ).not.toBeChecked();
+      ).toBeChecked();
     }
   } finally {
     await second.close();

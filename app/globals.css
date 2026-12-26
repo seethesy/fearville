@@ -1018,12 +1018,6 @@ h3,
   font-size: 0.8125rem;
 }
 
-.settings-dialog .settings-panel {
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
-
 .table-population {
   order: 3;
   font: 500 0.875rem var(--font-geist-sans);
@@ -1470,9 +1464,6 @@ h3,
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.privacy-settings {
-  margin-top: 18px;
 }
 .ranked-mode {
   margin-bottom: 16px;
@@ -4903,9 +4894,6 @@ button.glossary-trigger:focus-visible {
 }
 .help-section li button {
   flex-shrink: 0;
-}
-.tutorial-settings {
-  margin-top: 24px;
 }
 @keyframes tutorial-in {
   from {

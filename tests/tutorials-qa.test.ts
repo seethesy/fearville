@@ -674,13 +674,14 @@ void test('role tips: the list is on the Game Flow screen and the toggle is in H
     new URL('../components/role-tips.tsx', import.meta.url),
     'utf8',
   );
-  // The list collapses accessibly and the toggle is a labelled checkbox,
-  // on by default for guests.
+  // The list collapses accessibly and the toggle is a labelled switch.
   assert.match(tips, /aria-expanded=/);
   assert.match(tips, /aria-controls=/);
   assert.match(tips, /aria-label="Role tips"/);
-  assert.match(tips, /type="checkbox"[\s\S]*?Show role tips/);
-  assert.match(tips, /useState\(true\)/);
+  assert.match(
+    tips,
+    /<SettingSwitch setting="showTips" label="Show role tips"/,
+  );
 });
 
 void test('role tips: the panel has one button that switches the saved tips setting', () => {
@@ -695,14 +696,11 @@ void test('role tips: the panel has one button that switches the saved tips sett
   assert.match(panel, /enabled \? 'Hide tips' : 'Show tips'/);
   assert.match(panel, /aria-expanded=\{enabled\}/);
   assert.match(panel, /hidden=\{!enabled\}/);
-  // Disabled only while a save is in flight.
-  assert.match(panel, /disabled=\{busy\}/);
-  assert.match(panel, /onClick=\{\(\) => void setEnabled\(!enabled\)\}/);
+  assert.match(panel, /onClick=\{\(\) => void set\(!enabled\)\}/);
   // The panel, Settings and Help read one setting: the account preference,
-  // or one device-wide key for guests, with no per-table open flag.
-  assert.equal(tips.match(/= useRoleTipsSetting\(\);/g)?.length, 2);
+  // or the device's for guests, with no per-table open flag.
+  assert.match(panel, /= useSetting\('showTips'\);/);
   assert.doesNotMatch(tips, /role-tips-open/);
-  assert.match(tips, /const guestKey = '[^']+';/);
 });
 
 // ---------------------------------------------------------------------------

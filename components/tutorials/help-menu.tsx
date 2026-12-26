@@ -190,7 +190,7 @@ export function HelpMenu({
   );
 }
 
-// Account settings (optional): forget every seen tutorial.
+// A row of the account's settings: forget every seen tutorial.
 export function ResetTutorials() {
   const { account, reset } = useTutorials();
   const [busy, setBusy] = useState(false),
@@ -198,8 +198,7 @@ export function ResetTutorials() {
     [error, setError] = useState('');
   if (!account) return null;
   return (
-    <section className="panel tutorial-settings">
-      <h2>Tutorials</h2>
+    <div className="setting-row">
       <p className="muted">
         Each tutorial shows once per account, on every device. Reset to see the
         walkthrough and every section tutorial again from the start.
@@ -229,6 +228,6 @@ export function ResetTutorials() {
           {error}
         </p>
       )}
-    </section>
+    </div>
   );
 }

@@ -407,6 +407,24 @@ void test('Rated games, XP and friends', async (t) => {
           .status,
         400,
       );
+      // One choice at a time, also at the same moment: the others stay.
+      await Promise.all(
+        [{ stats: 'public' }, { history: 'private' }].map((privacy) =>
+          ok(social(1, { action: 'privacy', privacy })),
+        ),
+      );
+      assert.deepEqual((await ok(social(1))).privacy, {
+        stats: 'public',
+        history: 'private',
+        requests: 'everyone',
+        invites: 'friends',
+      });
+      await ok(
+        social(1, {
+          action: 'privacy',
+          privacy: { stats: 'private', history: 'public' },
+        }),
+      );
     });
 
     await step('a block hides both players from each other', async () => {
@@ -472,15 +490,7 @@ void test('Rated games, XP and friends', async (t) => {
         await ok(invite());
         const disabled = (await ok(social(2))).invites[0].id;
         await ok(
-          social(2, {
-            action: 'privacy',
-            privacy: {
-              stats: 'friends',
-              history: 'friends',
-              requests: 'everyone',
-              invites: 'nobody',
-            },
-          }),
+          social(2, { action: 'privacy', privacy: { invites: 'nobody' } }),
         );
         assert.equal((await ok(social(2))).invites.length, 0);
         assert.equal(

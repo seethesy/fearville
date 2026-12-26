@@ -239,12 +239,6 @@
 .hub .stat-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
-.settings-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 24px;
-  align-items: start;
-}
 .sound-control {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -296,9 +290,6 @@
   color: var(--mute);
   font-size: 0.8125rem;
   padding-top: 4px;
-}
-.settings-panel h2:not(:first-child) {
-  margin-top: 32px;
 }
 .history-recap {
   flex-basis: 100% !important;
