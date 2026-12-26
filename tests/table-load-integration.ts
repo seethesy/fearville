@@ -173,7 +173,10 @@ void test('Eighteen players act at once', async (t) => {
             turn = state.turn;
           const move =
             state.type === 'board'
-              ? { action: 'riteBoardMove', ...boardMoves(state.blocks)[0].move }
+              ? {
+                  action: 'riteBoardMove',
+                  ...boardMoves(state.blocks, state.size)[0].move,
+                }
               : (() => {
                   for (const from of state.vials)
                     for (const to of state.vials)

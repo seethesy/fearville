@@ -10,7 +10,13 @@ import {
   expectNoSidewaysScroll,
   expectWithinWidth,
 } from './support';
-import { ownRateLimit } from './puzzles';
+import {
+  escapeBlock,
+  freeEscapeBlock,
+  ownRateLimit,
+  readEscape,
+  swipeEscape,
+} from './puzzles';
 
 type Puzzle = {
   name: string;
@@ -50,75 +56,6 @@ const metric = (play: Locator, name: string) =>
   play
     .locator('dt', { hasText: new RegExp(`^${name}$`) })
     .locator('xpath=following-sibling::dd');
-
-type Piece = {
-  label: string;
-  kind: string;
-  horiz: boolean;
-  x: number;
-  y: number;
-  len: number;
-};
-
-// Escape pieces are labelled "<kind>, <id>, <horizontal|vertical>, column
-// <n>, row <n>" (components/puzzles/controls.tsx); length comes from the
-// piece's width and height on the square 6×6 board.
-async function readEscape(play: Locator): Promise<Piece[]> {
-  const pieces = play.getByRole('button', {
-    name: /, (horizontal|vertical), column \d, row \d$/,
-  });
-  const out: Piece[] = [];
-  for (const piece of await pieces.all()) {
-    const label = (await piece.getAttribute('aria-label')) ?? '';
-    const m = /^(.*), (horizontal|vertical), column (\d), row (\d)$/.exec(
-      label,
-    );
-    if (!m) continue;
-    const horiz = m[2] === 'horizontal';
-    const size = await piece.evaluate((el) => {
-      const s = (el as HTMLElement).style;
-      return parseFloat(s.width) / parseFloat(s.height);
-    });
-    out.push({
-      label,
-      kind: m[1],
-      horiz,
-      x: Number(m[3]) - 1,
-      y: Number(m[4]) - 1,
-      len: Math.round(horiz ? size : 1 / size),
-    });
-  }
-  return out;
-}
-
-// The first one-cell slide into an empty cell (lib/rite/board.ts `slide`).
-// The red carriage stays put so the move never solves the board.
-function escapeMove(board: Piece[]) {
-  const taken = new Set<string>();
-  for (const p of board)
-    for (let i = 0; i < p.len; i++)
-      taken.add(p.horiz ? `${p.x + i},${p.y}` : `${p.x},${p.y + i}`);
-  for (const p of board) {
-    if (p.kind.startsWith('Red carriage')) continue;
-    const steps = p.horiz
-      ? ([
-          [-1, 0, 'left', p.x - 1, p.y],
-          [1, 0, 'right', p.x + p.len, p.y],
-        ] as const)
-      : ([
-          [0, -1, 'up', p.x, p.y - 1],
-          [0, 1, 'down', p.x, p.y + p.len],
-        ] as const);
-    for (const [dx, dy, direction, cx, cy] of steps)
-      if (cx >= 0 && cx < 6 && cy >= 0 && cy < 6 && !taken.has(`${cx},${cy}`))
-        return {
-          piece: p,
-          direction,
-          after: `${p.kind}, ${p.horiz ? 'horizontal' : 'vertical'}, column ${p.x + dx + 1}, row ${p.y + dy + 1}`,
-        };
-  }
-  return null;
-}
 
 // Vials are labelled "Vial <n>: <colour> <substance>, …" from bottom to top,
 // or "Vial <n>: empty" (components/rite/art/surfaces.tsx).
@@ -167,25 +104,15 @@ const PUZZLES: Puzzle[] = [
         .first(),
     move: async (play) => {
       const board = await readEscape(play);
-      expect(board.length).toBeGreaterThan(1);
-      const move = escapeMove(board);
-      expect(move, 'no legal one-cell slide on this board').not.toBeNull();
-      const { piece, direction, after } = move!;
-      await play
-        .getByRole('button', { name: piece.label, exact: true })
-        .click();
-      // Arrows on the board, named after the selected piece's kind.
-      await play
-        .getByRole('button', {
-          name: `Move ${piece.label.split(',')[0]} ${direction}`,
-        })
-        .click();
-      await expect(
-        play.getByRole('button', { name: after, exact: true }),
-      ).toBeVisible();
-      await expect(
-        play.getByRole('button', { name: piece.label, exact: true }),
-      ).toHaveCount(0);
+      const { block, step, to } = freeEscapeBlock(board);
+      await swipeEscape(play.page(), board, block, step, {
+        touch: false,
+        scope: play,
+      });
+      await expect(escapeBlock(play, block.id)).toHaveAttribute(
+        'data-glide-at',
+        `${to.x},${to.y}`,
+      );
       await expect(metric(play, 'Moves')).toHaveText('1');
     },
   },

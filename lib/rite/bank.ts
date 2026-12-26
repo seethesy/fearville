@@ -2,6 +2,7 @@ import { UserError } from '../http/response.ts';
 import { PUZZLE_BANK } from './bank-data.ts';
 import {
   boardGenerationOptions,
+  boardSize,
   slide,
   type BoardGenerationOptions,
 } from './board.ts';
@@ -43,28 +44,36 @@ export function preparedPuzzle(
       throw new UserError(
         'The Escape catalogue supports 1–32 slides and removal budgets from 0–3.',
       );
-    const entries = PUZZLE_BANK.board.filter(
+    const { size } = settings;
+    const catalogue = PUZZLE_BANK.board.filter(
       (entry) =>
-        entry.maxRemovedBlocks <= settings.maxRemovedBlocks &&
-        entry.solution.length >= settings.minMoves,
+        boardSize(entry.puzzle) === size &&
+        entry.maxRemovedBlocks <= settings.maxRemovedBlocks,
     );
-    if (!entries.length)
+    if (!catalogue.length)
       throw new UserError('No certified Escape puzzle matches these settings.');
+    // Published tuning may ask for more moves than any board of this size
+    // needs. Such a request gets the deepest boards there are.
+    const minMoves = Math.min(
+      settings.minMoves,
+      Math.max(...catalogue.map((entry) => entry.solution.length)),
+    );
+    const entries = catalogue.filter(
+      (entry) => entry.solution.length >= minMoves,
+    );
     const entry = entries[Math.floor(random() * entries.length)];
     const target =
-      settings.minMoves +
+      minMoves +
       Math.floor(
         random() *
-          (Math.min(entry.solution.length, settings.maxMoves) -
-            settings.minMoves +
-            1),
+          (Math.min(entry.solution.length, settings.maxMoves) - minMoves + 1),
       );
     const puzzle = structuredClone(entry.puzzle);
     for (const move of entry.solution.slice(
       0,
       entry.solution.length - target,
     )) {
-      const next = slide(puzzle.blocks, move);
+      const next = slide(puzzle.blocks, move, size);
       if (!next)
         throw new Error('Escape catalogue contains an invalid certificate.');
       puzzle.blocks = next;

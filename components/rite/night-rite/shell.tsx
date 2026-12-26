@@ -1,11 +1,12 @@
 'use client';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import type { RiteView, RitePuzzleView } from '@/lib/rite/view';
 import { vigilNames } from '@/lib/rite/types';
 import { playSound } from '@/components/hub/sound';
 import { haptic } from '@/lib/native/bridge';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
+import { slideLength, slideSound } from '@/lib/rite/motion';
 import { optimisticPuzzle } from '@/lib/rite/optimistic';
 import { RiteSetup } from './setup.tsx';
 import { Escape } from './escape.tsx';
@@ -13,8 +14,10 @@ import { Laboratory } from './laboratory.tsx';
 import { Sphinx } from './sphinx.tsx';
 import { Divination } from './divination.tsx';
 import { HostVigil } from './vigil.tsx';
-import { InlineFeedback } from '@/components/feedback/inline';
-import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
+import { useVigilSolve, VigilResult } from './result.tsx';
+import { SolvedBurst } from '@/components/rite/solved-moment';
+import { EscapeEnding } from '@/components/rite/escape-ending';
+import { boardSolved } from '@/lib/rite/board';
 import type { SoundEvent } from '@/lib/sound/events';
 export type Reply = {
   rite: RiteView;
@@ -40,6 +43,8 @@ const MOVE_SOUNDS: Partial<Record<string, SoundEvent>> = {
   riteRitualPick: 'rite.move.ritual',
   riteRitualPerform: 'rite.move.ritual',
 };
+/** What a refused action says, whether this device or the server refused it. */
+const REFUSED = 'That action could not be completed.';
 /** A ruined lab seen this soon after this device's own failed move is it. */
 const OWN_FAILURE = 1500;
 
@@ -118,10 +123,10 @@ export function NightRite({
     setError('');
     try {
       const current = latest.current;
-      if (current.rite && !current.rite.host && current.rite.puzzle)
-        setPrediction(
-          optimisticPuzzle(current.rite.puzzle, { action, ...payload }),
-        );
+      const before =
+        current.rite && !current.rite.host ? current.rite.puzzle : null;
+      const early = before && optimisticPuzzle(before, { action, ...payload });
+      if (early) setPrediction(early);
       const response = await actionFetch('/api/rite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -135,8 +140,7 @@ export function NightRite({
         }),
       });
       const next: Reply = await response.json();
-      if (!response.ok)
-        throw Error(next.error || 'That action could not be completed.');
+      if (!response.ok) throw Error(next.error || REFUSED);
       apply(next);
       setNotice(next.summary ?? '');
       if (
@@ -149,13 +153,18 @@ export function NightRite({
       if (!game.host) {
         haptic('tap');
         const move = MOVE_SOUNDS[action];
-        if (move) playSound(move);
+        if (move)
+          playSound(
+            move,
+            undefined,
+            before?.blocks && early?.blocks
+              ? slideSound(slideLength(before.blocks, early.blocks))
+              : undefined,
+          );
       }
       return true;
     } catch (e) {
-      fail(
-        e instanceof Error ? e.message : 'That action could not be completed.',
-      );
+      fail(e instanceof Error ? e.message : REFUSED);
       return false;
     } finally {
       sending.current = false;
@@ -169,13 +178,16 @@ export function NightRite({
   const seconds = deadline
     ? Math.max(0, Math.ceil((deadline - clock.now - clock.offset) / 1000))
     : null;
-  // Every device that shows the vigil's puzzle plays its solved moment once
-  // when it is solved; a load or reconnect into a solved puzzle does not.
-  const solvedHeading = useId();
-  const solving = useSolvedMoment(
-    own?.phase === 'done' && r && !r.host
-      ? `rite-solved:${game.code}:${r.epoch}:${r.squad.id}`
-      : null,
+  const { solving, phase, ending, live } = useVigilSolve(
+    own,
+    r && !r.host ? `${game.code}:${r.epoch}:${r.squad.id}` : '',
+  );
+  const result = own && r && (
+    <VigilResult
+      own={own}
+      rite={`${game.code}:${r.epoch}`}
+      {...{ solving, live }}
+    />
   );
   const previous = useRef<{
     ruined?: string;
@@ -194,8 +206,7 @@ export function NightRite({
     if (!was) return;
     if (own?.phase === 'turn' && was.phase === 'wait')
       playSound('rite.turn.start', undefined, { fallback: 'phase' });
-    if (own?.ruined && own.ruined !== was.ruined)
-      fail('That action could not be completed.', 'rite.timeout');
+    if (own?.ruined && own.ruined !== was.ruined) fail(REFUSED, 'rite.timeout');
     // The lab's undo or reset vote, on every device of the vigil.
     const vigil = r && !r.host ? `${game.code}:${r.epoch}` : '';
     if (own?.vote && own.vote.id !== was.vote)
@@ -326,32 +337,29 @@ export function NightRite({
                     Plan together by day. Act when night falls.
                   </p>
                 )}
-                {own.phase === 'done' && (
-                  <>
-                    <section
-                      className="rite-solved"
-                      aria-labelledby={solvedHeading}
-                      data-solving={solving || undefined}
-                    >
-                      <h3 id={solvedHeading}>Solved</h3>
-                      <p>Your vigil’s puzzle is complete.</p>
-                    </section>
-                    {/* Rate this puzzle (sampled, dismissible). */}
-                    <InlineFeedback
-                      context="puzzle"
-                      subject={own.type}
-                      occasion={`rite:${game.code}:${r.epoch}:${own.type}`}
-                    />
-                  </>
-                )}
+                {own.phase === 'done' && own.type !== 'board' && result}
                 <div
                   className="rite-board"
                   data-solved={own.phase === 'done' || undefined}
+                  data-pattern={own.type}
                   data-solving={solving || undefined}
                 >
                   {solving && <SolvedBurst />}
                   {own.type === 'board' && (
-                    <Escape puzzle={own} send={send} busy={busy || !online} />
+                    <Escape
+                      puzzle={own}
+                      send={send}
+                      busy={busy || !online}
+                      onBlocked={() => fail(REFUSED)}
+                      // Another member's board can be older than the solve:
+                      // the scene shows only what this one holds.
+                      ending={
+                        <EscapeEnding
+                          phase={phase}
+                          clear={boardSolved(own.blocks ?? [])}
+                        />
+                      }
+                    />
                   )}
                   {own.type === 'lab' && (
                     <Laboratory
@@ -379,6 +387,12 @@ export function NightRite({
                     />
                   )}
                 </div>
+                {/* Below an Escape board, once its ending is over: the board
+                    stays put while the scene plays on it. */}
+                {own.phase === 'done' &&
+                  own.type === 'board' &&
+                  !ending &&
+                  result}
               </>
             )}
           </>

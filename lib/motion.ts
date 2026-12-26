@@ -45,6 +45,11 @@ export const MOTION = {
   abilityMark: 1300,
   /** A puzzle piece gliding to its new place (a slide, a token, a pour). */
   glide: 320,
+  /** An Escape block gliding from where the finger let go to its space. */
+  slide: 130,
+  /** The swoosh an Escape block leaves, and the longest puff of its dust. */
+  slideSwoosh: 300,
+  slideDust: 550,
   /** The ring that pulses out from a slot as a token lands. */
   glideRing: 420,
   /** A refused piece nudging toward what blocks it, and back. */
@@ -53,12 +58,27 @@ export const MOTION = {
   blockerOutline: 600,
   /** A puzzle's solved moment: the board dims, rings, then the Solved card. */
   solved: 1000,
+  /**
+   * Escape Fearville's ending (lib/rite/escape-ending.ts), from the moment
+   * the block that cleared the way has landed. The board's centre glows; as
+   * the glow goes the harp starts and the carriage runs.
+   */
+  endingGlow: 240,
+  /** From the harp's start: the first ripple meets the frame, and the gap to each of the two after it. */
+  endingRipple: 210,
+  endingRippleGap: 170,
+  /** From the harp's start: the carriage is off the screen (the last chime is at 910). */
+  endingCarriage: 900,
+  /** The whole ending, up to the result. */
+  ending: 1600,
 } as const;
 
 export const EASE = {
   out: 'cubic-bezier(.2,.7,.2,1)',
   inOut: 'cubic-bezier(.5,0,.2,1)',
   pop: 'cubic-bezier(.3,1.5,.5,1)',
+  /** An Escape block: it gathers speed and stops hard. */
+  stop: 'cubic-bezier(.3,0,.9,.6)',
 } as const;
 
 /** localStorage key that turns every animation off (the browser tests set it). */
@@ -127,21 +147,29 @@ export function markMomentSeen(key: string) {
   if (!list.includes(key)) writeSeen([...list, key]);
 }
 
-/**
- * Claim a moment for playing: true at most once per key and tab, and never
- * when animations are switched off. Records the key either way.
- */
-export function claimMoment(key: string) {
-  if (typeof window === 'undefined') return false;
-  const fresh = !momentSeen(key);
-  markMomentSeen(key);
-  return fresh && !motionSwitchedOff();
-}
-
 // A view that catches up after the page was away (a reconnect, or a phone
 // coming back from the background) brings events that already happened:
 // they show their end state instead of playing late.
 let catchingUpUntil = 0;
+
+/**
+ * Whether `key` names a live event this tab has not shown yet, and records it
+ * as shown. `seen` is the caller's own record of the last key: the first key
+ * it is given is the one the page loaded into, so it is past, and so is a key
+ * that changes while the view catches up.
+ */
+export function newMoment(
+  seen: { current: { key: string | null } | null },
+  key: string | null,
+) {
+  const first = !seen.current;
+  if (seen.current?.key === key) return false;
+  seen.current = { key };
+  if (!key) return false;
+  const live = !first && !catchingUp() && !momentSeen(key);
+  markMomentSeen(key);
+  return live;
+}
 
 /** Views in the next `ms` are a catch-up, not live events. */
 export function markCatchUp(ms: number) {

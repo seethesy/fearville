@@ -2,7 +2,7 @@
 /* Overflow regions need keyboard focus so their contents can be scrolled. */
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex */
 import { useRef, type CSSProperties, type ReactNode } from 'react';
-import type { Vial } from '@/lib/rite/types';
+import type { BoardSize, Vial } from '@/lib/rite/types';
 import { RITE_ART } from '@/lib/rite/art-assets';
 import { vialDrawing } from '@/lib/rite/vial-art';
 import { PaintedArt } from './painted';
@@ -10,13 +10,34 @@ import { VialArt, SUBSTANCES, LIQUIDS } from './laboratory';
 import { usePour } from '@/hooks/use-glide';
 import { SymbolArt } from './divination';
 
-export function EscapeFrame({ children }: { children: ReactNode }) {
+const [fiveSquares, sixSquares, sevenSquares] = RITE_ART.boards;
+const ESCAPE_BOARDS = { 5: fiveSquares, 6: sixSquares, 7: sevenSquares };
+
+/**
+ * The painted Escape board: `size` squares a side, its gate on the carriage's
+ * row. The rim differs by size, so the squares' place comes from the art index
+ * and `.escape-board` (painted.css) fills exactly the painted squares.
+ */
+export function EscapeFrame({
+  size = 6,
+  children,
+}: {
+  size?: BoardSize;
+  children: ReactNode;
+}) {
+  const { asset, canvas, play } = ESCAPE_BOARDS[size];
   return (
-    <div className="escape-frame">
-      <PaintedArt
-        art={RITE_ART.surfaces['escape/board-6x6']}
-        className="escape-frame-art"
-      />
+    <div
+      className="escape-frame"
+      data-size={size}
+      style={
+        {
+          '--escape-rim': (play.x / canvas.width) * 100 + '%',
+          '--escape-play': (play.width / canvas.width) * 100 + '%',
+        } as CSSProperties
+      }
+    >
+      <PaintedArt art={RITE_ART.surfaces[asset]} className="escape-frame-art" />
       {children}
     </div>
   );

@@ -3,16 +3,21 @@ import {
   vigilNames,
   DEFAULT_CONFIG,
   type Pattern,
+  type Squad,
   type Block,
+  type BoardSize,
   type Vial,
   type Triple,
   type Page,
   type Altar,
   type RitualRule,
 } from './types.ts';
+import { boardSize, settledBoard } from './board.ts';
 import { riteSetupIssues } from './engine/setup.ts';
 export type RitePuzzleView = {
   type: 'board' | 'lab' | 'grid' | 'ritual';
+  /** Escape: squares along each side of the board. */
+  size?: BoardSize;
   blocks?: Block[];
   vials?: Vial[];
   phase: 'day' | 'lock' | 'wait' | 'turn' | 'locked' | 'done';
@@ -51,6 +56,9 @@ export type RitePuzzleView = {
   performed?: boolean;
   firstAttemptNight?: number;
 };
+// A read never writes, so a saved board is settled for the view alone.
+const settled = (s: Squad): Squad =>
+  s.state.type === 'board' ? { ...s, state: settledBoard(s.state) } : s;
 export function riteView(g: Game, a: Actor, now: number) {
   const r = g.rite;
   if (a.host)
@@ -64,7 +72,7 @@ export function riteView(g: Game, a: Actor, now: number) {
         g.phase === 'lobby' || r?.status === 'dormant'
           ? riteSetupIssues(g)
           : [],
-      squads: r?.squads ?? [],
+      squads: (r?.squads ?? []).map(settled),
       status: r?.status ?? 'dormant',
       epoch: r?.epoch ?? '',
       lockUntil: r?.lockUntil,
@@ -111,7 +119,7 @@ export function riteView(g: Game, a: Actor, now: number) {
     },
   };
   if (!s || r.pendingRedeal?.includes(s.id)) return { ...base, puzzle: null };
-  const state = s.state;
+  const { state } = settled(s);
   let phase: RitePuzzleView['phase'] = s.completeNight
     ? 'done'
     : r.status === 'complete'
@@ -142,9 +150,10 @@ export function riteView(g: Game, a: Actor, now: number) {
             ? state.blocks
             : state.vials
           : (snapshot ?? state.nightStart ?? state.original);
-    if (state.type === 'board')
+    if (state.type === 'board') {
+      puzzle.size = boardSize(state);
       puzzle.blocks = structuredClone(board as Block[]);
-    else {
+    } else {
       puzzle.vials = structuredClone(board as Vial[]);
       puzzle.canUndo = current && state.history.at(-1)?.night === g.night;
     }

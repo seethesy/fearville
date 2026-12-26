@@ -74,6 +74,7 @@ export const READS = {
   'tests/part-store.test.ts': ['drizzle/'],
   'tests/puzzle-motion.test.ts': [
     'app/styles/motion.css',
+    'components/rite/escape-scene.ts',
     'components/rite/night-rite/divination.tsx',
     'hooks/use-glide.ts',
   ],

@@ -113,7 +113,7 @@ function riteSounds(
     ? [
         {
           event: 'puzzle.solved',
-          occurrence: `${code}:${after.epoch}:${solved.id}`,
+          occurrence: `rite-solved:${code}:${after.epoch}:${solved.id}`,
         },
       ]
     : [];

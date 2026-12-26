@@ -8,6 +8,7 @@ import {
   puzzleDifficulty,
 } from '../lib/rite/generation-settings.ts';
 import { createPuzzle, puzzleRequest } from '../lib/rite/puzzle.ts';
+import { boardSolved } from '../lib/rite/board.ts';
 import { PATTERNS, type Pattern } from '../lib/rite/types.ts';
 import { solveGrid } from '../lib/rite/grid.ts';
 import { decodeRitual } from '../lib/rite/ritual.ts';
@@ -164,6 +165,7 @@ void test('every standalone profile creates a deterministic independently solvab
             puzzle.board.par <= profile.board.maxMoves,
         );
         assert.ok(puzzle.board.blocks.length > 1);
+        assert.equal(puzzle.board.size, difficulty === 'easy' ? 5 : 6);
       }
       if (puzzle.lab) {
         assert.ok(
@@ -202,4 +204,50 @@ void test('every standalone profile creates a deterministic independently solvab
       }
     }
   assert.deepEqual(snapshot, before);
+});
+
+void test('saved tuning keeps every level playable, even one that asks for more moves than its boards have', () => {
+  const deep = structuredClone(DEFAULT_GENERATION);
+  deep.profiles.easy.board = {
+    minMoves: 28,
+    maxMoves: 29,
+    maxRemovedBlocks: 3,
+  };
+  deep.profiles.standard.board = {
+    minMoves: 30,
+    maxMoves: 31,
+    maxRemovedBlocks: 0,
+  };
+  deep.profiles.hard.board = {
+    minMoves: 32,
+    maxMoves: 32,
+    maxRemovedBlocks: 0,
+  };
+  const snapshot = { revision: 3, settings: generationSettings(deep) };
+  for (const difficulty of DIFFICULTIES) {
+    const { board } = createPuzzle(
+      puzzleRequest({ pattern: 'board', difficulty, seed: 'deep' }),
+      snapshot,
+    );
+    assert.ok(board && board.par > 9);
+    assert.equal(boardSolved(board.blocks), false);
+  }
+});
+
+void test('a replay link opens a playable Escape board on its level’s size', () => {
+  const link = new URLSearchParams(
+    'pattern=board&difficulty=easy&seed=moonlit-lane&revision=0',
+  );
+  const { board } = createPuzzle(
+    puzzleRequest({
+      pattern: link.get('pattern'),
+      difficulty: link.get('difficulty'),
+      seed: link.get('seed'),
+      revision: Number(link.get('revision')),
+    }),
+    { revision: 0, settings: DEFAULT_GENERATION },
+  );
+  assert.ok(board && board.par >= 5 && board.par <= 9);
+  assert.equal(board.size, 5);
+  assert.equal(boardSolved(board.blocks), false);
 });

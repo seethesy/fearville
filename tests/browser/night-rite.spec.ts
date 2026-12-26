@@ -1,144 +1,32 @@
-// One legal move in a Night Rite puzzle changes the board, and the vigil
-// boards keep the Puzzle Room's phone layout: the Sphinx's Street and Clues
-// tabs and the Ritual's altar thumbnails.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+// One legal move in a Night Rite puzzle changes the board, an Escape vigil
+// answers swipes and keys as the Puzzle Room does, and the vigil boards keep
+// the Puzzle Room's phone layout: the Sphinx's Street and Clues tabs and the
+// Ritual's altar thumbnails.
+import { expect, test, type Page } from '@playwright/test';
 import {
   boxOf,
   closeNightPopups,
+  controlTime,
   expectAccessible,
+  expectNoSidewaysScroll,
+  motionOn,
   openFixture,
+  passTime,
   PHONE,
   skipTutorials,
   viewAs,
 } from './support';
-
-type Piece = {
-  label: string;
-  kind: string;
-  horiz: boolean;
-  x: number;
-  y: number;
-  len: number;
-};
-
-// Pieces are labelled "<kind>, <horizontal|vertical>, column <n>, row <n>"
-// (components/rite/night-rite/escape.tsx); length comes from the piece size.
-async function readBoard(rite: Locator): Promise<Piece[]> {
-  const pieces = rite.getByRole('button', {
-    name: /, (horizontal|vertical), column \d, row \d$/,
-  });
-  const out: Piece[] = [];
-  for (const piece of await pieces.all()) {
-    const label = (await piece.getAttribute('aria-label')) ?? '';
-    const m = /^(.*), (horizontal|vertical), column (\d), row (\d)$/.exec(
-      label,
-    );
-    if (!m) continue;
-    const horiz = m[2] === 'horizontal';
-    const size = await piece.evaluate((el) => {
-      const s = (el as HTMLElement).style;
-      return parseFloat(s.width) / parseFloat(s.height);
-    });
-    out.push({
-      label,
-      kind: m[1],
-      horiz,
-      x: Number(m[3]) - 1,
-      y: Number(m[4]) - 1,
-      len: Math.round(horiz ? size : 1 / size),
-    });
-  }
-  return out;
-}
-
-// The first one-cell slide into an empty in-bounds cell (lib/rite/board.ts
-// `slide`). The red carriage is left alone so the move never solves the board.
-function legalMove(board: Piece[]) {
-  const taken = new Set<string>();
-  for (const p of board)
-    for (let i = 0; i < p.len; i++)
-      taken.add(p.horiz ? `${p.x + i},${p.y}` : `${p.x},${p.y + i}`);
-  for (const p of board) {
-    if (p.kind === 'Red carriage') continue;
-    const steps = p.horiz
-      ? ([
-          [-1, 0, '←', p.x - 1, p.y],
-          [1, 0, '→', p.x + p.len, p.y],
-        ] as const)
-      : ([
-          [0, -1, '↑', p.x, p.y - 1],
-          [0, 1, '↓', p.x, p.y + p.len],
-        ] as const);
-    for (const [dx, dy, arrow, cx, cy] of steps)
-      if (cx >= 0 && cx < 6 && cy >= 0 && cy < 6 && !taken.has(`${cx},${cy}`))
-        return {
-          piece: p,
-          arrow,
-          after: `${p.kind}, ${p.horiz ? 'horizontal' : 'vertical'}, column ${p.x + dx + 1}, row ${p.y + dy + 1}`,
-        };
-  }
-  return null;
-}
-
-test('a legal Escape Fearville slide changes the board @webkit', async ({
-  page,
-}) => {
-  await skipTutorials(page);
-  await closeNightPopups(page);
-  // Night 2 with only Escape Fearville vigils; the Sandbox Storyteller can
-  // act as any seat through the point of view switcher.
-  await openFixture(page, 'rite-board');
-  // The point of view is a bubble picker (one radio per seat).
-  const pov = page.getByRole('radiogroup', { name: 'Point of view' });
-  const identity = page.locator('header.table-header .table-identity');
-  const rite = page.getByRole('region', { name: 'Night Rite' });
-  const pass = rite.getByRole('button', { name: 'Pass' });
-
-  // Find a seat whose turn it is (turn order is hidden and shuffled).
-  await expect(pov).toBeVisible();
-  await expect(pov.getByRole('radio')).not.toHaveCount(0);
-  const seats = (
-    await pov
-      .getByRole('radio')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
-  ).filter((name): name is string => !!name && name !== 'Storyteller');
-  let active = '';
-  for (const seat of seats) {
-    await pov.getByRole('radio', { name: seat, exact: true }).click();
-    await expect(identity).toHaveText(seat);
-    // The vigil's puzzle opens on its own screen from the night screen.
-    await page.getByRole('button', { name: 'Open puzzle' }).click();
-    await expect(
-      pass.or(rite.getByText('Waiting for your turn')).first(),
-    ).toBeVisible();
-    if (await pass.isVisible()) {
-      active = seat;
-      break;
-    }
-  }
-  expect(active, 'no seat has the current Escape Fearville turn').not.toBe('');
-
-  const board = await readBoard(rite);
-  expect(board.length).toBeGreaterThan(1);
-  const move = legalMove(board);
-  expect(move, 'no legal one-cell slide on this board').not.toBeNull();
-  const { piece, arrow, after } = move!;
-
-  await rite.getByRole('button', { name: piece.label, exact: true }).click();
-  await rite
-    .getByRole('button', { name: `Move selected piece ${arrow}` })
-    .click();
-
-  // The moved piece is now one cell along, and its old position is empty.
-  await expect(
-    rite.getByRole('button', { name: after, exact: true }),
-  ).toBeVisible();
-  await expect(
-    rite.getByRole('button', { name: piece.label, exact: true }),
-  ).toHaveCount(0);
-  // One slide per turn: the turn passes on.
-  await expect(pass).toBeHidden();
-});
+import {
+  blockedEscapeBlock,
+  box,
+  boxInView,
+  escapeBlock,
+  escapeKey,
+  freeEscapeBlock,
+  pointer,
+  readEscape,
+  swipeEscape,
+} from './puzzles';
 
 /** Every seat of the open fixture, as the point of view switcher names it. */
 async function seatNames(page: Page) {
@@ -157,6 +45,212 @@ async function openVigil(page: Page, fixture: string) {
   await openFixture(page, fixture);
   return seatNames(page);
 }
+
+/** Show a seat whose Escape turn it is (turn order is hidden and shuffled). */
+async function openTurn(page: Page, seats: string[]) {
+  const rite = page.getByRole('region', { name: 'Night Rite' });
+  const pass = rite.getByRole('button', { name: 'Pass' });
+  for (const seat of seats) {
+    await viewAs(page, seat);
+    // The vigil's puzzle opens on its own screen from the night screen.
+    await page.getByRole('button', { name: 'Open puzzle' }).click();
+    await expect(
+      pass.or(rite.getByText('Waiting for your turn')).first(),
+    ).toBeVisible();
+    if (await pass.isVisible()) return { rite, pass };
+  }
+  throw Error('no seat has the current Escape Fearville turn');
+}
+
+test('a legal Escape Fearville slide changes the board @webkit', async ({
+  page,
+}) => {
+  // Night 2 with only Escape Fearville vigils; the Sandbox Storyteller can
+  // act as any seat through the point of view switcher.
+  const seats = await openVigil(page, 'rite-board');
+  const { rite, pass } = await openTurn(page, seats);
+  const board = await readEscape(rite);
+  const { block, step, to } = freeEscapeBlock(board);
+  await expect(
+    rite.getByRole('button', { name: block.label, exact: true }),
+  ).toBeVisible();
+  await swipeEscape(page, board, block, step, { touch: false, scope: rite });
+
+  // The moved block is one space along, and its old place is empty.
+  const way = block.horiz ? 'horizontal' : 'vertical';
+  await expect(
+    rite.getByRole('button', {
+      name: `${block.kind}, ${way}, column ${to.x + 1}, row ${to.y + 1}`,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    rite.getByRole('button', { name: block.label, exact: true }),
+  ).toHaveCount(0);
+  // One slide per turn: the turn passes on.
+  await expect(pass).toBeHidden();
+});
+
+/** The moves this page sends, the sounds it asks for and the nudges it plays. */
+async function watchMoves(page: Page) {
+  // An action goes over the table's socket, or over HTTP without one.
+  const sent: string[] = [];
+  const keep = (body: unknown) => {
+    if (String(body).includes('riteBoardMove')) sent.push(String(body));
+  };
+  page.on('request', (request) => keep(request.postData()));
+  page.on('websocket', (socket) =>
+    socket.on('framesent', ({ payload }) => keep(payload)),
+  );
+  await motionOn(page);
+  await page.addInitScript(() => {
+    const log = { sounds: [] as string[], nudged: [] as string[] };
+    (window as unknown as { log: typeof log }).log = log;
+    window.addEventListener('fearville:sound', (event) =>
+      log.sounds.push((event as CustomEvent<{ event: string }>).detail.event),
+    );
+    const { animate } = Element.prototype as {
+      animate: (this: Element, ...args: unknown[]) => Animation;
+    };
+    Element.prototype.animate = function (keyframes, options) {
+      const id = (this as HTMLElement).dataset?.glide;
+      const { duration } = (options ?? {}) as KeyframeAnimationOptions;
+      if (id && duration === 200) log.nudged.push(id);
+      return animate.call(this, keyframes, options);
+    };
+  });
+  const log = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { log: { sounds: string[]; nudged: string[] } })
+          .log,
+    );
+  return { sent, log };
+}
+
+test.describe('an Escape vigil on a phone', () => {
+  test.use({
+    viewport: PHONE,
+    hasTouch: true,
+    reducedMotion: 'no-preference',
+  });
+
+  test('a swipe out of turn nudges the block and sends nothing', async ({
+    page,
+  }) => {
+    const { sent, log } = await watchMoves(page);
+    const seats = await openVigil(page, 'rite-board');
+    const rite = page.getByRole('region', { name: 'Night Rite' });
+    const waiting = rite.getByText('Waiting for your turn');
+    for (const seat of seats) {
+      await viewAs(page, seat);
+      await page.getByRole('button', { name: 'Open puzzle' }).click();
+      await expect(
+        rite.getByRole('button', { name: 'Pass' }).or(waiting).first(),
+      ).toBeVisible();
+      if (await waiting.isVisible()) break;
+    }
+    await expect(waiting).toBeVisible();
+    const board = await readEscape(rite);
+    const { block, step } = freeEscapeBlock(board);
+    const el = escapeBlock(rite, block.id);
+    const start = await boxInView(el);
+    const cell = Math.min(start.width, start.height);
+    const x = start.left + start.width / 2,
+      y = start.top + start.height / 2;
+    const drive = await pointer(page, true);
+    await drive.down(x, y);
+    await drive.move(
+      x + (block.horiz ? step * cell : 0),
+      y + (block.horiz ? 0 : step * cell),
+    );
+    // It does not travel with the finger.
+    expect(await box(el)).toEqual(start);
+    await drive.up();
+    await expect.poll(async () => (await log()).nudged).toEqual([block.id]);
+    await expect(el).toHaveAccessibleName(block.label);
+    await expect(rite.locator('[data-refused-by]')).toHaveCount(0);
+    expect(sent).toEqual([]);
+  });
+
+  test('a blocked swipe is refused on the spot, once, and the turn goes on', async ({
+    page,
+  }) => {
+    const { sent, log } = await watchMoves(page);
+    const seats = await openVigil(page, 'rite-board');
+    const { rite, pass } = await openTurn(page, seats);
+    const board = await readEscape(rite);
+    const { block, step } = blockedEscapeBlock(board);
+    await swipeEscape(page, board, block, step, { scope: rite });
+    await expect(rite.locator('[data-refused-by]')).toHaveCount(1);
+    await expect(rite.getByRole('alert')).toHaveText(
+      'That action could not be completed.',
+    );
+    const { sounds, nudged } = await log();
+    expect(sounds.filter((event) => event === 'rite.illegal')).toHaveLength(1);
+    expect(nudged).toEqual([block.id]);
+    await expect(escapeBlock(rite, block.id)).toHaveAccessibleName(block.label);
+    await expect(pass).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
+  for (const viewport of [PHONE, { width: 320, height: 568 }])
+    test(`the board fits a phone of ${viewport.width}px with blocks wide enough to swipe`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const seats = await openVigil(page, 'rite-board');
+      const { rite } = await openTurn(page, seats);
+      await expectNoSidewaysScroll(page);
+      const frame = await boxOf(rite.locator('.escape-frame'));
+      expect(frame.x).toBeGreaterThanOrEqual(0);
+      expect(frame.x + frame.width).toBeLessThanOrEqual(viewport.width);
+      for (const { id } of (await readEscape(rite)).blocks) {
+        const { width, height } = await boxOf(escapeBlock(rite, id));
+        expect(Math.min(width, height)).toBeGreaterThanOrEqual(43.95);
+      }
+    });
+});
+
+test.describe('an Escape vigil with a keyboard', () => {
+  test.beforeEach(({ page }) => controlTime(page));
+
+  test('arrow presses in a row are one move, sent after a pause; Escape takes them back', async ({
+    page,
+  }) => {
+    const { sent } = await watchMoves(page);
+    const seats = await openVigil(page, 'rite-board');
+    const { rite, pass } = await openTurn(page, seats);
+    const board = await readEscape(rite);
+    // Pressed as far as the block goes.
+    const { block, room } = freeEscapeBlock(board);
+    const el = escapeBlock(rite, block.id);
+    const away = async () => {
+      for (let i = 0; i < Math.abs(room); i++)
+        await page.keyboard.press(escapeKey(block, room));
+    };
+    const to = block.horiz
+      ? { x: block.x + room, y: block.y }
+      : { x: block.x, y: block.y + room };
+
+    await el.focus();
+    await away();
+    await expect(el).toHaveAttribute('data-glide-at', `${to.x},${to.y}`);
+    await page.keyboard.press('Escape');
+    await expect(el).toHaveAttribute('data-glide-at', `${block.x},${block.y}`);
+    await passTime(page, 2_000);
+    expect(sent).toEqual([]);
+
+    await away();
+    await expect(el).toBeFocused();
+    expect(sent).toEqual([]);
+    await passTime(page, 1_000);
+    await expect(pass).toBeHidden();
+    await expect(el).toHaveAttribute('data-glide-at', `${to.x},${to.y}`);
+    await expect.poll(() => sent).toHaveLength(1);
+    expect(sent[0]).toContain(`"block":"${block.id}","x":${to.x},"y":${to.y}`);
+  });
+});
 
 test.describe('vigil boards on a phone', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });

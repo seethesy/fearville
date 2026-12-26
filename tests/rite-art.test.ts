@@ -5,7 +5,7 @@ import { RITE_ART } from '../lib/rite/art-assets.ts';
 import { grimoireLayout, grimoireLabels } from '../lib/rite/art-layout.ts';
 import { CONTROL_COUNTS, controlLabel } from '../lib/rite/ritual.ts';
 import { DRAWN_VIAL_SHAPE, vialDrawing } from '../lib/rite/vial-art.ts';
-import type { ControlName } from '../lib/rite/types.ts';
+import { BOARD_SIZES, type ControlName } from '../lib/rite/types.ts';
 
 void test('every legal puzzle identity has painted art, including every ritual state', () => {
   const keys = new Set(Object.keys(RITE_ART.sprites));
@@ -95,15 +95,62 @@ void test('grimoire rows keep symbols, setting art and complete labels clear at 
     }
 });
 
-void test('Escape artwork uses the same 56px cell geometry at all three board sizes', () => {
-  for (const board of RITE_ART.boards) {
-    assert.equal(board.play.x, 24);
-    assert.equal(board.play.y, 24);
-    assert.equal(board.play.width, board.n * 56);
-    assert.equal(board.canvas.width, board.play.width + 48);
-    assert.equal(board.exit.x, board.play.x + board.play.width);
-    assert.equal(board.exit.y, board.play.y + 2 * 56);
+void test('every playable Escape size has a painted board with square cells and its gate on the carriage row', () => {
+  const gateRow = { 5: 2, 6: 2, 7: 3 };
+  for (const size of BOARD_SIZES) {
+    const board = RITE_ART.boards.find(({ n }) => n === size);
+    assert.ok(board, `${size} by ${size}`);
+    const { canvas, play, exit } = board;
+    const cell = play.width / size;
+    assert.equal(play.width, play.height);
+    // The same rim on all four sides.
+    assert.equal(play.x, play.y);
+    assert.equal(canvas.width, play.width + play.x * 2);
+    assert.equal(canvas.height, canvas.width);
+    // The gate fills the rim beside the carriage's row.
+    assert.equal(exit.x, play.x + play.width);
+    assert.equal(exit.x + exit.width, canvas.width);
+    assert.ok(Math.abs(exit.y - play.y - gateRow[size] * cell) < 0.001);
+    assert.ok(Math.abs(exit.height - cell) < 0.001);
+    const art = RITE_ART.surfaces[board.asset];
+    assert.equal(art.width, canvas.width);
+    assert.equal(art.height, canvas.height);
   }
+});
+
+void test('a phone 320px wide has room for 40px squares on the largest Escape board', () => {
+  const board = RITE_ART.boards.find(({ n }) => n === 7)!;
+  const square = board.play.width / board.canvas.width / 7;
+  // 8px beside the frame on each side.
+  assert.ok((320 - 16) * square >= 40);
+  assert.ok((390 - 16) * square >= 44);
+});
+
+void test('the boards for other sizes weigh no more than the 6 by 6 board', () => {
+  const bytes = (src: string) =>
+    statSync(new URL('../public' + src, import.meta.url)).size;
+  const { surfaces } = RITE_ART;
+  for (const id of ['escape/board-5x5', 'escape/board-7x7'] as const)
+    for (const file of ['src', 'src2x'] as const)
+      assert.ok(
+        bytes(surfaces[id][file]) <= bytes(surfaces['escape/board-6x6'][file]),
+        surfaces[id][file],
+      );
+});
+
+void test("the red carriage's glow stays still and inside the carriage's own squares", () => {
+  const css = readFileSync(
+    new URL('../app/styles/rite/painted.css', import.meta.url),
+    'utf8',
+  );
+  const glow = css.match(/\.rite-wreckage-key::after \{([^}]*)\}/)?.[1] ?? '';
+  // The glow's box sits this far inside the squares and is cut off this far
+  // outside its box, so it ends where the neighbouring squares begin.
+  const inset = glow.match(/\binset: ([\d.]+)px;/)?.[1];
+  const reach = glow.match(/clip-path: inset\(-([\d.]+)px\)/)?.[1];
+  assert.ok(inset && reach);
+  assert.ok(Number(reach) <= Number(inset));
+  assert.doesNotMatch(glow, /animation|transition/);
 });
 
 /** Points along an absolute M/H/V/L/Q/C/Z path, with curves sampled. */

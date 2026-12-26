@@ -4,18 +4,16 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
 import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
-import { boardSolved, slide, solveBoard } from '@/lib/rite/board';
+import { boardSize, boardSolved, slide, solveBoard } from '@/lib/rite/board';
 import { labSolved, pour, solveLab } from '@/lib/rite/lab';
+import { slideLength, slideSound } from '@/lib/rite/motion';
 import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
 import { controlLabel } from '@/lib/rite/ritual';
-import {
-  EscapePuzzle,
-  LaboratoryPuzzle,
-  SphinxPuzzle,
-  DivinationPuzzle,
-} from './controls';
+import { EscapeBoard } from '@/components/rite/escape-board';
+import { LaboratoryPuzzle, SphinxPuzzle, DivinationPuzzle } from './controls';
 import { HowToPlayText } from './how-to-play';
 import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
+import { EscapeEnding, useEscapeEnding } from '@/components/rite/escape-ending';
 import { playSound } from '@/components/hub/sound';
 import type { SoundEvent } from '@/lib/sound/events';
 import type { Pattern } from '@/lib/rite/types';
@@ -84,14 +82,19 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   // When this attempt was solved: names the solve, so each one plays its
   // solved moment once.
   const [solvedAt, setSolvedAt] = useState(0);
-  const solving = useSolvedMoment(
-    solved && solvedAt ? `puzzle-solved:${solvedAt}` : null,
+  const solve = solved && solvedAt ? `puzzle-solved:${solvedAt}` : null;
+  const solving = useSolvedMoment(puzzle.board ? null : solve);
+  // Escape Fearville plays its own ending, and shows its result after it.
+  const { phase, ending, live } = useEscapeEnding(
+    puzzle.board ? solve : null,
+    puzzle.board && position.blocks,
   );
+  const result = solved && !ending;
   const [notice, setNotice] = useState('');
   const [hint, setHint] = useState('');
   const [reset, setReset] = useState(0);
-  // Consecutive one-space arrow taps on the same Escape piece count
-  // as one slide, like a drag; this holds that piece's id between taps.
+  // Arrow keys pressed in a row on one Escape block count as one move, like a
+  // swipe; this holds that block's id between presses.
   const [nudging, setNudging] = useState('');
   const par = puzzle.board?.par ?? puzzle.lab?.par;
   const restart = () => {
@@ -118,12 +121,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   // The Solved card takes the tools' place: bring it into view and move
   // focus to its heading, so the result is read out.
   useEffect(() => {
-    if (!solved) return;
+    if (!result) return;
     const card = solvedCard.current;
     if (!card) return;
     card.scrollIntoView?.({ block: 'nearest' });
     card.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-  }, [solved]);
+  }, [result]);
   // The tools' height, for a control that must stay on screen just above
   // them (the Sphinx's Check solution while its clues scroll).
   useEffect(() => {
@@ -139,6 +142,13 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  /** The move sound for going from the present position to `next`. */
+  const sound = (next: Position) =>
+    playSound(
+      MOVE_SOUND[puzzle.pattern],
+      undefined,
+      puzzle.board && slideSound(slideLength(position.blocks, next.blocks)),
+    );
   const change = (next: Position, nudge = '') => {
     if (solved) return;
     let count = moves + 1;
@@ -156,13 +166,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     setMoves(count);
     setNotice('');
     setHint('');
-    // The move that solves the puzzle sounds as the solve.
-    if (
-      (puzzle.pattern === 'board' && boardSolved(next.blocks)) ||
-      (puzzle.pattern === 'lab' && labSolved(next.vials))
-    )
+    // The pour that solves the laboratory sounds as the solve. The slide that
+    // ends an Escape board lands with its own sound before the ending's.
+    const labDone = puzzle.pattern === 'lab' && labSolved(next.vials);
+    if (!labDone) sound(next);
+    if (labDone || (puzzle.pattern === 'board' && boardSolved(next.blocks)))
       complete({ moves: count, checks, hints });
-    else playSound(MOVE_SOUND[puzzle.pattern]);
   };
   /** A move the puzzle does not allow: its reason, and the refusal sound. */
   const refused = (reason: string) => {
@@ -201,7 +210,12 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     // Hint searches have a small wall-clock budget so a difficult position
     // cannot freeze a phone. Generation itself happens on the server.
     if (puzzle.board) {
-      const path = solveBoard(position.blocks, 40000, performance.now() + 100);
+      const path = solveBoard(
+        position.blocks,
+        40000,
+        performance.now() + 100,
+        boardSize(puzzle.board),
+      );
       const move = path?.[0];
       if (move) {
         const block = position.blocks.find((entry) => entry.id === move.block)!;
@@ -275,9 +289,10 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     : `${moves} ${moves === 1 ? 'move' : 'moves'}${moves === par ? ', the best possible' : ''}, ${hintCount}.`;
   return (
     <div
-      className={`puzzle-player ${solved ? 'puzzle-player-complete' : ''}`}
+      className={`puzzle-player ${result ? 'puzzle-player-complete' : ''}`}
       data-pattern={puzzle.pattern}
       data-solving={solving || undefined}
+      data-ending={ending || undefined}
     >
       <dl className="puzzle-metrics">
         <div>
@@ -325,19 +340,23 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
       <div className="puzzle-board">
         {solving && <SolvedBurst />}
         {puzzle.board && (
-          <EscapePuzzle
-            key={reset}
-            blocks={position.blocks}
-            disabled={solved}
-            onMove={(block, x, y, nudge) => {
-              const blocks = slide(position.blocks, { block, x, y });
-              if (blocks) change({ ...position, blocks }, nudge ? block : '');
-              else
-                refused(
-                  'That slide is blocked. Pieces must stay on the board and cannot pass through each other.',
-                );
-            }}
-          />
+          <div className="escape-puzzle">
+            <EscapeBoard
+              key={reset}
+              named
+              blocks={position.blocks}
+              size={boardSize(puzzle.board)}
+              solved={solved}
+              ending={<EscapeEnding phase={phase} clear />}
+              onMove={(block, x, y, nudge) => {
+                const move = { block, x, y };
+                const size = boardSize(puzzle.board!);
+                const blocks = slide(position.blocks, move, size);
+                if (blocks) change({ ...position, blocks }, nudge ? block : '');
+              }}
+              onBlocked={() => refused('That slide is blocked.')}
+            />
+          </div>
         )}
         {puzzle.lab && (
           <LaboratoryPuzzle
@@ -388,18 +407,20 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
           )}
         </div>
         {/* While the solved moment plays, the tools fade out under the
-            rising card. */}
-        {(!solved || solving) && (
+            rising card; an Escape board's fade before its card shows. */}
+        {(!result || solving) && (
           <div
             className="puzzle-tools"
-            inert={solving || undefined}
-            aria-hidden={solving || undefined}
+            inert={solving || ending || undefined}
+            aria-hidden={solving || ending || undefined}
           >
             <button
               type="button"
               className="secondary"
               disabled={!history.length}
               onClick={() => {
+                // An Escape block slides back, so it sounds like a slide.
+                if (puzzle.board) sound(history[history.length - 1]);
                 setPosition(history[history.length - 1]);
                 setHistory(history.slice(0, -1));
                 setNudging('');
@@ -421,9 +442,10 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
           </div>
         )}
       </div>
-      {solved && (
+      {result && (
         <section
           className="puzzle-solved"
+          data-rising={live || undefined}
           aria-labelledby={solvedId}
           ref={solvedCard}
         >

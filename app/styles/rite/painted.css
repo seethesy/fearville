@@ -23,10 +23,11 @@
 .escape-puzzle .escape-frame .escape-board,
 .rite-scene .escape-frame .escape-board {
   position: absolute;
-  left: 6.25%;
-  top: 6.25%;
-  width: 87.5%;
-  height: 87.5%;
+  /* The painted squares of this board size, set by EscapeFrame. */
+  left: var(--escape-rim);
+  top: var(--escape-rim);
+  width: var(--escape-play);
+  height: var(--escape-play);
   border: 0;
   padding: 0;
   background: none;
@@ -39,6 +40,32 @@
   width: 100%;
   height: 100%;
   object-fit: fill;
+}
+/* The red carriage: a thin red line and a small still glow around its painted
+   frame. The picture is drawn 2px smaller on each side to make room, and the
+   glow is cut off at the edge of the carriage's own squares, so it reaches no
+   other block's picture at any board size. */
+.rite-wreckage-key {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  padding: 2px;
+}
+.rite-wreckage-key .rite-art {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.rite-wreckage-key::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 8.5% / 17%;
+  box-shadow:
+    0 0 0 1px #ff6a52,
+    0 0 5px #ff4a32;
+  clip-path: inset(-3px);
+  pointer-events: none;
 }
 .escape-piece:disabled {
   cursor: default;

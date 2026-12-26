@@ -4,10 +4,11 @@
 // night prompt vibrates instead. A device plays its own feedback: a tap for
 // a press the server accepts, one knock per tab change, the organ with the
 // first open's Ember, the reveal as the character card turns, and the
-// puzzle's move and refusal sounds, spaced by their minimum gap. No sound
-// files exist in tests, so this checks what each device asks the player
-// for (the `fearville:sound` window event), not what is heard.
+// puzzle's move, refusal and solved sounds, each once. This checks what each
+// device asks the player for (the `fearville:sound` window event), not what
+// is heard.
 import { expect, test, type Page } from '@playwright/test';
+import { MOTION } from '../../lib/motion.ts';
 import {
   DESKTOP,
   PHONE,
@@ -21,7 +22,16 @@ import {
   skipTutorials,
   viewAs,
 } from './support';
-import { openPuzzle } from './puzzles';
+import {
+  blockedEscapeBlock,
+  escapeBlock,
+  escapeKey,
+  freeEscapeBlock,
+  openPuzzle,
+  readEscape,
+  solvePuzzle,
+  type PuzzlePattern,
+} from './puzzles';
 
 type Heard = { event: string; occurrence?: string; at: number };
 type Ears = { sounds: Heard[]; vibrations: number; cardAt: number | null };
@@ -104,58 +114,6 @@ async function startNight(page: Page) {
   await expect(heading(page)).toHaveText('Execution review');
   await page.getByRole('button', { name: 'Start the night' }).click();
 }
-
-type Piece = {
-  id: string;
-  key: boolean;
-  horiz: boolean;
-  x: number;
-  y: number;
-  len: number;
-};
-const LABEL = /^(.*), (\S+), (horizontal|vertical), column (\d), row (\d)$/;
-
-/** The Escape board's pieces, read from their labels and sizes. */
-async function readBoard(page: Page): Promise<Piece[]> {
-  const pieces = page.locator('.escape-board .escape-piece');
-  await expect(pieces.first()).toBeVisible();
-  const out: Piece[] = [];
-  for (const piece of await pieces.all()) {
-    const m = LABEL.exec((await piece.getAttribute('aria-label')) ?? '');
-    if (!m) continue;
-    const horiz = m[3] === 'horizontal';
-    const ratio = await piece.evaluate((el) => {
-      const s = (el as HTMLElement).style;
-      return parseFloat(s.width) / parseFloat(s.height);
-    });
-    out.push({
-      id: m[2],
-      key: m[1] === 'Red carriage',
-      horiz,
-      x: Number(m[4]) - 1,
-      y: Number(m[5]) - 1,
-      len: Math.round(horiz ? ratio : 1 / ratio),
-    });
-  }
-  return out;
-}
-
-/** Cells a piece can slide towards higher columns or rows. */
-function forwardRoom(board: Piece[], p: Piece) {
-  const taken = new Set<string>();
-  for (const q of board)
-    if (q.id !== p.id)
-      for (let i = 0; i < q.len; i++)
-        taken.add(q.horiz ? `${q.x + i},${q.y}` : `${q.x},${q.y + i}`);
-  let room = 0;
-  for (let c = (p.horiz ? p.x : p.y) + p.len; c < 6; c++) {
-    if (taken.has(p.horiz ? `${c},${p.y}` : `${p.x},${c}`)) break;
-    room++;
-  }
-  return room;
-}
-const pieceById = (page: Page, id: string) =>
-  page.locator(`.escape-board .escape-piece[aria-label*=", ${id}, "]`);
 
 for (const [label, viewport] of [
   ['phone', PHONE],
@@ -327,18 +285,14 @@ for (const [label, viewport] of [
       }) => {
         await listen(page);
         await openPuzzle(page, 'board');
-        const board = await readBoard(page);
-        // Pressed there and back ten times: each press is a move.
-        const free = board.find((p) => !p.key && forwardRoom(board, p) > 0)!;
-        expect(free, 'a piece with room to slide').toBeTruthy();
-        const [forward, back] = free.horiz
-          ? ['ArrowRight', 'ArrowLeft']
-          : ['ArrowDown', 'ArrowUp'];
-        await pieceById(page, free.id).focus();
+        const board = await readEscape(page);
+        // Pressed there and back ten times: each press moves the block.
+        const { block, step } = freeEscapeBlock(board);
+        await escapeBlock(page, block.id).focus();
         await forget(page);
         for (let i = 0; i < 5; i++) {
-          await page.keyboard.press(forward);
-          await page.keyboard.press(back);
+          await page.keyboard.press(escapeKey(block, step));
+          await page.keyboard.press(escapeKey(block, -step));
         }
         const moves = (await ears(page)).sounds.filter(
           (s) => s.event === 'rite.move.escape',
@@ -348,15 +302,63 @@ for (const [label, viewport] of [
         for (let i = 1; i < moves.length; i++)
           expect(moves[i].at - moves[i - 1].at).toBeGreaterThanOrEqual(89);
 
-        // A piece with no room ahead is refused, once for the press.
-        const stuck = board.find((p) => !p.key && forwardRoom(board, p) === 0);
-        expect(stuck, 'a piece with no room ahead').toBeTruthy();
+        // A block with no room that way is refused, once for the press.
+        const stuck = blockedEscapeBlock(board);
         await passTime(page, 400);
-        await pieceById(page, stuck!.id).focus();
+        await escapeBlock(page, stuck.block.id).focus();
         await forget(page);
-        await page.keyboard.press(stuck!.horiz ? 'ArrowRight' : 'ArrowDown');
+        await page.keyboard.press(escapeKey(stuck.block, stuck.step));
         await expect.poll(() => heard(page)).toEqual(['rite.illegal']);
       });
+    });
+
+    test.describe('a solved puzzle', () => {
+      test.beforeEach(({ context }) => motionOn(context));
+      const SOLVED = 'puzzle.solved';
+
+      for (const pattern of ['lab', 'grid', 'ritual'] as PuzzlePattern[])
+        test(`${pattern}: the solved sound plays once`, async ({ page }) => {
+          await listen(page);
+          await openPuzzle(page, pattern);
+          await solvePuzzle(page, pattern);
+          await expect.poll(() => heard(page)).toContain(SOLVED);
+          await passTime(page, 3_000);
+          const sounds = await heard(page);
+          expect(sounds.filter((e) => e === SOLVED)).toHaveLength(1);
+        });
+
+      for (const motion of ['no-preference', 'reduce'] as const)
+        test(`board: the last slide lands with its own sound, then the solved sound plays once (motion: ${motion})`, async ({
+          page,
+        }) => {
+          await page.emulateMedia({ reducedMotion: motion });
+          await listen(page);
+          await openPuzzle(page, 'board');
+          await solvePuzzle(page, 'board');
+          await passTime(page, 3_000);
+          await expect(
+            page.getByRole('region', { name: 'Solved' }),
+          ).toBeVisible();
+          const { sounds } = await ears(page);
+          expect(sounds.slice(-2).map((s) => s.event)).toEqual([
+            'rite.move.escape',
+            SOLVED,
+          ]);
+          expect(sounds.filter((s) => s.event === SOLVED)).toHaveLength(1);
+          const [landing, solved] = sounds.slice(-2);
+          if (motion === 'no-preference')
+            // The block lands, the centre's glow goes, and the harp starts.
+            expect(solved.at - landing.at).toBeGreaterThanOrEqual(
+              MOTION.slide * 2 + MOTION.endingGlow - 50,
+            );
+          // Opening the page again plays neither sound.
+          await page.reload();
+          await expect(
+            page.getByRole('button', { name: 'Hint', exact: true }),
+          ).toBeVisible();
+          await passTime(page, 3_000);
+          expect(await heard(page)).not.toContain(SOLVED);
+        });
     });
 
     test.describe('the first open', () => {

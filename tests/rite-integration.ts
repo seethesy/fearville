@@ -198,7 +198,8 @@ void test('The Night Rite at a twelve-player table', async (t) => {
         lab = raw.rite!.squads.find((s) => s.kind === 'lab');
       mover = (board!.state as BoardState).turn!.order[0];
       const bv = await call('/api/rite', tokenFor(mover));
-      const move = boardMoves(bv.rite.puzzle!.blocks!)[0].move;
+      const { blocks, size } = bv.rite.puzzle!;
+      const move = boardMoves(blocks!, size)[0].move;
       const moved = await call('/api/rite', tokenFor(mover), {
         action: 'riteBoardMove',
         epoch: bv.rite.epoch,

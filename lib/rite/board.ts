@@ -1,10 +1,24 @@
 import { UserError } from '../http/response.ts';
 import { rng, shuffle } from './random.ts';
-import type { Block, BoardState } from './types.ts';
-import { BOARD_LAYOUTS } from './board-layouts.ts';
+import {
+  BOARD_SIZES,
+  type Block,
+  type BoardSize,
+  type BoardState,
+} from './types.ts';
+import { BOARD_LAYOUTS, randomLayout } from './board-layouts.ts';
 import { generationInteger } from './generation-limits.ts';
 export type Slide = { block: string; x: number; y: number };
-export function slide(blocks: Block[], move: Slide): Block[] | null {
+/** Squares along each side of a board whose own size was never saved. */
+export const DEFAULT_BOARD_SIZE: BoardSize = 6;
+/** A board's squares along each side. A saved board without a size is 6 by 6. */
+export const boardSize = (board: { size?: BoardSize }): BoardSize =>
+  board.size ?? DEFAULT_BOARD_SIZE;
+export function slide(
+  blocks: Block[],
+  move: Slide,
+  size: BoardSize = DEFAULT_BOARD_SIZE,
+): Block[] | null {
   const b = blocks.find((b) => b.id === move.block);
   if (
     !b ||
@@ -16,39 +30,87 @@ export function slide(blocks: Block[], move: Slide): Block[] | null {
     return null;
   const dest = b.horiz ? move.x : move.y,
     start = b.horiz ? b.x : b.y;
-  if (dest < 0 || dest + b.len > 6) return null;
+  if (dest < 0 || dest + b.len > size) return null;
   const occupied = new Set(
     blocks
       .filter((q) => q.id !== b.id)
       .flatMap((q) =>
         Array.from(
           { length: q.len },
-          (_, i) => (q.y + (q.horiz ? 0 : i)) * 6 + q.x + (q.horiz ? i : 0),
+          (_, i) => (q.y + (q.horiz ? 0 : i)) * size + q.x + (q.horiz ? i : 0),
         ),
       ),
   );
   for (let p = Math.min(start, dest); p < Math.max(start, dest) + b.len; p++)
-    if (occupied.has(b.horiz ? b.y * 6 + p : p * 6 + b.x)) return null;
+    if (occupied.has(b.horiz ? b.y * size + p : p * size + b.x)) return null;
   return blocks.map((q) =>
     q.id === b.id ? { ...q, x: move.x, y: move.y } : q,
   );
 }
-export const boardSolved = (blocks: Block[]) =>
-  blocks.some((b) => b.key && b.x + b.len === 6);
-export function boardMoves(blocks: Block[]) {
+/**
+ * Solved: nothing stands between the red carriage and the gate at the end of
+ * its row. The carriage then leaves by itself, which is not a move.
+ */
+export function boardSolved(blocks: Block[]) {
+  const key = blocks.find((b) => b.key);
+  if (!key) return false;
+  const from = key.x + key.len;
+  return blocks.every(
+    (b) =>
+      b.key ||
+      b.x < from ||
+      (b.horiz ? b.y !== key.y : key.y < b.y || key.y >= b.y + b.len),
+  );
+}
+/**
+ * A saved board as the rules read it: with its size and, once its row is
+ * clear, solved, whoever cleared it. A board saved without a size counted the
+ * carriage's own run as its last move, so its counts drop by that one. Returns
+ * the same object when there is nothing to change.
+ */
+export function settledBoard(state: BoardState): BoardState {
+  const solved = state.solved || boardSolved(state.blocks);
+  if (state.size !== undefined && solved === state.solved) return state;
+  const extra = state.size === undefined ? 1 : 0;
+  return {
+    ...state,
+    size: boardSize(state),
+    par: Math.max(0, state.par - extra),
+    distance: solved
+      ? 0
+      : state.distance && Math.max(1, state.distance - extra),
+    solved,
+  };
+}
+export function boardMoves(
+  blocks: Block[],
+  size: BoardSize = DEFAULT_BOARD_SIZE,
+) {
   const out: { move: Slide; blocks: Block[] }[] = [];
   for (const b of blocks)
-    for (let p = 0; p <= 6 - b.len; p++) {
+    for (let p = 0; p <= size - b.len; p++) {
       const move = { block: b.id, x: b.horiz ? p : b.x, y: b.horiz ? b.y : p };
-      const next = slide(blocks, move);
+      const next = slide(blocks, move, size);
       if (next) out.push({ move, blocks: next });
     }
   return out;
+}
+/** `boardSolved` on a solver's occupancy grid (-1 is a free square). */
+function wayClear(
+  occupied: Int8Array,
+  key: Block,
+  at: number,
+  size: BoardSize,
+) {
+  for (let x = at + key.len; x < size; x++)
+    if (occupied[key.y * size + x] !== -1) return false;
+  return true;
 }
 export function solveBoard(
   blocks: Block[],
   cap = 100000,
   deadline = Infinity,
+  size: BoardSize = DEFAULT_BOARD_SIZE,
 ): Slide[] | null | undefined {
   const start = blocks
     .map((b) => String.fromCharCode(48 + (b.horiz ? b.x : b.y)))
@@ -57,31 +119,33 @@ export function solveBoard(
     parents = [-1],
     steps: (Slide | null)[] = [null],
     seen = new Set([start]);
-  const keyIndex = blocks.findIndex((b) => b.key);
-  const occupied = new Int8Array(36);
+  const keyIndex = blocks.findIndex((b) => b.key),
+    key = blocks[keyIndex];
+  const occupied = new Int8Array(size * size);
   for (let i = 0; i < queue.length; i++) {
     if (i % 64 === 0 && performance.now() >= deadline) return undefined;
     const state = queue[i];
-    if (state.charCodeAt(keyIndex) - 48 + blocks[keyIndex].len === 6) {
-      const path: Slide[] = [];
-      for (let j = i; parents[j] >= 0; j = parents[j]) path.push(steps[j]!);
-      return path.reverse();
-    }
-    if (seen.size > cap) return undefined;
     occupied.fill(-1);
     for (let j = 0; j < blocks.length; j++) {
       const b = blocks[j],
         pos = state.charCodeAt(j) - 48;
       for (let n = 0; n < b.len; n++)
-        occupied[b.horiz ? b.y * 6 + pos + n : (pos + n) * 6 + b.x] = j;
+        occupied[b.horiz ? b.y * size + pos + n : (pos + n) * size + b.x] = j;
     }
+    if (wayClear(occupied, key, state.charCodeAt(keyIndex) - 48, size)) {
+      const path: Slide[] = [];
+      for (let j = i; parents[j] >= 0; j = parents[j]) path.push(steps[j]!);
+      return path.reverse();
+    }
+    if (seen.size > cap) return undefined;
     for (let j = 0; j < blocks.length; j++) {
       const b = blocks[j],
         pos = state.charCodeAt(j) - 48;
       for (const dir of [-1, 1])
-        for (let p = pos + dir; p >= 0 && p + b.len <= 6; p += dir) {
+        for (let p = pos + dir; p >= 0 && p + b.len <= size; p += dir) {
           const edge = dir < 0 ? p : p + b.len - 1;
-          if (occupied[b.horiz ? b.y * 6 + edge : edge * 6 + b.x] !== -1) break;
+          if (occupied[b.horiz ? b.y * size + edge : edge * size + b.x] !== -1)
+            break;
           const next =
             state.slice(0, j) +
             String.fromCharCode(48 + p) +
@@ -100,29 +164,41 @@ export function solveBoard(
   }
   return null;
 }
+/** The generator's default fewest moves on a 6 by 6 board, least and most. */
 export const BOARD_PAR = [28, 32] as const;
+const DEFAULT_MOVES: Record<BoardSize, readonly [number, number]> = {
+  5: [5, 9],
+  6: BOARD_PAR,
+  7: [8, 20],
+};
 export type BoardGenerationOptions = {
+  size?: BoardSize;
   minMoves?: number;
   maxMoves?: number;
   // Removing blockers changes the dependency graph, rather than merely the
   // appearance of a known layout. Every changed layout is solved again.
+  // Only the 6 by 6 seed layouts use it: other sizes draw fresh layouts.
   maxRemovedBlocks?: number;
   candidateLimit?: number;
   searchLimit?: number;
 };
 export function boardGenerationOptions(options: BoardGenerationOptions = {}) {
+  const size = options.size ?? DEFAULT_BOARD_SIZE;
+  if (!BOARD_SIZES.includes(size))
+    throw new UserError('Choose a board size of 5, 6 or 7.');
   const minMoves = generationInteger(
     options.minMoves,
-    BOARD_PAR[0],
+    DEFAULT_MOVES[size][0],
     1,
     40,
     'Minimum slides',
   );
   return {
+    size,
     minMoves,
     maxMoves: generationInteger(
       options.maxMoves,
-      Math.max(minMoves, BOARD_PAR[1]),
+      Math.max(minMoves, DEFAULT_MOVES[size][1]),
       minMoves,
       40,
       'Maximum slides',
@@ -151,30 +227,38 @@ export function boardGenerationOptions(options: BoardGenerationOptions = {}) {
   };
 }
 type Field = { states: string[]; dist: Int16Array };
-// Every position reachable from `blocks`, with its optimal distance to escape.
-export function boardField(blocks: Block[], cap = 40000): Field | null {
+// Every position reachable from `blocks`, with its fewest slides to a clear way out.
+export function boardField(
+  blocks: Block[],
+  cap = 40000,
+  size: BoardSize = DEFAULT_BOARD_SIZE,
+): Field | null {
   const start = blocks
     .map((b) => String.fromCharCode(48 + (b.horiz ? b.x : b.y)))
     .join('');
   const states = [start],
     index = new Map([[start, 0]]),
     keyIndex = blocks.findIndex((b) => b.key),
-    occupied = new Int8Array(36);
-  const neighbours = (state: string, visit: (next: string) => void) => {
+    occupied = new Int8Array(size * size);
+  const occupy = (state: string) => {
     occupied.fill(-1);
     for (let j = 0; j < blocks.length; j++) {
       const b = blocks[j],
         pos = state.charCodeAt(j) - 48;
       for (let n = 0; n < b.len; n++)
-        occupied[b.horiz ? b.y * 6 + pos + n : (pos + n) * 6 + b.x] = j;
+        occupied[b.horiz ? b.y * size + pos + n : (pos + n) * size + b.x] = j;
     }
+  };
+  const neighbours = (state: string, visit: (next: string) => void) => {
+    occupy(state);
     for (let j = 0; j < blocks.length; j++) {
       const b = blocks[j],
         pos = state.charCodeAt(j) - 48;
       for (const dir of [-1, 1])
-        for (let p = pos + dir; p >= 0 && p + b.len <= 6; p += dir) {
+        for (let p = pos + dir; p >= 0 && p + b.len <= size; p += dir) {
           const edge = dir < 0 ? p : p + b.len - 1;
-          if (occupied[b.horiz ? b.y * 6 + edge : edge * 6 + b.x] !== -1) break;
+          if (occupied[b.horiz ? b.y * size + edge : edge * size + b.x] !== -1)
+            break;
           visit(
             state.slice(0, j) +
               String.fromCharCode(48 + p) +
@@ -192,12 +276,15 @@ export function boardField(blocks: Block[], cap = 40000): Field | null {
       }
     });
   }
-  // Slides are reversible, so a breadth-first sweep out from every escaped
+  // Slides are reversible, so a breadth-first sweep out from every solved
   // position gives each position its optimal number of slides.
   const dist = new Int16Array(states.length).fill(-1),
     queue: number[] = [];
   states.forEach((s, i) => {
-    if (s.charCodeAt(keyIndex) - 48 + blocks[keyIndex].len === 6) {
+    occupy(s);
+    if (
+      wayClear(occupied, blocks[keyIndex], s.charCodeAt(keyIndex) - 48, size)
+    ) {
       dist[i] = 0;
       queue.push(i);
     }
@@ -225,9 +312,12 @@ export function boardCandidate(
   options: BoardGenerationOptions = {},
 ): BoardState | null {
   const settings = boardGenerationOptions(options);
+  const { size } = settings;
   const random = rng(`${seed}:${attempt}`);
   const layout =
-    BOARD_LAYOUTS[Math.floor(random() * BOARD_LAYOUTS.length)].split(' ');
+    size === DEFAULT_BOARD_SIZE
+      ? BOARD_LAYOUTS[Math.floor(random() * BOARD_LAYOUTS.length)].split(' ')
+      : randomLayout(size, random);
   let base: Block[] = layout.map((code, i) => {
     const len = Number(code[2]) as 2 | 3;
     return i === 0
@@ -249,7 +339,10 @@ export function boardCandidate(
           horiz: code[3] === 'h',
         };
   });
-  const removed = Math.floor(random() * (settings.maxRemovedBlocks + 1));
+  const removed =
+    size === DEFAULT_BOARD_SIZE
+      ? Math.floor(random() * (settings.maxRemovedBlocks + 1))
+      : 0;
   let blocks: Block[], target: number;
   if (removed) {
     const remove = new Set(
@@ -262,12 +355,15 @@ export function boardCandidate(
     );
     base = base.filter((b) => !remove.has(b.id));
     // A reversible walk creates additional starts in the changed geometry.
-    // Avoid undoing the immediately preceding move and escaping mid-walk.
+    // Avoid undoing the immediately preceding move and parking the carriage
+    // at the gate; the search below certifies the start the walk ends on.
     let previous = '';
     const walks = 12 + Math.floor(random() * 25);
     for (let i = 0; i < walks; i++) {
-      const moves = boardMoves(base).filter(
-        (m) => m.move.block !== previous && !boardSolved(m.blocks),
+      const moves = boardMoves(base, size).filter(
+        (m) =>
+          m.move.block !== previous &&
+          !m.blocks.some((b) => b.key && b.x + b.len === size),
       );
       if (!moves.length) break;
       const next = moves[Math.floor(random() * moves.length)];
@@ -276,7 +372,7 @@ export function boardCandidate(
     }
     // Enumerating the entire component after removing blockers can explode.
     // A bounded shortest-path search certifies only the selected start.
-    const solution = solveBoard(base, settings.searchLimit);
+    const solution = solveBoard(base, settings.searchLimit, Infinity, size);
     if (!solution || solution.length < settings.minMoves) return null;
     target =
       settings.minMoves +
@@ -288,9 +384,9 @@ export function boardCandidate(
       );
     blocks = base;
     for (const move of solution.slice(0, solution.length - target))
-      blocks = slide(blocks, move)!;
+      blocks = slide(blocks, move, size)!;
   } else {
-    const field = boardField(base, settings.searchLimit);
+    const field = boardField(base, settings.searchLimit, size);
     if (!field) return null;
     const deepest = field.dist.reduce(
       (max, distance) => Math.max(max, distance),
@@ -312,6 +408,7 @@ export function boardCandidate(
   }
   return {
     type: 'board',
+    size,
     blocks,
     original: structuredClone(blocks),
     par: target,

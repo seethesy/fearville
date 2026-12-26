@@ -1,31 +1,64 @@
 // Offline only: certify varied puzzles and their optimal paths. Live requests
 // take suffixes of these paths, so difficulty changes never need a solver.
 import { writeFileSync } from 'node:fs';
-import { generateBoard, solveBoard } from '../lib/rite/board.ts';
+import {
+  boardCandidate,
+  boardSize,
+  boardSolved,
+  generateBoard,
+  slide,
+  solveBoard,
+} from '../lib/rite/board.ts';
 import { generateLab, solveLab } from '../lib/rite/lab.ts';
 
 const bank = { board: [], lab: [] };
+// Keeps a board only with a shortest solution that plays back to a clear row.
+function certifyBoard(puzzle, maxRemovedBlocks) {
+  const size = boardSize(puzzle);
+  const solution = solveBoard(puzzle.blocks, 200000, Infinity, size);
+  const end = solution?.reduce(
+    (blocks, move) => blocks && slide(blocks, move, size),
+    puzzle.blocks,
+  );
+  if (!end || !boardSolved(end) || solution.length !== puzzle.par)
+    throw Error('Escape certification failed.');
+  bank.board.push({ puzzle, solution, maxRemovedBlocks });
+}
+// 6 by 6: the seed layouts, with none to three of their blocks taken out.
 for (const [maxRemovedBlocks, moves, count] of [
-  [0, 32, 32],
-  [1, 20, 16],
-  [2, 14, 16],
-  [3, 9, 16],
+  [0, 31, 32],
+  [1, 19, 16],
+  [2, 13, 16],
+  [3, 8, 16],
 ]) {
-  for (let i = 0; i < count; i++) {
-    const puzzle = generateBoard(`escape-v2-${maxRemovedBlocks}-${i}`, 3, {
-      minMoves: moves,
-      maxMoves: moves,
+  for (let i = 0; i < count; i++)
+    certifyBoard(
+      generateBoard(`escape-v2-${maxRemovedBlocks}-${i}`, 3, {
+        size: 6,
+        minMoves: moves,
+        maxMoves: moves,
+        maxRemovedBlocks,
+      }),
       maxRemovedBlocks,
-    });
-    const solution = solveBoard(puzzle.blocks, 200000);
-    if (!solution || solution.length !== puzzle.par)
-      throw Error('Escape certification failed.');
-    bank.board.push({ puzzle, solution, maxRemovedBlocks });
-  }
+    );
   console.log(
-    `Certified ${count} Escape layouts (removal budget ${maxRemovedBlocks}).`,
+    `Certified ${count} Escape layouts (6 by 6, removal budget ${maxRemovedBlocks}).`,
   );
 }
+// 5 by 5: random layouts, most of them too easy to keep. Each entry covers
+// every number of moves up to its own.
+const SMALL = 48;
+for (let attempt = 0, kept = 0; kept < SMALL; attempt++) {
+  const puzzle = boardCandidate('escape-5', 3, attempt, {
+    size: 5,
+    minMoves: 9,
+    maxMoves: 40,
+  });
+  if (!puzzle) continue;
+  certifyBoard(puzzle, 0);
+  kept++;
+}
+console.log(`Certified ${SMALL} Escape layouts (5 by 5).`);
 for (const [colors, moves] of [
   [4, 9],
   [7, 20],
