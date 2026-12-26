@@ -8,7 +8,6 @@ import { haptic } from '@/lib/native/bridge';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { slideLength, slideSound } from '@/lib/rite/motion';
 import { optimisticPuzzle } from '@/lib/rite/optimistic';
-import { RiteSetup } from './setup.tsx';
 import { Escape } from './escape.tsx';
 import { Laboratory } from './laboratory.tsx';
 import { Sphinx } from './sphinx.tsx';
@@ -48,13 +47,7 @@ const REFUSED = 'That action could not be completed.';
 /** A ruined lab seen this soon after this device's own failed move is it. */
 const OWN_FAILURE = 1500;
 
-export function NightRite({
-  game,
-  mode = 'play',
-}: {
-  game: GameView;
-  mode?: 'play' | 'setup';
-}) {
+export function NightRite({ game }: { game: GameView }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
   const [prediction, setPrediction] = useState<RitePuzzleView | null>(null);
@@ -216,29 +209,17 @@ export function NightRite({
   }, [own, fail, r, game.code]);
   if (!game.host && !r) return null;
   // With the Night Rite off, the Storyteller's game shows nothing of it.
-  if (mode === 'play' && r?.host && !r.enabled && !r.squads.length) return null;
+  if (r?.host && !r.enabled && !r.squads.length) return null;
   const names = r?.host ? vigilNames(r.squads) : [];
-  if (
-    mode === 'setup' &&
-    (!game.host ||
-      !r?.host ||
-      !(
-        game.phase === 'lobby' ||
-        (r.status === 'dormant' && game.night < r.config.opensNight)
-      ))
-  )
-    return null;
   return (
     <section className="night-rite" aria-label="Night Rite">
       <header className="rite-heading">
         <h2>
-          {mode === 'setup'
-            ? 'Night vigil setup'
-            : r?.status === 'complete'
-              ? 'The Rite is complete.'
-              : r && !r.host
-                ? r.squad.title
-                : 'Keep the candles burning.'}
+          {r?.status === 'complete'
+            ? 'The Rite is complete.'
+            : r && !r.host
+              ? r.squad.title
+              : 'Keep the candles burning.'}
         </h2>
       </header>
       {seconds !== null && (
@@ -248,23 +229,10 @@ export function NightRite({
       )}
       {r?.host ? (
         <>
-          {mode === 'setup' &&
-            (game.phase === 'lobby' ||
-              (r.status === 'dormant' && game.night < r.config.opensNight)) && (
-              <RiteSetup
-                key={JSON.stringify([r.config, r.plans])}
-                game={game}
-                config={r.config}
-                plans={r.plans}
-                issues={r.issues}
-                send={send}
-                busy={busy || !online}
-              />
-            )}
-          {mode === 'play' && r.preparing && (
+          {r.preparing && (
             <p className="rite-state">Preparing the vigils’ puzzles…</p>
           )}
-          {mode === 'play' && r.squads.length > 0 && (
+          {r.squads.length > 0 && (
             <div className="rite-host" data-tutorial="rite-host">
               <p>
                 {r.squads.filter((s) => s.completeNight).length} of{' '}
@@ -292,7 +260,7 @@ export function NightRite({
             </div>
           )}
         </>
-      ) : mode === 'setup' ? null : (
+      ) : (
         r && (
           <>
             <p className="rite-meta">

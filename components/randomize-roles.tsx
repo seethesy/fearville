@@ -67,12 +67,13 @@ export function RandomizeRoles({
         className={
           'secondary roles-randomize' + (pending ? ' action-pending' : '')
         }
+        aria-label="Randomize"
         aria-busy={pending || undefined}
         disabled={!counts || !online || pending}
         onClick={() => void randomize()}
       >
         <Dices aria-hidden="true" />
-        Randomize
+        <span>Randomize</span>
       </button>
       {error && (
         <p className="error" role="alert">

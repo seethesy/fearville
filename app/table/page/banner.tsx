@@ -7,10 +7,12 @@ import {
   Copy,
   Hourglass,
   Pause,
+  Share2,
   Sun,
 } from 'lucide-react';
 import { UiText } from '@/components/ui-text';
 import { showNotice } from '@/components/short-notice';
+import { shareInvite } from '@/components/share-invite';
 import { type TableContext } from './display.tsx';
 import { SeatedChip } from './seated-chip.tsx';
 import { usePhaseSign } from './moments.tsx';
@@ -30,15 +32,14 @@ const TIMER_ACTIONS = ['pause', 'resume', 'extend'];
  * and the head count in one row, then the phase as the page's title with
  * nothing written under it. On the table's other pages the title is the
  * page's own, and the row starts with the way back to the game. The
- * Storyteller's timer controls follow on every page. In their lobby the
- * code has the seated count beside it.
+ * Storyteller's timer controls follow on every page. Their lobby leads with
+ * the code to join by, large, with Copy and Share.
  */
 export function PhaseBanner({
   game,
   timer,
   clock,
   button,
-  refresh,
   tab,
   setActiveTab,
   compact,
@@ -48,7 +49,6 @@ export function PhaseBanner({
   | 'timer'
   | 'clock'
   | 'button'
-  | 'refresh'
   | 'tab'
   | 'setActiveTab'
   | 'compact'
@@ -60,6 +60,8 @@ export function PhaseBanner({
   const controls = game.host
     ? game.controls.filter((c) => TIMER_ACTIONS.includes(c.action))
     : [];
+  if (game.host && game.phase === 'lobby' && !page)
+    return <LobbyBand game={game} title={title} />;
   return (
     <div
       className={sign && !page ? 'phase-band is-changing' : 'phase-band'}
@@ -82,7 +84,7 @@ export function PhaseBanner({
             </button>
           )}
           <CodeChip code={game.code} />
-          <SeatedChip {...{ game, refresh, tab, setActiveTab }} />
+          <SeatedChip {...{ game, setActiveTab }} />
           {day && !page && (
             <span className="phase-day">
               <Sun aria-hidden="true" />
@@ -130,29 +132,80 @@ export function TableClock({
   );
 }
 
-/** The table code; a tap copies it. */
-function CodeChip({ code }: { code: string }) {
+/** The Storyteller's lobby: the code to join by, to read across a room. */
+function LobbyBand({ game, title }: Pick<TableContext, 'game'> & { title: string }) {
+  const { copied, copy } = useCopyCode(game.code);
+  return (
+    <div className="phase-band is-lobby" data-page="">
+      <div className="phase-banner">
+        <h1 className="sr-only">{title}</h1>
+        <div className="lobby-code" data-tutorial="session-code">
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={`Copy table code ${game.code}`}
+            onClick={copy}
+          >
+            {copied ? (
+              <Check aria-hidden="true" className="tap-copied" />
+            ) : (
+              <Copy aria-hidden="true" />
+            )}
+          </button>
+          <strong className="figure">{game.code}</strong>
+          {/* Nobody joins a Sandbox table from outside. */}
+          {!game.sandboxHost && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Share invite link"
+              onClick={async () => {
+                const answer = await shareInvite(game.code);
+                if (answer) showNotice(answer);
+              }}
+            >
+              <Share2 aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <div className="phase-meta">
+          <TableFacts game={game} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Copies the table code, and says so for two seconds. */
+function useCopyCode(code: string) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
     const reset = setTimeout(() => setCopied(false), 2000);
     return () => clearTimeout(reset);
   }, [copied]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      showNotice('Table code copied.');
+    } catch {
+      // No clipboard here (an insecure page or a refused permission): the
+      // code stays on screen to read out.
+    }
+  };
+  return { copied, copy: () => void copy() };
+}
+
+/** The table code; a tap copies it. */
+function CodeChip({ code }: { code: string }) {
+  const { copied, copy } = useCopyCode(code);
   return (
     <button
       type="button"
       className="phase-code"
       aria-label={`Copy table code ${code}`}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(code);
-          setCopied(true);
-          showNotice('Table code copied.');
-        } catch {
-          // No clipboard here (an insecure page or a refused permission):
-          // the code stays on screen to read out.
-        }
-      }}
+      onClick={copy}
     >
       <span>{code}</span>
       {copied ? (

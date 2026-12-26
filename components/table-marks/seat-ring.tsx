@@ -1,6 +1,6 @@
 'use client';
 /* oxlint-disable next/no-img-element -- Local drawn art. */
-import type { CSSProperties, ReactNode } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { NAMED_SEATS, seatRing } from './ring.ts';
 
@@ -22,6 +22,12 @@ export type RingSeat = {
   note?: string;
 };
 
+/** More for a seat's button: handlers, states and `data-` names. */
+export type RingSeatProps = Omit<
+  ComponentProps<'button'>,
+  'type' | 'className' | 'onClick' | 'children'
+> & { [data: `data-${string}`]: string | true | undefined };
+
 /** What a screen reader says for a seat. */
 function seatName({ seat, player, mine, note }: RingSeat) {
   return [
@@ -41,17 +47,21 @@ function seatName({ seat, player, mine, note }: RingSeat) {
  * and the viewer's own seat lit. Above twelve seats the pictures carry the
  * seat number and the names are only spoken. Every seat is at least 44px, and
  * a tap calls `onSeat`; without it the ring is a picture of the table.
+ * `seatProps` adds to a seat's button, for a ring whose seats can be dragged,
+ * picked or moved with keys.
  */
 export function SeatRing({
   label,
   seats,
   onSeat,
+  seatProps,
   children,
 }: {
   label: string;
   /** In seat order. */
   seats: RingSeat[];
   onSeat?: (seat: RingSeat) => void;
+  seatProps?: (seat: RingSeat) => RingSeatProps;
   /** The middle of the ring. */
   children?: ReactNode;
 }) {
@@ -111,6 +121,7 @@ export function SeatRing({
                   className="ring-seat"
                   aria-label={seatName(seat)}
                   onClick={() => onSeat(seat)}
+                  {...seatProps?.(seat)}
                 >
                   {inside}
                 </button>

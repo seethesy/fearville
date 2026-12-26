@@ -2,15 +2,17 @@
 // The Setup step: one card per setup decision the role set needs before the
 // first night (Horror masks, the Fractured second role, the Sinful Villager,
 // each target and ward), with a chip that turns into a check once it is
-// made. Role picks are the Roles step's role buttons, player picks the
-// seated players; an option that is not allowed stays greyed with its
-// reason. Each pick saves at once (`saveSetup`); nothing is filled in.
+// made. Role picks are the Roles step's tiles, player picks the players'
+// pictures with their roles; an option that is not allowed stays gray with
+// its reason. Each pick saves at once (`saveSetup`); nothing is filled in.
 import { useState } from 'react';
 import { Check, CircleCheck, TriangleAlert } from 'lucide-react';
-import { BubblePicker } from '@/components/bubble-picker';
 import { RoleButton } from '@/components/role-button';
+import { splitName } from '@/components/split-name';
+import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
+import { postAction } from '@/hooks/use-live-save';
 import { useTableActions } from '@/hooks/use-table-actions';
-import type { Option } from '@/lib/game/types';
+import { role, type Option } from '@/lib/game/types';
 import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
 import { setupDecisions, type SetupDecision } from './setup-decisions.ts';
@@ -40,18 +42,16 @@ export function SetupDecisionCards({
     setSaving((s) => ({ ...s, [d.key]: true }));
     setError('');
     try {
-      const response = await actionFetch('/api/game', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      await postAction(
+        actionFetch,
+        {
           action: 'saveSetup',
           ...values,
           version: game.version,
           phaseToken: save.fields.find((f) => f.key === 'phaseToken')?.value,
-        }),
-      });
-      const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw Error(data.error || 'Could not save that pick.');
+        },
+        'Could not save that pick.',
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save that pick.');
     } finally {
@@ -140,19 +140,30 @@ export function SetupDecisionCards({
         </div>
       );
     return (
-      <BubblePicker
-        label={d.title}
-        hideLabel
-        options={d.options}
-        value={d.values[0] ?? ''}
-        onChange={(v) => {
-          if (v !== d.values[0]) void send(d, { [d.key]: v });
-        }}
-        players={game.players.filter((p) => !p.departed)}
-        script={game.script}
-        storyteller
-        disabled={busy}
-      />
+      <PlayerTiles label={d.title} across={4}>
+        {d.options.map((o) => {
+          const p = game.players.find((q) => q.id === o.value);
+          const chosen = d.values[0] === o.value;
+          return (
+            <PlayerTile
+              key={o.value}
+              player={{ id: o.value, name: p?.name ?? o.label, avatar: p?.avatar }}
+              chosen={chosen}
+              unavailable={
+                !chosen && blockedOf(o)
+                  ? (o.reason ?? 'Not allowed here.')
+                  : undefined
+              }
+              note={
+                <small>{splitName(role(p?.role ?? '')?.name ?? 'No role')}</small>
+              }
+              onChoose={() => {
+                if (!chosen && !busy) void send(d, { [d.key]: o.value });
+              }}
+            />
+          );
+        })}
+      </PlayerTiles>
     );
   };
 

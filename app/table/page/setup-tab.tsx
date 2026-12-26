@@ -1,17 +1,26 @@
 'use client';
 // The Storyteller's Setup tab (the Seats tab until the game starts): four
-// steps, Roles, Seats, Setup and Night Rite. Any step opens at any time; a
-// step is marked while the server reports a setup check for it
-// (`game.setupChecks`). Steps stay mounted while another is open, so an
-// unsaved role set survives a look at another step.
-import { useId } from 'react';
-import { ArrowRight, Check, TriangleAlert } from 'lucide-react';
+// steps, Roles, Seats, Setup and Night Rite, as lanterns along a path. Any
+// step opens at any time and saves as it goes; a lantern burns once the
+// server reports nothing left to do for its step (`game.setupChecks`). Each
+// step's foot says what is still missing and leads on to the next one, and
+// the last leads back to the Lobby.
+import { useState, type ReactNode } from 'react';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { GlossaryText } from '@/components/glossary-text';
 import { RolePicker } from '@/components/role-picker';
 import { PresetPicker } from '@/components/role-presets';
 import { RandomizeRoles } from '@/components/randomize-roles';
 import { BubblePicker } from '@/components/bubble-picker';
-import { NightRite } from '@/components/rite/night-rite';
+import { RiteSetup } from '@/components/rite/night-rite/setup';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { publicEnabled } from '@/lib/flags/catalog';
 import {
@@ -25,7 +34,8 @@ import { type TableContext } from './display.tsx';
 import { LobbySeatGrid } from './lobby-seat-grid.tsx';
 import { controlValues } from './pending.ts';
 import { SetupDecisionCards } from './setup-decision-cards.tsx';
-import { STEPS, checksByStep, type SetupStep } from './setup-steps.ts';
+import { SetupLanterns } from './setup-lanterns.tsx';
+import { STEPS, stepLine, type SetupStep } from './setup-steps.ts';
 
 type SetupProps = Pick<
   TableContext,
@@ -46,114 +56,73 @@ type SetupProps = Pick<
 >;
 
 export function SetupTab(props: SetupProps) {
-  const { game, setupStep, setSetupStep, setActiveTab } = props;
-  const by = checksByStep(game.setupChecks);
-  // Opens a step at the top of the page, with focus on its step button.
+  const { game, refresh, setupStep, setSetupStep, setActiveTab, socket } =
+    props;
+  // Opens a step at the top of the page, with focus on its lantern.
   const go = (step: SetupStep) => {
     setSetupStep(step);
     window.scrollTo({ top: 0 });
     requestAnimationFrame(() =>
       document
-        .querySelector<HTMLElement>(`.setup-steps [data-step="${step}"]`)
+        .querySelector<HTMLElement>(`.setup-tab [data-step="${step}"]`)
         ?.focus({ preventScroll: true }),
     );
   };
+  const rite = game.rite;
   return (
     <div className="setup-tab">
-      <nav className="setup-steps" aria-label="Setup steps">
-        <ol>
-          {STEPS.map((s, i) => {
-            const marked = by[s.key].length > 0;
-            return (
-              <li key={s.key}>
-                <button
-                  type="button"
-                  aria-label={`${s.label}, ${marked ? 'something left to do' : 'done'}`}
-                  data-step={s.key}
-                  data-tutorial={s.tutorial}
-                  data-marked={marked || undefined}
-                  aria-current={s.key === setupStep ? 'step' : undefined}
-                  onClick={() => setSetupStep(s.key)}
-                >
-                  <span className="setup-step-mark" aria-hidden="true">
-                    {marked ? <TriangleAlert /> : <Check />}
-                  </span>
-                  <span className="setup-step-name">
-                    <span className="setup-step-number" aria-hidden="true">
-                      {i + 1}.{' '}
-                    </span>
-                    {s.label}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-      {STEPS.map((s, i) => (
-        <section
-          key={s.key}
-          className={`setup-step setup-step-${s.key}`}
-          aria-label={`${s.label} step`}
-          hidden={s.key !== setupStep}
-        >
-          {s.key === 'roles' && <RolesStep {...props} />}
-          {s.key === 'seats' && <SeatsStep {...props} />}
-          {s.key === 'setup' && <PicksStep {...props} />}
-          {s.key === 'rite' && (
-            <NightRite
-              key={`${game.code}:${game.me}:setup`}
-              game={game}
-              mode="setup"
-            />
-          )}
-          <NextBar
+      <SetupLanterns game={game} current={setupStep} onStep={setSetupStep} />
+      {STEPS.map((s, i) => {
+        const foot = (
+          <SetupFoot
             label={s.next}
-            checks={by[s.key]}
+            line={stepLine(game, s.key)}
             onNext={() =>
               i < STEPS.length - 1 ? go(STEPS[i + 1].key) : setActiveTab('flow')
             }
           />
-        </section>
-      ))}
+        );
+        return (
+          <section
+            key={s.key}
+            className={`setup-step setup-step-${s.key}`}
+            aria-label={`${s.label} step`}
+            hidden={s.key !== setupStep}
+          >
+            {s.key === 'roles' && <RolesStep {...props} />}
+            {s.key === 'seats' && <LobbySeatGrid {...props} foot={foot} />}
+            {s.key === 'setup' && (
+              <SetupDecisionCards {...{ game, refresh, socket }} />
+            )}
+            {s.key === 'rite' && rite?.host && (
+              <RiteSetup game={game} rite={rite} refresh={refresh} />
+            )}
+            {s.key !== 'seats' && foot}
+          </section>
+        );
+      })}
     </div>
   );
 }
 
-/** A step's last row: on to the next step, or the reasons it can't. */
-function NextBar({
+/** A step's foot: what is still missing, over the way on. */
+function SetupFoot({
   label,
-  checks,
+  line,
   onNext,
 }: {
   label: string;
-  checks: string[];
+  line: string;
   onNext: () => void;
-}) {
-  const id = useId();
+}): ReactNode {
   return (
-    <div className="setup-next">
-      <button
-        type="button"
-        className="primary"
-        disabled={checks.length > 0}
-        aria-describedby={checks.length ? id : undefined}
-        onClick={onNext}
-      >
+    <div className="setup-foot">
+      <p className="setup-missing" aria-live="polite">
+        {line && <GlossaryText text={line} />}
+      </p>
+      <button type="button" className="primary" onClick={onNext}>
         {label}
-        <ArrowRight aria-hidden="true" />
       </button>
-      <div id={id} className="setup-left" aria-live="polite">
-        {checks.length > 0 && (
-          <ul>
-            {checks.map((text) => (
-              <li key={text}>
-                <GlossaryText text={text} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </div>
   );
 }
@@ -188,21 +157,20 @@ function RolesStep(props: SetupProps) {
             .map((c) => button(c))}
         </div>
       </section>
-      <RolePicker
-        key={`${game.script}:${game.players.map((p) => p.role).join(',')}:${game.roleSet ? game.roleSet.roles.join(',') + '|' + game.roleSet.curses.join(',') : ''}`}
-        game={game}
-        refresh={refresh}
-      />
+      <RolePicker game={game} refresh={refresh} />
     </>
   );
 }
 
 /**
  * The script dropdown. Switched-off scripts leave it (the server refuses
- * them); a script too small for the table is greyed with the reason.
+ * them); a script too small for the table is greyed with the reason. Another
+ * script takes every chosen and placed role away, so it asks first.
  */
 function ScriptPicker({ game, submit, controlPending, socket }: SetupProps) {
   const switches = useRemoteSwitches();
+  // The script that waits for the answer to "Change the script?".
+  const [asked, setAsked] = useState<RoleScript | ''>('');
   const control = game.controls.find((c) => c.action === 'setScript');
   if (!control) return null;
   const current = game.script ?? 'horrors';
@@ -224,6 +192,8 @@ function ScriptPicker({ game, submit, controlPending, socket }: SetupProps) {
             }
           : {}),
     }));
+  const change = (script: string) =>
+    void submit(control, { ...controlValues(control), script });
   return (
     <div className="roles-pick roles-pick-script">
       <BubblePicker
@@ -233,20 +203,42 @@ function ScriptPicker({ game, submit, controlPending, socket }: SetupProps) {
         value={current}
         disabled={!socket.connected || controlPending(control) !== 'idle'}
         onChange={(script) => {
-          if (script !== current)
-            void submit(control, { ...controlValues(control), script });
+          if (script === current) return;
+          if (game.roleSet || game.players.some((p) => p.role || p.curse))
+            setAsked(script as RoleScript);
+          else change(script);
         }}
       />
+      <AlertDialog
+        open={!!asked}
+        onOpenChange={(open) => {
+          if (!open) setAsked('');
+        }}
+      >
+        <AlertDialogContent className="action-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {asked && `Change to ${SCRIPTS[asked]}?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              The roles and curses you chose and placed are taken out.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <button
+              type="button"
+              className="danger"
+              onClick={() => {
+                change(asked);
+                setAsked('');
+              }}
+            >
+              Change script
+            </button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
-}
-
-/** Placing the role set on seats: each role and curse by tap or drag. */
-function SeatsStep(props: SetupProps) {
-  return <LobbySeatGrid {...props} />;
-}
-
-/** The Setup step: a card for each setup decision the role set needs. */
-function PicksStep({ game, refresh, socket }: SetupProps) {
-  return <SetupDecisionCards game={game} refresh={refresh} socket={socket} />;
 }

@@ -179,7 +179,6 @@ export function TableScreen({
                   timer,
                   clock,
                   button,
-                  refresh,
                   tab,
                   setActiveTab,
                   compact,

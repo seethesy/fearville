@@ -1,28 +1,54 @@
 'use client';
-// The Storyteller's Seats step: the To place card with the role set's roles
-// and curses that no seat holds, and every seat in seat order with its role
-// and curse. Tap a role or curse and then a seat's Place button (or the
-// chip already on that seat), or drag it onto a seat; both work from the
-// keyboard too, and Escape lets go. A role placed on a seat that has one
-// swaps: a role moved from another seat takes that seat's role with it, and
-// one from To place sends the old one back there (`assignRole`). Curses go
-// on Villagers and are saved as setup picks (`saveSetup`, `curse_<id>`). The
-// seat order changes here as on the Lobby tab; nobody is removed here.
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+// The Storyteller's Seats step: every player in seat order with their role
+// and curse, and the tray with those still to place. Drag a role or a curse
+// to a player, or tap it and then the player; both work from the keyboard
+// too, and Escape lets go. A role placed on a player who has one swaps: a
+// role moved from another player goes the other way, and one from the tray
+// sends the old one back there (`assignRole`). The tray takes a role or a
+// curse back. Curses go on Villagers and are saved as setup picks
+// (`saveSetup`, `curse_<id>`). The seat order changes here as on the Lobby
+// tab; nobody is removed here.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  PLACE_DRAG,
   PlaceChip,
   ToPlace,
+  TRAY,
   placeName,
   type PlaceItem,
 } from '@/components/role-assignment-palette';
-import { TablePlayers, type RowDrop } from '@/components/table-players';
+import {
+  TablePlayers,
+  isSeat,
+  seatPlace,
+  type SeatItem,
+} from '@/components/table-players';
+import { useDragPlace } from '@/hooks/use-drag-place';
+import { useSeatOrder } from '@/hooks/use-seat-order';
+import { postAction } from '@/hooks/use-live-save';
 import { useTableActions } from '@/hooks/use-table-actions';
 import { CURSES } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { type TableContext } from './display.tsx';
+import { landOnSeat, mayLand } from './host-ring.tsx';
+import { toPlace } from './setup-steps.ts';
 
 type Player = GameView['players'][number];
+type Held = PlaceItem | SeatItem;
+
+/** What a phone's fixed parts leave of the page, for a drag near an edge. */
+function edges() {
+  const dock = document
+    .querySelector('.seat-placement .to-place')
+    ?.getBoundingClientRect();
+  const top = document
+    .querySelector('.table-top')
+    ?.getBoundingClientRect().bottom;
+  const floats = !!dock && dock.top > window.innerHeight / 2;
+  return {
+    top: Math.max(0, Math.min(top ?? 0, 120)),
+    bottom: floats ? dock.top : window.innerHeight,
+  };
+}
 
 export function LobbySeatGrid({
   game,
@@ -31,6 +57,7 @@ export function LobbySeatGrid({
   actionPending,
   socket,
   roleError,
+  foot,
 }: Pick<
   TableContext,
   | 'game'
@@ -39,23 +66,30 @@ export function LobbySeatGrid({
   | 'actionPending'
   | 'socket'
   | 'roleError'
->) {
+> & {
+  /** The step's foot, which the tray stands on. */
+  foot: ReactNode;
+}) {
   const actionFetch = useTableActions();
+  const order = useSeatOrder({ game, refresh });
   const [held, setHeld] = useState<PlaceItem | null>(null);
-  const [over, setOver] = useState('');
-  // The seat whose curse waits for its ack.
+  // Why the held chip cannot go on the player tapped last.
+  const [refused, setRefused] = useState('');
+  // The player whose curse waits for its ack.
   const [cursing, setCursing] = useState('');
   const [error, setError] = useState('');
   // The chip to focus once the placed view arrives.
   const refocus = useRef('');
   const players = game.players.filter((p) => !p.departed);
-  const set = game.roleSet;
   const save = game.controls.find((c) => c.action === 'saveSetup');
-  const roleOn = new Set<string>(players.flatMap((p) => p.role || []));
-  const curseOn = new Set<string>(players.flatMap((p) => p.curse || []));
-  const roles = (set?.roles ?? []).filter((id) => !roleOn.has(id));
-  const curses = (set?.curses ?? []).filter((id) => !curseOn.has(id));
+  const left = toPlace(game);
   const offline = !socket.connected;
+
+  const hold = (item: PlaceItem | null) => {
+    setHeld(item);
+    setRefused('');
+    order.pick('');
+  };
 
   useEffect(() => {
     const key = refocus.current;
@@ -64,7 +98,7 @@ export function LobbySeatGrid({
       `.seat-placement [data-place-chip="${key}"]`,
     );
     if (chip) {
-      chip.focus();
+      chip.focus({ preventScroll: true });
       refocus.current = '';
     }
   }, [game]);
@@ -77,22 +111,22 @@ export function LobbySeatGrid({
       if (event.key !== 'Escape') return;
       event.preventDefault();
       setHeld(null);
+      setRefused('');
       document
         .querySelector<HTMLElement>(
           `.seat-placement [data-place-chip="${key}"]`,
         )
-        ?.focus();
+        ?.focus({ preventScroll: true });
     };
     document.addEventListener('keydown', letGo);
     return () => document.removeEventListener('keydown', letGo);
   }, [held]);
 
   /**
-   * Why the held chip can't go on this seat ('x' when the seat is where it
-   * came from), or ''. A curse's reason comes from the server's setup picks.
+   * Why a chip can't go on this player, or ''. A curse's reason comes from
+   * the server's setup picks.
    */
   function blockOf(item: PlaceItem, p: Player) {
-    if (item.from === p.id) return 'x';
     if (item.kind === 'role') return '';
     const option = save?.fields
       .find((f) => f.key === 'curse_' + item.id)
@@ -100,11 +134,12 @@ export function LobbySeatGrid({
     return option?.disabled ? (option.reason ?? 'Curses go on Villagers.') : '';
   }
 
-  async function placeCurse(item: PlaceItem, p: Player) {
+  /** Puts a curse on a player, or takes it off them ('' for nobody). */
+  async function placeCurse(item: PlaceItem, to: string) {
     if (!save) return;
-    setCursing(p.id);
+    setCursing(to || item.from);
     setError('');
-    // Every curse keeps its holder except the one moved and, on a seat that
+    // Every curse keeps its holder except the one moved and, on a player who
     // had another curse, that one: it goes where the moved one came from.
     const values: Record<string, string> = Object.fromEntries(
       CURSES.map((k) => [
@@ -112,13 +147,13 @@ export function LobbySeatGrid({
         players.find((q) => q.curse === k.id)?.id ?? '',
       ]),
     );
-    values['curse_' + item.id] = p.id;
-    if (p.curse && p.curse !== item.id) values['curse_' + p.curse] = item.from;
+    values['curse_' + item.id] = to;
+    const old = to && players.find((q) => q.id === to)?.curse;
+    if (old && old !== item.id) values['curse_' + old] = item.from;
     try {
-      const response = await actionFetch('/api/game', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      await postAction(
+        actionFetch,
+        {
           action: 'saveSetup',
           ...values,
           // The Fractured curse keeps its second role wherever it goes.
@@ -126,10 +161,9 @@ export function LobbySeatGrid({
             players.find((q) => q.curse === 'fractured')?.fractured ?? '',
           version: game.version,
           phaseToken: save.fields.find((f) => f.key === 'phaseToken')?.value,
-        }),
-      });
-      const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw Error(data.error || 'Could not place the curse.');
+        },
+        'Could not place the curse.',
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not place the curse.');
     } finally {
@@ -138,14 +172,37 @@ export function LobbySeatGrid({
     }
   }
 
-  function place(item: PlaceItem, p: Player) {
-    if (offline || blockOf(item, p)) return;
-    setHeld(null);
-    setOver('');
+  /** Lands a chip on a player, or back in the tray (''). */
+  function place(item: PlaceItem, to: string) {
+    if (offline || item.from === to) return;
+    hold(null);
     refocus.current = `${item.kind}:${item.id}`;
-    if (item.kind === 'role') void assignSeatRole(p.id, item.id);
-    else void placeCurse(item, p);
+    if (item.kind === 'curse') void placeCurse(item, to);
+    else if (to) void assignSeatRole(to, item.id);
+    else void assignSeatRole(item.from, '');
   }
+
+  const drag = useDragPlace<Held>({
+    disabled: offline,
+    edges,
+    accepts: (item, spot) => {
+      if (isSeat(item)) return !order.busy && mayLand(game, item.id, spot);
+      if (spot === TRAY) return !!item.from;
+      const p = players.find((q) => seatPlace(q.id) === spot);
+      return !!p && item.from !== p.id && !blockOf(item, p);
+    },
+    onDrop: (item, spot) => {
+      if (isSeat(item)) landOnSeat(order, item.id, spot);
+      else
+        place(
+          item,
+          spot === TRAY ? '' : spot.slice(seatPlace('').length),
+        );
+    },
+  });
+  // A dragged chip dims the players it cannot go on, as a held one does.
+  const dragged = isSeat(drag.dragging) ? null : drag.dragging;
+  const inHand = dragged ?? held;
 
   const busy = (p: Player) =>
     cursing === p.id ||
@@ -153,26 +210,12 @@ export function LobbySeatGrid({
   const same = (a: PlaceItem | null, b: PlaceItem) =>
     !!a && a.kind === b.kind && a.id === b.id;
 
-  // The chip being dragged. The page keeps its layout during a drag (only
-  // the seat under the pointer is outlined), so nothing moves under it.
-  const dragged = useRef<PlaceItem | null>(null);
-  function dragStart(event: DragEvent<HTMLButtonElement>, item: PlaceItem) {
-    if (offline) return event.preventDefault();
-    event.dataTransfer.setData(PLACE_DRAG, JSON.stringify(item));
-    event.dataTransfer.effectAllowed = 'move';
-    dragged.current = item;
-  }
-  const dragEnd = () => {
-    dragged.current = null;
-    setOver('');
-  };
-
   /** A chip: tap to hold it (again to let go), or tap with another held to place that one here. */
   const chip = (item: PlaceItem, p?: Player) => {
     const isHeld = same(held, item);
-    // A held chip of the same kind lands on this chip's seat.
+    // A held chip of the same kind lands on this chip's player.
     const onto = p && held && held.kind === item.kind && !isHeld ? held : null;
-    const blocked = !!onto && !!p && !!blockOf(onto, p);
+    const block = onto && p ? blockOf(onto, p) : '';
     const name = placeName(item);
     const what = item.kind === 'curse' ? `${name} curse` : name;
     return (
@@ -180,98 +223,76 @@ export function LobbySeatGrid({
         key={`${item.kind}:${item.id}`}
         item={item}
         held={isHeld}
-        target={!!onto && !blocked}
+        target={!!onto && !block}
+        blocked={!!block}
+        lifted={same(dragged, item)}
         pending={!!p && busy(p)}
-        disabled={offline || (!!p && busy(p)) || blocked}
+        disabled={offline || (!!p && busy(p))}
+        drag={drag.source(item)}
         label={
-          onto && p && !blocked
+          onto && p && !block
             ? `Place ${placeName(onto)} on ${p.name}`
             : `${what}, ${p ? `on ${p.name}` : 'not placed'}`
         }
         onClick={() => {
-          if (onto && p) place(onto, p);
-          else setHeld(isHeld ? null : item);
+          if (block) setRefused(block);
+          else if (onto && p) place(onto, p.id);
+          else hold(isHeld ? null : item);
         }}
-        onDragStart={(event) => dragStart(event, item)}
-        onDragEnd={dragEnd}
       />
     );
   };
 
-  /** Each seat's role and curse, or the Place button for the held one. */
+  /** Each player's role with the curse under it, or the button that takes the held one. */
   const slot = (p: Player) => {
-    const block = held ? blockOf(held, p) : 'x';
-    const placing =
-      held && !block && (held.kind === 'role' ? !p.role : !p.curse)
+    const block = held && held.from !== p.id ? blockOf(held, p) : '';
+    const free =
+      held &&
+      held.from !== p.id &&
+      (held.kind === 'role' ? !p.role : !!block || !p.curse)
         ? held
         : null;
     return (
       <span className="place-slot">
         {p.role ? (
           chip({ kind: 'role', id: p.role, from: p.id }, p)
-        ) : placing?.kind !== 'role' ? (
+        ) : free?.kind !== 'role' ? (
           <span className="place-empty">No role</span>
         ) : null}
         {p.curse && chip({ kind: 'curse', id: p.curse, from: p.id }, p)}
-        {placing && (
+        {free && (
           <button
             type="button"
-            className={'place-here' + (busy(p) ? ' action-pending' : '')}
-            aria-label={`Place ${placeName(placing)} on ${p.name}`}
+            className={
+              'place-here' +
+              (block ? ' is-blocked' : '') +
+              (busy(p) ? ' action-pending' : '')
+            }
+            aria-label={
+              block
+                ? `${placeName(free)} can’t go on ${p.name}: ${block}`
+                : `Place ${placeName(free)} on ${p.name}`
+            }
             disabled={offline || busy(p)}
-            onClick={() => place(placing, p)}
+            onClick={() => (block ? setRefused(block) : place(free, p.id))}
           >
-            Place {placeName(placing)}
+            {block ? 'Not here' : 'Place here'}
           </button>
         )}
-        {block && block !== 'x' && <span className="sr-only">{block}</span>}
       </span>
     );
   };
 
-  const rowDrop = (p: Player): RowDrop => {
-    const block = held ? blockOf(held, p) : '';
-    return {
-      className:
-        (over === p.id ? 'is-over' : '') +
-        (held && block && block !== 'x' ? ' is-blocked' : ''),
-      onDragOver: (event) => {
-        if (!event.dataTransfer.types.includes(PLACE_DRAG)) return;
-        if (dragged.current && blockOf(dragged.current, p)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        if (over !== p.id) setOver(p.id);
-      },
-      onDragLeave: (event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node))
-          setOver((current) => (current === p.id ? '' : current));
-      },
-      onDrop: (event) => {
-        const raw = event.dataTransfer.getData(PLACE_DRAG);
-        if (!raw) return;
-        event.preventDefault();
-        setOver('');
-        place(JSON.parse(raw) as PlaceItem, p);
-      },
-    };
-  };
-
-  const hint = held
-    ? held.kind === 'curse'
-      ? `Choose a Villager’s seat for the ${placeName(held)} curse, or tap it again to let go.`
-      : `Choose a seat for the ${placeName(held)}, or tap it again to let go.`
-    : undefined;
+  const say =
+    refused ||
+    (held &&
+      (held.kind === 'curse'
+        ? `Choose a Villager for the ${placeName(held)} curse.`
+        : `Choose a player for the ${placeName(held)}.`)) ||
+    '';
 
   return (
-    <div className="seat-placement">
-      <ToPlace
-        roles={roles}
-        curses={curses}
-        placedRoles={(set?.roles ?? []).length - roles.length}
-        placedCurses={(set?.curses ?? []).length - curses.length}
-        hasSet={!!set}
-        chip={(item) => chip(item)}
-      />
+    <div className="seat-placement" ref={drag.area}>
       <section className="panel seat-placement-seats" aria-label="Seats">
         {(roleError || error) && (
           <p className="error" role="alert">
@@ -280,13 +301,49 @@ export function LobbySeatGrid({
         )}
         <TablePlayers
           game={game}
-          refresh={refresh}
-          mode="order"
+          order={order}
+          drag={drag}
           slot={slot}
-          rowDrop={rowDrop}
-          hint={hint}
+          rowState={(p) =>
+            !inHand || inHand.from === p.id
+              ? undefined
+              : blockOf(inHand, p)
+                ? 'blocked'
+                : 'open'
+          }
         />
       </section>
+      <div className="seat-dock">
+        {(left.roles.length > 0 ||
+          left.curses.length > 0 ||
+          !!held ||
+          !!dragged) && (
+          <ToPlace
+            roles={left.roles}
+            curses={left.curses}
+            over={drag.over === TRAY}
+            say={say}
+            chip={(item) => chip(item)}
+            takeOff={
+              (held?.from || dragged?.from) && (
+                <button
+                  type="button"
+                  className="place-here"
+                  aria-label={
+                    held
+                      ? `Take ${placeName(held)} off ${players.find((p) => p.id === held.from)?.name}`
+                      : undefined
+                  }
+                  onClick={() => held && place(held, '')}
+                >
+                  Take it back
+                </button>
+              )
+            }
+          />
+        )}
+        {foot}
+      </div>
     </div>
   );
 }

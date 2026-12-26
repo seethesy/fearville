@@ -122,9 +122,15 @@ export function actionMethod(
           )
         ) {
           requireThat(viewer.host, 'Only the Storyteller can do that.');
+          // The lobby's setup saves at every tap, the whole of it each time:
+          // the last one sent is kept, whatever else has changed.
+          const live =
+            c.action === 'configureRite' &&
+            g.phase === 'lobby' &&
+            c.phaseToken === `${g.day}:${g.night}:${g.phase}`;
           if (c.epoch === undefined || c.night === undefined)
             requireThat(
-              c.version === version,
+              live || c.version === version,
               'The table changed. Refresh setup before saving.',
             );
           else

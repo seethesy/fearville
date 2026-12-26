@@ -232,7 +232,6 @@ void test('a setup command from an older revision applies only while nothing it 
     'configure',
     'setScript',
     'setRoleDistribution',
-    'setRoleSet',
     'randomAssign',
     'shuffleRoles',
     'end',
@@ -243,6 +242,12 @@ void test('a setup command from an older revision applies only while nothing it 
       true,
       action,
     );
+  // The role set is sent whole at every tap: the last one sent is kept,
+  // whatever revision its tap was made on.
+  assert.equal(
+    canApplyLatest(host, { action: 'setRoleSet', version: 3 }),
+    true,
+  );
   // The organizer's start at a table the server runs is a player's
   // command decided on the same thing, so it follows the same rule, and
   // it is never applied to a table whose seats changed since it was sent.

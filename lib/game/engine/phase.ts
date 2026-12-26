@@ -14,9 +14,18 @@ export const UNSAVED: ReadonlySet<string> = new Set<keyof Game>([
   'recaps',
   'online',
 ]);
+// The role set and the Night Rite's settings save at every tap: a run of them
+// in the lobby is one decision, and undoing it takes back the whole run.
+const RUNS = ['setRoleSet', 'Night Rite: configureRite'];
 export function snapshot(g: Game, text: string, at: number) {
   // Automatic play has no rewind, so it keeps no snapshots.
   if (g.director) return;
+  if (
+    g.phase === 'lobby' &&
+    RUNS.includes(text) &&
+    g.history.at(-1)?.text === text
+  )
+    return;
   const state = Object.fromEntries(
     Object.entries(g).filter(([key]) => !UNSAVED.has(key)),
   );

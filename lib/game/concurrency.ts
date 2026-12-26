@@ -10,6 +10,8 @@ const safeHostActions = new Set([
   'assignRole',
   // Names one preset, checked against the current table size.
   'choosePreset',
+  // Carries the whole role set, so the last one sent is the one kept.
+  'setRoleSet',
   // Names the player and the seat they end in; the others keep their order.
   'moveSeat',
   'setPlayerStatus',
@@ -30,7 +32,6 @@ const revisionHostActions = new Set([
   'start',
   'setScript',
   'setRoleDistribution',
-  'setRoleSet',
   'randomAssign',
   'shuffleRoles',
   'end',

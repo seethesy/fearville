@@ -194,17 +194,16 @@ export function setupCommand(
 
     case 'setRoleSet': {
       requireThat(g.phase === 'lobby', 'Edit the role set in the lobby.');
+      // Saved at every tap, so it may hold too few characters or too many
+      // for now: the setup checks say so until it fits the table.
       const roles = Array.isArray(c.roles) ? c.roles : [];
       requireThat(
-        roles.length > 0 &&
-          roles.length <= g.players.length &&
-          roles.every(
-            (id) =>
-              typeof id === 'string' &&
-              scriptRoles(g.script).some((r) => r.id === id),
-          ) &&
-          new Set(roles).size === roles.length,
-        `Choose up to ${g.players.length} different characters from this script.`,
+        roles.every(
+          (id) =>
+            typeof id === 'string' &&
+            scriptRoles(g.script).some((r) => r.id === id),
+        ) && new Set(roles).size === roles.length,
+        'Choose different characters from this script.',
       );
       const curses = Array.isArray(c.curses) ? c.curses : [];
       requireThat(
@@ -226,7 +225,10 @@ export function setupCommand(
         curses: curses as string[],
       };
       const cleared = clearSeatsOutside(g, g.roleSet.roles, g.roleSet.curses);
-      log(g, 'Updated the role set.', now);
+      if (!roles.length && !curses.length) delete g.roleSet;
+      // A run of taps is one line of the log.
+      if (g.log.at(-1)?.text !== 'Updated the role set.')
+        log(g, 'Updated the role set.', now);
       return (
         `Saved a role set of ${roles.length} character${roles.length === 1 ? '' : 's'}.` +
         (cleared
