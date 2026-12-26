@@ -28,7 +28,7 @@ export function ScoreCard({
         <div className="score-card">
           <dl>
             <div>
-              <dt>Time · {clockText(result.active)}</dt>
+              <dt>Time · {clockText(score.duration ?? result.active)}</dt>
               <dd>{score.time.toLocaleString('en-US')}</dd>
             </div>
             <div>

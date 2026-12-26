@@ -60,6 +60,7 @@ type AttemptRow = Clock & {
   board_key: string;
   replay: number;
   score: string | null;
+  score_ms: number | null;
   puzzle: string;
   steps: string;
   seq: number;
@@ -335,6 +336,7 @@ export async function startAttempt(
   const row: AttemptRow = {
     replay: 0,
     score: null,
+    score_ms: null,
     id: crypto.randomUUID(),
     account: owner.account,
     source: wanted.source,
@@ -435,9 +437,16 @@ export async function reopenAttempt(
     const clock = reopened(row, now);
     const { meta } = await db
       .prepare(
-        `UPDATE puzzle_attempts SET holder=?,active=?,since=NULL,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
+        `UPDATE puzzle_attempts SET holder=?,active=?,score_ms=?,since=NULL,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
       )
-      .bind(holder, clock.active, now, now + UNFINISHED_MS, ...asRead(row))
+      .bind(
+        holder,
+        clock.active,
+        (row.score_ms ?? row.active) + (clock.active - row.active),
+        now,
+        now + UNFINISHED_MS,
+        ...asRead(row),
+      )
       .run();
     if (meta.changes) return attemptView(db, { ...row, ...clock, holder });
   }
@@ -493,19 +502,26 @@ export async function playAttempt(
       const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
       const points = scorePuzzle(
         row.level,
-        next.active,
+        next.score_ms ?? next.active,
         puzzle.board?.par ?? puzzle.lab?.par,
         next.moves,
         next.checks,
       );
-      next.score = JSON.stringify({ version: scoreVersion, points });
+      next.score = JSON.stringify({
+        version: scoreVersion,
+        points: {
+          ...points,
+          ...(next.score_ms !== next.active ? { duration: next.score_ms } : {}),
+        },
+      });
       total = points.total;
     }
     const { meta } = await db
       .prepare(
-        `UPDATE puzzle_attempts SET score=?,total=?,guest_solve=?,steps=?,seq=?,notes=?,moves=?,checks=?,active=?,since=?,solved=?,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
+        `UPDATE puzzle_attempts SET score_ms=?,score=?,total=?,guest_solve=?,steps=?,seq=?,notes=?,moves=?,checks=?,active=?,since=?,solved=?,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
       )
       .bind(
+        next.score_ms,
         next.score,
         total,
         next.score && !row.account ? 1 : null,
@@ -557,19 +573,18 @@ function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
     throw new UserError(
       'This puzzle has all the moves it can hold. Reset it to go on.',
     );
-  // During ordinary play no duration from a client can shorten a solve.
-  // Reconcile an explicit pause or a gap long enough to miss a heartbeat.
-  const gap = now - row.updated;
-  const idle =
-    (gap >= SILENCE_MS || (!run?.solved && word.run === false)) &&
-    (word.idle ?? 0) <= gap
-      ? word.idle
-      : undefined;
+  // The play clock reconciles delayed offline pauses. Competitive time
+  // counts only intervals the server observed while the clock was running.
+  const scoreMs =
+    (row.score_ms ?? row.active) +
+    (row.since === null ? 0 : Math.max(0, now - row.since));
+  const idle = (word.idle ?? 0) <= now - row.updated ? word.idle : undefined;
   const clock = word.run
     ? started(row, now, row.updated, idle)
     : heard(row, now, idle);
   return {
     ...row,
+    score_ms: scoreMs,
     ...(run?.solved || word.run === false ? stopped(clock) : clock),
     updated: now,
     steps: kept,

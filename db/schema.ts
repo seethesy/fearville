@@ -765,6 +765,7 @@ export const puzzleAttempts = sqliteTable(
     created: integer('created').notNull(),
     updated: integer('updated').notNull(),
     score: text('score'),
+    scoreMs: integer('score_ms'),
     total: integer('total'),
     guestSolve: integer('guest_solve'),
     // Null for an account's solved attempt, which is kept.

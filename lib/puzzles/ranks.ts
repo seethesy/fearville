@@ -31,7 +31,7 @@ export async function ranks(
   )
     throw new UserError('Choose a ranking.');
   const { value, order, average } = metrics[key as keyof typeof metrics];
-  // Only eligible attempts enter the covering index. For a record, use the
+  // Only eligible attempts enter the ranking index. For a record, use the
   // earliest solve at that value. A mean is reached on the latest solve.
   const visibility =
     scope === 'everyone'
@@ -41,7 +41,7 @@ export async function ranks(
     .prepare(`WITH links AS (
 SELECT addressee AS other,status FROM friendships WHERE requester=?1
 UNION ALL SELECT requester,status FROM friendships WHERE addressee=?1),
-eligible AS NOT MATERIALIZED (SELECT account,total,active,solved FROM puzzle_attempts WHERE pattern=?2 AND account IS NOT NULL AND replay=0 AND guest_solve IS NULL AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL AND (?3=0 OR level=?3)),
+eligible AS NOT MATERIALIZED (SELECT account,total,COALESCE(score_ms,active) AS active,solved FROM puzzle_attempts WHERE pattern=?2 AND account IS NOT NULL AND replay=0 AND guest_solve IS NULL AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL AND (?3=0 OR level=?3)),
 grouped AS (SELECT account,${value} AS value,MAX(solved) AS latest FROM eligible GROUP BY account HAVING COUNT(*)>=${average ? 5 : 1}),
 visible AS (SELECT g.account,g.value,${average ? 'g.latest' : '(SELECT MIN(e.solved) FROM eligible e WHERE e.account=g.account AND e.' + (key === 'best' ? 'total' : 'active') + '=g.value)'} AS reached
 FROM grouped g LEFT JOIN account_settings s ON s.account=g.account

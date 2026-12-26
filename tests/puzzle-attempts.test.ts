@@ -615,7 +615,8 @@ void test('a connected solve cannot report its own elapsed time or revise a stor
     const { id } = await r.start(ann, { ...free, level }, 0);
     const word = { id, steps: r.solution(id), idle: 10000 };
     const answer = await r.play(ann, word, 10000);
-    assert.equal(answer.active, 10000);
+    assert.equal(answer.score?.time, level === 1 ? 29000 : 29083);
+    assert.equal(answer.score?.duration ?? answer.active, 10000);
     assert.deepEqual(await r.play(ann, word, 30000), answer);
     const replay = await r.start(ann, { ...free, level }, 31000);
     assert.equal(
@@ -654,4 +655,20 @@ void test('a saved campaign stays out of challenges and replay survives removal'
   assert.deepEqual(replay.puzzle, first.puzzle);
   assert.equal(replay.active, 0);
   await assert.rejects(r.start(bob, { ...free, replayOf: saved.id }, 800));
+});
+
+void test('reported offline pauses never reduce competitive time or points lost', async () => {
+  const r = room();
+  const { id } = await r.start(ann, free, 0);
+  await r.play(ann, { id, run: false, idle: 5000 }, 5000);
+  await r.play(ann, { id, run: true }, 25000);
+  const result = await r.play(
+    ann,
+    { id, idle: 60000, steps: r.solution(id) },
+    85000,
+  );
+  assert.equal(result.score?.time, 23500);
+  assert.equal(result.score?.duration, 65000);
+  const [stats] = (await r.shelf(ann, 90000)).results!;
+  assert.equal(stats.fastest, 65000);
 });

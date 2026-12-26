@@ -64,7 +64,7 @@ export async function puzzleShelf(
       : null,
     db
       .prepare(
-        `SELECT pattern,level,COUNT(*) played, MAX(total) best, AVG(total) average, MIN(active) fastest, AVG(active) meanTime FROM puzzle_attempts WHERE ${OWNED} AND replay=0 AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL AND (expires IS NULL OR expires>?3) GROUP BY pattern,level`,
+        `SELECT pattern,level,COUNT(*) played, MAX(total) best, AVG(total) average, MIN(COALESCE(score_ms,active)) fastest, AVG(COALESCE(score_ms,active)) meanTime FROM puzzle_attempts WHERE ${OWNED} AND replay=0 AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL AND (expires IS NULL OR expires>?3) GROUP BY pattern,level`,
       )
       .bind(...mine, now)
       .all<Results>(),

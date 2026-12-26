@@ -34,6 +34,7 @@ export type AttemptNotes = { marked?: string[]; squares?: string[] };
 
 /** Where an attempt stands, as every answer about it says. */
 export type PuzzleScore = {
+  /** Server duration when it differs from the offline play clock. */ duration?: number;
   time: number;
   effort: number;
   modifier: number;
