@@ -30,6 +30,8 @@ import {
   playerRange,
   type RoleScript,
 } from '@/lib/game/types';
+import { unseatedText } from '@/lib/game/seat-order';
+import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
 import { LobbySeatGrid } from './lobby-seat-grid.tsx';
 import { controlValues } from './pending.ts';
@@ -77,6 +79,7 @@ export function SetupTab(props: SetupProps) {
           <SetupFoot
             label={s.next}
             line={stepLine(game, s.key)}
+            counted={s.key === 'seats' && !unseatedText(game.players)}
             onNext={() =>
               i < STEPS.length - 1 ? go(STEPS[i + 1].key) : setActiveTab('flow')
             }
@@ -109,15 +112,21 @@ export function SetupTab(props: SetupProps) {
 function SetupFoot({
   label,
   line,
+  counted,
   onNext,
 }: {
   label: string;
   line: string;
+  /** The page already shows how much is left: only a screen reader hears it. */
+  counted: boolean;
   onNext: () => void;
 }): ReactNode {
   return (
     <div className="setup-foot">
-      <p className="setup-missing" aria-live="polite">
+      <p
+        className={cn('setup-missing', counted && 'sr-only')}
+        aria-live="polite"
+      >
         {line && <GlossaryText text={line} />}
       </p>
       <button type="button" className="primary" onClick={onNext}>

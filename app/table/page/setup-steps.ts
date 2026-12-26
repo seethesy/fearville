@@ -8,6 +8,7 @@ import {
 } from '../../../lib/game/types.ts';
 import { unseatedText } from '../../../lib/game/seat-order.ts';
 import type { GameView } from '@/lib/game/view';
+import { setupDecisions } from './setup-decisions.ts';
 
 // The Storyteller's setup: four steps, in any order. A step has something
 // left to do while the server reports a setup check for it
@@ -164,6 +165,13 @@ export function stepLine(game: GameView, step: SetupStep): string {
       left.curses.length ? some(left.curses.length, 'curse') : '',
     ].filter(Boolean);
     if (parts.length) return `${both(parts)} left to place.`;
+    const bare = game.players.filter((p) => !p.departed && !p.role).length;
+    if (bare) return `${some(bare, 'player')} without a role.`;
+  }
+  if (step === 'setup') {
+    const open = setupDecisions(game).filter((d) => !d.done);
+    if (open.length)
+      return `Still to choose: ${both(open.map((d) => d.title))}.`;
   }
   if (step === 'rite' && game.rite?.host) {
     const placed = new Set(game.rite.plans.flatMap((p) => p.members));

@@ -111,7 +111,7 @@ export function RiteSettings({
     <>
       <button
         type="button"
-        className="rite-rules"
+        className="rite-chosen"
         aria-label={`Night Rite settings: ${settingsLine(config)}`}
         onClick={() => setOpen(true)}
       >

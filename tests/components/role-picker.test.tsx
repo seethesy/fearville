@@ -9,98 +9,143 @@ import {
 } from '@/hooks/use-table-actions';
 import type { GameView } from '@/lib/game/view';
 
-/** The picker at a 12-seat lobby whose saves are answered by `answer`. */
+type RoleSet = NonNullable<GameView['roleSet']>;
+
+/**
+ * The picker at a 12-seat lobby whose saves are answered by `answer`. The
+ * table keeps a set it accepts and shows it at the next refresh.
+ */
 async function open(
   answer: () => Response | Promise<Response>,
-  {
-    roleSet,
-    online = true,
-  }: { roleSet?: GameView['roleSet']; online?: boolean } = {},
+  { roleSet, online = true }: { roleSet?: RoleSet; online?: boolean } = {},
 ) {
-  const game = { ...inject('tables').lobby, roleSet: roleSet ?? null };
-  const send = vi.fn<TableActionFetch>(async () => answer());
-  const refresh = vi.fn(async () => {});
-  await render(
+  const table = { ...inject('tables').lobby, roleSet: roleSet ?? null };
+  const { version } = table;
+  const sent: Record<string, unknown>[] = [];
+  const send = vi.fn<TableActionFetch>(async (_, request) => {
+    const set = JSON.parse(request?.body as string) as RoleSet;
+    sent.push({ ...set });
+    const response = await answer();
+    if (response.ok)
+      table.roleSet = { preset: null, roles: set.roles, curses: set.curses };
+    return response;
+  });
+  const picker = () => (
     <TableOnline.Provider value={online}>
       <TableActions.Provider value={send}>
-        <RolePicker game={game} refresh={refresh} />
+        <RolePicker game={{ ...table }} refresh={refresh} />
       </TableActions.Provider>
-    </TableOnline.Provider>,
+    </TableOnline.Provider>
   );
-  return { game, send, refresh };
+  const refresh = async () => {
+    table.version += 1;
+    await screen.rerender(picker());
+  };
+  const screen = await render(picker());
+  return { version, table, send, sent, refresh };
 }
 
-const pill = (name: string) => page.getByRole('button', { name, exact: true });
-const save = page.getByRole('button', { name: /^(Save role set|Saving…)$/ });
-const count = (text: string) => page.getByText(text, { exact: true });
+const tile = (name: string) => page.getByRole('button', { name, exact: true });
+const heading = (name: RegExp) => page.getByRole('heading', { name });
 
-test('taps choose and drop roles and curses, and the counts follow', async () => {
-  await open(() => Response.json({}));
-  await expect.element(count('0 / 12 selected')).toBeVisible();
-  await expect.element(save).toBeDisabled();
-
-  await pill('Doctor').click();
-  await pill('Monster').click();
-  await pill('Drunk').click();
-  await expect.element(pill('Doctor')).toHaveAttribute('aria-pressed', 'true');
-  await expect.element(count('2 / 12 selected')).toBeVisible();
+test('a tap chooses or drops a role or a curse, counts it and saves it', async () => {
+  const { version, send, sent } = await open(() => Response.json({}));
+  await tile('Doctor').click();
+  await expect.element(tile('Doctor')).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(heading(/^Villagers · 1 \/ /)).toBeVisible();
   await expect
-    .element(page.getByRole('heading', { name: /^Villagers · 1 \/ / }))
-    .toBeVisible();
-  await expect
-    .element(page.getByRole('heading', { name: /^Curses to place · 1/ }))
-    .toBeVisible();
-
-  await pill('Doctor').click();
-  await expect.element(pill('Doctor')).toHaveAttribute('aria-pressed', 'false');
-  await expect.element(count('1 / 12 selected')).toBeVisible();
+    .poll(() => sent)
+    .toEqual([
+      { action: 'setRoleSet', roles: ['doctor'], curses: [], version },
+    ]);
+  expect(send.mock.calls[0][0]).toBe('/api/game');
 });
 
-test('Save sends the role set with the table’s version and waits for the answer', async () => {
-  const answer = Promise.withResolvers<Response>();
-  const { game, send, refresh } = await open(() => answer.promise, {
-    roleSet: { preset: null, roles: ['doctor', 'monster'], curses: ['drunk'] },
-  });
-  await expect.element(count('2 / 12 selected')).toBeVisible();
-  await save.click();
-  await expect.element(save).toHaveTextContent('Saving…');
-  await expect.element(save).toBeDisabled();
-  await expect.element(pill('Judge')).toBeDisabled();
-  expect(send).toHaveBeenCalledOnce();
-  const [url, request] = send.mock.calls[0];
-  expect(url).toBe('/api/game');
-  expect(JSON.parse(request?.body as string)).toEqual({
-    action: 'setRoleSet',
-    roles: ['doctor', 'monster'],
-    curses: ['drunk'],
-    version: game.version,
-  });
-  expect(refresh).not.toHaveBeenCalled();
+test('taps while a save is out go together in the next one, and the last choice stays', async () => {
+  const first = Promise.withResolvers<Response>();
+  const answers = [first.promise];
+  const { table, sent, refresh } = await open(
+    () => answers.shift() ?? Response.json({}),
+  );
+  await tile('Doctor').click();
+  await tile('Monster').click();
+  await tile('Drunk').click();
+  await tile('Doctor').click();
+  await expect.element(tile('Doctor')).toHaveAttribute('aria-pressed', 'false');
+  expect(sent).toHaveLength(1);
 
-  answer.resolve(Response.json({}));
-  await expect.element(save).toHaveTextContent('Save role set');
-  expect(refresh).toHaveBeenCalledOnce();
+  // The table shows the first save: the later taps stay.
+  table.roleSet = { preset: null, roles: ['doctor'], curses: [] };
+  await refresh();
+  await expect.element(tile('Doctor')).toHaveAttribute('aria-pressed', 'false');
+  first.resolve(Response.json({}));
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toMatchObject({ roles: ['monster'], curses: ['drunk'] });
+  await expect.element(tile('Monster')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a refused save shows the server’s reason and keeps the choice', async () => {
-  const { refresh } = await open(
+test('a refused save puts the tile back and says why', async () => {
+  await open(
     () => Response.json({ error: 'The game has started.' }, { status: 409 }),
     { roleSet: { preset: null, roles: ['doctor'], curses: [] } },
   );
-  await save.click();
+  await tile('Judge').click();
   await expect
     .element(page.getByRole('alert'))
     .toHaveTextContent('The game has started.');
-  await expect.element(count('1 / 12 selected')).toBeVisible();
-  await expect.element(save).toBeEnabled();
-  expect(refresh).not.toHaveBeenCalled();
+  await expect.element(tile('Judge')).toHaveAttribute('aria-pressed', 'false');
+  await expect.element(tile('Doctor')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('nothing can be changed or saved while the table is out of reach', async () => {
+test('chosen and needed stand together for every side, and too many are marked', async () => {
+  await open(() => Response.json({}), {
+    roleSet: {
+      preset: null,
+      roles: ['doctor', 'monster', 'ghoul'],
+      curses: ['drunk'],
+    },
+  });
+  const counts = page.getByRole('list', { name: 'Chosen and needed' });
+  await expect.element(counts).toBeVisible();
+  const states = counts
+    .getByRole('listitem')
+    .elements()
+    .map((el) => [
+      el.querySelector('span')?.textContent,
+      el.getAttribute('data-state'),
+    ]);
+  expect(states).toEqual([
+    ['Villagers', 'short'],
+    ['Travelers', 'short'],
+    ['Haunts', 'short'],
+    ['Horrors', 'over'],
+    ['Curses', 'short'],
+  ]);
+});
+
+test('four tiles stand across the smallest phone with every name inside its tile', async () => {
+  await page.viewport(320, 600);
+  await open(() => Response.json({}));
+  const villagers = page.getByRole('group', { name: 'Villagers' }).element();
+  const tiles = [...villagers.querySelectorAll('.role-button')];
+  const tops = tiles.map((el) => Math.round(el.getBoundingClientRect().top));
+  expect(tops.filter((top) => top === tops[0])).toHaveLength(4);
+  const all = [...document.querySelectorAll<HTMLElement>('.role-button-name')];
+  expect(all.length).toBeGreaterThan(20);
+  for (const name of all) {
+    expect(name.scrollWidth, name.textContent ?? '').toBeLessThanOrEqual(
+      name.clientWidth,
+    );
+    expect(parseFloat(getComputedStyle(name).fontSize)).toBeGreaterThanOrEqual(
+      13,
+    );
+  }
+});
+
+test('nothing can be changed while the table is out of reach', async () => {
   await open(() => Response.json({}), {
     roleSet: { preset: null, roles: ['doctor'], curses: [] },
     online: false,
   });
-  await expect.element(pill('Doctor')).toBeDisabled();
-  await expect.element(save).toBeDisabled();
+  await expect.element(tile('Doctor')).toBeDisabled();
 });

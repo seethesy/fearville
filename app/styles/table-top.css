@@ -214,4 +214,17 @@
   .phase-band h1 {
     font-size: clamp(2.125rem, 10.8vw, 2.625rem);
   }
+  /* The lanterns under it name the open step, so a phone gives them the
+     title's room; a screen reader still reads it. */
+  .phase-band.is-setup {
+    margin-bottom: 10px;
+  }
+  .phase-band.is-setup h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

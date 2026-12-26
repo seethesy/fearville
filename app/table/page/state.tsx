@@ -410,7 +410,7 @@ export function useTableState() {
       if (data.game) applyGame(data.game);
       else await untilVersion(data.version);
       playSound('host.role.assign');
-      setNotice(data.summary ?? 'Character assigned.');
+      setNotice('');
     } catch (e) {
       setRoleError(
         e instanceof Error ? e.message : 'Could not assign the character.',

@@ -84,7 +84,7 @@ export function RoleButton({
     return () => document.removeEventListener('pointerdown', away);
   }, [pinned]);
   // The card opens under its tile, or above it where the page's foot would
-  // cover it.
+  // cover it, and never past the right edge of its grid.
   useLayoutEffect(() => {
     const tile = wrap.current?.getBoundingClientRect();
     const card = document.getElementById(cardId);
@@ -92,9 +92,11 @@ export function RoleButton({
     const foot =
       document.querySelector('.setup-foot')?.getBoundingClientRect().top ??
       window.innerHeight;
-    const height = card.getBoundingClientRect().height;
-    if (tile.bottom + GAP + height > foot && tile.top - GAP - height > 0)
-      card.style.translate = `0 ${-(height + tile.height + 2 * GAP)}px`;
+    const { height, right } = card.getBoundingClientRect();
+    const edge = wrap.current?.parentElement?.getBoundingClientRect().right;
+    const above =
+      tile.bottom + GAP + height > foot && tile.top - GAP - height > 0;
+    card.style.translate = `${Math.min(0, (edge ?? right) - right)}px ${above ? -(height + tile.height + 2 * GAP) : 0}px`;
   }, [open, cardId]);
 
   const r = curse ? undefined : role(id);

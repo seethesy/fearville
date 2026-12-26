@@ -14,6 +14,7 @@ import { UiText } from '@/components/ui-text';
 import { showNotice } from '@/components/short-notice';
 import { shareInvite } from '@/components/share-invite';
 import { ClockControls } from './clock-controls.tsx';
+import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
 import { DAY_PHASES } from './next-action.ts';
 import { SeatedChip } from './seated-chip.tsx';
@@ -69,7 +70,11 @@ export function PhaseBanner({
     return <LobbyBand game={game} title={title} />;
   return (
     <div
-      className={sign && !page ? 'phase-band is-changing' : 'phase-band'}
+      className={cn(
+        'phase-band',
+        sign && !page && 'is-changing',
+        game.phase === 'lobby' && tab === 'seats' && 'is-setup',
+      )}
       data-page={page ? '' : undefined}
     >
       {sign && <PhaseSign key={sign} name={title} />}

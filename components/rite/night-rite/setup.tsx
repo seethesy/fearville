@@ -284,27 +284,29 @@ function Vigils({
             : 'Drag a player to a vigil, or tap the player and then the vigil.'}
         </p>
       </div>
-      {(loose.length > 0 || held?.from || drag.dragging?.from) && (
-        <section
-          className="panel rite-loose"
-          aria-label="Not in a vigil"
-          data-drop="none"
-          data-over={drag.over === 'none' || undefined}
-        >
-          <h3>
-            Not in a vigil <span className="figure">{loose.length}</span>
-          </h3>
-          <div className="place-chips">
-            {loose.map((p) => chip(p.id, ''))}
-            {held?.from &&
-              placeHere(
+      {/* Always there, so nothing moves under a finger that picks one up. */}
+      <section
+        className="panel rite-loose"
+        aria-label="Not in a vigil"
+        data-drop="none"
+        data-over={drag.over === 'none' || undefined}
+      >
+        <h3>
+          Not in a vigil <span className="figure">{loose.length}</span>
+        </h3>
+        <div className="place-chips">
+          {loose.map((p) => chip(p.id, ''))}
+          {held?.from
+            ? placeHere(
                 `Take ${nameOf(held.id)} out of the vigil`,
                 () => move(held, ''),
                 'Take them out',
+              )
+            : !loose.length && (
+                <span className="place-empty">Everyone is in a vigil</span>
               )}
-          </div>
-        </section>
-      )}
+        </div>
+      </section>
       <ul className="rite-vigil-list">
         {teams.map((t, i) => {
           const open = !!held && held.from !== t.id && room(t) > 0;

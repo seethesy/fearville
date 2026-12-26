@@ -1,16 +1,112 @@
-/* The table's players list (components/table-players.tsx) and the
-   Storyteller's Lobby tab around it (app/table/page/host-lobby.tsx): rows in
-   seat order, then those with no seat yet. A seat number is a handle: tap it
-   and then another seat, drag it, or press the arrow keys on it. */
+/* The Storyteller's Lobby tab (app/table/page/host-lobby.tsx): the seats
+   round the fire, the way to the first night, and the players as rows
+   (components/table-players.tsx) in seat order, then those with no seat yet.
+   A seat number is a handle: tap it and then another seat, drag it, or press
+   the arrow keys on it. */
 .host-lobby {
   display: grid;
-  gap: 24px;
+  gap: 16px;
   align-items: start;
   margin-bottom: 32px;
 }
+.host-lobby > .panel {
+  min-width: 0;
+  margin: 0;
+}
+.lobby-fire {
+  min-width: 0;
+}
+/* The words stand under the fire. */
+.lobby-fire .ring-middle {
+  align-content: end;
+  padding-bottom: 8%;
+}
+.lobby-say {
+  margin: 0;
+  color: var(--bright);
+  font-weight: 700;
+  text-shadow:
+    0 1px 4px var(--night),
+    0 0 10px var(--night);
+}
+.lobby-say + button {
+  justify-self: center;
+  margin-top: 8px;
+}
+/* The table code to read out, between Copy and Share. */
+.lobby-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.lobby-code strong {
+  color: var(--gold-top);
+  font-size: clamp(2.875rem, 15vw, 3.875rem);
+  letter-spacing: 0.07em;
+  text-indent: 0.07em;
+  text-shadow:
+    0 0 22px color-mix(in srgb, var(--fire) 56%, transparent),
+    0 3px 6px var(--night);
+}
+.lobby-code .icon-button {
+  color: var(--bright);
+  filter: drop-shadow(0 2px 4px var(--night));
+}
+.lobby-code svg {
+  width: 25px;
+  height: 25px;
+}
+.phase-band.is-lobby {
+  margin-bottom: 20px;
+}
+.setup-path {
+  padding: 14px 14px 17px;
+}
+.setup-path > h2 {
+  margin: 0 0 10px;
+  font-size: 1.5625rem;
+  text-align: center;
+}
+.setup-lines {
+  display: grid;
+  gap: 6px;
+  margin: 12px 4px 0;
+  padding: 0;
+  list-style: none;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.setup-lines b {
+  color: var(--gold);
+}
+.setup-path .actions {
+  margin: 14px 0 0;
+}
+.setup-path .actions > * {
+  flex: 1 1 140px;
+}
+.setup-path .actions .primary {
+  flex-basis: 100%;
+  min-height: 60px;
+  font-size: 1.5625rem;
+}
+.host-seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px 12px 17px;
+}
+/* A computer: the seats beside the steps, and the players below them. */
 @media (min-width: 1000px) {
   .host-lobby {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .setup-path {
+    padding: 22px 24px 24px;
   }
 }
 .players-panel {
@@ -79,73 +175,75 @@
 .player-row > button {
   flex: none;
 }
-/* One Remove in every row: red words and a red line, so a long table is not
-   a wall of red. */
-.player-row > .danger {
-  background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--evil-line);
-  color: var(--evil-text);
-  text-shadow: none;
-}
-/* The player picked to move: lit, with a gold line. */
+/* The player picked to move, and the row that what is held lands on. */
 .player-row.is-picked {
   background: var(--amber);
   box-shadow: inset 0 0 0 1.5px var(--gold);
 }
-.player-row.is-over {
-  outline: 3px solid var(--gold);
-  outline-offset: -3px;
+.player-row[data-over] {
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
 }
-.player-row.is-dragging {
+/* What is held cannot go on this player. */
+.player-row[data-state='blocked'] {
   opacity: 0.5;
 }
+.player-row.is-dragging:not(.drag-ghost) {
+  opacity: 0.35;
+}
+.player-row.drag-ghost {
+  border: 0;
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+}
+/* The seat number with the dots to drag it by. */
 .seat-handle {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-width: 56px;
-  min-height: 44px;
-  padding: 0 12px 0 6px;
-  border: 1.5px solid var(--edge);
+  gap: 7px;
+  width: 50px;
+  min-height: 48px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
   border-radius: var(--shape-field);
-  background: var(--well);
-  color: var(--bright);
-  font-family: var(--font-figures);
-  font-weight: 700;
+  background: none;
+  color: var(--gold);
+  font: 700 1.5rem / 1 var(--font-figures);
   font-variant-numeric: tabular-nums;
-  font-size: 1.1875rem;
   cursor: grab;
-  touch-action: manipulation;
 }
-.seat-handle svg {
-  width: 16px;
-  height: 16px;
-  color: var(--muted-foreground);
+.seat-handle .grip {
+  flex: none;
+  color: var(--teal-line);
 }
-.seat-handle:hover {
-  border-color: var(--gold);
+.seat-handle > span {
+  min-width: 18px;
+  text-align: center;
+}
+@media (hover: hover) {
+  .seat-handle:hover {
+    color: var(--gold-top);
+  }
 }
 .seat-handle[aria-pressed='true'] {
-  border-color: var(--gold);
   background: var(--amber);
-  box-shadow: inset 0 0 0 1px var(--gold);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
   color: var(--gold-top);
 }
 .seat-handle.is-waiting {
+  width: auto;
+  min-height: 44px;
+  margin-left: 0;
   padding: 0 14px;
-  border-style: dashed;
-  color: var(--gold);
-  font-family: var(--font-geist-sans);
-  font-size: 0.9375rem;
-  cursor: pointer;
-}
-.seat-handle[aria-disabled='true'] {
-  cursor: not-allowed;
+  border: 2px dashed var(--gold-line);
+  font: 700 0.9375rem / 1 var(--font-geist-sans);
 }
 .seat-handle[aria-disabled='true']:not(.action-pending) {
   filter: grayscale(0.85) brightness(0.62);
+  cursor: not-allowed;
 }
 .seat-number {
   flex: none;
@@ -156,6 +254,21 @@
   color: var(--mute);
   font-size: 1.0625rem;
   text-align: right;
+}
+/* The ring's seats while a player is held: lit where they can go. */
+.ring-seat[data-open] .ring-picture {
+  filter: drop-shadow(0 0 5px var(--fire));
+}
+.ring-seat[data-over] .ring-picture,
+.ring-seat[aria-pressed='true'] .ring-picture {
+  filter: drop-shadow(0 0 2px var(--gold-top)) drop-shadow(0 0 10px var(--fire));
+}
+.ring-seat[aria-pressed='true'] .ring-name {
+  color: var(--gold);
+}
+button.ring-seat:disabled {
+  opacity: 1;
+  cursor: default;
 }
 .players-waiting {
   margin-top: 8px;
@@ -209,13 +322,38 @@
   height: 14px;
   color: var(--gold);
 }
-/* The narrowest phones: closer parts, so the name keeps its room. */
+/* A phone: the row's parts come closer, so the name keeps its room beside
+   the role chips. */
+@media (max-width: 800px) {
+  .players-panel {
+    padding: 15px 14px;
+  }
+  .seat-placement-seats {
+    padding: 8px 12px;
+  }
+  .player-row {
+    gap: 8px;
+  }
+  .player-row.has-slot .player-row-name {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
 @media (max-width: 359px) {
-  .players-panel .player-row {
+  .phase-band.is-setup .phase-meta {
+    column-gap: 8px;
+  }
+  .is-setup .phase-seated {
+    padding-inline: 8px;
+  }
+  .is-setup .phase-seated svg {
+    display: none;
+  }
+  .player-row.has-slot {
     gap: 6px;
   }
-  .players-panel .player-row > .danger {
-    padding: 8px 10px;
+  .player-row.has-slot .portrait-stage {
+    display: none;
   }
 }
 
@@ -272,13 +410,4 @@
   color: var(--gold);
   font-size: 0.8125rem;
   font-weight: 700;
-}
-/* The Storyteller's own row under the players in the lobby. */
-.storyteller-own {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  padding: 12px 0;
 }

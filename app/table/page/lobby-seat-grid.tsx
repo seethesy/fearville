@@ -209,8 +209,15 @@ export function LobbySeatGrid({
   /** A chip: tap to hold it (again to let go), or tap with another held to place that one here. */
   const chip = (item: PlaceItem, p?: Player) => {
     const isHeld = same(held, item);
-    // A held chip of the same kind lands on this chip's player.
-    const onto = p && held && held.kind === item.kind && !isHeld ? held : null;
+    // A held chip of the same kind lands on this chip's player, and a held
+    // curse on the role of a player who has none.
+    const onto =
+      p &&
+      held &&
+      held.from !== p.id &&
+      (held.kind === item.kind || (held.kind === 'curse' && !p.curse))
+        ? held
+        : null;
     const block = onto && p ? blockOf(onto, p) : '';
     const name = placeName(item);
     const what = item.kind === 'curse' ? `${name} curse` : name;
@@ -226,8 +233,10 @@ export function LobbySeatGrid({
         disabled={offline || (!!p && busy(p))}
         drag={drag.source(item)}
         label={
-          onto && p && !block
-            ? `Place ${placeName(onto)} on ${p.name}`
+          onto && p
+            ? block
+              ? `${placeName(onto)} can’t go on ${p.name}: ${block}`
+              : `Place ${placeName(onto)} on ${p.name}`
             : `${what}, ${p ? `on ${p.name}` : 'not placed'}`
         }
         onClick={() => {
@@ -239,45 +248,39 @@ export function LobbySeatGrid({
     );
   };
 
-  /** Each player's role with the curse under it, or the button that takes the held one. */
-  const slot = (p: Player) => {
-    const block = held && held.from !== p.id ? blockOf(held, p) : '';
-    const free =
-      held &&
-      held.from !== p.id &&
-      (held.kind === 'role' ? !p.role : !!block || !p.curse)
-        ? held
-        : null;
+  /** Where a role goes on a player without one: a button while a chip is held. */
+  const empty = (p: Player) => {
+    if (!held || held.from === p.id)
+      return <span className="place-empty">No role</span>;
+    const block = blockOf(held, p);
     return (
-      <span className="place-slot">
-        {p.role ? (
-          chip({ kind: 'role', id: p.role, from: p.id }, p)
-        ) : free?.kind !== 'role' ? (
-          <span className="place-empty">No role</span>
-        ) : null}
-        {p.curse && chip({ kind: 'curse', id: p.curse, from: p.id }, p)}
-        {free && (
-          <button
-            type="button"
-            className={
-              'place-here' +
-              (block ? ' is-blocked' : '') +
-              (busy(p) ? ' action-pending' : '')
-            }
-            aria-label={
-              block
-                ? `${placeName(free)} can’t go on ${p.name}: ${block}`
-                : `Place ${placeName(free)} on ${p.name}`
-            }
-            disabled={offline || busy(p)}
-            onClick={() => (block ? setRefused(block) : place(free, p.id))}
-          >
-            {block ? 'Not here' : 'Place here'}
-          </button>
-        )}
-      </span>
+      <button
+        type="button"
+        className={
+          'place-here' +
+          (block ? ' is-blocked' : '') +
+          (busy(p) ? ' action-pending' : '')
+        }
+        aria-label={
+          block
+            ? `${placeName(held)} can’t go on ${p.name}: ${block}`
+            : `Place ${placeName(held)} on ${p.name}`
+        }
+        disabled={offline || busy(p)}
+        onClick={() => (block ? setRefused(block) : place(held, p.id))}
+      >
+        {block ? 'No role' : 'Place here'}
+      </button>
     );
   };
+
+  /** Each player's role with the curse under it. */
+  const slot = (p: Player) => (
+    <span className="place-slot">
+      {p.role ? chip({ kind: 'role', id: p.role, from: p.id }, p) : empty(p)}
+      {p.curse && chip({ kind: 'curse', id: p.curse, from: p.id }, p)}
+    </span>
+  );
 
   const say =
     refused ||
