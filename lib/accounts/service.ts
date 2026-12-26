@@ -251,7 +251,7 @@ export async function accountView(r: Request) {
     .all<{ provider: string }>();
   const seats = await database()
     .prepare(
-      "SELECT a.id,a.code,a.player,a.host,json_extract(s.state,'$.phase') AS phase,json_extract(s.state,'$.hostName') AS hostName FROM account_seats a JOIN sessions s ON a.code=s.code WHERE a.account=? ORDER BY s.created DESC LIMIT 50",
+      "SELECT a.id,a.code,a.player,a.host,json_extract(s.state,'$.phase') AS phase,json_extract(s.state,'$.hostName') AS hostName,COALESCE(json_extract(s.state,'$.script'),'horrors') AS script,(SELECT COUNT(*) FROM json_each(s.state,'$.players') p WHERE json_extract(p.value,'$.departed') IS NOT 1) AS players FROM account_seats a JOIN sessions s ON a.code=s.code WHERE a.account=? ORDER BY s.created DESC LIMIT 50",
     )
     .bind(account.id)
     .all<{
@@ -261,6 +261,8 @@ export async function accountView(r: Request) {
       host: number;
       phase: string;
       hostName: string;
+      script: string;
+      players: number;
     }>();
   return {
     account,

@@ -1,5 +1,6 @@
 import { database } from '@/db';
 import { role, SCRIPTS } from '@/lib/game/types';
+import { ratingBlock } from './derive';
 import { levelProgress, STARTING_ELO } from './progression';
 
 export type Record = { wins: number; losses: number };
@@ -41,6 +42,13 @@ export type Stats = Breakdown & {
   survivalRate: number | null;
   storyteller: { games: number; rating: number | null; ratings: number };
 };
+type GamesPage = {
+  limit?: number;
+  offset?: number;
+  /** The time, to say which games the player can still rate. Left out for
+   * another viewer, who must not learn what a player rated. */
+  ratingsAt?: number;
+};
 export type RecentGame = {
   id: string;
   code: string;
@@ -63,6 +71,9 @@ export type RecentGame = {
   ratingBefore: number | null;
   averageOpponentElo: number | null;
   averageTeamElo: number | null;
+  /** The viewer played in it and can still rate its Storyteller. Only in the
+   * viewer's own history. */
+  canRate?: true;
 };
 type Aggregate = {
   script: string;
@@ -237,12 +248,16 @@ export async function gamesTogether(account: string) {
     rows.results.map((r) => [r.account, { games: r.n, last: r.last }]),
   );
 }
-export async function recentGames(account: string, limit = 20, offset = 0) {
+export async function recentGames(
+  account: string,
+  { limit = 20, offset = 0, ratingsAt }: GamesPage = {},
+) {
   const rows = await database()
     .prepare(
-      `SELECT g.id,g.code,g.host_name AS hostName,g.ended,g.started,g.players,g.winner,g.reason,g.script,g.ranked,p.role,p.team,p.won,CASE WHEN g.host_account=? THEN 1 ELSE 0 END AS storyteller,CASE WHEN g.host_account=? THEN g.host_xp ELSE p.base_xp+p.mvp_xp END AS xp,COALESCE(p.mvp_votes,0) AS mvpVotes,COALESCE(p.elo_delta,0) AS eloDelta,p.rating_before AS ratingBefore,p.opponent_rating AS averageOpponentElo,p.team_rating AS averageTeamElo FROM games g LEFT JOIN game_players p ON p.game=g.id AND p.account=? WHERE p.account=? OR g.host_account=? ORDER BY g.ended DESC,g.id DESC LIMIT ? OFFSET ?`,
+      `SELECT g.id,g.code,g.host_name AS hostName,g.ended,g.started,g.players,g.winner,g.reason,g.script,g.ranked,p.role,p.team,p.won,CASE WHEN g.host_account=? THEN 1 ELSE 0 END AS storyteller,CASE WHEN g.host_account=? THEN g.host_xp ELSE p.base_xp+p.mvp_xp END AS xp,COALESCE(p.mvp_votes,0) AS mvpVotes,COALESCE(p.elo_delta,0) AS eloDelta,p.rating_before AS ratingBefore,p.opponent_rating AS averageOpponentElo,p.team_rating AS averageTeamElo,g.host_account AS host,p.game IS NOT NULL AS played,json_extract(g.recap,'$.storyteller') IS 'ai' AS ai,EXISTS (SELECT 1 FROM storyteller_ratings r WHERE r.game=g.id AND r.rater=?) AS rated FROM games g LEFT JOIN game_players p ON p.game=g.id AND p.account=? WHERE p.account=? OR g.host_account=? ORDER BY g.ended DESC,g.id DESC LIMIT ? OFFSET ?`,
     )
     .bind(
+      account,
       account,
       account,
       account,
@@ -252,11 +267,27 @@ export async function recentGames(account: string, limit = 20, offset = 0) {
       Math.max(0, Math.floor(offset)),
     )
     .all<
-      Omit<RecentGame, 'roleName' | 'storyteller'> & { storyteller: number }
+      Omit<RecentGame, 'roleName' | 'storyteller' | 'canRate'> & {
+        storyteller: number;
+        host: string | null;
+        played: number;
+        ai: number;
+        rated: number;
+      }
     >();
-  return rows.results.map<RecentGame>((g) => ({
+  return rows.results.map<RecentGame>(({ host, played, ai, rated, ...g }) => ({
     ...g,
     roleName: g.role ? (role(g.role)?.name ?? g.role) : null,
     storyteller: !!g.storyteller,
+    ...(ratingsAt !== undefined &&
+      !rated &&
+      !ratingBlock({
+        me: account,
+        storyteller: host,
+        played: !!played,
+        ended: g.ended,
+        now: ratingsAt,
+        automatic: !!ai,
+      }) && { canRate: true }),
   }));
 }

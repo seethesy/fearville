@@ -9,6 +9,7 @@ import './styles/signpost.css';
 import './styles/account.css';
 import './styles/name-plate.css';
 import './styles/campfire.css';
+import './styles/history.css';
 import './rite.css';
 import './admin.css';
 import './styles/puzzles.css';

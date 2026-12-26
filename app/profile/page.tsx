@@ -10,15 +10,12 @@ import {
   ConfirmParting,
   type Parting,
 } from '@/components/social/confirm-parting';
-import {
-  RecentGames,
-  Record,
-  type RecentGame,
-  type Stats,
-} from '@/components/social/record';
+import { RecentGames } from '@/components/social/games';
+import { Record, type Stats } from '@/components/social/record';
 import { ReportDialog } from '@/components/social/report-dialog';
 import { useSectionTutorial } from '@/components/tutorials/provider';
 import { Sheet } from '@/components/ui/sheet';
+import type { RecentGame } from '@/lib/social/stats';
 import { countOf } from '@/lib/utils';
 
 type Profile = {

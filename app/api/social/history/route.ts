@@ -33,7 +33,11 @@ export async function GET(r: Request) {
     const offset = Number(query.get('offset') ?? 0);
     if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000)
       throw new UserError('Choose a valid history page.');
-    const rows = await recentGames(account, 21, offset);
+    const rows = await recentGames(account, {
+      limit: 21,
+      offset,
+      ...(account === me.id && { ratingsAt: Date.now() }),
+    });
     return json({
       games: rows.slice(0, 20),
       nextOffset: rows.length > 20 ? offset + 20 : null,

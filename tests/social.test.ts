@@ -5,6 +5,7 @@ import { execute } from '../lib/game/engine.ts';
 import {
   deriveResult,
   gameID,
+  gameOutcome,
   winnerOf,
   normalizeHandle,
   validStars,
@@ -421,4 +422,48 @@ void test('a hundred friends take no more queries than one', async () => {
     return queries;
   };
   assert.equal(await count(100), await count(1));
+});
+
+void test('a finished game ended in its own word for each way it can end', () => {
+  const word = (won: number | null, team: string | null, storyteller = false) =>
+    gameOutcome({ won, team, storyteller }).word;
+  assert.deepEqual(
+    [
+      word(1, 'good'),
+      word(0, 'evil'),
+      word(1, 'neutral'),
+      word(0, 'neutral'),
+      word(null, null, true),
+    ],
+    ['Won', 'Lost', 'Won', 'Neutral', 'Ran'],
+  );
+});
+
+void test('only an own game that can still be rated says so', async () => {
+  const sqlite = town(['me', 'host'], [['me', 'host', 'accepted']]);
+  played(sqlite, 'me', [1, 1, 1, 1, 1, 1]);
+  const now = 30 * 24 * HOUR;
+  const change = (n: number, set: string) =>
+    sqlite.exec(`UPDATE games SET ${set} WHERE id='me-${n}'`);
+  for (let n = 0; n < 6; n++)
+    change(n, `host_account='host',ended=${now - RATING_WINDOW + 1}`);
+  change(1, `ended=${now - RATING_WINDOW}`);
+  change(2, 'host_account=NULL');
+  change(3, "host_account='me'");
+  change(4, `recap='{"storyteller":"ai"}'`);
+  sqlite.exec(
+    `INSERT INTO storyteller_ratings(game,rater,storyteller,stars,comment,created) VALUES ('me-5','me','host',4,'',1)`,
+  );
+  const { recent } = await socialView('me', now);
+  assert.equal(recent.length, 6);
+  assert.deepEqual(
+    recent.filter((g) => g.canRate).map((g) => g.id),
+    ['me-0'],
+  );
+  // Another player's list never tells what its owner rated.
+  const seen = await profileView('host', 'h_me');
+  assert.equal(seen.recent?.length, 6);
+  assert.ok(seen.recent.every((g) => !('canRate' in g)));
+  for (const key of ['host', 'played', 'ai', 'rated'])
+    assert.ok(!(key in seen.recent[0]), key);
 });

@@ -171,3 +171,16 @@ export function ratingBlock(input: {
             ? 'The rating window for this game has closed.'
             : '';
 }
+
+/** How a finished game ended for one player, in a word and a tone. */
+export function gameOutcome(game: {
+  storyteller: boolean;
+  won: number | null;
+  team: string | null;
+}) {
+  if (game.storyteller) return { word: 'Ran', tone: 'told' };
+  if (game.won) return { word: 'Won', tone: 'won' };
+  return game.team === 'neutral'
+    ? { word: 'Neutral', tone: 'neutral' }
+    : { word: 'Lost', tone: 'lost' };
+}

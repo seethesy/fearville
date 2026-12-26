@@ -36,7 +36,7 @@ export async function socialView(me: string, now: number) {
       gamesTogether(me),
       incomingInvites(me, now),
       statsFor(me),
-      recentGames(me),
+      recentGames(me, { ratingsAt: now }),
       receivedRatings(me),
       privacyFor(me),
     ]);

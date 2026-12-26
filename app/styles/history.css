@@ -1,0 +1,145 @@
+/* A player's finished games, on the History page and on another player's
+   profile: the rows and what one of them opens. */
+.history-page {
+  display: grid;
+  gap: 24px;
+  max-width: 620px;
+  margin: 18px auto 0;
+}
+.hub .history-page h2 {
+  margin-top: 0;
+}
+.game-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.game-row {
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+}
+/* On another player's profile the list stands in a panel already. */
+.panel .game-row {
+  background: var(--well);
+  box-shadow: none;
+}
+.game-row > button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 74px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.game-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid;
+  border-radius: 50%;
+  color: var(--soft);
+}
+.game-icon[data-team='good'] {
+  color: var(--good);
+}
+.game-icon[data-team='evil'] {
+  color: var(--evil);
+}
+.game-icon .role-icon {
+  width: 30px;
+  height: 30px;
+}
+.game-what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.game-what strong {
+  overflow-wrap: anywhere;
+  color: var(--bright);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.game-row small {
+  color: var(--mute);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.game-result {
+  display: grid;
+  flex: none;
+  justify-items: end;
+}
+.game-result b {
+  color: var(--soft);
+  font-family: var(--font-heading);
+  font-size: 1.1875rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.game-result[data-tone='won'] b {
+  color: var(--gold);
+}
+.game-result[data-tone='lost'] b {
+  color: var(--evil);
+}
+.game-result[data-tone='told'] b {
+  color: var(--bright);
+}
+.game-result small {
+  font-variant-numeric: tabular-nums;
+}
+.game-row .recap-rating {
+  margin: 0 14px;
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--line);
+}
+.game-row .recap-rating .muted {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.game-row .star-row {
+  gap: 0;
+  margin: 2px 0 0 -8px;
+}
+.game-row .star {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.games-none {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.games-none p {
+  margin: 0;
+}
+.game-facts {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  list-style: none;
+}
+.saved-lobbies {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.saved-lobbies > section {
+  width: 100%;
+}

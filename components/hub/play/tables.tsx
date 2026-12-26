@@ -63,13 +63,14 @@ export function RejoinFrame({
   );
 }
 
-type SavedSeat = AccountView['seats'][number] & {
-  script?: string | null;
-  players?: number;
+type SavedSeat = AccountView['seats'][number];
+const PHASES: Record<string, string> = {
+  lobby: 'Lobby',
+  night: 'Night',
+  ended: 'Game over',
 };
-const PHASES: Record<string, string> = { lobby: 'Lobby', night: 'Night' };
 
-/** The account's open tables this device is not at. */
+/** Open tables the account has a seat at, each with its way back. */
 export function OtherTables({
   seats,
   title,
