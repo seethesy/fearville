@@ -1486,11 +1486,26 @@
   min-height: min(610px, 80dvh);
 }
 .puzzle-play .puzzle-player[data-pattern] .puzzle-solved-actions {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
+.puzzle-solved-actions .secondary {
+  flex-direction: column;
+  gap: 4px;
+  font-size: clamp(0.8125rem, 3.6vw, 1rem);
+  white-space: normal;
+  line-height: 1.15;
+}
+.puzzle-solved-actions .secondary svg {
+  color: var(--gold);
+}
+.puzzle-solved-actions > output,
+.puzzle-solved-actions > .error {
+  order: 2;
+}
 .puzzle-solved-actions .primary,
-.puzzle-solved-actions .quiet-link:last-child {
+.puzzle-solved-actions > output,
+.puzzle-solved-actions > .error {
   grid-column: 1/-1;
 }
 .puzzle-solved-actions button {
@@ -1500,6 +1515,12 @@
 }
 .puzzle-copy-note {
   overflow-wrap: anywhere;
+}
+.score-card {
+  background: var(--well);
+  border: 1px solid var(--gold-line);
+  border-radius: var(--shape-small);
+  padding: 8px;
 }
 .score-card dl {
   margin: 0;
@@ -1514,7 +1535,15 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+.score-total span {
+  font: 400 1.25rem/1.1 var(--font-heading);
+}
 .score-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 4px;
   font: 400 3rem/1 var(--font-figures);
   color: var(--gold);
 }
@@ -1523,8 +1552,37 @@
   font: 400 1.5rem/1.2 var(--font-heading);
   color: var(--gold);
 }
-.gazette {
-  border-block: 3px double var(--edge);
+.gazette,
+.puzzle-solved:has(.gazette) .score-card {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: var(--shape-small);
+  padding: 8px;
+}
+.gazette > div:first-child {
+  border-bottom: 3px double var(--paper-ink);
+}
+.puzzle-solved:has(.gazette)
+  :is(p:not(.error), .score-stars, .score-stars span, .score-total) {
+  color: var(--paper-red);
+  filter: none;
+}
+.gazette-scene {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  margin-top: 4px;
+}
+.gazette-scene > * {
+  width: 48px;
+  height: 48px;
+}
+.gazette-scene > :first-child {
+  width: 76px;
+  height: 76px;
+}
+.puzzle-solved:has(.gazette) dl div {
+  border-color: var(--paper-mark);
 }
 .score-stars span,
 .campaign-stars {
@@ -1548,8 +1606,7 @@
 }
 
 .challenge-friends {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 10px;
   max-height: 48dvh;
   overflow: auto;

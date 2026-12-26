@@ -25,6 +25,8 @@ import {
   type Run,
 } from '@/lib/puzzles/run';
 import { EscapeBoard } from '@/components/rite/escape-board';
+import { PlaceArt, CharacterArt, ActivityArt } from '@/components/rite/art';
+import { KILLING } from '@/lib/rite/grid/vocabulary';
 import { culpritLine, culpritOf } from '@/lib/rite/placing';
 import { NO_NOTES } from '@/lib/rite/case-notes';
 import type { AttemptNotes } from '@/lib/puzzles/types';
@@ -224,11 +226,11 @@ function escapeKey(props: PlayerProps, solve: string | null) {
 function ResultTitle({
   id,
   scored,
-  caseFile,
+  culprit,
 }: {
   id: string;
   scored: boolean;
-  caseFile: boolean;
+  culprit: ReturnType<typeof culpritOf>;
 }) {
   return (
     <>
@@ -239,7 +241,19 @@ function ResultTitle({
       >
         {scored ? 'Puzzle solved' : 'Solved'}
       </h2>
-      {caseFile && <div className="gazette">Fearville Gazette</div>}
+      {culprit && (
+        <div className={scored ? 'gazette' : undefined}>
+          {scored && <div>The Fearville Gazette</div>}
+          <p className="puzzle-culprit">{culpritLine(culprit)}</p>
+          {scored && (
+            <div className="gazette-scene" aria-hidden="true">
+              <PlaceArt place={culprit.location} />
+              <CharacterArt character={culprit.character} />
+              <ActivityArt activity={KILLING} />
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -463,12 +477,7 @@ export function PuzzlePlayer(props: PlayerProps) {
           aria-labelledby={solvedId}
           ref={solvedCard}
         >
-          <ResultTitle
-            id={solvedId}
-            scored={scored}
-            caseFile={pattern === 'grid'}
-          />
-          {culprit && <p className="puzzle-culprit">{culpritLine(culprit)}</p>}
+          <ResultTitle id={solvedId} scored={scored} culprit={culprit} />
           <p className={scored ? 'sr-only' : undefined}>
             {count}
             {view && ` in ${clockText(view.active)}`}.

@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { Users } from 'lucide-react';
 import AppLink from '@/components/app-link';
 import { AccountPanel } from '@/components/account-panel';
 import { useAccount } from '@/components/hub/account-context';
@@ -24,7 +25,13 @@ async function act(body: Record<string, unknown>) {
     throw Error(((await response.json()) as { error: string }).error);
 }
 
-export function ChallengeButton({ attempt }: { attempt: string }) {
+export function ChallengeButton({
+  attempt,
+  total,
+}: {
+  attempt: string;
+  total: number;
+}) {
   const { state } = useAccount();
   const signed = !!state?.account;
   const [open, setOpen] = useState(
@@ -78,7 +85,7 @@ export function ChallengeButton({ attempt }: { attempt: string }) {
   return (
     <>
       <button type="button" className="secondary" onClick={() => setOpen(true)}>
-        Challenge
+        <Users aria-hidden="true" size={18} /> Challenge
       </button>
       {sent && <output>Challenge sent.</output>}
       <Dialog open={open} onOpenChange={(value) => !value && close()}>
@@ -88,6 +95,7 @@ export function ChallengeButton({ attempt }: { attempt: string }) {
               {signed ? 'Challenge friends' : 'Sign in to challenge friends'}
             </DialogTitle>
           </DialogHeader>
+          <p>Score to beat · {total.toLocaleString('en-US')}</p>
           {!signed ? (
             <AccountPanel compact />
           ) : friends?.length === 0 ? (

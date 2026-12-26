@@ -4,7 +4,15 @@ import { ScoreCard } from './score-card';
 import { InlineFeedback } from '@/components/feedback/inline';
 import { keepAddress } from '@/lib/page-change';
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
-import { ArrowLeft, ArrowRight, Check, Link2 } from 'lucide-react';
+import {
+  RotateCcw,
+  MessageSquare,
+  Puzzle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Link2,
+} from 'lucide-react';
 import { useConfirmed } from '@/hooks/use-tap';
 import { ActionLabel } from '@/components/action-label';
 import { useAccount } from '@/components/hub/account-context';
@@ -178,18 +186,25 @@ function Playing({
                 </ActionLabel>
               </button>
             )}
+            <ResultButton disabled={!kept || busy} onClick={onAgain}>
+              <RotateCcw aria-hidden="true" size={18} /> Replay
+            </ResultButton>
             {status?.result?.score &&
               view.source !== 'campaign' &&
-              !view.practice && <ChallengeButton attempt={view.id} />}
+              !view.practice && (
+                <ChallengeButton
+                  attempt={view.id}
+                  total={status.result.score.total}
+                />
+              )}
             <CopyReplayLink address={addressOf({ ...view, source: 'free' })} />
             {kept && <SaveButton saving={saving} />}
-            <QuietButton disabled={!kept || busy} onClick={onAgain}>
-              Replay
-            </QuietButton>
-            <QuietButton onClick={() => setFeedback(!feedback)}>
-              Feedback
-            </QuietButton>
-            <QuietButton onClick={onBack}>Puzzle Room</QuietButton>
+            <ResultButton onClick={() => setFeedback(!feedback)}>
+              <MessageSquare aria-hidden="true" size={18} /> Feedback
+            </ResultButton>
+            <ResultButton onClick={onBack}>
+              <Puzzle aria-hidden="true" size={18} /> Puzzle Room
+            </ResultButton>
           </div>
           {feedback && (
             <InlineFeedback
@@ -207,12 +222,12 @@ function Playing({
     />
   );
 }
-function QuietButton(props: {
+function ResultButton(props: {
   disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
-  return <button type="button" className="quiet-link" {...props} />;
+  return <button type="button" className="secondary" {...props} />;
 }
 
 /** Copies the puzzle's replay link and says so beside the button. */

@@ -100,6 +100,7 @@ function LevelStone({
       data-state={state}
       aria-label={`Level ${level}${WORDS[state]}`}
       // Still in the tab order, so a closed level can be found and read.
+      aria-describedby={state === 'solved' ? 'level-stars-' + level : undefined}
       aria-disabled={closed}
       onClick={() => !closed && onPlay()}
       style={units({ x: at[0], foot: at[1], wide })}
@@ -123,7 +124,12 @@ function LevelStone({
         {level}
       </span>
       {state === 'solved' && (
-        <span className="campaign-stars">{'★'.repeat(best?.stars ?? 1)}</span>
+        <span className="campaign-stars">
+          <span id={'level-stars-' + level} className="sr-only">
+            {best?.stars ?? 1} of 3 stars
+          </span>
+          {'★'.repeat(best?.stars ?? 1)}
+        </span>
       )}
 
       {state !== 'waiting' && (
@@ -241,7 +247,8 @@ export function CampaignTab({
             {progress.solved.reduce(
               (n, stage) => n + (progress.best?.[stage]?.stars ?? 1),
               0,
-            )}
+            )}{' '}
+            / {progress.levels * 3}
           </span>
         )}
         <div aria-live="polite">

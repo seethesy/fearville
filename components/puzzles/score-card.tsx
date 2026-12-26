@@ -39,11 +39,12 @@ export function ScoreCard({
               <dd>{score.effort.toLocaleString('en-US')}</dd>
             </div>
             <div>
-              <dt>Difficulty · {view.level}</dt>
+              <dt>Difficulty · Level {view.level}</dt>
               <dd>× {score.modifier}</dd>
             </div>
           </dl>
           <div aria-hidden="true" className="score-total">
+            <span>Total score</span>
             {score.total.toLocaleString('en-US')}
           </div>
           <div aria-hidden="true" className="score-stars">
