@@ -67,8 +67,6 @@ export function useThreadRoom(
       frame = requestAnimationFrame(() => fit(false));
     };
     fit(true);
-    // The page's tab before this one can still stand above for a frame.
-    frame = requestAnimationFrame(() => fit(true));
     view?.addEventListener('resize', later);
     window.addEventListener('resize', later);
     el.addEventListener('focusin', later);

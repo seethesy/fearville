@@ -190,6 +190,35 @@ test('On a PC the Storyteller’s six tabs fill the sidebar above Home, Settings
   await expect(tabs(page).first()).toBeVisible();
 });
 
+test('The page of the tab before is gone the moment the next one shows', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  await openFixture(page, 'lobby');
+  // Every change to the page is read as it lands, before it is painted.
+  const most = await page.evaluateHandle(() => {
+    const seen = { panels: 0 };
+    const read = () => {
+      const shown = [
+        ...document.querySelectorAll('.game-tabs [role="tabpanel"]'),
+      ].filter((panel) => panel.checkVisibility());
+      seen.panels = Math.max(seen.panels, shown.length);
+    };
+    read();
+    new MutationObserver(read).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+    return seen;
+  });
+  for (const tab of ['Setup', 'Messages', 'Lobby']) {
+    await openTab(page, tab);
+    await expect(page.getByRole('tabpanel', { name: tab })).toBeVisible();
+  }
+  expect(await most.evaluate((seen) => seen.panels)).toBe(1);
+});
+
 test('On a phone the Storyteller’s bar holds Game, Seats, Messages and More', async ({
   page,
 }) => {
