@@ -102,6 +102,7 @@ void test('The Puzzle Room', async (t) => {
         assert.equal(status, 200, JSON.stringify(data));
         const { id, puzzle, running } = data.attempt;
         assert.ok(running && puzzle.board);
+        assert.equal(data.attempt.score, undefined);
         assert.doesNotMatch(JSON.stringify(data), /"(par|solution|target)"/);
         const { created } = stored(id);
         // The clock runs on the server: wait until it has some time to count.
@@ -114,6 +115,10 @@ void test('The Puzzle Room', async (t) => {
           steps: moves,
           // Nothing a page says about time is listened to.
           active: 1,
+          idle: 99999,
+          score: 1,
+          moves: 999,
+          checks: 999,
           solved: true,
         });
         const { state } = done.data;
@@ -122,6 +127,21 @@ void test('The Puzzle Room', async (t) => {
           [true, false, moves.length, 0],
         );
         const row = stored(id);
+        assert.ok(state.score && state.score.total > 1);
+        assert.deepEqual(
+          (await guest.attempts({ action: 'play', id, from: 0, steps: moves }))
+            .data.state.score,
+          state.score,
+        );
+        assert.deepEqual(
+          (await guest.attempts({ action: 'open', id })).data.attempt.score,
+          state.score,
+        );
+        assert.equal(
+          (await guest.shelf()).results?.[0].best,
+          state.score.total,
+        );
+        assert.deepEqual((await bob.shelf()).results, []);
         assert.equal(row.active, state.active);
         assert.ok(Math.abs(row.active - (row.solved - row.created)) < 1000);
       },
@@ -304,6 +324,66 @@ void test('The Puzzle Room', async (t) => {
           })
         ).data.attempt;
         assert.deepEqual(link.puzzle, before.puzzle);
+      },
+    );
+    await step(
+      'a friend opens and answers a challenge, a stranger cannot receive it',
+      async () => {
+        const first = (await ann.attempts({ ...free, seed: 'challenge-board' }))
+          .data.attempt;
+        const solve = (who: typeof ann, id: string) =>
+          who.attempts({ action: 'play', id, from: 0, steps: solution(id) });
+        const original = (await solve(ann, first.id)).data.state.score!;
+        makeAccount('stranger');
+        d1(
+          `INSERT INTO friendships(requester,addressee,status,created,updated) VALUES ('${run}-ann','${run}-bob','accepted',0,0)`,
+        );
+        const send = (name: string) =>
+          ann.attempts({
+            action: 'send',
+            attempt: first.id,
+            friends: [run + '-' + name],
+          });
+        assert.equal((await send('stranger')).status, 403);
+        assert.equal((await send('bob')).status, 200);
+        assert.equal((await send('bob')).status, 200);
+        const rows = (await bob.shelf()).challenges!;
+        assert.equal(rows.length, 1);
+        assert.equal(rows[0].target, original.total);
+        const opened = (
+          await bob.attempts({
+            action: 'start',
+            source: 'challenge',
+            challenge: rows[0].id,
+          })
+        ).data.attempt;
+        assert.deepEqual(opened.puzzle, first.puzzle);
+        const score = (await solve(bob, opened.id)).data.state.score!;
+        for (const who of [ann, bob])
+          assert.equal((await who.shelf()).challenges?.[0].result, score.total);
+      },
+    );
+    await step(
+      'the Everyone list follows live visibility and blocks',
+      async () => {
+        d1(`UPDATE accounts SET handle='rank-${run}' WHERE id='${run}-ann'`);
+        const visible = async () =>
+          JSON.stringify(
+            (
+              await bob.call(
+                '/api/puzzles/attempts?ranks&pattern=board&players=everyone',
+              )
+            ).data,
+          ).includes('rank-' + run);
+        assert.equal(await visible(), false);
+        d1(
+          `INSERT INTO account_settings(account,stats_visibility) VALUES ('${run}-ann','public') ON CONFLICT(account) DO UPDATE SET stats_visibility='public'`,
+        );
+        assert.equal(await visible(), true);
+        d1(
+          `UPDATE friendships SET status='blocked' WHERE requester='${run}-ann'`,
+        );
+        assert.equal(await visible(), false);
       },
     );
   } finally {

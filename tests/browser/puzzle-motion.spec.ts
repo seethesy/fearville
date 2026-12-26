@@ -718,11 +718,11 @@ for (const [name, viewport] of [
       await openPuzzle(page, 'lab');
       await solvePuzzle(page, 'lab');
       let solved = await expectSolvedEnd(page);
-      await solved.getByRole('button', { name: 'Copy replay link' }).click();
+      await solved.getByRole('button', { name: 'Share' }).click();
       await expect(solved).toContainText('Replay link copied.');
       const copied = await page.evaluate(() => navigator.clipboard.readText());
       expect(new URL(copied).searchParams.get('seed')).toBe('browser-1');
-      await solved.getByRole('button', { name: 'Play again' }).click();
+      await solved.getByRole('button', { name: 'Replay' }).click();
       await expect(solved).toHaveCount(0);
       await expect(metric(page, 'Moves')).toHaveText('0');
       await expect(
@@ -733,7 +733,7 @@ for (const [name, viewport] of [
       await expect(page.locator('.puzzle-player[data-solving]')).toBeAttached();
       solved = await expectSolvedEnd(page);
       expect((await solvedCounts(page))['solved-rise']).toBe(1);
-      await solved.getByRole('button', { name: 'Next puzzle' }).click();
+      await solved.getByRole('button', { name: 'New Puzzle' }).click();
       await expect(page).not.toHaveURL(/seed=browser-1/);
       await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
       await expect(solved).toHaveCount(0);

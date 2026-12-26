@@ -29,6 +29,8 @@ const choice = (value: unknown) => {
 
 /** Which puzzle a request asks to open. */
 export function sourceFrom(body: Body): PuzzleSource {
+  if (body.source === 'challenge')
+    return { source: 'challenge', challenge: idFrom(body.challenge) };
   if (body.source === 'saved')
     return { source: 'saved', save: idFrom(body.save) };
   if (body.source === 'campaign') {
@@ -51,6 +53,8 @@ export function sourceFrom(body: Body): PuzzleSource {
   return {
     source: 'free',
     ...request,
+    ...(body.practice === true ? { practice: true } : {}),
+    ...(body.replayOf === undefined ? {} : { replayOf: idFrom(body.replayOf) }),
     ...(body.seed === undefined ? {} : { seed }),
   };
 }

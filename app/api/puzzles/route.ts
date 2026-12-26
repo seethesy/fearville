@@ -1,3 +1,4 @@
+import { openPuzzle } from '@/lib/puzzles/attempts';
 import { UserError } from '@/lib/http';
 import { checkOrigin, errorResponse, json, limited } from '@/lib/http';
 import { puzzleRequest, createPuzzle } from '@/lib/rite/puzzle';
@@ -33,7 +34,19 @@ export async function POST(request: Request) {
     if (!puzzleGameOn(await readFlags(), input.pattern))
       throw new UserError(PUZZLE_GAME_OFF);
     const snapshot = await readGeneration(input.revision);
-    return json({ puzzle: createPuzzle(input, snapshot) });
+    const puzzle = createPuzzle(input, snapshot);
+    const { pattern, seed, level, revision, difficulty, edition } = puzzle;
+    return json({
+      puzzle: {
+        pattern,
+        seed,
+        level,
+        revision,
+        difficulty,
+        edition,
+        ...openPuzzle(puzzle),
+      },
+    });
   } catch (error) {
     return errorResponse(error, request);
   }

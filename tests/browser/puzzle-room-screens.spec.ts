@@ -405,15 +405,19 @@ test.describe('phone', () => {
     expect(area.top).toBeGreaterThanOrEqual(0);
     expect(area.bottom).toBeLessThanOrEqual(PHONE.height + 1);
 
-    await solved.getByRole('button', { name: 'Copy replay link' }).click();
+    await solved.getByRole('button', { name: 'Share' }).click();
     await expect(solved).toContainText('Replay link copied.');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toMatch(
       /\/puzzles\?pattern=grid&level=2&seed=browser-1&revision=\d+&edition=2$/,
     );
 
+    const total = await solved.locator('.score-total').innerText();
+    await page.reload();
+    await expect(solved.locator('.score-total')).toHaveText(total);
+    await expect(solved.getByRole('heading')).toBeFocused();
     // Next puzzle: another of the same kind and level, from the start.
-    await solved.getByRole('button', { name: 'Next puzzle' }).click();
+    await solved.getByRole('button', { name: 'New Puzzle' }).click();
     await expect(page).not.toHaveURL(/seed=browser-1/);
     await expectPlaying(page, 'grid');
     await expect(page.locator('.case-slot[data-full]')).toHaveCount(1);
@@ -429,7 +433,7 @@ test.describe('phone', () => {
 
     // Play again restores the same puzzle from the start, tools and all.
     const solved = page.getByRole('region', { name: 'Solved' });
-    await solved.getByRole('button', { name: 'Play again' }).click();
+    await solved.getByRole('button', { name: 'Replay' }).click();
     await expect(solved).toHaveCount(0);
     await expect(page).toHaveURL(/seed=browser-1/);
     await expect(page.locator('.case-slot[data-full]')).toHaveCount(1);
@@ -438,7 +442,9 @@ test.describe('phone', () => {
     ).toBeVisible();
 
     await solveCase(page, 'browser-1');
-    await page.getByRole('button', { name: 'Choose another puzzle' }).click();
+    await page
+      .getByRole('button', { name: 'Puzzle Room', exact: true })
+      .click();
     await expectChoosing(page, 'grid', 2);
   });
 });
@@ -511,11 +517,9 @@ test.describe('desktop', () => {
     await expect(solved).toBeVisible();
     await expect(solved).toBeInViewport();
     await expect(page.locator('.puzzle-tools')).toHaveCount(0);
-    // One Copy replay link: the card's.
-    await expect(
-      page.getByRole('button', { name: 'Copy replay link' }),
-    ).toHaveCount(1);
-    await solved.getByRole('button', { name: 'Next puzzle' }).click();
+    // Sharing uses the card.
+    await expect(page.getByRole('button', { name: 'Share' })).toHaveCount(1);
+    await solved.getByRole('button', { name: 'New Puzzle' }).click();
     await expect(page).not.toHaveURL(/seed=browser-1/);
     await expectPlaying(page, 'grid');
     await expect(

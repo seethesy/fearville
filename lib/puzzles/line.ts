@@ -22,6 +22,7 @@ export type Send = (
 
 /** What the playing screen shows of the line to the server. */
 export type LineView = {
+  result?: AttemptState;
   /** The time played, as of `at` on this page's clock, and still running? */
   active: number;
   at: number;
@@ -329,6 +330,7 @@ export class AttemptLine {
       waiting: this.queue.length > 0,
       offline: this.failed > 0,
       solved: this.known.solved,
+      ...(this.known.solved ? { result: this.known } : {}),
       over: this.over,
     };
   }

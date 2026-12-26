@@ -179,7 +179,7 @@ for (const [name, viewport] of [
       expect(await brightness(page)).toBeGreaterThan(light[3] - 4);
 
       // Playing again puts the light out; the next solve has its own ending.
-      await result(page).getByRole('button', { name: 'Play again' }).click();
+      await result(page).getByRole('button', { name: 'Replay' }).click();
       await expect(page.locator('.escape-light')).toHaveCount(0);
       await expect(page.locator('.escape-board [data-key]')).toBeVisible();
       await expect(metric(page, 'Moves')).toHaveText('0');
@@ -221,9 +221,9 @@ test.describe('skipping', () => {
     await at(page, 300);
     // Where the result's Next puzzle will stand.
     await page.clock.runFor(ENDING.total);
-    const next = result(page).getByRole('button', { name: 'Next puzzle' });
+    const next = result(page).getByRole('button', { name: 'New Puzzle' });
     const spot = await box(next);
-    await result(page).getByRole('button', { name: 'Play again' }).click();
+    await result(page).getByRole('button', { name: 'Replay' }).click();
     await page.evaluate(() => scrollTo(0, 0));
     await expect(result(page)).toHaveCount(0);
 
@@ -238,7 +238,7 @@ test.describe('skipping', () => {
     await expectResult(page);
     expect(page.url()).toContain('&seed=browser-1');
     // The result's own buttons take the next tap.
-    await result(page).getByRole('button', { name: 'Play again' }).tap();
+    await result(page).getByRole('button', { name: 'Replay' }).tap();
     await expect(result(page)).toHaveCount(0);
   });
 

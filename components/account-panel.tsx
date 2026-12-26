@@ -31,7 +31,7 @@ export type AccountView = {
     /** How many players are seated. */
     players?: number;
   }[];
-  pending: { requests: number; invites: number };
+  pending: { puzzles?: number; requests: number; invites: number };
   /** Present while the admin browses the normal UI. */
   adminView?: { viewer: string };
 };

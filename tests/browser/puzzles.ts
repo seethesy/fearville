@@ -14,7 +14,8 @@ import { KILLING, LOCATIONS } from '../../lib/rite/grid/vocabulary.ts';
 import { solveLab } from '../../lib/rite/lab.ts';
 import { pieceName } from '../../lib/rite/placing.ts';
 import { controlLabel, OFFERINGS } from '../../lib/rite/ritual.ts';
-import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
+import { DEFAULT_GENERATION } from '../../lib/rite/generation-settings.ts';
+import { createPuzzle, puzzleRequest } from '../../lib/rite/puzzle.ts';
 import { slideBlocker, slideRange } from '../../lib/rite/motion.ts';
 import type { Block, BoardSize, Vial } from '../../lib/rite/types.ts';
 
@@ -74,6 +75,7 @@ export async function openPuzzle(
  * whatever the levels deal: every attempt opened from here on is at `puzzle`.
  */
 export async function serveAttempts(page: Page, puzzle: OpenPuzzle) {
+  let seed = 'next';
   let run = startRun(puzzle);
   const state = { seq: 0, active: 0, running: true };
   const now = () => ({
@@ -86,8 +88,10 @@ export async function serveAttempts(page: Page, puzzle: OpenPuzzle) {
   await page.route('**/api/puzzles/attempts', async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     const body = route.request().postDataJSON() as Partial<AttemptWord> &
-      Partial<AttemptView> & { action: string };
+      Partial<AttemptView> & { action: string; replayOf?: string };
     if (body.action === 'start') {
+      if (body.replayOf) expect(body.replayOf).toBe('attempt');
+      else seed = body.seed ?? 'next';
       run = startRun(puzzle);
       Object.assign(state, { seq: 0, running: true });
       const attempt: AttemptView = {
@@ -96,7 +100,7 @@ export async function serveAttempts(page: Page, puzzle: OpenPuzzle) {
         source: 'free',
         pattern: body.pattern!,
         level: body.level!,
-        seed: body.seed ?? 'next',
+        seed,
         revision: 1,
         puzzle,
         steps: [],
@@ -385,8 +389,8 @@ export type CasePiece = {
 };
 
 /**
- * What has to be placed to solve a case: everything but the killing. Practice
- * puzzles carry their solution for local checks.
+ * What has to be placed to solve a case: everything but the killing. The test runner
+ * reconstructs the answer without sending it to a browser.
  */
 export async function caseAnswer(page: Page, seed: string, level: number) {
   await ownRateLimit(page);
@@ -448,7 +452,14 @@ async function practicePuzzle(
     },
   });
   expect(response.ok(), await response.text()).toBe(true);
-  return ((await response.json()) as { puzzle: StandalonePuzzle }).puzzle;
+  const { puzzle } = (await response.json()) as {
+    puzzle: { revision: number };
+  };
+  expect(JSON.stringify(puzzle)).not.toMatch(/"(par|solution|target)":/);
+  return createPuzzle(puzzleRequest(puzzle), {
+    revision: puzzle.revision,
+    settings: DEFAULT_GENERATION,
+  });
 }
 
 /** Make one Escape move with the arrow keys, one space a press. */

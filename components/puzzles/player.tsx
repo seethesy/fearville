@@ -216,11 +216,33 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
   };
 }
 
-/**
- * One puzzle in play: its counts and clock, How to play, the board, notices,
- * and the tools (Undo and Reset; a puzzle that is checked has Reset beside its
- * check), which a Solved card replaces once it is solved.
- */
+function escapeKey(props: PlayerProps, solve: string | null) {
+  return props.puzzle.board
+    ? (solve ?? (props.opening?.solved ? 'restored' : null))
+    : null;
+}
+function ResultTitle({
+  id,
+  scored,
+  caseFile,
+}: {
+  id: string;
+  scored: boolean;
+  caseFile: boolean;
+}) {
+  return (
+    <>
+      <h2
+        id={id}
+        aria-describedby={scored ? 'puzzle-score-summary' : undefined}
+        tabIndex={-1}
+      >
+        {scored ? 'Puzzle solved' : 'Solved'}
+      </h2>
+      {caseFile && <div className="gazette">Fearville Gazette</div>}
+    </>
+  );
+}
 export function PuzzlePlayer(props: PlayerProps) {
   const { pattern, puzzle, line, solvedActions } = props;
   const view = useLine(line);
@@ -252,9 +274,10 @@ export function PuzzlePlayer(props: PlayerProps) {
   const solving = useSolvedMoment(puzzle.board ? null : solve);
   // Escape Fearville plays its own ending, and shows its result after it.
   const { phase, ending, live } = useEscapeEnding(
-    puzzle.board ? solve : null,
+    escapeKey(props, solve),
     puzzle.board && position.blocks,
   );
+  const scored = !!line && pattern !== 'ritual';
   const result = solved && !ending;
   // The Solved card takes the tools' place: bring it into view and move
   // focus to its heading, so the result is read out.
@@ -440,11 +463,13 @@ export function PuzzlePlayer(props: PlayerProps) {
           aria-labelledby={solvedId}
           ref={solvedCard}
         >
-          <h2 id={solvedId} tabIndex={-1}>
-            Solved
-          </h2>
+          <ResultTitle
+            id={solvedId}
+            scored={scored}
+            caseFile={pattern === 'grid'}
+          />
           {culprit && <p className="puzzle-culprit">{culpritLine(culprit)}</p>}
-          <p>
+          <p className={scored ? 'sr-only' : undefined}>
             {count}
             {view && ` in ${clockText(view.active)}`}.
           </p>

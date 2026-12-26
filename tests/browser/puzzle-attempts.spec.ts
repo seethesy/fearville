@@ -184,7 +184,7 @@ test.describe('phone', () => {
     await solvePuzzle(page, 'board', seed);
     const solved = page.getByRole('region', { name: 'Solved' });
     await expect(solved).toContainText('Your result is not in yet');
-    const next = solved.getByRole('button', { name: 'Next puzzle' });
+    const next = solved.getByRole('button', { name: 'New Puzzle' });
     await expect(next).toBeDisabled();
     await page.unroute(attempts);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -284,7 +284,9 @@ test.describe('phone', () => {
     await expectPlaying(page, 'board');
     const second = new URL(page.url()).searchParams.get('seed')!;
     await solvePuzzle(page, 'board', second);
-    await page.getByRole('button', { name: 'Choose another puzzle' }).click();
+    await page
+      .getByRole('button', { name: 'Puzzle Room', exact: true })
+      .click();
     await goOn(page).click();
     await expect(paused(page)).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`seed=${first}&`));
@@ -342,7 +344,7 @@ test.describe('phone', () => {
       const solved = page.getByRole('region', { name: 'Solved' });
       await expect(solved).toBeVisible();
       await expect(
-        solved.getByRole('button', { name: 'Next puzzle' }),
+        solved.getByRole('button', { name: 'New Puzzle' }),
       ).toBeEnabled();
     });
 

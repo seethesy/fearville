@@ -104,7 +104,13 @@ export function HubShell({
               Icon={Icon}
               label={<UiText id={'nav.' + label.toLowerCase()} />}
               current={active === label}
-              waiting={label === 'Social' ? waiting : 0}
+              waiting={
+                label === 'Puzzles'
+                  ? (state?.pending?.puzzles ?? 0)
+                  : label === 'Social'
+                    ? waiting
+                    : 0
+              }
             />
           ))}
         </nav>

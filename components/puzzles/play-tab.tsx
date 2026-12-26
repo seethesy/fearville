@@ -51,6 +51,7 @@ export function PlayTab({
   error,
   chosen,
   continued,
+  challenges,
   stats,
 }: {
   /** The games that are on; none when every one is off. */
@@ -74,10 +75,16 @@ export function PlayTab({
   /** Under the game's name: a puzzle left unfinished. */
   continued?: ReactNode;
   /** Below Play: how the player has done. */
+  challenges?: ReactNode;
   stats?: ReactNode;
 }) {
   if (!game)
-    return <p className="panel">No puzzles are available right now.</p>;
+    return (
+      <>
+        {challenges}
+        <p className="panel">No puzzles are available right now.</p>
+      </>
+    );
   const locked = !!levels && !levels.includes(level);
   const [width, height] = PICTURE[game];
   return (
@@ -126,6 +133,7 @@ export function PlayTab({
           ))}
         </fieldset>
         <LevelSlider level={level} onChange={onLevel} disabled={pending} />
+        {challenges}
         <button
           type="button"
           className={`primary puzzle-start ${pending ? 'action-pending' : ''}`}

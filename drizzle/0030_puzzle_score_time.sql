@@ -1,0 +1,1 @@
+ALTER TABLE `puzzle_attempts` ADD `score_ms` integer;

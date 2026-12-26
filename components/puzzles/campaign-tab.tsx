@@ -1,6 +1,7 @@
 'use client';
 /* oxlint-disable next/no-img-element -- Local drawn art. */
 import {
+  useState,
   useEffect,
   useRef,
   type CSSProperties,
@@ -8,9 +9,15 @@ import {
   type RefObject,
 } from 'react';
 import { Check, ChevronDown, Lock } from 'lucide-react';
+import {
+  Dialog,
+  DialogTitle,
+  DialogHeader,
+  DialogContent,
+} from '@/components/ui/dialog';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { useAccount } from '@/components/hub/account-context';
-import type { CampaignProgress } from '@/lib/puzzles/types';
+import type { CampaignProgress, PuzzleScore } from '@/lib/puzzles/types';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
 
 /** The levels one map holds: nine graves and the crypt they lead to. */
@@ -68,12 +75,14 @@ const units = (values: Record<string, number>) =>
 /** A level on the map: its stone, its number and what can be done there. */
 function LevelStone({
   level,
+  best,
   state,
   disabled,
   button,
   onPlay,
 }: {
   level: number;
+  best?: PuzzleScore;
   state: State;
   disabled: boolean;
   button?: RefObject<HTMLButtonElement | null>;
@@ -113,10 +122,18 @@ function LevelStone({
       >
         {level}
       </span>
+      {state === 'solved' && (
+        <span className="campaign-stars">{'★'.repeat(best?.stars ?? 1)}</span>
+      )}
+
       {state !== 'waiting' && (
         <span className="campaign-slab">
           {state === 'solved' ? (
-            <Check aria-hidden="true" />
+            best ? (
+              best.total.toLocaleString('en-US')
+            ) : (
+              <Check aria-hidden="true" />
+            )
           ) : state === 'locked' ? (
             <Lock aria-hidden="true" />
           ) : (
@@ -174,6 +191,8 @@ export function CampaignTab({
   onGame: (game: Pattern) => void;
   onPlay: (level: number) => void;
 }) {
+  const [selected, select] = useState<number>();
+  const record = selected && progress?.best?.[selected];
   const levels = progress?.levels ?? CHAPTER;
   const solved = new Set(progress?.solved);
   const open = (level: number) => level === 1 || solved.has(level - 1);
@@ -216,10 +235,46 @@ export function CampaignTab({
         ) : (
           <h2>{PATTERNS[game]}</h2>
         )}
+        {progress && (
+          <span aria-label="Campaign stars">
+            ★{' '}
+            {progress.solved.reduce(
+              (n, stage) => n + (progress.best?.[stage]?.stars ?? 1),
+              0,
+            )}
+          </span>
+        )}
         <div aria-live="polite">
           {error && <p className="error">{error}</p>}
         </div>
       </div>
+      {selected && record && (
+        <Dialog open onOpenChange={(open) => !open && select(undefined)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Level {selected}</DialogTitle>
+            </DialogHeader>
+            <p>
+              {'★'.repeat(record.stars)} ·{' '}
+              {record.total.toLocaleString('en-US')}
+            </p>
+            {record.next && (
+              <p>Next star at {record.next.toLocaleString('en-US')}</p>
+            )}
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                select(undefined);
+                onPlay(selected);
+              }}
+            >
+              Replay
+            </button>
+          </DialogContent>
+        </Dialog>
+      )}
       <div className="campaign-maps" ref={map}>
         {chapters.map((chapter) => (
           <div className="campaign-map" key={chapter[0]}>
@@ -235,10 +290,13 @@ export function CampaignTab({
               <LevelStone
                 key={level}
                 level={level}
+                best={progress?.best?.[level]}
                 state={stateOf(level)}
                 disabled={busy}
                 button={level === (left ?? next) ? back : undefined}
-                onPlay={() => onPlay(level)}
+                onPlay={() =>
+                  progress?.best?.[level] ? select(level) : onPlay(level)
+                }
               />
             ))}
             {next !== undefined && chapter.includes(next) && (

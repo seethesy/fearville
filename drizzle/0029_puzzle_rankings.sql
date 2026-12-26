@@ -1,0 +1,2 @@
+CREATE INDEX `puzzle_ranking` ON `puzzle_attempts` (`pattern`,`account`,`level`,`total`,`active`,`solved`) WHERE account IS NOT NULL AND replay=0 AND guest_solve IS NULL AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL;--> statement-breakpoint
+CREATE INDEX `puzzle_challenge_result` ON `puzzle_attempts` (`ref`,`account`,`solved`) WHERE source='challenge';

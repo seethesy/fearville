@@ -8,6 +8,11 @@ import {
   type AttemptWord,
   type Owner,
 } from '../lib/puzzles/attempts.ts';
+import {
+  sendChallenges,
+  waitingChallenges,
+  dismissChallenge,
+} from '../lib/puzzles/challenges.ts';
 import { campaignPuzzle } from '../lib/puzzles/campaign.ts';
 import { sourceFrom, wordFrom } from '../lib/puzzles/request.ts';
 import { MOST_SAVED, savePuzzle, unsavePuzzle } from '../lib/puzzles/saves.ts';
@@ -99,6 +104,14 @@ void test('a finished attempt is stored with its time, moves and checks', async 
   await r.play(ann, { id, from: 2, run: true }, 60_000);
   state = await r.play(ann, { id, from: 2, steps: [place, check] }, 64_000);
   assert.deepEqual(state, {
+    replayed: false,
+    score: {
+      time: 29083,
+      effort: 40000,
+      modifier: 1.5,
+      total: 103625,
+      stars: 3,
+    },
     seq: 4,
     moves: 2,
     checks: 2,
@@ -325,6 +338,9 @@ void test('campaign levels open in order, in one account wherever it plays', asy
     return { ...shelf.campaign[0], unclaimed: shelf.unclaimed };
   };
   const reached = {
+    best: {
+      1: { time: 29700, effort: 50000, modifier: 1, stars: 3, total: 79700 },
+    },
     pattern: 'board',
     levels: 10,
     solved: [1],
@@ -486,4 +502,173 @@ void test('a new case is one of today’s, and a link opens the kind it names', 
   assert.equal(again.id, fresh.id);
   const other = await r.start(ann, { ...grid, seed, revision }, 5);
   assert.notEqual(other.id, fresh.id);
+});
+
+void test('a slower campaign replay keeps the best result, including after sign-in', async () => {
+  const r = room();
+  const wanted = { source: 'campaign', pattern: 'board', stage: 1 } as const;
+  const first = await r.start(guest, wanted, 0);
+  const result = await r.play(
+    guest,
+    { id: first.id, steps: r.solution(first.id) },
+    1000,
+  );
+  await claimAttempts(r.db, 'ann', 'browser');
+  const again = await r.start(ann, wanted, 2000);
+  const slower = await r.play(
+    ann,
+    { id: again.id, steps: r.solution(again.id) },
+    202000,
+  );
+  assert.ok(slower.score!.total < result.score!.total);
+  assert.deepEqual(
+    (await r.shelf(ann, 203000)).campaign[0].best?.[1],
+    result.score,
+  );
+  const practice = await r.start(
+    bob,
+    {
+      source: 'free',
+      pattern: 'board',
+      level: 1,
+      practice: true,
+      seed: first.seed,
+      revision: first.revision,
+    },
+    203000,
+  );
+  assert.deepEqual(practice.puzzle, first.puzzle);
+  await r.play(
+    bob,
+    { id: practice.id, steps: r.solution(practice.id) },
+    204000,
+  );
+  assert.deepEqual((await r.shelf(bob, 205000)).results, []);
+});
+
+void test('friends challenge the same board once and blocks hide both scores', async () => {
+  const r = room();
+  const first = await r.start(ann, free, 0);
+  const send = () => sendChallenges(r.db, 'ann', first.id, ['bob'], 2000);
+  r.sqlite.exec("INSERT INTO friendships VALUES ('ann','bob','accepted',0,0)");
+  await assert.rejects(send);
+  const result = await r.play(
+    ann,
+    { id: first.id, steps: r.solution(first.id) },
+    1000,
+  );
+  await assert.rejects(
+    sendChallenges(r.db, 'ann', first.id, ['stranger'], 2000),
+  );
+  await send();
+  await send();
+  const rows = (await r.shelf(bob, 3000)).challenges!;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].target, result.score?.total);
+  assert.doesNotMatch(
+    JSON.stringify(rows),
+    /"(par|solution|targetMoves|puzzle)"/,
+  );
+  const wanted = { source: 'challenge', challenge: rows[0].id } as const;
+  await assert.rejects(r.start(ann, wanted, 3500));
+  assert.equal((await waitingChallenges(r.db, 'bob', 3000))?.n, 1);
+  const second = await r.start(bob, wanted, 4000);
+  assert.deepEqual(second.puzzle, first.puzzle);
+  const answer = await r.play(
+    bob,
+    { id: second.id, steps: r.solution(second.id) },
+    6500,
+  );
+  for (const who of [ann, bob])
+    assert.equal(
+      (await r.shelf(who, 6700)).challenges?.[0].result,
+      answer.score?.total,
+    );
+  assert.equal((await waitingChallenges(r.db, 'bob', 7000))?.n, 0);
+  r.sqlite.exec("INSERT INTO friendships VALUES ('bob','ann','blocked',0,0)");
+  await assert.rejects(send);
+  for (const who of [ann, bob])
+    assert.deepEqual((await r.shelf(who, 8000)).challenges, []);
+  r.sqlite.exec("DELETE FROM accounts WHERE id='bob'");
+  assert.equal(
+    r.sqlite.prepare('SELECT * FROM puzzle_challenges').get(),
+    undefined,
+  );
+});
+void test('dismissal and expiry close a challenge', async () => {
+  const r = room();
+  r.sqlite.exec("INSERT INTO friendships VALUES ('bob','ann','accepted',0,0)");
+  const { id } = await r.start(ann, free, 0);
+  await r.play(ann, { id, steps: r.solution(id) }, 1000);
+  await sendChallenges(r.db, 'ann', id, ['bob'], 2000);
+  const [row] = (await r.shelf(bob, 3000)).challenges!;
+  assert.deepEqual((await r.shelf(bob, 31 * DAY)).challenges, []);
+  await dismissChallenge(r.db, 'bob', row.id, 4000);
+  await assert.rejects(
+    r.start(bob, { source: 'challenge', challenge: row.id }, 5000),
+  );
+});
+
+void test('a connected solve cannot report its own elapsed time or revise a stored result', async () => {
+  const r = room();
+  for (const level of [1, 2] as const) {
+    const { id } = await r.start(ann, { ...free, level }, 0);
+    const word = { id, steps: r.solution(id), idle: 10000 };
+    const answer = await r.play(ann, word, 10000);
+    assert.equal(answer.score?.time, level === 1 ? 29000 : 29083);
+    assert.equal(answer.score?.duration ?? answer.active, 10000);
+    assert.deepEqual(await r.play(ann, word, 30000), answer);
+    const replay = await r.start(ann, { ...free, level }, 31000);
+    assert.equal(
+      (await r.play(ann, { id: replay.id, steps: r.solution(id) }, 32000))
+        .replayed,
+      true,
+    );
+  }
+  const results = (await r.shelf(ann, 33000)).results!;
+  assert.deepEqual(
+    results.map((r) => [r.level, r.played, r.fastest, r.meanTime]),
+    [
+      [1, 1, 10000, 10000],
+      [2, 1, 10000, 10000],
+    ],
+  );
+  assert.deepEqual((await r.shelf(bob, 34000)).results, []);
+});
+
+void test('a saved campaign stays out of challenges and replay survives removal', async () => {
+  const r = room();
+  r.sqlite.exec("INSERT INTO friendships VALUES ('ann','bob','accepted',0,0)");
+  const first = await r.start(
+    ann,
+    { source: 'campaign', pattern: 'board', stage: 1 },
+    0,
+  );
+  await savePuzzle(r.db, 'ann', first.id, 10);
+  const save = (await r.shelf(ann, 20)).saved[0].id;
+  const saved = await r.start(ann, { source: 'saved', save }, 30);
+  assert.ok(saved.practice);
+  await r.play(ann, { id: saved.id, steps: r.solution(saved.id) }, 500);
+  await assert.rejects(sendChallenges(r.db, 'ann', saved.id, ['bob'], 600));
+  await unsavePuzzle(r.db, 'ann', { save });
+  const replay = await r.start(ann, { ...free, replayOf: saved.id }, 700);
+  assert.deepEqual(replay.puzzle, first.puzzle);
+  assert.equal(replay.active, 0);
+  await assert.rejects(r.start(bob, { ...free, replayOf: saved.id }, 800));
+});
+
+void test('reported offline pauses never reduce competitive time or points lost', async () => {
+  const r = room();
+  const { id } = await r.start(ann, free, 0);
+  await r.play(ann, { id, run: false, idle: 5000 }, 5000);
+  await r.play(ann, { id, run: true }, 25000);
+  const result = await r.play(
+    ann,
+    { id, idle: 60000, steps: r.solution(id) },
+    85000,
+  );
+  assert.equal(result.score?.time, 23500);
+  assert.equal(result.score?.duration, 65000);
+  const [stats] = (await r.shelf(ann, 90000)).results!;
+  assert.equal(stats.fastest, 65000);
 });

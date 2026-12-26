@@ -2,7 +2,7 @@
 // Everything tied to the account is deleted or anonymised:
 // - Deleted (directly or by ON DELETE CASCADE): the account row, identities,
 //   sign-in sessions, native codes, OAuth flows, saved seats, friendships and
-//   blocks, invitations, settings, profile, tutorial progress, puzzles
+//   blocks, invitations, settings, profile, tutorial progress, puzzle attempts, visits, challenges and saves
 //   played and saved, ranked seats,
 //   ratings the account received as Storyteller, and tables it hosts.
 // - Anonymised: finished-game seats become "Former player" (game_players.account
