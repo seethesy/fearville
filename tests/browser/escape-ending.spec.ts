@@ -43,7 +43,8 @@ async function open(page: Page, size: BoardSize = 6) {
   await motionOn(page);
   await oneMoveLeft(page, size);
   await openPuzzle(page, 'board');
-  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  // A longer jump would look like a computer that slept, and pause the puzzle.
+  await page.clock.pauseAt(new Date(Date.now() + 20_000));
 }
 const frame = (page: Page) => page.locator('.escape-frame');
 const result = (page: Page) => page.getByRole('region', { name: 'Solved' });
