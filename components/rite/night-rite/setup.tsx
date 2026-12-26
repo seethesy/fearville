@@ -54,7 +54,9 @@ export function RiteSetup({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'configureRite',
-          ...setup,
+          config: setup.config,
+          // The server deals a shuffle itself.
+          ...(setup.redeal ? { redeal: true } : { plans: setup.plans }),
           version: game.version,
           phaseToken: `${game.day}:${game.night}:${game.phase}`,
         }),
@@ -90,11 +92,16 @@ export function RiteSetup({
           config.patterns,
         )
       : [];
-  /** Saves the settings with the vigils as they stand. */
+  /**
+   * Saves the settings with the vigils as they stand, off a puzzle that the
+   * new settings leave out.
+   */
   const configure = (next: RiteConfig) =>
     save({
       config: next,
-      ...(teams.length && next.enabled ? { plans: teams } : {}),
+      ...(teams.length && next.enabled
+        ? { plans: vigilSlots(teams, seated.length, next.patterns) }
+        : {}),
     });
   return (
     <section

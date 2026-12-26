@@ -68,11 +68,14 @@ function swallowClick() {
     event.preventDefault();
     event.stopPropagation();
   };
+  const over = () => {
+    window.removeEventListener('click', stop, { capture: true });
+    window.removeEventListener('pointerdown', over, { capture: true });
+  };
   window.addEventListener('click', stop, { capture: true, once: true });
-  setTimeout(
-    () => window.removeEventListener('click', stop, { capture: true }),
-    60,
-  );
+  // A new press brings a click of its own.
+  window.addEventListener('pointerdown', over, { capture: true });
+  setTimeout(over, 60);
 }
 
 export function useDragPlace<T>(options: DragOptions<T>) {
