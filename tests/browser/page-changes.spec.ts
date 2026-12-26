@@ -313,11 +313,10 @@ test('a page opens at the address its link names, also from itself', async ({
   await expect(page).toHaveURL(/tab=history$/);
   await link(page, 'Profile').click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByRole('heading', { name: 'Past games' })).toHaveCount(
-    0,
-  );
+  const games = page.getByRole('heading', { name: 'Games' });
+  await expect(games).toHaveCount(0);
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Past games' })).toBeVisible();
+  await expect(games).toBeVisible();
   expect(await kept(page)).toBe(true);
 });
 

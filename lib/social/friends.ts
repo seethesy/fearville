@@ -9,7 +9,7 @@ import { isObjectionableHandle, OBJECTIONABLE_HANDLE } from './moderation';
 import { table } from '../game/table-client';
 
 /** No such handle, or its owner blocked you: the two read the same. */
-export const NO_PLAYER = 'No player has that handle.';
+export const NO_PLAYER = 'No player has that username.';
 
 export type PublicAccount = {
   id: string;
@@ -80,7 +80,7 @@ export async function setHandle(account: string, value: unknown) {
     .prepare('SELECT id FROM accounts WHERE handle=? AND id<>?')
     .bind(handle, account)
     .first();
-  if (taken) throw new UserError('That handle is already taken.');
+  if (taken) throw new UserError('That username is already taken.');
   const current = await db
     .prepare(
       'SELECT handle,handle_changed_at AS changed FROM accounts WHERE id=?',

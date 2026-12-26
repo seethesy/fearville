@@ -76,13 +76,13 @@ export async function profileView(
 ): Promise<Profile> {
   const handle = normalizeHandle(handleValue);
   const account = await accountByHandle(handle);
-  if (!account) throw new UserError('No player has that handle.');
+  if (!account) throw new UserError('No player has that username.');
   const relation =
     account.id === viewer
       ? 'self'
       : relationStatus(viewer, await relations(viewer, account.id));
   if (relation === 'unavailable')
-    throw new UserError('No player has that handle.');
+    throw new UserError('No player has that username.');
   const privacy = await privacyFor(account.id);
   const full = canView(privacy.stats, relation);
   const stats = full ? await statsFor(account.id) : null;

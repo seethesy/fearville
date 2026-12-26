@@ -28,7 +28,7 @@ function openingTab() {
 const TABS = [
   { id: 'profile', name: 'Profile', Icon: UserRound },
   { id: 'history', name: 'History', Icon: History },
-  { id: 'settings', name: 'Settings', Icon: Settings },
+  { id: 'settings', name: 'Account settings', Icon: Settings },
 ];
 export default function Account() {
   const { state, refresh, error: accountError } = useAccount();
