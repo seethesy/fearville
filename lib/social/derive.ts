@@ -131,7 +131,7 @@ export function normalizeHandle(value: unknown): string {
   const handle = text(value, 40).replace(/^@/, '').toLowerCase();
   if (!/^[a-z0-9_]{3,20}$/.test(handle))
     throw new UserError(
-      'Handles are 3–20 characters: lowercase letters, numbers, and underscores.',
+      'Usernames are 3–20 characters: lowercase letters, numbers, and underscores.',
     );
   if (RESERVED_HANDLES.has(handle))
     throw new UserError('That username is reserved.');
