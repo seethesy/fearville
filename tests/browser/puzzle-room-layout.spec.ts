@@ -3,6 +3,9 @@
 // the bottom edge that stays there while a long puzzle scrolls.
 import { expect, test } from '@playwright/test';
 import { box, DESKTOP, openPuzzle, PHONE, type PuzzlePattern } from './puzzles';
+import { withSwitches } from './support';
+
+withSwitches({ 'rite.ritual': 'on' });
 
 const PATTERNS: PuzzlePattern[] = ['board', 'lab', 'grid', 'ritual'];
 

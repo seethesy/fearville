@@ -3,6 +3,9 @@
 // the altar side by side.
 import { expect, test } from '@playwright/test';
 import { box, DESKTOP, metric, openPuzzle, PHONE } from './puzzles';
+import { withSwitches } from './support';
+
+withSwitches({ 'rite.ritual': 'on' });
 
 test.describe('phone', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });

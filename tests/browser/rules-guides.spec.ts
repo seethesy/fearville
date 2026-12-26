@@ -8,55 +8,88 @@ import {
   expectNoSidewaysScroll,
   expectWithinWidth,
   skipTutorials,
+  withSwitches,
 } from './support';
 import { DIAGRAM_ALT, RITE_DIAGRAMS } from '../../lib/tutorials/diagrams.ts';
 
-test('Rules: the puzzle guides show the Night Rite art with alt text', async ({
-  page,
-}) => {
-  await skipTutorials(page);
-  for (const size of [PHONE, DESKTOP]) {
-    await page.setViewportSize(size);
-    await page.goto('/rules');
-    // The guides live on the Rules tab when the page has tabs.
-    const rulesTab = page.getByRole('button', { name: 'Rules', exact: true });
-    if (await rulesTab.count()) await rulesTab.click();
-    const guides = page.getByRole('region', { name: 'Puzzle guides' });
-    await expect(guides).toBeVisible();
+test.describe('with every puzzle game on', () => {
+  withSwitches({ 'rite.ritual': 'on' });
 
-    for (const id of RITE_DIAGRAMS) {
-      const picture = guides.getByRole('img', {
-        name: DIAGRAM_ALT[id],
-        exact: true,
-      });
-      await expect(picture).toHaveCount(1);
-      await picture.scrollIntoViewIfNeeded();
-      await expectWithinWidth(picture);
-      // Painted sprites, the live vial drawing or the live clue cards (text
-      // in the puzzle too), never a saved picture.
-      expect(
-        await picture.locator('img.rite-art, svg, canvas, .rite-clue').count(),
-        `${id} draws no puzzle art`,
-      ).toBeGreaterThan(0);
+  test('Rules: the puzzle guides show the Night Rite art with alt text', async ({
+    page,
+  }) => {
+    await skipTutorials(page);
+    for (const size of [PHONE, DESKTOP]) {
+      await page.setViewportSize(size);
+      await page.goto('/rules');
+      // The guides live on the Rules tab when the page has tabs.
+      const rulesTab = page.getByRole('button', { name: 'Rules', exact: true });
+      if (await rulesTab.count()) await rulesTab.click();
+      const guides = page.getByRole('region', { name: 'Puzzle guides' });
+      await expect(guides).toBeVisible();
+
+      for (const id of RITE_DIAGRAMS) {
+        const picture = guides.getByRole('img', {
+          name: DIAGRAM_ALT[id],
+          exact: true,
+        });
+        await expect(picture).toHaveCount(1);
+        await picture.scrollIntoViewIfNeeded();
+        await expectWithinWidth(picture);
+        // Painted sprites, the live vial drawing or the live clue cards (text
+        // in the puzzle too), never a saved picture.
+        expect(
+          await picture
+            .locator('img.rite-art, svg, canvas, .rite-clue')
+            .count(),
+          `${id} draws no puzzle art`,
+        ).toBeGreaterThan(0);
+      }
+
+      // Every painted image in the guides loaded.
+      const art = guides.locator('img.rite-art');
+      expect(await art.count()).toBeGreaterThan(RITE_DIAGRAMS.length);
+      await expect
+        .poll(() =>
+          art.evaluateAll((images) =>
+            images
+              .filter(
+                (img) =>
+                  !(img as HTMLImageElement).complete ||
+                  !(img as HTMLImageElement).naturalWidth,
+              )
+              .map((img) => (img as HTMLImageElement).src),
+          ),
+        )
+        .toEqual([]);
+      await expect(guides.locator('img[src^="data:image/svg"]')).toHaveCount(0);
+      await expectNoSidewaysScroll(page);
     }
+  });
+});
 
-    // Every painted image in the guides loaded.
-    const art = guides.locator('img.rite-art');
-    expect(await art.count()).toBeGreaterThan(RITE_DIAGRAMS.length);
-    await expect
-      .poll(() =>
-        art.evaluateAll((images) =>
-          images
-            .filter(
-              (img) =>
-                !(img as HTMLImageElement).complete ||
-                !(img as HTMLImageElement).naturalWidth,
-            )
-            .map((img) => (img as HTMLImageElement).src),
-        ),
-      )
-      .toEqual([]);
-    await expect(guides.locator('img[src^="data:image/svg"]')).toHaveCount(0);
-    await expectNoSidewaysScroll(page);
-  }
+test.describe('with a puzzle game off', () => {
+  withSwitches({ 'rite.ritual': 'off', 'rite.lab': 'off' });
+
+  test('Rules: only the puzzle games that are on have a guide', async ({
+    page,
+  }) => {
+    await skipTutorials(page);
+    await page.goto('/rules');
+    const guides = page.getByRole('region', { name: 'Puzzle guides' });
+    await expect(guides.getByRole('heading', { level: 3 })).toHaveText([
+      'Escape Fearville',
+      'The Sphinx’s Riddles',
+    ]);
+    // The search finds nothing of the others either.
+    await page.setViewportSize(DESKTOP);
+    await page
+      .getByRole('searchbox', { name: 'Search the rules' })
+      .fill('Divination');
+    await expect(
+      page
+        .getByRole('complementary', { name: 'Find in the rules' })
+        .getByText('No matches for “Divination”.'),
+    ).toBeVisible();
+  });
 });

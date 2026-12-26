@@ -21,6 +21,7 @@ import {
   passTime,
   skipTutorials,
   viewAs,
+  withSwitches,
 } from './support';
 import {
   blockedEscapeBlock,
@@ -32,6 +33,8 @@ import {
   solvePuzzle,
   type PuzzlePattern,
 } from './puzzles';
+
+withSwitches({ 'rite.ritual': 'on' });
 
 type Heard = { event: string; occurrence?: string; at: number };
 type Ears = { sounds: Heard[]; vibrations: number; cardAt: number | null };

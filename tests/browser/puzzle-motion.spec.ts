@@ -39,7 +39,10 @@ import {
   passTime,
   skipTutorials,
   viewAs,
+  withSwitches,
 } from './support';
+
+withSwitches({ 'rite.ritual': 'on' });
 
 type Played = {
   glide: string | null;

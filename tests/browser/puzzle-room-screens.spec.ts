@@ -3,7 +3,7 @@
 // one tap, Back and the browser's back return to choosing with the difficulty
 // kept, and a solved puzzle shows a Solved card with the next steps.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { skipTutorials } from './support';
+import { skipTutorials, withSwitches } from './support';
 import {
   box,
   DESKTOP,
@@ -17,6 +17,8 @@ import {
   startFromCard,
   type PuzzlePattern,
 } from './puzzles';
+
+withSwitches({ 'rite.ritual': 'on' });
 
 const PATTERNS: PuzzlePattern[] = ['board', 'grid', 'ritual', 'lab'];
 

@@ -18,6 +18,7 @@ import { PATTERNS } from '../lib/rite/types.ts';
 import { generateBoard } from '../lib/rite/board.ts';
 import { generateLab } from '../lib/rite/lab.ts';
 import { d1 } from './local-d1.ts';
+import { resetSwitch, setSwitch } from './local-switches.ts';
 
 const base = process.env.CT_TEST_URL || 'http://localhost:3001';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
@@ -64,6 +65,9 @@ const CURSED: Record<string, Curse> = { hunter: 'drunk' };
 
 void test('Tutorials and tips at a twelve-player table', async (t) => {
   const step = steps(t);
+  // One vigil has the Ritual of Divination, which starts off.
+  await setSwitch(base, 'rite.ritual', 'on');
+  t.after(() => resetSwitch(base, 'rite.ritual'));
   const host = await call('/api/session', '', {
       action: 'create',
       name: 'Tutorials QA',

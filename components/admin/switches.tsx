@@ -22,6 +22,12 @@ type Row = {
 type Environment = { name: string; rows: Row[]; flags: Flags };
 type Overview = { catalog: SwitchDef[]; environments: Environment[] };
 
+/** What a group's switches cover, where its name alone does not say it. */
+const GROUP_NOTES: Partial<Record<SwitchDef['group'], string>> = {
+  'Puzzle games':
+    'Each switch covers its game in the Puzzle Room and in the Night Rite. Turning off the whole Night Rite above leaves the Puzzle Room open.',
+};
+
 export function RemoteSwitches() {
   const [data, setData] = useState<Overview | null>(null),
     [environment, setEnvironment] = useState(''),
@@ -144,6 +150,7 @@ export function RemoteSwitches() {
       {groups.map((group) => (
         <fieldset key={group}>
           <legend>{group}</legend>
+          {GROUP_NOTES[group] && <p className="hint">{GROUP_NOTES[group]}</p>}
           {data.catalog
             .filter((s) => s.group === group)
             .map((s) => {

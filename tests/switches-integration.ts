@@ -127,7 +127,7 @@ void test('Feature switches', async (t) => {
           (({ maintenance, off, builds }) => ({ maintenance, off, builds }))(
             await req('/api/flags'),
           ),
-          { maintenance: null, off: ['ai'], builds: {} },
+          { maintenance: null, off: ['rite.ritual', 'ai'], builds: {} },
         );
       },
     );
@@ -200,6 +200,41 @@ void test('Feature switches', async (t) => {
           200,
         );
         return lobby;
+      },
+    );
+
+    await step(
+      'a new Night Rite gets the puzzles that are on, without the Ritual',
+      async () => {
+        const configure = async (config: Json) => {
+          const game = await req(
+            '/api/game',
+            undefined,
+            undefined,
+            lobby.cookie,
+          );
+          return req(
+            '/api/rite',
+            undefined,
+            { action: 'configureRite', version: game.version, config },
+            lobby.cookie,
+          );
+        };
+        const patterns = async () =>
+          (await req('/api/rite', undefined, undefined, lobby.cookie)).rite
+            .config.patterns;
+        assert.equal((await configure({ enabled: true })).status, 200);
+        assert.deepEqual(await patterns(), ['board', 'grid', 'lab']);
+        const refused = await configure({
+          enabled: true,
+          patterns: ['board', 'ritual'],
+        });
+        assert.ok(refused.status >= 400, JSON.stringify(refused));
+        assert.match(refused.error, /unavailable/);
+        assert.equal((await flip('rite.ritual', 'on')).status, 200);
+        assert.equal((await configure({ enabled: true })).status, 200);
+        assert.deepEqual(await patterns(), ['board', 'grid', 'ritual', 'lab']);
+        assert.equal((await configure({ enabled: false })).status, 200);
       },
     );
 

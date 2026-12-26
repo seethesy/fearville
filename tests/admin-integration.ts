@@ -314,6 +314,64 @@ void test('The admin console', async (t) => {
       },
     );
 
+    await step(
+      'a puzzle switch turns its game off and on in the Puzzle Room',
+      async () => {
+        const flip = async (key: string, value: string) => {
+          const change = { action: 'switch', key, value };
+          let r = await req('/api/admin', 'admin', change);
+          if (r.confirmationRequired)
+            r = await req('/api/admin', 'admin', {
+              ...change,
+              confirmation: r.confirmation,
+            });
+          assert.equal(r.status, 200, JSON.stringify(r));
+        };
+        const play = (pattern: string) =>
+          req('/api/puzzles', undefined, {
+            pattern,
+            difficulty: 'easy',
+            seed: 'switch-1',
+          });
+        const opens = async (pattern: string) => {
+          const r = await play(pattern);
+          assert.equal(r.status, 200, JSON.stringify(r));
+          assert.equal(r.puzzle.pattern, pattern);
+        };
+        const refuses = async (pattern: string) => {
+          const r = await play(pattern);
+          assert.equal(r.status, 400, JSON.stringify(r));
+          assert.match(r.error, /not available right now/);
+          assert.equal(r.puzzle, undefined);
+        };
+        const { catalog } = await req('/api/admin?view=switches', 'admin');
+        assert.deepEqual(
+          catalog
+            .filter((s: Json) => s.group === 'Puzzle games')
+            .map((s: Json) => s.key),
+          ['rite.board', 'rite.grid', 'rite.ritual', 'rite.lab'],
+        );
+        // With no saved switch the Ritual alone is off.
+        for (const pattern of ['board', 'grid', 'lab']) await opens(pattern);
+        await refuses('ritual');
+        await flip('rite.ritual', 'on');
+        await opens('ritual');
+        await flip('rite.ritual', 'off');
+        await refuses('ritual');
+        await flip('rite.board', 'off');
+        await refuses('board');
+        await opens('lab');
+        await flip('rite.board', 'on');
+        await opens('board');
+        // The Night Rite's own switch never closes the Puzzle Room.
+        for (const value of ['off', 'kill']) {
+          await flip('rite', value);
+          for (const pattern of ['board', 'grid', 'lab']) await opens(pattern);
+        }
+        await flip('rite', 'on');
+      },
+    );
+
     const room = await step(
       'a muted player cannot write or send requests',
       async () => {

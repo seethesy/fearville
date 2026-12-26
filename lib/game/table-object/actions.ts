@@ -18,13 +18,16 @@ import { syncResult } from '../../social/results';
 import type { Actor, Command } from '../types';
 import { OBSERVER_READ_ONLY } from '../pov';
 import { readFlags } from '../../flags/flags';
-import { applyStartFlags, enforceKills } from '../../flags/game';
+import {
+  applyStartFlags,
+  enforceKills,
+  riteConfigAllowed,
+} from '../../flags/game';
 import {
   patternEnabled,
   riteEnabled,
   scriptEnabled,
 } from '../../flags/catalog';
-import type { Pattern } from '../../rite/types';
 import { type TableContext } from './context.ts';
 import { readGeneration } from '../../rite/generation-store';
 import { ORGANIZER_ACTIONS, ORGANIZER_ONLY } from '../storyteller/table.ts';
@@ -177,17 +180,8 @@ export function actionMethod(
           typeof c.script !== 'string' || scriptEnabled(flags, c.script),
           'That script is unavailable right now. Choose another script.',
         );
-      if (c.action === 'configureRite') {
-        const config = c.config as
-          | { enabled?: boolean; patterns?: Pattern[] }
-          | undefined;
-        if (config?.enabled !== false)
-          requireThat(
-            riteEnabled(flags) &&
-              (config?.patterns ?? []).every((p) => patternEnabled(flags, p)),
-            'Some Night Rite puzzles are unavailable right now. Turn them off and save again.',
-          );
-      }
+      if (c.action === 'configureRite')
+        c.config = riteConfigAllowed(c.config, flags);
       // The server's Night Rite keeps only the puzzles the switches allow.
       const ritePatterns = AUTOMATIC_RITE.patterns.filter((p) =>
         patternEnabled(flags, p),

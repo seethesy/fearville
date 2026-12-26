@@ -3,6 +3,7 @@ import { uuid, type Command, type Game } from '../../game/types.ts';
 import {
   DEFAULT_CONFIG,
   PATTERNS,
+  movePlans,
   type Pattern,
   type Plan,
   type RiteConfig,
@@ -171,14 +172,15 @@ export function configureRite(g: Game, c: Command) {
     seed = c.redeal || !g.rite ? uuid() : g.rite.seed;
   const ids = g.players.filter((p) => !p.departed).map((p) => p.id);
   // Teams the Storyteller placed (`plans`), a Shuffle they pressed
-  // (`redeal`), or the teams already saved. Nothing is placed at random
+  // (`redeal`), or the teams already saved, off a puzzle this setup no longer
+  // has. Nothing is placed at random
   // without the Shuffle button.
   const plans =
     c.plans !== undefined
       ? plansOf(c.plans, ids, config)
       : c.redeal && config.enabled && ids.length >= 2
         ? planVigils(ids, config.patterns, seed)
-        : structuredClone(g.rite?.plans ?? []);
+        : movePlans(structuredClone(g.rite?.plans ?? []), config.patterns);
   g.rite = {
     generation: { revision: 0, settings: structuredClone(DEFAULT_GENERATION) },
     config,

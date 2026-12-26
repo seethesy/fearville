@@ -3,10 +3,15 @@ import type { ReactNode } from 'react';
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { type TableState } from './state.tsx';
+import { puzzleGameOn, type PublicFlags } from '@/lib/flags/catalog';
+import type { Pattern } from '@/lib/rite/types';
 import { formatTimer } from '@/lib/game/timer-format';
 import { phaseClock } from './phase.ts';
 import { ActionLabel } from '@/components/action-label';
-export function tableDisplay(state: TableState & { game: GameView }) {
+export function tableDisplay(
+  state: TableState & { game: GameView },
+  switches: PublicFlags | null,
+) {
   const { game, now, offset, open, socket, controlPending, activeTab } = state;
 
   const nightWindowActive =
@@ -111,19 +116,25 @@ export function tableDisplay(state: TableState & { game: GameView }) {
         : activeTab;
 
   // Night Rite guides: a player sees only their own vigil's pattern; the
-  // Storyteller, who chooses the patterns, sees every enabled one.
+  // Storyteller, who chooses the patterns, sees every enabled one. In the
+  // lobby a puzzle that is off has none, since the start leaves it out; a
+  // game already running keeps the puzzles it started with.
   const rite = game.rite;
+  const played = (kind: Pattern) =>
+    game.phase !== 'lobby' || puzzleGameOn(switches, kind);
 
   const ownGuide =
-    rite && !rite.host && rite.squad ? `guide.${rite.squad.kind}` : null;
+    rite && !rite.host && rite.squad && played(rite.squad.kind)
+      ? `guide.${rite.squad.kind}`
+      : null;
 
   const riteGuides = !rite
     ? []
     : rite.host
       ? rite.enabled
-        ? rite.config.patterns
+        ? rite.config.patterns.filter(played)
         : []
-      : rite.squad
+      : rite.squad && played(rite.squad.kind)
         ? [rite.squad.kind]
         : [];
   return {

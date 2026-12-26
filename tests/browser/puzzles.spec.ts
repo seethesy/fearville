@@ -9,6 +9,7 @@ import {
   PHONE,
   expectNoSidewaysScroll,
   expectWithinWidth,
+  withSwitches,
 } from './support';
 import { pour } from '../../lib/rite/lab.ts';
 import {
@@ -19,6 +20,8 @@ import {
   readShelves,
   swipeEscape,
 } from './puzzles';
+
+withSwitches({ 'rite.ritual': 'on' });
 
 type Puzzle = {
   name: string;

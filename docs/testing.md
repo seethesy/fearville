@@ -49,7 +49,7 @@ A suite is a file `tests/<name>-integration.ts` (`.mjs` works too): the runner f
 
 - **One case for each behaviour**, named for what the app does. A case that makes its own table is a `test()`. When cases share a table, the suite is one `test()` and each case is a step of it, run in order: `const step = steps(t)` from `tests/cases.ts`, then `await step('a retried vote counts once', async () => {...})`. A step returns what later steps need, and a failed step ends the test, because the later ones build on its table.
 - **Types come from the app.** `tests/api.ts` has `Command` for what a request sends, `Reply<Path, Sent>` for what a route answers, `GameView` and `RiteAnswer` for views, and `Frame` for what a table socket receives. A suite that reads a view or sends an action uses them, so a renamed field fails lint before CI runs the suite. `Json` is for data the app has no type for, such as admin lists and database rows.
-- **Shared helpers:** `tests/host-fixture.ts` (a Storyteller account for tables), `claim-seats.ts`, `start-picks.ts`, `wait-for.ts` (waits for a condition; a suite never sleeps for a fixed time to let the table catch up), `local-d1.ts` (SQL), and `online-harness.ts` with `online-table.ts` for a suite that runs its own Worker with table sockets.
+- **Shared helpers:** `tests/host-fixture.ts` (a Storyteller account for tables), `claim-seats.ts`, `start-picks.ts`, `wait-for.ts` (waits for a condition; a suite never sleeps for a fixed time to let the table catch up), `local-d1.ts` (SQL), `local-switches.ts` (turns a remote switch through the admin console, so the server reads it at once), and `online-harness.ts` with `online-table.ts` for a suite that runs its own Worker with table sockets.
 
 A failure names its suite and case, then gives the assertion's message and the line in the suite (`scripts/integration-reporter.mjs`); a suite that passes prints one line:
 
@@ -185,6 +185,10 @@ A spec never waits a fixed time: `tests/browser-waits.test.ts`, part of `npm run
 - `motionOn(page)` turns animations on, which the suite starts without, and skips the two-second opening animation. `closesAfterDone(dialog)` passes the moment an accepted dialog shows Done.
 
 A spec that checks how long something lasted reads the page's own clock (`performance.now()` in the page), not the test's. The clock is the page's alone: the server keeps its own time, so a spec that waits for the server (a phase timer it enforces, a rate limit, an alarm) sets the shortest time the table allows and polls with a deadline, or gives the page a view with the time it needs (`patchViews`).
+
+### Switches in browser specs
+
+`withSwitches({ 'rite.ritual': 'on' })` in `tests/browser/support.ts` sets remote switches for the tests of a file or a `describe` and puts them back afterwards. The Ritual of Divination starts off, so a spec that opens it in the Puzzle Room or sets it up in a Night Rite turns it on first.
 
 ### WebKit on an iPhone profile
 

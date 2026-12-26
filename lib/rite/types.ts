@@ -199,6 +199,28 @@ export type Plan = { id: string; kind: Pattern; members: string[] };
 export function vigilCount(players: number) {
   return Math.max(1, Math.round(players / 3));
 }
+/** The patterns a team of `size` can play: Divination needs exactly three. */
+export function fittingPatterns(patterns: Pattern[], size: number) {
+  return patterns.filter((k) => k !== 'ritual' || size === 3);
+}
+/**
+ * The vigils with each one whose pattern is not among `patterns` moved to one
+ * that is and that fits its team. The teams stay as placed. An empty vigil
+ * counts as a team of `emptySize`.
+ */
+export function movePlans(
+  plans: Plan[],
+  patterns: Pattern[],
+  emptySize = 0,
+): Plan[] {
+  if (!patterns.length) return plans;
+  return plans.map((p, i) => {
+    if (patterns.includes(p.kind)) return p;
+    const fits = fittingPatterns(patterns, p.members.length || emptySize);
+    const list = fits.length ? fits : patterns;
+    return { ...p, kind: list[i % list.length] };
+  });
+}
 /**
  * Saved vigils plus empty ones up to `vigilCount`, for the Storyteller to fill
  * seat by seat. New vigils take the enabled patterns in order, with
@@ -214,22 +236,15 @@ export function vigilSlots(
   const count = vigilCount(players),
     size = Math.floor(players / count),
     extra = players % count;
-  const fit = (n: number, i: number) => {
-    const fits = patterns.filter((k) => k !== 'ritual' || n === 3);
-    const list = fits.length ? fits : patterns;
-    return list[i % list.length];
-  };
-  const slots = plans.map((p, i) =>
-    patterns.includes(p.kind)
-      ? p
-      : { ...p, kind: fit(p.members.length || size, i) },
-  );
+  const slots = movePlans(plans, patterns, size);
   for (let i = slots.length; i < count; i++) {
+    const fits = fittingPatterns(patterns, size + Number(i < extra));
+    const list = fits.length ? fits : patterns;
     let n = i + 1;
     while (slots.some((p) => p.id === `vigil-${n}`)) n++;
     slots.push({
       id: `vigil-${n}`,
-      kind: fit(size + Number(i < extra), i),
+      kind: list[i % list.length],
       members: [],
     });
   }
