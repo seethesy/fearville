@@ -12,7 +12,7 @@ import {
   passTime,
   skipTutorials,
 } from './support';
-import { ownRateLimit } from './puzzles';
+import { ownRateLimit, playButton } from './puzzles';
 
 const TABS = [
   { name: 'Play', path: '/', title: 'Play' },
@@ -205,7 +205,7 @@ test('an answer that arrives after another tab was pressed does not move the vie
   const asked = page.waitForRequest(
     (r) => r.url().endsWith('/api/puzzles') && r.method() === 'POST',
   );
-  await page.locator('.puzzle-card').first().click();
+  await playButton(page).click();
   await asked;
   await link(page, 'Rules').click();
   const answer = page.waitForResponse('**/api/puzzles');
@@ -293,7 +293,7 @@ test('leaving a table by a tab closes its socket and keeps nothing of it', async
 test('a page opens at the address its link names, also from itself', async ({
   page,
 }) => {
-  await open(page, '/puzzles?pattern=board&difficulty=easy&seed=browser-1');
+  await open(page, '/puzzles?pattern=board&level=2&seed=browser-1');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Escape Fearville' }),
   ).toBeVisible();

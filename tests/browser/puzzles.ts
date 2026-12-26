@@ -17,7 +17,7 @@ export const DESKTOP = { width: 1440, height: 900 };
 
 export type PuzzlePattern = 'board' | 'lab' | 'grid' | 'ritual';
 
-/** Each puzzle's name: its card on the choosing screen and its `h1` in play. */
+/** Each game's name: its picture on the choosing screen and its `h1` in play. */
 export const PUZZLE_NAMES: Record<PuzzlePattern, string> = {
   board: 'Escape Fearville',
   grid: 'The Sphinx’s Riddles',
@@ -55,18 +55,16 @@ export async function openPuzzle(
   page: Page,
   pattern: PuzzlePattern,
   seed = 'browser-1',
-  difficulty = 'easy',
+  level = 2,
 ) {
   await ownRateLimit(page);
-  await page.goto(
-    `/puzzles?pattern=${pattern}&difficulty=${difficulty}&seed=${seed}`,
-  );
+  await page.goto(`/puzzles?pattern=${pattern}&level=${level}&seed=${seed}`);
   await expectPlaying(page, pattern);
 }
 
 /**
  * Open the Puzzle Room on a laboratory board of the spec's own, whatever the
- * difficulties deal: each vial as letters, bottom first, `a` for liquid 0.
+ * levels deal: each vial as letters, bottom first, `a` for liquid 0.
  */
 export async function openLabBoard(
   page: Page,
@@ -90,14 +88,23 @@ export async function openLabBoard(
   await page.route('**/api/puzzles', (route) =>
     route.fulfill({ json: { puzzle } }),
   );
-  await openPuzzle(page, 'lab', 'board', 'hard');
+  await openPuzzle(page, 'lab', 'board', 6);
 }
 
-/** Tap a puzzle's card on the choosing screen; its playing screen opens. */
-export async function startFromCard(page: Page, pattern: PuzzlePattern) {
-  await page
-    .getByRole('button', { name: new RegExp('^' + PUZZLE_NAMES[pattern]) })
-    .click();
+/** A game's small picture on the choosing screen. */
+export const gamePicture = (page: Page, pattern: PuzzlePattern) =>
+  page
+    .getByRole('group', { name: 'Games' })
+    .getByRole('button', { name: PUZZLE_NAMES[pattern], exact: true });
+export const playButton = (page: Page) =>
+  page.getByRole('button', { name: 'Play', exact: true });
+export const levelSlider = (page: Page) =>
+  page.getByRole('slider', { name: 'Difficulty Level' });
+
+/** Choose a game on the choosing screen and press Play; its board opens. */
+export async function startGame(page: Page, pattern: PuzzlePattern) {
+  await gamePicture(page, pattern).click();
+  await playButton(page).click();
   await expectPlaying(page, pattern);
 }
 
@@ -322,7 +329,7 @@ export async function readShelves(
 /** Practice puzzles carry their solution for local checks. */
 export async function solveSphinx(page: Page, seed: string) {
   const response = await page.request.post('/api/puzzles', {
-    data: { pattern: 'grid', difficulty: 'easy', seed },
+    data: { pattern: 'grid', level: 2, seed },
   });
   expect(response.ok(), await response.text()).toBe(true);
   const { puzzle } = (await response.json()) as {
@@ -364,10 +371,10 @@ async function practicePuzzle(
   page: Page,
   pattern: PuzzlePattern,
   seed: string,
-  difficulty: string,
+  level: number,
 ) {
   const response = await page.request.post('/api/puzzles', {
-    data: { pattern, difficulty, seed },
+    data: { pattern, level, seed },
   });
   expect(response.ok(), await response.text()).toBe(true);
   return ((await response.json()) as { puzzle: StandalonePuzzle }).puzzle;
@@ -393,10 +400,10 @@ export async function solvePuzzle(
   page: Page,
   pattern: PuzzlePattern,
   seed = 'browser-1',
-  difficulty = 'easy',
+  level = 2,
 ) {
   if (pattern === 'grid') return solveSphinx(page, seed);
-  const puzzle = await practicePuzzle(page, pattern, seed, difficulty);
+  const puzzle = await practicePuzzle(page, pattern, seed, level);
   if (puzzle.board) {
     const size = boardSize(puzzle.board);
     let blocks = puzzle.board.blocks;

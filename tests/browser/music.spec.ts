@@ -18,7 +18,7 @@ import {
   passTime,
   skipTutorials,
 } from './support';
-import { startFromCard } from './puzzles';
+import { startGame } from './puzzles';
 
 /** The music files a page asks for, by name, from now on. */
 function musicRequests(page: Page) {
@@ -228,7 +228,7 @@ test('from home through every main tab and into a puzzle the same track plays wi
     await expect(link).toHaveAttribute('aria-current', 'page');
     await goesOn(tab);
   }
-  await startFromCard(page, 'board');
+  await startGame(page, 'board');
   await goesOn('the puzzle');
   expect(requested.size).toBe(1);
 });
@@ -272,7 +272,11 @@ test('with Music at 0 or muted no page requests a track', async ({ page }) => {
       '/terms',
     ]) {
       await page.goto(path);
-      await page.getByRole('heading', { level: 1 }).first().click();
+      await expect(
+        page.getByRole('heading', { level: 1 }).first(),
+      ).toBeVisible();
+      // A tap on the page itself: the Puzzle Room's heading is only spoken.
+      await page.mouse.click(2, 200);
       await passTime(page, 2_000);
     }
   }

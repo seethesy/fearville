@@ -13,7 +13,7 @@ test.describe('phone', () => {
   test('the altar is one tap from the omens and the grimoire', async ({
     page,
   }) => {
-    await openPuzzle(page, 'ritual', 'browser-1', 'standard');
+    await openPuzzle(page, 'ritual', 'browser-1', 4);
     const sections = page.getByRole('group', { name: 'Ritual sections' });
     const altarTab = sections.getByRole('button', { name: 'Your altar' });
     const strip = page.getByRole('button', {
@@ -67,7 +67,7 @@ test.describe('phone', () => {
     expect(first.top).toBeLessThan(PHONE.height);
 
     // Controls keep their names and keyboard support.
-    const button = control.getByRole('button').first();
+    const button = altar.locator('.altar-control').getByRole('button').first();
     await expect(button).toHaveAccessibleName(/\S/);
     await button.focus();
     await page.keyboard.press('Enter');
@@ -81,7 +81,7 @@ test.describe('desktop', () => {
   test.use({ viewport: DESKTOP, reducedMotion: 'reduce' });
 
   test('the grimoire and the altar are visible together', async ({ page }) => {
-    await openPuzzle(page, 'ritual', 'browser-1', 'standard');
+    await openPuzzle(page, 'ritual', 'browser-1', 4);
     await expect(page.locator('.puzzle-ritual-bar')).toBeHidden();
     const grimoire = page.getByRole('region', {
       name: 'Grimoire',

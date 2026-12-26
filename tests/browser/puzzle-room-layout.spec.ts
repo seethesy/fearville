@@ -81,7 +81,7 @@ test.describe('desktop', () => {
       expect(tools.bottom, pattern).toBeLessThan(DESKTOP.height / 2);
     }
     // The laboratory keeps its landscape shelves, whole on the first screen.
-    await openPuzzle(page, 'lab', 'browser-1', 'hard');
+    await openPuzzle(page, 'lab', 'browser-1', 6);
     const shelves = await box(page.locator('.lab-shelves'));
     expect(shelves.width).toBeGreaterThan(shelves.height);
     expect(shelves.bottom).toBeLessThanOrEqual(DESKTOP.height);

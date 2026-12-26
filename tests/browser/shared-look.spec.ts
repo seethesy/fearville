@@ -9,7 +9,7 @@ import {
   skipTutorials,
   viewAs,
 } from './support';
-import { ownRateLimit } from './puzzles';
+import { ownRateLimit, playButton } from './puzzles';
 import { expectSameLook, readLook, type Look } from './look';
 
 const SIZES = [
@@ -111,14 +111,14 @@ test('A Night Rite vigil and the Puzzle Room use the hub look around the board',
   }
 
   // The Puzzle Room: the choosing screen, then a puzzle in play.
-  const escape = page.getByRole('button', { name: /^Escape Fearville/ });
+  const play = playButton(page);
   for (const [i, size] of SIZES.entries()) {
     await page.setViewportSize(size);
     await page.goto('/puzzles');
-    await expect(escape).toBeVisible();
+    await expect(play).toBeVisible();
     await expectSameLook(page, reference[i], `Puzzle Room at ${size.width}`);
   }
-  await escape.click();
+  await play.click();
   const board = page.locator('.escape-board');
   await expect(board).toBeVisible();
   for (const [i, size] of SIZES.entries()) {

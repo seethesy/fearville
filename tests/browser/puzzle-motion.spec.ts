@@ -274,7 +274,7 @@ for (const [name, viewport] of [
       page,
     }) => {
       await recordAnimations(page);
-      await openPuzzle(page, 'ritual', 'browser-1', 'standard');
+      await openPuzzle(page, 'ritual', 'browser-1', 4);
       const sections = page.getByRole('group', { name: 'Ritual sections' });
       if (await sections.isVisible())
         await sections.getByRole('button', { name: 'Your altar' }).click();
@@ -315,7 +315,7 @@ test.describe('reduce motion', () => {
     const { block, step } = freeEscapeBlock(await readEscape(page));
     await escapeBlock(page, block.id).press(escapeKey(block, step));
     await expect(metric(page, 'Moves')).toHaveText('1');
-    await page.goto('/puzzles?pattern=grid&difficulty=easy&seed=browser-1');
+    await page.goto('/puzzles?pattern=grid&level=2&seed=browser-1');
     await page
       .getByRole('group', { name: 'Characters' })
       .getByRole('button', { name: /^Doctor/ })

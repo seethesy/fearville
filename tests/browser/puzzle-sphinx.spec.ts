@@ -28,7 +28,7 @@ type Triple = { character: number; location: number; activity: number };
 async function solution(page: Page): Promise<Triple[]> {
   await ownRateLimit(page);
   const response = await page.request.post('/api/puzzles', {
-    data: { pattern: 'grid', difficulty: 'easy', seed: SEED },
+    data: { pattern: 'grid', level: 2, seed: SEED },
   });
   expect(response.ok(), await response.text()).toBe(true);
   const { puzzle } = (await response.json()) as {

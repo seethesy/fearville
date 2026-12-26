@@ -29,6 +29,7 @@ async function oneMoveLeft(page: Page, size: BoardSize) {
     { id: 'b', kind: 'crates', x: 1, y: 0, len: 2, horiz: true },
   ];
   await page.route('**/api/puzzles', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
     const response = await route.fetch();
     const reply = (await response.json()) as { puzzle: StandalonePuzzle };
     reply.puzzle.board = { ...reply.puzzle.board!, blocks, size, par: 1 };

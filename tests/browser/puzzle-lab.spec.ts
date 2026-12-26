@@ -98,7 +98,7 @@ for (const [name, viewport, motion] of [
       page,
     }) => {
       if (motion !== 'reduce') await motionOn(page);
-      await openPuzzle(page, 'lab', 'browser-1', 'hard');
+      await openPuzzle(page, 'lab', 'browser-1', 6);
       const shelf = page.locator('.lab-shelves .vial');
       if (viewport === PHONE)
         for (const vial of await shelf.all()) {
@@ -126,7 +126,7 @@ for (const [name, viewport, motion] of [
     test('an impossible pour keeps its message and is not a move', async ({
       page,
     }) => {
-      await openPuzzle(page, 'lab', 'browser-1', 'hard');
+      await openPuzzle(page, 'lab', 'browser-1', 6);
       const pair = illegalPour(await readShelves(page));
       expect(pair, 'an illegal pour on the opening shelves').toBeTruthy();
       const shelf = page.locator('.lab-shelves .vial');
@@ -148,7 +148,7 @@ for (const [name, viewport, motion] of [
     test('a pour that fills a vial locks it: it cannot be picked, and Undo unlocks it', async ({
       page,
     }) => {
-      await openPuzzle(page, 'lab', 'browser-1', 'easy');
+      await openPuzzle(page, 'lab', 'browser-1', 2);
       const shelf = page.locator('.lab-shelves .vial');
       const status = page.locator('.puzzle-selection');
       // Follow a shortest solution until a pour locks a vial.

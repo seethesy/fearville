@@ -1,5 +1,5 @@
 // The Puzzle Room at phone and desktop width. Each test starts one
-// of the four puzzles from its card, checks the board is in view, makes one
+// of the four puzzles from its picture, checks the board is in view, makes one
 // legal move and checks the board changed. At 390 px the board and its tools
 // fit without sideways scrolling; the Sphinx street scrolls inside its own
 // region and shows its east edge cue instead.
@@ -16,6 +16,7 @@ import {
   escapeBlock,
   freeEscapeBlock,
   ownRateLimit,
+  playButton,
   readEscape,
   readShelves,
   swipeEscape,
@@ -33,18 +34,19 @@ type Puzzle = {
   move: (play: Locator) => Promise<void>;
 };
 
-// Start a puzzle from its card on the Puzzle Room's choosing screen
+// Start a puzzle from its picture on the Puzzle Room's choosing screen
 // (`/puzzles`). Standalone puzzles need no account. Returns the current
 // puzzle region.
 async function startPuzzle(page: Page, name: string) {
   await ownRateLimit(page);
   await page.goto('/puzzles');
-  await tapCard(page, name);
+  await playGame(page, name);
   return page.getByRole('region', { name: 'Current puzzle' });
 }
 
-async function tapCard(page: Page, name: string) {
-  await page.getByRole('button', { name: new RegExp('^' + name) }).click();
+async function playGame(page: Page, name: string) {
+  await page.getByRole('button', { name, exact: true }).click();
+  await playButton(page).click();
 }
 
 // The playing screen opens at the top with focus on the puzzle's heading,
@@ -210,11 +212,11 @@ for (const puzzle of PUZZLES)
       await expectWithinWidth(cue);
     } else await expectWithinWidth(puzzle.board(play));
 
-    // Desktop: back to choosing, and the same card starts a new puzzle of
+    // Desktop: back to choosing, and Play starts a new puzzle of
     // that kind in view.
     await page.setViewportSize(DESKTOP);
     await page.getByRole('button', { name: 'Back to Puzzle Room' }).click();
-    await tapCard(page, puzzle.name);
+    await playGame(page, puzzle.name);
     await expect(metric(play, puzzle.count)).toHaveText('0');
     await expectBoardInView(page, play, puzzle);
     await expectNoSidewaysScroll(page);
