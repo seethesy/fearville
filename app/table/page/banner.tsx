@@ -131,7 +131,8 @@ export function TableClock({
 }
 
 /** The table code; a tap copies it. */
-function CodeChip({ code }: { code: string }) {
+/** The table's code; a tap copies it. */
+export function CodeChip({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;

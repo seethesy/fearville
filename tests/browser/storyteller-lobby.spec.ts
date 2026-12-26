@@ -13,12 +13,15 @@ import {
   DESKTOP,
   PHONE,
   createLobby,
+  emptySeat,
   expectAccessible,
   expectNoSidewaysScroll,
   expectTapHeight,
   joinAsGuest,
+  noSeatYet,
   openSizedFixture,
   openTab,
+  ownSeat,
   skipTutorials,
   viewAs,
 } from './support';
@@ -167,16 +170,12 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
 
   // The moved seats reach the players: Player 6 now sits first.
   await viewAs(page, 'Player 6');
-  await expect(
-    page.getByRole('heading', { name: 'Seat 1 · you', exact: true }),
-  ).toBeVisible();
+  await expect(ownSeat(page, 1)).toBeVisible();
 
   // A player who leaves their seat waits under "No seat yet" and blocks
   // the start; Ready to start? names them.
   await page.getByRole('button', { name: 'Leave seat', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Choose a seat', exact: true }),
-  ).toBeVisible();
+  await expect(noSeatYet(page)).toBeVisible();
   await viewAs(page, 'Storyteller');
   await expect(waiting(page)).toContainText('Player 6');
   await expect(chip(page)).toHaveText('5 of 6 seated');
@@ -198,9 +197,7 @@ test('phone: the Storyteller reorders seats by tap and keyboard, an unseated pla
   // Another leaves; removing them clears the row too. Remove confirms.
   await viewAs(page, 'Player 5');
   await page.getByRole('button', { name: 'Leave seat', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Choose a seat', exact: true }),
-  ).toBeVisible();
+  await expect(noSeatYet(page)).toBeVisible();
   await viewAs(page, 'Storyteller');
   await expect(seatedRow(page)).toContainText(/Player 5 has no seat/);
   await waiting(page)
@@ -321,12 +318,8 @@ test('a live lobby: phones follow the Storyteller’s seat order without a reloa
     ] as const) {
       await skipTutorials(guest);
       await joinAsGuest(guest, code, name);
-      await guest
-        .getByRole('button', { name: `Claim seat ${seat}`, exact: true })
-        .click();
-      await expect(
-        guest.getByRole('heading', { name: `Seat ${seat} · you` }),
-      ).toBeVisible();
+      await emptySeat(guest, seat).click();
+      await expect(ownSeat(guest, seat)).toBeVisible();
     }
     await expectOrder(page, ['Ann Order', 'Ben Order']);
     // Survives only if the phone never reloads.
@@ -340,12 +333,8 @@ test('a live lobby: phones follow the Storyteller’s seat order without a reloa
       .getByRole('button', { name: 'Move Ben Order to seat 1', exact: true })
       .click();
     await expectOrder(page, ['Ben Order', 'Ann Order']);
-    await expect(
-      ann.getByRole('heading', { name: 'Seat 2 · you', exact: true }),
-    ).toBeVisible();
-    await expect(
-      ben.getByRole('heading', { name: 'Seat 1 · you', exact: true }),
-    ).toBeVisible();
+    await expect(ownSeat(ann, 2)).toBeVisible();
+    await expect(ownSeat(ben, 1)).toBeVisible();
     expect(
       await ann.evaluate(
         () => (window as unknown as { marker?: string }).marker,
@@ -360,9 +349,7 @@ test('a live lobby: phones follow the Storyteller’s seat order without a reloa
     await expect(start(page)).toBeDisabled();
     await expect(seatedRow(page)).toContainText(/Ann Order has no seat yet\./);
     // She takes a seat again from her phone and the row goes.
-    await ann
-      .getByRole('button', { name: 'Claim seat 3', exact: true })
-      .click();
+    await emptySeat(ann, 3).click();
     await expect(waiting(page)).toHaveCount(0);
     await expect(seatedRow(page)).toHaveCount(0);
 

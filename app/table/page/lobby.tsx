@@ -1,16 +1,21 @@
 'use client';
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
-import { Armchair, ScrollText, UserPlus } from 'lucide-react';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { ScrollText } from 'lucide-react';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { StorytellerFace } from '@/components/storyteller-face';
 import { ShareInvite } from '@/components/share-invite';
+import { showNotice } from '@/components/short-notice';
 import { InviteFriends } from '@/components/social/invite-friends';
+import { SeatRing, type RingSeat } from '@/components/table-marks/seat-ring';
+import { Sheet } from '@/components/ui/sheet';
 import { useAccount } from '@/components/hub/account-context';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
-import { lobbySeats, seatPoint } from './lobby-seats.ts';
 import { AiTableFacts } from '@/components/ai-table-facts';
+import { CodeChip } from './banner.tsx';
+import { lobbySeats } from './lobby-seats.ts';
+import { useRingAtFire } from './use-ring-at-fire.ts';
 
 /** Who the lobby waits for at a table the AI Storyteller runs. */
 function aiWaiting(ai: NonNullable<GameView['storyteller']>, seated: boolean) {
@@ -22,36 +27,45 @@ function aiWaiting(ai: NonNullable<GameView['storyteller']>, seated: boolean) {
     : `Everyone is seated. Waiting for ${ai.organizerName} to start the game.`;
 }
 
-// A player's lobby while they wait for the deal: the seating circle first,
-// with their own seat lit and every empty seat a tap target; their seat and
-// who deals; what they can do; and everyone at the table.
+type LobbySheet = 'seat' | 'people' | 'invite';
+
+/**
+ * A player's lobby while they wait for the deal: everyone in a ring round the
+ * square's fire with their own seat lit, how many are seated and who the
+ * table waits for, then what they can do. A tap on an empty stump moves them
+ * there, one on their own seat opens it, and one on another player names
+ * them.
+ */
 export function PlayerLobby({
   game,
   refresh,
   openRules,
+  openLook,
   actions,
   button,
 }: {
   game: GameView;
   refresh: () => Promise<void>;
   openRules: () => void;
+  /** Opens the page where a player changes their name and picture. */
+  openLook: () => void;
   actions: Control[];
   button: (control: Control, primary?: boolean) => ReactNode;
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  const { state: account } = useAccount();
   // The tapped seat shows its pending state until the ack.
   const [sending, setSending] = useState<number | 'leave' | null>(null);
   const [error, setError] = useState('');
-  const [inviting, setInviting] = useState(false);
-  const invitePanel = useId();
+  const [sheet, setSheet] = useState<LobbySheet | null>(null);
+  const table = useRef<HTMLElement>(null);
   const waitingId = useId();
+  useRingAtFire(table);
   const busy = sending !== null || !online;
   const me = game.players.find((p) => p.id === game.me);
   const ai = game.storyteller;
   const { count, seated, waiting } = lobbySeats(game.players);
-  // The organizer's start sits with their seat, apart from the other actions.
+  // The organizer's start leads; the table's other actions follow the invite.
   const start = actions.find((c) => c.action === 'startAutomatic');
   const others = actions.filter((c) => c !== start);
 
@@ -79,113 +93,113 @@ export function PlayerLobby({
       setSending(null);
     }
   }
+  const leaveSeat = () => {
+    setSheet(null);
+    void act('leaveSeat');
+  };
+
+  const seats: RingSeat[] = Array.from({ length: count }, (_, i) => {
+    const seat = i + 1;
+    const player = game.players.find((p) => p.seat === seat);
+    return {
+      seat,
+      player,
+      mine: !!player && player.id === game.me,
+      pending: sending === seat,
+      note: player ? undefined : me?.seat ? 'move here' : 'sit here',
+    };
+  });
+  const tapSeat = ({ seat, player, mine }: RingSeat) => {
+    if (mine) setSheet('seat');
+    else if (player) showNotice(`Seat ${seat}: ${player.name}`);
+    else void act('claimSeat', seat);
+  };
+  const open = seats.some((s) => !s.player);
 
   return (
     <div className="player-lobby">
       <section
         className="lobby-table"
-        aria-labelledby="lobby-table-title"
+        aria-label="The table"
         data-tutorial="seating"
+        ref={table}
       >
-        <div className="lobby-ring-centre">
-          <h2 id="lobby-table-title">The table</h2>
-          <p>
-            {me?.seat ? 'Tap an empty seat to move' : 'Tap a seat to sit down'}
-          </p>
-        </div>
-        <ol
-          className="lobby-ring"
-          style={{ '--count': count } as CSSProperties}
+        <SeatRing
+          label="Seats"
+          seats={seats}
+          onSeat={tapSeat}
+          disabled={busy}
+        />
+      </section>
+
+      <section className="lobby-status" aria-label="Who is here">
+        <button
+          type="button"
+          className="lobby-count"
+          aria-haspopup="dialog"
+          onClick={() => setSheet('people')}
         >
-          {Array.from({ length: count }, (_, i) => {
-            const seat = i + 1;
-            const player = game.players.find((p) => p.seat === seat);
-            const own = player?.id === game.me;
-            return (
-              <li
-                key={seat}
-                className={
-                  'lobby-spot' +
-                  (player ? '' : ' is-open') +
-                  (own ? ' is-me' : '')
-                }
-                style={seatPoint(i, count)}
-              >
-                {player ? (
-                  <>
-                    <PlayerAvatar avatar={player.avatar} id={player.id} />
-                    <span className="sr-only">
-                      Seat {seat}: {player.name}
-                      {own ? ' (you)' : ''}
-                    </span>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className={sending === seat ? 'action-pending' : undefined}
-                    aria-busy={sending === seat || undefined}
-                    aria-label={`${me?.seat ? 'Move to' : 'Claim'} seat ${seat}`}
-                    onClick={() => void act('claimSeat', seat)}
-                  >
-                    {sending === seat ? '…' : seat}
-                  </button>
-                )}
+          <b className="figure">{seated.length}</b> of{' '}
+          <b className="figure">{count}</b> seated
+        </button>
+        <p id={waitingId}>
+          {ai
+            ? aiWaiting(ai, !!me?.seat)
+            : me?.seat
+              ? `Waiting for ${game.hostName} to deal the roles.`
+              : `${game.hostName} deals the roles once everyone has a seat.`}
+        </p>
+        {!me?.seat ? (
+          <p className="lobby-hint">Tap a seat to sit down</p>
+        ) : (
+          open && <p className="lobby-hint">Tap an empty seat to move</p>
+        )}
+        {waiting.length > 0 && (
+          <ul className="lobby-waiting" aria-label="No seat yet">
+            {waiting.map((p) => (
+              <li key={p.id}>
+                <PlayerAvatar avatar={p.avatar} id={p.id} />
+                {p.id === game.me ? 'You' : p.name}
               </li>
-            );
-          })}
-        </ol>
-      </section>
-
-      <section
-        className="panel frame-gold lobby-you"
-        aria-labelledby="lobby-you-title"
-      >
-        {me && <PlayerAvatar avatar={me.avatar} id={me.id} />}
-        <div>
-          <h2 id="lobby-you-title">
-            {me?.seat ? `Seat ${me.seat} · you` : 'Choose a seat'}
-          </h2>
-          <p className="muted" id={waitingId}>
-            {ai
-              ? aiWaiting(ai, !!me?.seat)
-              : me?.seat
-                ? `Waiting for ${game.hostName} to deal the roles.`
-                : `${game.hostName} deals the roles once everyone has a seat.`}
+            ))}
+          </ul>
+        )}
+        {error && (
+          <p role="alert" className="error">
+            {error}
           </p>
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
-          )}
-          {game.hints.map((h) => (
-            <p className="error" key={h}>
-              {h}
-            </p>
-          ))}
-          {start && (
-            <div className="actions">
-              {start.reason ? (
-                <button
-                  type="button"
-                  className="primary"
-                  disabled
-                  aria-describedby={waitingId}
-                >
-                  {start.title}
-                </button>
-              ) : (
-                button(start, true)
-              )}
-            </div>
-          )}
-        </div>
+        )}
+        {game.hints.map((h) => (
+          <p className="error" key={h}>
+            {h}
+          </p>
+        ))}
       </section>
-
-      <StorytellerFace name={game.hostName} avatar={game.hostAvatar} />
 
       <div className="lobby-actions">
-        {me?.seat ? (
+        {start &&
+          (start.reason ? (
+            <button
+              type="button"
+              className="primary"
+              disabled
+              aria-describedby={waitingId}
+            >
+              {start.title}
+            </button>
+          ) : (
+            button(start, true)
+          ))}
+        <button
+          type="button"
+          className={start ? 'secondary' : 'primary'}
+          aria-haspopup="dialog"
+          data-tutorial="invite-friends"
+          onClick={() => setSheet('invite')}
+        >
+          Invite
+        </button>
+        {!!me?.seat && (
           <button
             type="button"
             className={
@@ -193,91 +207,140 @@ export function PlayerLobby({
             }
             aria-busy={sending === 'leave' || undefined}
             disabled={busy}
-            onClick={() => void act('leaveSeat')}
+            onClick={leaveSeat}
           >
-            <Armchair size={16} aria-hidden />
             {sending === 'leave' ? 'Sending…' : 'Leave seat'}
           </button>
-        ) : null}
+        )}
+        {others.map((c) => button(c))}
+      </div>
+
+      <div className="lobby-pair">
+        <div className="panel">
+          <StorytellerFace name={game.hostName} avatar={game.hostAvatar} />
+        </div>
         <button
           type="button"
-          className="secondary"
-          aria-expanded={inviting}
-          aria-controls={invitePanel}
-          data-tutorial="invite-friends"
-          onClick={() => setInviting(!inviting)}
-        >
-          <UserPlus size={16} aria-hidden />
-          Invite a friend
-        </button>
-        <button
-          type="button"
-          className="secondary"
+          className="panel lobby-roles"
           data-tutorial="script"
           onClick={openRules}
         >
-          <ScrollText size={16} aria-hidden />
-          Browse this script’s roles
-        </button>
-        {others.map((c) => button(c))}
-      </div>
-      <div id={invitePanel} className="lobby-invite" hidden={!inviting}>
-        <p className="muted">
-          Friends join with the code {game.code} at the top of the screen.
-        </p>
-        {!game.sandboxHost && <ShareInvite code={game.code} />}
-        {/* Guests have no friends list: the code and the link are theirs. */}
-        {inviting && account?.account && <InviteFriends code={game.code} />}
-      </div>
-
-      {ai && (
-        <section className="panel" aria-labelledby="lobby-ai-title">
-          <h2 id="lobby-ai-title">The AI Storyteller runs this table</h2>
-          <AiTableFacts
-            notice={{
-              storyteller: 'ai',
-              casual: true,
-              seats: ai.seats,
-              minSeats: ai.minSeats,
-              online: !!game.online,
-              rite: ai.rite,
-            }}
-          />
-          <p className="muted">
-            {ai.organizerName
-              ? ai.organizer
-                ? 'You made this table, so you start its games. You play like everyone else and see only your own character.'
-                : `${ai.organizerName} made this table and starts its games. They play like everyone else and see only their own character.`
-              : 'The player who made this table has left, so no game can start here.'}
-          </p>
-        </section>
-      )}
-
-      <section
-        className="panel lobby-roster"
-        aria-labelledby="lobby-roster-title"
-      >
-        <div className="section-heading">
-          <h2 id="lobby-roster-title">At the table</h2>
-          <span className="muted">
-            {seated.length} of {count} seated
+          <ScrollText aria-hidden="true" />
+          <span>
+            <strong>
+              <span className="sr-only">Browse this script’s roles</span>
+              <span aria-hidden="true">Roles</span>
+            </strong>
+            <small>{game.scriptName}</small>
           </span>
-        </div>
-        <ul>
+        </button>
+      </div>
+
+      {ai && <AiTable ai={ai} online={!!game.online} />}
+
+      <Sheet
+        open={sheet === 'seat'}
+        onOpenChange={(next) => setSheet(next ? 'seat' : null)}
+        title={me?.seat ? `Seat ${me.seat}` : 'Your seat'}
+        footer={
+          <button
+            type="button"
+            className="secondary full"
+            disabled={busy}
+            onClick={leaveSeat}
+          >
+            Leave seat
+          </button>
+        }
+      >
+        {me && (
+          <div className="lobby-own">
+            <PlayerAvatar avatar={me.avatar} id={me.id} />
+            <strong>{me.name}</strong>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                setSheet(null);
+                openLook();
+              }}
+            >
+              Change name or picture
+            </button>
+          </div>
+        )}
+      </Sheet>
+      <Sheet
+        open={sheet === 'people'}
+        onOpenChange={(next) => setSheet(next ? 'people' : null)}
+        title="At the table"
+      >
+        <ul className="lobby-people">
           {[...seated, ...waiting].map((p) => (
-            <li key={p.id} className={p.id === game.me ? 'is-me' : undefined}>
+            <li key={p.id} data-mine={p.id === game.me || undefined}>
               <PlayerAvatar avatar={p.avatar} id={p.id} />
-              <span className="lobby-roster-name">
+              <strong>
                 {p.name}
                 {p.id === game.me && <span className="sr-only"> (you)</span>}
-              </span>
-              <small className="muted">
-                {p.seat ? `Seat ${p.seat}` : 'No seat yet'}
-              </small>
+              </strong>
+              <span>{p.seat ? `Seat ${p.seat}` : 'No seat yet'}</span>
             </li>
           ))}
         </ul>
-      </section>
+      </Sheet>
+      <Sheet
+        open={sheet === 'invite'}
+        onOpenChange={(next) => setSheet(next ? 'invite' : null)}
+        title="Invite"
+      >
+        <Invite game={game} />
+      </Sheet>
     </div>
+  );
+}
+
+/** The code, the link and, for a member, their friends. */
+function Invite({ game }: { game: GameView }) {
+  const { state: account } = useAccount();
+  return (
+    <div className="lobby-invite">
+      <p>Friends join with this code.</p>
+      <CodeChip code={game.code} />
+      {!game.sandboxHost && <ShareInvite code={game.code} />}
+      {/* Guests have no friends list: the code and the link are theirs. */}
+      {account?.account && <InviteFriends code={game.code} />}
+    </div>
+  );
+}
+
+/** What a table the AI Storyteller runs is, and who starts its games. */
+function AiTable({
+  ai,
+  online,
+}: {
+  ai: NonNullable<GameView['storyteller']>;
+  online: boolean;
+}) {
+  return (
+    <section className="panel" aria-labelledby="lobby-ai-title">
+      <h2 id="lobby-ai-title">The AI Storyteller runs this table</h2>
+      <AiTableFacts
+        notice={{
+          storyteller: 'ai',
+          casual: true,
+          seats: ai.seats,
+          minSeats: ai.minSeats,
+          online,
+          rite: ai.rite,
+        }}
+      />
+      <p className="muted">
+        {ai.organizerName
+          ? ai.organizer
+            ? 'You made this table, so you start its games. You play like everyone else and see only your own character.'
+            : `${ai.organizerName} made this table and starts its games. They play like everyone else and see only their own character.`
+          : 'The player who made this table has left, so no game can start here.'}
+      </p>
+    </section>
   );
 }

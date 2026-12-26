@@ -73,6 +73,7 @@ export function TableFlow({
           game={game}
           refresh={refresh}
           openRules={() => setActiveTab('script')}
+          openLook={() => setActiveTab('cosmetic')}
           actions={core}
           button={button}
         />

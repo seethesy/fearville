@@ -39,8 +39,8 @@ button.ring-seat {
 .ring-picture {
   position: relative;
   display: block;
-  width: 46px;
-  height: 46px;
+  width: var(--seat-picture);
+  height: var(--seat-picture);
 }
 .ring-picture > :is(img, .portrait-stage) {
   display: block;
@@ -78,17 +78,9 @@ button.ring-seat {
   transform: translateX(-50%);
 }
 /* The viewer's own seat: lantern light behind it and gold words. */
-.seat-ring [data-mine] .ring-picture::before {
-  content: '';
-  position: absolute;
-  inset: -12px;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--fire) 75%, transparent),
-    color-mix(in srgb, var(--fire) 24%, transparent) 70%,
-    transparent
-  );
+.seat-ring [data-mine] .ring-picture > .portrait-stage {
+  filter: drop-shadow(0 0 1.5px var(--gold-top))
+    drop-shadow(0 0 6px var(--fire)) drop-shadow(0 0 12px var(--fire));
 }
 .seat-ring [data-mine] :is(.ring-name, .ring-number) {
   color: var(--gold);

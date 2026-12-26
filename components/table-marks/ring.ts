@@ -11,6 +11,8 @@ export type Spot = {
 export type Ring = {
   /** One seat's box, in px: at least a 44px tap target. */
   seat: { width: number; height: number };
+  /** The size of the picture in it, in px: larger at a small table. */
+  picture: number;
   /** The ring's height in px. */
   height: number;
   /** Seat 1 at the front (the bottom), then clockwise. */
@@ -60,9 +62,16 @@ export function seatRing(count: number): Ring {
 }
 const rings = new Map<number, Ring>();
 
+/** A picture with its name under it, or with its number on it. */
+const boxOf = (count: number) => {
+  if (count > NAMED_SEATS)
+    return { picture: 46, seat: { width: 46, height: 48 } };
+  const picture = count <= 6 ? 62 : count <= 8 ? 54 : 46;
+  return { picture, seat: { width: picture + 16, height: picture + 24 } };
+};
+
 function layOut(count: number): Ring {
-  const named = count <= NAMED_SEATS;
-  const seat = named ? { width: 62, height: 70 } : { width: 46, height: 48 };
+  const { seat, picture } = boxOf(count);
   const oval = Array.from({ length: POINTS }, (_, i): Spot => {
     const angle = Math.PI / 2 + (i / POINTS) * 2 * Math.PI;
     return { x: 0.5 + Math.cos(angle) / 2, y: 0.5 + Math.sin(angle) / 2 };
@@ -81,6 +90,11 @@ function layOut(count: number): Ring {
       else low = gap;
     }
     if (low >= 1.02)
-      return { seat, height, spots: walk(oval, count, low, box).spots };
+      return {
+        seat,
+        picture,
+        height,
+        spots: walk(oval, count, low, box).spots,
+      };
   }
 }

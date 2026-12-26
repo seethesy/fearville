@@ -285,6 +285,18 @@ export async function createLobby(
   return ((await created.json()) as { code: string }).code;
 }
 
+/** An empty stump of a lobby's ring: a tap sits or moves the player there. */
+export const emptySeat = (page: Page, seat: number) =>
+  page.getByRole('button', { name: new RegExp(`^Seat ${seat}, empty`) });
+/** The viewer's own seat in a lobby's ring; without a number, any seat. */
+export const ownSeat = (page: Page, seat?: number) =>
+  page.getByRole('button', {
+    name: new RegExp(`^Seat ${seat ?? '\\d+'}, .+, you$`),
+  });
+/** What a player without a seat reads in the lobby. */
+export const noSeatYet = (page: Page) =>
+  page.getByText('Tap a seat to sit down', { exact: true });
+
 /** Answer the open "Take a seat" popup with a name and go to the table. */
 export async function takeSeat(page: Page, name: string) {
   const popup = page.getByRole('dialog');

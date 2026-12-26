@@ -20,7 +20,14 @@ import {
   smokeAccounts,
 } from '../../scripts/smoke-accounts.mjs';
 import { d1 } from '../local-d1.ts';
-import { DESKTOP, PHONE, joinAsGuest, skipTutorials } from './support';
+import {
+  DESKTOP,
+  PHONE,
+  emptySeat,
+  joinAsGuest,
+  ownSeat,
+  skipTutorials,
+} from './support';
 
 /** Set on staging, where the runner adds and removes the account. */
 const deployed = process.env.SMOKE_ACCOUNT_TOKEN;
@@ -182,12 +189,8 @@ test('a Storyteller hosts a table, a guest joins by code and both follow it live
     });
 
     await test.step('The guest takes a seat and both see it', async () => {
-      await guest
-        .getByRole('button', { name: 'Claim seat 1', exact: true })
-        .click();
-      await expect(
-        guest.getByRole('heading', { name: 'Seat 1 · you' }),
-      ).toBeVisible();
+      await emptySeat(guest, 1).click();
+      await expect(ownSeat(guest, 1)).toBeVisible();
       await expect(
         players.getByRole('list', { name: 'Seat order' }),
       ).toContainText('Smoke Guest');
