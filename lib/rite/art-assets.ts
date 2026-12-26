@@ -110,40 +110,40 @@ export const RITE_ART = {
       src2x: '/rite/sprites/sphinx/character-0@2x.webp',
       srcSet:
         '/rite/sprites/sphinx/character-0.webp 1x, /rite/sprites/sphinx/character-0@2x.webp 2x',
-      width: 64,
-      height: 64,
+      width: 96,
+      height: 96,
     },
     'sphinx/character-1': {
       src: '/rite/sprites/sphinx/character-1.webp',
       src2x: '/rite/sprites/sphinx/character-1@2x.webp',
       srcSet:
         '/rite/sprites/sphinx/character-1.webp 1x, /rite/sprites/sphinx/character-1@2x.webp 2x',
-      width: 64,
-      height: 64,
+      width: 96,
+      height: 96,
     },
     'sphinx/character-2': {
       src: '/rite/sprites/sphinx/character-2.webp',
       src2x: '/rite/sprites/sphinx/character-2@2x.webp',
       srcSet:
         '/rite/sprites/sphinx/character-2.webp 1x, /rite/sprites/sphinx/character-2@2x.webp 2x',
-      width: 64,
-      height: 64,
+      width: 96,
+      height: 96,
     },
     'sphinx/character-3': {
       src: '/rite/sprites/sphinx/character-3.webp',
       src2x: '/rite/sprites/sphinx/character-3@2x.webp',
       srcSet:
         '/rite/sprites/sphinx/character-3.webp 1x, /rite/sprites/sphinx/character-3@2x.webp 2x',
-      width: 64,
-      height: 64,
+      width: 96,
+      height: 96,
     },
     'sphinx/character-4': {
       src: '/rite/sprites/sphinx/character-4.webp',
       src2x: '/rite/sprites/sphinx/character-4@2x.webp',
       srcSet:
         '/rite/sprites/sphinx/character-4.webp 1x, /rite/sprites/sphinx/character-4@2x.webp 2x',
-      width: 64,
-      height: 64,
+      width: 96,
+      height: 96,
     },
     'sphinx/activity-0': {
       src: '/rite/sprites/sphinx/activity-0.webp',
@@ -513,6 +513,94 @@ export const RITE_ART = {
       width: 180,
       height: 80,
     },
+    'sphinx/activity-5': {
+      src: '/rite/sprites/sphinx/activity-5.webp',
+      src2x: '/rite/sprites/sphinx/activity-5@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-5.webp 1x, /rite/sprites/sphinx/activity-5@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-6': {
+      src: '/rite/sprites/sphinx/activity-6.webp',
+      src2x: '/rite/sprites/sphinx/activity-6@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-6.webp 1x, /rite/sprites/sphinx/activity-6@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-7': {
+      src: '/rite/sprites/sphinx/activity-7.webp',
+      src2x: '/rite/sprites/sphinx/activity-7@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-7.webp 1x, /rite/sprites/sphinx/activity-7@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-8': {
+      src: '/rite/sprites/sphinx/activity-8.webp',
+      src2x: '/rite/sprites/sphinx/activity-8@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-8.webp 1x, /rite/sprites/sphinx/activity-8@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-9': {
+      src: '/rite/sprites/sphinx/activity-9.webp',
+      src2x: '/rite/sprites/sphinx/activity-9@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-9.webp 1x, /rite/sprites/sphinx/activity-9@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-10': {
+      src: '/rite/sprites/sphinx/activity-10.webp',
+      src2x: '/rite/sprites/sphinx/activity-10@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-10.webp 1x, /rite/sprites/sphinx/activity-10@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-11': {
+      src: '/rite/sprites/sphinx/activity-11.webp',
+      src2x: '/rite/sprites/sphinx/activity-11@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-11.webp 1x, /rite/sprites/sphinx/activity-11@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-12': {
+      src: '/rite/sprites/sphinx/activity-12.webp',
+      src2x: '/rite/sprites/sphinx/activity-12@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-12.webp 1x, /rite/sprites/sphinx/activity-12@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-13': {
+      src: '/rite/sprites/sphinx/activity-13.webp',
+      src2x: '/rite/sprites/sphinx/activity-13@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-13.webp 1x, /rite/sprites/sphinx/activity-13@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-14': {
+      src: '/rite/sprites/sphinx/activity-14.webp',
+      src2x: '/rite/sprites/sphinx/activity-14@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-14.webp 1x, /rite/sprites/sphinx/activity-14@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
+    'sphinx/activity-15': {
+      src: '/rite/sprites/sphinx/activity-15.webp',
+      src2x: '/rite/sprites/sphinx/activity-15@2x.webp',
+      srcSet:
+        '/rite/sprites/sphinx/activity-15.webp 1x, /rite/sprites/sphinx/activity-15@2x.webp 2x',
+      width: 64,
+      height: 64,
+    },
   },
   surfaces: {
     'escape/board-6x6': {
@@ -595,6 +683,102 @@ export const RITE_ART = {
         '/rite/surfaces/escape/board-5x5.webp 1x, /rite/surfaces/escape/board-5x5@2x.webp 2x',
       width: 384,
       height: 384,
+    },
+    'case/street-0-3': {
+      src: '/rite/surfaces/case/street-0-3.webp',
+      src2x: '/rite/surfaces/case/street-0-3@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-0-3.webp 1x, /rite/surfaces/case/street-0-3@2x.webp 2x',
+      width: 390,
+      height: 275,
+    },
+    'case/street-wide-0-3': {
+      src: '/rite/surfaces/case/street-wide-0-3.webp',
+      src2x: '/rite/surfaces/case/street-wide-0-3@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-wide-0-3.webp 1x, /rite/surfaces/case/street-wide-0-3@2x.webp 2x',
+      width: 800,
+      height: 300,
+    },
+    'case/street-1-3': {
+      src: '/rite/surfaces/case/street-1-3.webp',
+      src2x: '/rite/surfaces/case/street-1-3@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-1-3.webp 1x, /rite/surfaces/case/street-1-3@2x.webp 2x',
+      width: 390,
+      height: 275,
+    },
+    'case/street-wide-1-3': {
+      src: '/rite/surfaces/case/street-wide-1-3.webp',
+      src2x: '/rite/surfaces/case/street-wide-1-3@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-wide-1-3.webp 1x, /rite/surfaces/case/street-wide-1-3@2x.webp 2x',
+      width: 800,
+      height: 300,
+    },
+    'case/street-2-3': {
+      src: '/rite/surfaces/case/street-2-3.webp',
+      src2x: '/rite/surfaces/case/street-2-3@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-2-3.webp 1x, /rite/surfaces/case/street-2-3@2x.webp 2x',
+      width: 390,
+      height: 275,
+    },
+    'case/street-wide-2-3': {
+      src: '/rite/surfaces/case/street-wide-2-3.webp',
+      src2x: '/rite/surfaces/case/street-wide-2-3@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-wide-2-3.webp 1x, /rite/surfaces/case/street-wide-2-3@2x.webp 2x',
+      width: 800,
+      height: 300,
+    },
+    'case/street-0-4': {
+      src: '/rite/surfaces/case/street-0-4.webp',
+      src2x: '/rite/surfaces/case/street-0-4@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-0-4.webp 1x, /rite/surfaces/case/street-0-4@2x.webp 2x',
+      width: 390,
+      height: 275,
+    },
+    'case/street-wide-0-4': {
+      src: '/rite/surfaces/case/street-wide-0-4.webp',
+      src2x: '/rite/surfaces/case/street-wide-0-4@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-wide-0-4.webp 1x, /rite/surfaces/case/street-wide-0-4@2x.webp 2x',
+      width: 800,
+      height: 300,
+    },
+    'case/street-1-4': {
+      src: '/rite/surfaces/case/street-1-4.webp',
+      src2x: '/rite/surfaces/case/street-1-4@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-1-4.webp 1x, /rite/surfaces/case/street-1-4@2x.webp 2x',
+      width: 390,
+      height: 275,
+    },
+    'case/street-wide-1-4': {
+      src: '/rite/surfaces/case/street-wide-1-4.webp',
+      src2x: '/rite/surfaces/case/street-wide-1-4@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-wide-1-4.webp 1x, /rite/surfaces/case/street-wide-1-4@2x.webp 2x',
+      width: 800,
+      height: 300,
+    },
+    'case/street-0-5': {
+      src: '/rite/surfaces/case/street-0-5.webp',
+      src2x: '/rite/surfaces/case/street-0-5@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-0-5.webp 1x, /rite/surfaces/case/street-0-5@2x.webp 2x',
+      width: 390,
+      height: 275,
+    },
+    'case/street-wide-0-5': {
+      src: '/rite/surfaces/case/street-wide-0-5.webp',
+      src2x: '/rite/surfaces/case/street-wide-0-5@2x.webp',
+      srcSet:
+        '/rite/surfaces/case/street-wide-0-5.webp 1x, /rite/surfaces/case/street-wide-0-5@2x.webp 2x',
+      width: 800,
+      height: 300,
     },
   },
   scenes: {
