@@ -5,6 +5,7 @@
 // docs/testing.md says how to update a snapshot.
 import { expect, test, type Page } from '@playwright/test';
 import {
+  askForFeedback,
   PHONE,
   closeNightPopups,
   nightTaskPlayer,
@@ -57,6 +58,7 @@ test('a day vote keeps its structure', async ({ page }) => {
 });
 
 test('the game end keeps its structure', async ({ page }) => {
+  await askForFeedback(page);
   await openFixture(page, 'ended-no-rite');
   await expect(page.locator('.ending-page')).toMatchAriaSnapshot({
     name: 'game-end.aria.yml',

@@ -98,6 +98,17 @@ export async function closesAfterDone(dialog: Locator) {
 }
 
 /**
+ * Rating prompts go to a random sample (lib/feedback/client.ts). Keep
+ * Math.random below every sample rate, so this browser is always asked.
+ */
+export async function askForFeedback(page: Page) {
+  await page.addInitScript(() => {
+    const random = Math.random;
+    Math.random = () => random() * 0.25;
+  });
+}
+
+/**
  * Tutorial popups appear on a first visit and cover the table. Skip each one
  * whenever it would block an action. Tutorials queue, so skipping one can
  * open the next in the same moment and the popup never leaves the page:

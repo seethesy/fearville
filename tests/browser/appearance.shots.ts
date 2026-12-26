@@ -8,6 +8,7 @@ import { AVATARS, AVATAR_COLORS } from '../../lib/game/avatars.ts';
 import type { Block } from '../../lib/rite/types.ts';
 import { TUTORIALS } from '../../lib/tutorials/content.ts';
 import {
+  askForFeedback,
   PHONE,
   closeNightPopups,
   nightTaskPlayer,
@@ -80,12 +81,7 @@ function settle(view: Record<string, unknown>) {
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(NOW);
-  // The game end asks a random sample for feedback (lib/feedback/client.ts):
-  // always this one.
-  await page.addInitScript(() => {
-    const random = Math.random;
-    Math.random = () => random() * 0.25;
-  });
+  await askForFeedback(page);
   // Every tutorial has been seen, so none opens over a screen.
   const seen = TUTORIALS.map(({ id }) => ({ id, status: 'completed' }));
   await page.route('**/api/tutorials', (route) =>

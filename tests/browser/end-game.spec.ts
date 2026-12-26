@@ -3,6 +3,7 @@
 // `voting-no-rite`: Day 1 voting with half the table still to vote.
 import { expect, test, type Page } from '@playwright/test';
 import {
+  askForFeedback,
   DESKTOP,
   boxOf,
   closeNightPopups,
@@ -68,12 +69,7 @@ for (const [width, viewport] of [
     test(`the Storyteller’s ending names the winners, takes three MVP votes and asks for feedback; Return to lobby brings everyone back${onPhone(width === 'phone')}`, async ({
       page,
     }) => {
-      // Feedback prompts go to a random sample (lib/feedback/client.ts).
-      // Keep Math.random below every sample rate so this browser is asked.
-      await page.addInitScript(() => {
-        const random = Math.random;
-        Math.random = () => random() * 0.25;
-      });
+      await askForFeedback(page);
       await skipTutorials(page);
       await openFixture(page, 'ended-no-rite');
 
