@@ -10,6 +10,8 @@
   --motion-page-fade: 190ms;
   --motion-page-slide: 300ms;
   --motion-banner: 560ms;
+  --motion-flare: 500ms;
+  --motion-plank: 300ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in-out: cubic-bezier(0.5, 0, 0.2, 1);
   --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -23,6 +25,8 @@
     --motion-page-fade: 0ms;
     --motion-page-slide: 0ms;
     --motion-banner: 0ms;
+    --motion-flare: 0ms;
+    --motion-plank: 0ms;
   }
 }
 .reduce-motion,
@@ -34,6 +38,8 @@
   --motion-page-fade: 0ms;
   --motion-page-slide: 0ms;
   --motion-banner: 0ms;
+  --motion-flare: 0ms;
+  --motion-plank: 0ms;
 }
 
 /* Taps. A button presses in under a finger and springs back; a waiting

@@ -25,6 +25,10 @@ export const MOTION = {
   done: 600,
   /** The phase banner's title change. */
   banner: 560,
+  /** A vote's lantern flaring as it lights. */
+  flare: 500,
+  /** The Doomed plank slamming onto a picture. */
+  plank: 300,
   /** Nightfall and dawn title card. */
   titleCard: 2500,
   /** One death announcement, and its first stroke. */
