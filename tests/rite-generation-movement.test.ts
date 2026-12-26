@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { PUZZLE_BANK } from '../lib/rite/bank-data.ts';
-import { preparedPuzzle } from '../lib/rite/bank.ts';
+import {
+  levelPuzzle,
+  nightPuzzle,
+  offeredLevels,
+  storedBoards,
+} from '../lib/rite/bank.ts';
 import {
   BOARD_PAR,
   boardGenerationOptions,
@@ -17,6 +23,7 @@ import {
   LAB_PAR,
   LAB_SIZES,
   LAB_UNITS,
+  NIGHT_LAB_SIZE,
   STORED_LAB_SIZES,
   generateLab,
   labGenerationOptions,
@@ -28,11 +35,21 @@ import {
   type LabSize,
 } from '../lib/rite/lab.ts';
 import { GATE_ROW } from '../lib/rite/board-layouts.ts';
+import { decodeBoard, encodeBoard } from '../lib/rite/board-code.ts';
 import { decodeLab, encodeLab } from '../lib/rite/lab-code.ts';
+import {
+  BOARD_SIZE_BY_LEVEL,
+  DIFFICULTIES,
+  DIFFICULTY_LEVEL,
+  ESCAPE_MOVES,
+  LEVELS,
+} from '../lib/rite/levels.ts';
+import { sameEscape, sameLaboratory } from '../lib/rite/same-puzzle.ts';
 import { shuffle, rng } from '../lib/rite/random.ts';
 import {
   DEFAULT_GENERATION,
-  DIFFICULTIES,
+  NIGHT_LEVELS,
+  nightLabOptions,
 } from '../lib/rite/generation-settings.ts';
 import type {
   Block,
@@ -123,52 +140,49 @@ function solveAndPlayLab(puzzle: LabState, size: Size) {
   assert.equal(labSolved(vials), true);
 }
 
-void test('the Escape catalogue contains playable, optimal certificates', () => {
-  const count = (size: BoardSize) =>
-    PUZZLE_BANK.board.filter((entry) => entry.puzzle.size === size).length;
-  assert.equal(count(5), 48);
-  assert.equal(count(6), 80);
-  assert.equal(PUZZLE_BANK.board.length, 128);
-  PUZZLE_BANK.board.forEach((entry, index) => {
-    const size = boardSize(entry.puzzle);
-    validBoard(entry.puzzle.blocks, size);
-    assert.equal(entry.solution.length, entry.puzzle.par);
-    let blocks = entry.puzzle.blocks;
-    for (const move of entry.solution) {
-      assert.equal(boardSolved(blocks), false);
-      const next = slide(blocks, move, size);
-      assert.ok(next, 'Stored Escape certificate must play back legally');
-      blocks = next;
+const sampled = (index: number) => index % 24 === 0;
+
+// The generator script proves every stored board with a fresh solve; here
+// every board is played back and a sample is solved again.
+void test('every stored Escape board plays back to a clear way in its shortest known solution', () => {
+  const families = [...PUZZLE_BANK.levels.board, ...PUZZLE_BANK.night.board];
+  for (const { size, boards } of families)
+    for (const [i, code] of boards.entries()) {
+      const { blocks: start, solution } = decodeBoard(code);
+      validBoard(start, size);
+      let blocks = start;
+      for (const move of solution) {
+        assert.equal(boardSolved(blocks), false);
+        const next = slide(blocks, move, size);
+        assert.ok(next, 'Stored Escape certificate must play back legally');
+        blocks = next;
+      }
+      assert.ok(boardSolved(blocks));
+      assert.equal(encodeBoard(start, solution), code);
+      if (sampled(i))
+        assert.equal(
+          solveBoard(start, 200000, Infinity, size)?.length,
+          solution.length,
+        );
     }
-    assert.ok(boardSolved(blocks));
-    // The generator proves every board; a sample is solved again here.
-    if (index % 8 === 0) solveAndPlayBoard(entry.puzzle);
-  });
 });
 
-// The generator script proves every stored board with a fresh solve and an
-// exhaustive search; here every board is played back and a few are solved.
-void test('the Laboratory catalogue holds 24 distinct boards of every size, each with a solution that plays back', () => {
-  assert.equal(LAB_SIZES.length, 10);
-  assert.equal(PUZZLE_BANK.lab.length, STORED_LAB_SIZES.length * 24);
-  assert.equal(
-    new Set(PUZZLE_BANK.lab.map((entry) => entry.vials)).size,
-    PUZZLE_BANK.lab.length,
+void test('no two Escape boards of the levels are the same board turned over or under other names', () => {
+  const all = PUZZLE_BANK.levels.board.flatMap(({ size, boards }) =>
+    boards.map((code) => sameEscape({ size, ...decodeBoard(code) })),
   );
-  for (const size of STORED_LAB_SIZES) {
-    const entries = PUZZLE_BANK.lab.filter(
-      (entry) => entry.colors === size.colors && entry.units === size.units,
-    );
-    assert.equal(entries.length, 24, sizeName(size));
-    // The last pours of a longest solution give every lower par, so several
-    // boards of each size reach its most pours. Five different boards of the
-    // smallest size do.
-    const longest = entries.filter(
-      (entry) => decodeLab(entry).solution.length === size.maxMoves,
-    );
-    assert.ok(longest.length >= 5, `${sizeName(size)}: ${longest.length}`);
-    for (const [i, entry] of entries.entries()) {
-      const { vials, solution } = decodeLab(entry);
+  assert.equal(new Set(all).size, all.length);
+});
+
+void test('every stored Laboratory board plays back, and no two of a size are alike', () => {
+  assert.equal(LAB_SIZES.length, 10);
+  for (const family of PUZZLE_BANK.levels.lab) {
+    const size = STORED_LAB_SIZES.find(
+      ({ colors, units }) => colors === family.colors && units === family.units,
+    )!;
+    const known = new Set<string>();
+    for (const [i, code] of family.boards.entries()) {
+      const { vials, solution } = decodeLab(code, family);
       validLab(vials, size);
       assert.ok(solution.length >= size.minMoves);
       assert.ok(solution.length <= size.maxMoves);
@@ -180,13 +194,122 @@ void test('the Laboratory catalogue holds 24 distinct boards of every size, each
         board = next;
       }
       assert.ok(labSolved(board));
-      assert.deepEqual(encodeLab(vials, solution), {
-        vials: entry.vials,
-        solution: entry.solution,
-      });
-      if (i % 8 === 0)
+      assert.equal(encodeLab(vials, solution), code);
+      known.add(sameLaboratory(vials));
+      if (sampled(i))
         assert.equal(solveLab(vials, 200000)?.length, solution.length);
     }
+    assert.equal(known.size, family.boards.length, sizeName(size));
+  }
+});
+
+void test('each level has its stock of boards, and offers no level without one', () => {
+  for (const level of LEVELS)
+    for (const kind of ['board', 'lab'] as const)
+      assert.ok(
+        storedBoards(kind, level) >= (level < 7 ? 200 : 100),
+        `${kind} ${level}: ${storedBoards(kind, level)}`,
+      );
+  assert.deepEqual(offeredLevels('board'), LEVELS);
+  assert.deepEqual(offeredLevels('lab'), LEVELS);
+  assert.deepEqual(offeredLevels('grid'), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(offeredLevels('ritual'), [1, 2, 3, 4, 5, 6]);
+});
+
+void test('one puzzle under other names is known again', () => {
+  const board = decodeBoard(PUZZLE_BANK.levels.board[2].boards[0]).blocks;
+  const over = board
+    .map((b, i) => ({
+      ...b,
+      id: b.key ? b.id : `other-${i}`,
+      y: b.horiz ? 6 - b.y : 7 - b.len - b.y,
+    }))
+    .reverse();
+  assert.equal(
+    sameEscape({ size: 7, blocks: over }),
+    sameEscape({ size: 7, blocks: board }),
+  );
+  // A 6 by 6 board has its gate off the middle, so it has no such twin.
+  const [a, b] = [PUZZLE_BANK.night.board[0].boards[0], '222h004h.'].map(
+    (code) => sameEscape({ size: 6, blocks: decodeBoard(code).blocks }),
+  );
+  assert.notEqual(a, b);
+  for (const family of PUZZLE_BANK.levels.lab)
+    for (const code of family.boards.slice(0, 12)) {
+      const { vials, solution } = decodeLab(code, family);
+      const at = (n: number) =>
+        solution.slice(0, n).reduce((all, move) => pour(all, move)!, vials);
+      const random = rng(code);
+      const names = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], random);
+      for (const board of [vials, at(3), at(solution.length - 1)]) {
+        const renamed = shuffle(board, random).map((vial, i) => ({
+          ...vial,
+          id: `x${i}`,
+          layers: vial.layers.map((c) => names[c]),
+        }));
+        assert.equal(sameLaboratory(renamed), sameLaboratory(board));
+      }
+      assert.notEqual(sameLaboratory(at(1)), sameLaboratory(vials));
+    }
+});
+
+// The vigils' stored boards are their own, so what a table is dealt for its
+// seed never changes when the Puzzle Room gains boards or its levels move.
+void test('a vigil is dealt the same boards for the same seeds', () => {
+  const dealt: Record<string, string> = {};
+  const ranges = {
+    easy: { minMoves: 5, maxMoves: 9, maxRemovedBlocks: 3 },
+    standard: { minMoves: 14, maxMoves: 20, maxRemovedBlocks: 1 },
+    hard: { minMoves: 28, maxMoves: 32, maxRemovedBlocks: 0 },
+  };
+  for (const name of DIFFICULTIES)
+    for (const kind of ['board', 'lab'] as const) {
+      const profile = DEFAULT_GENERATION.levels[DIFFICULTY_LEVEL[name]];
+      const print = createHash('sha256');
+      for (let i = 0; i < 60; i++) {
+        const seed = `night-${i}:v1:${kind}:0`;
+        const state =
+          kind === 'board'
+            ? nightPuzzle('board', seed, { ...ranges[name], size: 6 })
+            : nightPuzzle('lab', seed, nightLabOptions(profile));
+        print.update(JSON.stringify(state));
+      }
+      dealt[`${kind} ${name}`] = print.digest('hex').slice(0, 16);
+    }
+  assert.deepEqual(dealt, {
+    'board easy': '4966f236751321cb',
+    'lab easy': '89a4715f074d2685',
+    'board standard': '99a6af527b882c5f',
+    'lab standard': '7095b2b460a9237b',
+    'board hard': '1d8508bbccb36ca6',
+    'lab hard': '6bd4df52314a84f0',
+  });
+});
+
+void test('fifty seeds of every level give a board of its size, in its range and never the same twice running', () => {
+  for (const level of LEVELS) {
+    const { board, lab } = DEFAULT_GENERATION.levels[level];
+    const size = BOARD_SIZE_BY_LEVEL[level];
+    const boards = new Set<string>();
+    const labs = new Set<string>();
+    for (let seed = 0; seed < 50; seed++) {
+      const escape = levelPuzzle('board', `fifty-${seed}`, { ...board, size });
+      const pours = levelPuzzle('lab', `fifty-${seed}`, lab);
+      assert.equal(escape.size, size);
+      assert.ok(escape.par >= ESCAPE_MOVES[level][0]);
+      assert.ok(escape.par <= ESCAPE_MOVES[level][1]);
+      assert.ok(pours.par >= lab.minMoves && pours.par <= lab.maxMoves);
+      validBoard(escape.blocks, size);
+      validLab(pours.vials, lab);
+      boards.add(sameEscape(escape));
+      labs.add(sameLaboratory(pours.vials));
+      if (seed % 10 === 0) {
+        solveAndPlayBoard(escape);
+        solveAndPlayLab(pours, lab);
+      }
+    }
+    assert.ok(boards.size >= 35, `level ${level}: ${boards.size} boards`);
+    assert.ok(labs.size >= 35, `level ${level}: ${labs.size} laboratories`);
   }
 });
 
@@ -216,7 +339,7 @@ void test('an exhaustive search without the solver’s shortcuts finds the same 
   };
   for (const size of LAB_SIZES.slice(0, 2))
     for (let seed = 0; seed < 12; seed++) {
-      const { vials, par } = preparedPuzzle('lab', `exhaustive-${seed}`, size);
+      const { vials, par } = levelPuzzle('lab', `exhaustive-${seed}`, size);
       assert.equal(fewest(vials), par, sizeName(size));
     }
 });
@@ -236,7 +359,7 @@ void test('every size generates twenty solvable boards with the fewest pours in 
 void test('every stored size deals each number of pours in its range', () => {
   for (const size of STORED_LAB_SIZES)
     for (let moves = size.minMoves; moves <= size.maxMoves; moves++) {
-      const lab = preparedPuzzle('lab', `par-${moves}`, {
+      const lab = levelPuzzle('lab', `par-${moves}`, {
         ...size,
         minMoves: moves,
         maxMoves: moves,
@@ -251,7 +374,7 @@ void test('at every size no pour overfills a vial and a full vial of one liquid 
     const random = rng(`play-${sizeName(size)}`);
     let locked = 0;
     for (let game = 0; game < 4; game++) {
-      const dealt = preparedPuzzle('lab', `play-${game}`, size).vials;
+      const dealt = levelPuzzle('lab', `play-${game}`, size).vials;
       let vials = dealt;
       const moves = vials.flatMap((from) =>
         vials.map((to) => ({ from: from.id, to: to.id })),
@@ -281,9 +404,16 @@ void test('at every size no pour overfills a vial and a full vial of one liquid 
   }
 });
 
-void test('each movement difficulty supports both endpoints and reproducible, exact par', () => {
-  for (const difficulty of DIFFICULTIES) {
-    const profile = DEFAULT_GENERATION.profiles[difficulty];
+void test('a vigil supports both endpoints of every night level and reproducible, exact par', () => {
+  for (const level of NIGHT_LEVELS) {
+    const { board: range } = DEFAULT_GENERATION.levels[level];
+    const profile = {
+      board: range,
+      lab: {
+        ...NIGHT_LAB_SIZE,
+        ...nightLabOptions(DEFAULT_GENERATION.levels[level]),
+      },
+    };
     for (const endpoint of ['minMoves', 'maxMoves'] as const) {
       const boardOptions = {
         ...profile.board,
@@ -295,21 +425,21 @@ void test('each movement difficulty supports both endpoints and reproducible, ex
         minMoves: profile.lab[endpoint],
         maxMoves: profile.lab[endpoint],
       };
-      const seed = `endpoint-${difficulty}-${endpoint}`;
-      const board = preparedPuzzle('board', seed, boardOptions);
-      const lab = preparedPuzzle('lab', seed, labOptions);
+      const seed = `endpoint-${level}-${endpoint}`;
+      const board = nightPuzzle('board', seed, boardOptions);
+      const lab = nightPuzzle('lab', seed, labOptions);
       // The deepest 6 by 6 boards need 31 moves; a request for 32 gets those.
       assert.equal(board.par, Math.min(31, boardOptions.minMoves));
       assert.equal(lab.par, labOptions.minMoves);
-      assert.deepEqual(board, preparedPuzzle('board', seed, boardOptions));
-      assert.deepEqual(lab, preparedPuzzle('lab', seed, labOptions));
+      assert.deepEqual(board, nightPuzzle('board', seed, boardOptions));
+      assert.deepEqual(lab, nightPuzzle('lab', seed, labOptions));
       solveAndPlayBoard(board);
       solveAndPlayLab(lab, profile.lab);
     }
     for (let index = 0; index < 12; index++) {
-      const seed = `profile-${difficulty}-${index}`;
-      const board = preparedPuzzle('board', seed, profile.board);
-      const lab = preparedPuzzle('lab', seed, profile.lab);
+      const seed = `profile-${level}-${index}`;
+      const board = nightPuzzle('board', seed, profile.board);
+      const lab = nightPuzzle('lab', seed, profile.lab);
       assert.ok(
         board.par >= profile.board.minMoves &&
           board.par <= profile.board.maxMoves,
@@ -325,7 +455,7 @@ void test('short puzzles vary structurally without counting skins, labels or via
   const boards = new Set<string>();
   const laboratories = new Set<string>();
   for (let seed = 0; seed < 64; seed++) {
-    const board = preparedPuzzle('board', `diversity-${seed}`, {
+    const board = nightPuzzle('board', `diversity-${seed}`, {
       minMoves: 1,
       maxMoves: 1,
       maxRemovedBlocks: 3,
@@ -345,7 +475,7 @@ void test('short puzzles vary structurally without counting skins, labels or via
         .sort()
         .join('|'),
     );
-    const lab = preparedPuzzle('lab', `diversity-${seed}`, {
+    const lab = levelPuzzle('lab', `diversity-${seed}`, {
       ...LAB_SIZES[1],
       minMoves: 5,
       maxMoves: 5,
@@ -382,9 +512,9 @@ void test('offline generators honor difficulty settings and keep legacy defaults
   assert.deepEqual(LAB_PAR, [28, 35]);
   assert.equal(LAB_COLORS, 10);
   assert.equal(LAB_EMPTY, 2);
-  for (const difficulty of DIFFICULTIES) {
-    const profile = DEFAULT_GENERATION.profiles[difficulty];
-    const seed = `offline-${difficulty}`;
+  for (const level of [2, 4, 6] as const) {
+    const profile = DEFAULT_GENERATION.levels[level];
+    const seed = `offline-${level}`;
     const board = generateBoard(seed, 3, profile.board);
     const lab = generateLab(seed, 3, profile.lab);
     assert.deepEqual(board, generateBoard(seed, 3, profile.board));
@@ -406,20 +536,12 @@ void test('offline generators honor difficulty settings and keep legacy defaults
   solveAndPlayBoard(board);
   solveAndPlayLab(lab, { colors: LAB_COLORS, units: LAB_UNITS });
   assert.deepEqual(
-    preparedPuzzle('board', 'legacy-prepared'),
-    preparedPuzzle(
-      'board',
-      'legacy-prepared',
-      DEFAULT_GENERATION.profiles.hard.board,
-    ),
+    nightPuzzle('board', 'legacy-prepared'),
+    nightPuzzle('board', 'legacy-prepared', DEFAULT_GENERATION.levels[6].board),
   );
   assert.deepEqual(
-    preparedPuzzle('lab', 'legacy-prepared'),
-    preparedPuzzle(
-      'lab',
-      'legacy-prepared',
-      DEFAULT_GENERATION.profiles.hard.lab,
-    ),
+    nightPuzzle('lab', 'legacy-prepared'),
+    nightPuzzle('lab', 'legacy-prepared', DEFAULT_GENERATION.levels[6].lab),
   );
 });
 
@@ -471,30 +593,27 @@ void test('movement generation rejects invalid settings and fails within explici
     () => boardGenerationOptions({ size: 8 as BoardSize }),
     /board size/,
   );
-  // Nothing deals 7 by 7 boards, so none are stored.
+  assert.throws(() => boardGenerationOptions({ maxMoves: 61 }));
+  // Vigils have no boards of other sizes.
   assert.throws(
-    () => preparedPuzzle('board', 'invalid', { size: 7 }),
+    () => nightPuzzle('board', 'invalid', { size: 7 }),
     /No certified Escape puzzle/,
   );
   assert.throws(
-    () => preparedPuzzle('board', 'invalid', { maxMoves: 33 }),
+    () => nightPuzzle('lab', 'invalid', { ...LAB_SIZES[0] }),
     /catalogue supports/,
   );
   assert.throws(
-    () => preparedPuzzle('board', 'invalid', { maxRemovedBlocks: 4 }),
+    () => levelPuzzle('lab', 'invalid', { colors: 5 }),
     /catalogue supports/,
   );
   assert.throws(
-    () => preparedPuzzle('lab', 'invalid', { colors: 5 }),
-    /catalogue supports/,
-  );
-  assert.throws(
-    () => preparedPuzzle('lab', 'invalid', { emptyVials: 1 }),
+    () => levelPuzzle('lab', 'invalid', { emptyVials: 1 }),
     /catalogue supports/,
   );
   assert.throws(
     () =>
-      preparedPuzzle('lab', 'invalid', {
+      levelPuzzle('lab', 'invalid', {
         colors: 4,
         minMoves: 1,
         maxMoves: 15,
@@ -502,14 +621,14 @@ void test('movement generation rejects invalid settings and fails within explici
     /at most 14 pours for 4 liquids of 4 units/,
   );
   assert.throws(
-    () => preparedPuzzle('lab', 'invalid', { units: 3 }),
+    () => levelPuzzle('lab', 'invalid', { units: 3 }),
     /catalogue supports/,
   );
 });
 
 void test('prepared movement states never mutate their offline certificates or another deal', () => {
-  const board = preparedPuzzle('board', 'isolated');
-  const lab = preparedPuzzle('lab', 'isolated');
+  const board = nightPuzzle('board', 'isolated');
+  const lab = nightPuzzle('lab', 'isolated');
   const beforeBoard = structuredClone(board);
   const beforeLab = structuredClone(lab);
   board.blocks[0].x = -99;
@@ -517,44 +636,44 @@ void test('prepared movement states never mutate their offline certificates or a
   lab.vials[0].layers.push(99);
   lab.original[0].layers.push(99);
   lab.nightStart[0].layers.push(99);
-  assert.deepEqual(preparedPuzzle('board', 'isolated'), beforeBoard);
-  assert.deepEqual(preparedPuzzle('lab', 'isolated'), beforeLab);
+  assert.deepEqual(nightPuzzle('board', 'isolated'), beforeBoard);
+  assert.deepEqual(nightPuzzle('lab', 'isolated'), beforeLab);
 });
 
 void test('a request for more moves than a size has gets its deepest boards, never an error', () => {
   for (const [size, deepest] of [
-    [5, 18],
-    [6, 31],
+    [5, 9],
+    [6, 32],
+    [7, 60],
   ] as const)
-    for (const minMoves of [10, 14, 20, 32]) {
+    for (const minMoves of [10, 14, 20, 32, 60])
       for (let i = 0; i < 6; i++) {
-        const board = preparedPuzzle('board', `deep-${i}`, {
+        const board = levelPuzzle('board', `deep-${i}`, {
           size,
           minMoves,
-          maxMoves: 32,
-          maxRemovedBlocks: 3,
+          maxMoves: 60,
         });
         assert.equal(board.size, size);
         assert.equal(boardSolved(board.blocks), false);
         assert.ok(board.par >= Math.min(minMoves, deepest));
       }
-    }
+  assert.equal(nightPuzzle('board', 'deep', { minMoves: 32 }).par, 31);
 });
 
-void test('the 5 by 5 catalogue gives every Easy move count many different layouts', () => {
-  for (let moves = 5; moves <= 9; moves++) {
-    const layouts = new Set(
-      Array.from({ length: 80 }, (_, i) =>
-        preparedPuzzle('board', `easy-${i}`, {
-          size: 5,
-          minMoves: moves,
-          maxMoves: moves,
-        })
-          .blocks.map((b) => `${b.x}${b.y}${b.len}${b.horiz}`)
-          .sort()
-          .join('|'),
-      ),
-    );
-    assert.ok(layouts.size >= 24, `${layouts.size} layouts at ${moves} moves`);
+void test('a range with few boards of its own is dealt from longer ones', () => {
+  for (const moves of [1, 2, 8, 19, 33]) {
+    const layouts = new Set<string>();
+    const size = moves < 10 ? 5 : moves < 33 ? 6 : 7;
+    for (let i = 0; i < 80; i++) {
+      const board = levelPuzzle('board', `few-${i}`, {
+        size,
+        minMoves: moves,
+        maxMoves: moves,
+      });
+      assert.equal(board.par, moves);
+      if (i < 4) solveAndPlayBoard(board);
+      layouts.add(sameEscape(board));
+    }
+    assert.ok(layouts.size >= 20, `${layouts.size} layouts at ${moves} moves`);
   }
 });
