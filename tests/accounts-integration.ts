@@ -74,7 +74,7 @@ void test('Accounts and saved seats', async (t) => {
   );
 
   await step(
-    'an account with no name yet hosts, and its sign-in name stays private',
+    'an account with no name yet hosts and comes back, and its sign-in name stays private',
     async () => {
       for (const action of ['create', 'createSandbox']) {
         const made = await call('/api/session', tokenD, { action });
@@ -86,6 +86,20 @@ void test('Accounts and saved seats', async (t) => {
           made.data.token,
         );
         assert.equal(table.data.hostName, 'Storyteller');
+        // Another device of the same account goes back in, still unnamed.
+        const back = await call('/api/session', tokenD, {
+          action: 'join',
+          code: made.data.code,
+        });
+        assert.equal(back.status, 200, JSON.stringify(back.data));
+        assert.equal(back.data.resumed, true);
+        assert.equal(back.data.code, made.data.code);
+        const stranger = await call('/api/session', '', {
+          action: 'join',
+          code: made.data.code,
+        });
+        assert.equal(stranger.status, 400);
+        assert.equal(stranger.data.error, 'Enter your name.');
       }
     },
   );
