@@ -9,17 +9,19 @@ assert.ok(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
 const prefix = 'test-' + randomBytes(8).toString('hex'),
   a = prefix + '-a',
   b = prefix + '-b',
-  c = prefix + '-c';
+  c = prefix + '-c',
+  d = prefix + '-d';
 const tokenA = randomBytes(32).toString('base64url'),
   tokenB = randomBytes(32).toString('base64url'),
-  tokenC = randomBytes(32).toString('base64url');
+  tokenC = randomBytes(32).toString('base64url'),
+  tokenD = randomBytes(32).toString('base64url');
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 const nativeCode = randomBytes(32).toString('base64url'),
   expiredCode = randomBytes(32).toString('base64url'),
   verifier = randomBytes(32).toString('base64url');
 d1(
-  `INSERT INTO accounts(id,name,email,created) VALUES ('${a}','Test A','a@example.invalid',0),('${b}','Test B','b@example.invalid',0),('${c}','Test C','c@example.invalid',0);
-INSERT INTO account_sessions(hash,account,expires) VALUES ('${hash(tokenA)}','${a}',${Date.now() + 600000}),('${hash(tokenB)}','${b}',${Date.now() + 600000}),('${hash(tokenC)}','${c}',${Date.now() + 600000});
+  `INSERT INTO accounts(id,name,email,created) VALUES ('${a}','Test A','a@example.invalid',0),('${b}','Test B','b@example.invalid',0),('${c}','Test C','c@example.invalid',0),('${d}','Test D','d@example.invalid',0);
+INSERT INTO account_sessions(hash,account,expires) VALUES ('${hash(tokenA)}','${a}',${Date.now() + 600000}),('${hash(tokenB)}','${b}',${Date.now() + 600000}),('${hash(tokenC)}','${c}',${Date.now() + 600000}),('${hash(tokenD)}','${d}',${Date.now() + 600000});
 INSERT INTO identities(id,account,provider) VALUES ('google:${a}','${a}','google'),('google:${b}','${b}','google'),('google:${c}','${c}','google');
 INSERT INTO native_codes(hash,account,challenge,expires) VALUES ('${hash(nativeCode)}','${a}','${createHash('sha256').update(verifier).digest('base64url')}',${Date.now() + 60000}),('${hash(expiredCode)}','${a}','${createHash('sha256').update(verifier).digest('base64url')}',${Date.now() - 1000});`,
 );
@@ -68,6 +70,23 @@ void test('Accounts and saved seats', async (t) => {
         ).status,
         401,
       );
+    },
+  );
+
+  await step(
+    'an account with no name yet hosts, and its sign-in name stays private',
+    async () => {
+      for (const action of ['create', 'createSandbox']) {
+        const made = await call('/api/session', tokenD, { action });
+        assert.equal(made.status, 200, JSON.stringify(made.data));
+        const table = await call(
+          '/api/session',
+          '',
+          undefined,
+          made.data.token,
+        );
+        assert.equal(table.data.hostName, 'Storyteller');
+      }
     },
   );
 

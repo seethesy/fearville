@@ -207,11 +207,15 @@ export async function POST(r: Request) {
     const defaults = account
       ? await profileDefaults(account.id, account.handle ?? '')
       : undefined;
-    const name = String(body.name || defaults?.lobbyName || '')
+    const creates = body.action === 'create' || body.action === 'createSandbox';
+    // A new account may have no name yet; hosting does not stop to ask for one.
+    const name = String(
+      body.name || defaults?.lobbyName || (creates ? 'Storyteller' : ''),
+    )
       .trim()
       .slice(0, 32);
     requireThat(name, 'Enter your name.');
-    if (body.action === 'create' || body.action === 'createSandbox') {
+    if (creates) {
       await limited(r, 'create', 5);
       const alphabet = '0123456789';
       for (let attempt = 0; attempt < 5; attempt++) {
