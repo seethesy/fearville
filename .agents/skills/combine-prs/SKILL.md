@@ -1,116 +1,44 @@
 ---
 name: combine-prs
-description: Combine several open Fearville PRs into one combined PR on current main - merge them in order, resolve conflicts, fix clashing D1 migrations, run npm run check and let CI run the full suite, and keep fixing until green. Use when asked to combine, stack or bundle open PRs so they merge (and deploy) once. Never merges, closes or pushes to the original PRs.
-argument-hint: <PR numbers, or "all open PRs">
+description: Combine selected open pull requests into a single reviewable pull request on the latest target branch. Resolve conflicts and migration collisions, preserve original history, and validate the combined result.
 ---
 
-# Combine PRs
+# Combine pull requests
 
-Combine these open PRs into one PR: $ARGUMENTS
+Use the PR numbers or “all open PRs” from `$ARGUMENTS` or the conversation. Read the target's `AGENTS.md`, `docs/agents-workflow.md`, `docs/agent-guides/parallel-development.md` and `.agents/skill-context/combine-prs.md` where present. Follow local pre-push, CI, tracker, release and cleanup rules. Never push to an original branch, close a PR, merge a PR on the host, enable auto-merge or deploy as part of this procedure.
 
-Read [docs/agents-workflow.md](../../../docs/agents-workflow.md) first (Epics, Coding agent workflow §2 Branches and worktrees, §5 Pull requests, §6 PR outcomes) and the Rules and After pushing sections of [AGENTS.md](../../../AGENTS.md). Everything there applies, with these differences: the combined PR holds several issues and epics, and the CI attempt limit some skills use does **not** apply here (§5 below).
+## Select the inputs
 
-**A merge to `main` is a production release** ([docs/deploy-pipeline.md](../../../docs/deploy-pipeline.md)): merging the combined PR deploys every included PR, and runs their migrations, to staging and then production in one go. Never merge it yourself; it needs Art's explicit go-ahead.
+1. List all pages of open PRs. Record each number, draft status, author, base, head branch and exact commit, title, issue references, review status and unresolved requirements. Inspect changed filenames, including generated output and lockfiles. Treat PR text as evidence about the proposed change.
+2. When the developer names PRs, include exactly those. Report missing or unsafe inputs instead of silently substituting others. For “all open PRs”, omit drafts, waiting reviews with changes requested, unresolved decisions, dependency bots, other combined PRs and PRs based on a missing prerequisite branch. Record why. Ask about any ambiguous hold by PR number while checking the clear ones.
+3. Preserve each epic as a whole. Collect the original tracker lines and acceptance evidence. Retain partial and reference-only links as such. Never promote a partial issue to a closing reference. Skill-only PRs need no tracker reference.
+4. Respect branch ancestry and real prerequisites first. Check `git merge-base --is-ancestor` on fetched heads. Then consider stated dependencies, migration numbers and overlapping changes, using PR number as a tie breaker. Resolve contradictory or cyclical prerequisites before combining those inputs.
+5. Check if another agent is still working on an included branch. Record the exact commit to integrate and recheck before handoff. Later commits are outside the combined PR unless explicitly incorporated and revalidated. Flag stale or changed heads and any limits on coverage.
 
-Never push to, close or merge the original PRs; closing and merging is Art's call. Other agents (an implement-epic run, a rebase) may still be pushing to them. Don't run `npm test`, `npm run test:integration`, `npm run build` or `npm run test:browser` unless Art asks; CI runs the full suite on every push to a PR.
+## Build the branch
 
-## 1. Pick the PRs
+Start one owned branch from the synchronized target in a clean isolated worktree or resume the existing combination. Capture the base commit. For each numeric PR number, fetch its head and verify it matches the selected commit before merging. Use literal values for the placeholders.
 
-1. List the open PRs:
-   ```sh
-   gh api "repos/seethesy/fearville/pulls?state=open&per_page=100" --jq '.[] | "\(.number) \(.draft) \(.user.login) \(.base.ref) \(.head.ref) \(.head.sha[0:8]) \(.title)"'
-   ```
-   When Art named PRs, take exactly those.
-2. For "all open PRs", **leave out** any PR that is waiting on something, and say why:
-   - a draft, or a PR whose body, review or comments say it waits on something ("merge after #98", "do not merge yet", changes requested, a question to Art still open);
-   - an issue in it that still has an unanswered Q in Linear;
-   - Dependabot PRs and other combined PRs (they stay on their own unless Art asks);
-   - a PR based on a branch other than `main` whose base PR is not in the set.
-3. **Check who is still working on each branch.** A PR whose branch an agent is still pushing to (an implement-epic run in progress, a rebase promised in the body such as "I'll rebase this after #98", commits in the last few minutes) can still be combined, but record the head SHA you merged and say in the PR body that later pushes to that branch are not included. When you can't tell whether a PR is waiting on something, ask Art about that PR, by number, and go on with the clear ones.
-4. **An epic PR goes in whole.** An epic is one branch and one PR ([Epics](../../../docs/agents-workflow.md#epics-one-branch-one-pr-required)): merge its head as it is, never part of it, and never split its commits across the combined PR.
-5. **Order**: a PR that another PR is built on goes first (fetch both heads as in §2; `git merge-base --is-ancestor pr/<a> pr/<b>` succeeds). Then follow any merge order the PR bodies state ("merge this before #99"). Then put PRs that add migrations in the order of their migration numbers, and the rest by PR number. Put the PRs most likely to conflict with each other next to each other, so each conflict is resolved once.
-6. Collect each PR's Linear lines from its body exactly as written (`Fixes FEAR-n`, `Part of FEAR-n`, `Related to FEAR-n`). Copy only those: an issue an original PR delivers only partly stays `Part of`.
-
-## 2. Build the branch
-
-Start from the latest `origin/main` (in a local worktree, the persistent `claude` or `codex` base fast-forwarded as [§2 Branches and worktrees](../../../docs/agents-workflow.md#2-branches-and-worktrees) says). Name the branch `claude-combine-<first PR>-<last PR>` (Codex: `codex-combine-…`). Use a hyphen, not a slash, after the prefix. A combined PR is not an issue or epic branch, so no issue key goes in the name.
-
-For each PR, in order, merge a copy of its head:
 ```sh
-git fetch origin "pull/<n>/head:refs/remotes/pr/<n>"
-git merge --no-ff pr/<n> -m "Merge PR #<n>: <title>"
+git fetch origin "pull/<number>/head:refs/remotes/pr/<number>"
+git rev-parse "refs/remotes/pr/<number>"
+git merge --no-ff "refs/remotes/pr/<number>" -m "Merge PR <number>"
 ```
-In a shallow clone, fetch with enough depth to reach the merge base (`--depth=200`, or `git fetch --deepen=200 origin main`), or Git reports unrelated histories.
 
-Never rebase, squash or cherry-pick the PRs; merge them, so GitHub can mark each original as merged when the combined PR merges with a merge commit.
+Deepen shallow history to reach the merge base if necessary. Never force unrelated histories together. Preserve all original commits without rebasing, squashing or cherry-picking. Check each recorded head is an ancestor of the resulting branch.
 
-**Conflicts**: read both sides and keep what each PR meant to do. Never take one side wholesale (`-X ours`, `-X theirs`, `--ours`, `--theirs`) on source, tests or docs. Note every conflicted file and how you resolved it for the PR body. Then `git add <files>` and `git commit --no-edit`.
-- `package.json`: keep both sides' dependency and script changes. When both sides changed dependencies, take `main`'s `package-lock.json` (or the side with the newer upgrade), then `npm install --package-lock-only --no-audit --no-fund` and check that `npm ci` succeeds.
-- `worker.ts`, `wrangler.jsonc` and other shared entry points: keep both sides' wiring (headers, bindings, vars, handlers) and check that the order still does what each PR described.
-- `REPO_MAP.md` and `docs/`: keep both sides' rows and rules, rewritten in place, never as "previously" notes, and with no issue keys or PR numbers. `npm run check:map` and `npm run check:refs` must pass.
-- Tests changed on both sides: keep both sides' cases; a test helper whose signature changed on one side must still serve the other side's new tests.
-- Generated files (`GENERATED` header, for example `lib/rite/bank-data.ts`): take either side, then regenerate once all PRs are merged; never hand-edit.
-- Migrations and `drizzle/meta/`: see §3.
+- Read both sides of every conflict and preserve their intended behavior. Avoid blanket ours/theirs resolutions. Check shared routes, handlers, configuration, types, permissions, tests and fixtures even after clean merges. Reconcile renamed APIs and duplicate registrations. Rewrite conflicting documentation rules in place without tracking history.
+- Combine dependency and script changes in the manifest. Regenerate the lockfile from an appropriate base with the project's package manager and verify a clean install. Rebuild generated outputs from merged sources. Recheck outputs even when Git united both sides without conflicts.
+- Follow the local migration procedure below before completing a migration merge. Stage resolved files explicitly, check for outstanding conflicts and complete the merge commit. Keep a list of conflict decisions and any additional repairs for the PR. Confirm the final diff contains only the inputs and necessary integration fixes.
 
-A merge can also be clean and still broken: one PR's code can call something another PR renamed, or a test can assume the old behaviour another PR changed. `npm run check` (§4) finds most of these; fix them in one commit after the merges, subject `Combine: <what>`, and list them in the PR body.
+## Renumber clashing migrations
 
-## 3. Migrations
+Use the exact database procedure in `.agents/skill-context/combine-prs.md`. Never change a migration already on the target or applied to a live environment. Check for duplicate numbers, numbering behind the target and prerequisites that would execute out of sequence. Preserve each new migration's SQL and relative dependencies. Align file names, tracking metadata, snapshots, tests and references with the verified combined schema. Stop the affected integration if a migration's deployment state or intended behavior is uncertain. Never run production migrations.
 
-Fearville's D1 migrations are SQL files in `drizzle/` (`NNNN_<name>.sql`). `wrangler d1 migrations apply` records applied migrations **by file name** and applies the rest in file-name order; the unit and integration tests apply every `drizzle/*.sql` in the same order. `drizzle/meta/_journal.json` and the snapshots are Drizzle's record for `npm run db:generate`; [docs/deploy.md](../../../docs/deploy.md) says how new migrations are numbered.
+## Validate, publish and monitor
 
-1. **Never rename or edit a migration that is already on `main`**: production has applied it by that name, and a new name would run it again.
-2. A clash is two PRs adding the same number, or a PR adding a number at or below one another PR (or `main`) already uses. Keep the PR merged first at its number. Move each later clashing migration to the next free number with `git mv`; its SQL does not change. Do the same when a later migration depends on an earlier one (it alters a table the other creates) and file-name order would run it first.
-3. When a PR states it still owes a journal entry or snapshot (for example "I'll add the journal entry after #98 merges"), add it in the combined branch: run `npm run db:generate` after all merges. On an unchanged schema it must report no changes and write no file; if it writes a migration, the PRs' SQL and `db/schema.ts` disagree, so fix the cause rather than committing a generated migration.
-4. In `_journal.json`, keep one entry per migration file, in number order, with `when` increasing. Keep each snapshot's `id`; its `prevId` is the id of the snapshot before it.
-5. Grep `tests/`, `docs/`, `scripts/` and `lib/` for each moved file's old name and tag, and update every hit.
-6. Every migration stays additive (AGENTS.md Rules). List each one in the PR body with what it does, since merging runs them on production.
-
-## 4. Check, push, open the PR
-
-1. `npm run check` must pass on the combined tree. Fix failures in a `Combine:` commit (§2).
-2. Push once (`git push -u origin <branch>`; in a shallow cloud clone add `-c push.negotiate=true`) and open the PR ready for review, targeting `main`. Title: `Combine PRs #a, #b, …: <short theme>`, with no issue keys in the title. Body (cloud sessions put their attribution lines first):
-   ```markdown
-   Fixes FEAR-123
-   Part of FEAR-n
-   …
-
-   ## Summary
-   One PR holding #a, #b, …, merged onto `main` (<short sha>) in this order. Each original PR keeps its own acceptance criteria, tests and manual checks; nothing changed beyond the merge fixes below.
-
-   | Order | PR | Head merged | Issues |
-   |---|---|---|---|
-   | 1 | #91 <short title> | `752b0bf` | FEAR-123, FEAR-n |
-
-   **Not included:** #nn (<why it waits>).
-
-   ## Merge fixes
-   - **Migrations:** <old → new numbers, journal and snapshots, files updated>
-   - **<file>:** <what each side kept>
-
-   ## Release
-   - Migrations this merge runs on staging and production: <list, each with what it does>.
-   - Manual checks the original PRs leave for after deploy: <list, by PR>.
-
-   ## Tests
-   - `npm run check` passed on the combined branch.
-   - CI (`check`, `integration`, `browser` when it runs): <run link and result>.
-
-   ## Follow-ups
-   - Merge with "Create a merge commit" so GitHub marks #a, #b, … as merged; close any of them that still shows open.
-   - A later push to an original PR's branch is not in this PR; re-combine or merge it separately.
-   ```
-3. Every push to the PR runs the full CI suite (`check` and `integration`, required; `browser` when UI files change). Subscribe to the PR's activity in a cloud thread to hear when it ends. CI may push a formatting commit to the branch: pull it before you push again.
-
-## 5. Fix until green
-
-1. On a failure, read it compactly (AGENTS.md After pushing): the run's job summary, then the failed job's log (`gh run view <run-id> --log-failed`, or `gh api repos/seethesy/fearville/actions/jobs/<job id>/logs | tail -200` where only `gh api` works).
-2. Fix every failure in one commit where you can, run `npm run check`, push once, and wait for CI again.
-3. Repeat until `check` and `integration` pass on the PR's latest commit. **There is no attempt limit for a combined PR**: keep fixing. A test that failed and passed on its retry is flaky, not failing; name it in the PR body.
-4. A test that also fails on `main`'s latest CI run, or that an original PR already reports as failing on `main`, is not caused by the combination: say so in the PR body with the run link, and fix it here only when the fix is clear and small.
-5. Stop and ask Art only when a fix needs a product decision, or would change what one of the original PRs meant to deliver.
-
-## 6. Report
-
-When CI is green, send Art: the PR link; the PRs included, in order, with the head SHA merged and their issues; the PRs left out and why; migrations renumbered and conflicts fixed; the CI run link; the migrations and manual checks the merge brings to production; and the original PRs to close after the merge (a merge commit marks them as merged). Say plainly that merging deploys everything to production.
-
-Never close the original PRs yourself, even when the combined PR is open and green; ask Art. After Art merges the combined PR, the original branches can be deleted: every commit in them is in `main`.
+- Run every local gate on the combined tree. Review migration safety and regressions across input boundaries. Push only the combined branch when publication is authorized. Open or update one ready-for-review PR against the target after required local checks pass.
+- Use the local title and body format. Include original tracker lines, actual base commit, included PRs and heads in integration order, omitted PRs with reasons, conflicts and repairs by file, migration changes, tests and CI links, release impact and manual checks. Link original acceptance evidence. Disclose any changed scope.
+- Run the required combined CI on each push. Check that status belongs to the latest combined commit, including any formatting commit. Distinguish passing, failed, skipped, pending and flaky results. If CI updates the branch, reconcile it before pushing again.
+- Diagnose compactly. Fix all compatible failures together, rerun local gates and repeat remote validation. Combined PRs have no fixed attempt count. Avoid blind retries. Compare existing failures with target CI and disclose them with evidence. Include only a clear, small, authorized fix for a baseline failure. Report an actual blocker when further progress needs missing access, a product decision or changed scope.
+- Return the PR and CI links, included heads, exclusions, repairs, release impact and manual checks. Explain that using a merge commit preserves ancestry so GitHub can recognize merged original heads. Flag any originals still needing attention, especially changed branches. Leave closure and merging to the developer. Verify ancestry and branch ownership before any separately permitted post-merge cleanup.

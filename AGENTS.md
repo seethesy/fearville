@@ -1,12 +1,15 @@
 # AGENTS.md
 
-Guide for coding agents (Codex, Claude Code). Read this instead of README.md.
-Spend tokens on code: CI tests and deploys, so don't explore beyond the files
-a ticket names.
+Read [the agent workflow](docs/agents-workflow.md) before creating or implementing Linear issues. Use [the repository map](REPO_MAP.md) to trace the relevant code, tests, generated files and documentation, including paths the ticket omits.
 
-Work is tracked as Linear issues (`FEAR-123`). Before implementing one, read and
-follow [docs/agents-workflow.md](docs/agents-workflow.md): branches, worktrees,
-PRs and issue statuses.
+## Skill routing
+
+Both clients use `.agents/skills/<name>/SKILL.md` in this checkout. Claude Code's `.claude/skills` points there. Read the matching `.agents/skill-context/<name>.md` when present. Ignore other installed copies of these skills.
+
+- Use `create-skill` to create or edit a shared or project-specific skill and its documentation in the private `seethesy/agent-skills` repository. Skill maintenance needs no Linear ticket. Use the synced files here for normal work.
+- Use `refine-decision` for open decisions, `gen-ui-ux` for mockups and prototypes, and `create-issues` for Linear issue drafting, updates or audits.
+- Use `implement-batch` for one batch, `implement-epic` for one epic, `combine-prs` to consolidate open PRs and `manual-tasks` for the manual work guide.
+- Use `repo-audit` for repository health, `ui-audit` for live interface checks and `testing-audit` for test quality and CI speed. Fearville also has a local `script-audit` skill.
 
 ## Architecture
 
@@ -40,7 +43,7 @@ capabilities, docs and tests, plus folder layouts behind each entry file.
 
 ### Keeping docs current
 
-Update docs in the same change as the behaviour they describe.
+Update required docs in the same change as the behaviour they describe. Record optional cleanup in the PR under Docs follow-up for [scheduled maintenance](docs/agent-guides/documentation-maintenance.md).
 
 | Change                                                                                        | Update                                                                                                  |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -66,7 +69,8 @@ Update docs in the same change as the behaviour they describe.
 
 ## Rules
 
-- One Git branch per Linear issue, named and based as [docs/agents-workflow.md](docs/agents-workflow.md#2-branches-and-worktrees) says. A batch (issues whose titles share a `batch-<slug>` prefix) and an epic (Linear project) are the exceptions: one branch and one PR for all their issues ([Batches, epics and labels](docs/agents-workflow.md#batches-epics-and-labels)). Open a PR; don't commit to `main`.
+- Use one integration branch and PR per requested scope (single issue, batch or epic). Before editing, check [parallel development](docs/agent-guides/parallel-development.md) and [worktree rules](docs/agents-workflow.md#2-branches-and-worktrees). Never commit to `main`.
+
 - **Never deploy, never run mobile builds (`xcodebuild`, Gradle), never edit secret values or credential files.** Non-secret `.env.example` documentation may be updated for a ticket.
 - **A merge to `main` is a production release.** CI deploys every green main commit to staging, then production, with no manual approval ([docs/deploy-pipeline.md](docs/deploy-pipeline.md)). Merge only what is ready for players.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
@@ -75,7 +79,7 @@ Update docs in the same change as the behaviour they describe.
 - **Frontend code follows [docs/design-standards.md](docs/design-standards.md).** Before writing or changing anything a player, Storyteller or guest sees (pages and CSS under `app/`, `components/`, UI hooks in `hooks/`), read the rows that apply and follow them: tokens and classes to use, components to reuse, navigation, states, accessibility and the explicit exclusions.
 - Rate-limit new write endpoints with `limited()` from `lib/http.ts`.
 - Generated files carry a `GENERATED` header. Regenerate them; never hand-edit.
-- Keep changes scoped to the ticket. Tickets list likely files; start there. A new role, card, dialog or calculation gets its own function or component, and taking out the part a ticket extends belongs to that ticket.
+- Keep changes within the requested scope. Verify likely files and coordinate new shared edits before proceeding. A new role, card, dialog or calculation gets its own function or component, and taking out the part a ticket extends belongs to that ticket.
 - **Functions stay under 60 branches and 400 lines** in `app/`, `components/`, `hooks/` and `lib/`; lint fails on a larger one and names it. A function already past a limit has its own number in `.oxlintrc.json` (`overrides`, one entry per file). When yours reaches the limit, take a part out. Raise a file's number only when taking a part out would make the code worse, with the reason in the comment beside it, and never raise the shared limit or cover a folder. The pull request that makes such a function smaller lowers its number, or removes the entry once the function is under the shared limit.
 - **No tracker keys or history in the tree.** Code, comments, tests, docs, skills and config never name Linear issues or projects (`FEAR-123`, `P-FEAR-123`), epic or batch names (the `epic-*` and `batch-*` title prefixes), PR numbers, or decision records, and never narrate history ("added in", "formerly", "since the X change", dated change notes). Say what the code does and why, as it stands now. Tracker links go only in Linear, commit messages and PR bodies. `npm run check:refs` (part of `npm run check` and CI) fails on any key except the `FEAR-123` placeholder. User-facing What's new entries are content, not history, and stay.
 

@@ -5,6 +5,8 @@ description: Audit the current repository or a specified subsystem for maintaina
 
 # Repository Audit
 
+Start at the target repository root. Read its agent instructions and, when present, `.agents/skill-context/repo-audit.md`. Follow that file for project-specific scope, checks, and delivery. Use verified Linear keys and links to reference existing issues. Use plain finding titles for anything without a key.
+
 ## Purpose and Triggers
 
 Produce an evidence-backed assessment of repository health and a prioritized, actionable remediation roadmap. Identify strengths worth preserving alongside weaknesses. Optimize for long-term changeability, correctness, operational risk, and human and agent navigability rather than superficial adherence to design patterns.
@@ -58,7 +60,7 @@ Architecture lens (adapted from the referenced architecture skill): a deep modul
 
 - Prefer existing repository-native lint, test, type-check, dependency, complexity, duplication, and profiling tools. Inspect commands/configuration before running; use isolated non-production execution when safe and authorized. Do not install dependencies, execute untrusted scripts, contact production, run destructive tests, or transmit repository contents to third parties without authorization. Static review is the fallback. Never expose secret values; redact sensitive evidence.
 - Trace candidate findings to relevant callers, tests, configuration and counterexamples. Check whether controls elsewhere mitigate them. For security, verify reachable conditions where feasible without exploit execution; do not claim absence of vulnerabilities from a clean scan. For performance, do not invent latency, throughput, cost savings, or benchmark results. For metrics, report tool, scope, units, and denominator; do not equate line count, coverage, or complexity thresholds with quality by themselves.
-- Assign stable IDs (RA-001 etc.), one primary dimension per root cause, and optional secondary dimensions. Consolidate duplicate symptoms; explain distinct effects without multiplying penalties. Record strengths with evidence as well.
+- Use a concise finding title, one primary dimension per root cause and optional secondary dimensions. Consolidate duplicate symptoms; explain distinct effects without multiplying penalties. Record strengths with evidence as well.
 - Confidence: High = direct reproducible evidence or unambiguous code/configuration path; Medium = grounded inference with some missing verification; Low = plausible hypothesis requiring investigation. Low-confidence items go in a separate investigation list, not confirmed findings or score deductions.
 - Severity: Critical = credible severe security exposure, data loss, or systemic outage; High = substantial security/correctness/availability risk or recurring major change friction; Medium = material localized risk or recurring avoidable work; Low = limited impact or incremental improvement. Severity reflects impact and credible likelihood, not ease of repair. Escalate credible critical risks promptly, with uncertainty explicitly labeled.
 
@@ -77,7 +79,7 @@ Use integer scores per dimension, based on the prevalence and consequence of ver
 | N/A | Dimension genuinely inapplicable, with rationale |
 | NE | Applicable but insufficient evidence to score |
 
-For each dimension mark evidence coverage Adequate (major relevant surfaces and critical paths assessed with evidence appropriate to the claim), Partial (limited representative evidence), or None. Mark Partial scores provisional; use NE rather than guessing when evidence cannot support an anchor. Explain the selected integer and cite evidence IDs or strengths. A verified critical defect caps its primary dimension at 4 until resolved; a verified high-severity systemic defect caps its primary dimension at 6. Apply caps transparently, and do not treat an unverified suspicion as a cap.
+For each dimension mark evidence coverage Adequate (major relevant surfaces and critical paths assessed with evidence appropriate to the claim), Partial (limited representative evidence), or None. Mark Partial scores provisional; use NE rather than guessing when evidence cannot support an anchor. Explain the selected integer and cite evidence locations or strengths. A verified critical defect caps its primary dimension at 4 until resolved; a verified high-severity systemic defect caps its primary dimension at 6. Apply caps transparently, and do not treat an unverified suspicion as a cap.
 
 Compute overall score = sum(weight × score / 10) / sum(scored weights) × 100, rounded to the nearest integer. Report scored weight coverage = scored weights / applicable weights × 100; also report adequate-evidence weight coverage using the same denominator. Exclude N/A and NE from the score, but only N/A from applicable weight. If no dimensions apply or none are scored, withhold the overall score. If scored weight coverage is below 80%, withhold the overall score; otherwise label it provisional if any applicable dimension is NE or Partial. Never present scores as empirical measurements or certifications. Keep critical/high risk flags visible independently of the average. For comparisons, use equivalent scope, weights, coverage, and evidence methods or disclose non-comparability.
 
@@ -107,17 +109,17 @@ Include all seven rows, applicable/scored/adequate weights, the calculated score
 
 List evidence-backed strengths with locations and why they matter. Use the following matrix for actionable findings, ordered by severity then priority:
 
-| ID | Dimension | Severity | Confidence | Evidence (path:line or check) | Problem and impact | Priority |
+| Finding | Dimension | Severity | Confidence | Evidence (path:line or check) | Problem and impact | Priority |
 |---|---|---|---|---|---|---|
 
 For each material finding, provide the relevant condition, affected behavior, root cause (or mark unknown), counterevidence/constraints, and actionable recommendation. Use commit-pinned links where available; if line numbers cannot be verified, cite path and symbol instead. Keep unverified hypotheses in a separate investigation table with the evidence needed. No minimum finding count.
 
 ### 4. Remediation roadmap
 
-| Order / priority | Finding IDs | Proposed change | Benefit / tradeoff | Dependencies / decisions | Acceptance checks |
+| Order / priority | Findings | Proposed change | Benefit / tradeoff | Dependencies / decisions | Acceptance checks |
 |---|---|---|---|---|---|
 
-Separate urgent containment, near-term improvements, structural work, and optional cleanup as applicable. Identify the top recommendation and why it outranks alternatives. If issue drafts are requested, include title, problem/evidence, scope, acceptance criteria, relevant tests, dependencies, and unresolved developer questions; do not publish without explicit authorization.
+Separate urgent containment, near-term improvements, structural work, and optional cleanup as applicable. Identify the top recommendation and why it outranks alternatives. When asked to draft issues, resolve material decisions through `refine-decision` and use `create-issues` for title, problem, evidence, scope, acceptance criteria, relevant tests and dependencies. Publish only when requested.
 
 ### 5. Verification and limitations
 

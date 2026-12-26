@@ -54,4 +54,7 @@ function main() {
   console.log('tracker refs: ok');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  await import('./check-shared-skills.mjs');
+  main();
+}

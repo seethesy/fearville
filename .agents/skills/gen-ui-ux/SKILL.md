@@ -1,72 +1,52 @@
 ---
 name: gen-ui-ux
-description: Generate repository-aligned UI/UX mockups and interactive prototypes for new features, screens, components, and redesigns. Use when visualizing or exploring an interface before implementation, not for production feature development or review-only design audits.
+description: Create design mockups and interactive prototypes, including selectable visual, animation and sound alternatives. Use for UI/UX exploration, design review and refining previous choices before implementation.
 ---
 
 # Generate UI/UX
 
-## Purpose and Triggers
+Deliver the requested design as a usable artifact. Keep the work separate from production implementation and from standalone UI audits.
 
-Create reviewable interface designs that satisfy the requested user workflows and conform to the repository's design standards.
+## Establish the design
 
-Use for mockups, clickable prototypes, layout alternatives, and visual explorations. Do not modify production interfaces, implement backend functionality, or perform standalone design audits under this skill.
+- Identify the workflow, audience, entry point, actions, states, device sizes, fidelity, supplied assets and requested alternatives. When another skill requests a visual, use its decision scope and give it the resulting assets.
+- For a project design, read the target repository’s agent instructions and `.agents/skill-context/gen-ui-ux.md` if present. Follow the local preview, privacy and delivery rules. Read applicable parts of `docs/design-standards.md` and the sources they name. Inspect only relevant screens, shared components, layout, navigation, data, tokens, accessibility requirements and preview tooling.
+- Use specifications for intended behavior and current screens for observed behavior. Follow mandatory exclusions and documented standards. Reuse available tokens, components, variants and assets. If a convention is missing, infer it from representative screens or choose a reversible default without claiming the project requires it. Honor explicit redesign requests within applicable constraints.
+- Ask only for unavailable essential context or unresolved material conflicts. For a project-specific design that depends on inaccessible sources, request access. Keep a standalone creative request independent of any repository.
+- **Do not invent visible copy.** No added subheadings, hints, taglines, descriptions, instructions, tooltips, sample messages, filler or similar text unless explicitly requested. Reuse supplied or existing UI copy. Use synthetic values for needed data fields. Keep necessary control labels and accessibility names concise. Put review controls outside the proposed product UI.
 
-## Required Context
+## Build the preview
 
-Inspect only sources relevant to the requested interface, in this order:
+Use a static PNG for a mockup and a working interactive artifact for a prototype. Preserve the requested medium. Use the project’s permitted preview tooling or a self-contained preview outside the checkout. Package all required resources. Simulate external actions and persistence locally. Do not change production code, dependencies, assets or shared design standards, deploy, or contact live services without separate authorization.
 
-1. User requirements, target users, workflows, intended devices, and requested fidelity.
-2. Repository instructions, design specifications, design system, tokens, accessibility requirements, and relevant feature documentation.
-3. Existing screens, shared components, layouts, navigation patterns, styles, assets, and component examples.
-4. Relevant data models and application states; manifests and preview tooling when generating code-based prototypes.
+Produce one high-fidelity design by default, except for sound and animation requests below. Honor an explicit number of choices. Keep the use case, sample data, viewport and all unrelated variables fixed when comparing alternatives.
 
-Use the Repository Design Standards section to resolve a task-specific design brief internally. Design specifications establish intended behavior; existing interfaces establish current behavior. Do not treat a legacy inconsistency as a design standard.
+### Multiple options
 
-If repository access is unavailable, stop and request access. If standards are undocumented, infer consistent conventions from representative screens. Ask only about unresolved conflicts or missing requirements that materially affect the design; otherwise use reversible, repository-consistent defaults.
+- Provide **one group of selectable chips per variable** in the same prototype. Show a short variable label, one chip per option and a clear selected state with a border, shape or indicator as well as color. Keyboard navigation, focus and accessible selection state must work.
+- Changing a chip updates the same preview immediately, preserving other selections. Support all compatible combinations. If variables are dependent, disable incompatible options and never silently clear an unrelated choice. Wrap chip groups on narrow displays.
+- A requested design choice belongs in the preview. Never repeat it as a multiple-choice question in the accompanying decision round. Keep a compact selectable or copyable summary of the active settings in the review controls.
 
-## Repository Design Standards
+### Sound and animation
 
-Fearville's standards live in [docs/design-standards.md](../../../docs/design-standards.md): visual foundations, components, layout and navigation, interaction and motion, states and content, accessibility, project-specific patterns and explicit exclusions. Coding agents follow the same document when they implement frontend code, so a design that conforms to it can be built as drawn. Read the rows for the interface in hand before generating; do not restate or copy them here.
+For each requested sound or animation, default to **five distinct options** labelled Option A through Option E. Include every option and all requested effects in one prototype. Use separate chip groups for independent requests. Provide replay and stop controls, and start sound only on user action. Switching choices stops previous playback.
 
-For anything that document does not cover, resolve it from the files it cites, then infer a consistent convention from representative screens. If neither establishes a standard, choose a reversible task-appropriate default internally; do not present it as an established repository rule.
+| Control | Scope | Behavior |
+|---|---|---|
+| Duration | All effects | Slider measured in seconds with a visible value such as `1.2s`. Changing duration controls the complete playback time. |
+| Volume | Sounds | Percentage slider with 0% silent and 100% the full intended level. |
+| Pitch | Sounds | Percentage slider for pitch change. 0% keeps the original pitch, 20% raises frequency by 20%. Allow lowering the pitch within a playable range. |
 
-These rules apply only to mockups and prototypes:
+Make the sliders functional and independently adjustable. Use time stretching or equivalent processing to keep duration fixed when changing pitch. Preserve pitch when adjusting duration. Retain settings per option and replay the active settings. A selection can read `Option A, 1.2s, 30% volume, 20% pitch`. Use only applicable values for an animation. Match motion to the requested physical behavior and honor reduced motion. Test replay, option changes, timing, mute, pitch and duration independence.
 
-| Category | Repository standard |
-|---|---|
-| Viewer | Label every frame with its viewer: Storyteller, player, evil player or guest. A player's frame shows only what that player knows, sample data included. |
-| Preview and delivery | The repository has no Storybook or component preview. Build a mockup or prototype as a standalone file that copies the token values and embeds the fonts from `public/fonts/`. Do not run the dev server, a build or the browser suite for a mockup unless the user asks (AGENTS.md, Commands); when they do, the `/staging` fixtures give populated screens (`docs/staging.md`, `docs/ui-review/route-map.md`). Deliver outside the repository: mockups and screenshots are never committed, and `docs/design/` holds Night Rite references only. |
-| Shared design system | Never change the tokens in `app/globals.css`, `components/ui/`, fonts, assets or `docs/design-standards.md` under this skill. A design that needs a new pattern shows it in the artifact only. |
+## Carry decisions between rounds
 
-**Resolution rules:**
+Before replacing a preview, preserve each confirmed choice in the user's available artifact storage outside source control. Save its original photos and attachments, a PNG of each selected visual or key state, and the selected option values. Preserve the chosen audio or animation and its settings when a still cannot represent the choice. Keep a link or location with the decision so another session can recover it. Never overwrite the previous round. If persistence is unavailable, deliver a downloadable selection bundle and state the limitation.
 
-- Load only categories and sources relevant to the requested interface; do not audit the entire design system for each task.
-- Follow governing repository instructions and mandatory constraints. Apply explicit task requirements and configured standards where compatible; prefer documented design conventions over inferred patterns. Requested redesigns may depart from existing patterns within mandatory constraints. Resolve material conflicts before generation rather than silently overriding them.
-- Use existing tokens before hardcoded equivalents, and existing components, variants, and assets before introducing new patterns. Keep authoritative design files as the single source of truth; reference them rather than duplicating values in this skill.
-- Respect explicit exclusions across all categories. Do not change the shared design system under this skill.
+Use confirmed choices as fixed inputs for the next preview. Remove resolved variables, selected alternatives and discarded choices from the active options. Show only open decisions and requested revisions. Reopen a settled choice only when requested. When issue creation follows, hand off the actual PNG files for attachment to each relevant issue. An interactive link may accompany them. A link cannot substitute for the PNG.
 
-## Execution Workflow
+## Validate and deliver
 
-1. **Scope.** Identify the user goal, entry point, primary actions, key states, target viewports, and acceptance criteria. Honor requested fidelity and number of alternatives; otherwise produce one high-fidelity design.
-2. **Ground.** Resolve only the applicable repository design standards, including project-specific requirements and exclusions, and identify reusable tokens, components, and assets. Preserve established patterns unless the requested improvement warrants a departure permitted by the resolution rules. Evaluate deviations internally.
-3. **Choose the medium.** Use a static mockup for visual/layout review and an interactive prototype when the requested outcome depends on navigation, state changes, or interactions. Honor explicit format requests. Prefer supported repository-native preview tooling for code-based prototypes; otherwise use an available standalone preview. Never substitute a static rendering for a requested interactive prototype without authorization.
-4. **Generate.** Design the primary flow and relevant responsive and application states. Use realistic synthetic data, meaningful content, clear visual hierarchy, and established design conventions. Include only task-relevant states and controls. Keep prototype interactions functional within scope; simulate external services and persistence locally. For alternatives, keep requirements constant and vary meaningful design decisions.
-5. **Validate and refine.** Inspect the rendered artifact at representative viewports and exercise key interactions when supported. Apply the Quality Criteria, correct material defects, and recheck affected areas. Stop when acceptance criteria pass or further validation is blocked. Do not present a materially incomplete or unusable artifact as complete.
-6. **Deliver.** Use the repository's established design/prototype location if authorized; otherwise return isolated artifacts. Do not modify production code, add repository dependencies, alter shared design tokens, deploy, or call live services without separate authorization.
+Inspect representative viewports and exercise primary interactions and relevant edge states. Check fidelity to the design standards, visual hierarchy, density, spacing, alignment, typography, focus, keyboard use, labels, non-color cues, contrast and target sizes. Use WCAG 2.2 AA as the fallback web target. Assess only observable properties in static images. Correct defects and recheck. Ensure previews cannot trigger live actions. Never claim runtime verification from source inspection.
 
-## Output Contract
-
-**Return only the generated UI/UX artifacts.** Present viewable mockups or runnable prototypes directly when supported; otherwise return only the artifact links or paths with minimal identifying link labels. Make previews directly usable where supported and package any required runtime resources with the artifact.
-
-Do not include introductions, summaries, explanations, design rationale, recommendations, implementation details, validation reports, supported-flow descriptions, or follow-up offers. Perform analysis and verification internally. Do not generate separate reports or insert explanatory annotations into the design to circumvent this restriction. Ordinary interface copy and necessary in-interface indications of simulated behavior are permitted.
-
-If an essential prerequisite is missing, a material conflict remains unresolved, or the requested medium cannot be produced, return only the minimum necessary clarification or blocker statement. If a material limitation makes the artifact unusable or misleading, resolve it before delivery or treat it as a blocker. This is the only exception to artifact-only delivery, subject to governing instructions.
-
-## Quality Criteria
-
-- **Conformance:** Matches applicable repository design standards, including configured component, motion, and responsive rules; respects exclusions and reuses available tokens and components. Intentional deviations satisfy the resolution rules.
-- **Usability:** Primary workflows are discoverable, coherent, and efficient; actions, feedback, navigation, and relevant edge states are clear.
-- **Visual quality:** Consistent hierarchy, typography, alignment, spacing, density, and content; no unintended clipping or overlap at checked viewports.
-- **Accessibility:** Apply the resolved accessibility target (WCAG 2.2 AA as the fallback for web interfaces). Check applicable contrast, focus, keyboard access, labeling, non-color cues, and target sizes. Assess only observable properties for static mockups.
-- **Prototype fidelity:** Requested interactions and transitions work in the preview; simulated behavior cannot be mistaken for live functionality; no deceptive affordances or live side effects.
-- **Verification:** Internally distinguish rendered inspection and executed interaction checks from static review. Do not claim compliance or runtime success without evidence. Handle material unresolved requirements and limitations under the Output Contract; do not emit a separate verification report.
+Return only viewable mockups, runnable prototypes or minimally labelled artifact links with their required resources. Keep explanations, rationale, suggestions and validation reports out of the artifact and response. If blocked or a material limitation could mislead the reviewer, give only the essential clarification or limitation. Do not substitute a still for a requested working prototype.

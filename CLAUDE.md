@@ -3,5 +3,5 @@
 ## Claude Code notes
 
 - `.claude/settings.json` denies reads of the do-not-read paths above.
-- Keep replies short; the user reviews PRs, not transcripts.
-- Before implementing a Linear issue, read and follow [docs/agents-workflow.md](docs/agents-workflow.md).
+- Keep replies short. Put implementation evidence in the PR.
+- Follow [skill routing](AGENTS.md#skill-routing) and [the project workflow](docs/agents-workflow.md). Use the checkout's `.claude/skills` link to `.agents/skills`. For ticket-free skill maintenance use `create-skill`.
