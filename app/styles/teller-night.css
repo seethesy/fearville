@@ -286,3 +286,272 @@
 .night-card-actions .primary {
   flex: 1 1 8rem;
 }
+
+/* What the open task asks for, one part under the other. */
+.night-ability {
+  margin: 13px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.night-card .status-bubbles {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.night-note {
+  margin: 10px 0 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.night-field {
+  margin-top: 16px;
+}
+.night-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 0 9px;
+  color: var(--bright);
+  font-family: var(--font-geist-sans);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.night-label .figure {
+  color: var(--gold);
+}
+.night-card .player-tile {
+  min-height: 104px;
+  padding: 10px 3px 9px;
+  font-size: 0.8125rem;
+}
+.night-card .player-tile .portrait-stage {
+  width: 46px;
+  height: 46px;
+}
+.night-card .player-tile small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* Three across leave room for a whole role name inside the card. */
+.night-card .player-tiles[data-across='4'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 359px) {
+  .night-card {
+    padding: 14px 10px 12px;
+  }
+  .night-card .player-tiles[data-across='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .night-card .player-tile {
+    min-height: 92px;
+    padding-block: 7px;
+  }
+  .night-card .player-tile .portrait-stage {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (min-width: 801px) {
+  .night-card .player-tiles[data-across='4'] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.night-card .bubble-field-wrap,
+.night-card > .field,
+.night-card .check-field,
+.night-card .short-choices {
+  margin-top: 14px;
+}
+
+/* A few choices side by side: an answer, nobody, the names picked so far. */
+.night-options,
+.night-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 8px;
+}
+.night-options {
+  margin-top: 10px;
+}
+.night-choices {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.night-choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+:is(.night-options, .night-choices > div) > button {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 52px;
+  min-height: 48px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+  color: var(--soft);
+  font-weight: 700;
+  cursor: pointer;
+}
+.night-choices > div > button {
+  flex-basis: 40%;
+}
+.night-choices > div:has(> :nth-child(3)) > button {
+  flex-basis: 52px;
+}
+:is(.night-options, .night-choices > div) > [aria-pressed='true'] {
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
+  color: var(--gold);
+}
+.night-options svg {
+  width: 16px;
+  height: 16px;
+}
+
+.night-warning {
+  margin: 0 0 4px;
+  color: var(--gold);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.night-choices + .night-warning {
+  margin-top: 10px;
+}
+.night-truth {
+  margin: 6px 0 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.night-true {
+  white-space: normal;
+}
+/* What stands ready to be said, or what the player chose, with a way to
+   change it. */
+.night-told {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.night-told > span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.night-told small {
+  color: var(--mute);
+  font-size: 0.8125rem;
+}
+.night-told strong {
+  color: var(--bright);
+  overflow-wrap: anywhere;
+}
+.night-told .secondary {
+  flex: none;
+  max-width: 50%;
+}
+.night-override {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  margin-top: 14px;
+  color: var(--bright);
+  font-weight: 700;
+  cursor: pointer;
+}
+.night-preview {
+  display: grid;
+  gap: 12px;
+}
+.night-preview[data-stale] {
+  opacity: 0.6;
+}
+.night-preview blockquote {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* The one button that resolves the task. On a phone it rests above the bar,
+   with the reason while it is gray. */
+.night-go {
+  margin-top: 18px;
+}
+.night-go p {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+@media (max-width: 800px) {
+  .night-go {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    padding: 26px max(16px, env(safe-area-inset-right)) var(--shell-bar-top)
+      max(16px, env(safe-area-inset-left));
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--night) 96%, transparent) 26px,
+      var(--night)
+    );
+    pointer-events: none;
+  }
+  .night-go > * {
+    pointer-events: auto;
+  }
+  .night-go p {
+    text-shadow: 0 1px 4px var(--night);
+  }
+  .night-path-page:has(.night-go) {
+    padding-bottom: 84px;
+  }
+}
+.night-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+}
+.night-aside button {
+  flex: 1 1 6rem;
+}
+.night-aside small {
+  flex-basis: 100%;
+  color: var(--mute);
+  font-size: 0.8125rem;
+}

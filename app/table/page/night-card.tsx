@@ -10,6 +10,7 @@ import {
   taskTitle,
   type NightTask,
 } from './night-order.ts';
+import { OpenTask, type OpenTaskProps } from './night-task.tsx';
 
 /**
  * The gold frame at the lantern that stands open: the task in hand, a death
@@ -17,18 +18,20 @@ import {
  * night is over.
  */
 export function NightCard({
-  game,
   core,
   pendingDeath,
   task,
   button,
   choosing,
   others,
-}: Pick<TableContext, 'game' | 'core' | 'pendingDeath' | 'button'> & {
-  task: NightTask | null;
-  choosing: boolean;
-  others: Control[];
-}) {
+  ...rest
+}: Pick<TableContext, 'core' | 'pendingDeath' | 'button'> &
+  Omit<OpenTaskProps, 'task' | 'control' | 'step' | 'later' | 'skip'> & {
+    task: NightTask | null;
+    choosing: boolean;
+    others: Control[];
+  }) {
+  const { game } = rest;
   const control = (action: string) => core.find((c) => c.action === action);
   if (pendingDeath)
     return (
@@ -60,14 +63,20 @@ export function NightCard({
     );
   }
   const resolve = control('night');
-  const later = control('nightDefer');
+  const step = game.nightConfirmation;
   return (
     <section className="frame-gold night-card" aria-label={task.name}>
       <TaskHead game={game} task={task} choosing={choosing} />
-      <div className="night-card-actions" data-tutorial="flow-actions">
-        {resolve && button(resolve, true, 'Open')}
-        {later && !task.later && button(later, false, 'Later')}
-      </div>
+      {resolve && step?.task === task.key && (
+        <OpenTask
+          {...rest}
+          task={task}
+          control={resolve}
+          step={step}
+          later={control('nightDefer')}
+          skip={control('nightSkip')}
+        />
+      )}
     </section>
   );
 }
@@ -93,7 +102,7 @@ function Step({
 }
 
 /** Whose task it is, which role acts and what the player has sent. */
-export function TaskHead({
+function TaskHead({
   game,
   task,
   choosing,

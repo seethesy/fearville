@@ -38,6 +38,8 @@ export function TableFlow({
   compact,
   nightWindowActive,
   clock,
+  actionPending,
+  error,
 }: Pick<
   TableContext,
   | 'game'
@@ -60,6 +62,8 @@ export function TableFlow({
   | 'compact'
   | 'nightWindowActive'
   | 'clock'
+  | 'actionPending'
+  | 'error'
 > & {
   tonight: Tonight;
   /** The server's time now. */
@@ -163,6 +167,7 @@ export function TableFlow({
         compact={compact}
         nightWindowActive={nightWindowActive}
         clock={clock}
+        {...{ open, submit, controlPending, actionPending, socket, error }}
         rite={
           <>
             {rite}

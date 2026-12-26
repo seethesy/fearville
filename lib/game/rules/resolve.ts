@@ -25,6 +25,7 @@ import {
   fearUntilDawn,
   targetLifeVerdict,
   mayPass,
+  mayPickFewer,
   nightmareRedirect,
 } from './shared.ts';
 import { checkPick } from '../eligibility.ts';
@@ -87,7 +88,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   const chosen = ['target', 'target2', 'target3']
     .slice(0, count)
     .map((k) => clean(c[k]))
-    .filter((x, i) => x || !['werewolf', 'supernova'].includes(r) || i === 0);
+    .filter((x, i) => x || !mayPickFewer(r) || i === 0);
   // The Nightmare's redirect is optional, like once-per-game picks.
   const redirecting = r === 'nightmare' && !!s.nightmare?.bound;
   const pass =

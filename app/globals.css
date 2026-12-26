@@ -233,21 +233,6 @@ footer {
   margin-bottom: 1rem;
 }
 
-.ability-reminder {
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  border-radius: var(--shape-field);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-.ability-reminder strong {
-  color: var(--gold);
-}
-
-.ability-reminder p {
-  margin: 6px 0 0;
-}
-
 .status-bubbles {
   display: flex;
   flex-wrap: wrap;
@@ -306,12 +291,6 @@ footer {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 28px;
-}
-/* Skip, inside an opened night task: set apart under Resolve. */
-.night-skip {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
 }
 .seat-number {
   color: var(--mute);

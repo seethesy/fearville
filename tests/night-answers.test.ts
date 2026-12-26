@@ -7,8 +7,6 @@ import {
   HMS_OTHER,
   HOF_FIRST,
   HOF_OTHER,
-  newGame,
-  newPlayer,
   type Command,
   type Game,
   type RoleScript,
@@ -24,77 +22,9 @@ import {
   suggestedAnswer,
   suggestedCount,
 } from '../lib/game/night-answers.ts';
+import { night } from './night-answer.ts';
 
 const host = { id: 'host', host: true };
-const HORRORS = [
-  'doctor',
-  'judge',
-  'watchman',
-  'basilisk',
-  'monster',
-  'tracker',
-  'carpenter',
-  'executioner',
-];
-const CELESTIALS = [
-  'halo',
-  'eclipse',
-  'comet',
-  'sunspot',
-  'supernova',
-  'quasar',
-  'oracle',
-  'celestial',
-];
-
-/** Seat 1 holds `role`; its task is the only one left tonight. */
-function night(
-  script: RoleScript,
-  role: string,
-  n: number,
-  state: 'healthy' | 'feared' | 'drunk' = 'healthy',
-) {
-  const g = newGame('ANSWER', 'Host');
-  g.script = script;
-  const others = script === 'horrorsPlus' ? HORRORS : CELESTIALS;
-  g.players = [role, ...others.filter((r) => r !== role)].map((r, i) => ({
-    ...newPlayer('P' + (i + 1), i + 1),
-    role: r,
-    shown: r,
-  }));
-  g.sandbox = true;
-  g.phase = 'night';
-  g.night = n;
-  g.bluffs = ['hoflibrarian', 'mortician', 'exorcist'];
-  const s = hms(g);
-  const dead = g.players.at(-1)!;
-  dead.alive = dead.publicAlive = false;
-  s.nightStartDead = [dead.id];
-  const me = g.players[0];
-  me.charge = g.players[1].id;
-  // Somebody went somewhere tonight, so names have something to say.
-  const [, a, b] = g.players;
-  s.visits = [
-    { from: a.id, to: b.id, role: 'doctor' },
-    { from: b.id, to: a.id, role: 'judge' },
-    { from: a.id, to: me.id, role: 'doctor' },
-  ] as typeof s.visits;
-  s.history = [
-    { night: 1, from: a.id, to: dead.id, role: 'doctor' },
-  ] as typeof s.history;
-  s.stargazer[me.id] = a.id;
-  if (state === 'feared')
-    me[script === 'horrorsPlus' ? 'feared' : 'poisoned'] = true;
-  if (state === 'drunk') me.curse = 'drunk';
-  g.nightChoiceTasks = [];
-  const mine = tasks(g).find((t) => t.player === me.id && t.role === role);
-  assert.ok(mine, `${role} acts on night ${n}`);
-  g.done = tasks(g)
-    .filter((t) => t.key !== mine.key)
-    .map((t) => t.key);
-  return { g, me, task: mine };
-}
-
 /** Every information task of both scripts, on each night it comes up. */
 const INFORMATION: [RoleScript, string, number][] = [
   ...[

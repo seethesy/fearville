@@ -668,6 +668,7 @@ nightConfirmation.choice.target3: string
 nightConfirmation.choice.text: string
 nightConfirmation.impaired: boolean
 nightConfirmation.mayPass: boolean
+nightConfirmation.mayPickFewer: boolean
 nightConfirmation.playerId: string
 nightConfirmation.playerName: string
 nightConfirmation.statuses: array

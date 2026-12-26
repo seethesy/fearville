@@ -7,7 +7,7 @@ import { tasks, nameOf, healthy, type nightChoiceTask } from '../engine.ts';
 import { ST, nightChoiceDeadlineFor, pendingDeath } from '../hms.ts';
 import { rulesFor } from '../engine/script.ts';
 import { nightAnswer } from '../rules/night-answer.ts';
-import { mayPass } from '../rules/shared.ts';
+import { mayPass, mayPickFewer } from '../rules/shared.ts';
 /** The night choice open for a viewer (`nightChoiceTask`). */
 export type ChoiceTask = ReturnType<typeof nightChoiceTask>;
 /** The night's cards: a player's own, or the Storyteller's current step. */
@@ -123,6 +123,8 @@ function nightConfirmation(g: Game, a: Actor) {
     answer: nightAnswer(g, currentTask),
     // Nobody need be chosen: the player keeps the ability.
     mayPass: mayPass(g, currentTask.role),
+    // One player is enough where the ability may choose several.
+    mayPickFewer: mayPickFewer(currentTask.role),
   };
 }
 // The acting player's states the Storyteller can switch before confirming.

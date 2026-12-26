@@ -27,6 +27,20 @@ const yesNo = (yes: string, no: string) => [
 const held = (list: Player[]) =>
   list.map((q) => `${q.name} (${role(q.role)?.name})`).join(', ') || 'nobody';
 
+/** The roles the Mayor may truthfully be shown, with who holds them. */
+export function mayorTruth(g: Game, p: Player) {
+  const roles = mayorGoodRoles(g, p);
+  const holders = g.players
+    .filter((q) => q.id !== p.id && !q.departed)
+    .flatMap((q) =>
+      [q.role, q.curse === 'fractured' ? q.fractured : '']
+        .filter((id) => id && roles.includes(id))
+        .map((id) => `${role(id!)?.name} (${q.name})`),
+    );
+  const masks = g.bluffs.map((id) => role(id)?.name);
+  return `Held by Good players: ${holders.join(', ') || 'none'}. Horror masks: ${masks.join(', ') || 'none chosen'}.`;
+}
+
 export function hofNightAnswer(
   g: Game,
   t: Task,
@@ -124,17 +138,13 @@ export function hofNightAnswer(
         )}.`,
       };
     }
-    case 'mayor': {
-      const good = mayorGoodRoles(g, p).map((id) => role(id)?.name);
+    case 'mayor':
       return {
         kind: 'fields',
         label: 'What they learn',
         fields: ['good1', 'good2', 'mask'],
-        truth: `Good players’ roles: ${good.join(', ') || 'none'}. Horror masks: ${
-          g.bluffs.map((id) => role(id)?.name).join(', ') || 'none chosen'
-        }.`,
+        truth: mayorTruth(g, p),
       };
-    }
     case 'teacher':
       return {
         kind: 'fields',

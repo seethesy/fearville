@@ -123,7 +123,8 @@ export function celestialFields(
         .filter((q) => q.id !== p?.id && registersEvil(g, q))
         .map((q) => q.name);
       notes.push(
-        `Pick three other players, exactly one registering Evil (${evil.join(', ') || 'none'} do). An impaired Constellation may be shown any three.`,
+        `Registering as Evil: ${evil.join(', ') || 'nobody'}. The true answer has exactly one of them.`,
+        'Pick three other players. An impaired Constellation may be shown any three.',
       );
       break;
     }
@@ -276,9 +277,7 @@ export function celestialFields(
       );
       break;
     case 'werewolf':
-      notes.push(
-        `Full moon: up to ${isMoon(g) ? werewolfCap(g) : 3} players. Leave the rest blank.`,
-      );
+      notes.push(`Full moon: up to ${isMoon(g) ? werewolfCap(g) : 3} players.`);
       break;
     case 'nightmare': {
       // A haunted Werewolf's visits are numbered; pick which moves.
@@ -297,7 +296,7 @@ export function celestialFields(
         );
       notes.push(
         s.nightmare?.bound
-          ? `Once per game: where ${nameOf(g, s.nightmare.bound)}’s visit goes tonight. Blank keeps the redirect for later.`
+          ? `Once per game: where ${nameOf(g, s.nightmare.bound)}’s visit goes tonight. Nobody tonight keeps the redirect for later.`
           : 'If the chosen player picks players at night, the Nightmare and the Horror learn who they are and their role; otherwise the Nightmare picks again next night.',
       );
       break;

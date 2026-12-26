@@ -195,6 +195,9 @@ export function usageHolder(g: Game, p: Player, r: string): Player {
   if (p.copy?.role !== r || actsAs(p) === r) return p;
   return g.players.find((q) => q.id === p.copy!.from) ?? p;
 }
+/** Abilities that may choose fewer players than their most. */
+export const mayPickFewer = (r: string) =>
+  ['werewolf', 'supernova'].includes(r);
 // The Ghoul kills a second player after a day with no execution
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.

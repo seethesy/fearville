@@ -1,9 +1,10 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Lantern } from '@/components/table-marks/lanterns';
 import { TabsContent } from '@/components/ui/tabs';
 import { type TableContext } from './display.tsx';
 import { NightCard } from './night-card.tsx';
+import { NO_DRAFT, type NightDraft } from './night-form.ts';
 import {
   lanternLine,
   lanternState,
@@ -42,6 +43,7 @@ export function StorytellerNight({
   compact,
   nightWindowActive,
   clock,
+  ...table
 }: Pick<
   TableContext,
   | 'game'
@@ -54,8 +56,18 @@ export function StorytellerNight({
   | 'compact'
   | 'nightWindowActive'
   | 'clock'
+  | 'open'
+  | 'submit'
+  | 'controlPending'
+  | 'actionPending'
+  | 'socket'
+  | 'error'
 > & { rite: ReactNode }) {
   const [all, setAll] = useState(false);
+  // What the Storyteller filled in on each task, kept while a task waits.
+  const [drafts, setDrafts] = useState<Record<string, NightDraft>>({});
+  const page = useRef<HTMLDivElement>(null);
+  const onAct = useNextTask(page, first?.key ?? '');
   const tasks: NightTask[] = game.tasks;
   const timeline = nightTimeline(tasks, all);
   // A practice table has no clock, so its players choose for as long as they
@@ -71,7 +83,14 @@ export function StorytellerNight({
   const card = (
     <NightCard
       key={task?.key ?? 'step'}
+      {...table}
       {...{ game, core, pendingDeath, task, button, choosing, others }}
+      {...{ name, nightWindowActive, clock }}
+      draft={(task && drafts[task.key]) ?? NO_DRAFT}
+      setDraft={(draft) =>
+        task && setDrafts((all) => ({ ...all, [task.key]: draft }))
+      }
+      onAct={onAct}
     />
   );
   const row = (t: NightTask) => (
@@ -84,8 +103,9 @@ export function StorytellerNight({
     </li>
   );
   return (
-    <TabsContent value="flow">
+    <TabsContent value="flow" keepMounted>
       <div
+        ref={page}
         className={'night-path-page' + (flash ? ' rite-flash' : '')}
         data-tutorial="flow-panel"
       >
@@ -144,6 +164,29 @@ export function StorytellerNight({
       {rite}
     </TabsContent>
   );
+}
+
+/**
+ * Brings the next task to the top of the page and to a screen reader once the
+ * one resolved from here is gone. A change made elsewhere moves nothing.
+ */
+function useNextTask(
+  page: React.RefObject<HTMLDivElement | null>,
+  current: string,
+) {
+  const acted = useRef('');
+  useEffect(() => {
+    if (!acted.current || acted.current === current) return;
+    acted.current = '';
+    const heading = page.current?.querySelector<HTMLElement>('.night-card h3');
+    heading?.focus({ preventScroll: true });
+    (heading?.closest('li') ?? page.current)?.scrollIntoView({
+      block: 'start',
+    });
+  }, [current, page]);
+  return () => {
+    acted.current = current;
+  };
 }
 
 /** Who has not answered yet and how long they have. */

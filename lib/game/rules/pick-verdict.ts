@@ -27,6 +27,9 @@ export function pickVerdict(
   spec: ChoiceSpec | null,
 ): Verdict {
   const life = targetLifeVerdict(t.role, q);
+  // The Storyteller chooses for the Psychic, so no choice of theirs says it.
+  if (t.role === 'psychic' && q.id === t.player)
+    return hardRule(`${q.name} can’t choose themselves.`);
   if (life || !spec) return life;
   if (DEAD_AT_DUSK.includes(t.role) && !hms(g).nightStartDead.includes(q.id))
     return softRule(`${q.name} was not dead when the night began.`);

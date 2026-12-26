@@ -44,6 +44,7 @@ import {
 } from '../hof/shared.ts';
 import { pastorFor } from '../hof/death.ts';
 
+import { mayorTruth } from './answers.ts';
 import { select, check, none, text, roles } from './fields.ts';
 // Two players and the character one of them has. The true answer stands ready
 // for a player whose ability `works`; one who may be told something false
@@ -96,15 +97,8 @@ function mayorFields(
     select('good2', 'Another Good player’s role', villagers, second, true),
     select('mask', 'Horror mask', villagers, mask, true),
   );
-  const holders = g.players
-    .filter((q) => q.id !== p?.id && !q.departed)
-    .flatMap((q) =>
-      [q.role, q.curse === 'fractured' ? q.fractured : '']
-        .filter((id) => id && held.includes(id))
-        .map((id) => `${role(id!)?.name} (${q.name})`),
-    );
+  if (p) notes.push(mayorTruth(g, p));
   notes.push(
-    `Held by Good players: ${holders.join(', ') || 'none'}. Horror masks: ${g.bluffs.map((id) => role(id)?.name).join(', ') || 'none chosen'}.`,
     'The Mayor sees the three roles in alphabetical order, so the order never shows which one is the mask.',
   );
 }
@@ -130,7 +124,6 @@ export function hofNightFields(
   // A true answer stands ready for a player whose ability works. A player who
   // may be told something false gets no name filled in.
   const works = !!p && healthy(p);
-  if (p?.feared) notes.push(`${p.name} is feared tonight.`);
   curseNotes(p, notes);
   if (p && isWoken(g, p))
     notes.push(
@@ -288,7 +281,8 @@ export function hofNightFields(
       );
       if (target)
         notes.push(
-          `Visitors to ${target.name}: ${calc || 'nobody'}. Hidden Wraith visits are excluded.`,
+          `Calculated: ${calc || 'nobody'} visited ${target.name}.`,
+          'Hidden Wraith visits are excluded.',
         );
       break;
     }
@@ -334,7 +328,8 @@ export function hofNightFields(
       );
       if (target)
         notes.push(
-          `${target.name} visited: ${calc || 'nobody'}. Hidden Wraith visits are excluded.`,
+          `Calculated: ${target.name} visited ${calc || 'nobody'}.`,
+          'Hidden Wraith visits are excluded.',
         );
       break;
     }
@@ -414,7 +409,7 @@ export function hofNightFields(
             : `${target.name} carries the ${label(actual)} curse${g.redHerring === target.id ? ' (the Detective’s Sinful Villager)' : ''}: a healthy Exorcist lifts it${curseDef(actual)?.hidden ? '' : ' and the player is told'}.`,
         );
       notes.push(
-        'Once per game; blank target to pass. Impaired, nothing is lifted and you may give any answer; the ability is spent either way.',
+        'Once per game. Impaired, nothing is lifted and you may give any answer; the ability is spent either way.',
       );
       break;
     }
