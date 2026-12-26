@@ -12,15 +12,16 @@ to run at 400px and on desktop.
 | Skip at every step of every tutorial (web and iPhone); replay of every Help entry | `tests/tutorials-qa.test.ts` |
 | Guest versus account: once per account on any device, again on every guest join | `tests/tutorials-qa.test.ts`, `tests/tutorials-integration.ts` |
 | Suppression with real state: Rite turns (Escape, Laboratory), open night choices; queued popups appear afterwards in order | `tests/tutorials-qa.test.ts` |
-| Leaks in the view model: other players' characters, other vigils' patterns, other roles' tips, evil-team tips; Drunk and Dazed get their believed role's tips; only the Sphinx gets a glimpse | `tests/tutorials-qa.test.ts` |
+| Leaks in the view model: other players' characters, other vigils' patterns, other roles' tips, evil-team tips; Drunk and Dazed get their believed role's tips; only the Gargoyle gets a glimpse | `tests/tutorials-qa.test.ts` |
 | Leaks over HTTP: `/api/game`, `/api/rite`, `/api/tutorials` for every seat on nights 1 and 2 | `tests/tutorials-qa-integration.ts` |
 | Role tips: list on Game Flow with one Show tips / Hide tips button that switches the saved setting, the same one as the toggle in Help and Settings (account preference, or one device-wide setting for guests) | `tests/tutorials-qa.test.ts`, `tests/browser/day-player.spec.ts`, `tests/accounts-integration.ts` |
 | Overlay accessibility contract (modal, labels, focus trap, Escape, reduced motion) and 400px card sizing | `tests/tutorials-qa.test.ts` |
 | Night Rite guide pictures: a live-art scene and alt text for every picture; on `/rules` at 390px and 1280px | `tests/tutorials.test.ts`, `tests/browser/rules-guides.spec.ts` |
 | Regression: vigils fixed at game start; Rite opens on night 2 with those vigils and carries puzzles into night 3 | `tests/tutorials-qa.test.ts` |
 
-There is no night lock (the Rite opens straight into untimed turns). The tests assert that no lock ever reaches a player, and that
-suppression would still hold popups if one returned.
+By default there is no night lock: the Rite opens straight into untimed turns.
+The tests assert that no lock reaches a player at such a table, and that
+suppression holds popups when there is one.
 
 ## Manual checklist
 

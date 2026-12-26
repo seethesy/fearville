@@ -1,6 +1,6 @@
 # Accounts, progression, ranked games, and privacy
 
-The account, Friends, player profile, Statistics, and table pages share a server-authoritative Social API. Existing Google/Apple sign-in and saved-seat recovery continue to identify accounts. Apply `drizzle/0003_new_elektra.sql` to the target D1 database before running this version. The migration was applied to the local development database; production deployment is a separate operation.
+The account, Friends, player profile, Statistics, and table pages share a server-authoritative Social API. Existing Google/Apple sign-in and saved-seat recovery continue to identify accounts. The schema starts in `drizzle/0003_new_elektra.sql`; CI applies migrations with each deploy ([deploy.md](deploy.md)).
 
 ## XP and levels
 
@@ -8,7 +8,7 @@ The default reward is 100 XP for a loss, 150 XP for a win, and 300 XP for the St
 
 Each completed game's MVP pool is 100 XP. A player's bonus is their share of all valid votes actually cast, including each of the Storyteller's three votes. Votes for guests remain in the denominator. Fractional shares are retained, so a three-way split does not discard XP. The pool remains unallocated until someone votes. As more votes arrive, existing shares can increase or decrease. Voting on an archived recap updates that same game's bonus rather than awarding it twice.
 
-Accounts begin at level 1. Level 2 requires 500 total XP. Exponential cumulative thresholds are `ceil(500 × (1.15^(level − 1) − 1) / 0.15)`. Thus the first two level requirements are 500 and 575 XP. There is no configured maximum level. The account record shows current progress, total XP, and XP remaining to the next level. These are defaults used while the XP/leveling clarification remains unanswered; progression rules live in `lib/social/progression.ts`.
+Accounts begin at level 1. Level 2 requires 500 total XP. Exponential cumulative thresholds are `ceil(500 × (1.15^(level − 1) − 1) / 0.15)`. Thus the first two level requirements are 500 and 575 XP. There is no configured maximum level. The account record shows current progress, total XP, and XP remaining to the next level. Progression rules live in `lib/social/progression.ts`.
 
 ## Ranked Elo
 

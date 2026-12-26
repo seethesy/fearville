@@ -9,6 +9,6 @@ node -e "import('esbuild').then(e=>e.build({entryPoints:['scripts/rite-design-as
 node work/rite-design-assets.mjs
 ```
 
-The shipped Night Rite takes precedence over the older draft. The agreed defaults are 2–4 players per vigil, uniform assignment without an Evil cap, a 30-second lock and a 60-second window, Divination attempts from night 3, rewards for all alignments, polling at approximately 300 ms, and no night-8 hard cap or hint dealing.
+The shipped Night Rite takes precedence over the older draft. The agreed defaults are 2–4 players per vigil, uniform assignment without an Evil cap, untimed play unless the Storyteller turns timing on (then a 30-second lock and a 90-second window), Divination attempts from night 3, rewards for all alignments, polling at approximately 300 ms, and no night-8 hard cap or hint dealing.
 
 The scalable art is implemented in `components/rite/art.tsx`, shared by browsers and mobile shells. The web screens use the references' dark green / purple surfaces, gold borders and serif headings. Controls and informational copy remain live UI rather than rasterized mockups.

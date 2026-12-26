@@ -183,8 +183,6 @@ index on that column.
 | `tests/accounts.test.ts`, `tests/accounts-integration.ts`         | Account sessions                                                   |
 | `tests/runtime-config.test.ts`                                     | Environment selection, the staging tools gate and response headers |
 | `tests/admin-integration.ts`, `tests/concurrency-integration.ts` | Authorization and credential guards (HTTP, CI)                     |
-
 | `tests/http-response.test.ts` | `errorResponse` classes, status, text and log entries |
-
 | `tests/rate-limit.test.ts` | Rate-limit counting, keys, per-credential isolation, 429 |
 | `tests/rate-limits-integration.ts`, `tests/accounts-integration.ts` | 429 for HTTP table-action and account-write bursts (CI) |

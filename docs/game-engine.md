@@ -39,8 +39,9 @@ Observed in code:
 - **Command flow.** `execute()` (`lib/game/engine/execute.ts`) checks the actor
   still holds a seat, rejects stale host actions via `phaseToken`
   (`day:night:phase`), routes `rite*`/`configureRite` to `riteAction`, enforces
-  the host-only action list, then tries seat → script (`hmsAction`, which calls
-  `hofAction` for Horrors) → setup → status → phase → ballot handlers.
+  the host-only action list, then tries seat → script (`hmsAction` in
+  `lib/game/rules/actions.ts`: the script plugin's own `action` first, then
+  the shared ones) → setup → status → phase → ballot handlers.
   `Command` is untyped (`{ action: string; ... }`); each handler validates its
   own fields with `requireThat`.
 - **Snapshots.** Most commands call `snapshot()` first so the Storyteller can
@@ -56,10 +57,12 @@ Observed in code:
 - **Night gating.** `night`, `nightSkip` and `dawn` wait for
   `nightChoicesReady()`.
 - **Scripts.** `SCRIPTS` in `lib/game/types/setup.ts` has `horrors`
-  (Horrors of Fearville Standard), `horrorsPlus` (Plus) and `holyMoonStars`;
+  (Horrors of Fearville Standard), `horrorsPlus` (its Plus version),
+  `holyMoonStars` (Divine Celestials) and `celestialsPlus` (its Plus version);
   `scriptRoles()` picks the role catalog (Standard drops roles flagged
-  `plus`). The table cap is per script (`maxPlayers()`: 10, 20, 18; Plus deals
-  from 8, `minPlayers()`), read by join, invites, seats, Sandbox dummies,
+  `plus`). The table cap is per script (`maxPlayers()`: 10 for Standard
+  versions, 20 for Plus; Standard deals from 5 and Plus from 8,
+  `minPlayers()`), read by join, invites, seats, Sandbox dummies,
   assignment and start; `MAX_PLAYERS` is only the largest cap. The engine asks `rulesFor(g)` for each script's
   rules. Shared catalogs key on `catalogScript()`.
 - **Storyteller picks.** On human tables the Storyteller makes the named
@@ -92,7 +95,7 @@ Observed in code:
   [Horrors decision matrix](horrors-decisions.md) lists field owners,
   prerequisites, validators, delivery and recovery by script and phase.
 - **Role presets and the role set.** Horrors of Fearville has 24
-  balanced presets (`lib/game/hof/presets.ts`: three per player count,
+  balanced presets (`lib/game/rules/presets.ts`: three per player count,
   Standard 8–10 and Plus 8–12; `presetsFor(script, players)`); Divine
   Celestials has none, and `choosePreset` refuses both its versions. A preset is
   a role list plus the curses to place; it never names a player.
@@ -127,7 +130,7 @@ Observed in code:
   check, or an impossible pick) never is. The engine refuses a pick with
   `checkPick(verdict, c)`, so the error says exactly what the option said.
   The rules live in one place each: setup picks in
-  `lib/game/hof/picks.ts` (hard: a curse or the Sinful Villager on a
+  `lib/game/rules/picks.ts` (hard: a curse or the Sinful Villager on a
   non-Villager, two curses on one player, an Executioner or Guardian naming
   themself, a Fractured second role in play; soft: the Horror as a target or
   ward, a cursed Sinful Villager), checked by `hofCheckPicks` before `start`
@@ -213,9 +216,9 @@ Observed in code:
 
 ## Extension and verification
 
-Adding a command: add the handler in the matching `engine/`, `hms/` or `hof/`
-module, add it to the host list in `execute.ts` if it is Storyteller-only, add
-it to `concurrency.ts` only if it is safe against newer state, then expose a
+Adding a command: add the handler in the matching `engine/`, `rules/` (both
+scripts), `hms/` or `hof/` module, add it to the host list in `execute.ts` if
+it is Storyteller-only, add it to `concurrency.ts` only if it is safe against newer state, then expose a
 control in `lib/game/view/` (or `hms-view/`, `hof-view/`).
 
 | Test                                                                                                                                                   | Covers                                         |

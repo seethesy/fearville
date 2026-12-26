@@ -106,7 +106,7 @@ serialization. CI's HTTP suites use Miniflare with a SQLite Durable Object
 binding and exercise all existing game flows, 18-player load bursts,
 simultaneous votes and 19 accepted Rite/chat commands.
 
-Phase timers, night-choice expiry and optional Rite deadlines now use one
+Phase timers, night-choice expiry and optional Rite deadlines use one
 alarm scheduled to the earliest pending deadline. GET does not tick or save.
 Alarm processing catches up expired phases and turns, commits and schedules
 the next deadline; a persisted clock watermark prevents repeatedly waking
@@ -191,7 +191,7 @@ oldest receipt of the seat holding the most goes
 and reads none, so the real command can follow under the same `requestId`.
 Night Rite predicts only the acting player's slides, pours, grid marks and
 altar picks. A rejected ack clears the prediction, reveals the latest server
-view, flashes red and plays the error cue.
+view and shows the refusal ([night-rite.md](night-rite.md)).
 On the table screen the tapped control shows a pressed look and
 "Sending…" with a spinner until its ack, for one-tap controls and the dialog's
 Apply button alike. Pending state is per control key
