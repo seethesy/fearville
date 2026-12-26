@@ -542,9 +542,17 @@ function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
     throw new UserError(
       'This puzzle has all the moves it can hold. Reset it to go on.',
     );
+  // During ordinary play no duration from a client can shorten a solve.
+  // Reconcile an explicit pause or a gap long enough to miss a heartbeat.
+  const gap = now - row.updated;
+  const idle =
+    (gap >= SILENCE_MS || (!run?.solved && word.run === false)) &&
+    (word.idle ?? 0) <= gap
+      ? word.idle
+      : undefined;
   const clock = word.run
-    ? started(row, now, row.updated, word.idle)
-    : heard(row, now, word.idle);
+    ? started(row, now, row.updated, idle)
+    : heard(row, now, idle);
   return {
     ...row,
     ...(run?.solved || word.run === false ? stopped(clock) : clock),

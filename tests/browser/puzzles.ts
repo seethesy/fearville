@@ -14,7 +14,8 @@ import { KILLING, LOCATIONS } from '../../lib/rite/grid/vocabulary.ts';
 import { solveLab } from '../../lib/rite/lab.ts';
 import { pieceName } from '../../lib/rite/placing.ts';
 import { controlLabel, OFFERINGS } from '../../lib/rite/ritual.ts';
-import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
+import { DEFAULT_GENERATION } from '../../lib/rite/generation-settings.ts';
+import { createPuzzle, puzzleRequest } from '../../lib/rite/puzzle.ts';
 import { slideBlocker, slideRange } from '../../lib/rite/motion.ts';
 import type { Block, BoardSize, Vial } from '../../lib/rite/types.ts';
 
@@ -385,8 +386,8 @@ export type CasePiece = {
 };
 
 /**
- * What has to be placed to solve a case: everything but the killing. Practice
- * puzzles carry their solution for local checks.
+ * What has to be placed to solve a case: everything but the killing. The test runner
+ * reconstructs the answer without sending it to a browser.
  */
 export async function caseAnswer(page: Page, seed: string, level: number) {
   await ownRateLimit(page);
@@ -448,7 +449,14 @@ async function practicePuzzle(
     },
   });
   expect(response.ok(), await response.text()).toBe(true);
-  return ((await response.json()) as { puzzle: StandalonePuzzle }).puzzle;
+  const { puzzle } = (await response.json()) as {
+    puzzle: { revision: number };
+  };
+  expect(JSON.stringify(puzzle)).not.toMatch(/"(par|solution|target)":/);
+  return createPuzzle(puzzleRequest(puzzle), {
+    revision: puzzle.revision,
+    settings: DEFAULT_GENERATION,
+  });
 }
 
 /** Make one Escape move with the arrow keys, one space a press. */

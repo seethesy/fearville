@@ -102,6 +102,7 @@ void test('The Puzzle Room', async (t) => {
         assert.equal(status, 200, JSON.stringify(data));
         const { id, puzzle, running } = data.attempt;
         assert.ok(running && puzzle.board);
+        assert.equal(data.attempt.score, undefined);
         assert.doesNotMatch(JSON.stringify(data), /"(par|solution|target)"/);
         const { created } = stored(id);
         // The clock runs on the server: wait until it has some time to count.
@@ -114,6 +115,7 @@ void test('The Puzzle Room', async (t) => {
           steps: moves,
           // Nothing a page says about time is listened to.
           active: 1,
+          idle: 99999,
           score: 1,
           moves: 999,
           checks: 999,

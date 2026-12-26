@@ -607,3 +607,29 @@ void test('dismissal and expiry close a challenge', async () => {
     r.start(bob, { source: 'challenge', challenge: row.id }, 5000),
   );
 });
+
+void test('a connected solve cannot report its own elapsed time or revise a stored result', async () => {
+  const r = room();
+  for (const level of [1, 2] as const) {
+    const { id } = await r.start(ann, { ...free, level }, 0);
+    const word = { id, steps: r.solution(id), idle: 10000 };
+    const answer = await r.play(ann, word, 10000);
+    assert.equal(answer.active, 10000);
+    assert.deepEqual(await r.play(ann, word, 30000), answer);
+    const replay = await r.start(ann, { ...free, level }, 31000);
+    assert.equal(
+      (await r.play(ann, { id: replay.id, steps: r.solution(id) }, 32000))
+        .replayed,
+      true,
+    );
+  }
+  const results = (await r.shelf(ann, 33000)).results!;
+  assert.deepEqual(
+    results.map((r) => [r.level, r.played, r.fastest, r.meanTime]),
+    [
+      [1, 1, 10000, 10000],
+      [2, 1, 10000, 10000],
+    ],
+  );
+  assert.deepEqual((await r.shelf(bob, 34000)).results, []);
+});
