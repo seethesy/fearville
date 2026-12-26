@@ -116,7 +116,9 @@ async function attemptView(
     id: row.id,
     source: row.source,
     ...(row.source === 'challenge' && row.ref ? { challenge: row.ref } : {}),
-    ...(row.ref === 'practice' ? { practice: true } : {}),
+    ...(row.ref === 'practice' || puzzle.campaignStage
+      ? { practice: true }
+      : {}),
     ...(row.source === 'campaign'
       ? { stage: Number(row.ref), stages: campaignLength(row.pattern) }
       : {}),
@@ -204,8 +206,20 @@ async function opened(
   }
   if (wanted.source === 'free') {
     const { pattern, level, revision } = wanted;
+    if (wanted.replayOf) {
+      const row = await find(db, owner, wanted.replayOf, now);
+      if (!row || row.solved === null || row.source === 'campaign')
+        throw gone();
+      const original = JSON.parse(row.puzzle) as StandalonePuzzle;
+      return {
+        pattern: row.pattern,
+        ref: original.campaignStage ? 'practice' : null,
+        puzzle: async () => original,
+      };
+    }
     // A campaign share is practice. It grants no campaign progress.
     if (
+      wanted.practice &&
       revision === 0 &&
       wanted.seed?.startsWith('campaign-' + pattern + '-')
     ) {
@@ -268,10 +282,10 @@ function unfinished(
       .prepare(`${where} AND ref=?6 ${order}`)
       .bind(owner.account, owner.guest, wanted.source, pattern, now, ref)
       .first<AttemptRow>();
-  if (wanted.seed === undefined) return null;
+  if (wanted.seed === undefined || wanted.replayOf) return null;
   return db
     .prepare(
-      `${where} AND seed=?6 AND level=?7 AND (?8 IS NULL OR revision=?8) AND ${EDITION} IS ?9 ${order}`,
+      `${where} AND seed=?6 AND level=?7 AND (?8 IS NULL OR revision=?8) AND ${EDITION} IS ?9 AND ref IS ?10 ${order}`,
     )
     .bind(
       owner.account,
@@ -283,6 +297,7 @@ function unfinished(
       wanted.level,
       wanted.revision ?? null,
       wanted.edition ?? null,
+      ref,
     )
     .first<AttemptRow>();
 }

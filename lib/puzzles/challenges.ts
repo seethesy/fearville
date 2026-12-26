@@ -24,7 +24,7 @@ export async function sendChallenges(
  AND NOT EXISTS(SELECT 1 FROM friendships b WHERE status='blocked' AND ((requester=?2 AND addressee=value) OR (requester=value AND addressee=?2))))
  INSERT INTO puzzle_challenges(id,sender,recipient,board_key,attempt,created,expires)
  SELECT lower(hex(randomblob(16))),?2,f.recipient,t.board_key,t.id,?4,?5 FROM friends f CROSS JOIN puzzle_attempts t
- WHERE (SELECT COUNT(*) FROM friends)=?6 AND t.account=?2 AND t.id=?3 AND t.solved IS NOT NULL AND t.total IS NOT NULL AND t.source!='campaign' AND t.ref IS NOT 'practice'
+ WHERE (SELECT COUNT(*) FROM friends)=?6 AND t.account=?2 AND t.id=?3 AND t.solved IS NOT NULL AND t.total IS NOT NULL AND t.source!='campaign' AND t.ref IS NOT 'practice' AND json_extract(t.puzzle,'$.campaignStage') IS NULL AND NOT EXISTS (SELECT 1 FROM puzzle_attempts campaign WHERE campaign.account=t.account AND campaign.board_key=t.board_key AND campaign.source='campaign')
  ON CONFLICT(sender,recipient,board_key) DO UPDATE SET id=puzzle_challenges.id`)
     .bind(
       JSON.stringify(ids),

@@ -16,6 +16,8 @@ export type PuzzleSource =
       source: 'free';
       pattern: Pattern;
       level: Level;
+      practice?: boolean;
+      replayOf?: string;
       seed?: string;
       revision?: number;
       edition?: PuzzleRequest['edition'];
@@ -64,12 +66,12 @@ export type AttemptState = {
 export type AttemptView = AttemptState & {
   id: string;
   source: PuzzleSource['source'];
-  /** The campaign level, counted from 1, and how many there are. */
   practice?: boolean;
+  /** The campaign level, counted from 1, and how many there are. */
   stage?: number;
   stages?: number;
-  /** The saved puzzle it was opened from. */
   challenge?: string;
+  /** The saved puzzle it was opened from. */
   save?: string;
   pattern: Pattern;
   level: Level;
@@ -122,6 +124,7 @@ export type PuzzleShelf = {
   unfinished: {
     pattern: Pattern;
     level: Level;
+    practice?: boolean;
     seed: string;
     revision: number;
     edition?: PuzzleRequest['edition'];

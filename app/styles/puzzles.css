@@ -1470,6 +1470,7 @@
   position: relative;
 }
 .puzzle-play .puzzle-player[data-pattern] .puzzle-solved:has(.score-card) {
+  grid-area: auto;
   position: absolute;
   inset: 0;
   margin: auto;
@@ -1530,8 +1531,7 @@
   color: var(--gold);
   filter: drop-shadow(0 0 4px var(--amber-deep));
 }
-.campaign-stars,
-.campaign-target {
+.campaign-stars {
   position: absolute;
   left: 50%;
   translate: -50%;
@@ -1539,18 +1539,10 @@
   white-space: nowrap;
   background: var(--night);
   padding: 2px 4px;
-  border-radius: var(--shape-quiet);
+  border-radius: var(--shape-small);
   font-size: calc(14 * var(--u));
 }
-.campaign-target {
-  display: none;
-  bottom: 40%;
-  z-index: 3;
-  color: var(--gold);
-}
-.campaign-level:is(:focus, :hover) .campaign-target {
-  display: block;
-}
+
 .campaign-level[data-state='solved'] .campaign-slab {
   font: 400 calc(14 * var(--u))/1 var(--font-figures);
 }

@@ -1,6 +1,7 @@
 'use client';
 /* oxlint-disable next/no-img-element -- Local drawn art. */
 import {
+  useState,
   useEffect,
   useRef,
   type CSSProperties,
@@ -8,6 +9,12 @@ import {
   type RefObject,
 } from 'react';
 import { Check, ChevronDown, Lock } from 'lucide-react';
+import {
+  Dialog,
+  DialogTitle,
+  DialogHeader,
+  DialogContent,
+} from '@/components/ui/dialog';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { useAccount } from '@/components/hub/account-context';
 import type { CampaignProgress, PuzzleScore } from '@/lib/puzzles/types';
@@ -118,11 +125,7 @@ function LevelStone({
       {state === 'solved' && (
         <span className="campaign-stars">{'★'.repeat(best?.stars ?? 1)}</span>
       )}
-      {best?.next && (
-        <span className="campaign-target">
-          Next star at {best.next.toLocaleString('en-US')}
-        </span>
-      )}
+
       {state !== 'waiting' && (
         <span className="campaign-slab">
           {state === 'solved' ? (
@@ -188,6 +191,8 @@ export function CampaignTab({
   onGame: (game: Pattern) => void;
   onPlay: (level: number) => void;
 }) {
+  const [selected, select] = useState<number>();
+  const record = selected && progress?.best?.[selected];
   const levels = progress?.levels ?? CHAPTER;
   const solved = new Set(progress?.solved);
   const open = (level: number) => level === 1 || solved.has(level - 1);
@@ -243,6 +248,33 @@ export function CampaignTab({
           {error && <p className="error">{error}</p>}
         </div>
       </div>
+      {selected && record && (
+        <Dialog open onOpenChange={(open) => !open && select(undefined)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Level {selected}</DialogTitle>
+            </DialogHeader>
+            <p>
+              {'★'.repeat(record.stars)} ·{' '}
+              {record.total.toLocaleString('en-US')}
+            </p>
+            {record.next && (
+              <p>Next star at {record.next.toLocaleString('en-US')}</p>
+            )}
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                select(undefined);
+                onPlay(selected);
+              }}
+            >
+              Replay
+            </button>
+          </DialogContent>
+        </Dialog>
+      )}
       <div className="campaign-maps" ref={map}>
         {chapters.map((chapter) => (
           <div className="campaign-map" key={chapter[0]}>
@@ -262,7 +294,9 @@ export function CampaignTab({
                 state={stateOf(level)}
                 disabled={busy}
                 button={level === (left ?? next) ? back : undefined}
-                onPlay={() => onPlay(level)}
+                onPlay={() =>
+                  progress?.best?.[level] ? select(level) : onPlay(level)
+                }
               />
             ))}
             {next !== undefined && chapter.includes(next) && (

@@ -531,6 +531,7 @@ void test('a slower campaign replay keeps the best result, including after sign-
       source: 'free',
       pattern: 'board',
       level: 1,
+      practice: true,
       seed: first.seed,
       revision: first.revision,
     },
@@ -632,4 +633,25 @@ void test('a connected solve cannot report its own elapsed time or revise a stor
     ],
   );
   assert.deepEqual((await r.shelf(bob, 34000)).results, []);
+});
+
+void test('a saved campaign stays out of challenges and replay survives removal', async () => {
+  const r = room();
+  r.sqlite.exec("INSERT INTO friendships VALUES ('ann','bob','accepted',0,0)");
+  const first = await r.start(
+    ann,
+    { source: 'campaign', pattern: 'board', stage: 1 },
+    0,
+  );
+  await savePuzzle(r.db, 'ann', first.id, 10);
+  const save = (await r.shelf(ann, 20)).saved[0].id;
+  const saved = await r.start(ann, { source: 'saved', save }, 30);
+  assert.ok(saved.practice);
+  await r.play(ann, { id: saved.id, steps: r.solution(saved.id) }, 500);
+  await assert.rejects(sendChallenges(r.db, 'ann', saved.id, ['bob'], 600));
+  await unsavePuzzle(r.db, 'ann', { save });
+  const replay = await r.start(ann, { ...free, replayOf: saved.id }, 700);
+  assert.deepEqual(replay.puzzle, first.puzzle);
+  assert.equal(replay.active, 0);
+  await assert.rejects(r.start(bob, { ...free, replayOf: saved.id }, 800));
 });

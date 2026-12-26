@@ -79,7 +79,12 @@ export function PlayTab({
   stats?: ReactNode;
 }) {
   if (!game)
-    return <p className="panel">No puzzles are available right now.</p>;
+    return (
+      <>
+        {challenges}
+        <p className="panel">No puzzles are available right now.</p>
+      </>
+    );
   const locked = !!levels && !levels.includes(level);
   const [width, height] = PICTURE[game];
   return (

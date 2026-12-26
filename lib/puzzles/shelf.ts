@@ -27,10 +27,15 @@ export async function puzzleShelf(
   const [left, saved, stages, waiting, stats] = await Promise.all([
     db
       .prepare(
-        `SELECT pattern,level,seed,revision,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
+        `SELECT pattern,level,seed,revision,ref,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
       )
       .bind(...mine, now)
-      .all<Unfinished & { edition: Unfinished['edition'] | null }>(),
+      .all<
+        Unfinished & {
+          ref: string | null;
+          edition: Unfinished['edition'] | null;
+        }
+      >(),
     db
       .prepare(
         'SELECT id,pattern,level,EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.account=s.account AND a.board_key=s.board_key AND a.solved IS NOT NULL) AS solved FROM puzzle_saves s WHERE account=? ORDER BY created DESC, rowid DESC',
@@ -75,7 +80,8 @@ export async function puzzleShelf(
     unfinished: games.flatMap((game) => {
       const row = left.results.find(({ pattern }) => pattern === game);
       if (!row) return [];
-      const { edition, ...rest } = row;
+      const { edition, ref, ...data } = row;
+      const rest = ref === 'practice' ? { ...data, practice: true } : data;
       return edition ? { ...rest, edition } : rest;
     }),
     saved: saved.results.map(({ solved, ...row }) => ({

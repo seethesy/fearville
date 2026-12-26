@@ -253,8 +253,13 @@ export function PuzzleArcade() {
         onOnward={(wanted) => void replace(wanted, true)}
         onAgain={() =>
           void replace(
-            view.source === 'challenge' && attempt
-              ? addressOf({ ...attempt.view, source: 'free' })
+            attempt && view.source !== 'campaign' && attempt.line.view().solved
+              ? {
+                  source: 'free',
+                  pattern: attempt.view.pattern,
+                  level: attempt.view.level,
+                  replayOf: attempt.view.id,
+                }
               : view,
           )
         }

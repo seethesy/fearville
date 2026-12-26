@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { AttemptState, AttemptView } from '@/lib/puzzles/types';
 import { clockText } from '@/lib/puzzles/clock';
 export function ScoreCard({
@@ -10,11 +11,17 @@ export function ScoreCard({
   retry: () => void;
 }) {
   const score = result?.score;
+  const [initial] = useState(!!score);
   const grid = view.pattern === 'grid';
   if (view.pattern === 'ritual') return null;
   return (
     <>
-      <output aria-atomic="true" className="sr-only">
+      <output
+        id="puzzle-score-summary"
+        aria-live={initial ? 'off' : 'polite'}
+        aria-atomic="true"
+        className="sr-only"
+      >
         {score && `Score ${score.total}, ${score.stars} of 3 stars`}
       </output>
       {score && result ? (
@@ -36,7 +43,7 @@ export function ScoreCard({
               <dd>× {score.modifier}</dd>
             </div>
           </dl>
-          <div className="score-total">
+          <div aria-hidden="true" className="score-total">
             {score.total.toLocaleString('en-US')}
           </div>
           <div aria-hidden="true" className="score-stars">

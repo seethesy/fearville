@@ -216,11 +216,11 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
   };
 }
 
-/**
- * One puzzle in play: its counts and clock, How to play, the board, notices,
- * and the tools (Undo and Reset; a puzzle that is checked has Reset beside its
- * check), which a Solved card replaces once it is solved.
- */
+function escapeKey(props: PlayerProps, solve: string | null) {
+  return props.puzzle.board
+    ? (solve ?? (props.opening?.solved ? 'restored' : null))
+    : null;
+}
 function ResultTitle({
   id,
   scored,
@@ -232,7 +232,11 @@ function ResultTitle({
 }) {
   return (
     <>
-      <h2 id={id} tabIndex={-1}>
+      <h2
+        id={id}
+        aria-describedby={scored ? 'puzzle-score-summary' : undefined}
+        tabIndex={-1}
+      >
         {scored ? 'Puzzle solved' : 'Solved'}
       </h2>
       {caseFile && <div className="gazette">Fearville Gazette</div>}
@@ -270,7 +274,7 @@ export function PuzzlePlayer(props: PlayerProps) {
   const solving = useSolvedMoment(puzzle.board ? null : solve);
   // Escape Fearville plays its own ending, and shows its result after it.
   const { phase, ending, live } = useEscapeEnding(
-    puzzle.board ? solve : null,
+    escapeKey(props, solve),
     puzzle.board && position.blocks,
   );
   const scored = !!line && pattern !== 'ritual';

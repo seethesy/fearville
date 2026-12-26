@@ -52,6 +52,7 @@ export function readAddress(search: string): PuzzleAddress | null {
     pattern: gameFrom(query.get('pattern')) ?? 'board',
     level: levelFrom(query.get('level'), query.get('difficulty')) ?? 1,
     seed,
+    ...(query.has('practice') ? { practice: true } : {}),
     revision: whole(query.get('revision')),
     ...(whole(query.get('edition')) === CASES ? { edition: CASES } : {}),
   };
@@ -71,6 +72,7 @@ export function puzzleUrl(address: PuzzleAddress) {
               pattern: address.pattern,
               level: String(address.level),
               seed: address.seed,
+              ...(address.practice ? { practice: '1' } : {}),
               ...(address.revision === undefined
                 ? {}
                 : { revision: String(address.revision) }),
@@ -96,6 +98,7 @@ export function addressOf(attempt: AttemptView): PuzzleAddress {
     level,
     seed,
     revision,
+    ...(attempt.practice ? { practice: true } : {}),
     ...(edition ? { edition } : {}),
   };
 }

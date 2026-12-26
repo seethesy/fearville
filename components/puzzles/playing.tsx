@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { ArrowLeft, ArrowRight, Check, Link2 } from 'lucide-react';
 import { useConfirmed } from '@/hooks/use-tap';
 import { ActionLabel } from '@/components/action-label';
+import { useAccount } from '@/components/hub/account-context';
 import { HubShell } from '@/components/hub/shell';
 import type { AttemptLine } from '@/lib/puzzles/line';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
@@ -119,7 +120,11 @@ function Playing({
   onReopen,
   onLeave,
 }: PlayingProps & { attempt: OpenAttempt }) {
+  const { refresh } = useAccount();
   const status = useLine(line);
+  useEffect(() => {
+    if (status?.solved && view.source === 'challenge') void refresh();
+  }, [status?.solved, view.source, refresh]);
   const over = status?.over;
   const [feedback, setFeedback] = useState(false);
   useEffect(() => {

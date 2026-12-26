@@ -53,6 +53,8 @@ export function sourceFrom(body: Body): PuzzleSource {
   return {
     source: 'free',
     ...request,
+    ...(body.practice === true ? { practice: true } : {}),
+    ...(body.replayOf === undefined ? {} : { replayOf: idFrom(body.replayOf) }),
     ...(body.seed === undefined ? {} : { seed }),
   };
 }
