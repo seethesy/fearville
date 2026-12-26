@@ -4,39 +4,38 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDone } from '@/hooks/use-tap';
 import { useDeeperPage } from '@/hooks/use-page-motion';
 import { addAddress, changingPage, keepAddress } from '@/lib/page-change';
+import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 import type { Pattern } from '@/lib/rite/types';
-import type { StandalonePuzzle } from '@/lib/rite/puzzle';
 import type { Level } from '@/lib/rite/levels';
 import {
+  addressOf,
   gameFrom,
-  identity,
   levelFrom,
-  matches,
   puzzleUrl,
   readAddress,
   type PuzzleAddress,
 } from './address';
+import { useAttempts, type OpenAttempt } from './attempt';
 import {
-  recordSolve,
   rememberedGame,
   rememberedLevel,
   rememberGame,
   rememberLevel,
 } from './device';
-import { useOfferedGames, usePuzzle } from './use-puzzles';
+import { useOfferedGames } from './offered';
 import { PlayingScreen } from './playing';
-import { PlayTab } from './play-tab';
+import { ContinueButton, PlayTab } from './play-tab';
 import { PuzzleRoom, type RoomTab } from './room';
+import { usePuzzleShelf } from './shelf';
 
-/** Marks a history entry that Play added from the choosing screen. */
+/** Marks a history entry that the Puzzle Room added when it opened a puzzle. */
 const FROM_CHOOSER = 'fearvillePuzzleFromChooser';
 
-const addressOf = (puzzle: StandalonePuzzle): PuzzleAddress => ({
-  pattern: puzzle.pattern,
-  level: puzzle.level,
-  seed: puzzle.seed,
-  revision: puzzle.revision,
-});
+/** The puzzle after a solved one: another of its game and level. */
+const onwardFrom = ({ source, pattern, level }: AttemptView) =>
+  source === 'free'
+    ? { label: 'Next puzzle', wanted: { source, pattern, level } }
+    : undefined;
 
 /**
  * The Puzzle Room: a choosing screen (the game, the difficulty and Play) and
@@ -55,11 +54,18 @@ export function PuzzleArcade() {
   const { games, levels, answered } = useOfferedGames();
   const game =
     wantedGame && games.includes(wantedGame) ? wantedGame : games.at(0);
-  const { puzzle, setPuzzle, pending, error, generate, cancel } = usePuzzle();
+  const {
+    attempt,
+    setAttempt,
+    pending,
+    error,
+    open,
+    cancel,
+    leaving,
+    onLeave,
+  } = useAttempts();
   // Next puzzle shows Done before the new puzzle takes the screen.
   const [nextDone, finishNext] = useDone();
-  const [saveNote, setSaveNote] = useState('');
-  const [solvedId, setSolvedId] = useState('');
   // Opened from a table's Game tab: the choosing screen offers the way back.
   const [fromTable, setFromTable] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
@@ -73,10 +79,7 @@ export function PuzzleArcade() {
   });
   // Where focus goes once the next screen has rendered.
   const focusNext = useRef<'game' | 'title' | null>(null);
-  const puzzleRef = useRef(puzzle);
-  useEffect(() => {
-    puzzleRef.current = puzzle;
-  }, [puzzle]);
+  const { shelf } = usePuzzleShelf(!view, leaving);
 
   const chooseLevel = useCallback((level: Level) => {
     setLevel(level);
@@ -87,12 +90,13 @@ export function PuzzleArcade() {
     rememberGame(game);
   }, []);
 
-  // Show the screen the address names: the choosing screen, or the puzzle a
-  // replay URL names (generated again unless it is the one already open).
+  // Show the screen the address names: the choosing screen, or the puzzle, as
+  // it was left if it is unfinished. A puzzle that leaves the screen is left.
   const follow = useCallback(() => {
     // A step back to another page is not this screen's to follow.
     if (window.location.pathname !== '/puzzles') return;
     const wanted = readAddress(window.location.search);
+    setAttempt(null);
     if (!wanted) {
       cancel();
       setView((current) => {
@@ -102,16 +106,13 @@ export function PuzzleArcade() {
       return;
     }
     setView(wanted);
-    setSolvedId('');
-    chooseLevel(wanted.level);
-    chooseGame(wanted.pattern);
-    focusNext.current = 'title';
-    if (!matches(puzzleRef.current, wanted)) {
-      setPuzzle(null);
-      setSaveNote('');
-      void generate(wanted, 'url').then((next) => next && setPuzzle(next));
+    if (wanted.source === 'free') {
+      chooseLevel(wanted.level);
+      chooseGame(wanted.pattern);
     }
-  }, [cancel, chooseGame, chooseLevel, generate, setPuzzle]);
+    focusNext.current = 'title';
+    void open(wanted, 'url').then((next) => next && setAttempt(next));
+  }, [cancel, chooseGame, chooseLevel, open, setAttempt]);
 
   useEffect(() => {
     const initialize = setTimeout(() => {
@@ -144,22 +145,29 @@ export function PuzzleArcade() {
     (target === 'title' ? title : chosen).current?.focus({
       preventScroll: true,
     });
-  }, [view, puzzle]);
+  }, [view, attempt]);
 
-  const show = (next: StandalonePuzzle) => {
-    setSolvedId('');
-    setSaveNote('');
+  const show = (next: OpenAttempt) => {
     focusNext.current = 'title';
-    setPuzzle(next);
-    setView(addressOf(next));
+    setAttempt(next);
+    setView(addressOf(next.view));
   };
-  const play = async (pattern: Pattern) => {
-    const next = await generate({ pattern, level }, 'play');
+  /** Opens a puzzle from the Puzzle Room, a step back away from it. */
+  const play = async (wanted: PuzzleSource) => {
+    const next = await open(wanted, 'play');
     // The viewer has pressed on to another page meanwhile.
     if (!next || changingPage()) return;
-    rememberGame(pattern);
     show(next);
-    addAddress(puzzleUrl(next), { [FROM_CHOOSER]: true });
+    addAddress(puzzleUrl(addressOf(next.view)), { [FROM_CHOOSER]: true });
+  };
+  /** Opens a puzzle in the place of the one on the screen. */
+  const replace = async (wanted: PuzzleSource | { id: string }, on = false) => {
+    const next = await open(wanted, on ? 'next' : 'play');
+    if (!next) return;
+    if (on) await finishNext();
+    if (changingPage()) return;
+    show(next);
+    keepAddress(puzzleUrl(addressOf(next.view)), window.history.state);
   };
   const back = () => {
     if (window.history.state?.[FROM_CHOOSER]) {
@@ -170,38 +178,24 @@ export function PuzzleArcade() {
     addAddress('/puzzles');
     follow();
   };
-  const nextPuzzle = async ({ pattern, level }: StandalonePuzzle) => {
-    const next = await generate({ pattern, level }, 'next');
-    if (!next) return;
-    await finishNext();
-    if (changingPage()) return;
-    show(next);
-    keepAddress(puzzleUrl(next), window.history.state);
-  };
+  const unfinished = shelf?.unfinished.find((row) => row.pattern === game);
 
   if (view)
     return (
       <PlayingScreen
         address={view}
-        puzzle={matches(puzzle, view) ? puzzle : null}
+        attempt={attempt}
         busy={!!pending}
         next={pending === 'next' ? 'sending' : nextDone ? 'done' : 'idle'}
         error={error}
-        saveNote={saveNote}
-        solvedId={solvedId}
         screen={screen}
         title={title}
         onBack={back}
-        onNext={(current) => void nextPuzzle(current)}
-        onSolved={(solved, { hints }) => {
-          setSolvedId(identity(solved));
-          setSaveNote(
-            recordSolve(solved, hints)
-              ? 'Saved on this device.'
-              : 'This browser could not save your progress.',
-          );
-        }}
-        onRestart={() => setSolvedId('')}
+        onward={attempt ? onwardFrom(attempt.view) : undefined}
+        onOnward={(wanted) => void replace(wanted, true)}
+        onAgain={() => void replace(view)}
+        onReopen={({ id }) => void replace({ id })}
+        onLeave={onLeave}
       />
     );
 
@@ -219,7 +213,22 @@ export function PuzzleArcade() {
           level={level}
           onLevel={chooseLevel}
           levels={levels(game)}
-          onPlay={(pattern) => void play(pattern)}
+          onPlay={(pattern) => {
+            rememberGame(pattern);
+            void play({ source: 'free', pattern, level });
+          }}
+          continued={
+            unfinished && (
+              <ContinueButton
+                active={unfinished.active}
+                disabled={!!pending}
+                onClick={() => {
+                  chooseLevel(unfinished.level);
+                  void play({ source: 'free', ...unfinished });
+                }}
+              />
+            )
+          }
           pending={!!pending}
           error={error}
           chosen={chosen}

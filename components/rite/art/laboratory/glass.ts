@@ -13,7 +13,7 @@ import { LIQUIDS, liquidPicture, pictureWidth } from './liquids';
 export const wholeRows = (layers: readonly number[]): VialRow[] =>
   layers.map((color) => ({ color, amount: 1 }));
 
-/** `picked` is lifted to pour; `marked` can take the pour or is in a hint. */
+/** `picked` is lifted to pour; `marked` can take the pour. */
 export type GlassOutline = 'plain' | 'picked' | 'marked';
 const OUTLINES: Record<
   GlassOutline,

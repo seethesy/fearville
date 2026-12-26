@@ -12,6 +12,7 @@ import {
 import { settingsLevel, tunedLevels, type Level } from '@/lib/rite/levels';
 import { NIGHT_LAB_SIZE, STORED_LAB_SIZES } from '@/lib/rite/lab';
 import type { StandalonePuzzle } from '@/lib/rite/puzzle';
+import { answers } from '@/lib/puzzles/run';
 import { PuzzlePlayer } from '@/components/puzzles/player';
 type TuningResponse = {
   error?: string;
@@ -261,7 +262,12 @@ export function PuzzleTuning() {
             Unpublished preview · {PATTERNS[preview.pattern]} · Level{' '}
             {preview.level}
           </h3>
-          <PuzzlePlayer key={previewKey} puzzle={preview} />
+          <PuzzlePlayer
+            key={previewKey}
+            pattern={preview.pattern}
+            puzzle={preview}
+            judge={(position) => answers(preview, position)}
+          />
         </div>
       )}
     </section>

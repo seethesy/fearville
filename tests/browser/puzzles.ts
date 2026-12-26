@@ -6,6 +6,9 @@ import {
   slide,
   solveBoard,
 } from '../../lib/rite/board.ts';
+import type { AttemptWord } from '../../lib/puzzles/attempts.ts';
+import { startRun, takeStep, type OpenPuzzle } from '../../lib/puzzles/run.ts';
+import type { AttemptView } from '../../lib/puzzles/types.ts';
 import { solveLab } from '../../lib/rite/lab.ts';
 import { controlLabel, OFFERINGS } from '../../lib/rite/ritual.ts';
 import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
@@ -26,7 +29,7 @@ export const PUZZLE_NAMES: Record<PuzzlePattern, string> = {
 };
 
 /**
- * `/api/puzzles` allows 20 generations a minute per client address
+ * `/api/puzzles/attempts` opens 40 puzzles a minute per client address
  * (`limited` reads `cf-connecting-ip`, which only Cloudflare sets in
  * production). The specs open far more puzzles than that, so each page
  * presents its own address to the local test server.
@@ -42,9 +45,7 @@ export async function expectPlaying(page: Page, pattern: PuzzlePattern) {
   await expect(
     page.getByRole('heading', { level: 1, name: PUZZLE_NAMES[pattern] }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Hint', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
 }
 
 /**
@@ -63,8 +64,51 @@ export async function openPuzzle(
 }
 
 /**
- * Open the Puzzle Room on a laboratory board of the spec's own, whatever the
- * levels deal: each vial as letters, bottom first, `a` for liquid 0.
+ * Stand in for the server with a board or a laboratory of the spec's own,
+ * whatever the levels deal: every attempt opened from here on is at `puzzle`.
+ */
+export async function serveAttempts(page: Page, puzzle: OpenPuzzle) {
+  let run = startRun(puzzle);
+  const state = { seq: 0, active: 0, running: true };
+  const now = () => ({
+    ...state,
+    running: state.running && !run.solved,
+    moves: run.moves,
+    checks: 0,
+    solved: run.solved,
+  });
+  await page.route('**/api/puzzles/attempts', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const body = route.request().postDataJSON() as Partial<AttemptWord> &
+      Partial<AttemptView> & { action: string };
+    if (body.action === 'start') {
+      run = startRun(puzzle);
+      Object.assign(state, { seq: 0, running: true });
+      const attempt: AttemptView = {
+        ...now(),
+        id: 'attempt',
+        source: 'free',
+        pattern: body.pattern!,
+        level: body.level!,
+        seed: body.seed ?? 'next',
+        revision: 1,
+        puzzle,
+        steps: [],
+        notes: {},
+        saved: false,
+      };
+      return route.fulfill({ json: { attempt } });
+    }
+    for (const step of body.steps ?? []) run = takeStep(puzzle, run, step)!;
+    state.seq += body.steps?.length ?? 0;
+    state.running = body.run ?? state.running;
+    return route.fulfill({ json: { state: now() } });
+  });
+}
+
+/**
+ * Open the Puzzle Room on a laboratory of the spec's own: each vial as
+ * letters, bottom first, `a` for liquid 0.
  */
 export async function openLabBoard(
   page: Page,
@@ -77,18 +121,16 @@ export async function openLabBoard(
     layers: Array.from(liquids, (letter) => letter.charCodeAt(0) - 97),
     units,
   }));
-  const puzzle: StandalonePuzzle = {
-    pattern: 'lab',
-    level: 6,
-    difficulty: 'hard',
-    seed: 'board',
-    revision: 1,
-    lab: { vials, par: solveLab(vials)?.length ?? 0 },
-  };
-  await page.route('**/api/puzzles', (route) =>
-    route.fulfill({ json: { puzzle } }),
-  );
+  await serveAttempts(page, { lab: { vials } });
   await openPuzzle(page, 'lab', 'board', 6);
+}
+
+/** The pour that comes next on the shortest way, by the vials' places. */
+export async function nextPour(page: Page) {
+  const vials = await readShelves(page);
+  const [move] = solveLab(vials)!;
+  const place = (id: string) => vials.findIndex((vial) => vial.id === id);
+  return { from: place(move.from), to: place(move.to) };
 }
 
 /** A game's small picture on the choosing screen. */
@@ -126,7 +168,7 @@ export async function box(locator: Locator) {
 /** The metric value shown next to a label in the player's metrics row. */
 export function metric(page: Page, label: string) {
   return page
-    .locator('.puzzle-metrics > div')
+    .locator('.puzzle-metrics > dl')
     .filter({
       has: page.getByRole('term').filter({ hasText: new RegExp(`^${label}$`) }),
     })

@@ -71,7 +71,6 @@ test.describe('phone', () => {
     await expect(button).toHaveAccessibleName(/\S/);
     await button.focus();
     await page.keyboard.press('Enter');
-    await expect(metric(page, 'Changes')).toHaveText('1');
     await page.getByRole('button', { name: 'Perform the ritual' }).click();
     await expect(metric(page, 'Checks')).toHaveText('1');
   });

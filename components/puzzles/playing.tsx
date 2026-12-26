@@ -1,49 +1,47 @@
 'use client';
-import { useState, type RefObject } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import { ArrowLeft, ArrowRight, Check, Link2 } from 'lucide-react';
 import { useConfirmed } from '@/hooks/use-tap';
 import { ActionLabel } from '@/components/action-label';
 import { HubShell } from '@/components/hub/shell';
+import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 import { PATTERNS } from '@/lib/rite/types';
-import type { StandalonePuzzle } from '@/lib/rite/puzzle';
-import { identity, puzzleUrl, type PuzzleAddress } from './address';
-import { PuzzlePlayer, type PuzzleResult } from './player';
+import { addressOf, puzzleUrl, type PuzzleAddress } from './address';
+import { useLeaving, useLine, type OpenAttempt } from './attempt';
+import { PauseScreen, PuzzleOver } from './pause';
+import { PuzzlePlayer } from './player';
 import { HowToPlayButton } from './how-to-play';
 
-/** The playing screen: Back, the board and its tools. */
-export function PlayingScreen({
-  address,
-  puzzle,
-  busy,
-  next,
-  error,
-  saveNote,
-  solvedId,
-  screen,
-  title,
-  onBack,
-  onNext,
-  onSolved,
-  onRestart,
-}: {
+type PlayingProps = {
   address: PuzzleAddress;
   /** The puzzle, or null while it loads or when it could not be opened. */
-  puzzle: StandalonePuzzle | null;
+  attempt: OpenAttempt | null;
   busy: boolean;
-  /** Where the Next puzzle button stands. */
+  /** Where the button that goes on to another puzzle stands. */
   next: 'idle' | 'sending' | 'done';
   error: string;
-  saveNote: string;
-  /** The puzzle solved in this visit: its Solved card carries Copy replay
-      link instead of the top row. */
-  solvedId: string;
   screen: RefObject<HTMLDivElement | null>;
   title: RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
-  onNext: (puzzle: StandalonePuzzle) => void;
-  onSolved: (puzzle: StandalonePuzzle, result: PuzzleResult) => void;
-  onRestart: () => void;
-}) {
+  /** Goes on to another puzzle, by this name; none after the last one. */
+  onward?: { label: string; wanted: PuzzleSource };
+  onOnward: (wanted: PuzzleSource) => void;
+  /** Plays the same puzzle from its start, as a new attempt. */
+  onAgain: () => void;
+  /** Opens this attempt again on this page. */
+  onReopen: (attempt: AttemptView) => void;
+  onLeave: (told: Promise<void>) => void;
+};
+
+/** The playing screen: Back, the board and its tools. */
+export function PlayingScreen(props: PlayingProps) {
+  const { address, attempt, busy, error, screen, title, onBack } = props;
+  const named = attempt?.view ?? (address.source === 'saved' ? null : address);
+  const level =
+    address.source === 'campaign'
+      ? address.stage
+      : (attempt?.view.level ??
+        (address.source === 'free' ? address.level : undefined));
   return (
     <HubShell active="Puzzles" className="puzzle-room-playing">
       <div className="puzzle-arcade puzzle-play-screen" ref={screen}>
@@ -59,13 +57,16 @@ export function PlayingScreen({
           </button>
           <div className="puzzle-play-title">
             <h1 ref={title} tabIndex={-1}>
-              {PATTERNS[address.pattern]}
+              {named ? PATTERNS[named.pattern] : 'Saved puzzle'}
             </h1>
-            <p className="puzzle-level">Level {address.level}</p>
+            <p className="puzzle-level">{level && `Level ${level}`}</p>
           </div>
-          <HowToPlayButton pattern={address.pattern} />
-          {puzzle && solvedId !== identity(puzzle) && (
-            <CopyReplayLink puzzle={puzzle} className="puzzle-top-copy" />
+          {named && <HowToPlayButton pattern={named.pattern} />}
+          {attempt?.view.source === 'free' && (
+            <CopyReplayLink
+              address={addressOf(attempt.view)}
+              className="puzzle-top-copy"
+            />
           )}
         </header>
         <section
@@ -73,50 +74,8 @@ export function PlayingScreen({
           aria-label="Current puzzle"
           aria-busy={busy}
         >
-          {puzzle ? (
-            <PuzzlePlayer
-              puzzle={puzzle}
-              onComplete={(result) => onSolved(puzzle, result)}
-              solvedActions={(restart) => (
-                <>
-                  <div className="puzzle-solved-actions">
-                    <button
-                      type="button"
-                      className={`primary ${next === 'idle' ? '' : 'action-pending'}`}
-                      disabled={busy || next !== 'idle'}
-                      onClick={() => onNext(puzzle)}
-                    >
-                      <ActionLabel state={next} sending="Next puzzle">
-                        Next puzzle
-                        <ArrowRight size={18} aria-hidden="true" />
-                      </ActionLabel>
-                    </button>
-                    <CopyReplayLink puzzle={puzzle} />
-                    <button
-                      type="button"
-                      className="quiet-link"
-                      onClick={() => {
-                        onRestart();
-                        restart();
-                      }}
-                    >
-                      Play again
-                    </button>
-                    <button
-                      type="button"
-                      className="quiet-link"
-                      onClick={onBack}
-                    >
-                      Choose another puzzle
-                    </button>
-                  </div>
-                  <div aria-live="polite">
-                    {error && <p className="error">{error}</p>}
-                    {saveNote && <p className="puzzle-save-note">{saveNote}</p>}
-                  </div>
-                </>
-              )}
-            />
+          {attempt ? (
+            <Playing key={attempt.key} {...props} attempt={attempt} />
           ) : (
             <div className="puzzle-unopened">
               <div aria-live="polite">
@@ -125,9 +84,7 @@ export function PlayingScreen({
                     {error}
                   </p>
                 ) : (
-                  <p className="puzzle-loading">
-                    Finding a solvable puzzle for your chosen difficulty…
-                  </p>
+                  <p className="puzzle-loading">Opening the puzzle…</p>
                 )}
               </div>
               {error && (
@@ -143,12 +100,95 @@ export function PlayingScreen({
   );
 }
 
+/** An attempt on the screen: its puzzle, or what stands in its place. */
+function Playing({
+  attempt: { view, line },
+  busy,
+  next,
+  error,
+  onBack,
+  onward,
+  onOnward,
+  onAgain,
+  onReopen,
+  onLeave,
+}: PlayingProps & { attempt: OpenAttempt }) {
+  const over = useLine(line)?.over;
+  useLeaving(line, onLeave);
+  if (over)
+    return (
+      <PuzzleOver
+        why={over}
+        busy={busy}
+        error={error}
+        onAgain={() => (over === 'gone' ? onAgain() : onReopen(view))}
+        onLeave={onBack}
+      />
+    );
+  const { steps, moves, checks, notes } = view;
+  return (
+    <PuzzlePlayer
+      pattern={view.pattern}
+      puzzle={view.puzzle}
+      opening={{ steps, moves, checks, marked: notes.marked }}
+      line={line}
+      paused={({ active }) => (
+        <PauseScreen
+          active={active}
+          onResume={() => line.resume()}
+          onLeave={onBack}
+        />
+      )}
+      solvedActions={(kept) => (
+        <>
+          <div className="puzzle-solved-actions">
+            {onward && (
+              <button
+                type="button"
+                className={`primary ${next === 'idle' ? '' : 'action-pending'}`}
+                disabled={!kept || busy || next !== 'idle'}
+                onClick={() => onOnward(onward.wanted)}
+              >
+                <ActionLabel state={next} sending={onward.label}>
+                  {onward.label}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </ActionLabel>
+              </button>
+            )}
+            {view.source === 'free' && (
+              <CopyReplayLink address={addressOf(view)} />
+            )}
+            <QuietButton disabled={!kept || busy} onClick={onAgain}>
+              Play again
+            </QuietButton>
+            <QuietButton onClick={onBack}>
+              {view.source === 'free'
+                ? 'Choose another puzzle'
+                : 'Back to the Puzzle Room'}
+            </QuietButton>
+          </div>
+          <div aria-live="polite">
+            {error && <p className="error">{error}</p>}
+          </div>
+        </>
+      )}
+    />
+  );
+}
+function QuietButton(props: {
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return <button type="button" className="quiet-link" {...props} />;
+}
+
 /** Copies the puzzle's replay link and says so beside the button. */
 function CopyReplayLink({
-  puzzle,
+  address,
   className = '',
 }: {
-  puzzle: StandalonePuzzle;
+  address: PuzzleAddress;
   className?: string;
 }) {
   const [note, setNote] = useState('');
@@ -160,7 +200,7 @@ function CopyReplayLink({
         className="secondary"
         onClick={async () => {
           try {
-            await navigator.clipboard.writeText(puzzleUrl(puzzle).toString());
+            await navigator.clipboard.writeText(puzzleUrl(address).toString());
             setNote('Replay link copied.');
             confirmCopied();
           } catch {

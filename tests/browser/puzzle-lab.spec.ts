@@ -2,13 +2,14 @@
 // with the tools, its vials are large enough to tap, a selected vial lifts
 // off the shelf, a pour says what it did, and a vial full of one liquid is
 // locked.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { pour, solveLab, vialLocked } from '../../lib/rite/lab.ts';
 import type { Vial } from '../../lib/rite/types.ts';
 import {
   box,
   DESKTOP,
   metric,
+  nextPour,
   openLabBoard,
   openPuzzle,
   PHONE,
@@ -32,15 +33,6 @@ function illegalPour(vials: Vial[]) {
 }
 
 const layers = (vials: Vial[]) => vials.map((vial) => vial.layers);
-
-/** The hint names the next legal pour: "Pour vial A into vial B." */
-async function hintedPour(page: Page) {
-  await page.getByRole('button', { name: 'Hint', exact: true }).click();
-  const hint = (await page.locator('.puzzle-hint').textContent()) ?? '';
-  const m = /Pour vial (\d+) into vial (\d+)/.exec(hint);
-  expect(m, hint).toBeTruthy();
-  return { from: Number(m![1]) - 1, to: Number(m![2]) - 1 };
-}
 
 /** Ten liquids of six units in twelve vials, the most a board can hold. */
 const LARGEST = [
@@ -80,8 +72,8 @@ for (const viewport of [PHONE, { width: 320, height: 640 }])
           ).toBe(true);
       });
       // A notice covers the line under the shelves and moves nothing.
-      await page.getByRole('button', { name: 'Hint', exact: true }).click();
-      await expect(page.locator('.puzzle-hint')).toContainText(/Pour vial \d+/);
+      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      await expect(page.locator('.puzzle-feedback')).toBeVisible();
       expect(await box(page.locator('.lab-shelves'))).toEqual(shelves);
     });
   });
@@ -106,7 +98,7 @@ for (const [name, viewport, motion] of [
           expect(b.width).toBeGreaterThanOrEqual(44);
           expect(b.height).toBeGreaterThanOrEqual(44);
         }
-      const { from, to } = await hintedPour(page);
+      const { from, to } = await nextPour(page);
       const source = shelf.nth(from);
       const resting = await box(source);
       await source.click();
@@ -134,13 +126,11 @@ for (const [name, viewport, motion] of [
       await shelf.nth(pair!.to).click();
       await expect(page.getByText(/That pour is not possible/)).toBeVisible();
       await expect(metric(page, 'Moves')).toHaveText('0');
-      // Undo, the hint and par still work as before.
-      const { from, to } = await hintedPour(page);
+      const { from, to } = await nextPour(page);
       const before = await readShelves(page);
       await shelf.nth(from).click();
       await shelf.nth(to).click();
       await expect(metric(page, 'Moves')).toHaveText('1');
-      await expect(metric(page, 'Best possible')).not.toHaveText('');
       await page.getByRole('button', { name: 'Undo' }).click();
       expect(await readShelves(page)).toEqual(before);
     });
@@ -196,6 +186,6 @@ for (const [name, viewport, motion] of [
         await expect(vial).toHaveAttribute('aria-pressed', 'false');
         await expect(refusal).toBeVisible();
       }
-      await expect(metric(page, 'Moves')).toHaveText(String(moves + 1));
+      await expect(metric(page, 'Moves')).toHaveText(String(moves + 2));
     });
   });

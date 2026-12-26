@@ -22,6 +22,11 @@ INSERT INTO account_sessions(hash,account,expires,provider,verified_email,issued
   return credential;
 }
 
+/** Headers of a request by that admin, whose session stands for any other. */
+export const adminHeaders = () => ({
+  'X-Account-Authorization': 'Bearer ' + admin(),
+});
+
 /** Turn a switch of the server at `base` on or off. */
 export async function setSwitch(
   base: string,
@@ -33,7 +38,7 @@ export async function setSwitch(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Account-Authorization': 'Bearer ' + admin(),
+      ...adminHeaders(),
     },
     body: JSON.stringify({ action: 'switch', key, value }),
   });

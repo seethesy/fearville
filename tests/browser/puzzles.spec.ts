@@ -26,7 +26,7 @@ withSwitches({ 'rite.ritual': 'on' });
 
 type Puzzle = {
   name: string;
-  /** The metric that counts moves: "Moves" or "Changes". */
+  /** The metric that counts on the left: "Moves" or "Checks". */
   count: string;
   /** The first part of the board, which must be on screen once it starts. */
   board: (play: Locator) => Locator;
@@ -58,7 +58,7 @@ async function expectBoardInView(page: Page, play: Locator, puzzle: Puzzle) {
   await expect(puzzle.board(play)).toBeInViewport();
 }
 
-// The "Moves" or "Changes" count in the puzzle's metrics.
+// The "Moves" or "Checks" count in the puzzle's metrics.
 const metric = (play: Locator, name: string) =>
   play
     .locator('dt', { hasText: new RegExp(`^${name}$`) })
@@ -120,7 +120,7 @@ const PUZZLES: Puzzle[] = [
   },
   {
     name: 'The Sphinx’s Riddles',
-    count: 'Changes',
+    count: 'Checks',
     board: (play) =>
       play.getByRole('region', { name: 'Street, scroll from west to east' }),
     move: async (play) => {
@@ -135,13 +135,12 @@ const PUZZLES: Puzzle[] = [
         .getByRole('button', { name: /^Put .+ at the / })
         .first()
         .click();
-      await expect(metric(play, 'Changes')).toHaveText('1');
-      await expect(metric(play, 'Placed')).toHaveText('1 / 10');
+      await expect(metric(play, 'Placed')).toHaveText('1/10');
     },
   },
   {
     name: 'Ritual of Divination',
-    count: 'Changes',
+    count: 'Checks',
     board: (play) => play.getByRole('region', { name: 'Omens' }),
     move: async (play) => {
       // Change the first altar control that has a setting to choose: a
@@ -169,7 +168,6 @@ const PUZZLES: Puzzle[] = [
       await expect
         .poll(() => target!.evaluate((el) => el.outerHTML))
         .not.toBe(before);
-      await expect(metric(play, 'Changes')).toHaveText('1');
       // Back to the omens, which the layout checks below look at.
       const omensTab = sections.getByRole('button', { name: 'Omens' });
       if (await omensTab.isVisible()) await omensTab.click();
@@ -193,10 +191,11 @@ for (const puzzle of PUZZLES)
     await expectWithinWidth(
       page.getByRole('heading', { level: 1, name: puzzle.name }),
     );
-    for (const tool of ['Undo', 'Reset', 'Hint'])
+    for (const tool of puzzle.count === 'Moves' ? ['Undo', 'Reset'] : [])
       await expectWithinWidth(
         play.getByRole('button', { name: tool, exact: true }),
       );
+    await expectWithinWidth(play.getByRole('button', { name: /^Pause/ }));
     if (puzzle.name === 'The Sphinx’s Riddles') {
       // The street is wider than the phone and scrolls in its own region,
       // with the east edge cue showing there is more.

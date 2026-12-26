@@ -22,6 +22,7 @@ import {
   escapeKey,
   freeEscapeBlock,
   metric,
+  nextPour,
   openPuzzle,
   PHONE,
   PUZZLE_NAMES,
@@ -217,7 +218,7 @@ for (const [name, viewport] of [
       });
       await expect(slot).toBeVisible();
       expect(await glidesOf(page, 'character-1')).toHaveLength(1);
-      await expect(metric(page, 'Placed')).toHaveText('1 / 10');
+      await expect(metric(page, 'Placed')).toHaveText('1/10');
       // The placed count shows its new value as the token lands.
       await expect(
         metric(page, 'Placed').locator('.metric-tick[data-landing]'),
@@ -248,13 +249,11 @@ for (const [name, viewport] of [
     }) => {
       await motionOn(page);
       await openPuzzle(page, 'lab');
-      await page.getByRole('button', { name: 'Hint', exact: true }).click();
-      const hint = (await page.locator('.puzzle-hint').textContent()) ?? '';
-      const [, from, to] = /Pour vial (\d+) into vial (\d+)/.exec(hint)!;
-      const vial = (n: string) =>
-        page.locator('.lab-shelves .vial').nth(Number(n) - 1);
+      const { from, to } = await nextPour(page);
+      const vial = (place: number) =>
+        page.locator('.lab-shelves .vial').nth(place);
       const ids = await Promise.all(
-        [from, to].map((n) => vial(n).getAttribute('data-vial')),
+        [from, to].map((place) => vial(place).getAttribute('data-vial')),
       );
       const shelves = page.locator('.lab-shelves');
       await vial(from).click();
@@ -323,7 +322,7 @@ test.describe('reduce motion', () => {
     await page
       .getByRole('button', { name: 'Put Doctor at the Garden' })
       .click();
-    await expect(metric(page, 'Placed')).toHaveText('1 / 10');
+    await expect(metric(page, 'Placed')).toHaveText('1/10');
     expect(await played(page)).toEqual([]);
     expect(
       await page
@@ -331,7 +330,7 @@ test.describe('reduce motion', () => {
         .evaluateAll((els) =>
           els.map((el) => getComputedStyle(el).animationName),
         ),
-    ).toEqual(['none', 'none']);
+    ).toEqual(['none']);
   });
 });
 
@@ -714,7 +713,8 @@ for (const [name, viewport] of [
         const counts = await solvedCounts(page);
         expect(counts['solved-ring']).toBe(2);
         expect(counts['solved-rise']).toBe(1);
-        expect(counts['solved-leave']).toBe(1);
+        // Only these have tools under the board.
+        expect(counts['solved-leave'] ?? 0).toBe(pattern === 'lab' ? 1 : 0);
         expect(counts['solved-dim']).toBeGreaterThanOrEqual(1);
         // Once: nothing plays again while the card stays.
         await passTime(page, 2_000);
@@ -750,9 +750,7 @@ for (const [name, viewport] of [
       expect((await solvedCounts(page))['solved-rise']).toBe(1);
       await solved.getByRole('button', { name: 'Next puzzle' }).click();
       await expect(page).not.toHaveURL(/seed=browser-1/);
-      await expect(
-        page.getByRole('button', { name: 'Hint', exact: true }),
-      ).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
       await expect(solved).toHaveCount(0);
     });
   });

@@ -72,7 +72,7 @@ function dealBoard(
 /** The stored laboratory `code`, `target` pours from its end. */
 function dealLab(
   code: string,
-  family: LabFamily,
+  family: { colors: number; units: number },
   target: number,
   random: () => number,
 ): LabState {
@@ -95,6 +95,22 @@ function dealLab(
     layers: vial.layers.map((color) => palette[color]),
   }));
   return labState(vials, target);
+}
+
+/** One stored board, named outside the catalogue. */
+export type StoredBoard = { code: string } & (
+  | { size: BoardSize }
+  | { colors: number; units: number }
+);
+/** That board whole, in the skins or colours `seed` gives it. */
+export function storedPuzzle(
+  stored: StoredBoard,
+  seed: string,
+): BoardState | LabState {
+  const { code } = stored;
+  return 'size' in stored
+    ? dealBoard(code, stored.size, boardMovesStored(code), rng(seed))
+    : dealLab(code, stored, labPoursStored(code), rng(seed));
 }
 
 type Dealt = { code: string; target: number };

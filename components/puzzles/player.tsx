@@ -1,15 +1,29 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
-import type { Altar, Block, Triple, Vial } from '@/lib/rite/types';
-import type { StandalonePuzzle } from '@/lib/rite/puzzle';
-import { boardSize, boardSolved, slide, solveBoard } from '@/lib/rite/board';
-import { labSolved, solveLab, type Pour } from '@/lib/rite/lab';
+import { RotateCcw, Undo2 } from 'lucide-react';
+import type { Pattern, Vial } from '@/lib/rite/types';
+import { boardSize } from '@/lib/rite/board';
 import { sameShelves } from '@/lib/rite/vials';
 import { slideLength, slideSound } from '@/lib/rite/motion';
-import { CHARACTERS, LOCATIONS, ACTIVITIES } from '@/lib/rite/grid/vocabulary';
-import { controlLabel } from '@/lib/rite/ritual';
+import { clockText } from '@/lib/puzzles/clock';
+import type { AttemptLine, LineView } from '@/lib/puzzles/line';
+import {
+  altarStep,
+  canUndo,
+  CHECK,
+  placeStep,
+  pourStep,
+  replay,
+  RESET,
+  slideStep,
+  startRun,
+  takeStep,
+  UNDO,
+  type OpenPuzzle,
+  type Position,
+  type Run,
+} from '@/lib/puzzles/run';
 import { EscapeBoard } from '@/components/rite/escape-board';
 import { LaboratoryPuzzle, SphinxPuzzle, DivinationPuzzle } from './controls';
 import { HowToPlayText } from './how-to-play';
@@ -17,7 +31,8 @@ import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
 import { EscapeEnding, useEscapeEnding } from '@/components/rite/escape-ending';
 import { playSound } from '@/components/hub/sound';
 import type { SoundEvent } from '@/lib/sound/events';
-import type { Pattern } from '@/lib/rite/types';
+import { useLine } from './attempt';
+import { PuzzleClock } from './clock';
 
 /** Each puzzle's move sound, as in the Night Rite. The laboratory's shelves
  * sound their own pours. */
@@ -27,55 +42,36 @@ const MOVE_SOUND: Partial<Record<Pattern, SoundEvent>> = {
   ritual: 'rite.move.ritual',
 };
 
-type Position = {
-  blocks: Block[];
-  vials: Vial[];
-  placements: Triple[];
-  altar: Altar;
-};
-export type PuzzleResult = { moves: number; checks: number; hints: number };
-const startPosition = (puzzle: StandalonePuzzle): Position => ({
-  blocks: structuredClone(puzzle.board?.blocks ?? []),
-  vials: structuredClone(puzzle.lab?.vials ?? []),
-  placements: Array.from({ length: 5 }, (_, location) => ({
-    location,
-    character: -1,
-    activity: -1,
-  })),
-  altar: structuredClone(puzzle.ritual?.altar ?? []),
-});
-
 type PlayerProps = {
-  puzzle: StandalonePuzzle;
-  onComplete?: (result: PuzzleResult) => void;
+  pattern: Pattern;
+  puzzle: OpenPuzzle;
+  /** Where the attempt stands as it opens: from its start when left out. */
+  opening?: {
+    steps: string[];
+    moves: number;
+    checks: number;
+    marked?: string[];
+  };
+  /** An attempt's line to the server, which answers its checks and keeps its
+      clock. Without one the puzzle is played on this page alone. */
+  line?: AttemptLine;
+  /** Answers a check where there is no line. */
+  judge?: (position: Position) => boolean;
+  /** What stands in the puzzle's place while its clock is stopped. */
+  paused?: (view: LineView) => ReactNode;
   /**
-   * The next steps the Solved card offers under its summary, given the
-   * function that restarts this puzzle. Without them the card offers
-   * Play again.
+   * The next steps the Solved card offers under its summary; `kept` once the
+   * server has the solve. Without them the card offers Play again.
    */
-  solvedActions?: (restart: () => void) => ReactNode;
+  solvedActions?: (kept: boolean) => ReactNode;
 };
-
-/**
- * One puzzle in play: its metrics, How to play, the board, notices, and the
- * tools (Undo, Reset, Hint), which a Solved card replaces once it is solved.
- */
-export function PuzzlePlayer(props: PlayerProps) {
-  const { puzzle } = props;
-  return (
-    <PuzzleSession
-      key={`${puzzle.pattern}:${puzzle.level}:${puzzle.revision}:${puzzle.seed}`}
-      {...props}
-    />
-  );
-}
 
 /**
  * The tools' height, set on the player as `--puzzle-dock-height`, for a
  * control that must stay on screen just above them (the Sphinx's Check
  * solution while its clues scroll).
  */
-function useDockHeight() {
+function useDockHeight(shown: boolean) {
   const dock = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = dock.current;
@@ -89,28 +85,148 @@ function useDockHeight() {
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [shown]);
   return dock;
 }
 
-function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
+const plural = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
+/** The attempt as it is played: the steps, their sounds and their notices. */
+function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
+  const [run, setRun] = useState(
+    () =>
+      (opening && replay(puzzle, opening.steps, opening)) ?? startRun(puzzle),
+  );
+  // Arrow keys pressed in a row on one Escape block count as one move, like a
+  // swipe: the block, and the attempt before the first of them.
+  const [nudging, setNudging] = useState<{ block: string; before: Run }>();
+  const [notice, setNotice] = useState('');
+  const [asking, setAsking] = useState(false);
+  // When this attempt was solved: names the solve, so that its solved moment
+  // plays once.
+  const [solvedAt, setSolvedAt] = useState(0);
+  // A new number for each fresh start: a reset puts every control back.
+  const [reset, setReset] = useState(0);
+
+  const settle = (next: Run) => {
+    setRun(next);
+    setNotice('');
+    if (next.solved) setSolvedAt(Date.now());
+  };
+  /** The move sound for going from the present position to `next`. */
+  const sound = (next: Position) => {
+    const event = MOVE_SOUND[pattern];
+    if (event)
+      playSound(
+        event,
+        undefined,
+        puzzle.board &&
+          slideSound(slideLength(run.position.blocks, next.blocks)),
+      );
+  };
+  /** A move the puzzle does not allow: its reason, and the refusal sound. */
+  const refused = (reason: string) => {
+    setNotice(reason);
+    playSound('rite.illegal');
+  };
+  const move = (step: string, block = '') => {
+    if (run.solved || asking) return;
+    const on =
+      block && nudging?.block === block && (!line || line.amendable)
+        ? nudging.before
+        : undefined;
+    const next = takeStep(puzzle, on ?? run, step);
+    if (!next) {
+      // Back where the nudges began is no move at all.
+      if (!on) return;
+      line?.amend(null);
+      sound(on.position);
+      setNudging(undefined);
+      return settle(on);
+    }
+    if (on) line?.amend(step, next.solved);
+    else line?.push(step, next.solved ? 'solve' : block ? 'nudge' : undefined);
+    setNudging(
+      block && !next.solved ? { block, before: on ?? run } : undefined,
+    );
+    // The move that solves the puzzle has its own sound too: the solved sound
+    // starts once the slide has landed or the pour has played.
+    sound(next.position);
+    settle(next);
+  };
+  const undo = () => {
+    const next = takeStep(puzzle, run, UNDO);
+    if (!next) return;
+    line?.push(UNDO);
+    // An Escape block slides back, so it sounds like a slide.
+    if (puzzle.board) sound(next.position);
+    setNudging(undefined);
+    settle(next);
+    setNotice('Last move undone.');
+  };
+  const restart = () => {
+    const next = takeStep(puzzle, run, RESET);
+    if (next) line?.push(RESET);
+    setNudging(undefined);
+    settle(next ?? startRun(puzzle));
+    setSolvedAt(0);
+    setReset(reset + 1);
+    setNotice('Puzzle reset.');
+  };
+  const check = async () => {
+    const checked = takeStep(puzzle, run, CHECK, line ? undefined : judge);
+    if (!checked) return;
+    setNotice('');
+    setAsking(true);
+    const right = line ? await line.check() : checked.solved;
+    setAsking(false);
+    settle({ ...checked, solved: right });
+    if (right) return;
+    playSound('puzzle.failed');
+    setNotice(
+      puzzle.grid
+        ? 'The solution is not consistent with all the clues yet. Revisit your deductions and try again.'
+        : 'The ritual falters. Check each omen and apply the inscription in order.',
+    );
+  };
+  return {
+    run,
+    notice,
+    setNotice,
+    asking,
+    solvedAt,
+    reset,
+    move,
+    undo,
+    restart,
+    check: () => void check(),
+    refused,
+  };
+}
+
+/**
+ * One puzzle in play: its counts and clock, How to play, the board, notices,
+ * and the tools (Undo and Reset; a puzzle that is checked has Reset beside its
+ * check), which a Solved card replaces once it is solved.
+ */
+export function PuzzlePlayer(props: PlayerProps) {
+  const { pattern, puzzle, line, solvedActions } = props;
+  const view = useLine(line);
+  const play = useRun(props);
+  const { run, notice, asking, solvedAt, reset, refused } = play;
+  const { position, moves, checks } = run;
+  const done = run.solved;
+  const covered = !!view && !view.running && !view.solved && !done;
+  const [marked, setMarked] = useState(props.opening?.marked ?? []);
   const solvedId = useId();
   const solvedCard = useRef<HTMLElement>(null);
-  const dock = useDockHeight();
-  const [position, setPosition] = useState(() => startPosition(puzzle));
-  const [history, setHistory] = useState<Position[]>([]);
-  const [moves, setMoves] = useState(0);
-  const [checks, setChecks] = useState(0);
-  const [hints, setHints] = useState(0);
-  const [done, setDone] = useState(false);
+  const dock = useDockHeight(!covered);
   // The laboratory's vials as they last stood still: the pour that solves the
   // puzzle plays to its end before the puzzle shows as solved.
   const [rested, setRested] = useState<Vial[]>();
   const solved =
     done && (!puzzle.lab || (!!rested && sameShelves(rested, position.vials)));
-  // When this attempt was solved: names the solve, so each one plays its
-  // solved moment once.
-  const [solvedAt, setSolvedAt] = useState(0);
   const solve = solved && solvedAt ? `puzzle-solved:${solvedAt}` : null;
   const solving = useSolvedMoment(puzzle.board ? null : solve);
   // Escape Fearville plays its own ending, and shows its result after it.
@@ -119,36 +235,6 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     puzzle.board && position.blocks,
   );
   const result = solved && !ending;
-  const [notice, setNotice] = useState('');
-  const [hint, setHint] = useState('');
-  // The pour the hint proposes, marked on the shelves while the hint shows.
-  const [hintedPour, setHintedPour] = useState<Pour>();
-  const [reset, setReset] = useState(0);
-  // Arrow keys pressed in a row on one Escape block count as one move, like a
-  // swipe; this holds that block's id between presses.
-  const [nudging, setNudging] = useState('');
-  const par = puzzle.board?.par ?? puzzle.lab?.par;
-  const restart = () => {
-    setPosition(startPosition(puzzle));
-    setHistory([]);
-    setNudging('');
-    setMoves(0);
-    setChecks(0);
-    setDone(false);
-    setSolvedAt(0);
-    setHint('');
-    setNotice(
-      'Original puzzle restored. Hints remain counted for this attempt.',
-    );
-    setReset(reset + 1);
-  };
-  const complete = (result: PuzzleResult) => {
-    setDone(true);
-    setSolvedAt(Date.now());
-    setNotice('');
-    setHint('');
-    onComplete?.(result);
-  };
   // The Solved card takes the tools' place: bring it into view and move
   // focus to its heading, so the result is read out.
   useEffect(() => {
@@ -158,207 +244,66 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     card.scrollIntoView?.({ block: 'nearest' });
     card.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }, [result]);
-  /** The move sound for going from the present position to `next`. */
-  const sound = (next: Position) => {
-    const event = MOVE_SOUND[puzzle.pattern];
-    if (event)
-      playSound(
-        event,
-        undefined,
-        puzzle.board && slideSound(slideLength(position.blocks, next.blocks)),
-      );
-  };
-  const change = (next: Position, nudge = '') => {
-    if (done) return;
-    let count = moves + 1;
-    const before = history[history.length - 1];
-    if (nudge && nudge === nudging && before) {
-      // Continue the same slide. Back where it started, it is no move.
-      if (JSON.stringify(before.blocks) === JSON.stringify(next.blocks)) {
-        setHistory(history.slice(0, -1));
-        count = moves - 1;
-        nudge = '';
-      } else count = moves;
-    } else setHistory((current) => [...current.slice(-499), position]);
-    setNudging(nudge);
-    setPosition(next);
-    setMoves(count);
-    setNotice('');
-    setHint('');
-    // The move that solves the puzzle has its own sound too: the solved sound
-    // starts once the slide has landed or the pour has played.
-    sound(next);
-    if (
-      (puzzle.pattern === 'board' && boardSolved(next.blocks)) ||
-      (puzzle.pattern === 'lab' && labSolved(next.vials))
-    )
-      complete({ moves: count, checks, hints });
-  };
-  /** A move the puzzle does not allow: its reason, and the refusal sound. */
-  const refused = (reason: string) => {
-    setNotice(reason);
-    playSound('rite.illegal');
-  };
-  const check = () => {
-    const correct = puzzle.grid
-      ? puzzle.grid.solution.every((answer) =>
-          position.placements.some(
-            (row) =>
-              row.location === answer.location &&
-              row.character === answer.character &&
-              row.activity === answer.activity,
-          ),
-        )
-      : puzzle.ritual?.target.every((answer) =>
-          position.altar.some(
-            (entry) =>
-              entry.control === answer.control && entry.value === answer.value,
-          ),
-        );
-    setChecks(checks + 1);
-    if (correct) complete({ moves, checks: checks + 1, hints });
-    else {
-      playSound('puzzle.failed');
-      setNotice(
-        puzzle.grid
-          ? 'The solution is not consistent with all the clues yet. Revisit your deductions and try again.'
-          : 'The ritual falters. Check each omen and apply the inscription in order.',
-      );
-    }
-  };
-  const requestHint = () => {
-    let text = '';
-    // Hint searches have a small wall-clock budget so a difficult position
-    // cannot freeze a phone. Generation itself happens on the server.
-    if (puzzle.board) {
-      const path = solveBoard(
-        position.blocks,
-        40000,
-        performance.now() + 100,
-        boardSize(puzzle.board),
-      );
-      const move = path?.[0];
-      if (move) {
-        const block = position.blocks.find((entry) => entry.id === move.block)!;
-        text = `Move ${block.key ? 'the red carriage' : `the ${block.kind} (${block.id})`} ${block.horiz ? `from column ${block.x + 1} to column ${move.x + 1}` : `from row ${block.y + 1} to row ${move.y + 1}`}. A slide of several spaces counts as one move.`;
-      } else {
-        setNotice(
-          'A hint could not be found within the search limit. Try clearing the carriage’s row, or undo a recent move.',
-        );
-        return;
-      }
-    } else if (puzzle.lab) {
-      const path = solveLab(position.vials, 25000, performance.now() + 100);
-      const move = path?.[0];
-      if (move) {
-        text = `Pour vial ${position.vials.findIndex((vial) => vial.id === move.from) + 1} into vial ${position.vials.findIndex((vial) => vial.id === move.to) + 1}, marked with arrows.`;
-        setHintedPour(move);
-      } else {
-        setNotice(
-          path === null
-            ? 'This arrangement has no solution. Undo a pour or reset to the original puzzle.'
-            : 'A hint could not be found within the search limit. Try combining matching top layers, or undo a recent pour.',
-        );
-        return;
-      }
-    } else if (puzzle.grid) {
-      const answer = puzzle.grid.solution.find((solution) =>
-        position.placements.some(
-          (row) =>
-            row.location === solution.location &&
-            (row.character !== solution.character ||
-              row.activity !== solution.activity),
-        ),
-      );
-      if (answer) {
-        const row = position.placements.find(
-          (entry) => entry.location === answer.location,
-        )!;
-        text =
-          row.character !== answer.character
-            ? `One deduction to build on: the ${CHARACTERS[answer.character]} belongs at the ${LOCATIONS[answer.location]}. Find the clues that connect them.`
-            : `One deduction to build on: ${ACTIVITIES[answer.activity]} takes place at the ${LOCATIONS[answer.location]}. Trace its connections through the clues.`;
-      } else {
-        setNotice(
-          'Every placement is consistent. Check your solution to finish.',
-        );
-        return;
-      }
-    } else if (puzzle.ritual) {
-      const answer = puzzle.ritual.target.find((target) =>
-        position.altar.some(
-          (entry) =>
-            entry.control === target.control && entry.value !== target.value,
-        ),
-      );
-      if (answer)
-        text = `The final ${answer.control === 'dial' ? 'moon dial' : answer.control} setting is ${controlLabel(answer.control, answer.value)}. Match its omen to the grimoire, then trace any rules that change it.`;
-      else {
-        setNotice('The altar is ready. Perform the ritual to finish.');
-        return;
-      }
-    }
-    setHint(text);
-    setHints(hints + 1);
-    setNotice('');
-  };
-  const changes = !!(puzzle.grid || puzzle.ritual);
-  const hintCount = hints
-    ? `${hints} ${hints === 1 ? 'hint' : 'hints'}`
-    : 'no hints';
-  const summary = changes
-    ? `${checks} ${checks === 1 ? 'check' : 'checks'}, ${hintCount}.`
-    : `${moves} ${moves === 1 ? 'move' : 'moves'}${moves === par ? ', the best possible' : ''}, ${hintCount}.`;
+  if (covered) return props.paused?.(view);
+
+  const undoes = canUndo(puzzle);
+  const count = undoes
+    ? plural(moves, 'move', 'moves')
+    : plural(checks, 'check', 'checks');
+  const stuck = view?.offline
+    ? asking
+      ? 'No connection. Your answer is checked as soon as it is back.'
+      : 'No connection. Play on: your moves are sent as soon as it is back.'
+    : '';
+  const resetButton = (
+    <button
+      type="button"
+      className="secondary puzzle-reset"
+      aria-label="Reset"
+      disabled={done || asking}
+      onClick={play.restart}
+    >
+      <RotateCcw size={22} aria-hidden="true" />
+    </button>
+  );
   return (
     <div
       className={`puzzle-player ${result ? 'puzzle-player-complete' : ''}`}
-      data-pattern={puzzle.pattern}
+      data-pattern={pattern}
       data-solving={solving || undefined}
       data-ending={ending || undefined}
     >
-      <dl className="puzzle-metrics">
-        <div>
-          <dt>{changes ? 'Changes' : 'Moves'}</dt>
-          <dd>
-            <Tick value={moves} />
-          </dd>
-        </div>
-        {par !== undefined && (
-          <div>
-            <dt>Best possible</dt>
-            <dd>{par}</dd>
-          </div>
+      <div className="puzzle-metrics">
+        <Metric name={undoes ? 'Moves' : 'Checks'}>
+          <Tick value={undoes ? moves : checks} />
+        </Metric>
+        {line && view && (
+          <PuzzleClock
+            view={view}
+            disabled={done}
+            onPause={() => {
+              line.pause();
+              playSound('ui.toggle');
+            }}
+          />
         )}
-        {changes && (
-          <div>
-            <dt>Checks</dt>
-            <dd>{checks}</dd>
-          </div>
-        )}
-        <div>
-          <dt>Hints</dt>
-          <dd>{hints}</dd>
-        </div>
         {puzzle.grid && (
-          <div>
-            <dt>Placed</dt>
-            <dd>
-              <Tick
-                landing
-                value={position.placements.reduce(
-                  (total, row) =>
-                    total +
-                    Number(row.character >= 0) +
-                    Number(row.activity >= 0),
-                  0,
-                )}
-              />{' '}
-              / 10
-            </dd>
-          </div>
+          <Metric name="Placed">
+            <Tick
+              landing
+              value={position.placements.reduce(
+                (total, row) =>
+                  total +
+                  Number(row.character >= 0) +
+                  Number(row.activity >= 0),
+                0,
+              )}
+            />
+            /10
+          </Metric>
         )}
-      </dl>
-      <HowToPlayText pattern={puzzle.pattern} />
+      </div>
+      <HowToPlayText pattern={pattern} />
       <div className="puzzle-board">
         {solving && <SolvedBurst />}
         {puzzle.board && (
@@ -370,11 +315,10 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
               size={boardSize(puzzle.board)}
               solved={solved}
               ending={<EscapeEnding phase={phase} clear />}
-              onMove={(block, x, y, nudge) => {
-                const move = { block, x, y };
-                const size = boardSize(puzzle.board!);
-                const blocks = slide(position.blocks, move, size);
-                if (blocks) change({ ...position, blocks }, nudge ? block : '');
+              onMove={(id, x, y, nudge) => {
+                const block = position.blocks.find((b) => b.id === id);
+                if (block)
+                  play.move(slideStep(block, { x, y }), nudge ? id : '');
               }}
               onBlocked={() => refused('That slide is blocked.')}
             />
@@ -385,9 +329,8 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             key={reset}
             vials={position.vials}
             disabled={done}
-            hinted={hint ? hintedPour : undefined}
-            onPour={(vials) => change({ ...position, vials })}
-            onPicked={() => setNotice('')}
+            onPour={({ from, to }) => play.move(pourStep(from, to))}
+            onPicked={() => play.setNotice('')}
             onRefused={refused}
             onRest={setRested}
           />
@@ -397,9 +340,15 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             key={reset}
             puzzle={puzzle.grid}
             placements={position.placements}
-            disabled={done}
-            onChange={(placements) => change({ ...position, placements })}
-            onCheck={check}
+            marked={marked}
+            onMark={(next) => {
+              setMarked(next);
+              line?.note({ marked: next });
+            }}
+            disabled={done || asking}
+            onChange={(placements) => play.move(placeStep(placements))}
+            onCheck={play.check}
+            reset={resetButton}
           />
         )}
         {puzzle.ritual && (
@@ -407,27 +356,25 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
             key={reset}
             puzzle={puzzle.ritual}
             altar={position.altar}
-            disabled={done}
-            onChange={(altar) => change({ ...position, altar })}
-            onCheck={check}
+            disabled={done || asking}
+            onChange={(altar) => play.move(altarStep(altar))}
+            onCheck={play.check}
+            reset={resetButton}
           />
         )}
       </div>
       {/* Notices and the tools travel together: on phones they rest on
-          the bottom edge, so a hint shows beside the tools that asked. */}
+          the bottom edge. */}
       <div className="puzzle-dock" ref={dock}>
         <div className="puzzle-notes" aria-live="polite" aria-atomic="true">
-          {notice && <p className="puzzle-feedback">{notice}</p>}
-          {hint && (
-            <p className="puzzle-hint">
-              <strong>Hint {hints}:</strong> {hint}
-            </p>
+          {(stuck || notice) && (
+            <p className="puzzle-feedback">{stuck || notice}</p>
           )}
         </div>
         {/* From the solving move on the tools take no taps. While the solved
             moment plays they fade out under the rising card; an Escape
             board's fade before its card shows. */}
-        {(!result || solving) && (
+        {undoes && (!result || solving) && (
           <div
             className="puzzle-tools"
             inert={done || undefined}
@@ -435,29 +382,14 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
           >
             <button
               type="button"
-              className="secondary"
-              disabled={!history.length}
-              onClick={() => {
-                // An Escape block slides back, so it sounds like a slide.
-                if (puzzle.board) sound(history[history.length - 1]);
-                setPosition(history[history.length - 1]);
-                setHistory(history.slice(0, -1));
-                setNudging('');
-                setNotice('Last change undone.');
-                setHint('');
-              }}
+              className="secondary puzzle-undo"
+              disabled={!run.trail.length}
+              onClick={play.undo}
             >
-              <Undo2 size={18} aria-hidden="true" />
+              <Undo2 size={20} aria-hidden="true" />
               Undo
             </button>
-            <button type="button" className="secondary" onClick={restart}>
-              <RotateCcw size={18} aria-hidden="true" />
-              Reset
-            </button>
-            <button type="button" className="secondary" onClick={requestHint}>
-              <Lightbulb size={18} aria-hidden="true" />
-              Hint
-            </button>
+            {resetButton}
           </div>
         )}
       </div>
@@ -471,12 +403,24 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
           <h2 id={solvedId} tabIndex={-1}>
             Solved
           </h2>
-          <p>{summary}</p>
+          <p>
+            {count}
+            {view && ` in ${clockText(view.active)}`}.
+          </p>
+          {view && !view.solved && view.offline && (
+            <p role="alert">
+              No connection. Your result is not in yet; trying again…
+            </p>
+          )}
           {solvedActions ? (
-            solvedActions(restart)
+            solvedActions(!view || view.solved)
           ) : (
             <div className="puzzle-solved-actions">
-              <button type="button" className="secondary" onClick={restart}>
+              <button
+                type="button"
+                className="secondary"
+                onClick={play.restart}
+              >
                 <RotateCcw size={18} aria-hidden="true" />
                 Play again
               </button>
@@ -485,6 +429,15 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
         </section>
       )}
     </div>
+  );
+}
+
+function Metric({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <dl>
+      <dt>{name}</dt>
+      <dd>{children}</dd>
+    </dl>
   );
 }
 

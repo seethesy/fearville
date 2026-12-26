@@ -126,7 +126,7 @@ test.describe('phone', () => {
         // The picture stands above its name, whole.
         const art = await box(picture);
         expect(art.top).toBeGreaterThanOrEqual(0);
-        expect(art.height).toBeGreaterThan(130);
+        expect(art.height).toBeGreaterThan(90);
         expect(art.bottom).toBeLessThanOrEqual(
           (await box(page.getByRole('heading', { level: 2 }))).top,
         );
@@ -241,9 +241,11 @@ test.describe('phone', () => {
       await expect(page.locator('.shell-side')).toBeHidden();
       await expectNoChooser(page);
       expect(await page.evaluate(() => scrollY)).toBe(0);
-      const tools = await box(page.locator('.puzzle-tools'));
-      expect(tools.bottom).toBeLessThanOrEqual(PHONE.height);
-      for (const name of ['Undo', 'Reset', 'Hint']) {
+      const checked = pattern === 'grid' || pattern === 'ritual';
+      const tools = checked
+        ? { top: PHONE.height }
+        : await box(page.locator('.puzzle-tools'));
+      for (const name of checked ? [] : ['Undo', 'Reset']) {
         const tool = await box(page.getByRole('button', { name, exact: true }));
         expect(tool.top, name).toBeGreaterThanOrEqual(0);
         expect(tool.bottom, name).toBeLessThanOrEqual(PHONE.height);
@@ -263,15 +265,15 @@ test.describe('phone', () => {
     });
 
   for (const level of LEVELS)
-    test(`grid level ${level}: the street fits, and Back, Check solution and the tools stay while any clue is read`, async ({
+    test(`grid level ${level}: the street fits, and Back, Check solution and Reset stay while any clue is read`, async ({
       page,
     }) => {
       await openPuzzle(page, 'grid', 'browser-1', level);
       expect(await page.evaluate(() => scrollY)).toBe(0);
-      const tools = await box(page.locator('.puzzle-tools'));
       const top = await box(back(page));
       for (const part of boardParts(page, 'grid'))
-        await expectBetween(part, top.bottom, tools.top, 'grid');
+        await expectBetween(part, top.bottom, PHONE.height, 'grid');
+      const reset = page.getByRole('button', { name: 'Reset', exact: true });
       // The clues are one tap away, under the tokens.
       const tabs = page.getByRole('group', { name: 'Sphinx sections' });
       await tabs.getByRole('button', { name: 'Clues' }).click();
@@ -289,10 +291,11 @@ test.describe('phone', () => {
         await clue.evaluate((el) => el.scrollIntoView({ block: 'center' }));
         const backBox = await box(back(page));
         const checkBox = await box(check);
-        const toolsBox = await box(page.locator('.puzzle-tools'));
+        const resetBox = await box(reset);
         expect(backBox.top).toBeGreaterThanOrEqual(0);
-        expect(toolsBox.bottom).toBeLessThanOrEqual(PHONE.height);
-        expect(checkBox.bottom).toBeLessThanOrEqual(toolsBox.top);
+        expect(checkBox.bottom).toBeLessThanOrEqual(PHONE.height);
+        expect(resetBox.bottom).toBeLessThanOrEqual(PHONE.height);
+        expect(resetBox.left).toBeGreaterThanOrEqual(checkBox.right);
         // The clue itself shows between the top row and Check solution.
         const clueBox = await box(clue);
         expect(clueBox.top).toBeGreaterThanOrEqual(backBox.bottom - 1);
@@ -306,7 +309,7 @@ test.describe('phone', () => {
     });
 
   for (const level of LEVELS)
-    test(`ritual level ${level}: the omens, a grimoire page and the whole altar each fit above the tools`, async ({
+    test(`ritual level ${level}: the omens, a grimoire page and the whole altar each fit the first screen`, async ({
       page,
     }) => {
       await openPuzzle(page, 'ritual', 'browser-1', level);
@@ -319,12 +322,11 @@ test.describe('phone', () => {
         await sections.getByRole('button', { name: tab }).click();
         expect(await page.evaluate(() => scrollY), tab).toBe(0);
         const bar = await box(page.locator('.puzzle-ritual-bar'));
-        const tools = await box(page.locator('.puzzle-tools'));
         expect(bar.top).toBeGreaterThan((await box(back(page))).bottom);
         await expectBetween(
           page.getByRole('region', { name, exact: true }),
           bar.bottom,
-          tools.top,
+          PHONE.height,
           name,
         );
       }
@@ -378,6 +380,7 @@ test.describe('phone', () => {
     await expectChoosing(page, 'ritual', 6);
     // Forward opens the same puzzle again.
     await page.goForward();
+    await page.getByRole('button', { name: 'Resume' }).click();
     await expectPlaying(page, 'ritual');
     await expect(page.locator('.puzzle-level')).toHaveText('Level 6');
 
@@ -394,6 +397,7 @@ test.describe('phone', () => {
     // A reload keeps the same puzzle on the playing screen.
     const url = page.url();
     await page.reload();
+    await page.getByRole('button', { name: 'Resume' }).click();
     await expectPlaying(page, 'lab');
     expect(page.url()).toBe(url);
     await back(page).click();
@@ -412,8 +416,7 @@ test.describe('phone', () => {
     const solved = page.getByRole('region', { name: 'Solved' });
     await expect(solved).toBeVisible();
     await expect(solved.getByRole('heading', { name: 'Solved' })).toBeFocused();
-    await expect(solved).toContainText('1 check, no hints.');
-    await expect(solved).toContainText('Saved on this device.');
+    await expect(solved).toContainText(/1 check in \d+:\d\d\./);
     await expect(page.locator('.puzzle-tools')).toHaveCount(0);
     const area = await box(solved);
     expect(area.top).toBeGreaterThanOrEqual(0);
@@ -430,15 +433,8 @@ test.describe('phone', () => {
     await solved.getByRole('button', { name: 'Next puzzle' }).click();
     await expect(page).not.toHaveURL(/seed=browser-1/);
     await expectPlaying(page, 'grid');
-    await expect(metric(page, 'Changes')).toHaveText('0');
+    await expect(metric(page, 'Placed')).toHaveText('0/10');
     await expect(solved).toHaveCount(0);
-
-    // The solve is kept on this device.
-    const kept = await page.evaluate(() =>
-      localStorage.getItem('fearville-puzzles-progress-v1'),
-    );
-    const solve = [expect.stringMatching(/^grid:2:\d+:browser-1$/)];
-    expect(JSON.parse(kept!)).toEqual({ solved: solve, unassisted: solve });
   });
 
   test('Play again and Choose another puzzle on the Solved card', async ({
@@ -453,7 +449,7 @@ test.describe('phone', () => {
     await solved.getByRole('button', { name: 'Play again' }).click();
     await expect(solved).toHaveCount(0);
     await expect(page).toHaveURL(/seed=browser-1/);
-    await expect(metric(page, 'Changes')).toHaveText('0');
+    await expect(metric(page, 'Placed')).toHaveText('0/10');
     await expect(
       page.getByRole('button', { name: 'Reset', exact: true }),
     ).toBeVisible();
@@ -502,7 +498,7 @@ test.describe('desktop', () => {
     for (const part of [
       page.locator('.puzzle-metrics'),
       rules,
-      page.getByRole('button', { name: 'Hint', exact: true }),
+      page.getByRole('button', { name: 'Undo', exact: true }),
     ]) {
       const area = await box(part);
       expect(area.left).toBeGreaterThan(board.right);

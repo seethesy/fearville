@@ -11,6 +11,7 @@ export const EXPIRING_TABLES = [
   'lobby_closures',
   'admin_confirmations',
   'members',
+  'puzzle_attempts',
 ] as const;
 
 /**

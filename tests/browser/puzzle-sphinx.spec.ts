@@ -82,11 +82,11 @@ for (const [name, viewport] of [
             .click();
         }
       }
-      await expect(metric(page, 'Placed')).toHaveText('10 / 10');
+      await expect(metric(page, 'Placed')).toHaveText('10/10');
       await noTruncation(page);
       await page.getByRole('button', { name: 'Check solution' }).click();
       await expect(page.getByRole('region', { name: 'Solved' })).toContainText(
-        '1 check, no hints.',
+        /1 check in \d+:\d\d\./,
       );
     });
 
@@ -120,7 +120,7 @@ for (const [name, viewport] of [
       await page.keyboard.press('Enter');
       await expect(placed).toHaveCount(0);
       await expect(token(page, 'Doctor')).toHaveAccessibleName('Doctor');
-      await expect(metric(page, 'Placed')).toHaveText('0 / 10');
+      await expect(metric(page, 'Placed')).toHaveText('0/10');
     });
 
     test('the clue list has no inner scroll box', async ({ page }) => {

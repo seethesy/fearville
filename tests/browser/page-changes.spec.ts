@@ -197,18 +197,22 @@ test('an answer that arrives after another tab was pressed does not move the vie
   });
   let answerPuzzle = () => {};
   const answered = new Promise<void>((resolve) => (answerPuzzle = resolve));
-  await page.route('**/api/puzzles', async (route) => {
+  await page.route('**/api/puzzles/attempts', async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
     await answered;
     await route.continue();
   });
   const asked = page.waitForRequest(
-    (r) => r.url().endsWith('/api/puzzles') && r.method() === 'POST',
+    (r) => r.url().endsWith('/api/puzzles/attempts') && r.method() === 'POST',
   );
   await playButton(page).click();
   await asked;
   await link(page, 'Rules').click();
-  const answer = page.waitForResponse('**/api/puzzles');
+  const answer = page.waitForResponse(
+    (r) =>
+      r.url().endsWith('/api/puzzles/attempts') &&
+      r.request().method() === 'POST',
+  );
   answerPuzzle();
   await (await answer).finished();
   release();

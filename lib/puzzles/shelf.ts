@@ -1,0 +1,86 @@
+import {
+  puzzleGameOn,
+  puzzleGamesOn,
+  type AnyFlags,
+} from '../flags/catalog.ts';
+import type { Level } from '../rite/levels.ts';
+import type { Pattern } from '../rite/types.ts';
+import { OWNED, type Owner } from './attempts.ts';
+import { campaignLength } from './campaign.ts';
+import type { PuzzleShelf } from './types.ts';
+
+/**
+ * What a player finds in the Puzzle Room: the puzzle each game has left
+ * unfinished, the saved ones and how far each campaign has come. `guest` is
+ * what this browser played before the account signed in, if it still waits to
+ * be moved over.
+ */
+export async function puzzleShelf(
+  db: D1Database,
+  owner: Owner,
+  { guest, flags, now }: { guest: string | null; flags: AnyFlags; now: number },
+): Promise<PuzzleShelf> {
+  const mine = [owner.account, owner.guest] as const;
+  const [left, saved, stages, waiting] = await Promise.all([
+    db
+      .prepare(
+        `SELECT pattern,level,seed,revision,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
+      )
+      .bind(...mine, now)
+      .all<PuzzleShelf['unfinished'][number]>(),
+    db
+      .prepare(
+        'SELECT id,pattern,level,EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.account=s.account AND a.board_key=s.board_key AND a.solved IS NOT NULL) AS solved FROM puzzle_saves s WHERE account=? ORDER BY created DESC, rowid DESC',
+      )
+      .bind(owner.account)
+      .all<{ id: string; pattern: Pattern; level: Level; solved: number }>(),
+    db
+      .prepare(
+        `SELECT pattern,ref,solved,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
+      )
+      .bind(...mine, now)
+      .all<{
+        pattern: Pattern;
+        ref: string;
+        solved: number | null;
+        active: number;
+      }>(),
+    owner.account && guest
+      ? db
+          .prepare(
+            'SELECT 1 FROM puzzle_attempts WHERE account IS NULL AND guest=? LIMIT 1',
+          )
+          .bind(guest)
+          .first()
+      : null,
+  ]);
+  const games = puzzleGamesOn(flags);
+  return {
+    signedIn: !!owner.account,
+    unclaimed: !!waiting,
+    unfinished: games.flatMap(
+      (game) => left.results.find((row) => row.pattern === game) ?? [],
+    ),
+    saved: saved.results.map(({ solved, ...row }) => ({
+      ...row,
+      solved: !!solved,
+      available: puzzleGameOn(flags, row.pattern),
+    })),
+    campaign: games
+      .filter((pattern) => campaignLength(pattern))
+      .map((pattern) => {
+        const rows = stages.results.filter((row) => row.pattern === pattern);
+        const done = rows.filter((row) => row.solved !== null);
+        return {
+          pattern,
+          levels: campaignLength(pattern),
+          solved: [...new Set(done.map((row) => Number(row.ref)))].sort(
+            (a, b) => a - b,
+          ),
+          unfinished: rows
+            .filter((row) => row.solved === null)
+            .map((row) => ({ stage: Number(row.ref), active: row.active })),
+        };
+      }),
+  };
+}
