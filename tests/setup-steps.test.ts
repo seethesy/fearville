@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import {
   newGame,
   newPlayer,
+  role,
+  scriptRoles,
   SETUP_STEPS,
   type Game,
   type SetupStep,
@@ -221,6 +223,108 @@ void test('a curse taken out of the role set comes off its Villager', () => {
   );
   assert.equal(villager.curse, undefined);
   assert.equal(villager.role, 'doctor');
+});
+
+void test('a role taken back leaves its seat open and marks Seats', () => {
+  const g = lobby('horrors', 9);
+  execute(
+    g,
+    host,
+    { action: 'choosePreset', preset: 'horrors-9-fear-and-fire' },
+    1,
+  );
+  placeRoleSet(g, 2);
+  const seat = g.players.find((p) => p.role === 'doctor')!;
+  const curse = g.roleSet!.curses[0];
+  execute(g, host, { action: 'saveSetup', ['curse_' + curse]: seat.id }, 3);
+  assert.deepEqual(at(g, 'seats'), []);
+  const said = execute(
+    g,
+    host,
+    { action: 'assignRole', player: seat.id, role: '' },
+    4,
+  );
+  assert.equal(seat.role, '');
+  assert.equal(seat.shown, '');
+  // The role and the curse stay in the set, to place again, and it says so.
+  assert.ok(g.roleSet!.roles.includes('doctor'));
+  assert.equal(seat.curse, undefined);
+  assert.match(String(said), /Took Doctor back.*curse is to place again/);
+  assert.match(at(g, 'seats').join(' '), /to every seat/);
+  // Nothing to take back changes nothing.
+  assert.match(
+    String(
+      execute(
+        g,
+        host,
+        { action: 'assignRole', player: seat.id, role: '' },
+        5,
+      ),
+    ),
+    /no character/,
+  );
+});
+
+void test('a curse stays with its player while their new role is a Villager', () => {
+  const g = lobby('horrors', 9);
+  execute(
+    g,
+    host,
+    { action: 'choosePreset', preset: 'horrors-9-fear-and-fire' },
+    1,
+  );
+  placeRoleSet(g, 2);
+  const holder = g.players.find((p) => p.role === 'doctor')!;
+  const villager = g.players.find(
+    (p) => p !== holder && role(p.role)?.team === 'townsfolk',
+  )!;
+  const horror = g.players.find((p) => role(p.role)?.team === 'demon')!;
+  const other = villager.role;
+  const spare = scriptRoles('horrors').find(
+    (r) => r.team === 'townsfolk' && !g.roleSet!.roles.includes(r.id),
+  )!.id;
+  execute(
+    g,
+    host,
+    {
+      action: 'saveSetup',
+      curse_fractured: holder.id,
+      fracturedRole: spare,
+    },
+    3,
+  );
+  // Two Villagers swap: the curse and its second role stay on the seat.
+  execute(
+    g,
+    host,
+    { action: 'assignRole', player: villager.id, role: 'doctor' },
+    4,
+  );
+  assert.deepEqual(
+    [holder.role, holder.curse, holder.fractured, villager.curse],
+    [other, 'fractured', spare, undefined],
+  );
+  // The second role is out of play: put on the seat itself, it is to choose
+  // again and the curse stays.
+  execute(
+    g,
+    host,
+    { action: 'assignRole', player: holder.id, role: spare },
+    5,
+  );
+  assert.deepEqual([holder.curse, holder.fractured], ['fractured', undefined]);
+  // The Horror carries no curse: it comes off and the answer says so.
+  const said = execute(
+    g,
+    host,
+    { action: 'assignRole', player: holder.id, role: horror.role },
+    6,
+  );
+  assert.equal(holder.curse, undefined);
+  assert.match(
+    String(said),
+    /The Fractured curse is to place again: .* is not a Villager/,
+  );
 });
 
 void test('without a role set, a table that needs curses starts at Roles', () => {
