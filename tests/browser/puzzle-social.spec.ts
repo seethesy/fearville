@@ -52,3 +52,27 @@ test('challenge selection is announced and the inbox offers play', async ({
   ).toBeVisible();
   await expect(page.getByText('Raven · Beat 12,345')).toBeVisible();
 });
+
+for (const width of [320, 390, 1280])
+  test('ranks keyboard filters at ' + width, async ({ page }) => {
+    await skipTutorials(page);
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto('/puzzles');
+    await page.getByRole('button', { name: 'Ranks', exact: true }).click();
+    for (const name of ['Rank by', 'Level', 'Players']) {
+      const button = page.getByRole('button', {
+        name: new RegExp('^' + name + ':'),
+      });
+      await button.press('Enter');
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+    }
+    await page.getByRole('button', { name: 'Next game' }).click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });

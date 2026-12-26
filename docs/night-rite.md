@@ -97,3 +97,7 @@ The HTTP suite uses local D1 fixtures and cleans up the test room and account. U
 Escape, laboratory and case attempts store a versioned breakdown with the confirmed solve. The Play tab groups solved first attempts by game and level, excluding campaigns. A visit records the board key even when an unfinished puzzle is discarded. Account deletion cascades to both tables.
 
 The solved card uses the stored breakdown and records the attempt in the browser history entry so reload returns to the result. Share uses the public board address. A shared campaign puzzle is practice and leaves the recipient’s campaign locked until they progress. Each campaign stone uses its best stored score, or one star for an unscored solve.
+
+### Puzzle ranks
+
+Rank by best or mean score, fastest or mean time, per level or across levels. A mean requires five qualifying solves. A first attempt counts if solved while signed in, outside campaign play. Visibility and blocks filter players before places are assigned. Equal values share a place, with the earlier achievement first. Friends includes yourself. Everyone requires Public record visibility.

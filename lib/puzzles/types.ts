@@ -135,3 +135,11 @@ export type PuzzleShelf = {
 export const ATTEMPT_GONE = 'ATTEMPT_GONE';
 export const ATTEMPT_ELSEWHERE = 'ATTEMPT_ELSEWHERE';
 export const ATTEMPT_STEP = 'ATTEMPT_STEP';
+
+export type RankRow = {
+  name: string;
+  avatar: string | null;
+  value: number;
+  place: number;
+  mine: number;
+};

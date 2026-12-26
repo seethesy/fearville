@@ -771,6 +771,14 @@ export const puzzleAttempts = sqliteTable(
     expires: integer('expires'),
   },
   (t) => [
+    index('puzzle_ranking')
+      .on(t.pattern, t.account, t.level, t.total, t.active, t.solved)
+      .where(
+        sql`account IS NOT NULL AND replay=0 AND guest_solve IS NULL AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL`,
+      ),
+    index('puzzle_challenge_result')
+      .on(t.ref, t.account, t.solved)
+      .where(sql`source='challenge'`),
     index('idx_puzzle_attempts_account').on(t.account, t.source, t.updated),
     index('idx_puzzle_attempts_guest').on(t.guest, t.source, t.updated),
     index('idx_puzzle_attempts_board').on(t.boardKey),

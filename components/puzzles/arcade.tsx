@@ -32,6 +32,7 @@ import { useOfferedGames } from './offered';
 import { PlayingScreen } from './playing';
 import { CampaignTab } from './campaign-tab';
 import { ChallengeList } from './challenges';
+import { Ranks } from './ranks';
 import { ResultPanels } from './results';
 import { ContinueButton, PlayTab } from './play-tab';
 import { PuzzleRoom, type RoomTab } from './room';
@@ -370,6 +371,7 @@ export function PuzzleArcade() {
         />
       ),
     },
+    { id: 'ranks', label: 'Ranks', content: () => <Ranks initial={game} /> },
   ];
   return (
     <PuzzleRoom

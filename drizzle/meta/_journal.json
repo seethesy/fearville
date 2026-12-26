@@ -204,6 +204,13 @@
       "when": 1798317049196,
       "tag": "0028_puzzle_challenges",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1798317213071,
+      "tag": "0029_puzzle_rankings",
+      "breakpoints": true
     }
   ]
 }

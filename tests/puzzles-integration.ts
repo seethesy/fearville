@@ -361,6 +361,29 @@ void test('The Puzzle Room', async (t) => {
           assert.equal((await who.shelf()).challenges?.[0].result, score.total);
       },
     );
+    await step(
+      'the Everyone list follows live visibility and blocks',
+      async () => {
+        d1(`UPDATE accounts SET handle='rank-${run}' WHERE id='${run}-ann'`);
+        const visible = async () =>
+          JSON.stringify(
+            (
+              await bob.call(
+                '/api/puzzles/attempts?ranks&pattern=board&players=everyone',
+              )
+            ).data,
+          ).includes('rank-' + run);
+        assert.equal(await visible(), false);
+        d1(
+          `INSERT INTO account_settings(account,stats_visibility) VALUES ('${run}-ann','public') ON CONFLICT(account) DO UPDATE SET stats_visibility='public'`,
+        );
+        assert.equal(await visible(), true);
+        d1(
+          `UPDATE friendships SET status='blocked' WHERE requester='${run}-ann'`,
+        );
+        assert.equal(await visible(), false);
+      },
+    );
   } finally {
     d1(`DELETE FROM accounts WHERE id LIKE '${run}-%';`);
   }

@@ -1,0 +1,64 @@
+import { UserError } from '../http/response.ts';
+import { shownName, withProfile } from '../social/names.ts';
+import { CAMPAIGN_GAMES, type RankRow } from './types.ts';
+
+const metrics = {
+  best: { value: 'MAX(total)', order: 'DESC', average: false },
+  fastest: { value: 'MIN(active)', order: 'ASC', average: false },
+  average: { value: 'AVG(total)', order: 'DESC', average: true },
+  time: { value: 'AVG(active)', order: 'ASC', average: true },
+};
+export async function ranks(
+  db: D1Database,
+  me: string | null,
+  query: URLSearchParams,
+) {
+  const pattern = query.get('pattern');
+  const key = query.get('metric') ?? 'best';
+  const level = Number(query.get('level'));
+  const page = Number(query.get('page'));
+  const scope = query.get('players') ?? 'friends';
+  if (
+    !CAMPAIGN_GAMES.some((game) => game === pattern) ||
+    !Object.hasOwn(metrics, key) ||
+    !Number.isInteger(level) ||
+    level < 0 ||
+    level > 10 ||
+    !Number.isSafeInteger(page) ||
+    page < 0 ||
+    page > 100000 ||
+    !['friends', 'everyone'].includes(scope)
+  )
+    throw new UserError('Choose a ranking.');
+  const { value, order, average } = metrics[key as keyof typeof metrics];
+  // Only eligible attempts enter the covering index. For a record, use the
+  // earliest solve at that value. A mean is reached on the latest solve.
+  const visibility =
+    scope === 'everyone'
+      ? "s.stats_visibility='public'"
+      : `(g.account=?1 OR (COALESCE(s.stats_visibility,'friends')!='private' AND g.account IN (SELECT other FROM links WHERE status='accepted')))`;
+  const { results } = await db
+    .prepare(`WITH links AS (
+SELECT addressee AS other,status FROM friendships WHERE requester=?1
+UNION ALL SELECT requester,status FROM friendships WHERE addressee=?1),
+eligible AS NOT MATERIALIZED (SELECT account,total,active,solved FROM puzzle_attempts WHERE pattern=?2 AND account IS NOT NULL AND replay=0 AND guest_solve IS NULL AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL AND (?3=0 OR level=?3)),
+grouped AS (SELECT account,${value} AS value,MAX(solved) AS latest FROM eligible GROUP BY account HAVING COUNT(*)>=${average ? 5 : 1}),
+visible AS (SELECT g.account,g.value,${average ? 'g.latest' : '(SELECT MIN(e.solved) FROM eligible e WHERE e.account=g.account AND e.' + (key === 'best' ? 'total' : 'active') + '=g.value)'} AS reached
+FROM grouped g LEFT JOIN account_settings s ON s.account=g.account
+WHERE ${visibility} AND g.account NOT IN (SELECT other FROM links WHERE status='blocked')),
+placed AS (SELECT account,value,RANK() OVER (ORDER BY value ${order}) AS place,ROW_NUMBER() OVER (ORDER BY value ${order},reached,account) AS position FROM visible)
+SELECT ${shownName()} AS name,p.avatar,place,value,position,placed.account IS ?1 AS mine
+FROM placed JOIN accounts a ON a.id=placed.account ${withProfile()}
+WHERE position BETWEEN ?4 AND ?5 OR placed.account=?1 ORDER BY position`)
+    .bind(me, pattern, level, page * 50 + 1, page * 50 + 51)
+    .all<RankRow & { position: number }>();
+  const rows: RankRow[] = [];
+  let own: RankRow | undefined;
+  let more = false;
+  for (const { position, ...row } of results) {
+    if (position === page * 50 + 51) more = true;
+    if (position > page * 50 && position <= page * 50 + 50) rows.push(row);
+    if (row.mine) own = row;
+  }
+  return { rows, own, more };
+}

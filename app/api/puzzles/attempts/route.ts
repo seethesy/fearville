@@ -1,5 +1,6 @@
 import { requirePlayerAccount, requireUnmuted } from '@/lib/admin/access';
 import { sendChallenges, dismissChallenge } from '@/lib/puzzles/challenges';
+import { ranks } from '@/lib/puzzles/ranks';
 import { database } from '@/db';
 import {
   checkOrigin,
@@ -30,6 +31,9 @@ import { readGeneration } from '@/lib/rite/generation-store';
 export async function GET(request: Request) {
   try {
     const { owner, guest } = await reader(request);
+    const query = new URL(request.url).searchParams;
+    if (query.has('ranks'))
+      return json(await ranks(database(), owner.account, query));
     const flags = await readFlags();
     return json(
       await puzzleShelf(database(), owner, { guest, flags, now: Date.now() }),
