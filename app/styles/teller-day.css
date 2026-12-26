@@ -299,6 +299,10 @@
   color: var(--soft);
   font-size: 0.9375rem;
 }
+/* The card's own gap parts what an execution asks. */
+.teller-review :is(.field, .bubble-field-wrap) {
+  margin: 0;
+}
 .teller-wins {
   margin: 0;
   color: var(--gold);
