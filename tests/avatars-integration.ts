@@ -115,16 +115,34 @@ void test('Avatars at a table', async (t) => {
     );
   });
 
-  await step('avatars are locked once the game starts', async () => {
-    await act({ action: 'overridePhase', phase: 'night' });
-    const locked = await call('/api/game', token, {
-      action: 'setAvatar',
-      avatar: loser!.avatar,
-      deathEffect: 'embers',
-      pov: loser!.id,
-      version: game.version,
-    });
-    assert.equal(locked.status, 400);
-    assert.match(locked.data.error, /pregame lobby/);
-  });
+  await step(
+    'once the game starts a player still changes, and the Storyteller does not',
+    async () => {
+      await act({ action: 'overridePhase', phase: 'night' });
+      const player = game.players.find((p) => p.id === loser!.id)!;
+      const unused = AVATARS.flatMap((a) =>
+        AVATAR_COLORS.map((c) => presetAvatar(a.id, c.id)),
+      ).find((preset) => game.players.every((p) => p.avatar !== preset))!;
+      await act({ action: 'setAvatar', avatar: unused, pov: player.id });
+      assert.equal(
+        game.players.find((p) => p.id === player.id)!.avatar,
+        unused,
+      );
+      const taken = await call('/api/game', token, {
+        action: 'setAvatar',
+        avatar: game.players.find((p) => p.id !== player.id)!.avatar,
+        pov: player.id,
+        version: game.version,
+      });
+      assert.equal(taken.status, 400);
+      assert.match(taken.data.error, /already taken/);
+      const locked = await call('/api/game', token, {
+        action: 'setAvatar',
+        avatar: unused,
+        version: game.version,
+      });
+      assert.equal(locked.status, 400);
+      assert.match(locked.data.error, /only be changed in the lobby/);
+    },
+  );
 });
