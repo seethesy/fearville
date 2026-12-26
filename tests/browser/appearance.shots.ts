@@ -120,7 +120,7 @@ test('Play', async ({ page }) => {
   expect(demo.ok(), await demo.text()).toBe(true);
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'Your tables' }),
+    page.getByRole('button', { name: 'Host a Table' }),
   ).toBeVisible();
   await shot(page, 'play');
 });

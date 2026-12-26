@@ -128,14 +128,37 @@ function Fire() {
   );
 }
 
+/** The parts of the gate's picture that move as it opens. */
+export const GATE = {
+  scene: '.scene[data-place="gate"]',
+  left: '.scene-gate-left',
+  right: '.scene-gate-right',
+  light: '.scene-gate-light',
+} as const;
+
 const PICTURES: Record<Place, () => ReactNode> = {
-  // The two leaves hang in front of the town and behind the arch, so the
-  // gate can open.
+  // The two leaves hang in front of the town and behind the arch, half of the
+  // crest on each. They stand closed; components/hub/play/gate-walk.tsx opens
+  // them (`GATE`).
   gate: () => (
     <>
       <Art src="gate.webp" at={[0, 0, 390, 470]} />
-      <Art src="gate-left.webp" at={[80, 132, 115, 222]} />
-      <Art src="gate-right.webp" at={[195, 132, 115, 222]} />
+      <div className="scene-gate">
+        <i
+          className="scene-at scene-gate-light"
+          style={style({ '--x': 45, '--y': 100, '--w': 300, '--h': 300 })}
+        />
+        <Art
+          className="scene-gate-left"
+          src="gate-left.webp"
+          at={[80, 132, 115, 222]}
+        />
+        <Art
+          className="scene-gate-right"
+          src="gate-right.webp"
+          at={[195, 132, 115, 222]}
+        />
+      </div>
       <Art src="gate-arch.webp" at={[0, 0, 390, 350]} />
       <Fog top={268} height={90} />
       <Lantern x={68} y={186} />

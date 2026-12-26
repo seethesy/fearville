@@ -2,9 +2,10 @@
 // the Village Square in the lobby (text both ways, a report dialog that
 // Cancel leaves empty, the Storyteller's announcement and controls), and a
 // Discovery house (a private conversation the Storyteller cannot read, and
-// the Storyteller closing the house), then the Play page's checkbox that
-// makes a table an Online Play table. The Storyteller is the staging demo
-// account, because fixture tables are Sandbox tables and have no Online Play.
+// the Storyteller closing the house), then the same Square for a Storyteller
+// on a phone. The server makes the tables: the Play page does not offer Online
+// Play. The Storyteller is the staging demo account, because fixture tables are
+// Sandbox tables and have no Online Play.
 import {
   expect,
   test,
@@ -272,27 +273,13 @@ test('during Discovery a player talks in their own house, the Storyteller reads 
   }
 });
 
-test('ticking Online Play before Host a game gives the table its Village Square', async ({
+test('a table made as an Online Play table opens with its Village Square on a phone', async ({
   page,
 }) => {
   await skipTutorials(page);
   await page.setViewportSize(PHONE);
-  await page.context().setExtraHTTPHeaders(address());
-  // The synthetic staging demo account signs in without a provider.
-  const demo = await page.request.post('/api/staging', {
-    data: { action: 'demo' },
-  });
-  expect(demo.ok(), await demo.text()).toBe(true);
-  await page.goto('/');
-
-  // Off until ticked, in the same panel as the two ways to run a table.
-  const run = page.getByRole('region', { name: 'Run a table' });
-  const online = run.getByRole('checkbox', { name: /^Online Play/ });
-  await expect(online).not.toBeChecked();
-  await online.check();
-  await expectNoSidewaysScroll(page);
-  await run.getByRole('button', { name: /^Host a game/ }).click();
-  await page.waitForURL('**/table');
+  await createLobby(page, 'Phone Storyteller', { online: true });
+  await page.goto('/table');
   await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
 
   await openTab(page, 'Messages');

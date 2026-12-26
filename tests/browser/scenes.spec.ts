@@ -153,8 +153,8 @@ test('a page works under the plain night sky when its pictures fail', async ({
   await page.goto('/');
   await expect(page.locator('.scene-picture')).toBeEmpty();
   await expect(page.locator('.scene-moon')).toBeHidden();
-  await page.getByRole('textbox', { name: 'Session code' }).fill('ABCDEF');
-  await expect(page.getByRole('textbox', { name: 'Session code' })).toHaveValue(
+  await page.getByRole('textbox', { name: 'Enter A Code' }).fill('ABCDEF');
+  await expect(page.getByRole('textbox', { name: 'Enter A Code' })).toHaveValue(
     'ABCDEF',
   );
 });

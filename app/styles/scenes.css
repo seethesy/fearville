@@ -169,6 +169,32 @@
   );
 }
 
+/* The town gate: two leaves on their hinges, and the light of the town that
+   shows once they part. */
+.scene-gate {
+  position: absolute;
+  inset: 0;
+  perspective: calc(620 * var(--u));
+  perspective-origin: 50% calc(250 * var(--u));
+}
+.scene-gate-left {
+  transform-origin: calc(11 * var(--u)) 50%;
+}
+.scene-gate-right {
+  transform-origin: calc(104 * var(--u)) 50%;
+}
+.scene-gate-light {
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--gold-top),
+    color-mix(in srgb, var(--gold) 63%, transparent) 26%,
+    color-mix(in srgb, var(--fire) 19%, transparent) 52%,
+    transparent 70%
+  );
+  opacity: 0;
+}
+
 .scene-fog {
   position: absolute;
   left: calc(-90 * var(--u));
@@ -399,15 +425,15 @@
   overflow-x: clip;
 }
 .hub-title h1,
+.play-code h2,
 .puzzle-play-title,
-.entry-intro p,
 .hub .shell-footer,
 .hub .shell-main > :is(p, output, .quiet-link, .account-tabs) {
   position: relative;
 }
 .hub-title h1::before,
+.play-code h2::before,
 .puzzle-play-title::before,
-.entry-intro p::before,
 .hub .shell-footer::before,
 .hub .shell-main > :is(p, output, .quiet-link, .account-tabs)::before {
   content: '';
@@ -436,12 +462,6 @@
 @media (min-width: 801px) {
   .shell > .scene {
     --scene-shift: calc(var(--nav-width) / 2);
-  }
-}
-/* The guest home keeps the crest clear of its join panel. */
-@media (min-width: 801px) {
-  .public-home > .scene {
-    --scene-shift: -8.6vw;
   }
 }
 @media print {
