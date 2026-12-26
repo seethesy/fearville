@@ -889,8 +889,8 @@
   }
 }
 @media (max-width: 600px) {
-  /* The board runs over the panel's padding and border, so that a block of
-     a 7 by 7 board is still 44px across. */
+  /* The board runs over the panel's padding, so that a block of a 7 by 7
+     board is still 44px across. */
   .puzzle-player .escape-puzzle {
     align-self: stretch;
     margin-inline: -11px;
@@ -915,7 +915,7 @@
 /* The smallest phones: the board runs to the edges of the screen. */
 @media (max-width: 389px) {
   .puzzle-player .escape-puzzle {
-    margin-inline: -23px;
+    margin-inline: -22px;
   }
 }
 

@@ -222,10 +222,10 @@ test('from home through every main tab and into a puzzle the same track plays wi
     name: 'Main navigation',
   });
   for (const tab of ['Social', 'Rules', 'Profile', 'Play', 'Puzzles']) {
-    await navigation.getByRole('link', { name: tab, exact: true }).click();
-    await expect(
-      navigation.getByRole('link', { name: tab, exact: true }),
-    ).toHaveAttribute('aria-current', 'page');
+    // Social's name goes on with its count of waiting requests.
+    const link = navigation.getByRole('link', { name: new RegExp(`^${tab}`) });
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'page');
     await goesOn(tab);
   }
   await startFromCard(page, 'board');
@@ -376,6 +376,7 @@ test('muting during a track and unmuting it downloads nothing new', async ({
 }) => {
   await controlTime(page);
   await skipTutorials(page);
+  await watchMusic(page);
   await page.setViewportSize(PHONE);
   await createLobby(page, 'Muting Storyteller');
   await saveSettings(page, { music: 40 });
@@ -387,7 +388,9 @@ test('muting during a track and unmuting it downloads nothing new', async ({
     });
     await page.goto('/table');
     await tapTable(page);
-    await expect.poll(() => downloads).toBe(1);
+    // A track still arriving is dropped at a mute: wait until it plays.
+    await playsPast(page, 0);
+    expect(downloads).toBe(1);
     const dialog = await openSettings(page);
     const slider = dialog.getByRole('slider', { name: 'Music volume' });
     await dialog.getByRole('button', { name: 'Mute music' }).click();
