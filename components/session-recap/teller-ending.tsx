@@ -91,7 +91,8 @@ export function StorytellerEnding({
           )}
         </WinnersBox>
         {recap.voting && (
-          <MvpVote game={game} recap={recap} refresh={refresh} />
+          // A new key, so a corrected ending repeats no refused vote.
+          <MvpVote key={recap.winner} {...{ game, recap, refresh }} />
         )}
         <Ran game={game} recap={recap} />
         <InlineFeedback

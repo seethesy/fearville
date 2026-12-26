@@ -1,52 +1,92 @@
-- dialog "Good Wins":
-  - heading "Good Wins" [level=2]
-  - paragraph: The Traveler Player 9 (Guardian) also wins.
-  - paragraph: /Game length [\d,.]+[bkmBKM]+ \d+[hmsp]+/
-  - paragraph:
-    - strong: Choose your MVPs.
-    - text: 3 of 3 votes remaining. Choose up to three different players. Tap one again to take the vote back.
-  - group "MVP candidates":
-    - text: ""
-    - button "Player 1 Judge Good":
+- button "Copy table code QAENDQ"
+- group: /\d+ alive/
+- heading "Good Wins" [level=1]
+- region "Winners":
+  - heading "Winners" [level=2]
+  - text: /Game length [\d,.]+[bkmBKM]+ \d+[hmsp]+/
+  - list:
+    - listitem:
+      - strong: Player 1
+      - text: Judge
+    - listitem:
+      - strong: Player 2
+      - text: Vigilante
+    - listitem:
+      - strong: Player 3
+      - text: Magistrate
+    - listitem:
+      - strong: Player 4
+      - text: Librarian
+    - listitem:
+      - strong: Player 5
+      - text: Mortician
+    - listitem:
+      - strong: Player 6
+      - text: Mayor
+    - listitem:
+      - strong: Player 7
+      - text: Tracker
+    - listitem:
+      - strong: Player 8
+      - text: Carpenter
+    - listitem:
+      - strong: Player 9
+      - text: Guardian Traveler
+  - button "Correct the winner"
+- region "Choose your MVPs":
+  - heading "Choose your MVPs" [level=2]
+  - status: 3 votes left
+  - group "Choose your MVPs":
+    - button "Player 1 Judge":
       - strong: Player 1
       - text: ""
-    - button "Player 2 Vigilante Good":
+    - button "Player 2 Vigilante":
       - strong: Player 2
       - text: ""
-    - button "Player 3 Magistrate Good":
+    - button "Player 3 Magistrate":
       - strong: Player 3
       - text: ""
-    - button "Player 4 Librarian Good":
+    - button "Player 4 Librarian":
       - strong: Player 4
       - text: ""
-    - button "Player 5 Mortician Good":
+    - button "Player 5 Mortician":
       - strong: Player 5
       - text: ""
-    - button "Player 6 Mayor Good":
+    - button "Player 6 Mayor":
       - strong: Player 6
       - text: ""
-    - button "Player 7 Tracker Good":
+    - button "Player 7 Tracker":
       - strong: Player 7
       - text: ""
-    - button "Player 8 Carpenter Good":
+    - button "Player 8 Carpenter":
       - strong: Player 8
       - text: ""
-    - button "Player 9 Guardian Traveler":
+    - button "Player 9 Guardian":
       - strong: Player 9
       - text: ""
-    - button /Player \d+ Succubus Evil/:
+    - button /Player \d+ Succubus/:
       - strong: /Player \d+/
       - text: ""
-    - button /Player \d+ Gargoyle Evil/:
+    - button /Player \d+ Gargoyle/:
       - strong: /Player \d+/
       - text: ""
-    - button /Player \d+ Monster Evil/:
+    - button /Player \d+ Monster/:
       - strong: /Player \d+/
       - text: ""
-  - heading "Rate your Storyteller" [level=3]
-  - paragraph:
-    - link "Sign in":
-      - /url: /account
-    - text: and save this seat to rate the Storyteller and keep this game in your record.
-  - button "Return home"
-  - button "Return to lobby"
+- complementary "How was running the game?":
+  - heading "How was running the game?" [level=3]
+  - button "Dismiss"
+  - text: How much did you enjoy running this script? *
+  - group "How much did you enjoy running this script?":
+    - text: ""
+    - radio "1 of 5 stars"
+    - radio "2 of 5 stars"
+    - radio "3 of 5 stars"
+    - radio "4 of 5 stars"
+    - radio "5 of 5 stars"
+- region "Puzzles":
+  - link "Puzzle Room":
+    - /url: /puzzles?from=table
+- button "See the full recap"
+- button "Return home"
+- button "Return to lobby"
