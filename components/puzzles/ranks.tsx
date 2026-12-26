@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Crown } from 'lucide-react';
 import { BubblePicker } from '@/components/bubble-picker';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { CAMPAIGN_GAMES, type RankRow } from '@/lib/puzzles/types';
@@ -23,20 +23,31 @@ const audiences = [
   { value: 'everyone', label: 'Everyone' },
 ];
 type List = { rows: RankRow[]; more: boolean; own?: RankRow };
-function Rank({ row, time }: { row: RankRow; time: boolean }) {
+function Rank({
+  row,
+  time,
+  podium = false,
+}: {
+  row: RankRow;
+  time: boolean;
+  podium?: boolean;
+}) {
   return (
     <div className="rank-player" data-mine={row.mine || undefined}>
-      <span aria-label={'Place ' + row.place}>{row.place}</span>
+      {podium && row.place === 1 && <Crown aria-hidden="true" />}
       <PlayerAvatar avatar={row.avatar ?? undefined} id={row.name} />
       <span>
         {row.name}
         {!!row.mine && ' (you)'}
       </span>
-      <strong>
-        {time
-          ? clockText(Math.round(row.value))
-          : Math.round(row.value).toLocaleString('en-US')}
-      </strong>
+      <div className="rank-step">
+        <span aria-label={'Place ' + row.place}>{row.place}</span>
+        <strong>
+          {time
+            ? clockText(Math.round(row.value))
+            : Math.round(row.value).toLocaleString('en-US')}
+        </strong>
+      </div>
     </div>
   );
 }
@@ -86,12 +97,16 @@ function Standings({
   return (
     <>
       {!page && (
-        <div className="rank-podium">{list.rows.slice(0, 3).map(entry)}</div>
+        <div className="rank-podium">
+          {list.rows.slice(0, 3).map((row, index) => (
+            <Rank key={index} row={row} time={time} podium />
+          ))}
+        </div>
       )}
       <div className="rank-list">
         {list.rows.slice(page ? 0 : 3).map(entry)}
       </div>
-      {list.own && (
+      {list.own && !list.rows.some((row) => row.mine) && (
         <div className="rank-self">
           <Rank row={list.own} time={time} />
         </div>
@@ -168,6 +183,7 @@ export function Ranks({ initial }: { initial?: Pattern }) {
           label="Rank by"
           kind="plain"
           dropdown
+          hideLabel
           options={metrics}
           value={metric}
           onChange={(v) => {
@@ -179,6 +195,7 @@ export function Ranks({ initial }: { initial?: Pattern }) {
           label="Level"
           kind="plain"
           dropdown
+          hideLabel
           options={levels}
           value={level}
           onChange={(v) => {
@@ -190,6 +207,7 @@ export function Ranks({ initial }: { initial?: Pattern }) {
           label="Players"
           kind="plain"
           dropdown
+          hideLabel
           options={audiences}
           value={players}
           onChange={(v) => {

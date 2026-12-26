@@ -60,8 +60,24 @@ for (const width of [320, 390, 1280])
   test('ranks keyboard filters at ' + width, async ({ page }) => {
     await skipTutorials(page);
     await page.setViewportSize({ width, height: 820 });
+    await page.route('**/api/puzzles/attempts?ranks*', (route) =>
+      route.fulfill({
+        json: {
+          rows: ['Raven', 'Owl', 'Crow', 'Wren'].map((name, i) => ({
+            name,
+            place: i + 1,
+            value: 123456 - i,
+            mine: i === 1,
+          })),
+          more: false,
+        },
+      }),
+    );
     await page.goto('/puzzles');
     await page.getByRole('button', { name: 'Ranks', exact: true }).click();
+    await expect(page.locator('.rank-podium .rank-player')).toHaveCount(3);
+    await expect(page.locator('.rank-list')).toContainText('Wren');
+    await expect(page.getByText('Owl (you)')).toHaveCount(1);
     for (const name of ['Rank by', 'Level', 'Players']) {
       const button = page.getByRole('button', {
         name: new RegExp('^' + name + ':'),
