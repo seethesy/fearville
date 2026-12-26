@@ -193,37 +193,20 @@
   background: color-mix(in srgb, var(--night) 72%, transparent);
   color: var(--foreground);
 }
-.timer-actions {
-  grid-column: 3;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-}
-@media (min-width: 801px) and (max-width: 1150px) {
-  .timer-actions {
-    grid-column: 1 / -1;
-    justify-content: center;
-  }
-}
 @media (max-width: 800px) {
   .phase-band {
     grid-template-columns: minmax(0, 1fr);
     margin: 0 0 66px;
     padding: 2px 0 0;
   }
-  .phase-band:has(.timer-actions) {
+  .phase-band:has(.clock-controls) {
     margin-bottom: 40px;
   }
   .phase-band[data-page] {
     margin-bottom: 18px;
   }
-  .phase-banner,
-  .timer-actions {
+  .phase-banner {
     grid-column: 1;
-  }
-  .timer-actions {
-    justify-content: center;
   }
   .table-clock strong {
     font-size: 1.625rem;

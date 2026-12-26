@@ -113,7 +113,7 @@ const card = (page: Page) => page.getByTestId('title-card');
 
 /** The day ends with no nomination: the Execution review, then the night. */
 async function startNight(page: Page) {
-  await page.getByRole('button', { name: 'Close nominations' }).click();
+  await page.getByRole('button', { name: 'End the day' }).click();
   await expect(heading(page)).toHaveText('Execution review');
   await page.getByRole('button', { name: 'Start the night' }).click();
 }

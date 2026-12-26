@@ -29,6 +29,7 @@ export function setPhase(g: Game, phase: Phase, at: number, seconds?: number) {
     delete g.storyNotes;
   }
   g.phase = phase;
+  delete g.nightChoicePausedAt;
   if (phase === 'ended') {
     g.gameEndedAt ??= at;
     g.players.forEach((p) => (p.publicAlive = p.alive));

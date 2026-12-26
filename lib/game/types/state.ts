@@ -28,7 +28,7 @@ export const phaseName: Record<Phase, string> = {
 export const dayStep: Partial<Record<Phase, string>> = {
   discovery: 'Start discussion',
   discussion: 'Open nominations',
-  nomination: 'Close nominations',
+  nomination: 'End the day',
   defense: 'Open voting',
   voting: 'Close voting',
   dayReview: 'Start the night',
@@ -524,6 +524,12 @@ export type Game = {
   nightIntroductions?: Record<string, { id: string; text: string }>;
   nightChoiceDeadlines?: Record<string, number>;
   nightChoiceDeadline?: number;
+  /**
+   * When the Storyteller paused tonight's choice time. Every deadline still
+   * ahead at that moment stands still until they resume, which moves it on
+   * by as long as the pause lasted (lib/game/rules/choice-clock.ts).
+   */
+  nightChoicePausedAt?: number;
   nightChoiceRound?: string;
   nightChoiceTasks?: {
     key: string;
@@ -615,6 +621,8 @@ export type Control = {
   submitLabel?: string;
   /** Why the control cannot be used yet. It shows disabled, with this beside it. */
   reason?: string;
+  /** The table waits for this: a player declared, or owes a declaration. */
+  waiting?: true;
 };
 export const uuid = () => crypto.randomUUID();
 export function newOnline(): OnlineState {

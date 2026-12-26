@@ -11,7 +11,9 @@ import {
 } from 'lucide-react';
 import { UiText } from '@/components/ui-text';
 import { showNotice } from '@/components/short-notice';
+import { ClockControls } from './clock-controls.tsx';
 import { type TableContext } from './display.tsx';
+import { DAY_PHASES } from './next-action.ts';
 import { SeatedChip } from './seated-chip.tsx';
 import { usePhaseSign } from './moments.tsx';
 import { PhaseSign } from './phase-sign.tsx';
@@ -23,21 +25,21 @@ import {
 } from './phase.ts';
 import { pageTitle } from './tabs.ts';
 
-const TIMER_ACTIONS = ['pause', 'resume', 'extend'];
-
 /**
  * What stands over the table's scene. On the game itself: the code, the day
  * and the head count in one row, then the phase as the page's title with
  * nothing written under it. On the table's other pages the title is the
  * page's own, and the row starts with the way back to the game. The
- * Storyteller's timer controls follow on every page. In their lobby the
- * code has the seated count beside it.
+ * Storyteller's clock follows, except by day on the game itself, where the
+ * day card holds it. In their lobby the code has the seated count beside it.
  */
 export function PhaseBanner({
   game,
   timer,
   clock,
-  button,
+  submit,
+  controlPending,
+  socket,
   refresh,
   tab,
   setActiveTab,
@@ -47,7 +49,9 @@ export function PhaseBanner({
   | 'game'
   | 'timer'
   | 'clock'
-  | 'button'
+  | 'submit'
+  | 'controlPending'
+  | 'socket'
   | 'refresh'
   | 'tab'
   | 'setActiveTab'
@@ -57,9 +61,6 @@ export function PhaseBanner({
   const page = tab === 'flow' ? null : pageTitle(game, tab);
   // A new phase by day: its sign drops in, and the title follows it.
   const sign = usePhaseSign(game, title);
-  const controls = game.host
-    ? game.controls.filter((c) => TIMER_ACTIONS.includes(c.action))
-    : [];
   return (
     <div
       className={sign && !page ? 'phase-band is-changing' : 'phase-band'}
@@ -95,10 +96,10 @@ export function PhaseBanner({
         <h1>{page ?? title}</h1>
         {detail && !page && <p className="phase-detail">{detail}</p>}
       </div>
-      {controls.length > 0 && (
-        <div className="timer-actions" data-tutorial="timer-actions">
-          {controls.map((c) => button(c))}
-        </div>
+      {(page || !DAY_PHASES.includes(game.phase)) && (
+        <ClockControls
+          {...{ game, timer, clock, submit, controlPending, socket }}
+        />
       )}
     </div>
   );

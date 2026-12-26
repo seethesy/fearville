@@ -15,6 +15,7 @@ import { riteReady, resolveRite } from '../../rite/engine.ts';
 import { requireThat, enforce, log, person, nameOf } from './shared.ts';
 import { setPhase, tasks, winHints } from './lifecycle.ts';
 import { tally } from './voting.ts';
+import { clockCommand } from './clock.ts';
 /**
  * Ends the night: applies what waits for morning, announces the night's
  * deaths and opens Discovery. Every night task must be done, unless the
@@ -60,43 +61,9 @@ export function phaseCommand(
 ): string | undefined {
   switch (c.action) {
     case 'pause':
-      if (c.phaseToken !== undefined)
-        requireThat(
-          c.phaseToken === `${g.day}:${g.night}:${g.phase}`,
-          'The phase changed. Review this timer again.',
-        );
-      requireThat(g.deadline !== null, 'No running timer.');
-      g.remaining = Math.max(0, Math.ceil((g.deadline - now) / 1000));
-      g.deadline = null;
-      return 'Pause the shared timer for everyone.';
-
     case 'resume':
-      if (c.phaseToken !== undefined)
-        requireThat(
-          c.phaseToken === `${g.day}:${g.night}:${g.phase}`,
-          'The phase changed. Review this timer again.',
-        );
-      requireThat(g.deadline === null && g.remaining > 0, 'No paused timer.');
-      g.deadline = now + g.remaining * 1000;
-      return 'Resume the shared timer.';
-
     case 'extend':
-      if (c.phaseToken !== undefined)
-        requireThat(
-          c.phaseToken === `${g.day}:${g.night}:${g.phase}`,
-          'The phase changed. Review this timer again.',
-        );
-      requireThat(g.timers[g.phase], 'This phase has no timer.');
-      {
-        const seconds = Number(c.seconds);
-        requireThat(
-          Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600,
-          'Add 1–3600 seconds.',
-        );
-        if (g.deadline !== null) g.deadline += seconds * 1000;
-        else g.remaining += seconds;
-        return `Add ${seconds} seconds.`;
-      }
+      return clockCommand(g, c, now);
 
     case 'advance': {
       requireThat(

@@ -22,12 +22,13 @@ export function tableDisplay(
     ? game.nightChoiceDeadline
     : game.deadline;
 
+  // What a stopped clock keeps: the night choices' time, or the phase's own.
+  const remaining = game.nightChoicePaused ?? game.remaining;
+
   const seconds = Math.max(
     0,
     Math.ceil(
-      displayDeadline
-        ? (displayDeadline - now - offset) / 1000
-        : game.remaining,
+      displayDeadline ? (displayDeadline - now - offset) / 1000 : remaining,
     ),
   );
 
@@ -39,7 +40,7 @@ export function tableDisplay(
     running: !!displayDeadline,
     nightChoices: nightWindowActive,
     seconds,
-    remaining: game.remaining,
+    remaining,
   });
 
   const name = (id: string) =>
@@ -87,7 +88,7 @@ export function tableDisplay(
         disabled={
           !socket.connected ||
           pending !== 'idle' ||
-          (nightWindowActive &&
+          ((nightWindowActive || !!game.nightChoicePaused) &&
             ['night', 'nightSkip', 'dawn'].includes(c.action))
         }
       >

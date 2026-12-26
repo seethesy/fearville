@@ -326,6 +326,7 @@ export function executeSeatCommand(
     requireThat(index >= 0, 'No saved decision to restore.');
     const entry = g.history[index];
     const state = savedGame(entry.before);
+    const heldNight = g.nightChoicePausedAt !== undefined;
     // Names belong to the current membership, including snapshots stored
     // separately from the live table before a member was renamed.
     state.hostName = g.hostName;
@@ -350,6 +351,8 @@ export function executeSeatCommand(
       g.remaining = Math.max(1, Math.ceil((g.deadline - entry.at) / 1000));
       g.deadline = null;
     }
+    // So does a pause of the night choices: they keep the time they had.
+    if (heldNight && g.phase === 'night') g.nightChoicePausedAt ??= entry.at;
     message(
       g,
       'all',

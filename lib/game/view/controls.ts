@@ -13,7 +13,7 @@ import { check, select, overrideFields, input, voteChoice } from './fields.ts';
 import { hostPhaseControls } from './host.ts';
 import { hostSeatControls } from './seats.ts';
 import { automaticLobbyIssue, organizes } from '../storyteller/table.ts';
-export function controls(g: Game, a: Actor): Control[] {
+export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
   const SR = scriptRoles(g.script);
   const roleOptions = SR.map((r) => ({ value: r.id, label: r.name }));
   const ps = g.players
@@ -80,8 +80,10 @@ export function controls(g: Game, a: Actor): Control[] {
     }
   }
   organizerControls(g, a, result, add);
-  hostPhaseControls(g, a, SR, ps, result, add);
+  hostPhaseControls(g, a, SR, ps, result, add, now);
   hmsControls(g, a, ps, add);
+  if (a.host)
+    for (const c of result) if (waitsForStoryteller(g, c)) c.waiting = true;
   const me = g.players.find((p) => p.id === a.id);
   if (
     g.phase === 'nomination' &&
@@ -89,7 +91,7 @@ export function controls(g: Game, a: Actor): Control[] {
   )
     add(
       'nominate',
-      'Make a nomination',
+      a.host ? 'Enter a nomination' : 'Make a nomination',
       'Each living player may nominate once per day; each player may be nominated once per day.',
       [
         ...(a.host
@@ -189,6 +191,17 @@ export function controls(g: Game, a: Actor): Control[] {
       'Keep this lobby, its players, and seat order for another game. The completed game remains available as a recap.',
     );
   return result;
+}
+
+// Declarations the table waits for: a kill or a pardon a player has made, and
+// the one a Vengeful player owes. A form that only records what might still be
+// declared is not one.
+function waitsForStoryteller(g: Game, c: Control) {
+  return (
+    (c.action === 'vigilante' && !!g.hms?.vigilante) ||
+    (c.action === 'magistrate' && !!g.hms?.magistrate) ||
+    c.action === 'hagDeclare'
+  );
 }
 
 type Add = (

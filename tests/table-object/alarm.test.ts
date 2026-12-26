@@ -2,7 +2,7 @@ import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, expect, test, vi } from 'vitest';
 import { database } from '@/db';
 import { TABLE_RETENTION } from '@/lib/game/table-object';
-import type { Game } from '@/lib/game/types';
+import type { Command, Game } from '@/lib/game/types';
 import { openTable } from './table';
 
 afterEach(() => vi.useRealTimers());
@@ -67,4 +67,41 @@ test('a table nobody has used for the whole retention time is deleted everywhere
       .bind(table.code)
       .first(),
   ).toBeNull();
+});
+
+test('the Storyteller’s clock moves the alarm: paused it waits, resumed it has what was left, and zero ends the phase', async () => {
+  const table = await openTable('discovery', timed);
+  const start = (await table.stored())!.game.deadline! - 60_000;
+  const act = (command: Command) =>
+    table.act(table.host, { phaseToken: '1:1:discovery', ...command });
+  clock(start + 10_000);
+  await act({ action: 'pause' });
+  expect(await table.wakesAt()).toBeGreaterThan(start + 3_600_000);
+  await act({ action: 'extend', seconds: -15 });
+  await act({ action: 'extend', seconds: 15 });
+
+  clock(start + 500_000);
+  await act({ action: 'resume' });
+  expect((await table.stored())!.game.deadline).toBe(start + 550_000);
+  expect(await table.wakesAt()).toBe(start + 550_000);
+  for (let i = 0; i < 3; i++) await act({ action: 'extend', seconds: -15 });
+  expect(await table.wakesAt()).toBe(start + 505_000);
+  await act({ action: 'extend', seconds: -15 });
+  const { game } = (await table.stored())!;
+  expect(game.phase).toBe('discussion');
+  expect(game.deadline).toBe(start + 500_000 + 120_000);
+});
+
+test('a pause of the night choices keeps the alarm away until the Storyteller resumes', async () => {
+  const table = await openTable('night-1', (game, now) => {
+    game.nightChoiceDeadline = now + 60_000;
+  });
+  const start = (await table.stored())!.game.nightChoiceDeadline! - 60_000;
+  expect(await table.wakesAt()).toBe(start + 60_000);
+  clock(start + 20_000);
+  await table.act(table.host, { action: 'pause', phaseToken: '0:1:night' });
+  expect(await table.wakesAt()).toBeGreaterThan(start + 3_600_000);
+  clock(start + 300_000);
+  await table.act(table.host, { action: 'resume', phaseToken: '0:1:night' });
+  expect(await table.wakesAt()).toBe(start + 340_000);
 });

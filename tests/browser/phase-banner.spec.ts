@@ -186,11 +186,10 @@ for (const [label, viewport] of [
       else
         expect(clockBox!.x + clockBox!.width).toBeLessThanOrEqual(titleBox!.x);
       await expect(
-        page.getByRole('button', { name: 'Pause timer' }),
+        page.getByRole('button', { name: /^Pause timer, 1:3\d left$/ }),
       ).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: 'Add time' }),
-      ).toBeVisible();
+      for (const name of ['15 seconds less', '15 seconds more'])
+        await expect(page.getByRole('button', { name })).toBeVisible();
       if (viewport === PHONE)
         expect(await bannerBottom(page)).toBeLessThan(PHONE.height * 0.2);
 
@@ -302,7 +301,7 @@ for (const [label, viewport] of [
       await expect(open_).toHaveCount(0);
       await expect(sign(page)).toHaveCSS('pointer-events', 'none');
       // Pressed while the sign still hangs there.
-      await page.getByRole('button', { name: 'Close nominations' }).click();
+      await page.getByRole('button', { name: 'End the day' }).click();
       await expect(heading(page)).toHaveText('Execution review');
     });
 

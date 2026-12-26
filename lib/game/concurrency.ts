@@ -126,6 +126,7 @@ export function decidedOn(g: Game): string {
     'remaining',
     'nominationRemaining',
     'nightChoiceDeadline',
+    'nightChoicePausedAt',
     'nightChoiceDeadlines',
   ] as const)
     delete table[key];

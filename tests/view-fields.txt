@@ -177,6 +177,7 @@ nightChoice.round: string
 nightChoice.task: string
 nightChoice.text: boolean
 nightChoiceDeadline: null | number
+nightChoicePaused: null
 nightConfirmation: null
 nightIntroduction: null | object
 nightIntroduction.id: string
@@ -621,6 +622,7 @@ messages[].to: string
 night: number
 nightChoice: null
 nightChoiceDeadline: null | number
+nightChoicePaused: null
 nightConfirmation: null | object
 nightConfirmation.ability: string
 nightConfirmation.choice: null | object
@@ -996,6 +998,7 @@ roleSet.curses[]: string
 roleSet.preset: null | string
 roleSet.roles: array
 roleSet.roles[]: string
+rulesWinner: null
 sandbox: boolean
 sandboxHost: boolean
 script: string

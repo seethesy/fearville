@@ -22,6 +22,8 @@ import {
   type PendingActions,
   type Prediction,
 } from './pending.ts';
+/** What moves the clock: the time on screen is its answer. */
+const CLOCK_ACTIONS = new Set(['pause', 'resume', 'extend']);
 export function useTableState() {
   const [serverGame, setGame] = useState<GameView | null>(null),
     [error, setError] = useState(''),
@@ -350,7 +352,8 @@ export function useTableState() {
         (!isTableSpeaker(game) || latestGame.current?.phase === game?.phase)
       )
         playSound(sound);
-      setNotice(data.summary);
+      // The clock itself answers a tap on it.
+      if (!CLOCK_ACTIONS.has(control.action)) setNotice(data.summary);
       ok = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Action failed.');

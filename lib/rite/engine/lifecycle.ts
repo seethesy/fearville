@@ -9,6 +9,7 @@ import {
 } from '../generation-settings.ts';
 import { sameSolution } from '../grid.ts';
 import { check } from './setup.ts';
+import { riteHeld, riteNow } from './lock.ts';
 import {
   finishVote,
   nextTurn,
@@ -16,8 +17,9 @@ import {
   settleBoards,
   turnOrder,
 } from './night.ts';
-export function tickRite(g: Game, now: number) {
+export function tickRite(g: Game, at: number) {
   const r = g.rite;
+  const now = riteNow(g, at);
   let changed = !!r && settleBoards(r);
   // Existing sessions may still carry turn and window deadlines from the
   // former timed Rite. Migrate them once so a live puzzle reopens immediately.
@@ -140,7 +142,7 @@ export function riteReady(g: Game, now: number) {
   if (!r?.config.enabled || r.status !== 'open') return true;
   return (
     !r.pendingRedeal?.length &&
-    (r.timerless || r.windowEnd === undefined || now >= r.windowEnd)
+    (r.timerless || r.windowEnd === undefined || riteNow(g, now) >= r.windowEnd)
   );
 }
 // A grid vigil completes when more than half of the members still at the
@@ -215,7 +217,8 @@ export function riteDeadlines(g: Game) {
     g.phase !== 'night' ||
     !r?.config.enabled ||
     r.status !== 'open' ||
-    r.timerless
+    r.timerless ||
+    riteHeld(g)
   )
     return [];
   const times: number[] = [r.lockUntil ?? 0, r.windowEnd ?? 0];

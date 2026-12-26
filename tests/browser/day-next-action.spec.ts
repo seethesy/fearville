@@ -4,7 +4,7 @@
 // cannot be pressed shows disabled with its reason. Every other control of
 // the phase stays on the page as a secondary action. Phone (390×844) and
 // desktop (1440×900), drawn as a real table: no Sandbox point-of-view
-// toolbar, with the timer buttons in the banner.
+// toolbar, with the clock's three buttons in the card.
 import {
   expect,
   test,
@@ -21,6 +21,7 @@ type View = {
   sandbox?: boolean;
   sandboxHost?: boolean;
   phase?: string;
+  remaining?: number;
   controls?: {
     action: string;
     title: string;
@@ -30,8 +31,12 @@ type View = {
   }[];
 };
 
-// Controls that live on another tab: Messages, Seats and Controls.
+// Controls that live on another tab (Messages, Seats and Controls), and the
+// clock's, which are three buttons with names of their own.
 const ELSEWHERE = [
+  'pause',
+  'resume',
+  'extend',
   'chat',
   'claimSeat',
   'leaveSeat',
@@ -48,19 +53,19 @@ const ELSEWHERE = [
 const DAY = [
   ['discovery', 'Discovery', 'Start discussion'],
   ['discussion', 'Discussion', 'Open nominations'],
-  ['nomination', 'Nominations', 'Close nominations'],
+  ['nomination', 'Nominations', 'End the day'],
   ['defense', 'Defense', 'Open voting'],
   ['voting', 'Voting', 'Close voting'],
   ['day-review', 'Execution review', 'Start the night'],
 ] as const;
 
 const card = (page: Page) => page.locator('section.next-action');
-const step = (page: Page) => card(page).getByRole('button');
+const step = (page: Page) => card(page).getByRole('button').first();
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 
 /**
- * Show the Sandbox table as a real one: no point-of-view toolbar, and the
- * banner's Pause timer and Add time. `table.view` is the last view drawn;
+ * Show the Sandbox table as a real one: no point-of-view toolbar, and a
+ * paused clock with its three buttons. `table.view` is the last view drawn;
  * `table.offline` drops the socket and refuses new ones; `table.reason`
  * adds a reason to a control, as the server sends one.
  */
@@ -75,11 +80,23 @@ async function realTable(page: Page) {
     if (!view.host || !Array.isArray(view.controls)) return view;
     view.sandbox = false;
     view.sandboxHost = false;
-    if (view.phase !== 'lobby' && view.phase !== 'ended')
+    if (view.phase !== 'lobby' && view.phase !== 'ended') {
+      view.remaining = 75;
       view.controls.push(
-        { action: 'pause', title: 'Pause timer', description: '', fields: [] },
-        { action: 'extend', title: 'Add time', description: '', fields: [] },
+        {
+          action: 'resume',
+          title: 'Resume timer',
+          description: '',
+          fields: [],
+        },
+        {
+          action: 'extend',
+          title: 'Change the time',
+          description: '',
+          fields: [],
+        },
       );
+    }
     for (const c of view.controls)
       if (c.action === table.reason?.action) c.reason = table.reason.text;
     table.view = view;
@@ -151,15 +168,16 @@ for (const [label, size] of [
       for (const [fixture, phase, next] of DAY) {
         await open(page, fixture);
         await expect(heading(page)).toHaveText(phase);
-        await expect(card(page).getByRole('heading')).toHaveText(next);
         await expect(step(page)).toHaveAccessibleName(next);
         await expect(step(page)).toBeEnabled();
         await expect(
           page.getByRole('region', { name: 'Sandbox point of view' }),
         ).toHaveCount(0);
         await expect(
-          page.getByRole('button', { name: 'Pause timer' }),
+          card(page).getByRole('button', { name: 'Resume timer, 1:15 left' }),
         ).toBeVisible();
+        for (const name of ['15 seconds less', '15 seconds more'])
+          await expect(card(page).getByRole('button', { name })).toBeVisible();
 
         // AC1: with the page at its top, the card and its button show
         // without scrolling. (A first visit's tutorial may scroll to its own
@@ -201,7 +219,7 @@ for (const [label, size] of [
       for (const [phase, next] of [
         ['Discovery', 'Start discussion'],
         ['Discussion', 'Open nominations'],
-        ['Nominations', 'Close nominations'],
+        ['Nominations', 'End the day'],
         ['Execution review', 'Start the night'],
       ]) {
         await expect(heading(page)).toHaveText(phase);
@@ -226,7 +244,7 @@ for (const [label, size] of [
         await step(page).click();
       }
       await expect(heading(page)).toHaveText('Nominations');
-      await expect(step(page)).toHaveAccessibleName('Close nominations');
+      await expect(step(page)).toHaveAccessibleName('End the day');
       expect(
         await page.evaluate(() => (window as { stayed?: boolean }).stayed),
       ).toBe(true);

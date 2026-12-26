@@ -22,7 +22,7 @@ const next = (g: Game) => {
 const STEPS: [FixtureId, string, string][] = [
   ['discovery', 'Start discussion', 'advance'],
   ['discussion', 'Open nominations', 'advance'],
-  ['nomination', 'Close nominations', 'advance'],
+  ['nomination', 'End the day', 'advance'],
   ['defense', 'Open voting', 'advance'],
   ['voting', 'Close voting', 'advance'],
   ['day-review', 'Start the night', 'finishDay'],
@@ -57,7 +57,7 @@ void test('pressing the step forward moves the day on and names the following st
   assert.deepEqual(labels, [
     'Start discussion',
     'Open nominations',
-    'Close nominations',
+    'End the day',
   ]);
   // Closing nominations opens the day's review, whose step starts the night.
   const c = next(g).day!.next.control!;

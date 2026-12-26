@@ -1,0 +1,277 @@
+/* The Storyteller's day: the clock's three buttons, the card with the next
+   step, what needs them now, and the town. One column on a phone; columns of
+   their own on a computer. */
+.teller-day {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.teller-column {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.teller-column:empty {
+  display: none;
+}
+.teller-day .panel {
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+}
+.teller-day h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+@media (min-width: 1100px) {
+  .teller-day {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .teller-day:has(> .teller-column:empty) {
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  }
+}
+@media (min-width: 801px) and (max-width: 1099px) {
+  .teller-day {
+    grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+    gap: 18px;
+  }
+  .teller-day > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .teller-day:has(> .teller-column:empty) > :nth-child(3) {
+    grid-column: 2;
+  }
+}
+
+/* Fifteen seconds less, pause with the time left, fifteen seconds more. */
+.clock-controls {
+  display: grid;
+  grid-template-columns: 1fr 1.7fr 1fr;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.clock-controls .secondary {
+  min-width: 0;
+  padding: 2px 6px;
+}
+.clock-step {
+  font: 800 1.0625rem var(--font-geist-sans);
+}
+.clock-hold svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.clock-hold .figure {
+  color: var(--gold);
+  font-size: 1.75rem;
+  line-height: 1;
+}
+/* Beside the page's title: at night, and on the table's other pages. */
+.phase-band > .clock-controls {
+  grid-column: 3;
+  align-self: center;
+  justify-self: end;
+  width: min(100%, 300px);
+}
+@media (max-width: 1150px) {
+  .phase-band > .clock-controls {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
+/* The next step. */
+.next-action,
+.winners-prompt {
+  display: grid;
+  gap: 10px;
+}
+.next-action .action-label svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.next-action-reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.next-action-reason svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.next-action .quiet-link {
+  justify-self: center;
+  min-height: 44px;
+  margin: -2px 0 -12px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.winners-prompt {
+  text-align: center;
+}
+
+/* What needs the Storyteller now. */
+.day-needs {
+  display: grid;
+  gap: 12px;
+}
+.need-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.need-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--bright);
+  text-align: left;
+}
+.need-row.is-lit {
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+  color: var(--gold);
+}
+.need-row strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.need-row svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.day-hint {
+  margin: 0;
+  color: var(--soft);
+}
+.day-abilities {
+  display: grid;
+  gap: 8px;
+}
+
+/* The town: three figures, then everyone in seat order. */
+.town-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  margin: 0 0 12px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.town-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.town-figures > div + div {
+  border-left: 1px solid var(--line);
+}
+.town-figures dt {
+  color: var(--mute);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.town-figures dd {
+  margin: 0;
+  color: var(--bright);
+  font-size: 2.125rem;
+  line-height: 1.05;
+}
+.town-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 8px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.town-player {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 78px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: var(--shape-field);
+  background: none;
+  color: var(--bright);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: center;
+}
+@media (hover: hover) {
+  .town-player:hover {
+    background: var(--well);
+  }
+}
+.town-player strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.town-player[data-dead] strong {
+  color: var(--mute);
+}
+.town-player small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+.town-player small[data-curse] {
+  color: var(--curse);
+}
+.town-picture {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 4px;
+}
+.town-picture .portrait-stage {
+  width: 100%;
+  height: 100%;
+}
+.town-role {
+  position: absolute;
+  right: -9px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--slate-end);
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+.town-role svg,
+.town-role img {
+  width: 18px;
+  height: 18px;
+}

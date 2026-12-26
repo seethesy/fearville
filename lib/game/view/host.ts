@@ -24,6 +24,7 @@ import { hmsNightFields, deathControl } from '../hms-view.ts';
 import { bluffsNeeded } from '../rules/setup.ts';
 import { CHARGED, detectiveInPlay } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
+import { clockControls } from './clock.ts';
 import {
   curseVerdict,
   sinfulVerdict,
@@ -82,6 +83,7 @@ export function hostPhaseControls(
   ps: Option[],
   result: Control[],
   add: AddControl,
+  now: number,
 ) {
   if (a.host) {
     if (g.phase === 'lobby') {
@@ -409,41 +411,7 @@ export function hostPhaseControls(
         );
     }
 
-    const phaseToken = `${g.day}:${g.night}:${g.phase}`;
-    if (!g.sandbox && g.deadline !== null)
-      add('pause', 'Pause timer', 'Pause for everyone.', [
-        { key: 'phaseToken', label: '', type: 'hidden', value: phaseToken },
-      ]);
-    else if (!g.sandbox && g.remaining > 0 && g.timers[g.phase])
-      add('resume', 'Resume timer', 'Continue the shared countdown.', [
-        { key: 'phaseToken', label: '', type: 'hidden', value: phaseToken },
-      ]);
-    if (!g.sandbox && g.timers[g.phase]) {
-      add('extend', 'Add time', 'Extend this timer.', [
-        num('seconds', 'Seconds to add', 30),
-        { key: 'phaseToken', label: '', type: 'hidden', value: phaseToken },
-      ]);
-      add(
-        'advance',
-        dayStep[g.phase] ?? 'Advance phase',
-        'End this phase now and advance the game.',
-        [],
-        true,
-      );
-    }
-    if (
-      g.sandbox &&
-      ['discovery', 'discussion', 'nomination', 'defense', 'voting'].includes(
-        g.phase,
-      )
-    )
-      add(
-        'advance',
-        dayStep[g.phase] ?? 'Advance phase',
-        'Sandbox timers are disabled. Advance whenever you are ready.',
-        [],
-        true,
-      );
+    clockControls(g, now, add);
     if (g.phase === 'dayReview') {
       add(
         'finishDay',

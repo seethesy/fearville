@@ -4,17 +4,13 @@ import { TabsContent } from '@/components/ui/tabs';
 import { type TableContext } from './display.tsx';
 import { PlayerLobby } from './lobby.tsx';
 import { HostLobby } from './host-lobby.tsx';
-import { NextActionCard } from './day-card.tsx';
-import { dayNextAction } from './next-action.ts';
+import { DAY_PHASES } from './next-action.ts';
 import { PuzzleRoomRow } from './puzzle-room-row.tsx';
 import { PlayerNight, type Tonight } from './night.tsx';
 import { StorytellerNight } from './night-tasks.tsx';
 import { PlayerGame } from './day.tsx';
 import { DayBallots } from './ballots.tsx';
-import { doomedPlayer } from './doomed.ts';
-import { NomineePicture } from './nominee-picture.tsx';
-import { StorytellerBallot } from './vote.tsx';
-import { readingOut, useVoteResult, VoteResult } from './vote-result.tsx';
+import { StorytellerDay } from './teller-day.tsx';
 export function TableFlow({
   game,
   refresh,
@@ -35,6 +31,9 @@ export function TableFlow({
   controlPending,
   socket,
   open,
+  clock,
+  timer,
+  setChatPlayer,
 }: Pick<
   TableContext,
   | 'game'
@@ -54,12 +53,14 @@ export function TableFlow({
   | 'controlPending'
   | 'socket'
   | 'open'
+  | 'clock'
+  | 'timer'
+  | 'setChatPlayer'
 > & {
   tonight: Tonight;
   /** The server's time now. */
   serverTime: number;
 }) {
-  const result = useVoteResult(game);
   const rite = <NightRite key={`${game.code}:${game.me}:play`} game={game} />;
   // With the Night Rite off the Storyteller's game shows only the Puzzle Room.
   const riteOff =
@@ -161,106 +162,53 @@ export function TableFlow({
         }
       />
     );
-  const voting = !!game.active && game.phase === 'voting';
-  // A vote that has just closed keeps its panel while its count plays; the
-  // step that acts on it waits for the verdict.
-  const shown = result?.ballot ?? game.active;
-  // By day the next action leads the page in its own card, as the page's one
-  // primary button; the phase's other controls follow here as secondary. The
-  // vote grid sets any player's vote, so the Storyteller's own vote dialog is
-  // not offered beside it.
-  const day = dayNextAction(game.phase, core);
-  const actions = (day ? day.rest : core).filter((c) => c.action !== 'vote');
-  const page = (
-    <>
+  if (DAY_PHASES.includes(game.phase))
+    return (
+      <StorytellerDay
+        {...{
+          game,
+          refresh,
+          core,
+          name,
+          submit,
+          controlPending,
+          socket,
+          open,
+          clock,
+          timer,
+          setActiveTab,
+          setChatPlayer,
+        }}
+        rite={
+          <>
+            {rite}
+            {riteOff && <PuzzleRoomRow />}
+          </>
+        }
+      />
+    );
+  // The game is over.
+  return (
+    <TabsContent value="flow">
       <div className="workspace-grid flow-dashboard">
         <section
           className={'panel flow-panel' + (flash ? ' rite-flash' : '')}
           data-tutorial="flow-panel"
         >
-          <div className="nominee-heading">
-            {shown && (
-              <NomineePicture
-                game={game}
-                id={shown.target}
-                doomed={doomedPlayer(game, readingOut(result))}
-              />
-            )}
-            <div>
-              <h2>
-                {shown
-                  ? name(shown.target) + ' is nominated'
-                  : game.phase === 'discovery'
-                    ? 'Find a quiet conversation.'
-                    : game.phase === 'discussion'
-                      ? 'Let the town talk.'
-                      : game.phase === 'nomination'
-                        ? 'Who will you nominate?'
-                        : game.phase === 'dayReview'
-                          ? 'The day’s decision.'
-                          : 'Thank you for playing.'}
-              </h2>
-              <p className="muted">
-                {voting || result
-                  ? `Nominated by ${name(shown!.by)}.`
-                  : game.active
-                    ? `Nominated by ${name(game.active.by)}. ${game.active.threshold} yes votes needed to qualify for execution.`
-                    : game.phase === 'discovery'
-                      ? 'Speak with other players and compare what you know.'
-                      : game.phase === 'discussion'
-                        ? 'Share information and suspicions with the whole group.'
-                        : game.phase === 'nomination'
-                          ? 'Each living player may nominate once today.'
-                          : game.phase === 'dayReview'
-                            ? 'The Storyteller confirms the execution and any character effects before the next night.'
-                            : ''}
-              </p>
-            </div>
-          </div>
-          {game.active && game.phase === 'defense' && (
-            <div className="ballot-callout ballot-status">
-              <p>Defense is in progress.</p>
-            </div>
-          )}
-          {voting && <StorytellerBallot game={game} refresh={refresh} />}
-          {result ? (
-            <VoteResult hold={result} name={name} me={game.me} />
-          ) : (
-            <DayBallots game={game} name={name} refresh={refresh} />
-          )}
+          <h2>Thank you for playing.</h2>
+          <DayBallots game={game} name={name} refresh={refresh} />
           {game.hints.map((h) => (
             <p className="error" key={h}>
               {h}
             </p>
           ))}
-          {!result && (
-            <div className="actions" data-tutorial="flow-actions">
-              {actions.map((c, i) => button(c, !day && i === 0))}
-            </div>
-          )}
+          <div className="actions" data-tutorial="flow-actions">
+            {core.map((c, i) => button(c, i === 0))}
+          </div>
         </section>
       </div>
       {rite}
       {riteOff && <PuzzleRoomRow />}
-    </>
-  );
-  return (
-    <TabsContent value="flow">
-      {day ? (
-        <div className="day-board">
-          <NextActionCard
-            next={
-              result && !result.landed
-                ? { ...day.next, reason: 'The vote is still being counted.' }
-                : day.next
-            }
-            {...{ open, socket, controlPending }}
-          />
-          <div className="day-board-main">{page}</div>
-        </div>
-      ) : (
-        page
-      )}
     </TabsContent>
   );
 }

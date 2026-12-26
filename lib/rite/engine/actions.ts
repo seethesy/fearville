@@ -11,6 +11,7 @@ import { pour, labSolved, solveLab } from '../lab.ts';
 import { validTriples, validPlacements } from '../grid.ts';
 import { validAltar } from '../ritual.ts';
 import { check, configureRite } from './setup.ts';
+import { riteNow } from './lock.ts';
 import {
   finishVote,
   nextTurn,
@@ -55,6 +56,8 @@ export function riteAction(
   }
   const r = g.rite;
   check(r?.config.enabled, 'The Night Rite is disabled.');
+  // A lock the Storyteller has paused with the night choices stands still.
+  now = riteNow(g, now);
   settleBoards(r);
   if (
     c.action === 'riteRedeal' ||
