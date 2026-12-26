@@ -10,6 +10,7 @@ import { addressOf, puzzleUrl, type PuzzleAddress } from './address';
 import { useLeaving, useLine, type OpenAttempt } from './attempt';
 import { PauseScreen, PuzzleOver } from './pause';
 import { PuzzlePlayer } from './player';
+import { SaveButton, useSaving } from './saving';
 import { HowToPlayButton } from './how-to-play';
 
 type PlayingProps = {
@@ -114,6 +115,7 @@ function Playing({
   onLeave,
 }: PlayingProps & { attempt: OpenAttempt }) {
   const over = useLine(line)?.over;
+  const saving = useSaving(view.id, view.saved);
   useLeaving(line, onLeave);
   if (over)
     return (
@@ -136,6 +138,7 @@ function Playing({
         <PauseScreen
           active={active}
           onResume={() => line.resume()}
+          saver={<SaveButton saving={saving} />}
           onLeave={onBack}
         />
       )}
@@ -158,6 +161,7 @@ function Playing({
             {view.source === 'free' && (
               <CopyReplayLink address={addressOf(view)} />
             )}
+            {kept && <SaveButton saving={saving} />}
             <QuietButton disabled={!kept || busy} onClick={onAgain}>
               Play again
             </QuietButton>

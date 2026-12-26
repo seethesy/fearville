@@ -5,7 +5,7 @@ import type { GenerationSnapshot } from '../rite/generation-settings.ts';
 import type { Level } from '../rite/levels.ts';
 import { createPuzzle, type StandalonePuzzle } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
-import { campaignOpen, campaignPuzzle } from './campaign.ts';
+import { campaignLength, campaignOpen, campaignPuzzle } from './campaign.ts';
 import { heard, reopened, started, stopped, type Clock } from './clock.ts';
 import { boardKey } from './key.ts';
 import {
@@ -99,7 +99,9 @@ async function attemptView(
   return {
     id: row.id,
     source: row.source,
-    ...(row.source === 'campaign' ? { stage: Number(row.ref) } : {}),
+    ...(row.source === 'campaign'
+      ? { stage: Number(row.ref), stages: campaignLength(row.pattern) }
+      : {}),
     ...(row.source === 'saved' && row.ref ? { save: row.ref } : {}),
     pattern: row.pattern,
     level: row.level,

@@ -13,6 +13,8 @@ import {
   WandSparkles,
 } from 'lucide-react';
 import { AccountPanel } from '@/components/account-panel';
+import { goTo } from '@/lib/page-change';
+import { waitingSave } from '@/components/puzzles/device';
 import { useAccount, accountAction } from '@/components/hub/account-context';
 import { Brand, HubShell } from '@/components/hub/shell';
 import { Scene } from '@/components/scene';
@@ -159,6 +161,10 @@ export default function Home() {
     }
   }
   const signedIn = !!state?.account;
+  // Signed in to save a puzzle: back to the Puzzle Room, which saves it.
+  useEffect(() => {
+    if (signedIn && waitingSave()) goTo('/puzzles?tab=saved');
+  }, [signedIn]);
   // Guests give a code and a name; accounts join under their profile name,
   // with the code and Join on one row. Go on a guest's code field moves on
   // to the name.

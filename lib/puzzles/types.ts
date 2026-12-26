@@ -2,6 +2,9 @@ import type { Level } from '../rite/levels.ts';
 import type { Pattern } from '../rite/types.ts';
 import type { OpenPuzzle } from './run.ts';
 
+/** The games with a campaign. */
+export const CAMPAIGN_GAMES = ['board', 'lab'] as const satisfies Pattern[];
+
 /** Which puzzle to open: a new or named one, a campaign level, a saved one. */
 export type PuzzleSource =
   | {
@@ -32,8 +35,9 @@ export type AttemptState = {
 export type AttemptView = AttemptState & {
   id: string;
   source: PuzzleSource['source'];
-  /** The campaign level, counted from 1. */
+  /** The campaign level, counted from 1, and how many there are. */
   stage?: number;
+  stages?: number;
   /** The saved puzzle it was opened from. */
   save?: string;
   pattern: Pattern;

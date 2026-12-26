@@ -22,8 +22,9 @@
 }
 .puzzle-room-tabs {
   min-width: 0;
+  width: 100%;
   max-width: 560px;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
   border: 0;
 }
@@ -47,7 +48,7 @@
 .puzzle-picture {
   height: clamp(
     138px,
-    100dvh - 462px - var(--room-top, 0px),
+    100dvh - 498px - var(--room-top, 0px),
     min(100vw - 40px, 420px)
   );
 }
@@ -398,6 +399,14 @@
   .puzzle-metrics {
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
+    gap: 6px;
+  }
+  .puzzle-play .puzzle-metrics .puzzle-clock {
+    min-width: 92px;
+    padding: 0 9px;
+  }
+  .puzzle-metrics > dl {
+    gap: 5px;
   }
 }
 .puzzle-metrics dd {
@@ -412,6 +421,282 @@
   color: var(--bright);
   font: 700 1.5rem/1.2 var(--font-figures);
   font-variant-numeric: tabular-nums;
+}
+/* Saved tab (saved-tab.tsx): one frame for each puzzle. */
+.puzzle-saved {
+  max-width: 560px;
+  margin: 0 auto;
+}
+.puzzle-saved ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.puzzle-saved li.panel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 6px 8px 8px;
+}
+.puzzle-saved-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  text-align: left;
+}
+.puzzle-saved-open img {
+  flex: none;
+  width: 92px;
+  height: 64px;
+  border-radius: 9px;
+  object-fit: cover;
+  box-shadow:
+    0 0 0 2px var(--edge),
+    0 0 0 4px var(--ink);
+}
+.puzzle-saved-open span {
+  display: grid;
+  min-width: 0;
+}
+.puzzle-saved-open b {
+  color: var(--bright);
+  font: 400 1.25rem/1.15 var(--font-heading);
+}
+.puzzle-saved-open small {
+  font-size: 0.875rem;
+}
+.puzzle-saved li[data-off] .puzzle-saved-open {
+  opacity: 1;
+}
+.puzzle-saved li[data-off] img {
+  filter: grayscale(1) brightness(0.6);
+}
+.puzzle-saved-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+}
+.puzzle-saved-remove svg,
+.puzzle-save[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.puzzle-save[aria-pressed='true'] svg {
+  color: var(--gold);
+}
+.puzzle-saved-none {
+  margin: 0;
+  padding: 80px 20px;
+  color: var(--soft);
+  text-align: center;
+}
+/* Campaign tab (campaign-tab.tsx): a drawn map under the tabs. The spots on
+   it are written for a map 390 wide; `--u` is one of those units. */
+.campaign {
+  position: relative;
+}
+.campaign-maps {
+  display: flex;
+  flex-direction: column-reverse;
+  /* From edge to edge on phones, and up behind the tabs. */
+  width: min(100vw, 440px);
+  margin: -72px 0 0 50%;
+  translate: -50%;
+}
+.campaign-name {
+  position: relative;
+  z-index: 2;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.campaign-name h2 {
+  margin: 0;
+  font-size: 1.5625rem;
+  line-height: 46px;
+  text-shadow:
+    0 0 3px var(--night),
+    0 2px 6px var(--night);
+}
+.campaign-name h2 button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bright);
+  font: inherit;
+  text-shadow: inherit;
+}
+.puzzle-chooser:has(.campaign) .puzzle-room-tabs {
+  position: relative;
+  z-index: 2;
+}
+.campaign-map {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 390 / 780;
+  container-type: inline-size;
+  overflow: clip;
+}
+.campaign-land {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(#0000 1%, #000 11%, #000 84%, #0000 92%);
+}
+.campaign-level {
+  scroll-margin-block: 60px 6px;
+  --u: calc(100cqw / 390);
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  bottom: calc((780 - var(--foot)) * var(--u));
+  display: block;
+  width: max(44px, var(--wide) * var(--u));
+  min-height: max(44px, var(--wide) * 1.46 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  translate: -50%;
+}
+.campaign-level[aria-disabled='true'] {
+  cursor: default;
+}
+.campaign-level img {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--wide) * var(--u));
+  height: auto;
+  max-width: none;
+  translate: -50%;
+  filter: brightness(1.08) drop-shadow(0 4px 4px var(--night));
+}
+.campaign-crypt {
+  min-height: calc(195 * var(--u));
+}
+.campaign-crypt img {
+  filter: drop-shadow(0 8px 9px var(--night));
+}
+.campaign-level[data-state='locked']:not(.campaign-crypt) img {
+  filter: brightness(0.74) saturate(0.6) drop-shadow(0 4px 4px var(--night));
+}
+.campaign-level[data-state='next'] img {
+  filter: brightness(1.14) drop-shadow(0 0 4px var(--fire))
+    drop-shadow(0 0 10px var(--fire));
+}
+.campaign-number {
+  position: absolute;
+  top: calc(var(--top) * var(--u));
+  left: calc(50% + (var(--left) - var(--wide) / 2) * var(--u));
+  color: var(--ink);
+  font: 400 calc(var(--size) * var(--u)) / 1 var(--font-heading);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--bright) 60%, transparent);
+  translate: -50% -50%;
+  rotate: calc(var(--turn) * 1deg);
+}
+.campaign-level[data-state='locked'] .campaign-number,
+.campaign-crypt .campaign-number {
+  color: var(--bright);
+  text-shadow:
+    0 1px 2px var(--ink),
+    0 0 2px var(--ink);
+}
+.campaign-slab {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: calc(62 * var(--u));
+  height: calc(24.4 * var(--u));
+  padding-bottom: calc(3 * var(--u));
+  background: url('/puzzle-room/campaign/slab.svg') 50% / 100% 100% no-repeat;
+  color: var(--ink);
+  font: 400 calc(17 * var(--u)) / 1 var(--font-heading);
+  translate: -50%;
+}
+.campaign-level[data-state='next'] .campaign-slab {
+  background-image: url('/puzzle-room/campaign/slab-lit.svg');
+}
+.campaign-slab svg {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+  stroke-width: 3;
+}
+.campaign-level[data-state='locked'] .campaign-slab {
+  filter: brightness(0.72) saturate(0.7);
+}
+.campaign-crypt .campaign-slab {
+  bottom: calc(33 * var(--u));
+}
+/* Closed, its lock is on the door. */
+.campaign-crypt[data-state='locked'] .campaign-slab {
+  background: none;
+  color: var(--bright);
+  filter: drop-shadow(0 1px 2px var(--ink));
+}
+.campaign-crypt[data-state='locked'] .campaign-slab svg {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+/* On a wide screen the drawing fades out at its sides too. */
+@media (min-width: 801px) {
+  /* All ten levels show at once where the screen is tall enough. */
+  .campaign-maps {
+    width: clamp(340px, (100dvh - 60px) * 0.53, 440px);
+  }
+  .campaign-name {
+    text-align: center;
+  }
+  .campaign-land {
+    mask-image:
+      linear-gradient(#0000 1%, #000 11%, #000 84%, #0000 92%),
+      linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000);
+    mask-composite: intersect;
+  }
+}
+/* The sign: its board, the portrait on it, and the ledge in front. */
+.campaign-sign {
+  --u: calc(100cqw / 390);
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  bottom: calc((780 - var(--foot)) * var(--u));
+  width: calc(38 * var(--u));
+  height: calc(70 * var(--u));
+  background: url('/puzzle-room/campaign/sign.svg') 0 0 / 100% auto no-repeat;
+  translate: -50%;
+}
+.campaign-sign::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/puzzle-room/campaign/sign-front.svg') 0 0 / 100% auto
+    no-repeat;
+}
+.campaign-sign .portrait-stage {
+  position: absolute;
+  bottom: calc(24 * var(--u));
+  left: 50%;
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  translate: -50%;
 }
 /* The clock, and the button that stops it. */
 .puzzle-clock {
@@ -453,6 +738,12 @@
   align-content: start;
   padding-top: 170px;
   background: url('/scenes/moon.webp') 50% 0 / 200px no-repeat;
+}
+@media (max-height: 700px) {
+  .puzzle-cover {
+    padding-top: 74px;
+    background-position: 50% -70px;
+  }
 }
 .puzzle-cover-plate {
   display: grid;

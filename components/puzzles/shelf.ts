@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PuzzleShelf } from '@/lib/puzzles/types';
 import { claimPuzzles } from './attempt';
+import { keepWaitingSave, waitingSave } from './device';
+import { askToSave } from './saving';
 
 async function read(signal: AbortSignal) {
   const response = await fetch('/api/puzzles/attempts', {
@@ -22,6 +24,8 @@ export function usePuzzleShelf(
 ) {
   const [shelf, setShelf] = useState<PuzzleShelf>();
   const [failed, setFailed] = useState(false);
+  /** Why the puzzle a guest signed in to save was not saved. */
+  const [unsaved, setUnsaved] = useState('');
   const request = useRef<AbortController | null>(null);
   const refresh = useCallback(async () => {
     request.current?.abort();
@@ -33,6 +37,14 @@ export function usePuzzleShelf(
       // Played here before signing in: it is the account's from now on.
       if (next?.unclaimed && (await claimPuzzles()).status === 200)
         next = await read(controller.signal);
+      const waiting = waitingSave();
+      if (next?.signedIn && waiting) {
+        keepWaitingSave(null);
+        setUnsaved(
+          (await askToSave({ action: 'save', attempt: waiting })).error ?? '',
+        );
+        next = await read(controller.signal);
+      }
       if (controller.signal.aborted) return;
       if (next) setShelf(next);
       setFailed(!next);
@@ -48,5 +60,5 @@ export function usePuzzleShelf(
       request.current?.abort();
     };
   }, [shown, refresh]);
-  return { shelf, failed, refresh };
+  return { shelf, failed, unsaved, refresh };
 }

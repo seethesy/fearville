@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDone } from '@/hooks/use-tap';
 import { useDeeperPage } from '@/hooks/use-page-motion';
 import { addAddress, changingPage, keepAddress } from '@/lib/page-change';
-import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
+import {
+  CAMPAIGN_GAMES,
+  type AttemptView,
+  type PuzzleSource,
+} from '@/lib/puzzles/types';
 import type { Pattern } from '@/lib/rite/types';
 import type { Level } from '@/lib/rite/levels';
 import {
@@ -24,18 +28,34 @@ import {
 } from './device';
 import { useOfferedGames } from './offered';
 import { PlayingScreen } from './playing';
+import { CampaignTab } from './campaign-tab';
 import { ContinueButton, PlayTab } from './play-tab';
 import { PuzzleRoom, type RoomTab } from './room';
+import { SavedTab } from './saved-tab';
+import { askToSave } from './saving';
 import { usePuzzleShelf } from './shelf';
 
+/** The tab each kind of puzzle is opened from. */
+const TAB_OF = { free: 'play', campaign: 'campaign', saved: 'saved' } as const;
 /** Marks a history entry that the Puzzle Room added when it opened a puzzle. */
 const FROM_CHOOSER = 'fearvillePuzzleFromChooser';
 
-/** The puzzle after a solved one: another of its game and level. */
-const onwardFrom = ({ source, pattern, level }: AttemptView) =>
-  source === 'free'
-    ? { label: 'Next puzzle', wanted: { source, pattern, level } }
-    : undefined;
+const NO_SHELF =
+  'Your puzzles could not be loaded. Check your connection and try again.';
+
+/** The puzzle after a solved one: another of its game and level, or the
+ * campaign's next level. */
+function onwardFrom(attempt: AttemptView) {
+  const { source, pattern, level, stage = 1, stages = 1 } = attempt;
+  if (source === 'free')
+    return { label: 'Next puzzle', wanted: { source, pattern, level } };
+  if (source === 'campaign' && stage < stages)
+    return {
+      label: 'Next level',
+      wanted: { source, pattern, stage: stage + 1 },
+    };
+}
+const CAMPAIGNS: readonly Pattern[] = CAMPAIGN_GAMES;
 
 /**
  * The Puzzle Room: a choosing screen (the game, the difficulty and Play) and
@@ -79,7 +99,10 @@ export function PuzzleArcade() {
   });
   // Where focus goes once the next screen has rendered.
   const focusNext = useRef<'game' | 'title' | null>(null);
-  const { shelf } = usePuzzleShelf(!view, leaving);
+  const { shelf, failed, unsaved, refresh } = usePuzzleShelf(!view, leaving);
+  /** The last puzzle on the screen: the room comes back to where it was. */
+  const [left, setLeft] = useState<PuzzleAddress>();
+  const [removeError, setRemoveError] = useState('');
 
   const chooseLevel = useCallback((level: Level) => {
     setLevel(level);
@@ -106,10 +129,10 @@ export function PuzzleArcade() {
       return;
     }
     setView(wanted);
-    if (wanted.source === 'free') {
-      chooseLevel(wanted.level);
-      chooseGame(wanted.pattern);
-    }
+    setLeft(wanted);
+    setTab(TAB_OF[wanted.source]);
+    if (wanted.source === 'free') chooseLevel(wanted.level);
+    if (wanted.source !== 'saved') chooseGame(wanted.pattern);
     focusNext.current = 'title';
     void open(wanted, 'url').then((next) => next && setAttempt(next));
   }, [cancel, chooseGame, chooseLevel, open, setAttempt]);
@@ -124,6 +147,7 @@ export function PuzzleArcade() {
           1,
       );
       setWantedGame(gameFrom(query.get('pattern')) ?? rememberedGame());
+      if (query.get('tab') === 'saved') setTab('saved');
       setRemembered(true);
       follow();
     }, 0);
@@ -142,15 +166,18 @@ export function PuzzleArcade() {
     if (target === 'title' && !title.current) return;
     focusNext.current = null;
     window.scrollTo(0, 0);
-    (target === 'title' ? title : chosen).current?.focus({
-      preventScroll: true,
-    });
+    const to =
+      target === 'title'
+        ? title.current
+        : (chosen.current ?? screen.current?.querySelector('h1'));
+    to?.focus({ preventScroll: true });
   }, [view, attempt]);
 
   const show = (next: OpenAttempt) => {
     focusNext.current = 'title';
     setAttempt(next);
     setView(addressOf(next.view));
+    setLeft(addressOf(next.view));
   };
   /** Opens a puzzle from the Puzzle Room, a step back away from it. */
   const play = async (wanted: PuzzleSource) => {
@@ -199,6 +226,11 @@ export function PuzzleArcade() {
       />
     );
 
+  const campaigns = CAMPAIGNS.filter((kind) => games.includes(kind));
+  const campaign =
+    game && campaigns.includes(game) ? game : (campaigns.at(0) ?? 'board');
+  const turn = campaigns.indexOf(campaign) + 1;
+  const trouble = failed && !shelf ? NO_SHELF : '';
   const tabs: RoomTab[] = [
     {
       id: 'play',
@@ -235,12 +267,63 @@ export function PuzzleArcade() {
         />
       ),
     },
+    ...(campaigns.length
+      ? [
+          {
+            id: 'campaign',
+            label: 'Campaign',
+            content: () => (
+              <CampaignTab
+                game={campaign}
+                others={[
+                  ...campaigns.slice(turn),
+                  ...campaigns.slice(0, turn - 1),
+                ]}
+                progress={shelf?.campaign.find(
+                  ({ pattern }) => pattern === campaign,
+                )}
+                busy={!!pending}
+                error={error || trouble}
+                left={left?.source === 'campaign' ? left.stage : undefined}
+                back={chosen}
+                onGame={chooseGame}
+                onPlay={(stage) =>
+                  void play({ source: 'campaign', pattern: campaign, stage })
+                }
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      id: 'saved',
+      label: 'Saved',
+      content: () => (
+        <SavedTab
+          saved={shelf?.saved}
+          busy={!!pending}
+          error={error || removeError || unsaved || trouble}
+          left={left?.source === 'saved' ? left.save : undefined}
+          back={chosen}
+          onPlay={(save) => void play({ source: 'saved', save })}
+          onRemove={async (save) => {
+            const said = await askToSave({ action: 'remove', save });
+            setRemoveError(said.error ?? '');
+            await refresh();
+            return !said.error;
+          }}
+        />
+      ),
+    },
   ];
   return (
     <PuzzleRoom
       tabs={tabs}
       tab={tab}
-      onTab={setTab}
+      onTab={(next) => {
+        cancel();
+        setTab(next);
+      }}
       fromTable={fromTable}
       screen={screen}
     />

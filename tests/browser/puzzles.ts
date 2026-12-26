@@ -138,8 +138,11 @@ export const gamePicture = (page: Page, pattern: PuzzlePattern) =>
   page
     .getByRole('group', { name: 'Games' })
     .getByRole('button', { name: PUZZLE_NAMES[pattern], exact: true });
+/** The Play tab's own button; the tab has the same name. */
 export const playButton = (page: Page) =>
-  page.getByRole('button', { name: 'Play', exact: true });
+  page
+    .locator('.puzzle-room-panel')
+    .getByRole('button', { name: 'Play', exact: true });
 export const levelSlider = (page: Page) =>
   page.getByRole('slider', { name: 'Difficulty Level' });
 

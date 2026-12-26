@@ -72,8 +72,9 @@ export default function Privacy() {
         </p>
         <p>
           Seat credentials and sign-in sessions expire after 30 days.
-          Invitations expire after 24 hours. Account data is kept while the
-          account exists. Finished-game records are kept for other players’
+          Invitations expire after 24 hours. A puzzle you leave unfinished is
+          deleted 30 days after you last played it. Account data is kept while
+          the account exists. Finished-game records are kept for other players’
           histories. Apple refresh credentials, when supplied, are encrypted and
           used only to revoke the Apple connection when you delete your account.
         </p>
@@ -82,14 +83,14 @@ export default function Privacy() {
           Delete your account in the app under Profile → Settings, or at{' '}
           <AppLink href="/delete-account">fearville.app/delete-account</AppLink>
           . Deletion removes your email, name, sign-in links, username, profile,
-          photo, settings, friends, invitations, saved seats, tutorial progress,
-          ratings you received, feedback you sent, your cosmetics and tables you
-          host, and revokes Sign in with Apple. Your trust wallet and its
-          history of trust earned and spent are kept without any link to you.
-          Finished games keep your seat as an anonymous “Former player” with
-          your name, photo, notes and messages removed; star ratings you gave
-          stay in the Storyteller’s average without your comment. Information
-          other players already saw can’t be made unknown.
+          photo, settings, friends, invitations, saved seats, puzzles, tutorial
+          progress, ratings you received, feedback you sent, your cosmetics and
+          tables you host, and revokes Sign in with Apple. Your trust wallet and
+          its history of trust earned and spent are kept without any link to
+          you. Finished games keep your seat as an anonymous “Former player”
+          with your name, photo, notes and messages removed; star ratings you
+          gave stay in the Storyteller’s average without your comment.
+          Information other players already saw can’t be made unknown.
         </p>
         <p>
           This is an in-person game companion. It is not affiliated with Google

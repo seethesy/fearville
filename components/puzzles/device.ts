@@ -29,3 +29,22 @@ export const rememberedLevel = () =>
 export const rememberLevel = (level: Level) => keep(LEVEL_KEY, String(level));
 export const rememberedGame = () => gameFrom(read(GAME_KEY));
 export const rememberGame = (game: Pattern) => keep(GAME_KEY, game);
+
+// The puzzle a guest asked to save, by its attempt, while this tab is away to
+// sign in.
+const WAITING_KEY = 'fearville-puzzle-to-save';
+export function waitingSave() {
+  try {
+    return sessionStorage.getItem(WAITING_KEY);
+  } catch {
+    return null;
+  }
+}
+export function keepWaitingSave(attempt: string | null) {
+  try {
+    if (attempt) sessionStorage.setItem(WAITING_KEY, attempt);
+    else sessionStorage.removeItem(WAITING_KEY);
+  } catch {
+    /* It can be saved again once signed in. */
+  }
+}
