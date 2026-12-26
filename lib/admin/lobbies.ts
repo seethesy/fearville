@@ -22,6 +22,7 @@ export function cancelGame(g: Game, now: number) {
   g.active = null;
   g.history = [];
   g.nightChoices = {};
+  g.nightResults = {};
   g.nightChoiceTasks = [];
   g.nightChoiceDeadlines = {};
   delete g.nightChoiceDeadline;

@@ -65,6 +65,14 @@ export function hofDeathFields(
       `If ${v.name} dies, choose one of their living neighbors to be feared next night.`,
     );
   }
+}
+/** What else follows if this death happens. */
+export function hofDeathNotes(
+  g: Game,
+  d: DeathItem,
+  v: Player,
+  notes: string[],
+) {
   if (v.role === 'hag')
     notes.push('The Hag may then declare another player to die.');
   if (v.curse === 'vengeful')

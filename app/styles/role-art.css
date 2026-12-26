@@ -94,8 +94,3 @@
 :is(.role-button, .place-chip)[data-team='curse'] {
   --art-ground: var(--curse);
 }
-
-/* The Storyteller's night order: the icon leads the task's name. */
-.night-list :is(.night-name, h3) > .role-icon {
-  margin-right: 8px;
-}

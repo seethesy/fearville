@@ -6,6 +6,7 @@ import { endSessions, isOnlineAction } from '../online.ts';
 import { commsContext, liveSessions } from './comms.ts';
 import { riteAction, tickRite } from '../../rite/engine';
 import { tableView } from '../visible-view';
+import { commandPreview } from '../view/command-preview.ts';
 import { actionID, normalizeCommand, type ActionAck } from '../socket-protocol';
 import { riteView } from '../../rite/view';
 import {
@@ -236,7 +237,12 @@ export function actionMethod(
       if (c.action === 'configureRite' && g.rite)
         g.rite.generation = await readGeneration();
       if (c.action === 'start' || starting) await prepareProgression(g);
-      if (preview) return { summary, version };
+      if (preview)
+        return {
+          summary,
+          version,
+          ...commandPreview(this.game!, g, viewer, c, now),
+        };
       // Preparing bank puzzles here avoids generators and writes on GET.
       tickRite(g, now);
       await this.commit(

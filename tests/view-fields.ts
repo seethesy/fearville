@@ -20,6 +20,7 @@ import {
   nightChoiceTask,
   tasks,
 } from '../lib/game/engine.ts';
+import { enqueueDeath } from '../lib/game/rules/night.ts';
 import { LIVE_FEED_LIMIT } from '../lib/game/feed.ts';
 import { returnToLobby } from '../lib/game/lobby.ts';
 import {
@@ -67,8 +68,10 @@ const RECORDS = new Set([
   'players',
   'rituals',
   'roles',
+  'shields',
   'snapshots',
   'submissions',
+  'truths',
   'votes',
 ]);
 // How a riddle was put together. It nests differently in every puzzle.
@@ -211,12 +214,14 @@ function nights(show: Show, script: FixtureScript, offset: number) {
     }
     show(g, now);
     now = Math.max(now, g.nightChoiceDeadline ?? 0) + 1000;
+    run({ action: 'nightDefer' });
     for (;;) {
       const task = tasks(g).find((t) => !t.done);
       if (!task) break;
       show(g, now, 'storyteller');
       run({ action: 'nightSkip', task: task.key, night: g.night });
     }
+    show(dying(g), now, 'storyteller');
     run({ action: 'dawn' });
     show(g, now);
     run({ action: 'overridePhase', phase: 'dayReview' });
@@ -224,6 +229,22 @@ function nights(show: Show, script: FixtureScript, offset: number) {
   }
   run({ action: 'end', winner: 'evil' });
   show(g, now);
+}
+
+/**
+ * The end of a night with every way a death can end: it happens, it asks
+ * for an answer, something stops it, someone takes the player's place, or
+ * the player is back at dawn.
+ */
+function dying(night: Game) {
+  const g = structuredClone(night);
+  const [a, b, c, d, e] = g.players;
+  for (const p of g.players) p.alive = p.publicAlive = true;
+  Object.assign(d, { role: 'guardian', charge: a.id });
+  Object.assign(e, { role: 'guardianangel', charge: c.id });
+  b.protected = true;
+  for (const p of [a, b, c]) enqueueDeath(g, p.id, 'cause', { by: 'monster' });
+  return g;
 }
 
 const NOTEBOOK: Notebook = {

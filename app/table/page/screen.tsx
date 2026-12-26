@@ -97,17 +97,14 @@ export function TableScreen({
   predictions,
   setChatPlayer,
   chatPlayer,
+  nightWindowActive,
   activeTab,
   setupStep,
   setSetupStep,
   openSetupStep,
   riteGuides,
-  actionControl,
   submit,
-  confirmation,
-  followChoice,
-  setFollowChoice,
-  effectiveValues,
+  values,
   setValues,
   checkConfirmation,
 }: TableContext) {
@@ -116,6 +113,7 @@ export function TableScreen({
   useTabChange(tab, openPanels);
   // The Storyteller's setup steps, before the game.
   const setup = game.host && game.phase === 'lobby' && tab === 'seats';
+  const night = game.host && game.phase === 'night';
   // The private conversations every table has, told when they are on screen.
   const messages = (active: boolean) => (
     <TableMessages
@@ -242,18 +240,18 @@ export function TableScreen({
                   </button>
                 </div>
               )}
-              {!selected && error && (
+              {/* The night's open task says beside its fields what was refused. */}
+              {!selected && error && !(night && tab === 'flow') && (
                 <p className="error" role="alert">
                   {error}
                 </p>
               )}
-              {game.host && (
+              {/* The open task shows the choice itself; the other tabs say
+                  that one is waiting. */}
+              {night && tab !== 'flow' && (
                 <NightChoiceNotice
                   game={game}
-                  onReview={() => {
-                    const c = game.controls.find((c) => c.action === 'night');
-                    if (c) open(c);
-                  }}
+                  onReview={() => setActiveTab('flow')}
                 />
               )}
               <FirstNightNews game={game} now={now + offset} />
@@ -326,6 +324,11 @@ export function TableScreen({
                   controlPending,
                   socket,
                   open,
+                  compact,
+                  nightWindowActive,
+                  clock,
+                  actionPending,
+                  error,
                 }}
               />
               {game.host && game.phase === 'lobby' ? (
@@ -411,18 +414,11 @@ export function TableScreen({
                 {...{
                   selected,
                   controlPending,
-                  actionPending,
                   setSelected,
-                  actionControl,
                   submit,
-                  confirmation,
                   socket,
                   game,
-                  open,
-                  name,
-                  followChoice,
-                  setFollowChoice,
-                  effectiveValues,
+                  values,
                   setValues,
                   error,
                   checkConfirmation,

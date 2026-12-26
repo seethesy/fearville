@@ -25,6 +25,7 @@ import {
   type Player,
   type Command,
   type NightChoice,
+  type NightResult,
   type Team,
 } from '../types.ts';
 import {
@@ -48,6 +49,7 @@ import {
 } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { type ChoiceSpec } from '../rules/choices.ts';
+import { settledAnswer } from '../rules/answers.ts';
 import {
   canAct,
   roleName,
@@ -338,13 +340,20 @@ export function seenVisitors(g: Game, target: string, except = '') {
   ];
 }
 // Everything the Mortician can learn about a dead player.
-export function morticianFinds(g: Game, target: string, except = '') {
-  const visits = (hms(g).history ?? []).filter(
+const visitsTo = (g: Game, target: string, except: string) =>
+  (hms(g).history ?? []).filter(
     (v) => v.to === target && !v.hidden && v.from !== except,
   );
-  const roles = [...new Set(visits.map((v) => roleName(v.role)))];
-  const visitors = [...new Set(visits.map((v) => v.from))];
-  return { roles, visitors };
+/** The ids of the roles that visited a dead player this game. */
+export const morticianFindIds = (g: Game, target: string, except = '') => [
+  ...new Set(visitsTo(g, target, except).map((v) => v.role)),
+];
+export function morticianFinds(g: Game, target: string, except = '') {
+  const visits = visitsTo(g, target, except);
+  return {
+    roles: morticianFindIds(g, target, except).map(roleName),
+    visitors: [...new Set(visits.map((v) => v.from))],
+  };
 }
 // Players a target visited tonight that the Tracker can see.
 export function trackedVisits(g: Game, target: string) {
@@ -451,6 +460,8 @@ export type ResolveContext = {
   pass: boolean;
   send: (text: string) => void;
   once: () => void;
+  // What the task came to, for the Storyteller's path of the night.
+  came?: (result: NightResult) => void;
   now: number;
 };
 // The Medium wakes a dead player until the end of tomorrow. A night
@@ -496,8 +507,14 @@ export function hofResolve(
   const impaired = fine ? '' : ' Impaired: no effect.';
   const target = H[0];
   const named = (i: number) => (ctx.shown?.[i] ?? H[i]).name;
+  // The answer the player is told, and whether it is the true one.
+  const told = (answer: string, truth: string, line = answer) => {
+    ctx.came?.({ answer: line, untrue: answer !== truth });
+    return answer;
+  };
   switch (t.role) {
     case 'fractured':
+      ctx.came?.({ answer: roleName(clean(c.role)) });
       return resolveFractured(g, p, c, ctx.now, send);
     case 'hofmedium': {
       requireThat(target.id !== p.id, 'The Medium visits another player.');
@@ -535,6 +552,7 @@ export function hofResolve(
         impaired: !fine,
         by: t.role,
       });
+      if (c.hidden === true) ctx.came?.({ answer: 'Hidden' });
       send(`You visit ${named(0)} to kill them tonight.`);
       return `${roleName(t.role)} attacks ${target.name}${c.hidden === true ? ' (hidden)' : ''}. The death resolves at the end of the night.${impaired}`;
     case 'bodydouble':
@@ -564,13 +582,12 @@ export function hofResolve(
       return `Ghoul attacks ${H.map((q) => q.name).join(' and ')}. ${H.length > 1 ? 'The deaths resolve' : 'The death resolves'} at the end of the night.${impaired}`;
     case 'apothecary': {
       const actual = apothecaryAnswer(target);
-      const given = clean(c.info) || actual;
+      const given = settledAnswer(g, p, fine, c, {
+        truth: actual,
+        differs: 'This differs from the actual state.',
+      });
       requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
-      enforce(
-        !fine || given === actual,
-        'This differs from the actual state.',
-        c,
-      );
+      told(given, actual);
       const text = `Is ${named(0)} feared or Drunk tonight? ${given}.`;
       send(text, `${named(0)}: ${given}.`);
       return text;
@@ -579,12 +596,12 @@ export function hofResolve(
       const actual = trackedVisits(g, target.id)
         .map((id) => nameOf(g, id))
         .join(', ');
-      const given = clean(c.info, 2000) || actual;
-      enforce(
-        !fine || given === actual,
-        'This differs from the actual visits.',
-        c,
-      );
+      const given = settledAnswer(g, p, fine, c, {
+        truth: actual,
+        differs: 'This differs from the actual visits.',
+        nothing: 'nobody',
+      });
+      told(given, actual, given || 'Nobody');
       const text = given
         ? `${named(0)} visited ${given} tonight.`
         : `${named(0)} visited nobody tonight.`;
@@ -594,16 +611,17 @@ export function hofResolve(
     case 'carpenter': {
       const gap = carpenterGap(g);
       const actual = gap === null ? '' : String(gap);
-      const given = clean(c.info) || actual;
+      const given = settledAnswer(g, p, fine, c, {
+        truth: actual,
+        differs: 'This differs from the actual seating.',
+        // With fewer than two Evil players no number is the true one.
+        open: !actual,
+      });
       requireThat(
         /^\d+$/.test(given) && Number(given) > 0,
         'Give the number of seats apart.',
       );
-      enforce(
-        !fine || !actual || given === actual,
-        'This differs from the actual seating.',
-        c,
-      );
+      told(given, actual, `${given} seat${given === '1' ? '' : 's'} apart`);
       const text = `The two closest Evil players sit ${given} seat${given === '1' ? '' : 's'} apart.`;
       send(text, `${given}.`);
       return text;
@@ -619,12 +637,19 @@ export function hofResolve(
         t.role === 'detective'
           ? detectiveAnswer(g, a, b)
           : judgeAnswer(g, a, b);
-      const given = clean(c.info) || actual;
+      const given = settledAnswer(g, p, fine, c, {
+        truth: actual,
+        differs: 'This differs from the actual characters.',
+      });
       requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
-      enforce(
-        !fine || given === actual,
-        'This differs from the actual characters.',
-        c,
+      told(
+        given,
+        actual,
+        t.role === 'detective'
+          ? given
+          : given === 'Yes'
+            ? 'Same alignment'
+            : 'Different alignments',
       );
       const [an, bn] = [named(0), named(1)];
       const text =
@@ -638,12 +663,12 @@ export function hofResolve(
       const actual = seenVisitors(g, target.id, p.id)
         .map((id) => nameOf(g, id))
         .join(', ');
-      const given = clean(c.info, 2000) || actual;
-      enforce(
-        !fine || given === actual,
-        'This differs from the actual visitors.',
-        c,
-      );
+      const given = settledAnswer(g, p, fine, c, {
+        truth: actual,
+        differs: 'This differs from the actual visitors.',
+        nothing: 'nobody',
+      });
+      told(given, actual, given || 'Nobody');
       const text = given
         ? `Visitors to ${named(0)} tonight: ${given}.`
         : `Nobody visited ${named(0)} tonight.`;
@@ -660,13 +685,13 @@ export function hofResolve(
         'Choose a player who was dead at the start of the night.',
         c,
       );
-      const found = morticianFinds(g, target.id, p.id);
-      const roles = clean(c.info, 2000) || found.roles.join(', ');
-      enforce(
-        !fine || roles === found.roles.join(', '),
-        'This differs from the recorded visits.',
-        c,
-      );
+      const actual = morticianFinds(g, target.id, p.id).roles.join(', ');
+      const roles = settledAnswer(g, p, fine, c, {
+        truth: actual,
+        differs: 'This differs from the recorded visits.',
+        nothing: 'none',
+      });
+      told(roles, actual, roles || 'No visits');
       const text = `Roles that visited ${target.name} this game: ${roles || 'none'}.`;
       send(text);
       return text;
@@ -695,11 +720,13 @@ export function hofResolve(
         isHofRole(shown) && team(shown) === want,
         `Choose a ${want === 'minion' ? 'Haunt' : 'Villager'} character.`,
       );
-      enforce(
-        !fine || pairClueHolds(a, b, shown),
-        'Neither player has that character.',
-        c,
-      );
+      const holds = pairClueHolds(a, b, shown);
+      enforce(!fine || holds, 'Neither player has that character.', c);
+      ctx.came?.({
+        to: [a.id, b.id],
+        answer: roleName(shown),
+        untrue: !holds,
+      });
       const text = `One of ${a.name} and ${b.name} is the ${roleName(shown)}.`;
       send(text);
       return text;
@@ -729,6 +756,11 @@ export function hofResolve(
         'Choose one of the Horror’s masks.',
         c,
       );
+      ctx.came?.({
+        answer: picked.map(roleName).join(', '),
+        untrue:
+          !good.every((id) => held.includes(id)) || !g.bluffs.includes(mask),
+      });
       const names = picked.map(roleName).sort((a, b) => a.localeCompare(b));
       const listed = `${names[0]}, ${names[1]} and ${names[2]}`;
       send(
@@ -743,16 +775,15 @@ export function hofResolve(
         return 'Exorcist passed.';
       }
       const actual = exorcistAnswer(g, target);
-      const given = clean(c.info) || actual;
+      const given = settledAnswer(g, p, fine, c, {
+        truth: actual,
+        differs: 'This differs from the actual curse.',
+      });
       requireThat(
         given === 'none' || !!curseDef(given),
         'Choose a curse or “no curse”.',
       );
-      enforce(
-        !fine || given === actual,
-        'This differs from the actual curse.',
-        c,
-      );
+      told(given, actual, curseLabel(given));
       // Spent whether or not it works.
       ctx.once();
       if (fine) liftCurse(g, target, ctx.now);
@@ -772,17 +803,16 @@ export function hofResolve(
       // curse took hold.
       ctx.once();
       if (v.takes) placeCurse(g, target, v.curse, v.second, ctx.now);
+      ctx.came?.({ answer: curseLabel(v.curse) });
       return v.summary;
     }
     case 'teacher': {
       const near = seatNeighbors(g, p);
       const shown = clean(c.reveal);
       requireThat(isHofRole(shown), 'Choose a character.');
-      enforce(
-        !fine || neighborClueHolds(near, shown),
-        'Neither neighbor has that character.',
-        c,
-      );
+      const holds = neighborClueHolds(near, shown);
+      enforce(!fine || holds, 'Neither neighbor has that character.', c);
+      ctx.came?.({ answer: roleName(shown), untrue: !holds });
       const text = `One of your neighbors (${near.map((q) => q.name).join(' and ')}) is the ${roleName(shown)}.`;
       send(text);
       return text;

@@ -22,6 +22,7 @@ import { tasks, setupIssues, winHints, candidate, nameOf } from '../engine.ts';
 import { pendingDeath, choiceSpec, ST, type Task } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
 import { bluffsNeeded } from '../rules/setup.ts';
+import { resultLine, sentLine } from './night-lines.ts';
 import { CHARGED, detectiveInPlay } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
 import {
@@ -62,11 +63,14 @@ export function taskConcerns(g: Game, t: Task): string[] {
 }
 
 // Tonight's tasks for the Storyteller's night order. Each names the players
-// it concerns, and whether its player is asked for a night choice, so the
-// current step can say whose choice it waits for.
+// it concerns, whether its player is asked for a night choice, what they have
+// chosen, what a finished one came to and whether it was put off.
 export function nightOrder(g: Game) {
   return tasks(g).map((t) => ({
     ...t,
+    result: t.done ? resultLine(g, t.key) : undefined,
+    sent: t.done ? undefined : sentLine(g, t),
+    later: (!t.done && g.deferredNightTasks?.includes(t.key)) || undefined,
     concerns: taskConcerns(g, t),
     asksChoice:
       !t.done &&
@@ -368,7 +372,7 @@ export function hostPhaseControls(
     if (g.phase === 'night' && !pendingDeath(g)) {
       const t = tasks(g).find((t) => !t.done);
       if (t) {
-        const { fields, description } = hmsNightFields(g, t, ps);
+        const { fields, notes, description } = hmsNightFields(g, t, ps);
         add(
           'night',
           'Resolve ' + t.name,
@@ -380,6 +384,7 @@ export function hostPhaseControls(
             ...overrideFields,
           ],
         );
+        result[result.length - 1].notes = notes;
         add(
           'nightDefer',
           'Do this task later',

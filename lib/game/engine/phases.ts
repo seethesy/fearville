@@ -145,6 +145,7 @@ export function phaseCommand(
         hms(g).deathQueue = hms(g).deathQueue.filter((d) => !d.night);
       if (task.key === 'plague') delete hms(g).infected;
       g.done.push(task.key);
+      (g.nightResults ??= {})[task.key] = { skipped: true };
       g.deferredNightTasks = (g.deferredNightTasks ?? []).filter(
         (key) => key !== task.key,
       );

@@ -187,7 +187,7 @@
       // of Fearville role.
       "files": ["lib/game/hof-view/night.ts"],
       "rules": {
-        "complexity": ["error", { "max": 120 }]
+        "complexity": ["error", { "max": 100 }]
       }
     },
     {
@@ -195,7 +195,7 @@
       // for each role.
       "files": ["lib/game/hof/night.ts"],
       "rules": {
-        "complexity": ["error", { "max": 100 }]
+        "complexity": ["error", { "max": 87 }]
       }
     },
     {

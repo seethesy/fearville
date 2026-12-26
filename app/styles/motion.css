@@ -174,9 +174,6 @@ span.tap-note {
 .notes-chevron {
   transition: rotate var(--motion-expand) var(--ease-out);
 }
-.night-earlier svg {
-  transition: transform var(--motion-expand) var(--ease-out);
-}
 /* An inline error rises in beside the field it belongs to. */
 .error {
   animation: tap-drop var(--motion-expand) var(--ease-out);

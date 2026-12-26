@@ -33,6 +33,11 @@ export function TableFlow({
   controlPending,
   socket,
   open,
+  compact,
+  nightWindowActive,
+  clock,
+  actionPending,
+  error,
 }: Pick<
   TableContext,
   | 'game'
@@ -50,6 +55,11 @@ export function TableFlow({
   | 'controlPending'
   | 'socket'
   | 'open'
+  | 'compact'
+  | 'nightWindowActive'
+  | 'clock'
+  | 'actionPending'
+  | 'error'
 > & {
   tonight: Tonight;
   /** The server's time now. */
@@ -146,6 +156,11 @@ export function TableFlow({
         first={first}
         button={button}
         flash={flash}
+        name={name}
+        compact={compact}
+        nightWindowActive={nightWindowActive}
+        clock={clock}
+        {...{ open, submit, controlPending, actionPending, socket, error }}
         rite={
           <>
             {rite}

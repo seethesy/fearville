@@ -233,21 +233,6 @@ footer {
   margin-bottom: 1rem;
 }
 
-.ability-reminder {
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  border-radius: var(--shape-field);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-.ability-reminder strong {
-  color: var(--gold);
-}
-
-.ability-reminder p {
-  margin: 6px 0 0;
-}
-
 .status-bubbles {
   display: flex;
   flex-wrap: wrap;
@@ -306,176 +291,6 @@ footer {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 28px;
-}
-.night-list {
-  /* The Storyteller's night order: a dotted path that runs through each
-     task's mark. Done tasks carry a check and the word Done, the current step
-     is lit in amber, and the rest follow quietly. */
-  list-style: none;
-  padding: 0;
-  margin: 16px 0 0;
-  max-width: 44rem;
-}
-.night-list > li {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  min-height: 48px;
-  padding: 11px 0;
-}
-.night-list > li::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 11px;
-  border-left: 3px dotted var(--edge);
-}
-.night-list > li:first-child::before {
-  top: 24px;
-}
-.night-list > li:last-child::before {
-  bottom: auto;
-  height: 24px;
-}
-.night-list > li:only-child::before {
-  display: none;
-}
-.night-marker {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: 0 0 25px;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
-  background: var(--well);
-  box-shadow:
-    inset 0 0 0 2px var(--edge),
-    0 0 0 3px var(--slate);
-}
-.night-marker svg {
-  width: 15px;
-  height: 15px;
-}
-.night-list .upcoming {
-  color: var(--soft);
-}
-.night-list .completed {
-  color: var(--mute);
-}
-.night-list .completed .night-marker {
-  background: var(--amber-deep);
-  box-shadow:
-    inset 0 0 0 2px var(--amber-line),
-    0 0 0 3px var(--slate);
-  color: var(--gold);
-}
-.night-name {
-  flex: 1;
-  min-width: 0;
-  padding-top: 1px;
-  font-weight: 600;
-}
-.night-list li small {
-  padding-top: 3px;
-  font-size: 0.8125rem;
-  color: var(--mute);
-}
-.night-list .current .night-marker {
-  margin-top: 14px;
-  background: radial-gradient(var(--bright), var(--gold-mid) 45%, var(--fire));
-  box-shadow:
-    0 0 0 3px var(--ink),
-    var(--glow);
-}
-.night-list > .current:first-child::before {
-  top: 38px;
-}
-.night-list > .current:last-child::before {
-  height: 38px;
-}
-.night-step {
-  flex: 1;
-  min-width: 0;
-  padding: 14px 16px 16px;
-  border-radius: var(--shape-panel);
-  background: linear-gradient(var(--amber), var(--amber-deep));
-  box-shadow:
-    inset 0 0 0 2px var(--gold-line),
-    var(--glow);
-}
-.night-step h3 {
-  margin: 0;
-  font-size: 1.3125rem;
-  line-height: 1.2;
-}
-.night-step p {
-  margin: 8px 0 0;
-  font-size: 0.875rem;
-}
-.night-concerns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.night-concerns li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.night-concerns .portrait-stage {
-  width: 40px;
-  height: 40px;
-}
-.night-step-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
-}
-.night-step-actions .primary {
-  flex: 1 1 8rem;
-}
-.night-step-actions button {
-  max-width: 100%;
-  white-space: normal;
-}
-/* Earlier done tasks fold behind this, beside the rail. */
-.night-earlier {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin: 8px 0 0;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--gold);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.night-earlier svg {
-  width: 16px;
-  height: 16px;
-}
-.night-earlier[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.night-earlier:hover {
-  color: var(--gold-top);
-}
-/* Skip, inside an opened night task: set apart under Resolve. */
-.night-skip {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
 }
 .seat-number {
   color: var(--mute);
@@ -1461,8 +1276,7 @@ h3,
 }
 .panel h2,
 .panel h3,
-.notice,
-.night-list li {
+.notice {
   overflow-wrap: anywhere;
 }
 @media (max-width: 800px) {

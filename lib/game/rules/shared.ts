@@ -115,6 +115,21 @@ export function targetLifeVerdict(ability: string, p: Player): Verdict {
     return hardRule(`${p.name} is alive. This ability needs a dead player.`);
   return null;
 }
+/** Whether a night task may choose nobody: its player keeps the ability. */
+export const mayPass = (g: Game, r: string) =>
+  (r === 'nightmare' && !!hms(g).nightmare?.bound) ||
+  [
+    'gravedigger',
+    'priest',
+    'necromancer',
+    'medium',
+    'exorcist',
+    'hexer',
+    'quasar',
+    'comet',
+    'illomen',
+    'mortician',
+  ].includes(r);
 // Abilities that choose players. These are "visits" and can be redirected by
 // the Dazed or the Nightmare.
 export const TARGETING = [
@@ -180,6 +195,9 @@ export function usageHolder(g: Game, p: Player, r: string): Player {
   if (p.copy?.role !== r || actsAs(p) === r) return p;
   return g.players.find((q) => q.id === p.copy!.from) ?? p;
 }
+/** Abilities that may choose fewer players than their most. */
+export const mayPickFewer = (r: string) =>
+  ['werewolf', 'supernova'].includes(r);
 // The Ghoul kills a second player after a day with no execution
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.
@@ -295,7 +313,7 @@ export function astrologistOptions(g: Game, p: Player) {
 }
 // The names of tonight's visitors to the player a Stargazer
 // watches. Hidden visits stay hidden.
-export function stargazerVisitors(g: Game, p: Player) {
+export function stargazerVisitorIds(g: Game, p: Player) {
   const s = hms(g);
   const watched = s.stargazer[p.id];
   if (!watched) return null;
@@ -303,12 +321,14 @@ export function stargazerVisitors(g: Game, p: Player) {
     ...new Set(
       s.visits
         .filter((v) => v.to === watched && v.from !== watched && !v.hidden)
-        .map((v) =>
-          v.from === ST ? 'an unseen visitor' : person(g, v.from).name,
-        ),
+        .map((v) => v.from),
     ),
   ];
 }
+export const stargazerVisitors = (g: Game, p: Player) =>
+  stargazerVisitorIds(g, p)?.map((id) =>
+    id === ST ? 'an unseen visitor' : person(g, id).name,
+  ) ?? null;
 // Grim Reaper marks held: living marked players plus tonight's
 // marks, which take effect at dawn.
 export function heldMarks(g: Game) {

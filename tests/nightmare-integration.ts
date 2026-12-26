@@ -4,6 +4,7 @@ import type { Body, Command, GameView, Reply, SessionAnswer } from './api.ts';
 import { hostFixtureFetch } from './host-fixture.ts';
 import { nightChoiceWindowClosed } from './wait-for.ts';
 import { claimSeats } from './claim-seats.ts';
+import { settledIn } from './night-answer.ts';
 import assert from 'node:assert/strict';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function request<
@@ -128,14 +129,17 @@ void test('An executed Nightmare', async (t) => {
         game.controls.find((c) => c.action === 'resolveDeath') ??
         game.controls.find((c) => c.action === 'night');
       if (!control) return;
-      await hostAction({
+      const command = {
         action: control.action,
         ...Object.fromEntries(
           control.fields.map((field) => [field.key, field.value ?? '']),
         ),
         choiceId: game.nightConfirmation?.choice?.id ?? '',
         poisonAcknowledged: true,
-      });
+      };
+      await hostAction(
+        control.action === 'night' ? settledIn(game, command) : command,
+      );
     }
     assert.fail('night tasks did not finish');
   }

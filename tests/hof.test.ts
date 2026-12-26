@@ -25,6 +25,7 @@ import {
 import { hofCharacterText, isHof } from '../lib/game/hof.ts';
 import { splitGame } from '../lib/game/parts.ts';
 import { loadStored } from '../lib/game/part-store.ts';
+import { settled } from './night-answer.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -104,13 +105,17 @@ function resolve(g: Game, c: Record<string, unknown> = {}) {
   return execute(
     g,
     host,
-    {
-      ...base,
-      choiceId: g.nightChoices?.[t.key]?.id ?? '',
-      ...c,
-      action: 'night',
-      task: t.key,
-    },
+    settled(
+      g,
+      {
+        ...base,
+        choiceId: g.nightChoices?.[t.key]?.id ?? '',
+        ...c,
+        action: 'night',
+        task: t.key,
+      },
+      clock,
+    ),
     after(g),
   );
 }

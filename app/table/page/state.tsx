@@ -60,29 +60,6 @@ export function useTableState() {
   // game end). Leaving the table screen unmounts this and releases the lock.
   const { keepAwake } = useAccount().preferences;
   useKeepAwake(keepAwake && !!game);
-  const [followChoice, setFollowChoice] = useState(true);
-  const confirmation =
-    selected?.action === 'night' &&
-    game?.nightConfirmation &&
-    game.nightConfirmation.task === values.task
-      ? game.nightConfirmation
-      : null;
-  const actionControl = confirmation
-    ? (game?.controls.find((c) => c.action === 'night') ?? selected)
-    : selected;
-  const effectiveValues: Values = {
-    ...values,
-    ...(confirmation ? { choiceId: confirmation.choice?.id ?? '' } : {}),
-    ...(confirmation?.choice && followChoice
-      ? {
-          target: confirmation.choice.target,
-          target2: confirmation.choice.target2,
-          ...(confirmation.choice.target3
-            ? { target3: confirmation.choice.target3 }
-            : {}),
-        }
-      : {}),
-  };
   const checkConfirmation = ['start', 'dawn', 'finishDay'].includes(
     selected?.action ?? '',
   );
@@ -261,7 +238,6 @@ export function useTableState() {
       return;
     }
     setSelected(control);
-    setFollowChoice(true);
     setValues({
       ...Object.fromEntries(control.fields.map((f) => [f.key, f.value ?? ''])),
       ...(control.action === 'vote' ? { ballot: game?.active?.id ?? '' } : {}),
@@ -294,7 +270,7 @@ export function useTableState() {
     haptic('error');
     setTimeout(() => setFlash(false), 400);
   };
-  async function submit(control = actionControl, payload = effectiveValues) {
+  async function submit(control = selected, payload = values) {
     if (!control || !socket.connected) return;
     const key = pendingKey(control.action, payload, !!game?.host);
     if (pendingRef.current.has(key)) return;
@@ -466,12 +442,8 @@ export function useTableState() {
     roleError,
     setChatPlayer,
     chatPlayer,
-    actionControl,
     submit,
-    confirmation,
-    followChoice,
-    setFollowChoice,
-    effectiveValues,
+    values,
     setValues,
     checkConfirmation,
   };

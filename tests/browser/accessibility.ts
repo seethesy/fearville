@@ -13,6 +13,7 @@ export const SCREENS = [
   'setup',
   'night choice',
   'night tasks',
+  'dawn',
   'day vote',
   'notes',
   'night rite',
