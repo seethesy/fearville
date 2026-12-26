@@ -24,6 +24,10 @@ export const AUTOMATIC_OFF =
 export const NEW_GAMES_OFF =
   'New games are paused for maintenance. Try again soon.';
 
+/** Why a script the switches have turned off cannot be played. */
+export const scriptOff = (script?: string) =>
+  `${SCRIPTS[(script ?? 'horrors') as keyof typeof SCRIPTS] ?? 'This script'} is unavailable right now. Choose another script.`;
+
 function tell(g: Game, to: string[], text: string, now: number) {
   for (const id of to)
     g.messages.push({
@@ -88,9 +92,7 @@ function replan(g: Game, patterns: Pattern[], now: number, text: string) {
 export function applyStartFlags(g: Game, f: Flags, now: number) {
   if (!newGamesAllowed(f)) throw new UserError(NEW_GAMES_OFF);
   if (!g.sandbox && !scriptEnabled(f, g.script ?? 'horrors'))
-    throw new UserError(
-      `${SCRIPTS[(g.script ?? 'horrors') as keyof typeof SCRIPTS] ?? 'This script'} is unavailable right now. Choose another script.`,
-    );
+    throw new UserError(scriptOff(g.script));
   const r = g.rite;
   if (!r?.config.enabled) return;
   const unavailable =
