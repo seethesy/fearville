@@ -235,7 +235,7 @@ export function actionMethod(
         return {
           summary,
           version,
-          ...commandPreview(this.game!, g, viewer, c),
+          ...commandPreview(this.game!, g, viewer, c, now),
         };
       // Preparing bank puzzles here avoids generators and writes on GET.
       tickRite(g, now);

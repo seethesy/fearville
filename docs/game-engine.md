@@ -54,8 +54,20 @@ Observed in code:
   player from `id`, `name`, `seat`, `avatar`, `deathEffect` and `dummy`
   only; a new per-game `Player` field needs no reset code. `hofStartState()`
   also clears `uses` and `copy` when roles are dealt.
-- **Night gating.** `night`, `nightSkip` and `dawn` wait for
+- **Night gating.** `night`, `nightSkip`, `dawn` and `announceDawn` wait for
   `nightChoicesReady()`.
+- **Dawn in one action.** `announceDawn` (`lib/game/engine/announce.ts`)
+  carries the Storyteller's changes to the night's deaths (`kill`, `spare`
+  and the answers each death asks for, `picks`), the `night` and the `deaths`
+  they saw. It runs the same commands a table without the screen sends one by
+  one, `night` for the deaths task, `resolveDeath` for each death and
+  `dawn`, so triggers, messages and decision lines are theirs; the table the
+  server runs still sends them itself. `dawnPlan()` runs them on a copy
+  first: a missing answer, or deaths other than `deaths`, refuses the action
+  before anything changes, and one snapshot takes the whole dawn back. The
+  Storyteller's view has the plan as `game.dawnPlan` once only the deaths are
+  left. A table with a retired Bodyguard in play has no plan and settles its
+  deaths one at a time.
 - **Night answers.** Every information task takes its answer from
   `settledAnswer()` (`lib/game/rules/answers.ts`). A working ability is told
   the truth, so an empty `info` means the truth and another answer needs the
@@ -73,7 +85,8 @@ Observed in code:
   with the rest of the game.
 - **Previews.** A command with `preview: true` runs on a copy and changes
   nothing. For the Storyteller's `night` command the reply also carries the
-  private messages it would send and whether the answer is untrue
+  private messages it would send and whether the answer is untrue, and for
+  `announceDawn` the dawn its choices lead to
   (`lib/game/view/command-preview.ts`).
 - **Scripts.** `SCRIPTS` in `lib/game/types/setup.ts` has `horrors`
   (Horrors of Fearville Standard), `horrorsPlus` (its Plus version),

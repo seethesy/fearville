@@ -6,6 +6,8 @@ import { role, type Game, type Actor, type Player } from '../types.ts';
 import { tasks, nameOf, healthy, type nightChoiceTask } from '../engine.ts';
 import { ST, nightChoiceDeadlineFor, pendingDeath } from '../hms.ts';
 import { rulesFor } from '../engine/script.ts';
+import { dawnPlan } from '../engine/announce.ts';
+import { NO_CHOICES } from '../dawn-plan.ts';
 import { nightAnswer } from '../rules/night-answer.ts';
 import { mayPass, mayPickFewer } from '../rules/shared.ts';
 /** The night choice open for a viewer (`nightChoiceTask`). */
@@ -28,7 +30,17 @@ export function nightFields(
         : null,
     nightChoice: ownNightChoice(g, a, me, choiceTask, now),
     nightConfirmation: nightConfirmation(g, a),
+    dawnPlan: a.host ? openingDawn(g, now) : null,
   };
+}
+// The dawn as it stands before the Storyteller changes anything. Storyteller
+// only. A night the plan cannot work out is resolved one death at a time.
+function openingDawn(g: Game, now: number) {
+  try {
+    return dawnPlan(g, NO_CHOICES, now);
+  } catch {
+    return null;
+  }
 }
 // The viewer's own open night choice, until its time runs out.
 function ownNightChoice(

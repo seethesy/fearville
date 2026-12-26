@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Lantern } from '@/components/table-marks/lanterns';
 import { TabsContent } from '@/components/ui/tabs';
+import { NO_CHOICES } from '@/lib/game/dawn-plan';
+import { dawnLine } from './dawn-form.ts';
+import { DawnScreen } from './dawn-screen.tsx';
 import { type TableContext } from './display.tsx';
 import { NightCard } from './night-card.tsx';
 import { NO_DRAFT, type NightDraft } from './night-form.ts';
@@ -68,7 +71,15 @@ export function StorytellerNight({
   const [drafts, setDrafts] = useState<Record<string, NightDraft>>({});
   const page = useRef<HTMLDivElement>(null);
   const onAct = useNextTask(page, first?.key ?? '');
-  const tasks: NightTask[] = game.tasks;
+  // The dawn: what the Storyteller changed about the deaths, kept while they
+  // look back at the night.
+  const [atDawn, setAtDawn] = useState(false);
+  const [choices, setChoices] = useState(NO_CHOICES);
+  const plan = game.dawnPlan;
+  // The deaths have a screen of their own once nothing else is left.
+  const tasks: NightTask[] = plan
+    ? game.tasks.filter((t) => t.key !== 'deaths')
+    : game.tasks;
   const timeline = nightTimeline(tasks, all);
   // A practice table has no clock, so its players choose for as long as they
   // like.
@@ -76,8 +87,8 @@ export function StorytellerNight({
   const others = core.filter((c) => !ORDER_ACTIONS.includes(c.action));
   // A death or the Bodyguard's answer holds up the open task, which then
   // waits with the rest.
-  const held = !!pendingDeath || !!game.pendingBodyguard;
-  const task: NightTask | null = held ? null : (first ?? null);
+  const held = !plan && (!!pendingDeath || !!game.pendingBodyguard);
+  const task: NightTask | null = held || plan ? null : (first ?? null);
   const upcoming =
     held && first ? [first, ...timeline.upcoming] : timeline.upcoming;
   const card = (
@@ -86,6 +97,12 @@ export function StorytellerNight({
       {...table}
       {...{ game, core, pendingDeath, task, button, choosing, others }}
       {...{ name, nightWindowActive, clock }}
+      dawn={
+        plan && {
+          line: dawnLine(plan.announced.map(name)),
+          open: () => setAtDawn(true),
+        }
+      }
       draft={(task && drafts[task.key]) ?? NO_DRAFT}
       setDraft={(draft) =>
         task && setDrafts((all) => ({ ...all, [task.key]: draft }))
@@ -93,6 +110,7 @@ export function StorytellerNight({
       onAct={onAct}
     />
   );
+  const done = tasks.filter((t) => t.done).length;
   const row = (t: NightTask) => (
     <PathRow key={t.key} task={t} choosing={choosing} />
   );
@@ -102,6 +120,18 @@ export function StorytellerNight({
       {compact ? card : <OpenRow task={task} choosing={choosing} />}
     </li>
   );
+  if (plan && atDawn)
+    return (
+      <TabsContent value="flow" keepMounted>
+        <DawnScreen
+          {...table}
+          {...{ game, name, choices, setChoices }}
+          base={plan}
+          onBack={() => setAtDawn(false)}
+        />
+        {rite}
+      </TabsContent>
+    );
   return (
     <TabsContent value="flow" keepMounted>
       <div
@@ -122,11 +152,10 @@ export function StorytellerNight({
           <div className="night-count">
             <span className="figure">
               <span aria-hidden="true">
-                {game.tasks.filter((t) => t.done).length}/{game.tasks.length}
+                {done}/{tasks.length}
               </span>
               <span className="sr-only">
-                {game.tasks.filter((t) => t.done).length} of {game.tasks.length}{' '}
-                done
+                {done} of {tasks.length} done
               </span>
             </span>
             {timeline.earlier > 0 && (

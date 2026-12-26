@@ -325,41 +325,41 @@
 .night-label .figure {
   color: var(--gold);
 }
-.night-card .player-tile {
+/* Three across leave room for a whole role name inside the card. */
+:is(.night-card, .dawn-note) .player-tiles[data-across='4'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:is(.night-card, .dawn-note) .player-tile {
   min-height: 104px;
   padding: 10px 3px 9px;
   font-size: 0.8125rem;
 }
-.night-card .player-tile .portrait-stage {
+:is(.night-card, .dawn-note) .player-tile .portrait-stage {
   width: 46px;
   height: 46px;
 }
-.night-card .player-tile small {
+:is(.night-card, .dawn-note) .player-tile small {
   max-width: 100%;
   overflow-wrap: anywhere;
-}
-/* Three across leave room for a whole role name inside the card. */
-.night-card .player-tiles[data-across='4'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 @media (max-width: 359px) {
   .night-card {
     padding: 14px 10px 12px;
   }
-  .night-card .player-tiles[data-across='4'] {
+  :is(.night-card, .dawn-note) .player-tiles[data-across='4'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .night-card .player-tile {
+  :is(.night-card, .dawn-note) .player-tile {
     min-height: 92px;
     padding-block: 7px;
   }
-  .night-card .player-tile .portrait-stage {
+  :is(.night-card, .dawn-note) .player-tile .portrait-stage {
     width: 40px;
     height: 40px;
   }
 }
 @media (min-width: 801px) {
-  .night-card .player-tiles[data-across='4'] {
+  :is(.night-card, .dawn-note) .player-tiles[data-across='4'] {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
@@ -554,4 +554,129 @@
   flex-basis: 100%;
   color: var(--mute);
   font-size: 0.8125rem;
+}
+
+/* The dawn: a tile for everyone alive. What a death asks lies under its row
+   of tiles, and the tiles after it close up around it. */
+.dawn-screen {
+  max-width: 720px;
+  margin: 0 auto 24px;
+}
+.dawn-screen > h2 {
+  margin: 0;
+  color: var(--bright);
+  font-size: 1.875rem;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0 1px 3px var(--night);
+}
+.dawn-screen > h2:focus {
+  outline: none;
+}
+.dawn-lead {
+  margin: 6px 0 16px;
+  color: var(--soft);
+  text-align: center;
+  text-shadow:
+    0 1px 3px var(--night),
+    0 0 9px var(--night);
+}
+.dawn-screen > .player-tiles[data-across='4'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: 9px 7px;
+}
+.dawn-screen > .player-tiles > .player-tile {
+  min-height: 112px;
+  padding: 11px 3px 9px;
+}
+.dawn-screen > .player-tiles > .player-tile small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.player-tile .dawn-dies {
+  color: var(--evil);
+  font-weight: 700;
+}
+@media (min-width: 430px) {
+  .dawn-screen > .player-tiles[data-across='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 801px) {
+  .dawn-screen > .player-tiles[data-across='4'] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.dawn-note {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-bottom: 4px;
+  padding: 11px 14px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+  color: var(--soft);
+  text-align: left;
+}
+.dawn-note[data-open] {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.dawn-note p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dawn-note p strong {
+  color: var(--bright);
+}
+.dawn-note .dawn-more {
+  margin-top: 6px;
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+.dawn-note .night-field {
+  display: block;
+  margin-top: 0;
+}
+.dawn-note .night-choices .player-tiles + div,
+.dawn-note .night-field + div {
+  margin-top: 9px;
+}
+.dawn-note .bubble-field-wrap {
+  margin: 12px 0 0;
+}
+.dawn-line,
+.dawn-wins {
+  display: block;
+  margin: 14px 0 0;
+}
+.dawn-line {
+  color: var(--soft);
+  text-align: center;
+  text-shadow: 0 1px 3px var(--night);
+}
+.dawn-wins {
+  padding: 12px 14px;
+  text-align: center;
+}
+.dawn-wins strong {
+  color: var(--gold);
+}
+.dawn-go > div {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 9px;
+}
+.dawn-go .secondary {
+  min-width: 0;
+  padding: 0;
+}
+.dawn-go .secondary svg {
+  width: 24px;
+  height: 24px;
+}
+@media (max-width: 800px) {
+  .dawn-screen {
+    padding-bottom: 84px;
+  }
 }

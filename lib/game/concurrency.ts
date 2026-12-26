@@ -19,6 +19,7 @@ const safeHostActions = new Set([
   'nightSkip',
   'nightDefer',
   'resolveDeath',
+  'announceDawn',
 ]);
 // These commands are decided from the whole table as the Storyteller saw
 // it: who is seated, what is set up, how the game stands. The lobby is one
@@ -92,6 +93,8 @@ export function canApplyLatest(actor: Actor, command: Command): boolean {
         command.task.length > 0 &&
         Number.isInteger(command.night)
       );
+    case 'announceDawn':
+      return Array.isArray(command.deaths) && Number.isInteger(command.night);
     case 'setPlayerStatus':
       return Number.isInteger(command.night);
     case 'resolveDeath':

@@ -1,7 +1,10 @@
 import { HMS_ROLES } from '../types.ts';
 import { celestialFields } from '../hms-view/night.ts';
 import { celestialAnswer } from '../hms-view/answers.ts';
-import { celestialDeathFields } from '../hms-view/death.ts';
+import {
+  celestialDeathFields,
+  celestialDeathNotes,
+} from '../hms-view/death.ts';
 import { curseNotes } from '../rules/fields.ts';
 import type { ScriptRules } from '../engine/script.ts';
 import { hofSetupChecks, hofStartState } from '../rules/setup.ts';
@@ -40,6 +43,7 @@ export const celestials: ScriptRules = {
   nightFields: celestialFields,
   nightAnswer: celestialAnswer,
   deathFields: celestialDeathFields,
+  deathNotes: celestialDeathNotes,
   curseNotes,
   winner: automaticWinner,
   controls: hmsControls,

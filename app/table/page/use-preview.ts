@@ -6,32 +6,33 @@ import type { TableContext } from './display.tsx';
 /** How long the fields rest before the server is asked. */
 const REST = 250;
 
-export type NightPreview = Pick<CommandPreview, 'messages' | 'untrue'> & {
-  /** Why the server would refuse the task as it stands. */
+export type Preview = CommandPreview & {
+  /** Why the server would refuse the command as it stands. */
   refused?: string;
 };
 
 /**
- * What resolving the open task would send, word for word, or why the server
- * would refuse it. It is asked whenever the command changes, and changes
- * nothing. `check` asks at once, for a press that comes before the answer.
+ * What a command would do, or why the server would refuse it. It is asked
+ * whenever the command changes, and changes nothing. `check` asks at once,
+ * for a press that comes before the answer.
  */
-export function useNightPreview(
+export function usePreview(
   socket: Pick<TableContext['socket'], 'connected' | 'fetch'>,
   version: number,
+  /** Null while there is nothing to ask. */
   payload: Record<string, unknown> | null,
   /** What else the answer depends on, such as the player's statuses. */
   state: string,
 ) {
   const command = payload && JSON.stringify(payload);
   const key = command && `${state}|${command}`;
-  const [reply, setReply] = useState<{ key: string; preview: NightPreview }>();
+  const [reply, setReply] = useState<{ key: string; preview: Preview }>();
   const latest = useRef({ key, version });
   useEffect(() => {
     latest.current = { key, version };
   });
   const { connected, fetch } = socket;
-  const check = useCallback(async (): Promise<NightPreview | null> => {
+  const check = useCallback(async (): Promise<Preview | null> => {
     if (!command || !key) return null;
     try {
       const response = await fetch('/api/game', {
@@ -39,7 +40,6 @@ export function useNightPreview(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...(JSON.parse(command) as object),
-          action: 'night',
           preview: true,
           version: latest.current.version,
         }),
@@ -48,8 +48,8 @@ export function useNightPreview(
         error?: string;
       };
       const preview = response.ok
-        ? { messages: data.messages, untrue: data.untrue }
-        : { refused: data.error ?? 'This task cannot be resolved yet.' };
+        ? { messages: data.messages, untrue: data.untrue, dawn: data.dawn }
+        : { refused: data.error ?? 'This cannot be done yet.' };
       if (latest.current.key === key) setReply({ key, preview });
       return preview;
     } catch {

@@ -345,7 +345,7 @@ void test('a preview says word for word what the player would read, and changes 
   const { c } = form(g);
   const after = run(g, { ...c, info: 'Yes' });
   const command = { ...c, info: 'Yes', task: task.key };
-  assert.deepEqual(commandPreview(g, after, host, command), {
+  assert.deepEqual(commandPreview(g, after, host, command, 2), {
     messages: [
       {
         to: me.id,
@@ -358,7 +358,7 @@ void test('a preview says word for word what the player would read, and changes 
   assert.equal(g.messages.length, 0);
   // Nobody but the Storyteller gets one.
   assert.deepEqual(
-    commandPreview(g, after, { id: me.id, host: false }, command),
+    commandPreview(g, after, { id: me.id, host: false }, command, 2),
     {},
   );
 });

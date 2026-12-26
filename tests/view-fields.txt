@@ -82,6 +82,7 @@ dawnAnnouncement.names[]: string
 dawnAnnouncement.night: number
 dawnAnnouncement.playerIds: array
 dawnAnnouncement.playerIds[]: string
+dawnPlan: null
 day: number
 deadline: null | number
 declaredDeath: null | object
@@ -576,6 +577,35 @@ dawnAnnouncement.names[]: string
 dawnAnnouncement.night: number
 dawnAnnouncement.playerIds: array
 dawnAnnouncement.playerIds[]: string
+dawnPlan: null | object
+dawnPlan.announced: array
+dawnPlan.announced[]: string
+dawnPlan.events: array
+dawnPlan.events[]: object
+dawnPlan.events[].asks: array
+dawnPlan.events[].asks[]: object
+dawnPlan.events[].asks[].key: string
+dawnPlan.events[].asks[].label: string
+dawnPlan.events[].asks[].options: array
+dawnPlan.events[].asks[].options[]: object
+dawnPlan.events[].asks[].options[].label: string
+dawnPlan.events[].asks[].options[].value: string
+dawnPlan.events[].asks[].required: boolean
+dawnPlan.events[].asks[].type: string
+dawnPlan.events[].asks[].value: string
+dawnPlan.events[].instead: string
+dawnPlan.events[].lives: string
+dawnPlan.events[].missing: string
+dawnPlan.events[].notes: array
+dawnPlan.events[].notes[]: string
+dawnPlan.events[].player: string
+dawnPlan.events[].why: string
+dawnPlan.missing: null | string
+dawnPlan.returns: array
+dawnPlan.returns[]: string
+dawnPlan.shields: object
+dawnPlan.shields{}: string
+dawnPlan.winner: string
 day: number
 deadline: null | number
 declaredDeath: null | object

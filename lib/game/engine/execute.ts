@@ -16,6 +16,7 @@ import { setupCommand } from './setup.ts';
 import { statusCommand } from './status.ts';
 import { phaseCommand } from './phases.ts';
 import { voteCommand } from './ballots.ts';
+import { announceDawn, stepCommand } from './announce.ts';
 import { isOnlineAction, onlineCommand, settleOnline } from '../online.ts';
 import {
   NO_STORYTELLER,
@@ -37,6 +38,12 @@ function requireAutomaticPlay(g: Game, actor: Actor, c: Command) {
     !ORGANIZER_ACTIONS.includes(c.action) || organizes(g, actor),
     ORGANIZER_ONLY,
   );
+}
+// What the undo and the decision history call the command.
+function snapshotName(g: Game, c: Command) {
+  if (c.action === 'night') return 'Resolve night task';
+  if (c.action === 'edit') return 'Edit ' + nameOf(g, clean(c.player));
+  return c.action === 'announceDawn' ? 'dawn' : c.action;
 }
 export function executeCommand(
   g: Game,
@@ -126,6 +133,7 @@ export function executeCommand(
     'extend',
     'advance',
     'dawn',
+    'announceDawn',
     'night',
     'nightSkip',
     'nightDefer',
@@ -144,18 +152,10 @@ export function executeCommand(
   const seatResult = executeSeatCommand(g, actor, c, now);
   if (seatResult !== undefined) return seatResult;
   if (!['vote', 'chat'].includes(c.action))
-    snapshot(
-      g,
-      c.action === 'night'
-        ? 'Resolve night task'
-        : c.action === 'edit'
-          ? 'Edit ' + nameOf(g, clean(c.player))
-          : c.action,
-      now,
-    );
+    snapshot(g, snapshotName(g, c), now);
   if (
     g.phase === 'night' &&
-    ['night', 'nightSkip', 'dawn'].includes(c.action)
+    ['night', 'nightSkip', 'dawn', 'announceDawn'].includes(c.action)
   ) {
     requireThat(
       nightChoicesReady(g, now),
@@ -163,6 +163,11 @@ export function executeCommand(
     );
   }
 
+  // One undo takes the whole dawn back; its steps are decisions of their own.
+  if (c.action === 'announceDawn')
+    return announceDawn(g, c, now, (step) =>
+      executeLogged(g, actor, step, now, () => stepCommand(g, step, now)),
+    );
   const result = hmsAction(g, actor, c, now);
   if (result === 'END_DAY') {
     beginNight(g, now);
@@ -192,7 +197,13 @@ export function execute(
   return summary;
 }
 // Capture the session's complete activity independently of daily ballot resets.
-function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
+function executeLogged(
+  g: Game,
+  actor: Actor,
+  c: Command,
+  now: number,
+  run = () => executeCommand(g, actor, c, now),
+): string {
   const before = g.players.map((p) => ({ ...p }));
   const logIds = new Set(g.log.map((l) => l.id));
   const task =
@@ -200,7 +211,7 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
   const ballot = g.active;
   const day = g.day,
     night = g.night;
-  const summary = executeCommand(g, actor, c, now);
+  const summary = run();
   if ((c.action === 'undo' || c.action === 'rewind') && g.rite)
     g.rite.epoch = uuid();
   if (
@@ -214,6 +225,8 @@ function executeLogged(g: Game, actor: Actor, c: Command, now: number): string {
       'leaveSeat',
       'undo',
       'rewind',
+      // Its steps are recorded one by one.
+      'announceDawn',
       // Asking for more time, or for another try, is not a game decision.
       'reopenChoice',
       'directorRetry',

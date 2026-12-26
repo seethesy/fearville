@@ -125,6 +125,7 @@ export interface ScriptRules {
     fields: Field[],
     notes: string[],
   ): void;
+  deathNotes(g: Game, d: DeathItem, v: Player, notes: string[]): void;
 }
 let select: (g: Game) => ScriptRules;
 export function registerScripts(lookup: typeof select) {

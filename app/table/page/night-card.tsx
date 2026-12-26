@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { curseDef, role, type Control } from '@/lib/game/types';
+import { listed } from './dawn-form.ts';
 import { type TableContext } from './display.tsx';
 import {
   concernsOf,
@@ -11,6 +12,7 @@ import {
   type NightTask,
 } from './night-order.ts';
 import { OpenTask, type OpenTaskProps } from './night-task.tsx';
+import { controlValues } from './pending.ts';
 
 /**
  * The gold frame at the lantern that stands open: the task in hand, a death
@@ -24,16 +26,19 @@ export function NightCard({
   button,
   choosing,
   others,
+  dawn,
   ...rest
 }: Pick<TableContext, 'core' | 'pendingDeath' | 'button'> &
   Omit<OpenTaskProps, 'task' | 'control' | 'step' | 'later' | 'skip'> & {
     task: NightTask | null;
     choosing: boolean;
     others: Control[];
+    /** Only the deaths are left: who dies, and the way to the dawn. */
+    dawn: { line: string; open: () => void } | null;
   }) {
   const { game } = rest;
   const control = (action: string) => core.find((c) => c.action === action);
-  if (pendingDeath)
+  if (pendingDeath && !dawn)
     return (
       <Step
         title={pendingDeath.title}
@@ -51,17 +56,49 @@ export function NightCard({
         {others.map((c, i) => button(c, i === 0))}
       </Step>
     );
+  if (dawn)
+    return (
+      <Step title="The night is over" text={dawn.line}>
+        <button type="button" className="primary" onClick={dawn.open}>
+          Go to dawn
+        </button>
+      </Step>
+    );
   if (!task) {
-    const dawn = control('dawn');
+    const announce = control('dawn');
     return (
       <Step
         title="The night is over"
         text="Review the town, then announce dawn."
       >
-        {dawn && button(dawn, true)}
+        {announce && button(announce, true)}
       </Step>
     );
   }
+  // The deaths belong to dawn, after the tasks that were put off.
+  const later = control('nightDefer');
+  const waiting = game.tasks.filter((t) => !t.done && t.key !== task.key);
+  if (task.key === 'deaths' && later && !task.later && waiting.length > 0)
+    return (
+      <Step
+        title="Tonight’s deaths wait for dawn"
+        text={`First come back to ${listed(waiting.map((t) => taskTitle(t).filter(Boolean).join(' · ')))}.`}
+      >
+        <button
+          type="button"
+          className="primary"
+          disabled={
+            !rest.socket.connected || rest.controlPending(later) !== 'idle'
+          }
+          onClick={() => {
+            rest.onAct();
+            void rest.submit(later, controlValues(later));
+          }}
+        >
+          Go on
+        </button>
+      </Step>
+    );
   const resolve = control('night');
   const step = game.nightConfirmation;
   return (

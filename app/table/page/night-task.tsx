@@ -27,7 +27,7 @@ import type { NightTask } from './night-order.ts';
 import { PickTiles } from './night-picks.tsx';
 import { NightStatuses } from './night-statuses.tsx';
 import { controlValues } from './pending.ts';
-import { useNightPreview } from './use-night-preview.ts';
+import { usePreview } from './use-preview.ts';
 
 type Shared = Pick<
   TableContext,
@@ -64,10 +64,10 @@ export function OpenTask(props: OpenTaskProps) {
   const { game, task, control, step, draft, setDraft, socket, name } = props;
   const form = nightForm(game, control, step, draft);
   const waiting = props.nightWindowActive;
-  const { preview, last, check } = useNightPreview(
+  const { preview, last, check } = usePreview(
     socket,
     game.version,
-    waiting || form.missing ? null : form.payload,
+    waiting || form.missing ? null : { ...form.payload, action: 'night' },
     step.statuses.map((s) => (s.active ? s.key : '')).join() + step.impaired,
   );
   const [sent, setSent] = useState('');

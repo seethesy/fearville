@@ -39,6 +39,7 @@ export function deathControl(g: Game, ps: Option[]): Control | null {
   const notes = [`${v.name} (${role(v.role)?.name}) · ${d.cause}.`];
   if (reason) notes.push(`Prevented by ${reason}.`);
   rulesFor(g).deathFields(g, d, v, ps, fields, notes);
+  rulesFor(g).deathNotes(g, d, v, notes);
   if (team(v.role) === 'demon') notes.push('The Horror dying means good wins.');
   return {
     action: 'resolveDeath',

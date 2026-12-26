@@ -6,16 +6,24 @@ import { tableDisplay } from '@/app/table/page/display';
 import { StorytellerNight } from '@/app/table/page/night-tasks';
 import { Tabs } from '@/components/ui/tabs';
 
-type Name = keyof ReturnType<typeof nights>;
 const nights = () => inject('tables').nights;
+const dawns = () => inject('tables').dawns;
 
+type Game = ReturnType<typeof nights>['tracker'];
+type Setup = {
+  refuse?: string;
+  width?: number;
+  height?: number;
+  dawn?: ReturnType<typeof dawns>['hunter']['picked'];
+};
 /** The Storyteller's night with this task open and a server that answers. */
-async function open(
-  name: Name,
-  { refuse = '', width = 390, height = 844 } = {},
+const open = (name: keyof ReturnType<typeof nights>, setup?: Setup) =>
+  show(nights()[name], setup);
+async function show(
+  game: Game,
+  { refuse = '', width = 390, height = 844, dawn }: Setup = {},
 ) {
   await page.viewport(width, height);
-  const game = nights()[name];
   const submit = vi.fn(async () => {});
   const asked = vi.fn<(command: Record<string, unknown>) => void>();
   const fetch = async (_: string, init: { body: string }) => {
@@ -29,6 +37,7 @@ async function open(
               { to: 'P1', name: 'P1', text: `Told: ${String(command.info)}` },
             ],
             untrue: command.info !== 'No',
+            dawn,
           }),
         );
   };
@@ -163,5 +172,89 @@ test('skipping asks first; putting it off does not', async () => {
   await page.getByRole('button', { name: 'Skip task' }).click();
   expect(sent()[0].action).toBe('nightSkip');
   await page.getByRole('button', { name: 'Later' }).click();
+  expect(sent()[0].action).toBe('nightDefer');
+});
+
+/** The dawn screen after this night. */
+async function dawn(name: keyof ReturnType<typeof dawns>, setup?: Setup) {
+  const { game, picked } = dawns()[name];
+  const shown = await show(game, { dawn: picked, ...setup });
+  await expect.element(page.getByText('P3 dies at dawn.')).toBeVisible();
+  await page.getByRole('button', { name: 'Go to dawn' }).click();
+  return shown;
+}
+const announce = page.getByRole('button', { name: /^Announce/ });
+
+test('a night’s death with nothing to ask is announced with one tap', async () => {
+  const { game, sent, asked } = await dawn('judge');
+  await expect
+    .element(page.getByRole('heading', { name: 'Dawn' }))
+    .toHaveFocus();
+  await expect.element(page.getByText('Attacked by the Wraith.')).toBeVisible();
+  await expect.element(announce).toHaveTextContent('Announce 1 death');
+  await announce.click();
+  // The server worked the deaths out already; there is nothing to ask it.
+  expect(asked).not.toHaveBeenCalled();
+  expect(sent()).toEqual([
+    expect.objectContaining({ action: 'announceDawn' }),
+    {
+      night: game.night,
+      kill: [],
+      spare: [],
+      picks: {},
+      deaths: [game.players[2].id],
+    },
+  ]);
+});
+
+test('a dying Hunter’s Haunt is asked for under the Hunter, and dies with them', async () => {
+  const { game, sent } = await dawn('hunter', { width: 320, height: 600 });
+  await expect.element(announce).toBeDisabled();
+  await expect
+    .element(page.getByText('Choose the Haunt who dies with P3.'))
+    .toBeInViewport();
+  const haunts = tiles('Which Haunt dies too?');
+  expect(
+    haunts.element().querySelectorAll('[aria-pressed="true"]'),
+  ).toHaveLength(0);
+  await haunts.getByRole('button', { name: /^P5/ }).click();
+  await expect.element(announce).toHaveTextContent('Announce 2 deaths');
+  // A look back at the night keeps what was chosen.
+  await page.getByRole('button', { name: 'Back to the night' }).click();
+  await page.getByRole('button', { name: 'Go to dawn' }).click();
+  await announce.click();
+  const [hunter, haunt] = [game.players[2].id, game.players[4].id];
+  expect(sent()[1]).toMatchObject({
+    picks: { [hunter]: { hunterHaunt: haunt } },
+    deaths: [hunter, haunt],
+  });
+});
+
+test('a tap keeps a player alive, and what the server refuses stands by the button', async () => {
+  const { game, submit, asked } = await dawn('judge', {
+    refuse: 'The Night Rite window is still open.',
+  });
+  const victim = tiles('Who dies tonight').getByRole('button', { name: /^P3/ });
+  await expect.element(victim).toHaveAttribute('aria-pressed', 'true');
+  await victim.click();
+  await expect.element(victim).toHaveAttribute('aria-pressed', 'false');
+  await expect
+    .element(page.getByText('The Night Rite window is still open.'))
+    .toBeVisible();
+  expect(asked).toHaveBeenLastCalledWith(
+    expect.objectContaining({ preview: true, spare: [game.players[2].id] }),
+  );
+  await expect.element(announce).toBeDisabled();
+  expect(submit).not.toHaveBeenCalled();
+});
+
+test('a task that was put off comes back before the dawn', async () => {
+  const { sent } = await open('putOff');
+  await expect
+    .element(
+      page.getByRole('heading', { name: 'Tonight’s deaths wait for dawn' }),
+    )
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Go on' }).click();
   expect(sent()[0].action).toBe('nightDefer');
 });
