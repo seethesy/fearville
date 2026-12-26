@@ -4,16 +4,17 @@
 // tiles, and the defense and the day's end say who and what is next.
 import { expect, test, type Page } from '@playwright/test';
 import {
-  DESKTOP,
-  PHONE,
   boxOf,
   closeNightPopups,
+  DESKTOP,
   expectAccessible,
   expectNoSidewaysScroll,
   onPhone,
   openFixture,
   openSizedFixture,
   patchViews,
+  PHONE,
+  refetch,
   skipTutorials,
   viewAs,
 } from './support';
@@ -53,8 +54,6 @@ type View = {
   ballots: Ballot[];
   leader: { target: string; tied: boolean; name: string };
 };
-const refetch = (page: Page) =>
-  page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
 const ballot = (view: View, target: number, count: number): Ballot => ({
   id: `ballot-${target}`,
   by: view.players[0].id,

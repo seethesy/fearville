@@ -6,12 +6,11 @@
 // tiles carry the viewer's own noted role.
 import { expect, test, type Page } from '@playwright/test';
 import {
-  DESKTOP,
-  PHONE,
   boxOf,
   choiceTiles,
   closeNightPopups,
   controlTime,
+  DESKTOP,
   expectAccessible,
   expectNoSidewaysScroll,
   nightTaskPlayer,
@@ -21,7 +20,9 @@ import {
   openTiles,
   passTime,
   patchViews,
+  PHONE,
   playerTile,
+  refetch,
   skipTutorials,
   viewAs,
 } from './support';
@@ -239,10 +240,6 @@ for (const [label, viewport] of [
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
   });
-
-/** The table refetches its view when its page is shown again. */
-const refetch = (page: Page) =>
-  page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
 
 /** Night 2 with the Night Rite off, seen as the Monster, whose night choice
  * of one player waits in the Tonight card. */

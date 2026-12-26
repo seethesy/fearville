@@ -3,19 +3,18 @@
 // the same for every character.
 import { expect, test, type Page } from '@playwright/test';
 import {
-  DESKTOP,
-  PHONE,
   boxOf,
   closeNightPopups,
+  DESKTOP,
   expectNoSidewaysScroll,
   openFixture,
   patchViews,
+  PHONE,
+  refetch,
   skipTutorials,
   viewAs,
 } from './support';
 
-const refetch = (page: Page) =>
-  page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
 const frame = (page: Page) =>
   page.getByRole('region', { name: 'What you can do now' });
 const town = (page: Page) => page.getByRole('list', { name: 'The town' });

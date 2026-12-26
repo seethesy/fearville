@@ -12,11 +12,9 @@ import {
   type WebSocketRoute,
 } from '@playwright/test';
 import {
-  DESKTOP,
-  PHONE,
-  SMALL_PHONE,
   boxOf,
   closeNightPopups,
+  DESKTOP,
   expectAccessible,
   expectNoSidewaysScroll,
   expectWithinWidth,
@@ -25,9 +23,12 @@ import {
   openSizedFixture,
   openTab,
   patchViews,
-  skipTutorials,
-  viewAs,
+  PHONE,
+  refetch,
   seatRow,
+  skipTutorials,
+  SMALL_PHONE,
+  viewAs,
 } from './support';
 
 const count = (page: Page) => page.getByRole('region', { name: 'Vote count' });
@@ -446,7 +447,7 @@ test.describe('smallest phone', () => {
 
     const yes = await yesCount(page);
     needed = yes - 2;
-    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+    await refetch(page);
     await expect(count(page)).toContainText('Enough to execute');
     await expect(count(page)).toContainText('+2');
     await expect(lit(page)).toHaveCount(needed);

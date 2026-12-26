@@ -10,6 +10,7 @@ import {
   openFixture,
   openTab,
   patchViews,
+  refetch,
   skipTutorials,
   viewAs,
 } from './support';
@@ -123,7 +124,7 @@ test('a changed role deals the card face down once, with the new role behind it'
     description: longest.description,
     told: ['Your target is Player 5.'],
   };
-  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+  await refetch(page);
   await expect(dealt(page)).toBeVisible();
   expect(await page.locator('.role-reveal').textContent()).not.toContain(
     longest.name,
@@ -141,7 +142,7 @@ test('a changed role deals the card face down once, with the new role behind it'
   await expectNoSidewaysScroll(page);
   await hide(page).click();
   await expect(card(page)).toHaveCount(0);
-  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+  await refetch(page);
   await expect(dealt(page)).toHaveCount(0);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
