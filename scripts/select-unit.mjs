@@ -123,7 +123,7 @@ export const READS = {
   'tests/trust-db.ts': ['drizzle/'],
   'tests/tutorials-qa.test.ts': [
     'app/globals.css',
-    'app/table/page/day.tsx',
+    'components/role-reveal-card.tsx',
     'components/role-tips.tsx',
     'components/tutorials/',
   ],

@@ -1,16 +1,29 @@
 // The steps of a player's character card (components/role-reveal-card.tsx).
 //
-// The card opens with its back up, rises over the dimmed page, then turns
-// to its face; Hide turns it back and closes it. Every role takes the same
+// Opened from the small card in the top bar it comes with its back up, rises
+// over the dimmed page, then turns to its face; Hide turns it back and closes
+// it. A card that was dealt lies there back up until the player taps it, and
+// never turns by itself. Every role takes the same
 // steps at the same times, so nothing about the timing tells a watcher
 // anything. With less motion the card opens face up and closes at once.
 import { MOTION } from './motion.ts';
 
-export type RevealPhase = 'closed' | 'rising' | 'turning' | 'face' | 'hiding';
+export type RevealPhase =
+  | 'closed'
+  | 'dealt'
+  | 'rising'
+  | 'turning'
+  | 'face'
+  | 'hiding';
 
 /** The phase a card opens in. */
 export function revealOpenPhase(reduced: boolean): RevealPhase {
   return reduced ? 'face' : 'rising';
+}
+
+/** The phase a tap on a dealt card leads to. */
+export function revealTurnPhase(reduced: boolean): RevealPhase {
+  return reduced ? 'face' : 'turning';
 }
 
 /** The step that follows a phase by itself, and how long until it does. */

@@ -659,12 +659,12 @@ void test('accounts see each tutorial once on any device; guests see them again 
   }
 });
 
-void test('role tips: the list is on the Game Flow screen and the toggle is in Help and Settings', () => {
+void test('role tips: the list is on the character card and the toggle is in Help and Settings', () => {
   const page = readFileSync(
-    new URL('../app/table/page/day.tsx', import.meta.url),
+    new URL('../components/role-reveal-card.tsx', import.meta.url),
     'utf8',
   );
-  assert.match(page, /<RoleTipsPanel[\s\S]*?tips=\{game\.character\.tips\}/);
+  assert.match(page, /<RoleTipsPanel[\s\S]*?tips=\{character\.tips\}/);
   const help = readFileSync(
     new URL('../components/tutorials/help-menu.tsx', import.meta.url),
     'utf8',

@@ -1,6 +1,6 @@
 // A player's character card with motion on: it arrives back up, turns to
 // its face about a second after the press, and Hide turns it back. Its
-// back and the Reveal button are the same for every role until it turns;
+// back and the small card in the top bar are the same for every role until it turns;
 // a reload closes it; Escape closes it like Hide; and with Reduce motion it
 // opens face up with nothing rising or turning.
 import { expect, test, type Page } from '@playwright/test';
@@ -116,7 +116,7 @@ for (const [label, viewport] of [
       const first = await pressReveal(page);
       // It arrives back up, with no role content anywhere in the page.
       expect(first.phase).toBe('rising');
-      expect(first.card).toContain('Keep your screen to yourself.');
+      expect(first.card).toContain('card-back');
       expect(first.card).not.toMatch(/ team</);
       await faceUp(page);
       const turned = await page.evaluate(() => window.faceUpAfter);

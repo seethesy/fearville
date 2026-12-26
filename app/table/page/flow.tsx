@@ -24,8 +24,6 @@ export function TableFlow({
   first,
   name,
   button,
-  setRevealed,
-  revealed,
   flash,
   predictions,
   openSetupStep,
@@ -45,8 +43,6 @@ export function TableFlow({
   | 'first'
   | 'name'
   | 'button'
-  | 'setRevealed'
-  | 'revealed'
   | 'flash'
   | 'predictions'
   | 'openSetupStep'
@@ -108,8 +104,6 @@ export function TableFlow({
           tonight={tonight}
           now={serverTime}
           refresh={refresh}
-          revealed={revealed}
-          setRevealed={setRevealed}
           flash={flash}
           hints={game.hints.map((h) => (
             <p className="error" key={h}>
@@ -135,8 +129,6 @@ export function TableFlow({
           core,
           name,
           button,
-          setRevealed,
-          revealed,
           flash,
           predictions,
           submit,

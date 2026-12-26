@@ -1,7 +1,7 @@
 'use client';
 // A player's Game tab at night: one Tonight card first (their night choice,
 // or a card of the same shape while they wait), then their vigil's card or a
-// way into the Puzzle Room, then their own character. The vigil's puzzle
+// way into the Puzzle Room. The vigil's puzzle
 // opens on its own screen. Every player gets this layout whatever their role,
 // so a glance at a screen does not show who acts tonight.
 import {
@@ -12,11 +12,9 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { ArrowLeft, Eye, Hourglass, Puzzle } from 'lucide-react';
+import { ArrowLeft, Hourglass, Puzzle } from 'lucide-react';
 import AppLink from '@/components/app-link';
-import { RoleRevealCard } from '@/components/role-reveal-card';
 import { NightRite } from '@/components/rite/night-rite';
-import { RoleTipsPanel } from '@/components/role-tips';
 import {
   ChoiceHead,
   ReopenNightChoice,
@@ -38,6 +36,7 @@ import {
   type SentChoice,
 } from './tonight.ts';
 import { NightChoiceSent } from './ability-card.tsx';
+import { useOwnCard } from './turned-card.ts';
 import { useMoment, useReducedMotion } from '@/hooks/use-motion';
 import { markLength } from '@/components/ability-mark';
 import { MOTION } from '@/lib/motion';
@@ -199,8 +198,6 @@ export function PlayerNight({
   refresh,
   hints,
   actions,
-  revealed,
-  setRevealed,
   flash = false,
 }: {
   game: GameView;
@@ -210,13 +207,10 @@ export function PlayerNight({
   refresh: () => Promise<void>;
   hints: ReactNode;
   actions: ReactNode;
-  revealed: boolean;
-  setRevealed: (revealed: boolean) => void;
   /** A refused action: the card falters, as the Night Rite does. */
   flash?: boolean;
 }) {
   const cardId = useId();
-  const peek = useRef<HTMLButtonElement>(null);
   const rite = playerRite(game);
   // The vigil's puzzle is a deeper page: it slides in, and Back slides the
   // night screen in again with focus on Open puzzle.
@@ -237,9 +231,12 @@ export function PlayerNight({
     if (sentShown && card.playing && document.activeElement === document.body)
       showTonight(cardId);
   }, [sentShown, card.playing, cardId]);
-  const roleId = tonight.prompt
-    ? choiceRole(tonight.prompt.task, (id) => !!role(id))
-    : null;
+  // The role stays off the page until the player has turned their card over.
+  const { dealt } = useOwnCard(game);
+  const roleId =
+    tonight.prompt && !dealt
+      ? choiceRole(tonight.prompt.task, (id) => !!role(id))
+      : null;
   if (tonight.puzzleOpen && rite)
     return (
       <PuzzleScreen
@@ -361,37 +358,6 @@ export function PlayerNight({
             <strong>Puzzle Room</strong>
             <span className="secondary">Open</span>
           </AppLink>
-        )}
-        {game.character && (
-          <section className="panel night-character">
-            <div className="night-character-row">
-              <Eye aria-hidden="true" />
-              <strong>Your character</strong>
-              <button
-                type="button"
-                className="secondary"
-                data-tutorial="character-reveal"
-                ref={peek}
-                aria-label="Reveal my character"
-                aria-haspopup="dialog"
-                aria-expanded={revealed}
-                onClick={() => setRevealed(true)}
-              >
-                Reveal
-              </button>
-            </div>
-            <RoleRevealCard
-              character={game.character}
-              open={revealed}
-              onClose={() => setRevealed(false)}
-              trigger={peek}
-            />
-            <RoleTipsPanel
-              tips={game.character.tips}
-              script={game.script}
-              roleId={game.character.id}
-            />
-          </section>
         )}
       </div>
     </div>

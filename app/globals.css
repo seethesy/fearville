@@ -1011,12 +1011,6 @@ h3,
 .flow-panel .muted {
   max-width: 70ch;
 }
-.character-panel {
-  min-width: 0;
-}
-.character-panel h2 {
-  overflow-wrap: anywhere;
-}
 /* A player's day: the focus card holds the current task and its main
    action; the character row and the Night Rite vigil follow it. */
 .day-focus > .muted {
@@ -1067,20 +1061,6 @@ h3,
 .day-focus .nominee-heading + .muted {
   margin-top: 12px;
 }
-/* The character stays hidden behind one button; role tips sit under it. */
-.player-table .character-panel {
-  display: grid;
-  gap: 12px;
-  padding: 20px;
-}
-.character-peek {
-  width: 100%;
-  justify-content: flex-start;
-}
-.character-peek svg {
-  width: 16px;
-  height: 16px;
-}
 .text-action {
   color: var(--gold);
   font-size: 0.875rem;
@@ -1096,10 +1076,6 @@ h3,
 .player-table .flow-panel {
   grid-column: 1;
 }
-.player-table .character-panel {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
 .player-table .flow-dashboard > .night-rite {
   grid-column: 1;
   margin: 0;
@@ -1114,7 +1090,6 @@ h3,
     grid-template-columns: minmax(0, 1fr);
   }
   .player-table .flow-panel,
-  .player-table .character-panel,
   .player-table .flow-dashboard > .night-rite {
     grid-column: auto;
     grid-row: auto;
@@ -1145,9 +1120,6 @@ h3,
   .flow-dashboard > .panel {
     width: 100%;
     padding: 17px;
-  }
-  .player-table .flow-dashboard > .character-panel {
-    padding: 16px;
   }
   .flow-panel h2 {
     font-size: 1.65rem;
@@ -2903,19 +2875,6 @@ h3,
   border: 1.5px solid var(--edge);
   border-radius: 50%;
 }
-.role-reveal-icon {
-  position: relative;
-}
-.role-reveal-icon .ability-mark > .mark-badge {
-  right: -2px;
-  bottom: -2px;
-  width: 30px;
-  height: 30px;
-}
-.role-reveal-icon .mark-badge svg {
-  width: 18px;
-  height: 18px;
-}
 .tonight-card .bubble-field {
   margin-bottom: 0;
 }
@@ -3040,32 +2999,6 @@ h3,
 }
 .puzzle-room-row strong {
   flex: 1;
-}
-.panel.night-character {
-  display: grid;
-  padding: 4px 16px;
-}
-.night-character-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 54px;
-}
-.night-character-row svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--gold);
-}
-.night-character-row strong {
-  flex: 1;
-}
-.night-character-row button {
-  min-height: 44px;
-  padding: 0 16px;
-}
-.night-character .role-tips {
-  padding-bottom: 12px;
 }
 .vigil-screen {
   display: grid;

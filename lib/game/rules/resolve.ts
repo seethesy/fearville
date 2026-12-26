@@ -1,6 +1,6 @@
 import { rulesFor } from '../engine/script.ts';
 import { type Game, type Command } from '../types.ts';
-import { deliverIntroduction } from '../introductions.ts';
+import { deliverIntroduction, keepStartInformation } from '../introductions.ts';
 import {
   requireThat,
   person,
@@ -175,6 +175,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     if (!isST) {
       message(g, p.id, delivered, now);
       if (card) g.messages.at(-1)!.answers = choiceAnswerKey(g, p, t.key);
+      else keepStartInformation(g, p.id, t.key, delivered);
     }
     info = delivered;
   };

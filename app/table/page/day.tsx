@@ -1,8 +1,5 @@
 'use client';
-import { useRef, type ReactNode } from 'react';
-import { Eye } from 'lucide-react';
-import { RoleRevealCard } from '@/components/role-reveal-card';
-import { RoleTipsPanel } from '@/components/role-tips';
+import { type ReactNode } from 'react';
 import { TabsContent } from '@/components/ui/tabs';
 import { type TableContext } from './display.tsx';
 import { DayBallots } from './ballots.tsx';
@@ -20,8 +17,6 @@ type PlayerGameProps = Pick<
   | 'core'
   | 'name'
   | 'button'
-  | 'setRevealed'
-  | 'revealed'
   | 'flash'
   | 'predictions'
   | 'submit'
@@ -63,17 +58,12 @@ export function PlayerGame({
   core,
   name,
   button,
-  setRevealed,
-  revealed,
   flash,
   predictions,
   submit,
   controlPending,
   rite,
 }: PlayerGameProps) {
-  const character = (
-    <CharacterPanel game={game} revealed={revealed} setRevealed={setRevealed} />
-  );
   return (
     <TabsContent value="flow">
       <div className="workspace-grid flow-dashboard">
@@ -90,7 +80,6 @@ export function PlayerGame({
             controlPending,
           }}
         />
-        {character}
         {rite}
       </div>
     </TabsContent>
@@ -108,7 +97,7 @@ function DayFocus({
   predictions,
   submit,
   controlPending,
-}: Omit<PlayerGameProps, 'setRevealed' | 'revealed' | 'rite'>) {
+}: Omit<PlayerGameProps, 'rite'>) {
   const result = useVoteResult(game);
   const active = game.active;
   const doomed = doomedPlayer(game, readingOut(result));
@@ -221,46 +210,5 @@ function NomineeHeading({
         </p>
       </div>
     </div>
-  );
-}
-
-/**
- * The player's character, hidden until they reveal it as a card, with their role tips
- * inline under it while the Show tips setting is on.
- */
-function CharacterPanel({
-  game,
-  revealed,
-  setRevealed,
-}: Pick<PlayerGameProps, 'game' | 'revealed' | 'setRevealed'>) {
-  const peek = useRef<HTMLButtonElement>(null);
-  if (!game.character) return null;
-  const character = game.character;
-  return (
-    <section className="panel character-panel" aria-label="Your character">
-      <button
-        type="button"
-        className="secondary character-peek"
-        data-tutorial="character-reveal"
-        ref={peek}
-        aria-haspopup="dialog"
-        aria-expanded={revealed}
-        onClick={() => setRevealed(true)}
-      >
-        <Eye aria-hidden="true" />
-        Reveal my character
-      </button>
-      <RoleRevealCard
-        character={character}
-        open={revealed}
-        onClose={() => setRevealed(false)}
-        trigger={peek}
-      />
-      <RoleTipsPanel
-        tips={game.character.tips}
-        script={game.script}
-        roleId={game.character.id}
-      />
-    </section>
   );
 }

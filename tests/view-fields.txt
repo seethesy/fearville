@@ -54,6 +54,8 @@ character.roles[].id: string
 character.roles[].name: string
 character.tips: array
 character.tips[]: string
+character.told: array
+character.told[]: string
 code: string
 controls: array
 controls[]: object

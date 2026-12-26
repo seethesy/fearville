@@ -525,6 +525,10 @@ export type Game = {
    */
   storyNotes?: StoryNote[];
   nightIntroductions?: Record<string, { id: string; text: string }>;
+  /** What each player was told privately on the first night, by the night task
+   * it came from, apart from answers to their own night choice. Their
+   * character card repeats it. */
+  startTold?: Record<string, { task: string; text: string }[]>;
   nightChoiceDeadlines?: Record<string, number>;
   nightChoiceDeadline?: number;
   nightChoiceRound?: string;

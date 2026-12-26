@@ -2,8 +2,6 @@
 import AppLink from '@/components/app-link';
 import { LobbyExit } from '@/components/hub/lobby-exit';
 import { NightChoiceNotice } from '@/components/night-choice-notice';
-import { NightIntroduction } from '@/components/night-introduction';
-import { SphinxGlimpse } from '@/components/sphinx-glimpse';
 import {
   GameEndPopup,
   PlayerEnding,
@@ -48,6 +46,7 @@ import { StorytellerControls } from './controls.tsx';
 import { TableActionDialog } from './dialog.tsx';
 import { PhaseBanner, TableClock } from './banner.tsx';
 import { PointOfView } from './point-of-view.tsx';
+import { FirstNightNews } from './own-card.tsx';
 import { TableMoments } from './moments.tsx';
 import { TableSounds } from './sounds.tsx';
 import { useTonight } from './night.tsx';
@@ -176,7 +175,15 @@ export function TableScreen({
               }
               status={<TableStatus {...{ game, online }} />}
               actions={
-                <TableButtons {...{ game, setSettingsOpen, ownGuide }} />
+                <TableButtons
+                  {...{
+                    game,
+                    setSettingsOpen,
+                    ownGuide,
+                    revealed,
+                    setRevealed,
+                  }}
+                />
               }
             >
               <PointOfView
@@ -250,19 +257,7 @@ export function TableScreen({
                   }}
                 />
               )}
-              {game.glimpse && (
-                <SphinxGlimpse
-                  key={game.glimpse.id}
-                  glimpse={game.glimpse}
-                  now={now + offset}
-                />
-              )}
-              {game.nightIntroduction && (
-                <NightIntroduction
-                  key={game.nightIntroduction.id}
-                  information={game.nightIntroduction}
-                />
-              )}
+              <FirstNightNews game={game} now={now + offset} />
               {/* The night choice sits in the Game tab's Tonight card; from
                   any other tab, this notice leads there. */}
               {tonight.waiting && tab !== 'flow' && (
@@ -280,7 +275,10 @@ export function TableScreen({
                   </button>
                 </output>
               )}
-              <TableMoments key={game.code + game.me} game={game} />
+              <TableMoments
+                key={game.code + game.me}
+                {...{ game, revealed, setRevealed }}
+              />
               <TableSounds
                 key={'sounds:' + game.code + game.me}
                 game={game}
@@ -320,8 +318,6 @@ export function TableScreen({
                   first,
                   name,
                   button,
-                  setRevealed,
-                  revealed,
                   flash,
                   predictions,
                   openSetupStep,

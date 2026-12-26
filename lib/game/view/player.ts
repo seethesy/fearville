@@ -275,6 +275,9 @@ function characterView(g: Game, a: Actor, me: Player | undefined) {
     curse && !curse.hidden
       ? { id: curse.id, name: curse.name, description: curse.description }
       : null;
+  // What this player was told on the first night. It is in their own
+  // Messages too.
+  const told = (g.startTold?.[a.id] ?? []).map((t) => t.text);
   const curseTips = shownCurse ? roleTips('horrors', shownCurse.id) : [];
   if (shownCurse?.id === 'amnesiac')
     return {
@@ -284,6 +287,7 @@ function characterView(g: Game, a: Actor, me: Player | undefined) {
       alignment: side,
       tips: curseTips,
       curse: shownCurse,
+      told,
       roles: null,
     };
   const both =
@@ -299,6 +303,7 @@ function characterView(g: Game, a: Actor, me: Player | undefined) {
         ...curseTips,
       ],
       curse: shownCurse,
+      told,
       roles: both.map((r) => ({
         id: r.id,
         name: r.name,
@@ -314,6 +319,7 @@ function characterView(g: Game, a: Actor, me: Player | undefined) {
     alignment: side,
     tips: [...roleTips(g.script ?? 'horrors', perceived), ...curseTips],
     curse: shownCurse,
+    told,
     roles: null as { id: string; name: string; description: string }[] | null,
   };
 }

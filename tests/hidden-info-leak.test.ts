@@ -103,6 +103,7 @@ function planted(source: Game): Game {
   const g = structuredClone(source);
   g.notebooks ??= {};
   g.nightIntroductions ??= {};
+  g.startTold = {};
   for (const p of g.players) {
     p.notes = token('storytellerNote', 'host');
     g.notebooks[p.id] = {
@@ -120,6 +121,9 @@ function planted(source: Game): Game {
       id: `intro-${p.id}`,
       text: token('introduction', p.id),
     };
+    g.startTold[p.id] = [
+      { task: 'demoninfo', text: token('introduction', p.id) },
+    ];
     g.messages.push(
       {
         id: `to-st-${p.id}`,

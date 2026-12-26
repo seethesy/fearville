@@ -127,16 +127,10 @@ for (const [label, viewport] of [
         // The banner alone names the phase: the card does not repeat it.
         const phase = await page.getByRole('heading', { level: 1 }).innerText();
         await expect(card).not.toContainText(phase);
-        // The card comes first; the character row and the Night Rite follow.
-        const character = page.getByRole('region', { name: 'Your character' });
-        const cardBox = await boxOf(card);
-        const characterBox = await boxOf(character);
-        if (viewport === PHONE)
-          expect(characterBox.y).toBeGreaterThan(cardBox.y + cardBox.height);
-        else expect(characterBox.x).toBeGreaterThan(cardBox.x + cardBox.width);
+        // The card comes first; the Night Rite follows.
         const rite = page.getByRole('region', { name: 'Night Rite' });
         if (await rite.count())
-          expect((await boxOf(rite)).y).toBeGreaterThan(cardBox.y);
+          expect((await boxOf(rite)).y).toBeGreaterThan((await boxOf(card)).y);
         await expectNoSidewaysScroll(page);
       }
       // The main action with no game control of its own opens Messages.
@@ -230,8 +224,10 @@ for (const [label, viewport] of [
       await closeNightPopups(page);
       await openFixture(page, 'discovery');
       await viewAs(page, 'Player 3');
-      // The tips sit inline in the character row, not in a card of their own.
-      const character = page.getByRole('region', { name: 'Your character' });
+      // The tips sit on the character card, not in a panel of their own.
+      const small = page.getByRole('button', { name: 'Reveal my character' });
+      const character = page.getByRole('dialog', { name: 'Your character' });
+      await small.click();
       const panel = character.getByRole('region', { name: 'Role tips' });
       const show = panel.getByRole('button', { name: 'Show tips' });
       const hide = panel.getByRole('button', { name: 'Hide tips' });
@@ -254,6 +250,8 @@ for (const [label, viewport] of [
       const button = await boxOf(show);
       expect(off.y + off.height - (button.y + button.height)).toBeLessThan(4);
 
+      await page.keyboard.press('Escape');
+      await expect(character).toBeHidden();
       const settings = page.getByRole('dialog', { name: 'Settings' });
       const setting = settings.getByRole('checkbox', {
         name: 'Show role tips',
@@ -267,6 +265,7 @@ for (const [label, viewport] of [
       await expect(setting).toBeChecked();
       await page.keyboard.press('Escape');
       await expect(settings).toBeHidden();
+      await small.click();
       await expect(hide).toBeVisible();
       await expect(list).toBeVisible();
       await expectNoSidewaysScroll(page);
