@@ -1,6 +1,7 @@
 import { rulesFor } from './script.ts';
 import { UserError } from '../../http/response.ts';
 import {
+  curseDef,
   role,
   scriptRoles,
   minPlayers,
@@ -9,6 +10,7 @@ import {
   type Game,
   type Actor,
   type Command,
+  type Player,
 } from '../types.ts';
 
 import { applyStartState } from '../rules/start.ts';
@@ -34,6 +36,33 @@ import {
   enforce,
 } from './shared.ts';
 import { death, setupIssues, beginNight } from './lifecycle.ts';
+/** What a player reads of their own character. */
+const characterText = (g: Game, p: Player) =>
+  hofCharacterText(g, p) ??
+  `Your character is ${role(p.shown)?.name}. Your alignment is ${alignment(p)}.`;
+/** The curse a correction gives this seat, whose character is to be `next`. */
+function correctCurse(p: Player, c: Command, next: string) {
+  const curse = clean(c.curse);
+  requireThat(!curse || curseDef(curse), 'Choose a curse.');
+  requireThat(
+    !curse || curse === p.curse || role(next)?.team === 'townsfolk',
+    'Only a Villager can carry a curse.',
+  );
+  if (curse) p.curse = curse as Player['curse'];
+  else delete p.curse;
+  if (curse !== 'fractured') {
+    delete p.fractured;
+    delete p.fracturedTonight;
+    return;
+  }
+  const second = clean(c.fractured);
+  requireThat(
+    second !== next && role(second)?.team === 'townsfolk',
+    'Choose the Fractured player’s second Villager role.',
+  );
+  if (second !== p.fractured) delete p.fracturedTonight;
+  p.fractured = second;
+}
 export function statusCommand(
   g: Game,
   actor: Actor,
@@ -139,6 +168,9 @@ export function statusCommand(
       const next = clean(c.role);
       requireThat(role(next), 'Choose a character.');
       const shown = clean(c.shown);
+      if (c.curse !== undefined) correctCurse(p, c, next);
+      // The curse first, so what follows says whether the character changed.
+      const known = characterText(g, p);
       // The lobby can stage a Drunk with a shown Villager. Start checks
       // every actual seat against the active script before dealing.
       if (next !== p.role && !(g.phase === 'lobby' && next === 'drunk'))
@@ -178,20 +210,17 @@ export function statusCommand(
         p.nightDeath = 0;
       }
       if (g.phase !== 'night') p.publicAlive = p.alive;
-      if (g.phase !== 'lobby')
-        message(
-          g,
-          p.id,
-          hofCharacterText(g, p) ??
-            `Your character is ${role(p.shown)?.name}. Your alignment is ${alignment(p)}.`,
-          now,
-        );
+      // A corrected life, state, curse or note tells its player nothing, and
+      // neither does a character they are not to know of (the Drunk's own).
+      const told = characterText(g, p);
+      const tell = g.phase !== 'lobby' && told !== known;
+      if (tell) message(g, p.id, told, now);
       log(
         g,
         `Updated seat ${p.seat}: ${p.name}, actual character ${role(p.role)?.name}.`,
         now,
       );
-      return `Update ${p.name} at seat ${p.seat}. Actual: ${role(p.role)?.name}; shown: ${role(p.shown)?.name}. ${g.phase !== 'lobby' ? 'Send their current character privately.' : ''}`;
+      return `Update ${p.name} at seat ${p.seat}. Actual: ${role(p.role)?.name}; shown: ${role(p.shown)?.name}.${tell ? ' Send their current character privately.' : ''}`;
     }
 
     case 'setRanked': {

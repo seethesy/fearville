@@ -2,16 +2,8 @@
 import { PlayerAvatar } from '@/components/player-avatar';
 import { RoleIcon } from '@/components/role-icon';
 import { role } from '@/lib/game/types';
-import type { GameView } from '@/lib/game/view';
 import { type TableContext } from './display.tsx';
-
-/** Opens a player's sheet, the one the Seats tab opens. */
-function openSeat(game: GameView, open: TableContext['open'], player: string) {
-  const edit = game.controls.find(
-    (c) => c.action === 'edit' && c.fields[0]?.value === player,
-  );
-  if (edit) open(edit);
-}
+import { seatControl } from './seat-form.ts';
 
 /**
  * The town at a glance: how many live, how many are dead and what an
@@ -53,7 +45,10 @@ export function TellerTown({
               ]
                 .filter(Boolean)
                 .join(', ')}
-              onClick={() => openSeat(game, open, p.id)}
+              onClick={() => {
+                const edit = seatControl(game, p.id);
+                if (edit) open(edit);
+              }}
             >
               <span className="teller-town-picture">
                 <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />

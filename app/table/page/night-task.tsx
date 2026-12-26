@@ -2,15 +2,8 @@
 import { useState } from 'react';
 import { ActionLabel } from '@/components/action-label';
 import { GlossaryText } from '@/components/glossary-text';
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import type { Control, Field } from '@/lib/game/types';
+import { Confirm } from './confirm.tsx';
 import { type TableContext } from './display.tsx';
 import { FieldInput } from './fields.tsx';
 import { NightAnswerField } from './night-answer.tsx';
@@ -419,52 +412,3 @@ const allOptions = (fields: Field[]) =>
       fields.flatMap((f) => f.options ?? []).map((o) => [o.value, o]),
     ).values(),
   ].filter((o) => o.value);
-
-function Confirm({
-  open,
-  title,
-  text,
-  action,
-  danger,
-  connected,
-  onClose,
-  onAction,
-}: {
-  open: boolean;
-  title: string;
-  text: string;
-  action: string;
-  danger?: boolean;
-  connected: boolean;
-  onClose: () => void;
-  onAction: () => void;
-}) {
-  return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-    >
-      <AlertDialogContent className="action-dialog">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{text}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <button type="button" className="secondary" onClick={onClose}>
-            Go back
-          </button>
-          <button
-            type="button"
-            className={danger ? 'danger' : 'primary'}
-            disabled={!connected}
-            onClick={onAction}
-          >
-            {action}
-          </button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}

@@ -20,6 +20,7 @@ import './styles/players.css';
 import './styles/setup.css';
 import './styles/role-button.css';
 import './styles/storyteller.css';
+import './styles/seats.css';
 import './styles/ending.css';
 import './styles/messages.css';
 import './styles/lobby.css';

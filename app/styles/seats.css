@@ -1,0 +1,363 @@
+/* Seats during a game (app/table/page/play-seats.tsx): the filter, then a row
+   per player on a phone or a table on a computer, and the player's sheet
+   (app/table/page/seat-sheet.tsx). */
+.play-seats {
+  display: grid;
+  gap: 14px;
+}
+.play-seats > .tab-row > button {
+  white-space: nowrap;
+}
+.play-seats > .tab-row .figure {
+  font-size: 1.125rem;
+}
+.play-seats-none {
+  margin: 12px 0;
+  text-align: center;
+}
+
+/* Alive or Dead: the word after a softly glowing dot, green or red. Both
+   read the same apart from the word and the dot's colour. */
+.life-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  --life: var(--good);
+}
+.life-state[data-dead] {
+  --life: var(--evil);
+}
+.life-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--life);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--life) 20%, transparent),
+    0 0 9px 1px color-mix(in srgb, var(--life) 80%, transparent);
+}
+
+/* A seat's statuses: chips that wrap inside their cell, never cut off. */
+.seat-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.status-chip[data-curse] {
+  box-shadow: inset 0 0 0 1.5px var(--curse-line);
+  color: var(--curse);
+}
+.seat-notes {
+  flex-basis: 100%;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.seat-role {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+.seat-role-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.seat-role-name small {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+/* PC: a table with Seat, Player, Role, Life, Status, (Vigil) and actions.
+   Fixed columns, so long statuses wrap in their cell instead of widening it. */
+.seat-table-panel {
+  padding: 14px 18px 4px;
+}
+.play-seats-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.seat-col-seat {
+  width: 50px;
+}
+.seat-col-player {
+  width: 22%;
+}
+.seat-col-role {
+  width: 18%;
+}
+.seat-col-life {
+  width: 90px;
+}
+.seat-col-vigil {
+  width: 90px;
+}
+.seat-col-actions {
+  width: 160px;
+}
+.play-seats-table th,
+.play-seats-table td {
+  padding: 7px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.play-seats-table td {
+  height: 50px;
+  overflow-wrap: anywhere;
+}
+.play-seats-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.play-seats-table th {
+  padding-top: 0;
+  padding-bottom: 9px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.play-seats-table .seat-number {
+  color: var(--soft);
+  font: 700 1.25rem / 1 var(--font-figures);
+  font-variant-numeric: tabular-nums;
+}
+.seat-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.seat-player .portrait-stage {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.seat-player strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* A phone: one plate per player, all of it the way to their sheet. */
+.seat-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seat-item {
+  display: grid;
+  grid-template-columns: 24px 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 11px;
+  width: 100%;
+  min-height: 74px;
+  margin: 0;
+  padding: 10px 13px 10px 10px;
+  border: 0;
+  color: var(--bright);
+  font-size: 1rem;
+  text-align: left;
+}
+@media (hover: hover) {
+  .seat-item:hover {
+    filter: brightness(1.12);
+  }
+}
+.seat-item > .seat-number {
+  color: var(--gold);
+  font: 700 1.4375rem / 1 var(--font-figures);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.seat-item > .portrait-stage {
+  width: 46px;
+  height: 46px;
+}
+.seat-item-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.seat-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-item-main .seat-role {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.seat-item-end {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  color: var(--soft);
+}
+.seat-item-end small {
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+/* Every state under the name, beside the picture's edge. */
+.seat-item > .seat-statuses {
+  grid-column: 3 / -1;
+  gap: 5px;
+}
+@media (max-width: 359px) {
+  .seat-item {
+    grid-template-columns: 22px 42px minmax(0, 1fr) auto;
+    column-gap: 8px;
+    padding-inline: 8px 10px;
+  }
+  .seat-item > .portrait-stage {
+    width: 42px;
+    height: 42px;
+  }
+  .play-seats > .tab-row > button {
+    padding-inline: 1px;
+    font-size: 1.125rem;
+  }
+}
+
+/* The player's sheet. */
+.seat-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.seat-sheet > :is(.field, .bubble-field, .bubble-field-wrap) {
+  margin: 0;
+}
+.seat-sheet .bubble-trigger {
+  max-width: none;
+}
+.seat-sheet .bubble-dropdown > .bubble-popover {
+  position: static;
+  width: 100%;
+  max-width: none;
+}
+/* Below the frame's edge, which the art would touch. */
+.sheet-head:has(+ .sheet-body .seat-sheet) .portrait-stage {
+  margin-top: 8px;
+  width: 52px;
+  height: 52px;
+}
+.seat-sheet-place {
+  margin: -4px 0 0;
+  color: var(--soft);
+  font-weight: 700;
+}
+.seat-sheet-place .figure {
+  color: var(--gold);
+  font-size: 1.1875rem;
+}
+.seat-sheet-rule {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.seat-sheet-rule[data-curse] {
+  display: flex;
+  gap: 10px;
+  box-shadow: inset 0 0 0 1.5px var(--curse-line);
+}
+.seat-sheet-rule > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.seat-life {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.seat-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 8px;
+}
+:is(.seat-life, .seat-states) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: var(--shape-field);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--soft);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.seat-states > button {
+  flex: 1 1 auto;
+}
+.seat-states > button[aria-pressed='true'] {
+  background: var(--button-gold);
+  box-shadow: var(--button-gold-line);
+  color: var(--gold-ink);
+}
+.seat-life > button {
+  --life: var(--good);
+}
+.seat-life > button[data-dead] {
+  --life: var(--evil);
+}
+.seat-life > button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--life) 24%, var(--well));
+  box-shadow:
+    inset 0 0 0 2px var(--life),
+    0 0 14px color-mix(in srgb, var(--life) 40%, transparent);
+  color: var(--bright);
+}
+.seat-sheet-facts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--soft);
+  font-weight: 600;
+  list-style: none;
+}
+.seat-sheet-note {
+  margin: 0;
+  text-align: center;
+}
+.seat-sheet-go {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+}

@@ -605,21 +605,38 @@ export async function openTab(page: Page, name: string) {
 
 /**
  * Open the Storyteller's in-play Seats tab and return a player's row: a
- * table row on a PC, or a phone row opened to show its Message and Edit seat.
+ * table row on a PC, and on a phone the button that opens their sheet.
  */
 export async function seatRow(page: Page, name: string) {
   await openTab(page, 'Seats');
-  const row = page
+  return page
     .getByRole('tabpanel', { name: 'Seats' })
     .locator('tbody tr, .seat-item')
     .filter({ has: page.getByText(name, { exact: true }) });
-  const head = row.locator('.seat-item-head');
-  if (
-    (await head.count()) &&
-    (await head.getAttribute('aria-expanded')) !== 'true'
-  )
-    await head.click();
-  return row;
+}
+
+/** Open a player's sheet from their row in the Seats tab. */
+export async function openSeat(page: Page, name: string) {
+  const row = await seatRow(page, name);
+  const edit = row.getByRole('button', { name: /^Edit seat \d+ · / });
+  await ((await edit.count()) ? edit : row).click();
+  const sheet = page.getByRole('dialog', { name, exact: true });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/**
+ * Save an open player's sheet. With another role or life (`asks`) it asks one
+ * question first.
+ */
+export async function saveSeat(page: Page, sheet: Locator, asks = false) {
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  if (asks)
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Save', exact: true })
+      .click();
+  await expect(sheet).toBeHidden();
 }
 
 /**
@@ -660,8 +677,8 @@ export async function chooseFromDropdown(
 /**
  * In the Seats step, place every role (and, unless `curses` is false, every
  * curse) still in To place, one at a time: tap its chip, then the first
- * empty seat's Place button (a curse offers it on Villagers only). Opens the
- * Seats step first.
+ * player without a role, or for a curse the first one it may go on. Opens
+ * the Seats step first.
  */
 export async function placeRoleSet(page: Page, { curses = true } = {}) {
   await openSetupStep(page, 'Seats');
@@ -672,8 +689,17 @@ export async function placeRoleSet(page: Page, { curses = true } = {}) {
       name: curses ? /, not placed$/ : /(?<! curse), not placed$/,
     });
   for (let left = await chips.count(); left > 0; left--) {
+    const name = (await chips.first().getAttribute('aria-label'))!;
     await chips.first().click();
-    await step.locator('button.place-here').first().click();
+    // A role goes to a player without one, a curse to one without a curse:
+    // their role takes it.
+    await (
+      name.includes(' curse, ')
+        ? step.locator('[data-place-chip^="role:"][aria-label^="Place "]')
+        : step.locator('button.place-here')
+    )
+      .first()
+      .click();
     await expect(chips).toHaveCount(left - 1);
   }
 }

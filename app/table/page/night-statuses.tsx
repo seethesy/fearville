@@ -1,6 +1,7 @@
 'use client';
 import { type TableContext } from './display.tsx';
 import type { NightStep } from './night-form.ts';
+import { seatControl } from './seat-form.ts';
 
 /**
  * The acting player's states, each a switch that changes the game at once. A
@@ -27,9 +28,7 @@ export function NightStatuses({
   });
   const press = (status: NightStep['statuses'][number]) => {
     if ('locked' in status && status.locked) {
-      const edit = game.controls.find(
-        (c) => c.action === 'edit' && c.fields[0]?.value === player,
-      );
+      const edit = seatControl(game, player);
       if (edit) open(edit);
       return;
     }
