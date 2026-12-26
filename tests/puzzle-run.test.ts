@@ -26,6 +26,7 @@ import {
 } from '../lib/puzzles/run.ts';
 import { hash } from '../lib/http/credentials.ts';
 import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';
+import { KILLING, makeCase, solveGrid, space } from '../lib/rite/grid.ts';
 import { createPuzzle, type StandalonePuzzle } from '../lib/rite/puzzle.ts';
 import type { Level } from '../lib/rite/levels.ts';
 import type { Pattern } from '../lib/rite/types.ts';
@@ -215,9 +216,60 @@ void test('the campaign plays the same twenty boards for everyone', async () => 
       '893c1f6af6e09d4210662b2a469e61771c643bf5c0f6a897c8f0d55adb44ab07',
     ],
   );
-  assert.equal(campaignLength('grid'), 0);
+  assert.equal(campaignLength('ritual'), 0);
   assert.throws(() => campaignPuzzle('board', 0), /no such level/);
-  assert.throws(() => campaignPuzzle('grid', 1), /no such level/);
+  assert.throws(() => campaignPuzzle('grid', 11), /no such level/);
+  assert.throws(() => campaignPuzzle('ritual', 1), /no such level/);
+});
+
+void test('the campaign’s ten cases are sound, varied and the same for everyone', async () => {
+  const cases = Array.from({ length: campaignLength('grid') }, (_, i) =>
+    campaignPuzzle('grid', i + 1),
+  );
+  assert.equal(cases.length, 10);
+  const used = {
+    scenes: new Set<number>(),
+    activities: new Set<number>(),
+    kinds: new Set<string>(),
+  };
+  for (const puzzle of cases) {
+    const { scope, solution, clues } = puzzle.grid!;
+    const within = space(scope!);
+    assert.equal(puzzle.level, 1);
+    assert.equal(scope!.suspects.length, 3);
+    assert.ok(clues.length <= 4);
+    assert.deepEqual(solveGrid(clues, 2, within), [solution]);
+    for (const clue of clues) {
+      const rest = clues.filter((other) => other !== clue);
+      assert.equal(solveGrid(rest, 2, within).length, 2);
+      used.kinds.add(clue.pattern!);
+    }
+    assert.ok(play(puzzle, answerSteps(puzzle))?.solved);
+    used.scenes.add(scope!.scene!);
+    scope!.activities.forEach((id) => used.activities.add(id));
+  }
+  assert.equal(used.scenes.size, 5, 'a killing at every place');
+  assert.equal(used.activities.size, 16, 'every activity comes up');
+  // Level 1's kinds, all met by its end; the first case has the plainest.
+  const kinds = new Set(
+    Array.from({ length: 60 }, (_, i) =>
+      makeCase(`kinds-${i}`, 1).cards.map((card) => card.pattern),
+    ).flat(),
+  );
+  assert.deepEqual([...used.kinds].sort(), [...kinds].sort());
+  assert.ok(
+    cases[0].grid!.clues.every(({ pattern }) =>
+      ['direct', 'negative', 'either-or'].includes(pattern!),
+    ),
+  );
+  const answers = cases.map(({ grid }) => JSON.stringify(grid!.solution));
+  assert.equal(new Set(answers).size, 10);
+  assert.equal(new Set(await Promise.all(cases.map(boardKey))).size, 10);
+  // Pinned with their words: players keep their progress by these cases.
+  assert.equal(
+    await hash(JSON.stringify(cases.map(({ grid }) => grid))),
+    '327d4e22dcf6e640e7cd4522727c30b7435da610e1fffd2566ff5ca86005275b',
+  );
 });
 
 void test('campaign levels open in order', () => {
@@ -226,4 +278,29 @@ void test('campaign levels open in order', () => {
   assert.deepEqual(open([]), [1]);
   assert.deepEqual(open([1]), [1, 2]);
   assert.deepEqual(open([1, 2]), [1, 2, 3]);
+});
+
+void test('a case starts with its killing in place and takes nothing that would move it', () => {
+  const puzzle = createPuzzle(
+    { pattern: 'grid', level: 1, seed: 'scene', edition: 2 },
+    { revision: 0, settings: DEFAULT_GENERATION },
+  );
+  const { scope, solution } = puzzle.grid!;
+  const start = startRun(puzzle).position.placements;
+  assert.deepEqual(
+    start.filter((row) => row.activity >= 0).map((row) => row.location),
+    [scope!.scene],
+  );
+  assert.equal(start[scope!.scene!].activity, KILLING);
+  const solve = placeStep(solution);
+  assert.match(solve, /^=[\da-f-]{10}$/);
+  assert.ok(play(puzzle, [solve, 'c'])?.solved);
+  const reset = play(puzzle, [solve, 'r']);
+  assert.deepEqual(reset?.position.placements, start);
+  assert.equal(play(puzzle, ['=----------']), null);
+  const swapped = solution.map((row, i, all) => ({
+    ...row,
+    activity: all[(i + 1) % all.length].activity,
+  }));
+  assert.equal(play(puzzle, [placeStep(swapped)]), null);
 });

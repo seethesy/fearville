@@ -68,7 +68,7 @@ void test('statuses reach only the Storyteller’s view', () => {
 void test('vigils have short names, numbered when two share a puzzle', () => {
   assert.deepEqual(PATTERN_SHORT, {
     board: 'Escape',
-    grid: 'Riddles',
+    grid: 'Case',
     ritual: 'Ritual',
     lab: 'Alchemy',
   });
@@ -77,5 +77,5 @@ void test('vigils have short names, numbered when two share a puzzle', () => {
     vigilNames([{ kind: 'board' }, { kind: 'lab' }, { kind: 'board' }], true),
     ['Escape 1', 'Alchemy', 'Escape 2'],
   );
-  assert.deepEqual(vigilNames([{ kind: 'grid' }]), ['The Sphinx’s Riddles']);
+  assert.deepEqual(vigilNames([{ kind: 'grid' }]), ['Crack the Case']);
 });

@@ -11,7 +11,7 @@ import {
 import { rng, shuffle } from '../random.ts';
 import { settledBoard } from '../board.ts';
 import { solveLab } from '../lab.ts';
-import { generateGrid } from '../grid.ts';
+import { dealCase } from '../grid.ts';
 import { nightProfile } from '../generation-settings.ts';
 import { generateRitual } from '../ritual.ts';
 import { check, riteSetupCheck } from './setup.ts';
@@ -28,7 +28,7 @@ export function deal(g: Game, plan: Plan): Squad {
     plan.kind === 'board' || plan.kind === 'lab'
       ? r.prepared?.[`${plan.id}:${plan.kind}:${plan.members.length}`]
       : plan.kind === 'grid'
-        ? generateGrid(
+        ? dealCase(
             seed,
             plan.members,
             evil,

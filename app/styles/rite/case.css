@@ -1,0 +1,706 @@
+/* Crack the Case (components/rite/case/), in the Puzzle Room and in a vigil.
+   From top to bottom: the street, the pieces still to be placed, the notes
+   with the clues floating over them, and the button that hands the answer in.
+   From 860px of its own width the clues stand beside the rest. */
+.case {
+  container: case / inline-size;
+  min-width: 0;
+}
+.case-board {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.case fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The street. One picture for all five places, so the slots only have to keep
+   to its five equal columns; the row above the names is as high as the
+   buildings are drawn. */
+.case .case-street {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 26.5cqi 0 7px;
+  background: var(--well) var(--street) top center / 100% auto no-repeat;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.case-street[data-ordered]::before,
+.case-street[data-ordered]::after {
+  position: absolute;
+  top: 6px;
+  color: var(--bright);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-shadow:
+    0 1px 3px var(--ink),
+    0 0 6px var(--ink);
+}
+.case-street[data-ordered]::before {
+  content: 'West' / '';
+  left: 10px;
+}
+.case-street[data-ordered]::after {
+  content: 'East' / '';
+  right: 10px;
+}
+.case-place {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  /* The light over a place that a piece is dragged across. */
+  margin-top: -26.5cqi;
+  padding-top: 26.5cqi;
+  border-radius: 12px;
+}
+.case-place[data-over] {
+  background: linear-gradient(
+    transparent 25%,
+    color-mix(in srgb, var(--gold) 30%, transparent)
+  );
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.case-place > b {
+  max-width: 100%;
+  color: var(--bright);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 3px var(--ink),
+    0 0 3px var(--ink),
+    0 0 8px var(--ink);
+}
+.case-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 12.2cqi, 60px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px dashed var(--gold-line);
+  background: color-mix(in srgb, var(--night) 80%, transparent);
+  box-shadow: inset 0 3px 10px var(--ink);
+  color: var(--evil-text);
+  touch-action: manipulation;
+}
+.case-slot[data-kind='character'],
+.case-slot[data-kind='character'] > span {
+  border-radius: 50%;
+}
+.case-slot[data-kind='activity'],
+.case-slot[data-kind='activity'] > span {
+  border-radius: 13px;
+}
+/* A dragged piece never scrolls the page. */
+.case-slot[data-full],
+.case-piece {
+  touch-action: none;
+}
+.case-slot > span,
+.case-piece > span {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+.case-slot .rite-art,
+.case-piece .rite-art,
+.case-carried .rite-art {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.case-slot[data-full] {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.case-slot[data-full][data-kind='activity'] {
+  border: 2px solid var(--edge);
+  background: color-mix(in srgb, var(--night) 80%, transparent);
+}
+.case-slot[data-scene] {
+  border: 3px solid var(--red-top) !important;
+  box-shadow: 0 0 12px var(--red);
+  cursor: default;
+}
+/* A piece is held: the slots of its kind stand out, and the ones that the
+   notes rule out show a cross. They can still be used. */
+.case-street[data-held='character']
+  .case-slot[data-kind='character']:not([data-out]),
+.case-street[data-held='activity']
+  .case-slot[data-kind='activity']:not([data-out], [data-scene]) {
+  border-style: solid;
+  border-color: var(--gold-top);
+}
+.case-slot[data-out] {
+  border-color: var(--edge);
+}
+.case-slot[data-out] > svg {
+  width: 52%;
+  height: 52%;
+  stroke-width: 3;
+}
+[data-away] > [data-glide] {
+  opacity: 0.3;
+}
+
+/* The two rows of pieces. */
+.case .case-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  min-height: 62px;
+  padding: 5px 4px 0;
+  background: linear-gradient(var(--slate), var(--slate-end));
+}
+.case-row + .case-row {
+  border-top: 1px solid var(--line) !important;
+}
+.case-piece {
+  display: grid;
+  justify-self: center;
+  justify-items: center;
+  align-content: start;
+  width: min(100%, 92px);
+  min-height: 57px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--bright);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.case-piece > span {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.case-piece > small {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.case-piece[aria-pressed='true'] > span {
+  outline: 3px solid var(--gold);
+  outline-offset: 1px;
+}
+.case-piece[aria-pressed='true'] > small {
+  color: var(--gold);
+}
+.case-carried {
+  position: fixed;
+  top: -33px;
+  left: -33px;
+  z-index: 60;
+  width: 66px;
+  height: 66px;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 8px var(--ink));
+}
+
+/* A title bar over the notes and over the clues. */
+.case-bar {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 4px 0 14px;
+}
+.case-bar h3 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.4375rem;
+  line-height: 1.1;
+}
+.case-notes .case-bar {
+  min-height: 44px;
+}
+.case-notes .case-bar .icon-button {
+  height: 44px;
+}
+.case-notes .case-bar h3 {
+  flex: 1;
+}
+
+/* The notes: a sheet seen through a window (use-sheet.ts sets --x, --y and
+   --z on it). The names along two edges stay while the squares move. */
+.case-desk {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.case-notes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.case .case-sheet {
+  --x: 0px;
+  --y: 0px;
+  --z: 1;
+  position: relative;
+  /* Room for the names and a row of squares above the opened clues. */
+  flex: 1 0 296px;
+  overflow: clip;
+  border-block: 1px solid var(--edge);
+  background: var(--night);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.case-sheet[data-dragging] {
+  cursor: grabbing;
+}
+.case-squares,
+.case-names {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.case-squares {
+  transform: translate(
+      calc(var(--x) + var(--names-wide) * var(--z)),
+      calc(var(--y) + var(--names-high) * var(--z))
+    )
+    scale(var(--z));
+}
+.case-square {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--square-wide);
+  height: var(--square-high);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--evil-text);
+  cursor: inherit;
+}
+/* The square as drawn is a little smaller than what a finger can hit. */
+.case-square::before {
+  content: '';
+  grid-area: 1 / 1;
+  align-self: stretch;
+  justify-self: stretch;
+  margin: 2px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--slate);
+}
+.case-square > span {
+  grid-area: 1 / 1;
+  z-index: 1;
+  display: grid;
+}
+.case-square svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 3;
+}
+.case-square[data-shows='follows'] {
+  color: var(--mute);
+}
+.case-square[data-shows='follows']::before {
+  border-color: var(--line);
+  background: var(--well);
+}
+.case-square[data-shows='follows'] svg {
+  width: 13px;
+  height: 13px;
+}
+.case-square:is([data-shows='y'], [data-shows='scene']) {
+  color: var(--bright);
+}
+.case-square[data-shows='y']::before {
+  border: 2px solid var(--gold);
+  background: var(--amber);
+}
+.case-square[data-shows='scene']::before {
+  border: 2px solid var(--red-top);
+  background: var(--evil-deep);
+}
+.case-square:focus-visible {
+  outline: none;
+}
+.case-square:focus-visible::before {
+  outline: 3px solid var(--focus);
+  outline-offset: -1px;
+}
+.case-names {
+  background: var(--slate);
+}
+.case-names > span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  color: var(--bright);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.case-names .rite-art {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.case-names .rite-place-art {
+  width: 34px;
+}
+.case-names[data-edge='top'] {
+  z-index: 2;
+  width: 200%;
+  height: var(--names-high);
+  min-width: 1400px;
+  transform: translateX(calc(var(--x) + var(--names-wide) * var(--z)))
+    scale(var(--z));
+}
+.case-names[data-edge='top'] > span {
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  width: var(--square-wide);
+  height: 100%;
+  padding-bottom: 6px;
+}
+.case-names[data-edge='top'] .rite-art {
+  width: 34px;
+  height: 34px;
+}
+.case-names[data-edge='side'] {
+  z-index: 2;
+  width: var(--names-wide);
+  height: 200%;
+  min-height: 1400px;
+  transform: translateY(calc(var(--y) + var(--names-high) * var(--z)))
+    scale(var(--z));
+}
+.case-names[data-edge='side'] > span {
+  gap: 6px;
+  width: 100%;
+  height: var(--square-high);
+  padding-left: 6px;
+}
+.case-names[data-edge='corner'] {
+  z-index: 3;
+  width: var(--names-wide);
+  height: var(--names-high);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: scale(var(--z));
+}
+
+/* The clues. */
+.case-clues {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  left: 8px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  height: var(--clues-high);
+  border-radius: var(--shape-gold);
+  background: var(--frame-gold);
+  box-shadow: var(--frame-gold-line);
+}
+.case-clues .case-bar {
+  position: relative;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.case-clues-handle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 72px;
+  height: 18px;
+  border-radius: 9px;
+  translate: -50%;
+}
+.case-clues-handle::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 16px;
+  width: 40px;
+  height: 4px;
+  border-radius: 9px;
+  background: var(--gold-line);
+}
+.case-clues-left {
+  flex: 1;
+  margin-left: 10px;
+  padding-top: 4px;
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.case-clues-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 7px 8px 10px;
+}
+.case-clues[data-folded] {
+  left: auto;
+  height: auto;
+}
+.case-clues[data-folded] .case-bar {
+  border: 0;
+  cursor: pointer;
+}
+.case-clue-list {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-anchor: none;
+}
+.case-clue-list > li {
+  position: relative;
+}
+.case-clue {
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--slate-end);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+.case-clue[aria-pressed='true'] {
+  border-color: var(--line);
+  background: var(--well);
+  color: var(--mute);
+}
+.case-clue[data-sealed] {
+  border-style: dashed;
+  color: var(--mute);
+}
+/* The red rule through a crossed-out clue. The background of a run of text
+   goes on from line to line, so one rule takes the lines in turn, however
+   the text is broken. */
+.case-clue-text {
+  background: linear-gradient(var(--flame), var(--flame)) 0 55% / 0% 2.5px
+    no-repeat;
+  transition: background-size var(--motion-clue-wipe) var(--ease-in-out);
+}
+.case-clue[aria-pressed='true'] .case-clue-text {
+  background-size: 100% 2.5px;
+  transition: background-size calc(var(--lines) * var(--motion-clue-line))
+    linear;
+}
+.case-forged {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 2px dashed var(--evil-line);
+  border-radius: 9px;
+  background: var(--evil-deep);
+}
+.case-forged h4 {
+  margin: 0;
+  color: var(--evil-text);
+  font-size: 0.9375rem;
+}
+.case-forged b {
+  margin-right: 8px;
+  padding: 1px 7px;
+  border-radius: var(--shape-chip);
+  background: var(--red);
+  color: var(--red-text);
+  font-size: 0.8125rem;
+}
+
+/* The answer's button, always on the screen, and a line over the board. */
+.case-foot {
+  position: sticky;
+  bottom: var(--case-foot-bottom, 0px);
+  z-index: 7;
+  padding: 8px 0 0;
+  background: linear-gradient(transparent, var(--slate-end) 10px);
+}
+.case-check {
+  display: flex;
+  gap: 10px;
+}
+.case-check > .primary {
+  flex: 1;
+  min-width: 0;
+}
+.case-say > span {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% + 8px);
+  left: 10px;
+  padding: 11px 16px;
+  border-radius: var(--shape-gold);
+  background: var(--frame-gold);
+  box-shadow: var(--frame-gold-line);
+  color: var(--evil-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  animation: solved-rise var(--motion-popup) var(--ease-out);
+}
+
+/* The story that opens a player's first case. */
+.case-story {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 24px 20px;
+  border-radius: var(--shape-gold);
+  background: var(--frame-gold);
+  box-shadow: var(--frame-gold-line);
+  text-align: center;
+}
+.case-story .rite-art {
+  width: 96px;
+  height: 96px;
+}
+.case-story h2 {
+  outline: none;
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.875rem;
+  line-height: 1.1;
+}
+.case-story p {
+  margin: 0;
+}
+.case-story .primary {
+  width: 100%;
+}
+
+@container case (max-width: 350px) {
+  .case-place > b,
+  .case-piece > small {
+    font-size: 0.75rem;
+    letter-spacing: -0.03em;
+  }
+}
+/* A wider street has its own picture, with more of the town beside it. */
+@container case (min-width: 560px) {
+  .case .case-street {
+    padding: 21cqi 0 14px;
+    background-image: var(--street-wide);
+    background-size: cover;
+  }
+  .case-place {
+    gap: 6px;
+    margin-top: -21cqi;
+    padding-top: 21cqi;
+  }
+  .case-place > b {
+    font-size: 0.9375rem;
+  }
+  .case-slot {
+    width: clamp(48px, 8cqi, 64px);
+  }
+  .case-street[data-ordered]::before,
+  .case-street[data-ordered]::after {
+    font-size: 0.9375rem;
+  }
+  .case-piece > span {
+    width: 48px;
+    height: 48px;
+  }
+  .case .case-row {
+    min-height: 72px;
+  }
+}
+@container case (min-width: 860px) {
+  .case-board {
+    --foot: 74px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto 1fr;
+    column-gap: 22px;
+  }
+  .case .case-street {
+    padding-top: calc((100cqi - 402px) * 0.215);
+  }
+  .case-place {
+    margin-top: calc((100cqi - 402px) * -0.215);
+    padding-top: calc((100cqi - 402px) * 0.215);
+  }
+  .case-desk {
+    display: contents;
+  }
+  .case-notes {
+    grid-area: 2 / 1;
+  }
+  .case .case-sheet {
+    flex-basis: 420px;
+  }
+  .case-foot,
+  .case-clues {
+    position: sticky;
+    grid-area: 1 / 2 / -1 / 2;
+    align-self: start;
+  }
+  .case-foot {
+    top: 0;
+    bottom: auto;
+    padding: 10px 0 0;
+    background: none;
+  }
+  .case-say > span {
+    top: calc(100% + 8px);
+    bottom: auto;
+  }
+  .case-clues,
+  .case-clues[data-folded] {
+    inset: var(--foot) auto auto;
+    height: auto;
+    max-height: calc(100dvh - var(--foot) - 16px);
+    margin: var(--foot) 0 0;
+  }
+  .case-clues .case-bar,
+  .case-clues[data-folded] .case-bar {
+    cursor: default;
+    touch-action: auto;
+  }
+  .case-clues-handle {
+    display: none;
+  }
+}

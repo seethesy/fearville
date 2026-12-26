@@ -94,7 +94,7 @@ for (const file of ROOTS.flatMap(files)) {
 }
 
 const area = (f) => {
-  if (f.startsWith('lib/rite/grid')) return 'Sphinx clue templates';
+  if (f.startsWith('lib/rite/grid')) return 'Case clue templates';
   if (f.startsWith('lib/rite') || f.startsWith('components/rite'))
     return 'Night Rite';
   if (/rules|glossary/.test(f)) return 'Rules and glossary';

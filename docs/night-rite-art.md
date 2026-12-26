@@ -10,7 +10,7 @@ Each screen loads only the images it displays.
   - `glass.ts` draws one vial: its liquids (picture over flat color, so a layer shows before its picture has loaded) and the glass. Liquid can be a part of a unit and stays level while the vial tilts (`lib/rite/liquid-surface.ts`). `full-vial.ts` draws a corked vial; `age`, the seconds since it filled, plays the cork going in. `pour.ts` plays one pour over the shelf (`Shelf.play`): it draws the timeline that `lib/rite/pour-motion.ts` works out, and `use-pour.ts` starts it when the board changes by one pour. `liquids.ts` holds the ten colors and loads only the pictures a board needs.
   - `shelf.ts` redraws only on a change, and frame by frame while something moves. `Shelf.play(movement)` plays a movement over the shelf (it says how the vials it involves look and draws above the rest), and `Shelf.filled(id)` starts a vial's `age`. `useShelf` returns the `Shelf`. Under Reduce motion and `.cosmetic-motion-off` the light in a full vial rests.
   - `Vial.shape` stays in saved boards and does not change the drawing. `VialArt` is one vial's still picture for a guide.
-- **Sphinx:** locations keep their west-to-east order. The street and trays scroll together in the Night Rite. The standalone room retains its native selection controls and clue marking, with a painted street, tray frames and token previews. The tray corners use border-image slicing rather than scaling the ornament with the whole panel.
+- **Crack the Case:** the street is one picture of all five places in their west-to-east order, with the places outside the case unlit: `case/street-<first>-<number>` for a phone and `case/street-wide-<first>-<number>` from 560px of the board's width, named by the first place in the case and how many there are. Each place is a fifth of the picture's width, so names and slots line up at every width. Names, slots and pieces are live UI over it. The suspects are `sphinx/character-<n>`, the activities `sphinx/activity-<n>` (15 is the killing) and the places' own pictures `sphinx/location-<n>`, for the notes and the guides.
 - **Divination:** three Omens sets sit in the tablet's three pale bands. Altar controls use the chamber as scenery behind opaque readable cards. The symbols and all 28 setting illustrations remain separate assets.
 
 ## Grimoire sizing
@@ -23,7 +23,7 @@ Single pages use 56px top/bottom and 36px side content insets. Containers below 
 
 ## Guide pictures
 
-The Night Rite guides (Rules section, `/rules`, Help and the night 1 tutorial card) draw every picture with the same components as the puzzles, so a change to the art reaches the guides with no extra step. `components/tutorials/rite-scenes.tsx` builds one small static scene per guide picture: the red carriage and wreckage on the painted 6×6 board, `VialArt` before and after a pour, the places and street, the clue cards, the omens tablet, grimoire cover and altar art, and a grimoire entry on the painted page frame. `RiteDiagramArt` announces each scene as one image with its text from `DIAGRAM_ALT` (`lib/tutorials/diagrams.ts`). The two turn-order pictures stay a ring diagram of four seats, since no puzzle art shows players, with the carriage or a vial at the centre. Scenes are styled in `app/styles/rite/guides.css` and set the Night Rite colours themselves, because they appear outside `.night-rite`. They never animate.
+The Night Rite guides (Rules section, `/rules`, Help and the night 1 tutorial card) draw every picture with the same components as the puzzles, so a change to the art reaches the guides with no extra step. `components/tutorials/rite-scenes.tsx` builds one small static scene per guide picture: the red carriage and wreckage on the painted 6×6 board, `VialArt` before and after a pour, the street of a case, its clues, the omens tablet, grimoire cover and altar art, and a grimoire entry on the painted page frame. `RiteDiagramArt` announces each scene as one image with its text from `DIAGRAM_ALT` (`lib/tutorials/diagrams.ts`). The two turn-order pictures stay a ring diagram of four seats, since no puzzle art shows players, with the carriage or a vial at the centre. Scenes are styled in `app/styles/rite/guides.css` and set the Night Rite colours themselves, because they appear outside `.night-rite`. They never animate.
 
 ## Regenerating exports
 
@@ -34,7 +34,7 @@ $env:FEARVILLE_SHARP_MODULE = '<path to a separately installed Sharp module>'
 node scripts/import-rite-art.mjs --sprites '<sprite pack>' --surfaces '<surface pack>' --laboratory '<laboratory pack>'
 ```
 
-A small pack can add or replace a few images without the original packs. The importer then changes only the images its `manifest.json` names, with their entries in the index and the manifest:
+A small pack can add or replace a few images without the original packs. The importer then changes only the images its `manifest.json` names, with their entries in the index and the manifest; `remove` in that file names surfaces to delete:
 
 ```powershell
 node scripts/import-rite-art.mjs --supplement '<small pack>'

@@ -8,13 +8,29 @@ export const CHARACTERS = [
 ];
 // The five places stand along one street in this order, west to east.
 export const LOCATIONS = ['Library', 'Garden', 'House', 'Market', 'Graveyard'];
+// Saved cases name these by position: add new ones at the end only.
 export const ACTIVITIES = [
   'Reading',
   'Eating',
   'Biking',
   'Shopping',
   'Sleeping',
+  'Painting',
+  'Fishing',
+  'Baking',
+  'Singing',
+  'Writing',
+  'Knitting',
+  'Stargazing',
+  'Sweeping',
+  'Playing chess',
+  'Drinking tea',
+  'Killing',
 ];
+/** The crime: in every new case, at a place shown from the start. */
+export const KILLING = ACTIVITIES.length - 1;
+/** Everything a suspect may have been doing instead. */
+export const PASTIMES = ACTIVITIES.slice(0, KILLING).map((_, id) => id);
 export const CLUES_PER_PLAYER = 4;
 export const names = {
   character: CHARACTERS,

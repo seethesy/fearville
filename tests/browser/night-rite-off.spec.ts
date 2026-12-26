@@ -23,7 +23,7 @@ const SIZES = [
 ];
 // Night Rite text, a vigil or a puzzle board; never the Vigilante's name.
 const RITE =
-  /Night Rite|\bvigils?\b|Keep the candles|Night vigil setup|Escape Fearville|Sphinx’s Riddles|Ritual of Divination|Alchemist’s Laboratory/i;
+  /Night Rite|\bvigils?\b|Keep the candles|Night vigil setup|Escape Fearville|Crack the Case|Ritual of Divination|Alchemist’s Laboratory/i;
 
 /** The table's own content (the tab panels), without the shell. */
 const content = (page: Page) => page.locator('main');
@@ -109,7 +109,7 @@ for (const { name, viewport } of SIZES)
         name: 'Player 1’s vigil',
         exact: true,
       });
-      for (const short of ['Escape', 'Riddles', 'Ritual', 'Alchemy'])
+      for (const short of ['Escape', 'Case', 'Ritual', 'Alchemy'])
         await expect(seat.getByRole('radio', { name: short })).not.toHaveCount(
           0,
         );
@@ -152,7 +152,7 @@ for (const { name, viewport } of SIZES)
       await openTab(page, 'Lobby');
       await expect(ready).toContainText('Everyone in a vigil');
       await expect(ready).toContainText(/Night Rite\s*On · /);
-      for (const short of ['Escape', 'Riddles', 'Ritual', 'Alchemy'])
+      for (const short of ['Escape', 'Case', 'Ritual', 'Alchemy'])
         await expect(ready).toContainText(short);
       await openTab(page, 'Controls');
       await expect(

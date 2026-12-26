@@ -3,6 +3,7 @@ import { PUZZLE_GAME_OFF, puzzleGameOn } from '../flags/catalog.ts';
 import { UserError } from '../http/response.ts';
 import type { GenerationSnapshot } from '../rite/generation-settings.ts';
 import type { Level } from '../rite/levels.ts';
+import { CASES } from '../rite/edition.ts';
 import { createPuzzle, type StandalonePuzzle } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
 import { campaignLength, campaignOpen, campaignPuzzle } from './campaign.ts';
@@ -82,6 +83,7 @@ export function openPuzzle(puzzle: StandalonePuzzle): OpenPuzzle {
   if (grid)
     return {
       grid: {
+        ...(grid.scope ? { scope: grid.scope } : {}),
         clues: grid.clues.map(({ id, text, holder, revealNight }) => ({
           id,
           text,
@@ -105,6 +107,7 @@ async function attemptView(
       .prepare('SELECT 1 FROM puzzle_saves WHERE account=? AND board_key=?')
       .bind(row.account, row.board_key)
       .first());
+  const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
   return {
     id: row.id,
     source: row.source,
@@ -116,7 +119,8 @@ async function attemptView(
     level: row.level,
     seed: row.seed,
     revision: row.revision,
-    puzzle: openPuzzle(JSON.parse(row.puzzle) as StandalonePuzzle),
+    ...(puzzle.edition ? { edition: puzzle.edition } : {}),
+    puzzle: openPuzzle(puzzle),
     steps: steps(row.steps),
     notes: JSON.parse(row.notes) as AttemptNotes,
     saved: !!saved,
@@ -169,6 +173,9 @@ const settleFree = (
     .bind(owner.account, owner.guest, pattern, now - SILENCE_MS)
     .run();
 
+/** The edition of an attempt's case (`PuzzleRequest`), or null. */
+export const EDITION = "json_extract(puzzle,'$.edition')";
+
 type Opened = { ref: string | null; puzzle: () => Promise<StandalonePuzzle> };
 /** What a request asks for, refused when the player may not open it. */
 async function opened(
@@ -179,12 +186,17 @@ async function opened(
 ): Promise<Opened & { pattern: Pattern }> {
   if (wanted.source === 'free') {
     const { pattern, level, revision } = wanted;
+    // A new case is one of today's; a replayed one is what its link names.
+    const edition = wanted.seed === undefined ? CASES : wanted.edition;
     const seed = wanted.seed ?? `night-${crypto.randomUUID().slice(0, 12)}`;
     return {
       pattern,
       ref: null,
       puzzle: async () =>
-        createPuzzle({ pattern, level, seed }, await generation(revision)),
+        createPuzzle(
+          { pattern, level, seed, edition },
+          await generation(revision),
+        ),
     };
   }
   if (wanted.source === 'campaign') {
@@ -227,7 +239,7 @@ function unfinished(
   if (wanted.seed === undefined) return null;
   return db
     .prepare(
-      `${where} AND seed=?6 AND level=?7 AND (?8 IS NULL OR revision=?8) ${order}`,
+      `${where} AND seed=?6 AND level=?7 AND (?8 IS NULL OR revision=?8) AND ${EDITION} IS ?9 ${order}`,
     )
     .bind(
       owner.account,
@@ -238,6 +250,7 @@ function unfinished(
       wanted.seed,
       wanted.level,
       wanted.revision ?? null,
+      wanted.edition ?? null,
     )
     .first<AttemptRow>();
 }

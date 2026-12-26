@@ -3,9 +3,11 @@
 // altar and grimoire the puzzle shows. Nothing here is interactive; the
 // caller labels each scene (DIAGRAM_ALT) and hides it from assistive tech.
 import type { ReactNode } from 'react';
-import type { Block, Vial } from '@/lib/rite/types';
+import type { Block, CaseScope, Vial } from '@/lib/rite/types';
 import type { RiteDiagram } from '@/lib/tutorials/diagrams';
 import { LOCATIONS } from '@/lib/rite/grid/vocabulary';
+import { openStreet } from '@/lib/rite/grid/answers';
+import { EVERYTHING } from '@/lib/rite/grid/solver';
 import { RITE_ART } from '@/lib/rite/art-assets';
 import {
   AltarArt,
@@ -16,6 +18,7 @@ import {
 } from '@/components/rite/art';
 import { EscapeFrame, OmensTablet } from '@/components/rite/art/surfaces';
 import { PaintedArt } from '@/components/rite/art/painted';
+import { CaseStreet } from '@/components/rite/case/street';
 
 const n = (v: number) => Number(v.toFixed(2));
 
@@ -210,57 +213,57 @@ function LabPour() {
   );
 }
 
-// --- The Sphinx's Riddles ----------------------------------------------------
+// --- Crack the Case ----------------------------------------------------------
 
-function RiddleMap() {
+/** The whole street, with the killing at the Market. */
+const STREET: CaseScope = { ...EVERYTHING, scene: 3 };
+
+function StreetScene() {
   return (
-    <div className="rite-scene-street">
-      <div className="rite-scene-places">
-        {LOCATIONS.map((name, place) => (
-          <div className="rite-scene-place" key={name}>
-            <PlaceArt place={place} />
-            <strong>{name}</strong>
-            <span className="rite-scene-spots">
-              <i className="rite-scene-person" />
-              <i className="rite-scene-activity" />
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="rite-scene-road">
-        <PaintedArt art={RITE_ART.surfaces['sphinx/street']} />
-        <span>← West</span>
-        <span>East →</span>
-      </div>
+    <div className="case rite-scene-case" inert>
+      <CaseStreet
+        scope={STREET}
+        placements={openStreet(STREET)}
+        held={null}
+        carried={null}
+        over={null}
+        locked
+        isRuledOut={() => false}
+        onHold={() => () => {}}
+        onTap={() => {}}
+      />
     </div>
   );
 }
 
 // Example clues name places and activities only.
-function RiddleCards() {
+function ClueScene() {
   return (
-    <div className="rite-clues">
-      <span className="rite-scene-title">Your clues</span>
-      <div className="rite-clue">
-        <b>1</b>
-        <span>The reader spent the night next door to the Garden.</span>
-      </div>
-      <div className="rite-clue">
-        <b>2</b>
-        <span>Nobody at the Market was sleeping.</span>
-      </div>
-      <div className="rite-clue">
-        <b>3</b>
-        <span className="hidden-clue">
-          🔒 Revealed on the Rite’s second night
-        </span>
-      </div>
-      <div className="rite-clue">
-        <b>4</b>
-        <span className="hidden-clue">
-          🔒 Revealed on the Rite’s third night
-        </span>
-      </div>
+    <div className="case rite-scene-case" inert>
+      <ul className="case-clue-list">
+        <li>
+          <p className="case-clue">
+            Whoever was reading was next door to the Garden.
+          </p>
+        </li>
+        <li>
+          <button type="button" className="case-clue" aria-pressed="true">
+            <span className="case-clue-text">
+              Nobody at the Market was sleeping.
+            </span>
+          </button>
+        </li>
+        <li>
+          <p className="case-clue" data-sealed>
+            🔒 Revealed on the Rite’s second night
+          </p>
+        </li>
+        <li>
+          <p className="case-clue" data-sealed>
+            🔒 Revealed on the Rite’s third night
+          </p>
+        </li>
+      </ul>
     </div>
   );
 }
@@ -272,7 +275,7 @@ const TERMS: { label: string; marks: Record<number, string> }[] = [
   { label: 'At one end of the street', marks: { 0: '', 4: '' } },
 ];
 
-function RiddleTerms() {
+function TermsScene() {
   return (
     <div className="rite-scene-terms">
       <div className="rite-scene-term">
@@ -382,9 +385,9 @@ const SCENES: Record<RiteDiagram, () => ReactNode> = {
   'escape-turns': EscapeTurns,
   'lab-pour': LabPour,
   'lab-turns': LabTurns,
-  'riddle-map': RiddleMap,
-  'riddle-cards': RiddleCards,
-  'riddle-terms': RiddleTerms,
+  'case-street': StreetScene,
+  'case-clues': ClueScene,
+  'case-terms': TermsScene,
   'ritual-roles': RitualRoles,
   'ritual-book': RitualBook,
 };

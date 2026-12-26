@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * A puzzle's section tabs on narrow screens (the Sphinx's Street and Clues,
- * the Ritual's Omens, Grimoire and altar): one pressed button per section,
+ * A puzzle's section tabs on narrow screens (the
+ * Ritual's Omens, Grimoire and altar): one pressed button per section,
  * grouped and named for screen readers. Shared by the Night Rite and the
  * Puzzle Room.
  */

@@ -12,13 +12,13 @@ import {
   expectPlaying,
   gamePicture,
   levelSlider,
-  metric,
   openPuzzle,
   ownRateLimit,
   PHONE,
   playButton,
   PUZZLE_NAMES,
-  solveSphinx,
+  caseClues,
+  solveCase,
   startGame,
   type PuzzlePattern,
 } from './puzzles';
@@ -67,18 +67,17 @@ async function expectNoChooser(page: Page) {
 
 /**
  * The part of each board that must be on the first screen: the whole play
- * surface. The Sphinx opens on its tokens, Street and Clues tabs, the street
- * and Check solution; the Ritual on its section tabs, altar strip and omens.
+ * surface. A case shows its street, both rows and Check solution; the Ritual
+ * its section tabs, altar strip and omens.
  */
 function boardParts(page: Page, pattern: PuzzlePattern): Locator[] {
   if (pattern === 'board') return [page.locator('.escape-frame')];
   if (pattern === 'lab') return [page.locator('.lab-shelves')];
   if (pattern === 'grid')
     return [
-      page.getByRole('group', { name: 'Characters' }),
+      page.getByRole('group', { name: 'The street, from west to east' }),
+      page.getByRole('group', { name: 'Suspects' }),
       page.getByRole('group', { name: 'Activities' }),
-      page.getByRole('group', { name: 'Sphinx sections' }),
-      page.getByRole('region', { name: 'Street, scroll from west to east' }),
       page.getByRole('button', { name: 'Check solution' }),
     ];
   return [
@@ -274,38 +273,22 @@ test.describe('phone', () => {
       for (const part of boardParts(page, 'grid'))
         await expectBetween(part, top.bottom, PHONE.height, 'grid');
       const reset = page.getByRole('button', { name: 'Reset', exact: true });
-      // The clues are one tap away, under the tokens.
-      const tabs = page.getByRole('group', { name: 'Sphinx sections' });
-      await tabs.getByRole('button', { name: 'Clues' }).click();
-      await expect(tabs.getByRole('button', { name: 'Clues' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      const clues = page.getByRole('region', { name: 'Clues', exact: true });
-      await expect(clues).toBeVisible();
-      await expect(
-        page.getByRole('region', { name: 'Street, scroll from west to east' }),
-      ).toBeHidden();
       const check = page.getByRole('button', { name: 'Check solution' });
-      for (const clue of await clues.locator('.puzzle-clue').all()) {
-        await clue.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-        const backBox = await box(back(page));
-        const checkBox = await box(check);
-        const resetBox = await box(reset);
-        expect(backBox.top).toBeGreaterThanOrEqual(0);
-        expect(checkBox.bottom).toBeLessThanOrEqual(PHONE.height);
-        expect(resetBox.bottom).toBeLessThanOrEqual(PHONE.height);
-        expect(resetBox.left).toBeGreaterThanOrEqual(checkBox.right);
-        // The clue itself shows between the top row and Check solution.
+      const clues = page.locator('.case-clues-body');
+      for (const clue of await caseClues(page).all()) {
+        await clue.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+        // Only the clues scroll: each shows whole, in its own panel.
+        expect(await page.evaluate(() => scrollY)).toBe(0);
+        const inner = await box(clues);
         const clueBox = await box(clue);
-        expect(clueBox.top).toBeGreaterThanOrEqual(backBox.bottom - 1);
-        expect(clueBox.bottom).toBeLessThanOrEqual(checkBox.top + 1);
+        expect(clueBox.top).toBeGreaterThanOrEqual(inner.top - 1);
+        expect(clueBox.bottom).toBeLessThanOrEqual(inner.bottom + 1);
       }
-      // Back to the street in one tap.
-      await tabs.getByRole('button', { name: 'Street' }).click();
-      await expect(
-        page.getByRole('region', { name: 'Street, scroll from west to east' }),
-      ).toBeVisible();
+      const checkBox = await box(check);
+      const resetBox = await box(reset);
+      expect(checkBox.bottom).toBeLessThanOrEqual(PHONE.height);
+      expect(resetBox.bottom).toBeLessThanOrEqual(PHONE.height);
+      expect(resetBox.right).toBeLessThanOrEqual(checkBox.left);
     });
 
   for (const level of LEVELS)
@@ -411,7 +394,7 @@ test.describe('phone', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await skipTutorials(page);
     await openPuzzle(page, 'grid');
-    await solveSphinx(page, 'browser-1');
+    await solveCase(page, 'browser-1');
 
     const solved = page.getByRole('region', { name: 'Solved' });
     await expect(solved).toBeVisible();
@@ -426,14 +409,14 @@ test.describe('phone', () => {
     await expect(solved).toContainText('Replay link copied.');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toMatch(
-      /\/puzzles\?pattern=grid&level=2&seed=browser-1&revision=\d+$/,
+      /\/puzzles\?pattern=grid&level=2&seed=browser-1&revision=\d+&edition=2$/,
     );
 
     // Next puzzle: another of the same kind and level, from the start.
     await solved.getByRole('button', { name: 'Next puzzle' }).click();
     await expect(page).not.toHaveURL(/seed=browser-1/);
     await expectPlaying(page, 'grid');
-    await expect(metric(page, 'Placed')).toHaveText('0/10');
+    await expect(page.locator('.case-slot[data-full]')).toHaveCount(1);
     await expect(solved).toHaveCount(0);
   });
 
@@ -442,19 +425,19 @@ test.describe('phone', () => {
   }) => {
     await skipTutorials(page);
     await openPuzzle(page, 'grid');
-    await solveSphinx(page, 'browser-1');
+    await solveCase(page, 'browser-1');
 
     // Play again restores the same puzzle from the start, tools and all.
     const solved = page.getByRole('region', { name: 'Solved' });
     await solved.getByRole('button', { name: 'Play again' }).click();
     await expect(solved).toHaveCount(0);
     await expect(page).toHaveURL(/seed=browser-1/);
-    await expect(metric(page, 'Placed')).toHaveText('0/10');
+    await expect(page.locator('.case-slot[data-full]')).toHaveCount(1);
     await expect(
       page.getByRole('button', { name: 'Reset', exact: true }),
     ).toBeVisible();
 
-    await solveSphinx(page, 'browser-1');
+    await solveCase(page, 'browser-1');
     await page.getByRole('button', { name: 'Choose another puzzle' }).click();
     await expectChoosing(page, 'grid', 2);
   });
@@ -523,7 +506,7 @@ test.describe('desktop', () => {
     page,
   }) => {
     await openPuzzle(page, 'grid');
-    await solveSphinx(page, 'browser-1');
+    await solveCase(page, 'browser-1');
     const solved = page.getByRole('region', { name: 'Solved' });
     await expect(solved).toBeVisible();
     await expect(solved).toBeInViewport();
@@ -535,7 +518,9 @@ test.describe('desktop', () => {
     await solved.getByRole('button', { name: 'Next puzzle' }).click();
     await expect(page).not.toHaveURL(/seed=browser-1/);
     await expectPlaying(page, 'grid');
-    await expect(metric(page, 'Checks')).toHaveText('0');
+    await expect(
+      page.getByRole('button', { name: 'Check solution', exact: true }),
+    ).toBeDisabled();
   });
 });
 

@@ -1,7 +1,8 @@
 import { UserError } from '../http/response.ts';
 import { boardSize } from './board.ts';
 import { levelPuzzle, offeredLevels } from './bank.ts';
-import { generateGrid } from './grid.ts';
+import { CASES } from './edition.ts';
+import { generateGrid, roomCase } from './grid.ts';
 import { generateRitual } from './ritual.ts';
 import {
   PATTERNS,
@@ -9,6 +10,7 @@ import {
   type Block,
   type BoardSize,
   type Vial,
+  type CaseScope,
   type Clue,
   type Triple,
   type Page,
@@ -16,6 +18,7 @@ import {
   type RitualRule,
 } from './types.ts';
 import {
+  DEFAULT_GENERATION,
   levelProfile,
   type GenerationSnapshot,
 } from './generation-settings.ts';
@@ -37,9 +40,11 @@ export type StandalonePuzzle = {
   difficulty: PuzzleDifficulty;
   seed: string;
   revision: number;
+  /** See `PuzzleRequest`. */
+  edition?: typeof CASES;
   board?: { size?: BoardSize; blocks: Block[]; par: number };
   lab?: { vials: Vial[]; par: number };
-  grid?: { clues: Clue[]; solution: Triple[] };
+  grid?: { scope?: CaseScope; clues: Clue[]; solution: Triple[] };
   ritual?: {
     book: Page[];
     omens: number[][];
@@ -54,6 +59,11 @@ export type PuzzleRequest = {
   level: Level;
   seed: string;
   revision?: number;
+  /**
+   * Which kind of case a seed opens. A replay link without one is older than
+   * the cases with a killing, and opens the five by five riddle it always did.
+   */
+  edition?: typeof CASES;
 };
 export function puzzleRequest(raw: unknown): PuzzleRequest {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
@@ -78,6 +88,8 @@ export function puzzleRequest(raw: unknown): PuzzleRequest {
       value.revision < 0)
   )
     throw new UserError('Invalid puzzle revision.');
+  if (value.edition !== undefined && value.edition !== CASES)
+    throw new UserError('This link needs a newer version of Fearville.');
   return {
     pattern: value.pattern as Pattern,
     level: requestedLevel(value),
@@ -85,6 +97,9 @@ export function puzzleRequest(raw: unknown): PuzzleRequest {
     ...(value.revision === undefined
       ? {}
       : { revision: value.revision as number }),
+    ...(value.pattern === 'grid' && value.edition === CASES
+      ? { edition: CASES }
+      : {}),
   };
 }
 export function createPuzzle(
@@ -118,6 +133,14 @@ export function createPuzzle(
   } else if (pattern === 'lab') {
     const state = levelPuzzle('lab', generationSeed, options.lab);
     result.lab = { vials: state.vials, par: state.par };
+  } else if (pattern === 'grid' && request.edition === CASES) {
+    const { candidateCount, targetRounds } = options.grid;
+    const usual = levelProfile(DEFAULT_GENERATION.levels, level).grid;
+    result.edition = CASES;
+    result.grid = roomCase(generationSeed, level, {
+      candidateCount,
+      effort: targetRounds / usual.targetRounds,
+    });
   } else if (pattern === 'grid') {
     const state = generateGrid(
       generationSeed,
