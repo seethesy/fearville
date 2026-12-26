@@ -126,8 +126,8 @@ export const FIXTURES: Fixture[] = [
   {
     id: 'rite-grid',
     code: 'QARGRD',
-    title: 'Night 2 · The Sphinx’s Riddles',
-    description: 'Night Rite open with only Sphinx vigils.',
+    title: 'Night 2 · Crack the Case',
+    description: 'Night Rite open with only Crack the Case vigils.',
   },
   {
     id: 'rite-ritual',

@@ -152,10 +152,10 @@ export function makeRiddle(
   options?: GridGenerationOptions,
 ): { solution: Triple[]; cards: Card[]; difficulty: GridDifficulty } {
   if (!Number.isInteger(size) || size < 8 || size > 16)
-    throw new UserError('A Sphinx riddle needs between 8 and 16 clue cards.');
+    throw new UserError('A case needs between 8 and 16 clue cards.');
   if (solution && !validTriples(solution))
     throw new UserError(
-      'The Sphinx solution must contain five distinct triples.',
+      'The solution of a case must contain five distinct triples.',
     );
   const random = rng(seed);
   const sol =
@@ -235,7 +235,7 @@ export function makeRiddle(
       best = { cards: set.cards, difficulty: d, score };
     if (!options && (d.stalled || d.rounds >= 4)) break;
   }
-  if (!best) throw new UserError('Could not generate the Sphinx’s riddle.');
+  if (!best) throw new UserError('Could not generate the case.');
   return { solution: sol, cards: best.cards, difficulty: best.difficulty };
 }
 export function forgedCard(r: R, solution: Triple[]): Card {

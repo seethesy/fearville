@@ -56,28 +56,28 @@ export const RITE_GUIDES: Tutorial[] = [
   {
     id: 'guide.grid',
     kind: 'guide',
-    title: 'The Sphinx’s Riddles',
-    summary: 'Work out who was where, doing what, on the street.',
+    title: 'Crack the Case',
+    summary: 'Check five alibis and find who was at the scene of the crime.',
     audience: 'player',
     steps: [
       {
         title: 'Who, where and doing what?',
-        body: 'Five people each spent the night at a different place on one street, each doing a different activity. Work out who was where and what they were doing. The places stand in a fixed order from west to east, exactly as the map shows them.',
-        diagram: 'riddle-map',
+        body: 'Five suspects each spent the night at a different place on one street, each doing something else. One of them did the killing, and you know where. Work out who was where and what they were doing. The places stand in a fixed order from west to east, as the street shows them.',
+        diagram: 'case-street',
       },
       {
-        title: 'Your clue cards',
-        body: 'You hold four clue cards. Two are revealed on the Rite’s first night, then one more on each of the next two nights. No one else can see your cards, so read them aloud by day. The riddle needs everyone’s cards to solve.',
-        diagram: 'riddle-cards',
+        title: 'Your clues',
+        body: 'You hold four clues. Two are revealed on the Rite’s first night, then one more on each of the next two nights. No one else can see yours, so read them aloud by day: the case needs everyone’s. Tap a clue to cross it out.',
+        diagram: 'case-clues',
       },
       {
         title: 'Reading the clues',
         body: '“Next door” means neighbouring places. “Somewhere west of” means anywhere further west; “directly west of” means the very next place. “In some order” matches two groups without saying who goes with whom. “Either … or …, but not both” means exactly one part is true.',
-        diagram: 'riddle-terms',
+        diagram: 'case-terms',
       },
       {
         title: 'Answer at night',
-        body: 'Arrange people and activities on your map whenever you like and save it. At night, submit your answer; you can replace it until the Storyteller ends the night or closes the Rite. The riddle is solved at dawn if more than half your vigil submitted the right answer. A card that clashes with the rest may be forged.',
+        body: 'Drag suspects and activities onto the street whenever you like, and mark squares in your own notes. At night, submit your answer; you can replace it until the Rite closes. The case is solved at dawn if more than half your vigil got it right. A clue that clashes with the rest may be forged.',
         illustration: 'night',
       },
     ],

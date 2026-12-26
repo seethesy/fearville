@@ -162,9 +162,7 @@ export type Space = {
 export function space(scope: CaseScope): Space {
   const { suspects, places, activities, scene } = scope;
   const n = suspects.length;
-  const free = activities.filter(
-    (id) => scene === undefined || id !== KILLING,
-  );
+  const free = activities.filter((id) => scene === undefined || id !== KILLING);
   const acts = permutations(free);
   const worlds: World[] = [];
   for (const order of permutations(places))

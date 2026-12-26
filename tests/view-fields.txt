@@ -409,6 +409,9 @@ rite.puzzle.clues[].hidden: boolean
 rite.puzzle.clues[].id: string
 rite.puzzle.clues[].revealNight: number
 rite.puzzle.clues[].text: string
+rite.puzzle.culprit: object
+rite.puzzle.culprit.character: number
+rite.puzzle.culprit.location: number
 rite.puzzle.deadline: number
 rite.puzzle.firstAttemptNight: number
 rite.puzzle.keeperFor: string

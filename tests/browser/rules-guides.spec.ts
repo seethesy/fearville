@@ -39,7 +39,7 @@ test.describe('with every puzzle game on', () => {
         // in the puzzle too), never a saved picture.
         expect(
           await picture
-            .locator('img.rite-art, svg, canvas, .rite-clue')
+            .locator('img.rite-art, svg, canvas, .case-clue')
             .count(),
           `${id} draws no puzzle art`,
         ).toBeGreaterThan(0);
@@ -79,7 +79,7 @@ test.describe('with a puzzle game off', () => {
     await guides.getByRole('button', { name: 'Puzzle guides' }).click();
     await expect(guides.getByRole('heading', { level: 3 })).toHaveText([
       'Escape Fearville',
-      'The Sphinx’s Riddles',
+      'Crack the Case',
     ]);
     // The search finds nothing of the others either.
     await page.setViewportSize(DESKTOP);

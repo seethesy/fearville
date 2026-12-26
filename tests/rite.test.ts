@@ -56,6 +56,7 @@ import {
   CONTROL_COUNTS,
   validOmen,
 } from '../lib/rite/ritual.ts';
+import { KILLING } from '../lib/rite/grid/vocabulary.ts';
 import { riteView } from '../lib/rite/view.ts';
 import { view } from '../lib/game/view.ts';
 import { nightChoiceDeadlineFor } from '../lib/game/hms.ts';
@@ -973,6 +974,34 @@ void test('a lab vote and a grid majority count only members still at the table'
   });
   resolveRite(grid, 300, true);
   assert.equal(team.completeNight, grid.night);
+});
+
+void test('a solved case names the killer to its vigil alone, also to a member who answered wrong', () => {
+  const g = game('grid');
+  const team = g.rite!.squads[0];
+  const { solution } = team.state as GridState;
+  const [a, b, c] = team.members;
+  const wrong = solution.map((row, i) => ({
+    ...row,
+    character: solution[(i + 1) % solution.length].character,
+  }));
+  for (const [id, answer] of [
+    [a, solution],
+    [b, solution],
+    [c, wrong],
+  ] as const)
+    action(g, id, { action: 'riteGridSubmit', solution: answer });
+  const shown = (id: string) => memberView(g, id, 300).puzzle!.culprit;
+  for (const id of team.members) assert.equal(shown(id), undefined);
+  resolveRite(g, 300, true);
+  const crime = solution.find(({ activity }) => activity === KILLING)!;
+  for (const id of team.members)
+    assert.deepEqual(shown(id), {
+      character: crime.character,
+      location: crime.location,
+    });
+  for (const id of g.rite!.squads[1].members)
+    assert.equal(shown(id), undefined);
 });
 
 void test('a vigil whose members all left neither throws nor holds the night', () => {
