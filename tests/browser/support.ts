@@ -266,15 +266,20 @@ export async function createLobby(
   return ((await created.json()) as { code: string }).code;
 }
 
+/** Answer the open "Take a seat" popup with a name and go to the table. */
+export async function takeSeat(page: Page, name: string) {
+  const popup = page.getByRole('dialog');
+  await popup
+    .getByRole('textbox', { name: 'Your name at the table' })
+    .fill(name);
+  await popup.getByRole('button', { name: 'Take a seat' }).click();
+  await page.waitForURL('**/table');
+}
+
 /** Join a lobby as a guest (no account) with its code and a name. */
 export async function joinAsGuest(page: Page, code: string, name: string) {
   await page.goto('/?join=' + code);
-  await page.getByRole('textbox', { name: 'Lobby name' }).fill(name);
-  await expect(page.getByRole('textbox', { name: 'Session code' })).toHaveValue(
-    code,
-  );
-  await page.getByRole('button', { name: 'Join game' }).click();
-  await page.waitForURL('**/table');
+  await takeSeat(page, name);
 }
 
 /**

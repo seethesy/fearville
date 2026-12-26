@@ -29,7 +29,6 @@ never state their own access.
 | `lib/game/house-return.ts`                                               | `returnStep`: when a tab asks for its held place back after a lost connection, and when it reports the place gone                                                                                     |
 | `app/api/session/route.ts`                                               | `create` with `online: true` turns Online Play on (never for the sandbox)                                                                                                                             |
 | `lib/flags/` (`online` switch)                                           | Off refuses new Online Play tables; kill turns it off at running tables                                                                                                                               |
-| `app/page.tsx`                                                           | The **Online Play** checkbox, last in **Run a table**                                                                                                                                                 |
 | `components/online/`, `app/styles/online.css`                            | The Messages tab of an Online Play table (`online-messages.tsx`), the Village Square pane, the Discovery warning                                                                                      |
 | `lib/game/online/text.ts`                                                | The text protocol: `text` and `textAck` frames, message ids and limits, how a reader merges pages and deliveries                                                                                      |
 | `lib/game/online/square-store.ts`                                        | D1 `square_messages`: keep a message once, pages at the table and after play, the statements that remove an author's text                                                                             |
@@ -75,7 +74,7 @@ never state their own access.
   keeps its own transcript id in `square`.
 - Every script supports it, Plus versions included. The sandbox never has it.
 - The `online` remote switch: **off** refuses creating a table with Online
-  Play (the checkbox is hidden); **kill** removes `Game.online` from running
+  Play (the Play page never offers it); **kill** removes `Game.online` from running
   tables in any phase, with a public log line and a message to the table.
   The console tells every table that has Online Play, its lobby and its
   ended game included; a table it could not reach closes Online Play at its

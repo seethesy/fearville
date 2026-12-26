@@ -181,14 +181,6 @@ h3 {
   box-shadow: var(--button-gold-line);
   color: var(--gold-ink);
 }
-.code-input {
-  font-family: var(--font-figures);
-  font-size: 1.5625rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  letter-spacing: 0.2em;
-}
 .quiet-link {
   display: inline-block;
   margin-top: 18px;
