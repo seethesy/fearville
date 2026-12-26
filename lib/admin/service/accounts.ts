@@ -1,6 +1,7 @@
 import { UserError } from '../../http/response.ts';
 import { statsFor } from '@/lib/social/stats';
 import { levelProgress } from '@/lib/social/progression';
+import { markLeft } from '@/lib/accounts/presence';
 import { ITEM_CATALOG, RETIRED_ITEMS } from '../catalog';
 import { adminAllowlist } from '../access';
 import { allowlisted } from '../policy';
@@ -194,11 +195,7 @@ export async function accountPlan(name: string, args: Args): Promise<Plan> {
         plan.statements.push(
           db().prepare(`DELETE FROM ${table} WHERE account=?`).bind(a.id),
         );
-      plan.statements.push(
-        db()
-          .prepare('UPDATE account_profiles SET last_seen=0 WHERE account=?')
-          .bind(a.id),
-      );
+      plan.statements.push(markLeft(a.id, Date.now()));
     }
     if (name === 'ban') {
       const removal = await removalPlan(a.id);

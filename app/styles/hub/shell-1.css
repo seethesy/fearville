@@ -49,20 +49,6 @@ h2,
   font-size: 0.875rem;
   font-weight: 600;
 }
-.hub .code-input {
-  text-align: center;
-}
-.public-header {
-  width: 100%;
-  max-width: 1140px;
-  margin: 0 auto;
-  min-height: 92px;
-  padding: 20px 40px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
 .hub-brand {
   display: inline-flex;
   align-items: center;
@@ -126,54 +112,4 @@ h2,
 }
 .skip-link:focus {
   top: 12px;
-}
-/* The signed-in home: Join a game and Run a table side by side, stacked on
-   a phone. */
-.play-layout {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  align-items: start;
-}
-.join-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.join-row .code-input {
-  flex: 1 1 9rem;
-}
-.join-row .primary {
-  flex: 0 1 auto;
-}
-.home-actions > h2 {
-  margin: 0 0 6px;
-}
-.resume-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 17px;
-  margin-bottom: 25px;
-  border-radius: var(--shape-panel);
-  background: var(--frame-quiet);
-  box-shadow: var(--frame-quiet-line);
-}
-.resume-banner .primary {
-  flex: none;
-  min-height: var(--control-small);
-  border-radius: var(--shape-small);
-  font-size: 1.125rem;
-  white-space: nowrap;
-}
-.resume-banner strong {
-  color: var(--bright);
-}
-.resume-banner small,
-.saved-game small {
-  display: block;
-  margin-top: 4px;
-  color: var(--mute);
-  font-size: 0.875rem;
 }

@@ -1,161 +1,14 @@
-.account-tabs {
-  max-width: 500px;
-  margin-bottom: 26px;
-}
-/* The guest home: one screen, the introduction beside the join panel on a
-   PC and the join panel alone on a phone. */
-.public-home {
-  display: flex;
-  flex-direction: column;
-}
-.entry-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
-  gap: 72px;
-  align-items: center;
-  width: 100%;
-  max-width: 1140px;
-  margin: 0 auto;
-  padding: 8px 40px 16px;
-}
-.entry-intro img {
-  display: block;
-  width: 112px;
-  height: 112px;
-  object-fit: contain;
-}
-.entry-intro p {
-  max-width: 440px;
-  margin: 18px 0 0;
-  font-size: 1.25rem;
-  color: var(--soft);
-}
-.entry-column {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-.entry-column .resume-banner {
-  margin: 0;
-}
-.entry-grid .entry-panel {
-  max-width: none;
-  margin: 0;
-  padding: 28px;
-}
-.entry-grid .entry-panel h1 {
-  margin: 0 0 20px;
-  font-size: 2.625rem;
-}
-.join-form {
-  display: grid;
-  gap: 16px;
-}
-.hub .join-form .field {
-  margin: 0;
-}
-.join-form .hint {
-  margin: 0;
-}
-.public-home .shell-footer {
-  padding: 8px 40px 16px;
-}
-/* The other ways in: rows of a lantern-gold icon in a well, a button label
-   with one muted line under it, and a chevron. */
-.home-actions {
-  display: grid;
-}
-.entry-column .home-actions {
-  padding: 4px 22px;
-}
-.hub .home-action {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 64px;
-  padding: 8px 0;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: none;
-  color: var(--text);
-  text-align: left;
-  text-decoration: none;
-}
-.hub .home-action:last-child {
-  border-bottom: 0;
-}
-.home-action > svg:first-child {
-  box-sizing: content-box;
-  padding: 11px;
-  border-radius: var(--shape-field);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  color: var(--gold);
-  flex: none;
-}
-.home-action > svg:last-child {
-  color: var(--mute);
-  flex: none;
-}
-.home-action span {
-  flex: 1;
-  min-width: 0;
-}
-.home-action strong,
-.home-action small {
-  display: block;
-}
-.home-action strong {
-  color: var(--bright);
-  font-family: var(--font-heading);
-  font-size: 1.25rem;
-  font-weight: 400;
-  line-height: 1.2;
-}
-.home-action small {
-  font-size: 0.875rem;
-  color: var(--mute);
-}
-.hub .home-action:hover strong {
-  color: var(--gold);
-}
 .signin-dialog .account-panel {
   margin: 0;
   padding: 0;
   border: 0;
-}
-.script-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-width: 0;
-  margin: 4px 0 26px;
-}
-.script-tabs button[aria-pressed='true'] {
-  background: var(--frame-chosen);
-  box-shadow: var(--frame-chosen-line);
-  color: var(--gold);
-}
-.hub .reference-role-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.hub .reference-role-grid p {
-  font-size: 0.9375rem;
-  line-height: 1.6;
-}
-.hub .account-layout {
-  margin: 0;
-  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
 }
 .hub .friend-row {
   flex-wrap: wrap;
   gap: 14px;
   border-color: var(--border);
 }
-.hub .friend-row > div:not(.row-actions):not(.friend-avatar) {
+.hub .friend-row > div {
   flex: 1;
   min-width: 180px;
 }
@@ -190,60 +43,8 @@
 .presence.online::before {
   background: var(--good);
 }
-.profile-identity {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 24px;
-}
-.profile-portrait {
-  position: relative;
-  width: 88px;
-  height: 88px;
-  flex: 0 0 88px;
-}
-.profile-portrait .player-avatar {
-  width: 100%;
-  height: 100%;
-}
-.profile-portrait .portrait-stage {
-  width: 100%;
-  height: 100%;
-}
-.profile-editor fieldset {
-  border-top: 1px solid var(--border);
-  margin: 28px 0;
-  padding-top: 20px;
-  min-width: 0;
-}
-.profile-editor legend {
-  padding-right: 12px;
-  color: var(--bright);
-  font-weight: 700;
-  font-size: 1rem;
-}
-.input-action {
-  display: flex;
-  gap: 12px;
-}
-.input-action button {
-  flex-shrink: 0;
-}
-.upload-button {
-  cursor: pointer;
-}
-.upload-button:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
 .hub .stat-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.settings-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 24px;
-  align-items: start;
 }
 .sound-control {
   display: grid;
@@ -297,16 +98,9 @@
   font-size: 0.8125rem;
   padding-top: 4px;
 }
-.settings-panel h2:not(:first-child) {
-  margin-top: 32px;
-}
 .history-recap {
-  flex-basis: 100% !important;
-  width: 100%;
-  order: 3;
-}
-.history-recap .session-recaps {
-  margin-top: 20px;
+  display: grid;
+  gap: 14px;
 }
 .success {
   color: var(--good);

@@ -20,7 +20,7 @@ import {
   smokeAccounts,
 } from '../../scripts/smoke-accounts.mjs';
 import { d1 } from '../local-d1.ts';
-import { DESKTOP, PHONE, skipTutorials } from './support';
+import { DESKTOP, PHONE, joinAsGuest, skipTutorials } from './support';
 
 /** Set on staging, where the runner adds and removes the account. */
 const deployed = process.env.SMOKE_ACCOUNT_TOKEN;
@@ -120,19 +120,19 @@ async function signIn(context: BrowserContext, baseURL: string) {
   ]);
 }
 
-/** The Play page's Host a game, the first way to run a table. */
-const host = (page: Page) =>
-  page
-    .getByRole('region', { name: 'Run a table' })
-    .getByRole('button')
-    .first()
-    .click();
+/** Open a table from the Play page: Host a Table, on the script it offers. */
+async function host(page: Page) {
+  await page.getByRole('button', { name: 'Host a Table' }).click();
+  await page.getByRole('button', { name: 'Open the table' }).click();
+}
 
 test('the home page loads without an error', async ({ page }) => {
   const errors = watch(page, 'visitor');
   await page.goto('/');
   // The form shows once the page's scripts run and the account is read.
-  await expect(page.locator('#join-code')).toBeVisible();
+  await expect(
+    page.getByRole('textbox', { name: 'Enter A Code' }),
+  ).toBeVisible();
   expect(errors()).toEqual([]);
 });
 
@@ -157,6 +157,7 @@ test('a Storyteller hosts a table, a guest joins by code and both follow it live
       const live = followLive(page);
       await page.goto('/');
       await host(page);
+      await page.getByRole('button', { name: 'Go in' }).click();
       await page.waitForURL('**/table');
       open = true;
       return live();
@@ -168,11 +169,7 @@ test('a Storyteller hosts a table, a guest joins by code and both follow it live
     await ownAddress(second);
     const seen = await test.step('A guest joins by code', async () => {
       const live = followLive(guest);
-      await guest.goto('/?join=' + table.code);
-      await expect(guest.locator('#join-code')).toHaveValue(table.code);
-      await guest.locator('input[name="name"]').fill('Smoke Guest');
-      await guest.getByRole('button', { name: 'Join game' }).click();
-      await guest.waitForURL('**/table');
+      await joinAsGuest(guest, table.code, 'Smoke Guest');
       return live();
     });
 

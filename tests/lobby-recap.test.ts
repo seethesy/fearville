@@ -4,6 +4,9 @@ import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { dealRoles, storytellerPicks } from './setup-picks.ts';
+import { migratedD1 } from './sqlite-d1.ts';
+import { workerEnvironment } from './worker-modules.ts';
+
 const host = { id: 'host', host: true };
 function setup() {
   const g = newGame('RECAPS', 'Storyteller');
@@ -335,4 +338,58 @@ void test('manually reopening a finished game also resets its duration endpoint 
   assert.equal(g.mvpVotes, undefined);
   execute(g, host, { action: 'end', winner: 'evil' }, 100000);
   assert.equal(view(g, host, 1, 200000).recaps[0].ended, 100000);
+});
+
+void test('a saved lobby names its Storyteller, script and players, and goes with its table', async () => {
+  const { accountView, createAccountSession, accountCookie } =
+    await import('../lib/accounts/service.ts');
+  const { sqlite, db } = migratedD1();
+  workerEnvironment.DB = db;
+  sqlite.exec(
+    "INSERT INTO accounts(id,name,email,handle,created) VALUES ('me','Me','me@example.invalid','me_here',1)",
+  );
+  const save = (
+    code: string,
+    change: (g: ReturnType<typeof newGame>) => void,
+  ) => {
+    const g = newGame(code, 'Hollow Host');
+    g.players = [1, 2, 3].map((n) => newPlayer(`Player ${n}`, n));
+    change(g);
+    sqlite
+      .prepare(
+        'INSERT INTO sessions(code,state,version,created) VALUES (?,?,1,?)',
+      )
+      .run(code, JSON.stringify(g), Number(code));
+    sqlite
+      .prepare(
+        "INSERT INTO account_seats(id,account,code,player,host) VALUES (?,'me',?,'p',0)",
+      )
+      .run('seat-' + code, code);
+  };
+  save('100002', (g) => {
+    g.script = 'holyMoonStars';
+    g.players[1].departed = true;
+  });
+  save('100001', () => {});
+  const cookie = `${accountCookie}=${await createAccountSession('me')}`;
+  const seats = async () =>
+    (
+      await accountView(
+        new Request('https://fearville.example/', { headers: { cookie } }),
+      )
+    ).seats.map((seat) => [
+      seat.code,
+      'hostName' in seat && seat.hostName,
+      'script' in seat && seat.script,
+      'players' in seat && seat.players,
+    ]);
+  assert.deepEqual(await seats(), [
+    ['100002', 'Hollow Host', 'holyMoonStars', 2],
+    ['100001', 'Hollow Host', 'horrors', 3],
+  ]);
+  sqlite.exec("DELETE FROM sessions WHERE code='100002'");
+  assert.deepEqual(
+    (await seats()).map(([code]) => code),
+    ['100001'],
+  );
 });

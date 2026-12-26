@@ -2,10 +2,7 @@
 // SQLite database, D1 with every migration applied, and sockets that keep
 // what they are sent. Nothing of the table is replaced, so what a test makes
 // fail, fails where it would at a live table.
-import { existsSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createStatements } from '../lib/game/part-store.ts';
 import type { TableMeta } from '../lib/game/object-storage.ts';
 import type { GameTable } from '../lib/game/table-object/host.ts';
@@ -16,40 +13,9 @@ import type {
 import type { DirectorState } from '../lib/game/storyteller/director.ts';
 import type { Actor, Game } from '../lib/game/types.ts';
 import { migratedD1 } from './sqlite-d1.ts';
+import { workerEnvironment } from './worker-modules.ts';
 
-const ROOT = new URL('../', import.meta.url);
-const RUNTIME = 'data:text/javascript,';
-const environment: Record<string, unknown> = {};
-Object.assign(globalThis, { workerEnvironment: environment });
-
-// The Worker build resolves `@/`, paths without an extension and
-// `cloudflare:workers`; here Node has to.
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === 'cloudflare:workers')
-      return {
-        url:
-          RUNTIME +
-          encodeURIComponent(
-            'export const env = globalThis.workerEnvironment;' +
-              'export class DurableObject {' +
-              'constructor(ctx, env) { this.ctx = ctx; this.env = env; } }',
-          ),
-        shortCircuit: true,
-      };
-    const url = specifier.startsWith('@/')
-      ? new URL(specifier.slice(2), ROOT)
-      : specifier.startsWith('.') && context.parentURL?.startsWith('file:')
-        ? new URL(specifier, context.parentURL)
-        : null;
-    if (!url) return next(specifier, context);
-    const path = fileURLToPath(url);
-    const file = [path, path + '.ts', path + '/index.ts'].find(
-      (p) => existsSync(p) && /\.\w+$/.test(p),
-    );
-    return next(file ? pathToFileURL(file).href : specifier, context);
-  },
-});
+const environment = workerEnvironment;
 
 export class TestSocket {
   sent: string[] = [];

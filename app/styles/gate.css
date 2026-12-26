@@ -1,0 +1,372 @@
+/* The Play page: the gate that opens, the code field and the three squares. */
+.play-shell,
+.public-home {
+  /* What stands above the page's column: the phone's top row. */
+  --play-head: calc(50px + max(8px, env(safe-area-inset-top)));
+}
+@media (min-width: 801px) {
+  .play-shell {
+    --play-head: 0px;
+  }
+}
+.hub.play-shell .shell-main {
+  max-width: none;
+  padding: 0 16px 24px;
+}
+.play {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  /* The column starts where the gate meets the ground. On a short screen it
+     comes up over the gate, so the code field and its button stay in view. */
+  --play-room: 270px;
+  padding-top: calc(
+    max(
+        var(--play-head) + 60px,
+        min(328 * var(--u), 100dvh - var(--bar-space) - var(--play-room))
+      ) -
+      var(--play-head)
+  );
+}
+.play:has(.resume-banner) {
+  --play-room: 324px;
+}
+/* A guest's whole page fits a PC's screen, as long as the crest stays clear. */
+@media (min-width: 801px) and (min-height: 700px) {
+  .public-home .play {
+    --play-room: min(448px, 100dvh - 300 * var(--u));
+  }
+}
+.play > * {
+  min-width: 0;
+}
+/* The mark stands above the gate without the name. */
+.public-home .hub-brand span {
+  display: none;
+}
+@media (max-width: 800px) {
+  .play-shell .hub-brand span {
+    display: none;
+  }
+}
+
+/* A guest's page: the mark and Sign in, the same column, two links. */
+.public-home {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  color: var(--text);
+}
+.public-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--play-head);
+  padding: max(4px, env(safe-area-inset-top)) 16px 0;
+}
+.public-header .hub-brand img {
+  width: 36px;
+  height: 36px;
+}
+.public-home main {
+  flex: 1;
+  padding: 0 16px;
+}
+.play-elsewhere {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 440px;
+  margin: 14px auto 0;
+}
+.play-elsewhere a {
+  gap: 6px;
+  padding-inline: 6px;
+}
+.play-about {
+  margin: 14px 0 0;
+  color: var(--mute);
+  font-size: 0.875rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.play-footer {
+  padding: 4px 16px max(4px, env(safe-area-inset-bottom));
+}
+
+/* The way back to a table. */
+.resume-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+}
+.resume-banner :is(.portrait-stage, .player-avatar) {
+  width: 46px;
+  height: 46px;
+}
+.resume-banner > div,
+.other-table > div {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 359px) {
+  .resume-banner {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .resume-banner :is(.portrait-stage, .player-avatar) {
+    width: 38px;
+    height: 38px;
+  }
+}
+.resume-banner strong,
+.other-table strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--bright);
+  line-height: 1.25;
+}
+.resume-banner small,
+.other-table small {
+  display: block;
+  color: var(--mute);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.resume-banner .resume-part {
+  color: var(--gold);
+}
+.other-tables {
+  padding: 16px 14px 6px;
+}
+.hub .other-tables h2 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+.other-table {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.other-table + .other-table {
+  border-top: 1px solid var(--line);
+}
+
+/* The code: six stones with one text field laid over them. */
+.hub .play-code h2 {
+  width: fit-content;
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+.play-code form {
+  display: grid;
+  gap: 12px;
+}
+.play-code .error {
+  margin: 0;
+  padding: 12px 14px;
+}
+.code-stones {
+  position: relative;
+}
+.code-stones input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.code-stones:focus-within .stones {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+.stones {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  border-radius: var(--shape-chip);
+}
+.stone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 64 / 68;
+  padding-bottom: 9%;
+  background: url('/scenes/stones.svg') 0 0 / 600% 100% no-repeat;
+  color: var(--ink);
+  font-size: clamp(1.75rem, 9vw, 2.375rem);
+}
+.stone:nth-child(2) {
+  background-position-x: 20%;
+}
+.stone:nth-child(3) {
+  background-position-x: 40%;
+}
+.stone:nth-child(4) {
+  background-position-x: 60%;
+}
+.stone:nth-child(5) {
+  background-position-x: 80%;
+}
+.stone:nth-child(6) {
+  background-position-x: 100%;
+}
+.stone[data-next]::after {
+  content: '';
+  position: absolute;
+  bottom: 24%;
+  left: 31%;
+  width: 38%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .code-stones:focus-within .stone[data-next]::after {
+    animation: stone-wait 1.2s steps(2, jump-none) infinite alternate;
+  }
+  .code-stones .stone b {
+    animation: stone-set var(--motion-quick) var(--ease-out);
+  }
+}
+@keyframes stone-wait {
+  to {
+    opacity: 0.15;
+  }
+}
+@keyframes stone-set {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* Host a Table, Join Online, Sandbox. */
+.play-squares {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.play-squares button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 16px 6px 14px;
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: 1.03rem;
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.1;
+  text-align: center;
+}
+.play-squares svg {
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+}
+.play-squares .is-off {
+  --tile: var(--notch-off);
+  gap: 5px;
+  color: var(--mute);
+  opacity: 1;
+}
+.play-squares .is-off svg {
+  color: var(--mute);
+}
+.play-squares small {
+  font-family: var(--font-geist-sans);
+  font-size: 0.8125rem;
+  line-height: 1.15;
+}
+
+/* The popups. */
+.seat-table {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.seat-table :is(.portrait-stage, .player-avatar) {
+  width: 66px;
+  height: 66px;
+}
+.seat-table p {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+}
+.seat-table strong {
+  color: var(--bright);
+  font-size: 1.0625rem;
+}
+.seat-table span {
+  color: var(--mute);
+}
+.seat-table .figure {
+  color: var(--soft);
+  font-size: 1.1875rem;
+}
+.seat-form {
+  display: grid;
+  gap: 16px;
+}
+.seat-form label {
+  display: grid;
+  gap: 8px;
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+}
+.seat-form input {
+  font-family: var(--font-geist-sans);
+}
+.seat-dialog .error,
+.host-dialog .error {
+  margin: 0;
+}
+.host-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.host-dialog output:empty {
+  display: none;
+}
+
+/* The gate opens (components/hub/play/gate-walk.tsx). The view walks at the
+   gap between the leaves, and night falls over the whole page. */
+.scene[data-place='gate'] {
+  transform-origin: calc(50% + var(--scene-shift)) calc(290 * var(--u));
+}
+html[data-gate-open] {
+  overflow: hidden;
+}
+.gate-night {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: var(--night);
+  color: var(--soft);
+  opacity: 0;
+}
+.gate-night[hidden] {
+  display: none;
+}
+.gate-night span {
+  animation: popup-in 400ms 300ms ease-out backwards;
+}

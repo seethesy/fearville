@@ -7,8 +7,10 @@ import {
   requirePlayerRequest,
 } from '@/lib/accounts/service';
 import { profileDefaults } from '@/lib/accounts/profile';
+import { hostAvatar } from '@/lib/accounts/table-host';
 import { newGame, newOnline, uuid } from '@/lib/game/types';
 import { newSandboxGame } from '@/lib/game/sandbox';
+import { tableFacts } from '@/lib/game/preview';
 import { requireThat } from '@/lib/game/engine';
 import { table } from '@/lib/game/table-client';
 import {
@@ -25,14 +27,19 @@ import {
   onlineEnabled,
   scriptEnabled,
 } from '@/lib/flags/catalog';
-import { AUTOMATIC_OFF, NEW_GAMES_OFF, ONLINE_OFF } from '@/lib/flags/game';
+import {
+  AUTOMATIC_OFF,
+  NEW_GAMES_OFF,
+  ONLINE_OFF,
+  scriptOff,
+} from '@/lib/flags/game';
 import {
   AUTOMATIC_HOST_NAME,
   AUTOMATIC_SCRIPT,
   newAutomaticGame,
   tableNotice,
 } from '@/lib/game/storyteller/table';
-import { SCRIPTS } from '@/lib/game/types';
+import { SCRIPTS, type RoleScript } from '@/lib/game/types';
 import { auth, read, authenticatedRead } from '@/lib/game/store';
 import {
   hash,
@@ -46,8 +53,16 @@ import {
 export async function GET(r: Request) {
   try {
     const { actor, code, game } = await authenticatedRead(r);
+    // What the home shows beside the way back in.
+    const facts = async () => ({
+      ...tableFacts(game),
+      day: game.day,
+      night: game.night,
+      hostAvatar: await hostAvatar(code),
+    });
     if (actor.observer)
       return json({
+        ...(await facts()),
         code,
         host: false,
         observer: true,
@@ -61,6 +76,7 @@ export async function GET(r: Request) {
       'This seat is no longer available.',
     );
     return json({
+      ...(await facts()),
       code,
       host: actor.host,
       name: actor.host ? game.hostName : player!.name,
@@ -140,6 +156,20 @@ export async function POST(r: Request) {
         automaticEnabled(flags) && scriptEnabled(flags, AUTOMATIC_SCRIPT),
         AUTOMATIC_OFF,
       );
+    // A new table may name its script. One that is switched off makes no
+    // table; with none named the table starts on the first one that is open.
+    const script = body.action === 'create' ? body.script : undefined;
+    if (script !== undefined) {
+      requireThat(
+        typeof script === 'string' && Object.hasOwn(SCRIPTS, script),
+        'Choose a valid role script.',
+      );
+      requireThat(
+        !automatic || script === AUTOMATIC_SCRIPT,
+        'The AI Storyteller runs Horrors of Fearville only.',
+      );
+      requireThat(scriptEnabled(flags, script), scriptOff(script));
+    }
     // A returning device keeps its existing identity, including Storyteller
     // permissions, instead of creating another seat or failing after start.
     if (body.action === 'join' && tokenOf(r)) {
@@ -175,13 +205,17 @@ export async function POST(r: Request) {
       }
     }
     const defaults = account
-      ? await profileDefaults(account.id, account.name)
+      ? await profileDefaults(account.id, account.handle ?? '')
       : undefined;
-    const name = String(body.name || defaults?.lobbyName || '')
+    const creates = body.action === 'create' || body.action === 'createSandbox';
+    // A new account may have no name yet; hosting does not stop to ask for one.
+    const name = String(
+      body.name || defaults?.lobbyName || (creates ? 'Storyteller' : ''),
+    )
       .trim()
       .slice(0, 32);
     requireThat(name, 'Enter your name.');
-    if (body.action === 'create' || body.action === 'createSandbox') {
+    if (creates) {
       await limited(r, 'create', 5);
       const alphabet = '0123456789';
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -206,7 +240,8 @@ export async function POST(r: Request) {
           (body.action === 'createSandbox'
             ? newSandboxGame(code, name)
             : newGame(code, name));
-        if (
+        if (script) game.script = script as RoleScript;
+        else if (
           !made &&
           !game.sandbox &&
           !scriptEnabled(flags, game.script ?? 'horrors')

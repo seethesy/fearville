@@ -1,195 +1,202 @@
 'use client';
-import { useState } from 'react';
-import { itemName } from '@/lib/admin/catalog';
+// The popup that edits a profile: name, username, character, color and photo,
+// under one Save.
+import { useEffect, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
-import { useAccount, accountAction } from './account-context';
-import { DEFAULT_AVATAR, normalizeAvatar } from '@/lib/game/avatars';
-import { HANDLE_COOLDOWN } from '@/lib/accounts/preferences';
-import { PlayerAvatar } from '@/components/player-avatar';
-import { AvatarChoices, portrait } from '@/components/avatar-picker';
 import { ActionLabel } from '@/components/action-label';
+import { AvatarChoices, portrait } from '@/components/avatar-picker';
+import { PlayerAvatar } from '@/components/player-avatar';
+import { showNotice } from '@/components/short-notice';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useDone } from '@/hooks/use-tap';
-export function ProfileEditor() {
+import { HANDLE_COOLDOWN } from '@/lib/accounts/preferences';
+import { DEFAULT_AVATAR, normalizeAvatar } from '@/lib/game/avatars';
+import { accountAction, useAccount } from './account-context';
+
+const reasonOf = (e: unknown) =>
+  e instanceof Error ? e.message : 'Unable to save.';
+
+export function ProfileEditor({ onClose }: { onClose: () => void }) {
   const { state, refresh } = useAccount();
+  const savedName = state?.profile?.lobbyName ?? '';
   const savedAvatar = normalizeAvatar(state?.profile?.avatar) ?? DEFAULT_AVATAR;
+  const savedHandle = state?.account?.handle ?? '';
+  const [name, setName] = useState(savedName);
+  const [handle, setHandle] = useState(savedHandle);
   const [avatar, setAvatar] = useState(savedAvatar);
-  const [lobbyName, setLobbyName] = useState(
-    state?.profile?.lobbyName || state?.account?.name || '',
-  );
-  const [handle, setHandle] = useState(state?.account?.handle || '');
-  const [error, setError] = useState(''),
-    [notice, setNotice] = useState(''),
-    [busy, setBusy] = useState(false);
+  const [handleError, setHandleError] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const [done, finish] = useDone();
+  const [now] = useState(Date.now);
   const nextChange = state?.account?.handleChangedAt
     ? state.account.handleChangedAt + HANDLE_COOLDOWN
     : 0;
-  const [now] = useState(Date.now);
   const locked = nextChange > now;
-  async function save(body: Record<string, unknown>) {
+  const newHandle = handle.trim().toLowerCase();
+
+  // The field takes focus once it can be typed in again.
+  const handleField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (handleError && !busy) handleField.current?.focus();
+  }, [handleError, busy]);
+
+  // The name and picture first: a refused username must not lose them.
+  async function save() {
     setBusy(true);
     setError('');
-    setNotice('');
+    setHandleError('');
     try {
-      await accountAction(body);
+      const other = name.trim() !== savedName || avatar !== savedAvatar;
+      if (other)
+        await accountAction({ action: 'profile', lobbyName: name, avatar });
+      if (newHandle !== savedHandle)
+        try {
+          await accountAction({ action: 'handle', handle: newHandle });
+        } catch (e) {
+          setHandleError(
+            reasonOf(e) + (other ? ' Your other changes are saved.' : ''),
+          );
+          if (other) await refresh();
+          return;
+        }
       await refresh();
       await finish();
-      setNotice(
-        body.action === 'handle'
-          ? 'Username updated.'
-          : 'Profile saved. These defaults apply when you join your next lobby.',
-      );
+      showNotice('Profile saved.');
+      onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to save.');
+      setError(reasonOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function upload(file: File) {
+    setBusy(true);
+    setError('');
+    try {
+      setAvatar(await portrait(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not upload.');
     } finally {
       setBusy(false);
     }
   }
   return (
-    <section className="panel profile-editor">
-      <div className="profile-identity">
-        <div className="profile-portrait">
-          <PlayerAvatar avatar={avatar} id="profile-preview" />
-        </div>
-        <div>
-          <h2>
-            {state?.account?.handle
-              ? '@' + state.account.handle
-              : 'Your profile'}
-          </h2>
-        </div>
-      </div>
-      {!!state?.items?.length && (
-        <section>
-          <h3>Awarded items</h3>
-          <ul>
-            {state.items.map((id) => (
-              <li key={id}>{itemName(id)}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <details className="profile-options">
-        <summary className="secondary">Edit profile & cosmetics</summary>
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent className="profile-editor">
+        <DialogHeader>
+          <DialogTitle>Edit your profile</DialogTitle>
+        </DialogHeader>
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void save({ action: 'handle', handle });
+            void save();
           }}
         >
+          <div className="profile-preview">
+            <PlayerAvatar avatar={avatar} id="profile-preview" />
+          </div>
           <label className="field">
-            Unique username
-            <div className="input-action">
-              <input
-                value={handle}
-                disabled={busy || locked}
-                onChange={(e) => setHandle(e.target.value)}
-                maxLength={20}
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                pattern="[A-Za-z0-9_]{3,20}"
-                placeholder="your_username"
-                required
-              />
-              <button
-                className="secondary"
-                disabled={
-                  busy ||
-                  locked ||
-                  handle.toLowerCase() === state?.account?.handle ||
-                  handle.length < 3
-                }
-              >
-                Save username
-              </button>
-            </div>
-          </label>
-          <p className="hint">
-            {locked
-              ? 'You can change your username again on ' +
-                new Date(nextChange).toLocaleDateString() +
-                '.'
-              : '3–20 letters, numbers, or underscores. Not case-sensitive. Changes are allowed once every 30 days.'}
-          </p>
-        </form>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save({ action: 'profile', lobbyName, avatar });
-          }}
-        >
-          <label className="field">
-            Default lobby name
+            Display name
             <input
-              value={lobbyName}
-              onChange={(e) => setLobbyName(e.target.value)}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               maxLength={32}
               autoComplete="off"
+              disabled={busy}
               required
             />
           </label>
           <p className="hint">
-            Your name at the table. Other players can use the same name.
+            Other players see this name, and you play under it unless you change
+            it at the table.
           </p>
-          <fieldset>
-            <legend>Default avatar</legend>
-            <AvatarChoices
-              value={avatar}
-              saved={savedAvatar}
-              previewId="profile-preview"
-              disabled={busy}
-              onChange={setAvatar}
+          <label className="field" htmlFor="profile-handle">
+            Username
+            <input
+              ref={handleField}
+              id="profile-handle"
+              value={handle}
+              onChange={(e) => {
+                setHandle(e.target.value);
+                setHandleError('');
+              }}
+              minLength={3}
+              maxLength={20}
+              pattern="[A-Za-z0-9_]{3,20}"
+              title="3–20 letters, numbers, or underscores"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="your_username"
+              disabled={busy || locked}
+              required={!!savedHandle}
+              aria-invalid={!!handleError || undefined}
+              aria-describedby="profile-handle-hint"
             />
-            <label className="secondary upload-button">
-              <Upload size={17} />
-              Upload a photo
-              <input
-                className="sr-only"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={busy}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  setBusy(true);
-                  setError('');
-                  try {
-                    setAvatar(await portrait(file));
-                  } catch (err) {
-                    setError(
-                      err instanceof Error ? err.message : 'Could not upload.',
-                    );
-                  } finally {
-                    setBusy(false);
-                    e.target.value = '';
-                  }
-                }}
-              />
-            </label>
+          </label>
+          <div id="profile-handle-hint">
+            {handleError && (
+              <p className="error" role="alert">
+                {handleError}
+              </p>
+            )}
             <p className="hint">
-              JPG, PNG, or WebP, up to 8 MB. If someone at a table already has
-              your character and color, you keep the character and get a free
-              color for that table. Your saved default stays the same.
+              {locked
+                ? 'You can change your username again on ' +
+                  new Date(nextChange).toLocaleDateString() +
+                  '.'
+                : 'Friends find you by it. 3–20 letters, numbers, or underscores, changed once every 30 days at most.'}
             </p>
-          </fieldset>
-          <button className="primary" disabled={busy || !lobbyName.trim()}>
+          </div>
+          <AvatarChoices
+            value={avatar}
+            saved={savedAvatar}
+            previewId="profile-preview"
+            preview={false}
+            disabled={busy}
+            onChange={setAvatar}
+          />
+          <label className="secondary upload-button">
+            <Upload size={17} aria-hidden="true" />
+            Upload a photo
+            <input
+              className="sr-only"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={busy}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void upload(file);
+              }}
+            />
+          </label>
+          <p className="hint">
+            JPG, PNG, or WebP, up to 8 MB. If someone at a table already has
+            your character and color, you get a free color for that table.
+          </p>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="primary full" disabled={busy || !name.trim()}>
             <ActionLabel
               state={done ? 'done' : busy ? 'sending' : 'idle'}
               sending="Saving…"
               done="Saved"
             >
-              Save profile
+              Save
             </ActionLabel>
           </button>
         </form>
-      </details>
-      {notice && <output className="success">{notice}</output>}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-    </section>
+      </DialogContent>
+    </Dialog>
   );
 }

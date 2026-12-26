@@ -1,196 +1,181 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useAccount } from './account-context';
-import { load, social } from '@/components/social/api';
-import { defaultPrivacy, type Privacy } from '@/lib/social/privacy-options';
-import { RoleTipsToggle } from '@/components/role-tips';
+import { SettingSwitch, SwitchRow, useSaving } from './setting-switch';
 import { BubblePicker } from '@/components/bubble-picker';
-import { ActionLabel } from '@/components/action-label';
-import { useDone } from '@/hooks/use-tap';
+import { KeepAwakeToggle } from '@/components/keep-awake-toggle';
+import { RoleTipsToggle } from '@/components/role-tips';
 import { SoundControls } from '@/components/sound-controls';
-import { playSound } from './sound';
+import { defaultPrivacy, type Privacy } from '@/lib/social/privacy-options';
+
 const VISIBILITY = [
   { value: 'public', label: 'Public' },
   { value: 'friends', label: 'Friends' },
   { value: 'private', label: 'Only me' },
 ];
-const INVITES = [
-  { value: 'friends', label: 'Friends' },
-  { value: 'nobody', label: 'Nobody' },
-];
-export function SettingsPanel() {
-  const { state, preferences, preview, savePreferences, refresh } =
-    useAccount();
-  // Privacy, online status and saving belong to an account. Signed out, the
-  // dialog keeps only the settings that work on this device.
-  const signedIn = !!state?.account;
-  const [privacy, setPrivacy] = useState(defaultPrivacy),
-    [loaded, setLoaded] = useState(false),
-    [busy, setBusy] = useState(false),
-    [message, setMessage] = useState(''),
-    [error, setError] = useState('');
-  const [done, finish] = useDone();
-  useEffect(() => {
-    if (!signedIn) return;
-    let live = true;
-    void load<{ privacy: Privacy }>('/api/social')
-      .then((v) => {
-        if (live) {
-          setPrivacy(v.privacy);
-          setLoaded(true);
-        }
-      })
-      .catch((e) => {
-        if (live) setError(e.message);
-      });
-    return () => {
-      live = false;
-    };
-  }, [signedIn]);
-  async function save() {
-    setBusy(true);
-    setError('');
-    setMessage('');
-    try {
-      await savePreferences(preferences);
-      await social({ action: 'privacy', privacy });
-      await refresh();
-      await finish();
-      setMessage('Settings saved.');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save settings.');
-    } finally {
-      setBusy(false);
-    }
-  }
+
+/** A titled group of settings: one row each, on its own frame on a page. */
+export function SettingsGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  const id = useId();
   return (
-    <section className="panel settings-panel">
-      <h2>Sound & comfort</h2>
-      <SoundControls />
-      {(
-        [
-          ['muteInBackground', 'Mute when the app is in the background'],
-          ['reducedMotion', 'Reduce motion'],
-          ['largerText', 'Larger text'],
-          ['keepAwake', 'Keep screen awake during games'],
-          ...(signedIn
-            ? ([['showOnline', 'Show online status to friends']] as const)
-            : []),
-        ] as const
-      ).map(([key, label]) => (
-        <label className="check-setting" key={key}>
-          <input
-            type="checkbox"
-            checked={preferences[key]}
-            onChange={(e) => {
-              preview({ ...preferences, [key]: e.target.checked });
-              playSound('ui.toggle');
-            }}
-          />
-          <span>{label}</span>
-        </label>
-      ))}
-      <h2>Role tips</h2>
-      <RoleTipsToggle />
+    <section className="settings-group" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <div className="settings-rows">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * The player's own settings: on the account page, and in the Settings dialog
+ * of every page and of the table. Each change is saved by itself the moment
+ * it is made. A guest gets the ones that need no account.
+ */
+export function SettingsPanel() {
+  const { state, error } = useAccount();
+  const signedIn = !!state?.account;
+  return (
+    <>
+      {!state && error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <SettingsGroup title="Sound">
+        <SoundControls />
+        <SettingSwitch
+          setting="muteInBackground"
+          label="Mute when the app is in the background"
+        />
+      </SettingsGroup>
+      <SettingsGroup title="Display">
+        <SettingSwitch setting="reducedMotion" label="Reduce motion" />
+        <SettingSwitch setting="largerText" label="Larger text" />
+        <KeepAwakeToggle />
+        <RoleTipsToggle />
+      </SettingsGroup>
+      {signedIn && <PrivacySettings />}
       {state && !signedIn && (
         <p className="hint">
           Sign in to keep these settings on your account and to choose privacy
           and social options.
         </p>
       )}
-      {signedIn && (
-        <>
-          <h2>Privacy & social</h2>
-          <label className="check-setting">
-            <input
-              type="checkbox"
-              disabled={!loaded}
-              checked={privacy.stats === 'public'}
-              onChange={(e) =>
-                setPrivacy({
-                  ...privacy,
-                  stats: e.target.checked ? 'public' : 'friends',
-                })
-              }
-            />
-            <span>
-              Public profile statistics
-              <small>
-                Controls access to your statistics. Your username remains
-                searchable.
-              </small>
-            </span>
-          </label>
-          <label className="check-setting">
-            <input
-              type="checkbox"
-              disabled={!loaded}
-              checked={privacy.requests === 'everyone'}
-              onChange={(e) =>
-                setPrivacy({
-                  ...privacy,
-                  requests: e.target.checked ? 'everyone' : 'nobody',
-                })
-              }
-            />
-            <span>Receive friend requests</span>
-          </label>
-          {/* Bubble pickers instead of dropdowns. */}
-          <BubblePicker
-            label="Record visibility"
-            kind="plain"
-            options={VISIBILITY}
-            value={privacy.stats}
-            disabled={!loaded}
-            onChange={(v) =>
-              setPrivacy({ ...privacy, stats: v as Privacy['stats'] })
-            }
-          />
-          <BubblePicker
-            label="Game history visibility"
-            kind="plain"
-            options={VISIBILITY}
-            value={privacy.history}
-            disabled={!loaded}
-            onChange={(v) =>
-              setPrivacy({ ...privacy, history: v as Privacy['history'] })
-            }
-          />
-          <BubblePicker
-            label="Game invitations"
-            kind="plain"
-            options={INVITES}
-            value={privacy.invites}
-            disabled={!loaded}
-            onChange={(v) =>
-              setPrivacy({ ...privacy, invites: v as Privacy['invites'] })
-            }
-          />
-          <p className="hint">
-            Detailed recaps are only accessible to participants. Blocking hides
-            your profile record and history in both directions.
-          </p>
-          <button
-            className="primary"
-            disabled={busy || !loaded}
-            onClick={() => void save()}
-          >
-            <ActionLabel
-              state={done ? 'done' : busy ? 'sending' : 'idle'}
-              sending="Saving…"
-              done="Saved"
-            >
-              Save settings
-            </ActionLabel>
-          </button>
-          {message && <output className="success">{message}</output>}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-        </>
+    </>
+  );
+}
+
+function PrivacySettings() {
+  const { load } = useAccount().privacy;
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    void load().catch((reason) => {
+      if (live)
+        setError(
+          reason instanceof Error ? reason.message : 'Could not load these.',
+        );
+    });
+    return () => {
+      live = false;
+    };
+  }, [load]);
+  return (
+    <SettingsGroup title="Privacy">
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
       )}
-    </section>
+      <SettingSwitch
+        setting="showOnline"
+        label="Show online status to friends"
+      />
+      <PrivacySwitch
+        choice="requests"
+        on="everyone"
+        label="Receive friend requests"
+      />
+      <PrivacySwitch
+        choice="invites"
+        on="friends"
+        label="Receive game invitations"
+        note="From friends only. Turning this off withdraws the ones waiting for you."
+      />
+      <VisibilityPicker
+        choice="stats"
+        label="Record visibility"
+        note="Who sees your statistics. Anyone can still find your username."
+      />
+      <VisibilityPicker
+        choice="history"
+        label="Game history visibility"
+        note="Only the players of a game can open its detailed recap. Blocking someone hides your record and history from each other."
+      />
+    </SettingsGroup>
+  );
+}
+
+function PrivacySwitch<K extends 'requests' | 'invites'>({
+  choice,
+  on,
+  ...row
+}: {
+  choice: K;
+  /** The choice that means on; off is nobody. */
+  on: Privacy[K];
+  label: string;
+  note?: string;
+}) {
+  const { choices, change } = useAccount().privacy;
+  const { error, save } = useSaving();
+  return (
+    <SwitchRow
+      {...row}
+      on={(choices ?? defaultPrivacy)[choice] === on}
+      disabled={!choices}
+      error={error}
+      onChange={(next) =>
+        void save(change(choice, next ? on : ('nobody' as Privacy[K])))
+      }
+    />
+  );
+}
+
+function VisibilityPicker({
+  choice,
+  label,
+  note,
+}: {
+  choice: 'stats' | 'history';
+  label: string;
+  note: string;
+}) {
+  const { choices, change } = useAccount().privacy;
+  const { error, save } = useSaving();
+  return (
+    <div className="setting-row">
+      <BubblePicker
+        label={label}
+        kind="plain"
+        options={VISIBILITY}
+        value={(choices ?? defaultPrivacy)[choice]}
+        disabled={!choices}
+        onChange={(next) =>
+          void save(change(choice, next as Privacy[typeof choice]))
+        }
+      />
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <p className="hint">{note}</p>
+    </div>
   );
 }

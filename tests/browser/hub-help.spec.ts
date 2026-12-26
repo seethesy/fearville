@@ -9,6 +9,7 @@ import {
   createLobby,
   expectAccessible,
   expectWithinWidth,
+  joinAsGuest,
   skipTutorials,
 } from './support';
 
@@ -50,12 +51,7 @@ test('Help: lists the tours for a player and the Storyteller, replays one and cl
   try {
     const player = await second.newPage();
     await skipTutorials(player);
-    await player.goto('/?join=' + code);
-    await player
-      .getByRole('textbox', { name: 'Lobby name' })
-      .fill('Help Player');
-    await player.getByRole('button', { name: 'Join game' }).click();
-    await player.waitForURL('**/table');
+    await joinAsGuest(player, code, 'Help Player');
 
     // A fresh browser has not read What's new yet.
     const playerHelp = helpButton(player);

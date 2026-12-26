@@ -90,9 +90,9 @@ async function openSettings(page: Page) {
   return dialog;
 }
 
-/** A tap on the table that changes nothing: the page's first gesture. */
-async function tapTable(page: Page) {
-  await page.locator('#main-content').click({ position: { x: 4, y: 4 } });
+/** A tap on the page that changes nothing: its first gesture. */
+async function tapPage(page: Page) {
+  await page.getByRole('main').click({ position: { x: 4, y: 4 } });
 }
 
 for (const [width, size] of [
@@ -111,7 +111,7 @@ for (const [width, size] of [
       const requested = musicRequests(page);
       await page.goto('/table');
       await expect(page.locator('#main-content')).toBeVisible();
-      await tapTable(page);
+      await tapPage(page);
       await passTime(page, 5_000);
       const dialog = await openSettings(page);
       expect([...requested]).toEqual([]);
@@ -145,7 +145,7 @@ for (const [width, size, other] of [
     try {
       const storyteller = musicRequests(page);
       await page.goto('/table');
-      await tapTable(page);
+      await tapPage(page);
       await expect.poll(() => storyteller.size).toBe(1);
       // The Storyteller's own Music row has no line about another device.
       const own = await openSettings(page);
@@ -160,7 +160,7 @@ for (const [width, size, other] of [
       await skipTutorials(guest);
       await watchMusic(guest);
       await guest.goto('/');
-      await guest.getByRole('heading', { level: 1 }).first().click();
+      await tapPage(guest);
       const home = await playsPast(guest, 1);
       const player = musicRequests(guest);
       await joinAsGuest(guest, code, 'Music Player');
@@ -172,7 +172,7 @@ for (const [width, size, other] of [
       await slider.fill('60');
       await expect(dialog.getByText(ELSEWHERE)).toBeVisible();
       await guest.keyboard.press('Escape');
-      await tapTable(guest);
+      await tapPage(guest);
       await passTime(guest, 5_000);
       await openSettings(guest);
       expect([...player], 'a player plays no music in person').toEqual([]);
@@ -180,7 +180,7 @@ for (const [width, size, other] of [
       await playsPast(page, 0);
 
       await guest.goto('/');
-      await guest.getByRole('heading', { level: 1 }).first().click();
+      await tapPage(guest);
       const back = await playsPast(guest, home.at);
       expect(back.track, 'the same track').toBe(home.track);
     } finally {
@@ -203,7 +203,7 @@ test('from home through every main tab and into a puzzle the same track plays wi
   });
   expect(demo.ok(), await demo.text()).toBe(true);
   await page.goto('/');
-  await page.getByRole('heading', { level: 1 }).first().click();
+  await tapPage(page);
   let last = await playsPast(page, 0.5);
   // The time since the last look and the track's progress agree.
   let looked = Date.now();
@@ -239,12 +239,12 @@ test('after a page loads in full the same track goes on near the same point, fro
   await skipTutorials(page);
   await watchMusic(page);
   await page.goto('/');
-  await page.getByRole('heading', { level: 1 }).first().click();
+  await tapPage(page);
   const before = await playsPast(page, 2);
   const requested = musicRequests(page);
   await page.goto('/privacy');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.getByRole('heading', { level: 1 }).click();
+  await tapPage(page);
   const after = await playsPast(page, before.at);
   expect(after.track).toBe(before.track);
   expect(after.at - before.at).toBeLessThan(5);
@@ -272,7 +272,7 @@ test('with Music at 0 or muted no page requests a track', async ({ page }) => {
       '/terms',
     ]) {
       await page.goto(path);
-      await page.getByRole('heading', { level: 1 }).first().click();
+      await tapPage(page);
       await passTime(page, 2_000);
     }
   }
@@ -291,7 +291,7 @@ test('no track is requested before the page has loaded', async ({ page }) => {
     await route.continue();
   });
   await page.goto('/', { waitUntil: 'commit' });
-  await page.getByRole('heading', { level: 1 }).first().click();
+  await tapPage(page);
   await passTime(page, 3_000);
   expect(await page.evaluate(() => document.readyState)).toBe('interactive');
   expect([...requested]).toEqual([]);
@@ -311,7 +311,7 @@ test('a phone downloads tracks of at most 4.5 MB, and a second visit none it has
       await skipTutorials(page);
       const requested = musicRequests(page);
       await page.goto(path);
-      await page.getByRole('heading', { level: 1 }).first().click();
+      await tapPage(page);
       await playsPast(page, 0);
       return { page, requested };
     };
@@ -337,7 +337,7 @@ test('the staging page is silent', async ({ page }) => {
   await controlTime(page);
   const requested = musicRequests(page);
   await page.goto('/staging');
-  await page.getByRole('heading', { level: 1 }).first().click();
+  await tapPage(page);
   await passTime(page, 3_000);
   expect([...requested]).toEqual([]);
 });
@@ -355,14 +355,14 @@ test('at an Online Play table every device with Music above 0 plays the soundtra
   try {
     const storyteller = musicRequests(page);
     await page.goto('/table');
-    await tapTable(page);
+    await tapPage(page);
     await expect.poll(() => storyteller.size).toBe(1);
 
     const guest = await second.newPage();
     await skipTutorials(guest);
     const player = musicRequests(guest);
     await joinAsGuest(guest, code, 'Online Music Player');
-    await tapTable(guest);
+    await tapPage(guest);
     await expect.poll(() => player.size).toBe(1);
     const dialog = await openSettings(guest);
     await expect(dialog.getByText(ELSEWHERE)).toHaveCount(0);
@@ -387,7 +387,7 @@ test('muting during a track and unmuting it downloads nothing new', async ({
         downloads++;
     });
     await page.goto('/table');
-    await tapTable(page);
+    await tapPage(page);
     // A track still arriving is dropped at a mute: wait until it plays.
     await playsPast(page, 0);
     expect(downloads).toBe(1);
@@ -405,7 +405,7 @@ test('muting during a track and unmuting it downloads nothing new', async ({
   }
 });
 
-test('volumes and mutes are kept over a reload without Save, for a guest and signed in', async ({
+test('volumes, mutes and switches are kept over a reload at once, for a guest and signed in', async ({
   page,
   browser,
 }) => {
@@ -424,13 +424,7 @@ test('volumes and mutes are kept over a reload without Save, for a guest and sig
       const effects = dialog.getByRole('slider', {
         name: 'Sound effects volume',
       });
-      if (device === page) {
-        await expect(
-          dialog.getByRole('button', { name: 'Save settings' }),
-        ).toBeEnabled();
-        // Shown but never saved: only Save settings keeps it.
-        await dialog.getByRole('checkbox', { name: 'Larger text' }).check();
-      }
+      await dialog.getByRole('checkbox', { name: 'Larger text' }).check();
       for (const value of ['50', '40', '30']) await effects.fill(value);
       await dialog.getByRole('button', { name: 'Mute music' }).click();
       await device.keyboard.press('Escape');
@@ -449,7 +443,7 @@ test('volumes and mutes are kept over a reload without Save, for a guest and sig
       ).toHaveValue('30');
       await expect(
         again.getByRole('checkbox', { name: 'Larger text' }),
-      ).not.toBeChecked();
+      ).toBeChecked();
     }
   } finally {
     await second.close();

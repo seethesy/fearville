@@ -10,8 +10,18 @@ const MESSAGES = {
   unavailable: 'Sharing isn’t available here. Share the code instead.',
 } as const;
 
-// The share sheet in the app shells and phone browsers; elsewhere the link is
-// copied to the clipboard.
+/** Opens the share sheet in the app shells and phone browsers; elsewhere the
+    link is copied. Resolves with what to say of it, or ''. */
+export async function shareInvite(code: string) {
+  return MESSAGES[
+    await share({
+      title: 'Join my Fearville table',
+      text: `Join my Fearville table with code ${code}.`,
+      url: `${window.location.origin}/?join=${code}`,
+    })
+  ];
+}
+
 export function ShareInvite({ code }: { code: string }) {
   const [status, setStatus] = useState('');
   // Each answer rises in where it is shown, even the same one twice.
@@ -21,12 +31,7 @@ export function ShareInvite({ code }: { code: string }) {
       <button
         className="secondary"
         onClick={async () => {
-          const result = await share({
-            title: 'Join my Fearville table',
-            text: `Join my Fearville table with code ${code}.`,
-            url: `${window.location.origin}/?join=${code}`,
-          });
-          setStatus(MESSAGES[result]);
+          setStatus(await shareInvite(code));
           setAnswers((n) => n + 1);
         }}
       >

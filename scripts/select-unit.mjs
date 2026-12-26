@@ -79,6 +79,7 @@ export const READS = {
     'hooks/use-glide.ts',
   ],
   // Loads the table object, whose imports leave out the extension.
+  'tests/ranks.test.ts': ['public/ranks/'],
   'tests/real-table.ts': ['db/', 'lib/'],
   'tests/rite-art.test.ts': [
     'app/styles/puzzles.css',
