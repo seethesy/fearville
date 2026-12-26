@@ -5,10 +5,11 @@ import {
   TIMER_MAX,
   TIMER_MIN,
 } from '../../../lib/game/timer-format.ts';
+import { countOf } from '../../../lib/utils.ts';
 
 // The Storyteller's Controls tab: which control each row opens, whether it
-// can be used now and, when not, the reason shown beside it. Two cards:
-// setup and timers, then the game's own controls.
+// can be used now and, when not, the reason shown beside it. First the game's
+// own controls, then setup and the timers.
 
 export type ControlKey =
   | 'script'
@@ -70,14 +71,41 @@ export function timersControl(configure: Control | undefined): Control | null {
   };
 }
 
-/** The two cards' rows, in order, with each one's availability. */
+/** Both groups of rows, in order, with each one's availability. */
 export function controlRows(game: ControlsGame): {
-  setup: ControlRow[];
   play: ControlRow[];
+  setup: ControlRow[];
 } {
   const lobby = game.phase === 'lobby';
+  const ended = game.phase === 'ended';
   const has = (action: string) =>
     game.controls.some((c) => c.action === action);
+  const inGame = (action: string, none: string) =>
+    lobby ? { reason: IN_GAME } : has(action) ? {} : { reason: none };
+  const play: ControlRow[] = [
+    // Undo and Decision history need a decision to go back to.
+    {
+      key: 'undo',
+      label: 'Undo last decision',
+      danger: true,
+      ...inGame('undo', 'No decisions yet'),
+    },
+    {
+      key: 'history',
+      label: 'Decision history',
+      ...inGame('rewind', 'No decisions yet'),
+    },
+    {
+      key: 'advance',
+      label: 'Advance phase',
+      ...(ended ? { reason: 'The game is over' } : inGame('overridePhase', '')),
+    },
+    {
+      key: 'winners',
+      label: ended ? 'Correct the winner' : 'Announce winners',
+      ...inGame('end', 'Nobody won this game'),
+    },
+  ];
   const timers = timersControl(
     game.controls.find((c) => c.action === 'configure'),
   );
@@ -107,59 +135,31 @@ export function controlRows(game: ControlsGame): {
         : { reason: game.sandbox ? 'Off in a Sandbox' : 'Not available' }),
     },
   ];
-  // Undo and Decision history need a decision to go back to.
-  const inGame = (action: string, none: string) =>
-    lobby ? { reason: IN_GAME } : has(action) ? {} : { reason: none };
-  const play: ControlRow[] = [
-    {
-      key: 'undo',
-      label: 'Undo last decision',
-      danger: true,
-      ...inGame('undo', 'No decisions yet'),
-    },
-    {
-      key: 'history',
-      label: 'Decision history',
-      ...inGame('rewind', 'No decisions yet'),
-    },
-    {
-      key: 'advance',
-      label: 'Advance phase',
-      ...inGame('overridePhase', 'Not available'),
-    },
-    {
-      key: 'winners',
-      label: 'Announce winners',
-      ...inGame('end', 'Not available'),
-    },
-  ];
-  return { setup, play };
+  return { play, setup };
 }
 
 /** One decision the Storyteller can go back to: when, and what it was. */
-export type Decision = { id: string; time: string; text: string };
+export type Decision = { id: string; at: number; text: string };
 
-/**
- * The recent decisions, newest first, from the revert control's choices
- * ("12:04:31 · Edit Player 3").
- */
+/** The recent decisions, newest first, from the revert control's choices. */
 export function recentDecisions(rewind: Control | undefined): Decision[] {
   const field = rewind?.fields.find((f) => f.key === 'history');
-  return (field?.options ?? []).map((o) => {
-    const [time, ...text] = o.label.split(' · ');
-    return { id: o.value, time, text: text.join(' · ') };
-  });
+  return (field?.options ?? []).map((o) => ({
+    id: o.value,
+    at: o.at ?? 0,
+    text: o.label.split(' · ').slice(1).join(' · '),
+  }));
 }
 
-/** An older decision from the history feed, worded like the recent ones. */
-export function olderDecision(entry: {
-  id: string;
-  at: number;
-  text: string;
-}): Decision {
+/**
+ * What going back to just before one of `decisions` (newest first) asks: how
+ * many of them it takes back.
+ */
+export function goBackQuestion(decisions: readonly Decision[], id: string) {
+  const at = decisions.findIndex((d) => d.id === id);
+  if (at < 0) return null;
   return {
-    id: entry.id,
-    time: new Date(entry.at).toISOString().slice(11, 19),
-    text: entry.text,
+    title: `Go back to before “${decisions[at].text}”?`,
+    text: `You lose ${at ? `this decision and the ${countOf(at, 'decision')} after it` : 'this decision'}. Messages stay, and nobody can unsee what they have read.`,
   };
 }

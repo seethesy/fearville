@@ -634,6 +634,8 @@ export type Option = {
   reason?: string;
   /** A soft rule: "Override standard rules" makes a disabled option choosable. */
   soft?: boolean;
+  /** When a decision to go back to was made. */
+  at?: number;
 };
 export type Field = {
   key: string;
