@@ -30,7 +30,26 @@ export type PuzzleSource =
 export type AttemptNotes = { marked?: string[]; squares?: string[] };
 
 /** Where an attempt stands, as every answer about it says. */
+export type PuzzleScore = {
+  time: number;
+  effort: number;
+  modifier: number;
+  total: number;
+  stars: number;
+  next?: number;
+};
+export type Results = {
+  pattern: Pattern;
+  level: number;
+  played: number;
+  best: number;
+  average: number;
+  fastest: number;
+  meanTime: number;
+};
 export type AttemptState = {
+  score?: PuzzleScore;
+  replayed?: boolean;
   /** How many steps the server has taken in. */
   seq: number;
   moves: number;
@@ -81,6 +100,7 @@ export type CampaignProgress = {
 /** What the Puzzle Room shows of a player outside a puzzle. */
 export type PuzzleShelf = {
   signedIn: boolean;
+  results?: Results[];
   /** This browser played as a guest before its account signed in. */
   unclaimed: boolean;
   /** The free-play puzzle each game has left unfinished. */

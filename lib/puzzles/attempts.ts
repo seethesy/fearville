@@ -1,3 +1,4 @@
+import { scorePuzzle, scoreVersion } from './score.ts';
 import type { AnyFlags } from '../flags/catalog.ts';
 import { PUZZLE_GAME_OFF, puzzleGameOn } from '../flags/catalog.ts';
 import { UserError } from '../http/response.ts';
@@ -56,6 +57,8 @@ type AttemptRow = Clock & {
   seed: string;
   revision: number;
   board_key: string;
+  replay: number;
+  score: string | null;
   puzzle: string;
   steps: string;
   seq: number;
@@ -134,6 +137,9 @@ const stateOf = (row: AttemptRow): AttemptState => ({
   active: row.active,
   running: row.since !== null,
   solved: row.solved !== null,
+  ...(row.score
+    ? { score: JSON.parse(row.score).points, replayed: !!row.replay }
+    : {}),
 });
 
 /** The campaign levels of a game this player has solved. */
@@ -285,13 +291,9 @@ export async function startAttempt(
   const key = await boardKey(puzzle);
   if (wanted.source === 'free')
     await settleFree(db, owner, target.pattern, now);
-  const replayed = await db
-    .prepare(
-      `SELECT 1 FROM puzzle_attempts WHERE ${OWNED} AND board_key=?3 LIMIT 1`,
-    )
-    .bind(owner.account, owner.guest, key)
-    .first();
   const row: AttemptRow = {
+    replay: 0,
+    score: null,
     id: crypto.randomUUID(),
     account: owner.account,
     source: wanted.source,
@@ -313,30 +315,49 @@ export async function startAttempt(
     solved: null,
     updated: now,
   };
-  await db
-    .prepare(
-      'INSERT INTO puzzle_attempts(id,account,guest,source,ref,pattern,level,seed,revision,board_key,replay,puzzle,since,holder,created,updated,expires) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-    )
-    .bind(
-      row.id,
-      owner.account,
-      owner.account ? null : owner.guest,
-      row.source,
-      row.ref,
-      row.pattern,
-      row.level,
-      row.seed,
-      row.revision,
-      row.board_key,
-      replayed ? 1 : 0,
-      row.puzzle,
-      row.since,
-      row.holder,
-      now,
-      now,
-      now + UNFINISHED_MS,
-    )
-    .run();
+  // Check and remember the board in the same transaction, including
+  // attempts whose free-play slot will later be reused.
+  await db.batch([
+    db
+      .prepare(
+        'INSERT INTO puzzle_attempts(id,account,guest,source,ref,pattern,level,seed,revision,board_key,replay,puzzle,since,holder,created,updated,expires) VALUES (?,?,?,?,?,?,?,?,?,?,EXISTS(SELECT 1 FROM puzzle_visits WHERE (account=? OR guest=?) AND board_key=? UNION ALL SELECT 1 FROM puzzle_attempts WHERE (account=? OR guest=?) AND board_key=?),?,?,?,?,?,?)',
+      )
+      .bind(
+        row.id,
+        owner.account,
+        owner.account ? null : owner.guest,
+        row.source,
+        row.ref,
+        row.pattern,
+        row.level,
+        row.seed,
+        row.revision,
+        row.board_key,
+        owner.account,
+        owner.guest,
+        key,
+        owner.account,
+        owner.guest,
+        key,
+        row.puzzle,
+        row.since,
+        row.holder,
+        now,
+        now,
+        now + UNFINISHED_MS,
+      ),
+    db
+      .prepare(
+        'INSERT OR IGNORE INTO puzzle_visits(account,guest,board_key,attempt,expires) VALUES (?,?,?,?,?)',
+      )
+      .bind(
+        owner.account,
+        owner.guest,
+        key,
+        row.id,
+        owner.account ? null : now + GUEST_MS,
+      ),
+  ]);
   return attemptView(db, row);
 }
 
@@ -426,11 +447,27 @@ export async function playAttempt(
       );
     if (row.solved !== null) return stateOf(row);
     const next = advance(row, word, now);
+    let total = null;
+    if (next.solved !== null && row.pattern !== 'ritual') {
+      const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
+      const points = scorePuzzle(
+        row.level,
+        next.active,
+        puzzle.board?.par ?? puzzle.lab?.par,
+        next.moves,
+        next.checks,
+      );
+      next.score = JSON.stringify({ version: scoreVersion, points });
+      total = points.total;
+    }
     const { meta } = await db
       .prepare(
-        `UPDATE puzzle_attempts SET steps=?,seq=?,notes=?,moves=?,checks=?,active=?,since=?,solved=?,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
+        `UPDATE puzzle_attempts SET score=?,total=?,guest_solve=?,steps=?,seq=?,notes=?,moves=?,checks=?,active=?,since=?,solved=?,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
       )
       .bind(
+        next.score,
+        total,
+        next.score && !row.account ? 1 : null,
         next.steps,
         next.seq,
         next.notes,
@@ -497,9 +534,21 @@ function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
 
 /** What this browser played as a guest becomes the account's. */
 export const claimAttempts = (db: D1Database, account: string, guest: string) =>
-  db
-    .prepare(
-      'UPDATE puzzle_attempts SET account=?1,guest=NULL,expires=CASE WHEN solved IS NULL THEN expires ELSE NULL END WHERE account IS NULL AND guest=?2',
-    )
-    .bind(account, guest)
-    .run();
+  db.batch([
+    db
+      .prepare(
+        'UPDATE OR IGNORE puzzle_visits SET account=?,guest=NULL,expires=NULL WHERE guest=?',
+      )
+      .bind(account, guest),
+    db.prepare('DELETE FROM puzzle_visits WHERE guest=?').bind(guest),
+    db
+      .prepare(
+        'UPDATE puzzle_attempts SET replay=1 WHERE guest=? AND EXISTS (SELECT 1 FROM puzzle_visits v WHERE v.account=? AND v.board_key=puzzle_attempts.board_key AND v.attempt<>puzzle_attempts.id)',
+      )
+      .bind(guest, account),
+    db
+      .prepare(
+        'UPDATE puzzle_attempts SET account=?1,guest=NULL,expires=CASE WHEN solved IS NULL THEN expires ELSE NULL END WHERE account IS NULL AND guest=?2',
+      )
+      .bind(account, guest),
+  ]);

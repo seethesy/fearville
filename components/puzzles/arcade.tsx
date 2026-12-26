@@ -29,6 +29,7 @@ import {
 import { useOfferedGames } from './offered';
 import { PlayingScreen } from './playing';
 import { CampaignTab } from './campaign-tab';
+import { ResultPanels } from './results';
 import { ContinueButton, PlayTab } from './play-tab';
 import { PuzzleRoom, type RoomTab } from './room';
 import { SavedTab } from './saved-tab';
@@ -251,6 +252,15 @@ export function PuzzleArcade() {
             rememberGame(pattern);
             void play({ source: 'free', pattern, level });
           }}
+          stats={
+            shelf?.results &&
+            game !== 'ritual' && (
+              <ResultPanels
+                rows={shelf.results.filter((r) => r.pattern === game)}
+                level={level}
+              />
+            )
+          }
           continued={
             unfinished && (
               <ContinueButton

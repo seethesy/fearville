@@ -99,6 +99,14 @@ void test('a finished attempt is stored with its time, moves and checks', async 
   await r.play(ann, { id, from: 2, run: true }, 60_000);
   state = await r.play(ann, { id, from: 2, steps: [place, check] }, 64_000);
   assert.deepEqual(state, {
+    replayed: false,
+    score: {
+      time: 29083,
+      effort: 40000,
+      modifier: 1.5,
+      total: 103625,
+      stars: 3,
+    },
     seq: 4,
     moves: 2,
     checks: 2,

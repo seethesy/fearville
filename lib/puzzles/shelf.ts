@@ -7,7 +7,7 @@ import type { Level } from '../rite/levels.ts';
 import type { Pattern } from '../rite/types.ts';
 import { EDITION, OWNED, SHOWN, type Owner } from './attempts.ts';
 import { campaignLength } from './campaign.ts';
-import type { PuzzleShelf } from './types.ts';
+import type { PuzzleShelf, Results } from './types.ts';
 
 type Unfinished = PuzzleShelf['unfinished'][number];
 
@@ -23,7 +23,7 @@ export async function puzzleShelf(
   { guest, flags, now }: { guest: string | null; flags: AnyFlags; now: number },
 ): Promise<PuzzleShelf> {
   const mine = [owner.account, owner.guest] as const;
-  const [left, saved, stages, waiting] = await Promise.all([
+  const [left, saved, stages, waiting, stats] = await Promise.all([
     db
       .prepare(
         `SELECT pattern,level,seed,revision,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
@@ -55,9 +55,16 @@ export async function puzzleShelf(
           .bind(guest)
           .first()
       : null,
+    db
+      .prepare(
+        `SELECT pattern,level,COUNT(*) played, MAX(total) best, AVG(total) average, MIN(active) fastest, AVG(active) meanTime FROM puzzle_attempts WHERE ${OWNED} AND replay=0 AND source!='campaign' AND total IS NOT NULL AND (expires IS NULL OR expires>?3) GROUP BY pattern,level`,
+      )
+      .bind(...mine, now)
+      .all<Results>(),
   ]);
   const games = puzzleGamesOn(flags);
   return {
+    results: stats.results,
     signedIn: !!owner.account,
     unclaimed: !!waiting,
     unfinished: games.flatMap((game) => {

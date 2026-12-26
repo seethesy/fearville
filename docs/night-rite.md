@@ -91,3 +91,7 @@ An accepted move plays in every puzzle, in a vigil and in the Puzzle Room alike:
 Validation: `npm run check`, with `npm run test:unit -- tests/rite.test.ts` while working. CI runs the HTTP suite (`tests/rite-integration.ts`) and the browser specs; [testing.md](testing.md) has every command, API verification on Windows included.
 
 The HTTP suite uses local D1 fixtures and cleans up the test room and account. Unit coverage includes exact par, uniqueness, turn validation, grace/timeout, vote anonymity and unanimous resolution, ritual decoding, dawn majority, reward eligibility, hidden-card redaction, persistence and rewind. Browser checks cover 400-pixel layouts, private draft reload, altar edit preservation during polling, tab navigation and free vote cancellation. Swift syntax can be checked on Windows; the iOS simulator build and device visual checks require Xcode on macOS.
+
+### Personal puzzle results
+
+Escape, laboratory and case attempts store a versioned breakdown with the confirmed solve. The Play tab groups solved first attempts by game and level, excluding campaigns. A visit records the board key even when an unfinished puzzle is discarded. Account deletion cascades to both tables.

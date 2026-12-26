@@ -1443,3 +1443,25 @@
     font-size: 0.8125rem;
   }
 }
+
+.puzzle-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+.puzzle-results .panel {
+  padding: 12px;
+}
+.puzzle-results dl {
+  margin: 0;
+}
+.puzzle-results dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.puzzle-results dd {
+  margin: 0;
+  color: var(--gold);
+}

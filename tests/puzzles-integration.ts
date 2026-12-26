@@ -114,6 +114,9 @@ void test('The Puzzle Room', async (t) => {
           steps: moves,
           // Nothing a page says about time is listened to.
           active: 1,
+          score: 1,
+          moves: 999,
+          checks: 999,
           solved: true,
         });
         const { state } = done.data;
@@ -122,6 +125,21 @@ void test('The Puzzle Room', async (t) => {
           [true, false, moves.length, 0],
         );
         const row = stored(id);
+        assert.ok(state.score && state.score.total > 1);
+        assert.deepEqual(
+          (await guest.attempts({ action: 'play', id, from: 0, steps: moves }))
+            .data.state.score,
+          state.score,
+        );
+        assert.deepEqual(
+          (await guest.attempts({ action: 'open', id })).data.attempt.score,
+          state.score,
+        );
+        assert.equal(
+          (await guest.shelf()).results?.[0].best,
+          state.score.total,
+        );
+        assert.deepEqual((await bob.shelf()).results, []);
         assert.equal(row.active, state.active);
         assert.ok(Math.abs(row.active - (row.solved - row.created)) < 1000);
       },

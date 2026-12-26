@@ -764,6 +764,9 @@ export const puzzleAttempts = sqliteTable(
     solved: integer('solved'),
     created: integer('created').notNull(),
     updated: integer('updated').notNull(),
+    score: text('score'),
+    total: integer('total'),
+    guestSolve: integer('guest_solve'),
     // Null for an account's solved attempt, which is kept.
     expires: integer('expires'),
   },
@@ -772,6 +775,24 @@ export const puzzleAttempts = sqliteTable(
     index('idx_puzzle_attempts_guest').on(t.guest, t.source, t.updated),
     index('idx_puzzle_attempts_board').on(t.boardKey),
     index('idx_puzzle_attempts_expires').on(t.expires),
+  ],
+);
+// First contact survives discarding an unfinished attempt.
+export const puzzleVisits = sqliteTable(
+  'puzzle_visits',
+  {
+    account: text('account').references(() => accounts.id, {
+      onDelete: 'cascade',
+    }),
+    guest: text('guest'),
+    boardKey: text('board_key').notNull(),
+    attempt: text('attempt').primaryKey(),
+    expires: integer('expires'),
+  },
+  (t) => [
+    uniqueIndex('visit_account').on(t.account, t.boardKey),
+    uniqueIndex('visit_guest').on(t.guest, t.boardKey),
+    index('visit_expiry').on(t.expires),
   ],
 );
 export const puzzleSaves = sqliteTable(
