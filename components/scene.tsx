@@ -85,32 +85,6 @@ function Lantern({ x, y, late = 0 }: { x: number; y: number; late?: number }) {
   );
 }
 
-/** A shop sign on its chains; it swings from the beam. */
-function Sign({
-  src,
-  at: [x, y, w, h],
-  late,
-}: {
-  src: string;
-  at: readonly [number, number, number, number];
-  late: number;
-}) {
-  return (
-    <span
-      className="scene-at scene-swing"
-      style={style({
-        '--x': x,
-        '--y': y,
-        '--w': w,
-        '--h': h,
-        '--late': `${-late}s`,
-      })}
-    >
-      <Art src={src} at={[0, 0, w, h]} />
-    </span>
-  );
-}
-
 const SPARKS = [
   [180, 300, -22, 0.2],
   [205, 290, 26, 0.9],
@@ -182,13 +156,12 @@ const PICTURES: Record<Place, () => ReactNode> = {
       <Fire />
     </>
   ),
+  // The street under the shop signs, which the Rules page hangs in front of it
+  // (components/shop-signs.tsx).
   signpost: () => (
     <>
       <Art src="roofs.svg" at={[0, 0, 390, 346]} />
       <Fog top={262} height={84} />
-      <Sign src="sign-book.svg" at={[10, 34, 120, 152]} late={0} />
-      <Sign src="sign-mask.svg" at={[142, 34, 108, 162]} late={1.7} />
-      <Sign src="sign-moon.svg" at={[262, 34, 120, 162]} late={3.4} />
     </>
   ),
   lake: () => (

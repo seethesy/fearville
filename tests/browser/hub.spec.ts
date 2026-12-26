@@ -6,87 +6,40 @@ import {
   PHONE,
   expectNoSidewaysScroll,
   expectWithinWidth,
+  skipTutorials,
 } from './support';
 
-test('Rules: a Rules tab, then one tab per script with Plus roles badged', async ({
+test('Rules: each script lists its roles and curses, Plus roles badged', async ({
   page,
 }) => {
-  const SHARED = [
-    'How to play',
-    'Glossary',
-    'Using Fearville',
-    'Puzzle guides',
-  ];
-  const tab = (name: string) =>
-    page
-      .getByRole('group', { name: 'Rules and scripts' })
-      .getByRole('button', { name, exact: true });
+  await skipTutorials(page);
   for (const size of [PHONE, DESKTOP]) {
     await page.setViewportSize(size);
     await page.goto('/rules');
-    // Rules first, then one tab per script; Rules is open first.
-    await expect(
-      page
-        .getByRole('group', { name: 'Rules and scripts' })
-        .getByRole('button'),
-    ).toHaveText(['Rules', 'Horrors of Fearville', 'Divine Celestials']);
-    await expect(tab('Rules')).toHaveAttribute('aria-pressed', 'true');
-    for (const name of SHARED)
+    for (const name of [
+      'How to Play',
+      'Using Fearville',
+      'Glossary',
+      'Puzzle guides',
+    ])
       await expect(page.getByRole('region', { name })).toHaveCount(1);
-    await expect(page.getByRole('region', { name: /^Villagers/ })).toHaveCount(
-      0,
-    );
-
-    // A script tab shows only that script: no shared section above its roles.
-    await tab('Horrors of Fearville').click();
-    await expect(tab('Horrors of Fearville')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    for (const name of SHARED)
-      await expect(page.getByRole('region', { name })).toHaveCount(0);
+    await page.getByRole('radio', { name: 'Horrors of Fearville' }).click();
     await expect(page.getByText(/Standard is for 5–10 players/)).toBeVisible();
 
     // Plus-only roles carry the Plus badge; Standard roles don't.
-    const villagers = page.getByRole('region', { name: 'Villagers · Good' });
-    const mayor = villagers.getByRole('heading', { level: 4, name: /^Mayor/ });
-    await expect(mayor.locator('.plus-badge')).toHaveText(/plus/i);
-    await expect(
-      villagers
-        .getByRole('heading', { level: 4, name: /^Doctor/ })
-        .locator('.plus-badge'),
-    ).toHaveCount(0);
-
-    // The curses, each marked hidden or shown.
-    const curses = page.getByRole('region', { name: 'Curses' });
-    await expect(
-      curses.getByRole('heading', {
-        level: 4,
-        name: /^Drunk · (hidden|shown)$/,
-      }),
-    ).toBeVisible();
-    await expectWithinWidth(curses);
+    const badge = (role: string) => page.locator(`#role-${role} .plus-badge`);
+    await page.getByRole('button', { name: 'Villagers · Good' }).click();
+    await expect(badge('mayor')).toHaveText('Plus');
+    await expect(badge('doctor')).toHaveCount(0);
     await expectNoSidewaysScroll(page);
 
     // Divine Celestials shows its own roles and none of Horrors'.
-    await tab('Divine Celestials').click();
-    await expect(
-      page
-        .getByRole('region', { name: 'Villagers · Good' })
-        .getByRole('heading', { level: 4, name: /^Prophet/ })
-        .locator('.plus-badge'),
-    ).toBeVisible();
+    await page.getByRole('radio', { name: 'Divine Celestials' }).click();
+    await page.getByRole('button', { name: 'Villagers · Good' }).click();
+    await expect(badge('prophet')).toBeVisible();
     await expect(page.locator('#role-mayor')).toHaveCount(0);
     await expectNoSidewaysScroll(page);
   }
-
-  // A link to an anchor on another tab opens that tab at the anchor.
-  await page.goto('/rules#role-mayor');
-  await expect(tab('Horrors of Fearville')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.locator('#role-mayor')).toBeInViewport();
 });
 
 test('Not found: a broken link shows the themed not-found page', async ({

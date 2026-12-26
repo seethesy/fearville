@@ -1,8 +1,8 @@
-// The rules reference as data: its tabs, its top-level sections and the items
-// inside them, with the text each item is searched by. The public Rules page
-// and the in-game Rules tab render from this, and the floating section index
-// and its search read the same sections, so what the index lists is what the
-// page shows.
+// The rules reference as data: the sections every script shares, then one
+// script's, and the items inside them, with the text each item is searched by.
+// The public Rules page and the in-game Rules tab render from this, and the
+// section index and its search read the same sections, so what the index lists
+// is what the page shows.
 import {
   CURSES,
   DC_COUNTS,
@@ -28,28 +28,18 @@ import { tutorial } from '../tutorials/content.ts';
 
 /** A script's catalog: Standard and Plus share one, with Plus roles marked. */
 export type ReferenceScript = 'horrors' | 'holyMoonStars';
-/** Public Rules page tabs: the rules every script shares, then each script. */
-export type ReferenceTab = 'rules' | ReferenceScript;
-export const REFERENCE_TABS: { id: ReferenceTab; label: string }[] = [
-  { id: 'rules', label: 'Rules' },
+/** The scripts of the reference, one shop sign each. */
+export const REFERENCE_SCRIPTS: { id: ReferenceScript; label: string }[] = [
   { id: 'horrors', label: SCRIPTS.horrors },
   { id: 'holyMoonStars', label: SCRIPTS.holyMoonStars },
 ];
 
-/** What one view of the reference holds: the shared rules, a script, or both. */
+/** What the reference holds: the shared rules, then one script. */
 export type ReferenceView = {
-  common: boolean;
-  script?: ReferenceScript;
+  script: ReferenceScript;
   // Night Rite patterns whose guides the shared rules include.
   riteGuides?: string[];
 };
-export const tabView = (
-  tab: ReferenceTab,
-  riteGuides: string[] = [],
-): ReferenceView =>
-  tab === 'rules'
-    ? { common: true, riteGuides }
-    : { common: false, script: tab };
 
 // A titled rule with its text. `glossary` marks text whose key terms open
 // their definitions.
@@ -282,8 +272,16 @@ export function versionSummary(script: ReferenceScript) {
   };
 }
 
-export const riteGuides = (patterns: string[]) =>
-  patterns.map((p) => tutorial(`guide.${p}`)).filter((t) => !!t);
+/** The Night Rite guides of these patterns, with the steps for the web. */
+export const guidesOf = (patterns: string[]) =>
+  patterns.flatMap((pattern) => {
+    const guide = tutorial(`guide.${pattern}`);
+    if (!guide) return [];
+    const steps = guide.steps.filter(
+      (s) => !s.platforms || s.platforms.includes('web'),
+    );
+    return [{ pattern, guide: { ...guide, steps } }];
+  });
 export const riteGuideAnchor = (pattern: string) => `guide-${pattern}`;
 
 // Section ids are the page's anchors: keep them stable, links point at them.
@@ -316,82 +314,65 @@ export type TextLookup = (key: string, fallback: string) => string;
 const bundled: TextLookup = (_key, fallback) => fallback;
 
 const ruleItems = (articles: RuleArticle[]) =>
-  articles.map((a) => ({ id: a.id, text: a.title }));
+  articles.map((a) => ({ id: a.id, text: `${a.title} ${a.body}` }));
 
-/**
- * The top-level sections of a view, in page order, with the items search
- * filters. Roles are searched by name and ability, curses by name and text,
- * glossary entries by term and definition, and rules, steps and guides by
- * their headings.
- */
-export function referenceSections(
-  view: ReferenceView,
+/** The sections every script shares, in page order. */
+export function sharedSections(
+  riteGuides: string[] = [],
   text: TextLookup = bundled,
 ): ReferenceSection[] {
-  const sections: ReferenceSection[] = [];
-  if (view.common) {
-    sections.push(
-      {
-        id: SECTION_IDS.howToPlay,
-        title: 'How to play',
-        items: ruleItems(HOW_TO_PLAY),
-      },
-      {
-        id: SECTION_IDS.glossary,
-        title: 'Glossary',
-        items: GLOSSARY.map((t) => ({
-          id: `glossary-${t.id}`,
-          text: `${text(`glossary.${t.id}.term`, t.term)} ${text(
-            `glossary.${t.id}.definition`,
-            t.definition,
-          )}`,
-        })),
-      },
-      {
-        id: SECTION_IDS.usingFearville,
-        title: 'Using Fearville',
-        items: ruleItems(usingFearville(view.script)),
-      },
-    );
-    const guides = riteGuides(view.riteGuides ?? []);
-    if (guides.length)
-      sections.push({
-        id: SECTION_IDS.nightRite,
-        title: guides.length === 1 ? 'Your vigil’s puzzle' : 'Puzzle guides',
-        items: (view.riteGuides ?? [])
-          .filter((p) => tutorial(`guide.${p}`))
-          .map((p) => {
-            const guide = tutorial(`guide.${p}`)!;
-            return {
-              id: riteGuideAnchor(p),
+  const guides = guidesOf(riteGuides);
+  return [
+    {
+      id: SECTION_IDS.howToPlay,
+      title: 'How to Play',
+      items: ruleItems(HOW_TO_PLAY),
+    },
+    {
+      id: SECTION_IDS.usingFearville,
+      title: 'Using Fearville',
+      items: ruleItems(usingFearville()),
+    },
+    {
+      id: SECTION_IDS.glossary,
+      title: 'Glossary',
+      items: GLOSSARY.map((t) => ({
+        id: `glossary-${t.id}`,
+        text: `${text(`glossary.${t.id}.term`, t.term)} ${text(
+          `glossary.${t.id}.definition`,
+          t.definition,
+        )}`,
+      })),
+    },
+    ...(guides.length
+      ? [
+          {
+            id: SECTION_IDS.nightRite,
+            title:
+              guides.length === 1 ? 'Your vigil’s puzzle' : 'Puzzle guides',
+            items: guides.map(({ pattern, guide }) => ({
+              id: riteGuideAnchor(pattern),
               text: [
                 guide.title,
-                ...guide.steps
-                  .filter((s) => !s.platforms || s.platforms.includes('web'))
-                  .map((s) => s.title),
+                guide.summary,
+                ...guide.steps.flatMap((s) => [s.title, s.body]),
               ].join(' '),
-            };
-          }),
-      });
-  }
-  const script = view.script;
-  if (!script) return sections;
+            })),
+          },
+        ]
+      : []),
+  ];
+}
+
+/** One script's sections, in page order. */
+export function scriptSections(
+  script: ReferenceScript,
+  text: TextLookup = bundled,
+): ReferenceSection[] {
   const ids = scriptSectionIds(script);
+  const order = nightOrder(script);
   const roles = referenceRoles(script);
-  sections.push(
-    {
-      id: ids.rules,
-      title: 'Script rules',
-      items: ruleItems(SCRIPT_RULES[script]),
-    },
-    {
-      id: ids.nightOrder,
-      title: 'Night order',
-      items: [
-        { id: `${ids.nightOrder}-first`, text: 'First night' },
-        { id: `${ids.nightOrder}-other`, text: 'Other nights' },
-      ],
-    },
+  return [
     ...referenceTeams(script).map((team) => ({
       id: teamAnchor(script, team.id),
       title: `${team.name} · ${team.alignment}`,
@@ -410,25 +391,60 @@ export function referenceSections(
         text: `${c.name} ${c.description}`,
       })),
     },
-    { id: ids.counts, title: 'Role counts', items: [] },
-  );
-  if (isHorrorsScript(script))
-    sections.push({
-      id: SECTION_IDS.roleTips,
-      title: 'Role tips',
+    {
+      id: ids.rules,
+      title: 'Script rules',
+      items: ruleItems(SCRIPT_RULES[script]),
+    },
+    {
+      id: ids.nightOrder,
+      title: 'Night order',
       items: [
-        ...HOF_ROLES.map((r) => ({
-          id: `tips-${r.id}`,
-          text: text(`role.${r.id}.name`, r.name),
-        })),
-        ...CURSES.filter((c) => !c.hidden).map((c) => ({
-          id: `tips-${c.id}`,
-          text: c.name,
-        })),
+        {
+          id: `${ids.nightOrder}-first`,
+          text: ['First night', ...order.first].join(' '),
+        },
+        {
+          id: `${ids.nightOrder}-other`,
+          text: ['Other nights', ...order.other].join(' '),
+        },
       ],
-    });
-  return sections;
+    },
+    { id: ids.counts, title: 'Role counts', items: [] },
+    ...(isHorrorsScript(script)
+      ? [
+          {
+            id: SECTION_IDS.roleTips,
+            title: 'Role tips',
+            items: [
+              ...HOF_ROLES.map((r) => ({
+                id: `tips-${r.id}`,
+                text: text(`role.${r.id}.name`, r.name),
+              })),
+              ...CURSES.filter((c) => !c.hidden).map((c) => ({
+                id: `tips-${c.id}`,
+                text: c.name,
+              })),
+            ],
+          },
+        ]
+      : []),
+  ];
 }
+
+/**
+ * Every section of a view, in page order, with the items search filters.
+ * Roles are searched by name and ability, curses by name and text, glossary
+ * entries by term and definition, and everything else by its heading and
+ * text.
+ */
+export const referenceSections = (
+  view: ReferenceView,
+  text: TextLookup = bundled,
+): ReferenceSection[] => [
+  ...sharedSections(view.riteGuides, text),
+  ...scriptSections(view.script, text),
+];
 
 /** The section that holds an anchor id, or undefined. */
 export function sectionOf(sections: ReferenceSection[], id: string) {
@@ -440,10 +456,9 @@ export function sectionOf(sections: ReferenceSection[], id: string) {
   );
 }
 
-/** The public page tab that holds an anchor id, or undefined. */
-export function tabOf(id: string, riteGuidePatterns: string[] = []) {
-  return REFERENCE_TABS.find(
-    (tab) =>
-      !!sectionOf(referenceSections(tabView(tab.id, riteGuidePatterns)), id),
+/** The script whose sections hold an anchor id; undefined for an anchor every
+ * script shares, or an unknown one. */
+export const scriptOf = (id: string) =>
+  REFERENCE_SCRIPTS.find(({ id: script }) =>
+    sectionOf(scriptSections(script), id),
   )?.id;
-}

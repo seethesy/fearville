@@ -1,11 +1,7 @@
 // Searching the rules reference (lib/game/rules-search.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  referenceSections,
-  sectionOf,
-  tabView,
-} from '../lib/game/rules-reference.ts';
+import { referenceSections, sectionOf } from '../lib/game/rules-reference.ts';
 import {
   isShown,
   matchesQuery,
@@ -14,8 +10,7 @@ import {
 } from '../lib/game/rules-search.ts';
 
 const GUIDES = ['board', 'grid', 'ritual', 'lab'];
-const rules = referenceSections(tabView('rules', GUIDES));
-const horrors = referenceSections(tabView('horrors', GUIDES));
+const horrors = referenceSections({ script: 'horrors', riteGuides: GUIDES });
 
 void test('search ignores case, accents, typographic quotes and spacing', () => {
   assert.equal(normalizeSearch('  Guardian’s   ÉCHO '), "guardian's echo");
@@ -54,9 +49,21 @@ void test('a role is found by words of its ability', () => {
 });
 
 void test('a glossary term is found by a word of its definition', () => {
-  const found = searchReference(rules, 'feared');
+  const found = searchReference(horrors, 'feared');
   assert.ok(found?.sections.get('glossary')?.items.has('glossary-fear'));
-  assert.ok(isShown(rules, found, 'glossary-fear'));
+  assert.ok(isShown(horrors, found, 'glossary-fear'));
+});
+
+void test('rules, steps, guides and the night order are found by their text', () => {
+  const hit = (query: string, section: string, id: string) =>
+    assert.ok(
+      searchReference(horrors, query)?.sections.get(section)?.items.has(id),
+      query,
+    );
+  hit('peeking at private screens', 'how-to-play', 'rule-fair');
+  hit('same browser closing', 'using-fearville', 'using-seat');
+  hit('queued deaths', 'hof-night-order', 'hof-night-order-other');
+  assert.ok(searchReference(horrors, 'puzzle')?.sections.has('night-rite'));
 });
 
 void test('curses are found by name', () => {
