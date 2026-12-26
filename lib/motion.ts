@@ -15,6 +15,8 @@ export const MOTION = {
   quick: 150,
   /** A row opening or closing; Copy confirming in place. */
   expand: 220,
+  /** A popup growing in, a bottom sheet sliding up, a short notice rising. */
+  popup: 230,
   /** Moving between tabs (fade). */
   pageFade: 190,
   /** Going deeper or back (slide). */

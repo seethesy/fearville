@@ -177,6 +177,10 @@ for (const [label, viewport] of [
         await code.click();
         const copied = code.locator('svg.tap-copied');
         await expect(copied).toBeVisible();
+        // The short notice says so in words.
+        await expect(page.locator('.short-notice')).toHaveText(
+          'Table code copied.',
+        );
         const pop = await animationOf(copied);
         expect(pop.name).toBe('tap-pop');
         expect(pop.duration).toBe(reduced ? '0s' : '0.22s');

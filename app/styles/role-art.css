@@ -1,0 +1,101 @@
+/* Role and curse icons (components/role-icon.tsx): their size and color.
+
+   A drawing has four steps of one color, brightest to darkest: its line, a
+   middle step, its fill and its deepest step. Without a `tone` it takes them
+   from the text color around it; with one, from its team's tokens.
+
+   A tile that fills with a color turns its icon dark by setting, on itself:
+     --art-line   the outline, and the whole of a line icon
+     --art-mid    the middle step
+     --art-fill   the fill
+     --art-deep   eyes, openings and gaps
+   All four, or none. The rule for filled tiles at the end sets them from one
+   color, `--art-ground`. */
+.role-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1.5em;
+  height: 1.5em;
+  /* A drawing cannot be read smaller than this. */
+  min-width: 24px;
+  min-height: 24px;
+  vertical-align: middle;
+  color: var(--art-line, inherit);
+}
+.role-art {
+  --a: var(--art-line, currentColor);
+  --m: var(--art-mid, color-mix(in srgb, currentColor 52%, var(--slate)));
+  --f: var(--art-fill, color-mix(in srgb, currentColor 22%, var(--slate)));
+  --d: var(--art-deep, var(--ink));
+  overflow: visible;
+}
+.role-icon[data-tone='good'] {
+  color: var(--art-line, var(--good));
+  --m: var(--art-mid, var(--good-line));
+  --f: var(--art-fill, var(--good-deep));
+  --d: var(--art-deep, var(--good-ink));
+}
+.role-icon[data-tone='traveler'] {
+  color: var(--art-line, var(--traveler));
+  --m: var(--art-mid, var(--traveler-line));
+  --f: var(--art-fill, var(--traveler-deep));
+  --d: var(--art-deep, var(--traveler-ink));
+}
+.role-icon[data-tone='evil'] {
+  color: var(--art-line, var(--horror));
+  --m: var(--art-mid, var(--evil-line));
+  --f: var(--art-fill, var(--evil-deep));
+  --d: var(--art-deep, var(--evil-ink));
+}
+.role-icon[data-tone='curse'] {
+  color: var(--art-line, var(--curse));
+  --m: var(--art-mid, var(--curse-line));
+  --f: var(--art-fill, var(--curse-deep));
+  --d: var(--art-deep, var(--curse-ink));
+}
+
+/* A night choice's icon is white for every role: gold could read as a
+   Traveler. */
+.choice-role > .role-icon {
+  color: var(--bright);
+}
+
+/* Filled tiles: a dark drawing on the tile's own color, amber unless the tile
+   names its team. */
+.art-on-fill,
+.place-chip[aria-pressed='true'],
+.role-button:is([aria-pressed='true'], [aria-checked='true']) {
+  --art-line: var(--ink);
+  --art-mid: color-mix(
+    in srgb,
+    var(--art-ground, var(--gold-mid)) 52%,
+    var(--ink)
+  );
+  --art-fill: color-mix(
+    in srgb,
+    var(--art-ground, var(--gold-mid)) 78%,
+    var(--ink)
+  );
+  --art-deep: color-mix(
+    in srgb,
+    var(--art-ground, var(--gold-mid)) 90%,
+    var(--bright)
+  );
+}
+:is(.role-button, .place-chip)[data-team='good'] {
+  --art-ground: var(--good);
+}
+:is(.role-button, .place-chip)[data-team='traveler'] {
+  --art-ground: var(--traveler);
+}
+:is(.role-button, .place-chip)[data-team='evil'] {
+  --art-ground: var(--horror);
+}
+:is(.role-button, .place-chip)[data-team='curse'] {
+  --art-ground: var(--curse);
+}
+
+/* The Storyteller's night order: the icon leads the task's name. */
+.night-list :is(.night-name, h3) > .role-icon {
+  margin-right: 8px;
+}

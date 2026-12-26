@@ -137,9 +137,7 @@ export function TableActionDialog({
                   <button
                     type="button"
                     key={status.key}
-                    className={
-                      status.active ? 'status-active' : 'status-inactive'
-                    }
+                    className={status.active ? 'status-active' : undefined}
                     disabled={
                       sending ||
                       !socket.connected ||

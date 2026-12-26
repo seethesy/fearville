@@ -28,6 +28,17 @@ async function openSetupDecisions(page: Page) {
   return step;
 }
 
+/** The color a token of app/styles/tokens.css paints. */
+const tokenColor = (page: Page, token: string) =>
+  page.evaluate((name) => {
+    const probe = document.createElement('i');
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, token);
+
 const background = (locator: Locator) =>
   locator.evaluate((el) => getComputedStyle(el).backgroundColor);
 
@@ -45,7 +56,7 @@ test('no selects; the Horror is grey as the Executioner’s target and never pic
   const horror = target.getByRole('radio').filter({ hasText: /is the Horror/ });
   await expect(horror).toHaveCount(1);
   await expect(horror).toHaveAttribute('aria-disabled', 'true');
-  expect(await background(horror)).toBe('rgb(36, 36, 40)'); // grey
+  expect(await background(horror)).toBe(await tokenColor(page, '--card')); // grey
   // Its card says why.
   await horror.hover();
   const name = (await horror.getAttribute('aria-label'))!;

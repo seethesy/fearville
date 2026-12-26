@@ -76,7 +76,7 @@ function AnswerDialog({
             {error}
           </p>
         )}
-        <div className="confirmation-actions house-answer">
+        <div className="confirmation-actions">
           <button
             type="button"
             className={

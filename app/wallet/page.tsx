@@ -105,14 +105,14 @@ export default function Wallet() {
     return text('wallet.adjustment');
   }
   return (
-    <HubShell active="Account" title={text('wallet.title')}>
+    <HubShell active="Profile" place="far-hills" title={text('wallet.title')}>
       {!account ? (
-        <>
+        <section className="panel">
           <p>{text('wallet.guest')}</p>
           <AccountPanel />
-        </>
+        </section>
       ) : (
-        <section className="wallet-panel">
+        <section className="panel wallet-panel">
           <h2 aria-live="polite">
             {view
               ? text('wallet.balance', { amount: view.balance })

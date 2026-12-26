@@ -28,10 +28,6 @@
   top: var(--escape-rim);
   width: var(--escape-play);
   height: var(--escape-play);
-  border: 0;
-  padding: 0;
-  background: none;
-  box-shadow: none;
 }
 .escape-piece {
   padding: 0 !important;
@@ -67,6 +63,40 @@
   clip-path: inset(-3px);
   pointer-events: none;
 }
+/* The streaks and dust of a moving block and the light of the ending. Their
+   shapes and motion are in motion.css. */
+.slide-swoosh > b {
+  background: linear-gradient(
+    var(--way),
+    rgb(233 245 234 / 0),
+    rgb(233 245 234 / 0.56) 85%,
+    rgb(233 245 234 / 0)
+  );
+}
+.slide-dust {
+  background: radial-gradient(#dccda9, #b79f7400 70%);
+}
+.escape-ending-glow {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 226 158 / 0.55),
+    rgb(255 226 158 / 0.3) 30%,
+    rgb(255 194 96 / 0.1) 62%,
+    rgb(255 194 96 / 0)
+  );
+}
+.escape-ending-glint {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 250 232),
+    rgb(255 244 212 / 0.95) 14%,
+    rgb(255 226 158 / 0.34) 30%,
+    rgb(255 194 96 / 0)
+  );
+}
+.escape-ending-dust {
+  background: radial-gradient(#e6d6b0, #b79f7400 70%);
+}
 .escape-piece:disabled {
   cursor: default;
 }
@@ -75,7 +105,6 @@
 .lab-viewport {
   container: laboratory / inline-size;
   overflow-x: auto;
-  border-radius: 14px;
 }
 .lab-shelf-rooms .lab-shelves.lab-scene {
   position: relative;
@@ -86,7 +115,7 @@
   aspect-ratio: 9 / 16;
   margin: 0;
   padding: 0;
-  border-radius: 14px;
+  border-radius: var(--shape-panel);
   background: url('/rite/scenes/laboratory-portrait.webp') center / 100% 100%
     no-repeat;
   --vial-width: clamp(44px, 13cqw, 64px);
@@ -108,19 +137,21 @@
   height: 100%;
 }
 .lab-scene .vial.selected {
-  outline: 2px solid #f2d279;
+  border-radius: var(--shape-small);
+  outline: 2px solid var(--gold);
   outline-offset: 3px;
-  background: #1d302933 !important;
+  background: color-mix(in srgb, var(--fire) 16%, transparent) !important;
 }
 .lab-scene .vial > span {
   position: absolute;
   left: 50%;
   top: 100%;
   transform: translateX(-50%);
-  background: #0b1b17df;
-  border-radius: 4px;
-  padding: 1px 5px;
-  font-size: 12px;
+  padding: 1px 7px;
+  border-radius: var(--shape-chip);
+  background: color-mix(in srgb, var(--night) 88%, transparent);
+  color: var(--bright);
+  font: 700 0.9375rem/1.2 var(--font-figures);
 }
 @container laboratory (min-width: 640px) {
   .lab-shelf-rooms .lab-shelves.lab-scene {
@@ -138,7 +169,7 @@
   overflow-x: auto;
   min-width: 0;
   padding-bottom: 8px;
-  scrollbar-color: #b69b5c #14291f;
+  scrollbar-color: var(--edge) var(--well);
 }
 .sphinx-street-content {
   min-width: 560px;
@@ -162,12 +193,12 @@
 .street-cue-west {
   left: 0;
   justify-content: flex-start;
-  background: linear-gradient(to right, rgb(8 18 14 / 0.92), rgb(8 18 14 / 0));
+  background: linear-gradient(to right, var(--night), transparent);
 }
 .street-cue-east {
   right: 0;
   justify-content: flex-end;
-  background: linear-gradient(to left, rgb(8 18 14 / 0.92), rgb(8 18 14 / 0));
+  background: linear-gradient(to left, var(--night), transparent);
 }
 .street-cue > span {
   display: grid;
@@ -175,13 +206,15 @@
   width: 32px;
   height: 32px;
   margin-inline: 4px;
-  border: 1px solid #b69b5c;
+  border: 1.5px solid var(--gold-line);
   border-radius: 50%;
-  background: #14291f;
-  color: #f2d279;
+  background: var(--well);
+  color: var(--gold);
   font-size: 22px;
   line-height: 1;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 2px 8px #0008;
 }
 .street-scroll[data-more-west] .street-cue-west,
 .street-scroll[data-more-east] .street-cue-east {
@@ -217,22 +250,15 @@
 }
 .sphinx-puzzle .town-map {
   padding: 16px;
-  border: 0;
-  border-radius: 0;
-  background: url('/rite/surfaces/sphinx/street@2x.webp') center bottom / 100%
-    auto no-repeat;
+  border-radius: var(--shape-field);
+  background: var(--well) url('/rite/surfaces/sphinx/street@2x.webp') center
+    bottom / 100% auto no-repeat;
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .town-place > .rite-place-art {
   width: 100%;
   height: auto;
   aspect-ratio: 160 / 105;
-}
-.sphinx-puzzle .town-place > strong {
-  font-size: 12px;
-  white-space: normal;
-  letter-spacing: 0.02em;
-  border: 0;
-  background: #10201cdd;
 }
 .sphinx-puzzle .town-spots {
   height: 72px;
@@ -250,29 +276,22 @@
 }
 .sphinx-puzzle .character-token {
   border: 0;
-  background: transparent !important;
+  background: none;
 }
 .sphinx-puzzle .character-token:empty {
-  border: 2px dashed #c1a46d;
+  border: 2px dashed var(--gold-line);
+  background: var(--well);
 }
 .sphinx-puzzle .activity-spot {
-  border-color: #ac955e;
+  border: 2px dashed var(--edge);
   border-radius: 50%;
+  background: var(--well);
 }
 .character-token .rite-art,
 .activity-spot .rite-art,
 .activity-token .rite-art {
   width: 100%;
   height: 100%;
-}
-.sphinx-puzzle .town-street {
-  background: #10211de8;
-  font-size: 12px;
-  text-transform: none;
-  letter-spacing: normal;
-}
-.town-street span:nth-child(2) {
-  background: transparent;
 }
 .sphinx-puzzle .rite-tray {
   border: 18px solid transparent;
@@ -287,9 +306,6 @@
   border-image-slice: 68 fill;
 }
 .sphinx-puzzle .character-tray-card {
-  padding: 0;
-  border: 0;
-  background: none;
   gap: 10px;
 }
 .sphinx-puzzle .rite-tray button {
@@ -300,39 +316,27 @@
   height: 44px;
 }
 .sphinx-puzzle .rite-tray small {
-  font-size: 13px;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .divination-puzzle {
-  padding: 0;
-  border: 0;
-  background: none;
   min-width: 0;
-}
-.divination-puzzle .ritual-tabs button,
-.sphinx-tabs button {
-  background: #173028;
-  border-color: #88774c;
-  color: #e0d4b6;
-}
-.divination-puzzle .ritual-tabs [aria-selected='true'],
-.divination-puzzle .ritual-tabs [aria-pressed='true'],
-.sphinx-tabs [aria-selected='true'],
-.sphinx-tabs [aria-pressed='true'] {
-  background: #d3b16b;
-  color: #16291f;
-  border-color: #efd49a;
 }
 .altar-scene {
   padding: clamp(12px, 3vw, 26px);
-  border-radius: 16px;
   background:
-    linear-gradient(#0d1c174d, #0d1c1766),
+    linear-gradient(
+      color-mix(in srgb, var(--night) 30%, transparent),
+      color-mix(in srgb, var(--night) 40%, transparent)
+    ),
     url('/rite/scenes/altar-portrait.webp') center / cover;
 }
 .altar-scene .altar-control {
-  background: #0b201aeb;
-  border-color: #a28b53;
+  background: color-mix(in srgb, var(--well) 94%, transparent);
+  box-shadow:
+    inset 0 0 0 1.5px var(--edge),
+    0 0 0 2px var(--ink);
 }
 .altar-control > .rite-altar-art {
   width: 100%;
@@ -342,15 +346,6 @@
 .rite-art-control > .rite-altar-art {
   width: 100%;
   height: 100px;
-}
-.divination-puzzle .rite-control-buttons button {
-  font-size: 14px;
-  background: #142b23;
-  border-color: #8d7b51;
-}
-.divination-puzzle .rite-control-buttons [aria-pressed='true'] {
-  color: #18251a;
-  background: #d3b16b;
 }
 .divination-puzzle .rite-offering-slots .bubble-label {
   font-size: 14px;
@@ -416,40 +411,57 @@
 }
 .grimoire-heading h3 {
   margin: 0 0 4px;
-  font-family: Georgia, serif;
+  color: var(--gold);
+  font-size: 1.3125rem;
 }
 .grimoire-heading p {
   margin: 0;
-  color: #c7c4ac;
-  font-size: 14px;
+  color: var(--mute);
+  font-size: 0.875rem;
 }
+/* The book's own tabs, one page each: chips under the section tabs. */
 .grimoire-tabs {
   flex-wrap: nowrap;
   overflow-x: auto;
   padding: 3px 2px 8px;
   gap: 8px;
 }
-.grimoire-tabs button {
+.ritual-tabs.grimoire-tabs button {
   flex: 0 0 auto;
   min-width: 88px;
-  font-size: 14px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
   text-transform: capitalize;
+}
+.ritual-tabs.grimoire-tabs [aria-pressed='true'] {
+  background: var(--amber);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
 }
 .grimoire-reader {
   container: grimoire / inline-size;
   max-height: min(72svh, 800px);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #ac874d #bfa77c;
+  scrollbar-color: var(--edge) var(--well);
 }
 .grimoire-page {
+  /* Lettering on the painted parchment: its ink and its fainter marks. */
+  --parchment-ink: #36251b;
+  --parchment-mark: #856131;
+  --parchment-rule: #94744240;
   --grimoire-row-height: var(--grimoire-narrow-row-height);
   box-sizing: border-box;
   position: relative;
   min-width: 228px;
   padding: 56px 36px;
-  color: #36251b;
-  font-family: Georgia, serif;
+  color: var(--parchment-ink);
   isolation: isolate;
 }
 .grimoire-page::before {
@@ -471,12 +483,9 @@
 .grimoire-page-heading h4 {
   margin: 0;
   padding-top: 8px;
-  font:
-    20px / 26px Georgia,
-    serif;
-  color: #36251b;
+  color: var(--parchment-ink);
+  font: 400 24px/26px var(--font-heading);
   text-transform: capitalize;
-  letter-spacing: normal;
 }
 .grimoire-page-heading > span {
   display: block;
@@ -489,12 +498,7 @@
   box-sizing: border-box;
   height: var(--grimoire-row-height);
   display: block;
-  padding: 0;
-  margin: 0;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid #94744240;
-  border-radius: 0;
+  border-bottom: 1px solid var(--parchment-rule);
 }
 .grimoire-entry > .grimoire-symbols {
   position: absolute;
@@ -518,7 +522,7 @@
   left: 50%;
   top: 58px;
   transform: translateX(-50%);
-  color: #856131;
+  color: var(--parchment-mark);
   font-size: 18px;
   line-height: 24px;
 }
@@ -541,19 +545,19 @@
 .grimoire-entry .grimoire-setting small {
   display: block;
   margin-top: 6px;
-  color: #36251b;
-  font:
-    14px / 18px Georgia,
-    serif;
+  color: var(--parchment-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
   text-align: center;
 }
 .grimoire-setting small > span {
   display: block;
 }
 .grimoire-scroll-hint {
-  font-size: 14px;
-  color: #c7c4ac;
   margin: 10px 0;
+  color: var(--mute);
+  font-size: 0.875rem;
 }
 .grimoire-pagination {
   display: flex;
@@ -561,19 +565,22 @@
 }
 .grimoire-pagination button {
   flex: 1;
-  min-height: 44px;
-  font-size: 14px;
-  color: #eadcbe;
-  border: 1px solid #89764e;
-  background: #173028;
-  border-radius: 8px;
-  padding: 10px;
+  min-height: var(--control-small);
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: var(--button-teal);
+  box-shadow: var(--button-teal-line);
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  line-height: 1.15;
 }
 .grimoire-reader:focus-visible,
 .sphinx-viewport:focus-visible,
 .lab-viewport:focus-visible {
-  outline: 2px solid #f2d279;
-  outline-offset: 3px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 @container grimoire (max-width: 251px) {
   .grimoire-page {
@@ -667,6 +674,7 @@
   .altar-scene .altar-control > :is(h3, h4) {
     grid-area: name;
     margin: 0;
+    font-size: 1.125rem;
   }
   .altar-scene .altar-control > .rite-altar-art {
     grid-area: art;
@@ -712,9 +720,10 @@
     gap: 4px;
   }
   .altar-scene .rite-offering-slots .bubble-label {
-    font-size: 11px;
-    line-height: 1.3;
-    white-space: nowrap;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
   }
   .altar-scene .rite-offering-slots .bubble-row {
     flex-direction: column;
@@ -731,10 +740,23 @@
     padding-inline: 2px;
   }
 }
+/* The narrowest phones: the offerings' painting stands beside their name, so
+   the three slots share the whole width. */
+@media (max-width: 350px) {
+  .altar-scene .altar-control:has(.rite-offering-slots) {
+    grid-template-columns: minmax(0, 1fr) 64px;
+    grid-template-areas:
+      'name art'
+      'pick pick';
+  }
+}
 @media (min-width: 800px) {
   .altar-scene {
     background-image:
-      linear-gradient(#0d1c174d, #0d1c1766),
+      linear-gradient(
+        color-mix(in srgb, var(--night) 30%, transparent),
+        color-mix(in srgb, var(--night) 40%, transparent)
+      ),
       url('/rite/scenes/altar-landscape.webp');
   }
 }

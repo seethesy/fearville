@@ -12,7 +12,7 @@ import { RoleIcon } from '@/components/role-icon';
 import { NotesPlayers } from './players.tsx';
 import { announceNotes, asNotebook, notesKey } from './store.ts';
 
-const colors = ['red', 'yellow', 'green'];
+const states = ['out', 'possible', 'in'];
 const labels = ['Ruled out', 'Possible', 'In play'];
 const TABS = ['players', 'roles', 'text'] as const;
 type NotesTab = (typeof TABS)[number];
@@ -185,8 +185,8 @@ export function PlayerNotes({ game }: { game: GameView }) {
         <TabsContent value="roles" className="panel notes-roles">
           <h2 className="sr-only">Roles</h2>
           <p>
-            Tap to cycle: red (ruled out), yellow (possible), green (in play).
-            All roles start as possible.
+            Tap to cycle: ruled out, possible, in play. All roles start as
+            possible.
           </p>
           {(
             [
@@ -211,7 +211,7 @@ export function PlayerNotes({ game }: { game: GameView }) {
                             type="button"
                             disabled={!ready}
                             key={r.id}
-                            className={`role-pick note-role note-${colors[status]}`}
+                            className={`role-pick notched note-${states[status]}`}
                             aria-label={`${r.name}: ${labels[status]}. Change status`}
                             onClick={() =>
                               update({
@@ -223,7 +223,7 @@ export function PlayerNotes({ game }: { game: GameView }) {
                               })
                             }
                           >
-                            <RoleIcon role={r.id} />
+                            <RoleIcon role={r.id} tone="team" />
                             <strong>{r.name}</strong>
                             <small>{labels[status]}</small>
                           </button>

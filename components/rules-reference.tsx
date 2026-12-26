@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { UiText } from '@/components/ui-text';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { GlossaryText } from '@/components/glossary-text';
-import { RoleIcon } from './role-icon';
+import { CurseIcon, RoleIcon } from './role-icon';
 import { RoleStrength } from './strength-pips';
 import { RiteGuides } from './tutorials/rite-diagram';
 import {
@@ -77,7 +77,8 @@ function RoleCard({
       hidden={!nav.shows(`role-${r.id}`)}
     >
       <h4>
-        <RoleIcon role={r.id} /> <RoleName id={r.id} fallback={r.name} />
+        <RoleIcon role={r.id} tone="team" />{' '}
+        <RoleName id={r.id} fallback={r.name} />
         {r.plus && <PlusBadge />}
       </h4>
       {strength && <RoleStrength id={r.id} script={script as RoleScript} />}
@@ -326,7 +327,8 @@ function ScriptReference({
               hidden={!nav.shows(curseAnchor(script, c.id))}
             >
               <h4>
-                {c.name} · {c.hidden ? 'hidden' : 'shown'}
+                <CurseIcon curse={c.id} tone="team" /> {c.name} ·{' '}
+                {c.hidden ? 'hidden' : 'shown'}
               </h4>
               {strength && <RoleStrength id={c.id} script={script} curse />}
               <p>{c.description}</p>
@@ -465,7 +467,7 @@ export function RulesReference({
                   <button
                     key={tab.id}
                     type="button"
-                    className={tabs.active === tab.id ? 'primary' : 'secondary'}
+                    className="secondary"
                     aria-pressed={tabs.active === tab.id}
                     onClick={() => tabs.onSelect(tab.id)}
                   >

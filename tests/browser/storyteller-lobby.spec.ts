@@ -53,7 +53,7 @@ async function expectOrder(page: Page, names: string[]) {
 /**
  * Where the Players card and its first rows stand on a page scrolled to the
  * top, as a real table shows it (without the Sandbox toolbar), and the top
- * of the phone's floating bar or the bottom of the window.
+ * of the phone's bar or the bottom of the window.
  */
 async function firstRows(page: Page) {
   return page.evaluate(() => {

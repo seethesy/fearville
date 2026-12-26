@@ -1,6 +1,8 @@
 'use client';
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { CurseIcon, RoleIcon } from '@/components/role-icon';
+import { role } from '@/lib/game/types';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { TabsContent } from '@/components/ui/tabs';
 import { type TableContext } from './display.tsx';
@@ -126,7 +128,10 @@ export function StorytellerNight({
             >
               <span className="night-marker" aria-hidden="true" />
               <div className="night-step">
-                <h3>{step.title}</h3>
+                <h3>
+                  {task && <TaskIcon task={task} />}
+                  {step.title}
+                </h3>
                 {concerns.length > 0 && (
                   <ul className="night-concerns" aria-label="Who it concerns">
                     {concerns.map((p) => (
@@ -172,6 +177,14 @@ export function StorytellerNight({
   );
 }
 
+/** The icon of the role or curse a task belongs to; an introduction or the
+ * night's deaths have none. Storyteller only, so it may show the team. */
+function TaskIcon({ task }: { task: NightTask }) {
+  if (task.role && role(task.role))
+    return <RoleIcon role={task.role} tone="team" />;
+  return <CurseIcon curse={task.role ?? ''} tone="team" />;
+}
+
 /** A task in the order that is not the current step: done, or to come. */
 function NightRow({ task }: { task: NightTask }) {
   return (
@@ -179,7 +192,10 @@ function NightRow({ task }: { task: NightTask }) {
       <span className="night-marker" aria-hidden="true">
         {task.done && <Check />}
       </span>
-      <span className="night-name">{task.name}</span>
+      <span className="night-name">
+        <TaskIcon task={task} />
+        {task.name}
+      </span>
       {task.done && <small>Done</small>}
     </li>
   );

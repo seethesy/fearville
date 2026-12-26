@@ -1,0 +1,63 @@
+// The drawn role and curse icons (components/role-art.ts), and who may color
+// one by its team (components/role-icon.tsx).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { CURSE_ART, ROLE_ART } from '../components/role-art.ts';
+import { ALL_ROLES, CURSES, HOF_ROLES } from '../lib/game/types.ts';
+
+const root = new URL('../', import.meta.url);
+const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
+
+void test('every Horrors of Fearville role and every curse has a drawing', () => {
+  assert.deepEqual(
+    Object.keys(ROLE_ART).sort(),
+    HOF_ROLES.map((r) => r.id).sort(),
+  );
+  assert.deepEqual(
+    Object.keys(CURSE_ART).sort(),
+    CURSES.map((c) => c.id).sort(),
+  );
+  for (const [id, shapes] of Object.entries({ ...ROLE_ART, ...CURSE_ART })) {
+    assert.ok(shapes.length, id);
+    for (const [paint, d] of shapes) {
+      assert.match(paint, /^[amfd-]{2}$/, id);
+      assert.match(d, /^M/, id);
+    }
+  }
+});
+
+void test('every other role, retired ones included, has a line icon', () => {
+  const icons = read('components/role-icon.tsx');
+  for (const { id } of ALL_ROLES)
+    if (!ROLE_ART[id])
+      assert.match(icons, new RegExp(`\\n  ${id}:`), `${id} icon`);
+});
+
+void test('only screens where the viewer knows the team color an icon by it', () => {
+  const files = ['app', 'components'].flatMap((folder) =>
+    readdirSync(new URL(folder, root), { recursive: true, encoding: 'utf8' })
+      .filter((path) => path.endsWith('.tsx'))
+      .map((path) => `${folder}/${path.replaceAll('\\', '/')}`),
+  );
+  assert.deepEqual(
+    files
+      .filter((path) =>
+        /<(?:Role|Curse)Icon[^>]*tone=(?!"neutral")/.test(read(path)),
+      )
+      .sort(),
+    [
+      // The Storyteller's night order, placement chips, pills and cards.
+      'app/table/page/night-tasks.tsx',
+      // Every role of the script, in Notes: no player is named beside one.
+      'components/player-notes/notebook.tsx',
+      'components/role-assignment-palette.tsx',
+      'components/role-button.tsx',
+      'components/role-card.tsx',
+      // The viewer's own card, which names their team.
+      'components/role-reveal-card.tsx',
+      // Every role of the script, in Rules.
+      'components/rules-reference.tsx',
+    ],
+  );
+});

@@ -1,5 +1,5 @@
 'use client';
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { Volume2, VolumeOff } from 'lucide-react';
 import { useAccount } from './hub/account-context';
 import { playSound } from './hub/sound';
@@ -51,6 +51,7 @@ function SoundControl({ kind }: { kind: SoundKind }) {
         min="0"
         max="100"
         value={volume}
+        style={{ '--fill': `${volume}%` } as CSSProperties}
         onChange={(e) => {
           const next = Number(e.target.value);
           changeSound((settings) => withVolume(settings, kind, next));

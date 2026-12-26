@@ -53,6 +53,8 @@ export async function passTime(page: Page, ms: number) {
         open.evaluate((by) => {
           for (const animation of document.getAnimations()) {
             if (animation.playState !== 'running') continue;
+            // One that follows the scroll position does not run on time.
+            if (animation.timeline !== document.timeline) continue;
             const at = Number(animation.currentTime) + by;
             const end = animation.effect?.getComputedTiming().endTime;
             if (at >= Number(end)) animation.finish();

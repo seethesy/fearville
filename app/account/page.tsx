@@ -41,10 +41,19 @@ type View = {
     ref?: string | null;
   }[];
 };
+/** The tab the address names. The page renders only in the browser, once the
+    account is known. */
+function openingTab() {
+  const tab =
+    typeof location === 'undefined'
+      ? null
+      : new URLSearchParams(location.search).get('tab');
+  return tab === 'history' || tab === 'settings' ? tab : 'profile';
+}
 export default function Account() {
   const { state, refresh, error: accountError } = useAccount();
   const [view, setView] = useState<View | null>(null),
-    [tab, setTab] = useState('profile'),
+    [tab, setTab] = useState(openingTab),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [deleting, setDeleting] = useState(false),
@@ -54,15 +63,8 @@ export default function Account() {
   useSectionTutorial(tab === 'history' ? 'stats' : 'account');
   useEffect(() => {
     const timer = setTimeout(() => {
-      const query = new URLSearchParams(location.search);
-      setTab(
-        query.get('tab') === 'history'
-          ? 'history'
-          : query.get('tab') === 'settings'
-            ? 'settings'
-            : 'profile',
-      );
-      if (query.get('error')) setError(query.get('error')!);
+      const problem = new URLSearchParams(location.search).get('error');
+      if (problem) setError(problem);
     }, 0);
     return () => clearTimeout(timer);
   }, []);
@@ -103,13 +105,14 @@ export default function Account() {
   }
   return (
     <HubShell
-      active="Account"
+      active="Profile"
+      place={tab === 'profile' ? 'lake' : 'far-hills'}
       title={
         tab === 'settings' ? 'Your preferences.' : 'Your place in the town.'
       }
     >
       <TrustBalance />
-      <fieldset className="account-tabs" aria-label="Account sections">
+      <fieldset className="account-tabs tab-row" aria-label="Account sections">
         <button
           className={tab === 'profile' ? 'active' : ''}
           onClick={() => selectTab('profile')}
@@ -182,7 +185,7 @@ export default function Account() {
                         </small>
                       </div>
                       <button
-                        className="primary"
+                        className="secondary"
                         disabled={busy}
                         onClick={() => void act('resume', s.id)}
                       >
@@ -211,7 +214,7 @@ export default function Account() {
                   </p>
                   {view.ratings.length ? (
                     view.ratings.map((r, i) => (
-                      <article className="friend-row" key={i}>
+                      <article className="friend-row rating-row" key={i}>
                         <div>
                           <strong>{'★'.repeat(r.stars)}</strong>
                           <small>

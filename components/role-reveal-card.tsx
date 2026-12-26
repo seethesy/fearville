@@ -117,7 +117,7 @@ export function RoleRevealCard({
         <div className="role-reveal-card">
           <div className="role-reveal-turn">
             <div
-              className="role-reveal-side role-reveal-back"
+              className="role-reveal-side notched"
               aria-hidden={faceShown || undefined}
               inert={faceShown || undefined}
             >
@@ -126,7 +126,7 @@ export function RoleRevealCard({
               <p className="role-reveal-note">Keep your screen to yourself.</p>
             </div>
             <div
-              className="role-reveal-side role-reveal-face"
+              className="role-reveal-side notched role-reveal-face"
               aria-hidden={!faceShown || undefined}
               inert={!faceShown || undefined}
             >
@@ -135,7 +135,8 @@ export function RoleRevealCard({
                   <div id={faceId} className="role-reveal-details">
                     {character.id && (
                       <span className="role-reveal-icon">
-                        <RoleIcon role={character.id} />
+                        {/* The viewer's own role, whose team the card names. */}
+                        <RoleIcon role={character.id} tone="team" />
                         {/* A role with no night choice card shows its
                             ability's mark here, still. */}
                         {revealKind(character.id) && (

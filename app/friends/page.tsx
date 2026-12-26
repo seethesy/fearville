@@ -250,7 +250,7 @@ export default function Friends() {
                     {person(a)}
                     <div className="row-actions">
                       <button
-                        className="primary"
+                        className="confirmation-yes"
                         disabled={busy}
                         onClick={() =>
                           void act({ action: 'accept', account: a.id })

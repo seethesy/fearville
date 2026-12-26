@@ -36,7 +36,7 @@ export function PlayerDetails({
           : (recap.players.find((p) => p.id === id)?.name ?? id);
   return (
     <Tabs defaultValue="history" className="recap-detail-tabs">
-      <TabsList aria-label="Player recap">
+      <TabsList variant="line" aria-label="Player recap">
         <TabsTrigger value="history">History</TabsTrigger>
         <TabsTrigger value="notes">Notes</TabsTrigger>
         <TabsTrigger value="messages">Messages</TabsTrigger>

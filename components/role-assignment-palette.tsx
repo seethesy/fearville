@@ -7,7 +7,7 @@ import { useId, type DragEvent, type ReactNode } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { curseDef, role } from '@/lib/game/types';
 import { toneOf } from './bubble-picker-model';
-import { RoleIcon } from './role-icon';
+import { CurseIcon, RoleIcon } from './role-icon';
 
 /** A role or curse the Storyteller holds: `from` is its seat's player id, or '' in To place. */
 export type PlaceItem = { kind: 'role' | 'curse'; id: string; from: string };
@@ -65,7 +65,11 @@ export function PlaceChip({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >
-      {item.kind === 'role' && <RoleIcon role={item.id} />}
+      {item.kind === 'role' ? (
+        <RoleIcon role={item.id} tone="team" />
+      ) : (
+        <CurseIcon curse={item.id} tone="team" />
+      )}
       <span>{placeName(item)}</span>
     </button>
   );
