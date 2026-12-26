@@ -19,8 +19,8 @@
       - radio /Player \d+/
   - button "Copy table code QAVOTQ"
   - text: Day 1
+  - group: /\d+ alive/
   - heading "Voting" [level=1]
-  - group: /Horrors of Fearville Plus · \d+ players · \d+ alive/
   - tabpanel "Game":
     - heading "Execute Player 2?" [level=2]
     - paragraph: Nominated by Player 1

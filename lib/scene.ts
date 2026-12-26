@@ -1,6 +1,9 @@
+import type { Phase } from './game/types.ts';
+
 // Where a page stands in the moonlit town: the places, the moon's spot in
-// each, and the place this tab was in last. The drawing is
-// components/scene.tsx; rules: docs/design-standards.md, Scenes.
+// each, the place of each phase at a table, and the place this tab was in
+// last. The drawing is components/scene.tsx; rules: docs/design-standards.md,
+// Scenes.
 
 export type Place =
   | 'gate'
@@ -8,12 +11,17 @@ export type Place =
   | 'campfire'
   | 'signpost'
   | 'lake'
-  | 'far-hills';
+  | 'far-hills'
+  | 'square'
+  | 'night'
+  | 'day'
+  | 'court';
 
 /**
  * The moon in each place: its middle (x, y) in a picture 390 wide, and its
  * size next to the lake's, the largest. Over the dark hill it is just out of
- * sight above the page.
+ * sight above the page. The day and the court are painted sky and all: their
+ * moon is behind the picture, small, and rises from there at night.
  */
 export const MOON: Record<Place, readonly [number, number, number]> = {
   gate: [195, 146, 0.55],
@@ -22,6 +30,10 @@ export const MOON: Record<Place, readonly [number, number, number]> = {
   signpost: [134, 82, 0.26],
   lake: [195, 240, 1],
   'far-hills': [340, 40, 0.17],
+  square: [195, 142, 0.2],
+  night: [196, 166, 0.28],
+  day: [290, 60, 0.2],
+  court: [300, 80, 0.2],
 };
 
 /** The place behind each main destination (`active` in the hub's shell). */
@@ -36,6 +48,27 @@ const DESTINATIONS: Record<string, Place> = {
 /** The place of a page: its own, else its destination's, else the far hills. */
 export function placeOf(active: string, own?: Place): Place {
   return own ?? DESTINATIONS[active] ?? 'far-hills';
+}
+
+/**
+ * The place of a table's phase. It follows the phase alone, so everyone at a
+ * table stands in the same place and it tells nothing about a player.
+ */
+const PHASE_PLACES: Record<Phase, Place> = {
+  lobby: 'square',
+  night: 'night',
+  discovery: 'day',
+  discussion: 'day',
+  nomination: 'court',
+  defense: 'court',
+  voting: 'court',
+  dayReview: 'court',
+  ended: 'square',
+};
+
+/** The place behind a table; the Storyteller prepares a game by night. */
+export function tablePlace(phase: Phase, setup = false): Place {
+  return phase === 'lobby' && setup ? 'night' : PHASE_PLACES[phase];
 }
 
 /** How long a change of place takes, in milliseconds. */

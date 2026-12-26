@@ -1,9 +1,11 @@
-// The phase banner: one title band, the same for the Storyteller and players,
-// with the table code (in the lobby the Storyteller's seated count beside
-// it), the day, the phase as the headline, the table's facts
-// and, only while a timer runs or is paused, a clock ring. On a phone it
-// leaves the screen to the phase: the top row and the banner together take
-// at most a fifth of a 390×844 screen.
+// What stands over a table's scene, the same for the Storyteller and players:
+// the table code (in the lobby the Storyteller's seated count beside it), the
+// day and the head count in one row, then the phase as the page's title with
+// nothing under it. Only while a timer runs or is paused, a clock: on a phone
+// in the top row, on a PC left of the title. On a phone the top row and the
+// title together take at most a fifth of a 390×844 screen. The scene follows
+// the phase, and the table's other pages keep it as a strip behind their own
+// title, with the way back to the game.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
@@ -12,6 +14,7 @@ import {
   closesAfterDone,
   controlTime,
   motionOn,
+  openTab,
   passTime,
   skipTutorials,
   viewAs,
@@ -20,7 +23,8 @@ import {
 
 const banner = (page: Page) => page.locator('.phase-banner');
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
-const ring = (page: Page) => page.getByRole('timer');
+const clock = (page: Page) => page.getByRole('timer');
+const scene = (page: Page) => page.locator('.scene');
 const code = (page: Page) =>
   page.getByRole('button', { name: /^Copy table code [A-Z0-9]{6}$/ });
 
@@ -58,14 +62,14 @@ async function bannerBottom(page: Page) {
 }
 
 const PHASES = [
-  ['lobby', 'Lobby', null],
-  ['night-1', 'Night 1', null],
-  ['discovery', 'Discovery', 'Day 1'],
-  ['discussion', 'Discussion', 'Day 1'],
-  ['nomination', 'Nominations', 'Day 1'],
-  ['defense', 'Defense', 'Day 1'],
-  ['voting', 'Voting', 'Day 1'],
-  ['day-review', 'Execution review', 'Day 1'],
+  ['lobby', 'Lobby', null, 'square'],
+  ['night-1', 'Night 1', null, 'night'],
+  ['discovery', 'Discovery', 'Day 1', 'day'],
+  ['discussion', 'Discussion', 'Day 1', 'day'],
+  ['nomination', 'Nominations', 'Day 1', 'court'],
+  ['defense', 'Defense', 'Day 1', 'court'],
+  ['voting', 'Voting', 'Day 1', 'court'],
+  ['day-review', 'Execution review', 'Day 1', 'court'],
 ] as const;
 
 test.describe('phone', () => {
@@ -78,13 +82,14 @@ test.describe('phone', () => {
     await skipTutorials(page);
     await closeNightPopups(page);
     const limit = PHONE.height * 0.2;
-    for (const [fixture, title, day] of PHASES) {
+    for (const [fixture, title, day, place] of PHASES) {
       await open(page, fixture);
       await expect(heading(page)).toHaveText(title);
+      await expect(scene(page)).toHaveAttribute('data-place', place);
       if (day) await expect(banner(page)).toContainText(day);
       await expect(code(page)).toBeVisible();
-      // Sandbox tables run no timers: no ring and nothing in its place.
-      await expect(ring(page)).toHaveCount(0);
+      // Sandbox tables run no timers: no clock and nothing in its place.
+      await expect(clock(page)).toHaveCount(0);
       // In the lobby the Storyteller's banner adds the seated count, which
       // opens the players list; the rest reads the same for everyone.
       const seated = banner(page).locator('.phase-seated');
@@ -100,6 +105,7 @@ test.describe('phone', () => {
 
       await viewAs(page, 'Player 3');
       await expect(heading(page)).toHaveText(title);
+      await expect(scene(page)).toHaveAttribute('data-place', place);
       await expect(seated).toHaveCount(0);
       await expect.poll(() => banner(page).innerText()).toBe(storyteller);
       expect(await bannerBottom(page), `${fixture}, player`).toBeLessThan(
@@ -116,58 +122,69 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('the code, the headline and the facts read in order, and the facts open the role counts', async ({
+    test('the code, the facts and the headline read in order, and the facts open the script and the role counts', async ({
       page,
     }) => {
       await skipTutorials(page);
       await open(page, 'discussion');
       const chip = code(page);
       const facts = banner(page).locator('summary');
-      await expect(facts).toHaveText(
-        /^Horrors of Fearville( Plus)? · \d+ players · \d+ alive$/,
-      );
+      await expect(facts).toHaveText(/^\d+ alive$/);
 
       // Keyboard focus moves from the code to the facts, as the eye does.
-      await chip.focus();
-      await page.keyboard.press('Tab');
-      await expect(facts).toBeFocused();
+      // (A tutorial that opens and is skipped in between takes the focus.)
+      await expect(async () => {
+        await chip.focus();
+        await page.keyboard.press('Tab');
+        await expect(facts).toBeFocused({ timeout: 1_000 });
+      }).toPass();
       const [chipBox, titleBox, factsBox] = await Promise.all([
         chip.boundingBox(),
         heading(page).boundingBox(),
         facts.boundingBox(),
       ]);
+      expect(chipBox!.x).toBeLessThan(factsBox!.x);
       expect(chipBox!.y).toBeLessThan(titleBox!.y);
-      expect(titleBox!.y).toBeLessThan(factsBox!.y);
+      expect(factsBox!.y).toBeLessThan(titleBox!.y);
 
       // The role counts open under the facts, at a readable size.
       const setup = banner(page).locator('.phase-setup');
       await expect(setup).toBeHidden();
       await page.keyboard.press('Enter');
       await expect(setup).toBeVisible();
-      await expect(setup).toHaveText(/^(Standard|Custom) setup: \d+ Villager/);
+      await expect(setup).toHaveText(
+        /^Horrors of Fearville( Plus)? · \d+ players · \d+ alive(Standard|Custom) setup: \d+ Villager/,
+      );
       const size = await setup.evaluate((el) =>
         parseFloat(getComputedStyle(el).fontSize),
       );
       expect(size).toBeGreaterThanOrEqual(12);
     });
 
-    test('a running timer shows a ring with the time left, a paused one says so, and the Storyteller keeps the timer controls', async ({
+    test('a running timer shows the time left in equal-width figures, a paused one a pause mark, and the Storyteller keeps the timer controls', async ({
       page,
     }) => {
       await skipTutorials(page);
       const timer = { deadline: 95, remaining: 95 };
       await withTimer(page, () => timer);
       await open(page, 'discussion');
-      await expect(ring(page)).toBeVisible();
-      await expect(ring(page)).toHaveText(/^1:3\d$/);
-      await expect(ring(page)).toHaveAttribute('aria-label', /^Time left: /);
-      await expect(banner(page)).not.toContainText('Paused');
-      // The ring stands left of the headline.
-      const [ringBox, titleBox] = await Promise.all([
-        ring(page).boundingBox(),
+      await expect(clock(page)).toBeVisible();
+      await expect(clock(page)).toHaveText(/^1:3\d$/);
+      await expect(clock(page)).toHaveAttribute('aria-label', /^Time left: /);
+      await expect(clock(page).locator('.lucide-hourglass')).toBeVisible();
+      await expect(clock(page).locator('strong')).toHaveCSS(
+        'font-variant-numeric',
+        /tabular-nums/,
+      );
+      // The clock stands above the headline on a phone, else left of it.
+      const [clockBox, titleBox] = await Promise.all([
+        clock(page).boundingBox(),
         heading(page).boundingBox(),
       ]);
-      expect(ringBox!.x + ringBox!.width).toBeLessThanOrEqual(titleBox!.x);
+      if (viewport === PHONE)
+        expect(clockBox!.y + clockBox!.height).toBeLessThanOrEqual(titleBox!.y);
+      else
+        expect(clockBox!.x + clockBox!.width).toBeLessThanOrEqual(titleBox!.x);
       await expect(
         page.getByRole('button', { name: 'Pause timer' }),
       ).toBeVisible();
@@ -180,14 +197,53 @@ for (const [label, viewport] of [
       timer.deadline = 0;
       timer.remaining = 42;
       await page.reload();
-      await expect(ring(page)).toHaveText('0:42');
-      await expect(banner(page)).toContainText('Paused');
-      await expect(ring(page)).toHaveAttribute('aria-label', 'Paused: 0:42');
+      await expect(clock(page)).toHaveText('0:42');
+      await expect(clock(page).locator('.lucide-pause')).toBeVisible();
+      await expect(clock(page)).toHaveAttribute('aria-label', 'Paused: 0:42');
       // Stop rewriting views before the page closes: a poll still in flight
       // would otherwise read a response that closing the page disposed.
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
   });
+
+test('the table’s other pages keep the scene as a strip behind their title and lead back to the game', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await skipTutorials(page);
+  await open(page, 'nomination');
+  await expect(scene(page)).not.toHaveAttribute('data-strip');
+  const full = (await scene(page).boundingBox())!.height;
+  for (const name of [
+    'Seats',
+    'Messages',
+    'Session Recap',
+    'Rules',
+    'Controls',
+  ]) {
+    await openTab(page, name);
+    await expect(heading(page)).toHaveText(name);
+    await expect(scene(page)).toHaveAttribute('data-place', 'court');
+    await expect(scene(page)).toHaveAttribute('data-strip');
+    expect((await scene(page).boundingBox())!.height).toBeLessThan(full / 2);
+    await page
+      .getByRole('button', { name: 'Nominations, back to the game' })
+      .click();
+    await expect(heading(page)).toHaveText('Nominations');
+  }
+});
+
+test('the Storyteller prepares the game by night while the players wait in the square', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await skipTutorials(page);
+  await open(page, 'lobby');
+  await openTab(page, 'Setup');
+  await expect(scene(page)).toHaveAttribute('data-place', 'night');
+  await viewAs(page, 'Player 3');
+  await expect(scene(page)).toHaveAttribute('data-place', 'square');
+});
 
 // By day a phase change animates the banner's title: the old title rises
 // out as a ghost no pointer reaches, the new one rises in, within about

@@ -18,8 +18,8 @@
       - radio /Player \d+/
       - radio /Player \d+/
   - button "Copy table code QALOBY"
+  - group: /\d+ players/
   - heading "Lobby" [level=1]
-  - group: /Horrors of Fearville Plus · \d+ players/
   - tabpanel "Lobby":
     - region "The table":
       - heading "The table" [level=2]

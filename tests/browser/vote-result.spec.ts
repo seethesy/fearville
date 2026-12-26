@@ -181,7 +181,7 @@ for (const [label, viewport] of [
       // The table's clock is the same on both.
       const clock = async (p: Page) => {
         const [m, s] = /(\d+):(\d\d)/
-          .exec(await p.locator('.phase-band').innerText())!
+          .exec(await p.getByRole('timer').innerText())!
           .slice(1)
           .map(Number);
         return m * 60 + s;

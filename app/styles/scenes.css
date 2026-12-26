@@ -1,6 +1,5 @@
-/* The drawn scene behind a page outside a table (components/scene.tsx). It
-   lies under everything, straight on the body, and scrolls away with the
-   page. All measures are in picture pixels, 390 across: `--u` is the size of
+/* The drawn scene behind a page or a table (components/scene.tsx). It lies
+   under everything, straight on the body, and scrolls away with the page. All measures are in picture pixels, 390 across: `--u` is the size of
    one. A phone shows the picture edge to edge; a wider screen stops at one
    and a half times that size and carries the picture on to both sides, so
    nothing stretches. */
@@ -18,6 +17,10 @@
   background: var(--night);
   pointer-events: none;
   user-select: none;
+}
+/* A low strip behind the title of a table's other pages. */
+.scene[data-strip] {
+  height: min(calc(210 * var(--u)), 100dvh);
 }
 /* The night sky: tokens alone, so it stands when a picture does not load. */
 .scene-sky {
@@ -139,6 +142,39 @@
 .scene-picture[data-place='far-hills'] {
   --side-top: calc(-110 * var(--u));
 }
+/* The files of a table's places start at the picture's edge, so only the
+   left one is mirrored. */
+.scene-picture[data-place='square'] {
+  --side: url('/scenes/square-left.webp');
+  --side-right: url('/scenes/square-right.webp');
+}
+.scene-picture[data-place='night'] {
+  --side: url('/scenes/night-side.webp');
+  --side-right: url('/scenes/night-side.webp');
+}
+.scene-picture[data-place='day'] {
+  --side: url('/scenes/day-left.webp');
+  --side-right: url('/scenes/day-right.webp');
+}
+.scene-picture[data-place='court'] {
+  --side: url('/scenes/court-left.webp');
+  --side-right: url('/scenes/court-right.webp');
+}
+.scene-picture:is(
+    [data-place='square'],
+    [data-place='night'],
+    [data-place='day'],
+    [data-place='court']
+  )
+  .scene-side-right {
+  background-image: var(--side-right);
+  transform: none;
+}
+.scene-ground {
+  position: absolute;
+  inset: calc(var(--y) * var(--u)) -100vw 0;
+  background: var(--night);
+}
 /* The street under the shop signs is dark. */
 .scene-picture[data-place='signpost']::before {
   content: '';
@@ -165,6 +201,25 @@
   background: linear-gradient(
     color-mix(in srgb, var(--night) 64%, transparent) 46%,
     color-mix(in srgb, var(--night) 40%, transparent) 64%,
+    var(--night)
+  );
+}
+/* A table's top row and its cards stand on the picture: darker at the top
+   edge alone, so the sky behind the phase's name stays clear. */
+.table-shell > .scene .scene-dim {
+  background: linear-gradient(
+    color-mix(in srgb, var(--night) 58%, transparent),
+    color-mix(in srgb, var(--night) 34%, transparent) 54px,
+    color-mix(in srgb, var(--night) 10%, transparent) 130px,
+    color-mix(in srgb, var(--night) 12%, transparent) 46%,
+    color-mix(in srgb, var(--night) 44%, transparent) 70%,
+    var(--night)
+  );
+}
+.table-shell > .scene[data-strip] .scene-dim {
+  background: linear-gradient(
+    color-mix(in srgb, var(--night) 62%, transparent),
+    color-mix(in srgb, var(--night) 48%, transparent) 40%,
     var(--night)
   );
 }
@@ -220,6 +275,53 @@
 }
 .scene-flames path:nth-child(3) {
   fill: var(--gold-top);
+}
+.scene-sun {
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--bright) 70%, var(--traveler-text)) 20.4%,
+      transparent 21%
+    ),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--gold-top) 75%, transparent),
+      color-mix(in srgb, var(--gold-top) 32%, transparent) 25%,
+      transparent 50%
+    );
+}
+.scene-eyelids path {
+  fill: color-mix(in srgb, var(--traveler-text) 82%, var(--ink));
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.scene-eyelids path + path {
+  fill: none;
+  stroke: var(--amber);
+  stroke-linecap: round;
+}
+.scene-eyelids g {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+}
+.scene-flock {
+  position: absolute;
+  inset: 0;
+}
+.scene-bird :is(i, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.scene-bird svg {
+  overflow: visible;
+  fill: var(--well);
+}
+.scene-bird path {
+  transform-box: view-box;
+  transform-origin: 20px 14px;
 }
 .scene-spark {
   border-radius: 50%;
@@ -288,6 +390,19 @@
   }
   & .scene-spark {
     animation: scene-spark 3.4s linear var(--late, 0s) infinite;
+  }
+  & .scene-eyelids g {
+    animation: scene-blink 9s linear infinite;
+  }
+  & .scene-bird {
+    animation: scene-glide-across var(--glide) ease-in-out -3s infinite
+      alternate;
+  }
+  & .scene-bird i {
+    animation: scene-glide-down var(--glide) ease-in-out -6s infinite alternate;
+  }
+  & .scene-bird path {
+    animation: scene-wingbeat 2.6s ease-in-out infinite;
   }
   /* The sky follows the page at about a fifth of its speed. */
   @supports (animation-timeline: scroll()) {
@@ -381,6 +496,56 @@
   33%,
   83% {
     transform: scale(1.05, 0.93) skewX(3deg);
+  }
+}
+@keyframes scene-blink {
+  0%,
+  30%,
+  32.8%,
+  70%,
+  72.8%,
+  74%,
+  76.8%,
+  100% {
+    transform: scaleY(0);
+  }
+  30.9%,
+  31.8%,
+  70.9%,
+  71.8%,
+  74.9%,
+  75.8% {
+    transform: scaleY(1);
+  }
+}
+@keyframes scene-glide-across {
+  from {
+    transform: translateX(calc(var(--across) * -1 * var(--u)));
+  }
+  to {
+    transform: translateX(calc(var(--across) * var(--u)));
+  }
+}
+@keyframes scene-glide-down {
+  from {
+    transform: translateY(calc(var(--down) * -1 * var(--u)));
+  }
+  to {
+    transform: translateY(calc(var(--down) * var(--u)));
+  }
+}
+@keyframes scene-wingbeat {
+  0%,
+  14%,
+  28%,
+  42%,
+  100% {
+    transform: none;
+  }
+  7%,
+  21%,
+  35% {
+    transform: scaleY(-0.6);
   }
 }
 @keyframes scene-spark {

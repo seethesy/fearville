@@ -17,9 +17,9 @@
       - radio /Player \d+/
       - radio /Player \d+/
       - radio /Player \d+/ [checked]
+  - button "Night 2, back to the game"
   - button "Copy table code QANGTW"
-  - heading "Night 2" [level=1]
-  - group: /Horrors of Fearville Plus · \d+ players · \d+ alive/
+  - heading "Notes" [level=1]
   - status:
     - strong: Your night choice is waiting.
     - button "Go to Tonight"

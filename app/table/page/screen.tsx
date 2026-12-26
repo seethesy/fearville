@@ -6,10 +6,11 @@ import { NightIntroduction } from '@/components/night-introduction';
 import { SphinxGlimpse } from '@/components/sphinx-glimpse';
 import { GameEndPopup, SessionRecaps } from '@/components/session-recap';
 import { AvatarPicker } from '@/components/avatar-picker';
-import { TableAtmosphere } from '@/components/table-atmosphere';
+import { TableEffects } from '@/components/table-effects';
+import { Scene } from '@/components/scene';
+import { tablePlace } from '@/lib/scene';
 import { playsTableMusic } from '@/lib/sound/music';
 import { SettingsPanel } from '@/components/hub/settings';
-import { BubblePicker } from '@/components/bubble-picker';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import {
   Dialog,
@@ -40,7 +41,8 @@ import { TableSeats } from './seats.tsx';
 import { SetupTab } from './setup-tab.tsx';
 import { StorytellerControls } from './controls.tsx';
 import { TableActionDialog } from './dialog.tsx';
-import { PhaseBanner } from './banner.tsx';
+import { PhaseBanner, TableClock } from './banner.tsx';
+import { PointOfView } from './point-of-view.tsx';
 import { TableMoments } from './moments.tsx';
 import { TableSounds } from './sounds.tsx';
 import { useTonight } from './night.tsx';
@@ -107,6 +109,8 @@ export function TableScreen({
 }: TableContext) {
   const tonight = useTonight(game, now + offset);
   useTabChange(tab, openPanels);
+  // The Storyteller's setup steps, before the game.
+  const setup = game.host && game.phase === 'lobby' && tab === 'seats';
   // The private conversations every table has, told when they are on screen.
   const messages = (active: boolean) => (
     <TableMessages
@@ -123,10 +127,7 @@ export function TableScreen({
   return (
     <TableActions.Provider value={socket.fetch}>
       <TableOnline.Provider value={socket.connected}>
-        <TableAtmosphere
-          night={game.phase === 'night'}
-          music={playsTableMusic(game)}
-        >
+        <TableEffects music={playsTableMusic(game)}>
           <TableTutorials
             game={game}
             tab={tab}
@@ -142,7 +143,20 @@ export function TableScreen({
             <NavShell
               className={`table-shell ${game.host ? 'host-table' : 'player-table'}`}
               sideClassName="table-header"
-              brand={<Brand />}
+              backdrop={
+                <Scene
+                  place={tablePlace(game.phase, setup)}
+                  strip={tab !== 'flow' && !setup}
+                />
+              }
+              brand={
+                // A phone's top row has the clock where the mark was.
+                compact && timer ? (
+                  <TableClock timer={timer} clock={clock} />
+                ) : (
+                  <Brand />
+                )
+              }
               context={<TableSeatLines {...{ game, name }} />}
               nav={
                 <TableNavigation {...{ game, compact, tab, setActiveTab }} />
@@ -152,55 +166,24 @@ export function TableScreen({
                 <TableButtons {...{ game, setSettingsOpen, ownGuide }} />
               }
             >
-              {(game.sandboxHost || game.observer) && (
-                <section
-                  className="panel sandbox-toolbar"
-                  aria-label={
-                    game.observer
-                      ? 'Observer point of view'
-                      : 'Sandbox point of view'
-                  }
-                >
-                  <div>
-                    <strong>
-                      {sandboxPov === 'host'
-                        ? 'Storyteller view'
-                        : `Viewing as ${name(sandboxPov)}`}
-                    </strong>
-                    <p className="sandbox-status">
-                      {game.observer
-                        ? 'Observing a live table · read-only'
-                        : 'Sandbox · timers disabled'}
-                    </p>
-                  </div>
-                  <BubblePicker
-                    label="Point of view"
-                    kind="plain"
-                    options={[
-                      { value: 'host', label: 'Storyteller' },
-                      ...game.players
-                        .filter((player) =>
-                          game.observer ? !player.departed : player.dummy,
-                        )
-                        .map((player) => ({
-                          value: player.id,
-                          label: player.name,
-                        })),
-                    ]}
-                    value={sandboxPov}
-                    onChange={(pov) => {
-                      setSelected(null);
-                      setSandboxPov(pov);
-                    }}
-                  />
-                </section>
-              )}
+              <PointOfView
+                {...{ game, name, sandboxPov, setSandboxPov, setSelected }}
+              />
               <TableConnectionBanner
                 phase={socket.phase}
                 retry={socket.retry}
               />
               <PhaseBanner
-                {...{ game, timer, clock, button, refresh, tab, setActiveTab }}
+                {...{
+                  game,
+                  timer,
+                  clock,
+                  button,
+                  refresh,
+                  tab,
+                  setActiveTab,
+                  compact,
+                }}
               />
               <DiscoveryWarning game={game} />
               <HouseRequests
@@ -431,7 +414,7 @@ export function TableScreen({
               </Dialog>
             </NavShell>
           </Tabs>
-        </TableAtmosphere>
+        </TableEffects>
       </TableOnline.Provider>
     </TableActions.Provider>
   );

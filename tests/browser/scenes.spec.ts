@@ -1,11 +1,13 @@
-// The drawn scene behind each page outside a table: which place a page stands
+// The drawn scene behind each page and table: which place a page stands
 // in, that a page load carries the moon on from the page before, how heavy a
 // scene is, and that a page works without its pictures.
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
+  closeNightPopups,
   motionOn,
+  openFixture,
   PHONE,
   SMALL_PHONE,
   skipTutorials,
@@ -51,6 +53,29 @@ async function contrastFaults(page: Page) {
   );
 }
 
+/** The bytes of every file the scene on screen uses. */
+async function sceneWeight(page: Page) {
+  const files = await scene(page).evaluate((root) => {
+    const urls = [...root.querySelectorAll('*')].flatMap((el) => [
+      el.getAttribute('src') ?? '',
+      /url\("(.*?)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? '',
+    ]);
+    return [
+      ...new Set(
+        urls.filter(Boolean).map((url) => new URL(url, location.href).pathname),
+      ),
+    ];
+  });
+  expect(files.length).toBeGreaterThan(2);
+  let weight = 0;
+  for (const file of files) {
+    const art = await page.request.get(file);
+    expect(art.ok(), file).toBe(true);
+    weight += (await art.body()).length;
+  }
+  return weight;
+}
+
 for (const [who, places] of [
   ['a guest', GUEST],
   ['a signed-in player', SIGNED_IN],
@@ -65,28 +90,7 @@ for (const [who, places] of [
       await page.setViewportSize(DESKTOP);
       await page.goto(path);
       await expect(scene(page), path).toHaveAttribute('data-place', place);
-      const files = await scene(page).evaluate((root) => {
-        const urls = [...root.querySelectorAll('*')].flatMap((el) => [
-          el.getAttribute('src') ?? '',
-          /url\("(.*?)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ??
-            '',
-        ]);
-        return [
-          ...new Set(
-            urls
-              .filter(Boolean)
-              .map((url) => new URL(url, location.href).pathname),
-          ),
-        ];
-      });
-      expect(files.length, path).toBeGreaterThan(2);
-      let weight = 0;
-      for (const file of files) {
-        const art = await page.request.get(file);
-        expect(art.ok(), file).toBe(true);
-        weight += (await art.body()).length;
-      }
-      expect(weight, `${path}: ${files.join(' ')}`).toBeLessThan(100_000);
+      expect(await sceneWeight(page), path).toBeLessThan(100_000);
       for (const size of [SMALL_PHONE, PHONE, DESKTOP]) {
         await page.setViewportSize(size);
         expect(await contrastFaults(page), `${path} at ${size.width}`).toEqual(
@@ -95,6 +99,31 @@ for (const [who, places] of [
       }
     }
   });
+
+test('a table’s scenes weigh at most 100 kB, and the words over them are readable', async ({
+  page,
+}) => {
+  test.slow();
+  await skipTutorials(page);
+  await closeNightPopups(page);
+  for (const [fixture, place] of [
+    ['lobby', 'square'],
+    ['night-2-no-rite', 'night'],
+    ['discovery', 'day'],
+    ['nomination', 'court'],
+  ]) {
+    await page.setViewportSize(DESKTOP);
+    await openFixture(page, fixture);
+    await expect(scene(page)).toHaveAttribute('data-place', place);
+    expect(await sceneWeight(page), place).toBeLessThan(100_000);
+    for (const size of [SMALL_PHONE, PHONE, DESKTOP]) {
+      await page.setViewportSize(size);
+      expect(await contrastFaults(page), `${place} at ${size.width}`).toEqual(
+        [],
+      );
+    }
+  }
+});
 
 test('a page load carries the moon on from the page before', async ({
   page,

@@ -20,8 +20,8 @@ import {
 } from '@/lib/scene';
 import { prefersReducedMotion } from '@/lib/motion';
 
-// The drawn scene behind a page outside a table: one night sky and moon, and
-// the picture of the place the page is in. Every measure is in the picture's
+// The drawn scene behind a page: one night sky and moon, and the picture of
+// the place the page or the table's phase is in. Every measure is in the picture's
 // own pixels (390 wide); app/styles/scenes.css turns them into page pixels.
 
 const style = (values: Record<string, string | number>) =>
@@ -110,6 +110,82 @@ function Sign({
     </span>
   );
 }
+
+/** The night under a picture that ends above the scene's lower edge. */
+function Ground({ y }: { y: number }) {
+  return <i className="scene-ground" style={style({ '--y': y - 1 })} />;
+}
+
+/** The owl's eyelids: it blinks once, then twice, every nine seconds. */
+function Eyelids() {
+  return (
+    <svg
+      className="scene-at scene-eyelids"
+      viewBox="321 172 18 16"
+      style={style({ '--x': 321, '--y': 172, '--w': 18, '--h': 16 })}
+    >
+      {[321.2, 330.2].map((x) => (
+        <g key={x}>
+          <path d={`M${x} 180.1a4.3 4.3 0 0 1 8.6 0 4.3 4.3 0 0 1-8.6 0z`} />
+          <path d={`M${x + 1.1} 181.3q3.2 2.3 6.4 0`} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+const BIRD =
+  'M0 0c7-9 14-8 20-1v8l-3-2C13 0 8-2 0 0Z|M20-1c6-8 13-9 20-3-8 0-13 3-17 9l-3 2Z'.split(
+    '|',
+  );
+
+/** A bird at (x, y): its size, how far it glides each way and in how many
+    seconds. */
+type Bird = readonly [
+  x: number,
+  y: number,
+  size: number,
+  across: number,
+  down: number,
+  seconds: number,
+];
+
+function Birds({ of }: { of: readonly Bird[] }) {
+  return (
+    <div className="scene-flock">
+      {of.map(([x, y, size, across, down, seconds]) => (
+        <span
+          key={x}
+          className="scene-at scene-bird"
+          style={style({
+            '--x': x,
+            '--y': y,
+            '--w': 40 * size,
+            '--h': 24 * size,
+            '--across': across,
+            '--down': down,
+            '--glide': `${seconds}s`,
+          })}
+        >
+          <i>
+            <svg viewBox="0 -12 40 24">
+              {BIRD.map((wing) => (
+                <path key={wing} d={wing} />
+              ))}
+            </svg>
+          </i>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const DAY_BIRDS: readonly Bird[] = [
+  [168, 146, 0.5, 16, 5, 7],
+  [206, 134, 0.36, 22, 6, 9],
+  [146, 130, 0.3, 18, 5, 8],
+  [238, 160, 0.3, 14, 4, 6],
+];
 
 const SPARKS = [
   [180, 300, -22, 0.2],
@@ -214,6 +290,45 @@ const PICTURES: Record<Place, () => ReactNode> = {
       <Art src="shore.webp" at={[0, -110, 390, 656]} />
       <Fog top={180} height={90} />
       <Fog top={240} height={80} slow />
+    </>
+  ),
+  square: () => (
+    <>
+      <Art src="square.webp" at={[0, 0, 390, 470]} />
+      <Ground y={470} />
+      <Fog top={300} height={90} />
+      <Fog top={380} height={70} slow />
+    </>
+  ),
+  night: () => (
+    <>
+      <Art src="night.webp" at={[0, 0, 390, 400]} />
+      <Ground y={400} />
+      <Eyelids />
+      <Fog top={236} height={80} />
+      <Fog top={300} height={70} slow />
+    </>
+  ),
+  // The sun stands between the sky and the roofs, so it can rise.
+  day: () => (
+    <>
+      <Art src="day-sky.webp" at={[0, 0, 390, 400]} />
+      <i
+        className="scene-at scene-sun"
+        style={style({ '--x': 184, '--y': 20, '--w': 240, '--h': 240 })}
+      />
+      <Art src="day-town.webp" at={[0, 0, 390, 400]} className="scene-town" />
+      <Ground y={400} />
+      <Birds of={DAY_BIRDS} />
+      <Fog top={232} height={70} />
+      <Fog top={290} height={70} slow />
+    </>
+  ),
+  court: () => (
+    <>
+      <Art src="court.webp" at={[0, 0, 390, 400]} />
+      <Ground y={400} />
+      <Fog top={270} height={80} />
     </>
   ),
 };
@@ -330,9 +445,15 @@ function useSkyFollow(sky: React.RefObject<HTMLElement | null>, on: boolean) {
   }, [sky, on]);
 }
 
+type SceneProps = {
+  place: Place;
+  /** Only the top of the picture, low and dim, behind a page's title. */
+  strip?: boolean;
+};
+
 type Layer = { id: number; place: Place; arriving: boolean };
 
-function SceneStage({ place }: { place: Place }) {
+function SceneStage({ place, strip }: SceneProps) {
   const still = useReducedMotion();
   const hidden = useSyncExternalStore(
     watchHidden,
@@ -387,6 +508,7 @@ function SceneStage({ place }: { place: Place }) {
       className="scene"
       aria-hidden="true"
       data-place={place}
+      data-strip={strip || undefined}
       data-still={still || undefined}
       data-paused={hidden || undefined}
     >
@@ -446,10 +568,10 @@ class LeaveOut extends Component<{ children: ReactNode }> {
 
 /** The scene of `place` behind the page. Put it beside the page's content,
     never inside an element that moves or makes its own layer. */
-export function Scene({ place }: { place: Place }) {
+export function Scene(props: SceneProps) {
   return (
     <LeaveOut>
-      <SceneStage place={place} />
+      <SceneStage {...props} />
     </LeaveOut>
   );
 }

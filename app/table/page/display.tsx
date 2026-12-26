@@ -28,14 +28,13 @@ export function tableDisplay(state: TableState & { game: GameView }) {
 
   const clock = formatTimer(seconds);
 
-  // The banner's ring, or null: a clock shows only while a timer runs or is
+  // The top bar's clock, or null: a clock shows only while a timer runs or is
   // paused with time left.
   const timer = phaseClock({
     running: !!displayDeadline,
     nightChoices: nightWindowActive,
     seconds,
     remaining: game.remaining,
-    length: game.timerLength,
   });
 
   const name = (id: string) =>
