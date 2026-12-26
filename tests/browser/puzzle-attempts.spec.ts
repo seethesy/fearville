@@ -100,6 +100,7 @@ for (const [name, viewport] of [
 
       await resume(page).click();
       await expect(paused(page)).toHaveCount(0);
+      await expect(pause(page)).toBeFocused();
       await expect(metric(page, 'Placed')).toHaveText('1/10');
       await expect.poll(() => kept(seed).since).not.toBeNull();
       expect(kept(seed).active).toBe(active);
@@ -319,5 +320,59 @@ test.describe('phone', () => {
     await page.getByRole('button', { name: 'Play it here' }).click();
     await resume(page).click();
     await expect(metric(page, 'Moves')).toHaveText('1');
+  });
+
+  for (const pattern of ['grid', 'lab'] as const)
+    test(`${pattern}: a puzzle solved on a second page shows as solved on the first`, async ({
+      page,
+      context,
+    }) => {
+      const seed = newSeed();
+      await openPuzzle(page, pattern, seed);
+      const other = await context.newPage();
+      await skipTutorials(other);
+      await other.goto(page.url());
+      await resume(other).click();
+      await solvePuzzle(other, pattern, seed);
+      await expect(other.getByRole('region', { name: 'Solved' })).toBeVisible();
+
+      await pause(page).click();
+      await page.getByRole('button', { name: 'Play it here' }).click();
+      const solved = page.getByRole('region', { name: 'Solved' });
+      await expect(solved).toBeVisible();
+      await expect(
+        solved.getByRole('button', { name: 'Next puzzle' }),
+      ).toBeEnabled();
+    });
+
+  test('opened in a tab that is out of sight, a puzzle waits on its pause screen', async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(document, 'visibilityState', {
+        value: 'hidden',
+        configurable: true,
+      }),
+    );
+    const seed = newSeed();
+    await page.goto(`/puzzles?pattern=board&level=2&seed=${seed}`);
+    await expect(paused(page)).toBeVisible();
+    await expect.poll(() => kept(seed).since).toBeNull();
+  });
+
+  test('a move made without a connection before leaving is sent once it is back', async ({
+    page,
+  }) => {
+    const seed = newSeed();
+    await openPuzzle(page, 'board', seed);
+    const attempts = '**/api/puzzles/attempts';
+    await page.route(attempts, (route) => route.abort());
+    await move(page);
+    await page.getByRole('button', { name: 'Back to Puzzle Room' }).click();
+    await expect(playButton(page)).toBeVisible();
+    expect(kept(seed).moves).toBe(0);
+    await page.unroute(attempts);
+    await expect.poll(() => kept(seed).moves).toBe(1);
+    await expect.poll(() => kept(seed).since).toBeNull();
   });
 });

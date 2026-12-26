@@ -50,6 +50,7 @@ type PlayerProps = {
     steps: string[];
     moves: number;
     checks: number;
+    solved?: boolean;
     marked?: string[];
   };
   /** An attempt's line to the server, which answers its checks and keeps its
@@ -94,10 +95,13 @@ const plural = (count: number, one: string, many: string) =>
 
 /** The attempt as it is played: the steps, their sounds and their notices. */
 function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
-  const [run, setRun] = useState(
-    () =>
-      (opening && replay(puzzle, opening.steps, opening)) ?? startRun(puzzle),
-  );
+  const [run, setRun] = useState((): Run => {
+    const run = opening && replay(puzzle, opening.steps, opening);
+    // Only the server knows whether a check was right.
+    return run
+      ? { ...run, solved: run.solved || !!opening.solved }
+      : startRun(puzzle);
+  });
   // Arrow keys pressed in a row on one Escape block count as one move, like a
   // swipe: the block, and the attempt before the first of them.
   const [nudging, setNudging] = useState<{ block: string; before: Run }>();
@@ -244,6 +248,16 @@ export function PuzzlePlayer(props: PlayerProps) {
     card.scrollIntoView?.({ block: 'nearest' });
     card.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }, [result]);
+  // The pause screen had focus; the clock that opens it takes it back.
+  const player = useRef<HTMLDivElement>(null);
+  const wasCovered = useRef(covered);
+  useEffect(() => {
+    if (wasCovered.current && !covered)
+      player.current
+        ?.querySelector<HTMLElement>('.puzzle-clock')
+        ?.focus({ preventScroll: true });
+    wasCovered.current = covered;
+  }, [covered]);
   if (covered) return props.paused?.(view);
 
   const undoes = canUndo(puzzle);
@@ -269,6 +283,7 @@ export function PuzzlePlayer(props: PlayerProps) {
   return (
     <div
       className={`puzzle-player ${result ? 'puzzle-player-complete' : ''}`}
+      ref={player}
       data-pattern={pattern}
       data-solving={solving || undefined}
       data-ending={ending || undefined}

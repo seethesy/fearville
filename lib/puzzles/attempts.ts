@@ -6,7 +6,14 @@ import type { Level } from '../rite/levels.ts';
 import { createPuzzle, type StandalonePuzzle } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
 import { campaignLength, campaignOpen, campaignPuzzle } from './campaign.ts';
-import { heard, reopened, started, stopped, type Clock } from './clock.ts';
+import {
+  heard,
+  reopened,
+  SILENCE_MS,
+  started,
+  stopped,
+  type Clock,
+} from './clock.ts';
 import { boardKey } from './key.ts';
 import {
   answers,
@@ -56,6 +63,8 @@ type AttemptRow = Clock & {
   checks: number;
   holder: string;
   solved: number | null;
+  /** When the server last heard about it. */
+  updated: number;
 };
 
 const gone = () =>
@@ -138,13 +147,26 @@ export async function solvedStages(
   return new Set(results.map((row) => Number(row.ref)));
 }
 
-/** Keeps one unfinished free-play puzzle of a game: the last one played. */
-export const settleFree = (db: D1Database, owner: Owner, pattern: Pattern) =>
+/**
+ * True of an attempt a page has shown. A puzzle whose opening never reached
+ * its page is not heard of again, and must not push out one that was played.
+ */
+export const SHOWN = 'updated>created';
+/**
+ * Keeps one unfinished free-play puzzle of a game: the last one played. One
+ * that is being played on another page or device stays too, until it is left.
+ */
+const settleFree = (
+  db: D1Database,
+  owner: Owner,
+  pattern: Pattern,
+  now: number,
+) =>
   db
     .prepare(
-      `DELETE FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND pattern=?3 AND solved IS NULL AND id NOT IN (SELECT id FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND pattern=?3 AND solved IS NULL ORDER BY updated DESC, created DESC LIMIT 1)`,
+      `DELETE FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND pattern=?3 AND solved IS NULL AND (since IS NULL OR since<?4) AND id NOT IN (SELECT id FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND pattern=?3 AND solved IS NULL ORDER BY ${SHOWN} DESC, updated DESC, created DESC LIMIT 1)`,
     )
-    .bind(owner.account, owner.guest, pattern)
+    .bind(owner.account, owner.guest, pattern, now - SILENCE_MS)
     .run();
 
 type Opened = { ref: string | null; puzzle: () => Promise<StandalonePuzzle> };
@@ -245,10 +267,11 @@ export async function startAttempt(
   if (!puzzleGameOn(flags, target.pattern))
     throw new UserError(PUZZLE_GAME_OFF);
   const left = await unfinished(db, owner, wanted, target, now);
-  if (left) return reopen(db, left, holder, now);
+  if (left) return reopenAttempt(db, owner, left.id, holder, now);
   const puzzle = await target.puzzle();
   const key = await boardKey(puzzle);
-  if (wanted.source === 'free') await settleFree(db, owner, target.pattern);
+  if (wanted.source === 'free')
+    await settleFree(db, owner, target.pattern, now);
   const replayed = await db
     .prepare(
       `SELECT 1 FROM puzzle_attempts WHERE ${OWNED} AND board_key=?3 LIMIT 1`,
@@ -275,6 +298,7 @@ export async function startAttempt(
     since: now,
     holder,
     solved: null,
+    updated: now,
   };
   await db
     .prepare(
@@ -311,23 +335,17 @@ const find = (db: D1Database, owner: Owner, id: string, now: number) =>
     .bind(owner.account, owner.guest, id, now)
     .first<AttemptRow>();
 
-/** Hands an unfinished attempt to the page that opens it, clock stopped. */
-async function reopen(
-  db: D1Database,
-  row: AttemptRow,
-  holder: string,
-  now: number,
-) {
-  const clock = reopened(row, now);
-  await db
-    .prepare(
-      'UPDATE puzzle_attempts SET holder=?,active=?,since=NULL,updated=?,expires=? WHERE id=? AND solved IS NULL',
-    )
-    .bind(holder, clock.active, now, now + UNFINISHED_MS, row.id)
-    .run();
-  return attemptView(db, { ...row, ...clock, holder });
-}
-/** An attempt opened again by its id, on a page that lost touch with it. */
+/** Matches a row that nothing has changed since it was read. */
+const AS_READ = 'id=? AND holder=? AND seq=? AND active=? AND since IS ?';
+const asRead = (row: AttemptRow) =>
+  [row.id, row.holder, row.seq, row.active, row.since] as const;
+/** Every try met a change made in between. */
+const busy = () => new UserError('The puzzle is busy. Try again.', 409);
+
+/**
+ * Hands an attempt to the page that opens it, its clock stopped. A solved one
+ * comes back as it ended.
+ */
 export async function reopenAttempt(
   db: D1Database,
   owner: Owner,
@@ -335,11 +353,20 @@ export async function reopenAttempt(
   holder: string,
   now: number,
 ) {
-  const row = await find(db, owner, id, now);
-  if (!row) throw gone();
-  return row.solved === null
-    ? reopen(db, row, holder, now)
-    : attemptView(db, row);
+  for (let tries = 0; tries < 4; tries++) {
+    const row = await find(db, owner, id, now);
+    if (!row) throw gone();
+    if (row.solved !== null) return attemptView(db, row);
+    const clock = reopened(row, now);
+    const { meta } = await db
+      .prepare(
+        `UPDATE puzzle_attempts SET holder=?,active=?,since=NULL,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
+      )
+      .bind(holder, clock.active, now, now + UNFINISHED_MS, ...asRead(row))
+      .run();
+    if (meta.changes) return attemptView(db, { ...row, ...clock, holder });
+  }
+  throw busy();
 }
 
 /** One word from the page that is playing. */
@@ -352,6 +379,12 @@ export type AttemptWord = {
   notes?: AttemptNotes;
   /** Starts or stops the clock; left out, it goes on as it was. */
   run?: boolean;
+  /**
+   * How much of the time since the server last heard from the page the clock
+   * stood still, in milliseconds: said when a pause, or the end of one, could
+   * not be sent as it happened.
+   */
+  idle?: number;
   /** The player goes back to the Puzzle Room. */
   leave?: boolean;
 };
@@ -360,7 +393,8 @@ export type AttemptWord = {
  * Takes in what the page has done since it last got through. A request that
  * arrives twice counts once, and one from a page that no longer holds the
  * attempt changes nothing. The time is the server's own: everything since the
- * page was last heard from, while the clock ran.
+ * page was last heard from, while the clock ran. The page can only say that it
+ * was idle for some of it, as it does when it pauses.
  */
 export async function playAttempt(
   db: D1Database,
@@ -371,17 +405,17 @@ export async function playAttempt(
   for (let tries = 0; tries < 4; tries++) {
     const row = await find(db, owner, word.id, now);
     if (!row) throw gone();
-    if (row.solved !== null) return stateOf(row);
     if (row.holder !== word.holder)
       throw new UserError(
         'This puzzle is open somewhere else.',
         409,
         ATTEMPT_ELSEWHERE,
       );
+    if (row.solved !== null) return stateOf(row);
     const next = advance(row, word, now);
     const { meta } = await db
       .prepare(
-        'UPDATE puzzle_attempts SET steps=?,seq=?,notes=?,moves=?,checks=?,active=?,since=?,solved=?,updated=?,expires=? WHERE id=? AND holder=? AND seq=? AND active=? AND solved IS NULL',
+        `UPDATE puzzle_attempts SET steps=?,seq=?,notes=?,moves=?,checks=?,active=?,since=?,solved=?,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
       )
       .bind(
         next.steps,
@@ -398,19 +432,16 @@ export async function playAttempt(
           : row.account
             ? null
             : now + GUEST_MS,
-        row.id,
-        row.holder,
-        row.seq,
-        row.active,
+        ...asRead(row),
       )
       .run();
     // Another request of this page got in between: take it from there.
     if (!meta.changes) continue;
     if (word.leave && row.source === 'free' && next.solved === null)
-      await settleFree(db, owner, row.pattern);
+      await settleFree(db, owner, row.pattern, now);
     return stateOf(next);
   }
-  throw new UserError('The puzzle is busy. Try again.', 409);
+  throw busy();
 }
 
 const refused = () =>
@@ -435,15 +466,13 @@ function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
     throw new UserError(
       'This puzzle has all the moves it can hold. Reset it to go on.',
     );
-  const clock =
-    run?.solved || word.run === false
-      ? stopped(row, now)
-      : word.run
-        ? started(row, now)
-        : heard(row, now);
+  const clock = word.run
+    ? started(row, now, row.updated, word.idle)
+    : heard(row, now, word.idle);
   return {
     ...row,
-    ...clock,
+    ...(run?.solved || word.run === false ? stopped(clock) : clock),
+    updated: now,
     steps: kept,
     seq: row.seq + fresh.length,
     notes: word.notes ? JSON.stringify(word.notes) : row.notes,

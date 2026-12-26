@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "af2b5aac-d567-4c2f-86bf-94906798b3d0",
+  "id": "bed70237-b95d-4227-9d0f-1153b872ae26",
   "prevId": "8ee9f6b2-3f89-42fc-a623-02b0acd656f6",
   "tables": {
     "account_items": {
@@ -2481,6 +2481,13 @@
             "guest",
             "source",
             "updated"
+          ],
+          "isUnique": false
+        },
+        "idx_puzzle_attempts_board": {
+          "name": "idx_puzzle_attempts_board",
+          "columns": [
+            "board_key"
           ],
           "isUnique": false
         },

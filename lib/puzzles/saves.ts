@@ -19,10 +19,12 @@ export async function savePuzzle(
     .bind(owner.account, owner.guest, attempt)
     .first<{ board_key: string }>();
   if (!row) throw new UserError('This puzzle is no longer kept.', 404);
-  // Counted and written in one statement, so two at once cannot pass the limit.
+  // Counted and written in one statement, so two at once cannot pass the
+  // limit. A puzzle saved before gets the id it had, by which its address and
+  // the attempt left unfinished from the Saved tab know it.
   await db
     .prepare(
-      'INSERT INTO puzzle_saves(id,account,pattern,level,seed,revision,board_key,puzzle,created) SELECT ?1,account,pattern,level,seed,revision,board_key,puzzle,?2 FROM puzzle_attempts WHERE id=?3 AND account=?4 AND (SELECT COUNT(*) FROM puzzle_saves WHERE account=?4)<?5 ON CONFLICT(account,board_key) DO NOTHING',
+      "INSERT INTO puzzle_saves(id,account,pattern,level,seed,revision,board_key,puzzle,created) SELECT COALESCE((SELECT b.ref FROM puzzle_attempts b WHERE b.account=a.account AND b.board_key=a.board_key AND b.source='saved' ORDER BY b.updated DESC LIMIT 1),?1),account,pattern,level,seed,revision,board_key,puzzle,?2 FROM puzzle_attempts a WHERE id=?3 AND account=?4 AND (SELECT COUNT(*) FROM puzzle_saves WHERE account=?4)<?5 ON CONFLICT DO NOTHING",
     )
     .bind(crypto.randomUUID(), now, attempt, account, MOST_SAVED)
     .run();

@@ -287,7 +287,7 @@ test('A puzzle in play has the whole phone; a PC keeps the sidebar', async ({
   await expect(nav(page)).toBeVisible();
 
   await page.setViewportSize(WIDE);
-  await page.goto('/puzzles?pattern=board&level=2&seed=browser-1');
+  await page.goto('/puzzles?pattern=board&level=2&seed=browser-2');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Escape Fearville' }),
   ).toBeVisible();

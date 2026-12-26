@@ -28,6 +28,7 @@ CREATE TABLE `puzzle_attempts` (
 --> statement-breakpoint
 CREATE INDEX `idx_puzzle_attempts_account` ON `puzzle_attempts` (`account`,`source`,`updated`);--> statement-breakpoint
 CREATE INDEX `idx_puzzle_attempts_guest` ON `puzzle_attempts` (`guest`,`source`,`updated`);--> statement-breakpoint
+CREATE INDEX `idx_puzzle_attempts_board` ON `puzzle_attempts` (`board_key`);--> statement-breakpoint
 CREATE INDEX `idx_puzzle_attempts_expires` ON `puzzle_attempts` (`expires`);--> statement-breakpoint
 CREATE TABLE `puzzle_saves` (
 	`id` text PRIMARY KEY NOT NULL,

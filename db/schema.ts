@@ -770,6 +770,7 @@ export const puzzleAttempts = sqliteTable(
   (t) => [
     index('idx_puzzle_attempts_account').on(t.account, t.source, t.updated),
     index('idx_puzzle_attempts_guest').on(t.guest, t.source, t.updated),
+    index('idx_puzzle_attempts_board').on(t.boardKey),
     index('idx_puzzle_attempts_expires').on(t.expires),
   ],
 );

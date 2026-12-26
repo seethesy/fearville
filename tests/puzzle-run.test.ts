@@ -114,10 +114,9 @@ void test('the clock counts time in play and nothing else', () => {
   clock = heard(clock, 21_000);
   clock = started(clock, 26_000);
   assert.equal(clock.active, 25_000);
-  clock = stopped(clock, 27_000);
+  clock = stopped(heard(clock, 27_000));
   assert.deepEqual(clock, { active: 26_000, since: null });
   assert.deepEqual(heard(clock, 99_000), clock);
-  assert.deepEqual(stopped(clock, 99_000), clock);
   clock = started(clock, 100_000);
   assert.deepEqual(clock, { active: 26_000, since: 100_000 });
   // A server's clock that runs a little behind takes nothing away.
@@ -128,6 +127,19 @@ void test('the clock counts time in play and nothing else', () => {
     since: null,
   });
   assert.equal(reopened(clock, 104_000).active, 30_000);
+});
+
+void test('time a page says it was idle does not count, up to all of it', () => {
+  const clock = { active: 5000, since: 100_000 };
+  assert.equal(heard(clock, 700_000, 590_000).active, 15_000);
+  assert.equal(heard(clock, 700_000, 9_000_000).active, 5000);
+  // A clock started without a connection counts from the word before that.
+  const still = { active: 5000, since: null };
+  assert.deepEqual(started(still, 700_000, 100_000, 400_000), {
+    active: 205_000,
+    since: 700_000,
+  });
+  assert.equal(started(still, 700_000, 100_000).active, 5000);
 });
 
 void test('a time reads as minutes and seconds, with hours from an hour on', () => {

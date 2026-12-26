@@ -80,6 +80,7 @@ export function wordFrom(body: Body): AttemptWord {
     steps,
     notes: notesFrom(body.notes),
     run: choice(body.run),
+    idle: body.idle === undefined ? undefined : count(body.idle),
     leave: choice(body.leave),
   };
 }

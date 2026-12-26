@@ -4,9 +4,10 @@ import {
   playAttempt,
   reopenAttempt,
   startAttempt,
+  type AttemptWord,
   type Owner,
 } from '../lib/puzzles/attempts.ts';
-import { AttemptLine, type Said, type Send } from '../lib/puzzles/line.ts';
+import { AttemptLine, type Send } from '../lib/puzzles/line.ts';
 import { wordFrom } from '../lib/puzzles/request.ts';
 import type { PuzzleSource } from '../lib/puzzles/types.ts';
 import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';
@@ -39,22 +40,19 @@ async function page(t: test.TestContext, change: Partial<PuzzleSource> = {}) {
     },
   );
   const wire = { up: true, sent: 0 };
+  const words: AttemptWord[] = [];
   const send: Send = async (body) => {
     if (!wire.up) return { status: 0 };
     wire.sent++;
-    const { action, id, holder } = body as Record<string, string>;
+    const word = wordFrom(body);
+    words.push(word);
     try {
-      return action === 'open'
-        ? {
-            status: 200,
-            attempt: await reopenAttempt(db, owner, id, holder, Date.now()),
-          }
-        : {
-            status: 200,
-            state: await playAttempt(db, owner, wordFrom(body), Date.now()),
-          };
+      return {
+        status: 200,
+        state: await playAttempt(db, owner, word, Date.now()),
+      };
     } catch (error) {
-      return error as Said;
+      return error as Awaited<ReturnType<Send>>;
     }
   };
   const line = new AttemptLine(attempt, 'here', send);
@@ -68,6 +66,7 @@ async function page(t: test.TestContext, change: Partial<PuzzleSource> = {}) {
     db,
     line,
     wire,
+    words,
     row,
     id: attempt.id,
     solution: answerSteps(JSON.parse(row().puzzle) as StandalonePuzzle),
@@ -130,22 +129,69 @@ void test('a pause stops the clock at once and resuming starts it', async (t) =>
   assert.equal(p.row().active, 50_000);
 });
 
+/** The clock agrees with the page's to within a second. */
+const near = (active: number, seconds: number) =>
+  assert.ok(Math.abs(active - seconds * 1000) <= 1000, `${active} ms`);
+
 void test('a pause that could not be sent does not count the time after it', async (t) => {
   const p = await page(t);
   await p.wait(10_000);
   p.wire.up = false;
+  await p.wait(300_000);
   p.line.push(p.solution[0]);
   p.line.pause();
   await p.wait(600_000);
   p.wire.up = true;
   p.line.retry();
   await p.wait(100);
-  assert.ok(p.row().active <= 30_000);
-  assert.equal(p.row().since, null);
-  // The move made before it goes with the clock's start.
+  near(p.row().active, 310);
+  near(p.line.view().active, 310);
+  assert.deepEqual([p.row().since, p.row().seq], [null, 1]);
   p.line.resume();
   await p.wait(500);
   assert.deepEqual([p.row().seq, p.line.view().waiting], [1, false]);
+  // Ordinary play never says that it was idle.
+  assert.deepEqual(p.words.filter(({ idle }) => idle !== undefined).length, 1);
+});
+
+void test('pauses and play without a connection are told apart once it is back', async (t) => {
+  const p = await page(t);
+  p.line.pause();
+  await p.wait(60_000);
+  p.wire.up = false;
+  p.line.resume();
+  await p.wait(40_000);
+  p.line.pause();
+  await p.wait(500_000);
+  p.line.resume();
+  await p.wait(20_000);
+  p.wire.up = true;
+  p.line.retry();
+  await p.wait(100);
+  near(p.row().active, 60);
+  assert.notEqual(p.row().since, null);
+  // Solved with the connection away again: the wait for it is not play.
+  p.wire.up = false;
+  const last = p.solution.length - 1;
+  for (const [i, step] of p.solution.entries())
+    p.line.push(step, i === last ? 'solve' : undefined);
+  await p.wait(300_000);
+  p.wire.up = true;
+  await p.wait(20_000);
+  assert.equal(p.line.view().solved, true);
+  near(p.row().active, 60);
+  near(p.line.view().active, 60);
+});
+
+void test('a computer that slept with the puzzle open paused it', async (t) => {
+  const p = await page(t);
+  await p.wait(25_000);
+  mock.timers.setTime(Date.now() + 8 * 60 * 60_000);
+  await p.wait(200);
+  assert.equal(p.line.view().running, false);
+  near(p.line.view().active, 25);
+  near(p.row().active, 25);
+  assert.equal(p.row().since, null);
 });
 
 void test('arrow keys in a row are one move until it is sent', async (t) => {
@@ -191,6 +237,9 @@ void test('leaving tells the server once; opened elsewhere ends the line', async
     [1, null, 2000],
   );
   assert.equal(p.wire.sent, 1);
+  await p.line.leave();
+  await p.wait(60_000);
+  assert.equal(p.wire.sent, 1, 'and nothing after that');
   await reopenAttempt(p.db, owner, p.id, 'there', Date.now());
   p.line.enter();
   p.line.resume();
@@ -199,6 +248,41 @@ void test('leaving tells the server once; opened elsewhere ends the line', async
   const { sent } = p.wire;
   await p.wait(60_000);
   assert.equal(p.wire.sent, sent);
+});
+
+void test('moves that wait when the puzzle is left are sent all the same', async (t) => {
+  const p = await page(t);
+  await p.wait(5000);
+  p.wire.up = false;
+  p.line.push(p.solution[0]);
+  p.line.pause();
+  await p.wait(10_000);
+  p.wire.up = true;
+  await p.line.leave();
+  assert.deepEqual([p.row().seq, p.row().since], [1, null]);
+  near(p.row().active, 5);
+
+  // The server's clock stands still: it starts for the steps and stops.
+  p.line.enter();
+  p.wire.up = false;
+  p.line.resume();
+  p.line.push(p.solution[1]);
+  await p.line.leave();
+  assert.equal(p.row().seq, 1);
+  await p.wait(30_000);
+  p.wire.up = true;
+  await p.wait(20_000);
+  assert.deepEqual([p.row().seq, p.row().since], [2, null]);
+  near(p.row().active, 5);
+  // Opened somewhere else first, it is that page's.
+  p.line.enter();
+  p.wire.up = false;
+  p.line.push(p.solution[2]);
+  await p.line.leave();
+  await reopenAttempt(p.db, owner, p.id, 'there', Date.now());
+  p.wire.up = true;
+  await p.wait(20_000);
+  assert.deepEqual([p.row().seq, p.row().holder], [2, 'there']);
 });
 
 void test('a page the server does not agree with is told so', async (t) => {

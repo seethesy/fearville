@@ -13,7 +13,6 @@ export type Said = {
   status: number;
   code?: string;
   state?: AttemptState;
-  attempt?: AttemptView;
 };
 /** Sends one request; `last` for one that must outlive the page. */
 export type Send = (
@@ -45,8 +44,11 @@ const GATHER_MS = 400;
 /** Arrow keys on one Escape block count as one move while they come faster. */
 const NUDGE_MS = 1500;
 const RETRY_MS = [1000, 2000, 4000, 8000, 15_000];
-/** A pause that got through this late was not when the clock stopped. */
-const LATE_PAUSE_MS = 3000;
+/** A pause, or the end of one, that waited this long to be sent says so. */
+const LATE_MS = 3000;
+/** How often the page looks at the time, and the gap that means it slept. */
+const LOOK_MS = 5000;
+const ASLEEP_MS = 30_000;
 /** The page's own clock is right to within this. */
 const DRIFT_MS = 1500;
 const STEPS_AT_ONCE = 300;
@@ -62,12 +64,14 @@ export class AttemptLine {
   /** The last of them may still change (`amend`). */
   private open = false;
   private notes?: AttemptNotes;
-  /** Whether the clock should run, and since when it should not. */
+  /** Whether the clock should run. */
   private wanted: boolean;
-  private pausedAt = 0;
   /** The steps solve the puzzle: its time is over, once they are heard. */
   private finishing = false;
   private left = false;
+  /** The server knows that it was left. */
+  private parted = false;
+  private parting?: Promise<void>;
   private busy = false;
   private failed = 0;
   private timer?: ReturnType<typeof setTimeout>;
@@ -75,6 +79,11 @@ export class AttemptLine {
   private asked: { at: number; answer: (right: boolean) => void }[] = [];
   private known: AttemptState;
   private clock: { active: number; at: number };
+  /** The clock when the server was last heard from. */
+  private heard: { active: number; at: number };
+  /** When this page was last awake. */
+  private awake = Date.now();
+  private looking?: ReturnType<typeof setTimeout>;
   private over: LineView['over'];
   private seen: LineView;
   private readonly watching = new Set<() => void>();
@@ -89,6 +98,7 @@ export class AttemptLine {
     this.known = attempt;
     this.wanted = attempt.running;
     this.clock = { active: attempt.active, at: Date.now() };
+    this.heard = { ...this.clock };
     this.seen = this.look();
   }
 
@@ -145,7 +155,6 @@ export class AttemptLine {
     if (this.finishing) return true;
     this.tick();
     this.wanted = false;
-    this.pausedAt = Date.now();
     return true;
   }
   private finish() {
@@ -157,22 +166,45 @@ export class AttemptLine {
   resume() {
     if (this.wanted || this.known.solved) return;
     this.wanted = true;
-    this.clock.at = Date.now();
+    this.awake = this.clock.at = Date.now();
     this.now();
   }
-  /** The puzzle left the screen. Resolves once the server has been told. */
-  async leave() {
+  /**
+   * The puzzle left the screen. Resolves once the server has been told, or
+   * could not be: the line then keeps trying, and called again it tries at
+   * once.
+   */
+  leave() {
     this.left = true;
+    clearTimeout(this.looking);
     this.stop();
     this.open = false;
-    await this.tell(true);
-    clearTimeout(this.timer);
+    return (this.parting ??= this.part().finally(() => {
+      this.parting = undefined;
+    }));
+  }
+  private async part() {
+    // Steps kept through a pause need a word of their own before the last.
+    for (let words = 0; words < 5 && !this.parted; words++) {
+      await this.tell(true);
+      if (this.failed || this.over || this.known.solved) return;
+    }
   }
   /** The puzzle is on the screen (again). */
   enter() {
+    this.lookAgain();
     if (!this.left) return this.sendIn(HEARTBEAT_MS);
-    this.left = false;
+    this.left = this.parted = false;
     this.sendIn(GATHER_MS);
+  }
+  private lookAgain() {
+    clearTimeout(this.looking);
+    this.looking = setTimeout(() => {
+      const { wanted } = this;
+      this.tick();
+      if (wanted !== this.wanted) this.now();
+      this.lookAgain();
+    }, LOOK_MS);
   }
   /** Tries again at once: the connection may be back. */
   readonly retry = () => {
@@ -193,7 +225,8 @@ export class AttemptLine {
     this.timer = setTimeout(() => {
       this.due = Infinity;
       this.open = false;
-      if (!this.busy) void this.tell(false);
+      if (this.left) void this.leave();
+      else if (!this.busy) void this.tell(false);
     }, wait);
   }
 
@@ -201,38 +234,38 @@ export class AttemptLine {
     if (this.over || this.known.solved) return;
     clearTimeout(this.timer);
     this.due = Infinity;
-    const stopLate =
-      !this.wanted &&
-      this.known.running &&
-      Date.now() - this.pausedAt > LATE_PAUSE_MS;
-    // With the clock stopped the server takes no steps; they wait with it.
-    const quiet = !this.wanted && !this.known.running;
-    const notes = this.notes;
-    const from = this.known.seq;
-    const { id, holder } = this;
+    this.tick();
+    const { id, holder, notes, wanted, left } = this;
+    const { seq: from, running } = this.known;
+    // With the clock stopped the server takes no steps. They wait until it
+    // goes on, or start it for a moment when the puzzle is left.
+    const quiet = !wanted && !running && !(left && this.queue.length);
+    const run = wanted || (!running && !quiet);
+    const played = this.clock.active - this.heard.active;
+    const idle = Math.max(0, Date.now() - this.heard.at - played);
     this.busy = true;
     const said = await this.send(
-      stopLate
-        ? // The server stops the clock where it last heard from this page.
-          { action: 'open', id, holder }
-        : {
-            action: 'play',
-            id,
-            holder,
-            from,
-            steps: quiet ? [] : this.queue.slice(0, STEPS_AT_ONCE),
-            ...(notes ? { notes } : {}),
-            ...(this.wanted === this.known.running ? {} : { run: this.wanted }),
-            ...(this.left ? { leave: true } : {}),
-          },
+      {
+        action: 'play',
+        id,
+        holder,
+        from,
+        steps: quiet ? [] : this.queue.slice(0, STEPS_AT_ONCE),
+        ...(notes ? { notes } : {}),
+        ...(run === running ? {} : { run }),
+        ...((running ? idle : played) > LATE_MS ? { idle } : {}),
+        ...(left ? { leave: true } : {}),
+      },
       last,
     );
     this.busy = false;
-    const state = said.state ?? said.attempt;
+    const { state } = said;
     if (state) {
       this.failed = 0;
-      if (!stopLate && this.notes === notes) this.notes = undefined;
+      if (this.notes === notes) this.notes = undefined;
       this.hear(state);
+      this.parted =
+        left && !this.known.running && !this.queue.length && !this.notes;
     } else if (said.code === ATTEMPT_ELSEWHERE) this.over = 'elsewhere';
     else if (said.code === ATTEMPT_GONE) this.over = 'gone';
     else if (said.status === 400) this.over = 'differs';
@@ -256,6 +289,7 @@ export class AttemptLine {
       Math.abs(this.clock.active - state.active) > DRIFT_MS
     )
       this.clock.active = state.active;
+    this.heard = { ...this.clock };
     this.asked = this.asked.filter(({ at, answer }) => {
       if (at > state.seq) return true;
       answer(state.solved);
@@ -263,21 +297,29 @@ export class AttemptLine {
     });
   }
   private goOn() {
-    if (this.over || this.known.solved || this.left) return;
+    if (this.over || this.known.solved) return;
     if (this.failed)
       this.sendIn(RETRY_MS[Math.min(this.failed, RETRY_MS.length) - 1], true);
+    else if (this.left) return;
     else if (this.wanted !== this.known.running || this.notes) this.sendIn(0);
     else if (this.wanted && this.queue.length)
       this.sendIn(this.open ? NUDGE_MS : 0);
     else if (this.wanted) this.sendIn(HEARTBEAT_MS);
   }
 
-  /** Brings the page's own reading of the clock up to now. */
+  /**
+   * Brings the page's own reading of the clock up to now. A computer that
+   * went to sleep with the puzzle on the screen paused it then.
+   */
   private tick() {
     const now = Date.now();
-    if (this.wanted && !this.finishing)
-      this.clock.active += Math.max(0, now - this.clock.at);
-    this.clock.at = now;
+    const asleep = now - this.awake > ASLEEP_MS;
+    if (this.wanted && !this.finishing) {
+      const until = asleep ? this.awake : now;
+      this.clock.active += Math.max(0, until - this.clock.at);
+      if (asleep) this.wanted = false;
+    }
+    this.awake = this.clock.at = now;
   }
   private look(): LineView {
     return {

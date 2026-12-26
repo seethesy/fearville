@@ -216,7 +216,8 @@ void test('one unfinished puzzle is kept for each game', async () => {
       .then((s) => s.unfinished.map((row) => `${row.pattern} ${row.seed}`));
   const first = await r.start(ann, free, 0);
   await r.play(ann, { id: first.id, run: false, leave: true }, 10);
-  await r.start(ann, { ...free, pattern: 'lab' }, 20);
+  const lab = await r.start(ann, { ...free, pattern: 'lab' }, 20);
+  await r.play(ann, { id: lab.id }, 25);
   assert.deepEqual((await seeds(30)).sort(), ['board one', 'lab one']);
   // A new one replaces it only by being left unfinished too.
   const second = await r.start(ann, { ...free, seed: 'two' }, 40);
@@ -227,6 +228,59 @@ void test('one unfinished puzzle is kept for each game', async () => {
   assert.equal(r.stored(first.id), undefined);
   assert.deepEqual((await seeds(90)).sort(), ['board three', 'lab one']);
   assert.ok(r.stored(second.id), 'a solved one stays');
+});
+
+void test('a puzzle that never reached its page takes no other one’s place', async () => {
+  const r = room();
+  const played = await r.start(ann, free, 0);
+  await r.play(
+    ann,
+    { id: played.id, steps: r.solution(played.id).slice(0, 1) },
+    10,
+  );
+  await r.play(ann, { id: played.id, from: 1, run: false, leave: true }, 20);
+  const lost = await r.start(ann, { ...free, seed: 'lost' }, 100);
+  assert.deepEqual(
+    (await r.shelf(ann, 200)).unfinished.map((row) => row.seed),
+    ['one'],
+  );
+  const next = await r.start(ann, { ...free, seed: 'next' }, 60_000);
+  assert.equal(r.stored(lost.id), undefined);
+  assert.ok(r.stored(played.id));
+  await r.play(ann, { id: next.id, run: false, leave: true }, 61_000);
+  assert.equal(r.stored(played.id), undefined);
+});
+
+void test('a puzzle being played on another device stays when one is left here', async () => {
+  const r = room();
+  const phone = await r.start(ann, free, 0, 'phone');
+  const here = await r.start(ann, { ...free, seed: 'two' }, 1000);
+  await r.play(ann, { id: phone.id, holder: 'phone' }, 20_000);
+  await r.play(ann, { id: here.id, run: false, leave: true }, 21_000);
+  assert.ok(r.stored(phone.id));
+  await r.play(
+    ann,
+    { id: phone.id, holder: 'phone', run: false, leave: true },
+    40_000,
+  );
+  assert.ok(r.stored(phone.id));
+  assert.equal(r.stored(here.id), undefined);
+});
+
+void test('a puzzle solved on one page is shown as solved by the other', async () => {
+  const r = room();
+  const { id } = await r.start(ann, { ...free, pattern: 'grid', level: 2 }, 0);
+  await reopenAttempt(r.db, ann, id, 'phone', 1000);
+  await r.play(
+    ann,
+    { id, holder: 'phone', steps: r.solution(id), run: true },
+    2000,
+  );
+  await assert.rejects(r.play(ann, { id, run: true }, 3000), {
+    code: 'ATTEMPT_ELSEWHERE',
+  });
+  const back = await reopenAttempt(r.db, ann, id, 'page', 4000);
+  assert.deepEqual([back.solved, back.running], [true, false]);
 });
 
 void test('unfinished attempts go after 30 days, solved ones stay with the account', async () => {
@@ -322,6 +376,10 @@ void test('saved puzzles belong to their account, once each and up to a limit', 
     code: 'SAVES_FULL',
     message: /100 saved puzzles/,
   });
+  // Let go of and saved again, it is the saved puzzle it was.
+  await unsavePuzzle(r.db, 'ann', { save: kept.id });
+  await savePuzzle(r.db, 'ann', played.id, 10);
+  assert.ok((await r.shelf(ann, 11)).saved.some(({ id }) => id === kept.id));
   // One already kept is no trouble at the limit.
   await savePuzzle(r.db, 'ann', played.id, 11);
   await unsavePuzzle(r.db, 'bob', { save: kept.id });
@@ -374,6 +432,7 @@ void test('a request says what it means or is refused', () => {
     notes: { marked: ['q'] },
     run: undefined,
     leave: undefined,
+    idle: undefined,
   });
   for (const change of [
     { id: 7 },
@@ -383,6 +442,7 @@ void test('a request says what it means or is refused', () => {
     { steps: ['b1:2 r'] },
     { steps: Array(301).fill('u') },
     { run: 'yes' },
+    { idle: -5 },
     { notes: { marked: 'q' } },
   ])
     assert.throws(() => wordFrom({ ...word, ...change }), /not valid/);

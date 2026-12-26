@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     // Before a browser gets a name of its own, so that a new one each time
     // does not get around the limit.
     if (body.action !== 'play') await limited(request, 'puzzle-open', 40);
-    const { owner, headers } = await player(request);
+    const { owner, headers } = await player(request, body.action === 'start');
     const db = database();
     const now = Date.now();
     if (body.action === 'play') {

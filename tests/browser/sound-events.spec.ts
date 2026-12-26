@@ -357,8 +357,8 @@ for (const [label, viewport] of [
           // Opening the page again plays neither sound.
           await page.reload();
           await expect(
-            page.getByRole('button', { name: 'Hint', exact: true }),
-          ).toBeVisible();
+            page.getByRole('button', { name: 'Reset', exact: true }),
+          ).toBeEnabled();
           await passTime(page, 3_000);
           expect(await heard(page)).not.toContain(SOLVED);
         });

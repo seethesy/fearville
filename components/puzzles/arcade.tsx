@@ -189,10 +189,12 @@ export function PuzzleArcade() {
   };
   /** Opens a puzzle in the place of the one on the screen. */
   const replace = async (wanted: PuzzleSource | { id: string }, on = false) => {
-    const next = await open(wanted, on ? 'next' : 'play');
-    if (!next) return;
-    if (on) await finishNext();
-    if (changingPage()) return;
+    const next = await open(
+      wanted,
+      on ? 'next' : 'play',
+      on ? finishNext : undefined,
+    );
+    if (!next || changingPage()) return;
     show(next);
     keepAddress(puzzleUrl(addressOf(next.view)), window.history.state);
   };

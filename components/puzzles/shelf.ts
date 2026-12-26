@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AttemptLine } from '@/lib/puzzles/line';
 import type { PuzzleShelf } from '@/lib/puzzles/types';
 import { claimPuzzles } from './attempt';
 import { keepWaitingSave, waitingSave } from './device';
@@ -15,12 +16,12 @@ async function read(signal: AbortSignal) {
 
 /**
  * What the player has in the Puzzle Room, read again each time the room comes
- * back on the screen (`shown`), once `after` has settled. The last reading
+ * back on the screen (`shown`), once the puzzle `after` it was left. The last reading
  * stays until the next one.
  */
 export function usePuzzleShelf(
   shown: boolean,
-  after: React.RefObject<Promise<void>>,
+  after: React.RefObject<AttemptLine | undefined>,
 ) {
   const [shelf, setShelf] = useState<PuzzleShelf>();
   const [failed, setFailed] = useState(false);
@@ -32,7 +33,7 @@ export function usePuzzleShelf(
     const controller = new AbortController();
     request.current = controller;
     try {
-      await after.current;
+      await after.current?.leave();
       let next = await read(controller.signal);
       // Played here before signing in: it is the account's from now on.
       if (next?.unclaimed && (await claimPuzzles()).status === 200)

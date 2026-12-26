@@ -12,11 +12,7 @@ import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 const NO_ANSWER =
   'The puzzle could not be loaded. Check your connection and try again.';
 
-let page = '';
-/** Names this open page to the server, which lets one page play a puzzle. */
-const holder = () => (page ||= crypto.randomUUID());
-
-type Answer = Said & { error?: string };
+type Answer = Said & { attempt?: AttemptView; error?: string };
 async function ask(
   body: Record<string, unknown>,
   options: RequestInit = {},
@@ -47,30 +43,34 @@ let opened = 0;
 
 /**
  * The puzzle being played, and asking the server for one. A new one only
- * replaces it with `setAttempt`, so the caller picks the moment.
+ * replaces it with `setAttempt`, so the caller picks the moment: `open` waits
+ * for `ready` first, and has nothing if the player went elsewhere meanwhile.
  */
 export function useAttempts() {
   const [attempt, setAttempt] = useState<OpenAttempt | null>(null);
   const [pending, setPending] = useState<'play' | 'next' | 'url' | null>(null);
   const [error, setError] = useState('');
   const request = useRef<AbortController | null>(null);
-  /** The last puzzle's goodbye: the next is asked for once it is heard. */
-  const leaving = useRef<Promise<void>>(Promise.resolve());
+  /** The last puzzle's line: the next is asked for once it has let go. */
+  const leaving = useRef<AttemptLine>(undefined);
   const open = useCallback(
     async (
       wanted: PuzzleSource | { id: string },
       kind: 'play' | 'next' | 'url',
+      ready?: () => Promise<void>,
     ): Promise<OpenAttempt | null> => {
       request.current?.abort();
       const controller = new AbortController();
       request.current = controller;
       setPending(kind);
       setError('');
-      await leaving.current;
+      await leaving.current?.leave();
+      // Names this opening to the server, which lets one at a time play on.
+      const holder = crypto.randomUUID();
       const said = await ask(
         {
           action: 'id' in wanted ? 'open' : 'start',
-          holder: holder(),
+          holder,
           ...wanted,
         },
         { signal: controller.signal },
@@ -81,10 +81,12 @@ export function useAttempts() {
         setError(said.error || NO_ANSWER);
         return null;
       }
+      await ready?.();
+      if (controller.signal.aborted) return null;
       return {
         key: ++opened,
         view: said.attempt,
-        line: new AttemptLine(said.attempt, holder(), (body, last) =>
+        line: new AttemptLine(said.attempt, holder, (body, last) =>
           ask(body, { keepalive: last }),
         ),
       };
@@ -98,8 +100,9 @@ export function useAttempts() {
     setError('');
   }, []);
   useEffect(() => () => request.current?.abort(), []);
-  const onLeave = useCallback((told: Promise<void>) => {
-    leaving.current = told;
+  const onLeave = useCallback((line: AttemptLine) => {
+    leaving.current = line;
+    void line.leave();
   }, []);
   return {
     attempt,
@@ -124,12 +127,12 @@ export const useLine = (line: AttemptLine | undefined) =>
 
 /**
  * Stops the clock whenever the player is not at the puzzle: another app or
- * tab, a locked phone, another page. `onLeave` gets the last word to the
- * server as it is sent.
+ * tab, a locked phone, another page. `onLeave` gets the line once the puzzle
+ * is off the screen.
  */
 export function useLeaving(
   line: AttemptLine,
-  onLeave: (told: Promise<void>) => void,
+  onLeave: (line: AttemptLine) => void,
 ) {
   useEffect(() => {
     const away = () => {
@@ -138,6 +141,8 @@ export function useLeaving(
     };
     const gone = () => line.pause();
     line.enter();
+    // Opened in a tab that nobody looks at yet.
+    if (document.visibilityState === 'hidden') line.pause();
     document.addEventListener('visibilitychange', away);
     window.addEventListener('pagehide', gone);
     window.addEventListener('online', line.retry);
@@ -145,7 +150,7 @@ export function useLeaving(
       document.removeEventListener('visibilitychange', away);
       window.removeEventListener('pagehide', gone);
       window.removeEventListener('online', line.retry);
-      onLeave(line.leave());
+      onLeave(line);
     };
   }, [line, onLeave]);
 }

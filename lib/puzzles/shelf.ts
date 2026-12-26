@@ -5,7 +5,7 @@ import {
 } from '../flags/catalog.ts';
 import type { Level } from '../rite/levels.ts';
 import type { Pattern } from '../rite/types.ts';
-import { OWNED, type Owner } from './attempts.ts';
+import { OWNED, SHOWN, type Owner } from './attempts.ts';
 import { campaignLength } from './campaign.ts';
 import type { PuzzleShelf } from './types.ts';
 
@@ -24,7 +24,7 @@ export async function puzzleShelf(
   const [left, saved, stages, waiting] = await Promise.all([
     db
       .prepare(
-        `SELECT pattern,level,seed,revision,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
+        `SELECT pattern,level,seed,revision,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
       )
       .bind(...mine, now)
       .all<PuzzleShelf['unfinished'][number]>(),

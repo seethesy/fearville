@@ -38,7 +38,7 @@ export async function askToSave(
 
 /** Whether a puzzle is saved, and changing it; one for each open attempt. */
 export function useSaving(attempt: string, opened: boolean) {
-  const { state } = useAccount();
+  const { state, refresh } = useAccount();
   const signedIn = !!state?.account;
   const [saved, setSaved] = useState(opened);
   const [busy, setBusy] = useState(false);
@@ -54,7 +54,10 @@ export function useSaving(attempt: string, opened: boolean) {
     setBusy(false);
     if (said.status === 401) {
       keepWaitingSave(attempt);
-      return setAsking(true);
+      setAsking(true);
+      // Signed out meanwhile, on another device for one: the page learns it.
+      if (signedIn) await refresh();
+      return;
     }
     keepWaitingSave(null);
     if (said.error) setError(said.error);
@@ -65,8 +68,15 @@ export function useSaving(attempt: string, opened: boolean) {
   useEffect(() => {
     save.current = set;
   });
+  const out = useRef(false);
   useEffect(() => {
-    if (!signedIn || !asking) return;
+    if (!asking || !signedIn) {
+      out.current = asking;
+      return;
+    }
+    // Only a sign-in that came after the question answers it.
+    if (!out.current) return;
+    out.current = false;
     const finish = setTimeout(() => {
       setAsking(false);
       void save.current(true);

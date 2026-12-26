@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Link2 } from 'lucide-react';
 import { useConfirmed } from '@/hooks/use-tap';
 import { ActionLabel } from '@/components/action-label';
 import { HubShell } from '@/components/hub/shell';
+import type { AttemptLine } from '@/lib/puzzles/line';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 import { PATTERNS } from '@/lib/rite/types';
 import { addressOf, puzzleUrl, type PuzzleAddress } from './address';
@@ -31,7 +32,7 @@ type PlayingProps = {
   onAgain: () => void;
   /** Opens this attempt again on this page. */
   onReopen: (attempt: AttemptView) => void;
-  onLeave: (told: Promise<void>) => void;
+  onLeave: (line: AttemptLine) => void;
 };
 
 /** The playing screen: Back, the board and its tools. */
@@ -127,12 +128,12 @@ function Playing({
         onLeave={onBack}
       />
     );
-  const { steps, moves, checks, notes } = view;
+  const { steps, moves, checks, solved, notes } = view;
   return (
     <PuzzlePlayer
       pattern={view.pattern}
       puzzle={view.puzzle}
-      opening={{ steps, moves, checks, marked: notes.marked }}
+      opening={{ steps, moves, checks, solved, marked: notes.marked }}
       line={line}
       paused={({ active }) => (
         <PauseScreen

@@ -28,8 +28,9 @@ export async function reader(request: Request) {
 /**
  * Who is playing. What the browser played as a guest moves to the account
  * first, and a browser without a name gets one: `headers` go on the answer.
+ * With `renew` the browser's name lasts a full year again.
  */
-export async function player(request: Request) {
+export async function player(request: Request, renew = false) {
   const { owner, guest } = await reader(request);
   if (owner.account) {
     if (guest) await claimAttempts(database(), owner.account, guest);
@@ -38,7 +39,19 @@ export async function player(request: Request) {
       headers: guest ? { 'Set-Cookie': cookie(request, '', 0) } : undefined,
     };
   }
-  if (guest) return { owner, headers: undefined };
+  if (guest)
+    return {
+      owner,
+      headers: renew
+        ? {
+            'Set-Cookie': cookie(
+              request,
+              readCookie(request, GUEST_COOKIE),
+              GUEST_MS / 1000,
+            ),
+          }
+        : undefined,
+    };
   const token = crypto.randomUUID();
   return {
     owner: { account: null, guest: await hash(token) },

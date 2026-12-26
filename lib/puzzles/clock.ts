@@ -14,17 +14,35 @@ export const HEARTBEAT_MS = 20_000;
  */
 export const SILENCE_MS = 30_000;
 
-/** The page that is playing got in touch: all the time since counts. */
-export const heard = (clock: Clock, now: number): Clock =>
+/**
+ * The page that is playing got in touch: the time since counts, less what it
+ * says it was `idle`, which is how a pause that could not be sent reaches the
+ * server late.
+ */
+export const heard = (clock: Clock, now: number, idle = 0): Clock =>
   clock.since === null
     ? clock
-    : { active: clock.active + Math.max(0, now - clock.since), since: now };
-export const stopped = (clock: Clock, now: number): Clock => ({
-  active: heard(clock, now).active,
-  since: null,
-});
-export const started = (clock: Clock, now: number): Clock =>
-  clock.since === null ? { ...clock, since: now } : heard(clock, now);
+    : {
+        active: clock.active + Math.max(0, now - clock.since - idle),
+        since: now,
+      };
+/**
+ * Starts a clock that stands still, or goes on with one that runs. One that
+ * was started without a connection counts from the `last` word before it,
+ * less what the page was `idle`.
+ */
+export const started = (
+  clock: Clock,
+  now: number,
+  last = now,
+  idle?: number,
+): Clock =>
+  heard(
+    { ...clock, since: clock.since ?? (idle === undefined ? now : last) },
+    now,
+    idle,
+  );
+export const stopped = (clock: Clock): Clock => ({ ...clock, since: null });
 /** The puzzle was opened again, here or elsewhere: its clock stands still. */
 export const reopened = (clock: Clock, now: number): Clock =>
   clock.since === null

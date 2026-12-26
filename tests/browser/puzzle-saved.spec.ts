@@ -97,3 +97,29 @@ test('a guest saves a puzzle by signing in, plays it again and removes it', asyn
   await savedTab(page).click();
   await expect(rows(page)).toHaveText([/Escape Fearville/]);
 });
+
+test('a player signed out on the way is asked to sign in, once', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  const demo = await page.request.post('/api/staging', {
+    data: { action: 'demo' },
+  });
+  expect(demo.ok(), await demo.text()).toBe(true);
+  await openPuzzle(page, 'board', newSeed());
+  await expect(pause(page)).toBeVisible();
+  let asked = 0;
+  await page.route('**/api/puzzles/saves', (route) => {
+    asked++;
+    return route.fulfill({ status: 401, json: { error: 'Sign in.' } });
+  });
+  await pause(page).click();
+  // The page asks again who is signed in, and only a sign-in saves by itself.
+  const account = page.waitForResponse('**/api/accounts');
+  await page.getByRole('button', { name: 'Save puzzle' }).click();
+  await account;
+  await expect(
+    page.getByRole('dialog', { name: 'Sign in to save this puzzle' }),
+  ).toBeVisible();
+  expect(asked).toBe(1);
+});
