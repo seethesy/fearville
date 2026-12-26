@@ -69,11 +69,17 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   );
 }
 
+// A panel stays mounted until its exit animation could have ended, which is a
+// frame or more even without one. Hidden at once, it never stands above the
+// panel that takes its place.
 function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
-      className={cn('flex-1 text-sm outline-none', className)}
+      className={cn(
+        'flex-1 text-sm outline-none data-ending-style:hidden!',
+        className,
+      )}
       {...props}
     />
   );

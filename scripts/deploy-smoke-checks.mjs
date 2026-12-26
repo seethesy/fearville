@@ -34,3 +34,24 @@ export function assetPaths(html) {
     ),
   ];
 }
+
+/**
+ * Loads the home page and the first scripts and stylesheets it links. For a
+ * few seconds after a deploy the edge can still answer with the page of the
+ * version before, whose files are gone, so a failure starts again from the
+ * page. The last failure is thrown.
+ */
+export async function checkHomePage(get, wait, attempts = 6) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const assets = assetPaths(await (await get('/')).text());
+      if (!assets.length)
+        throw Error('The home page links no scripts or styles.');
+      for (const path of assets.slice(0, 3)) await get(path);
+      return;
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      await wait();
+    }
+  }
+}
