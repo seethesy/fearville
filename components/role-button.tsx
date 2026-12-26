@@ -20,7 +20,7 @@ import { curseDef, role } from '@/lib/game/types';
 import { toneOf } from './bubble-picker-model';
 import { RoleCard } from './role-card';
 import { CurseIcon, RoleIcon } from './role-icon';
-import { splitName } from './split-name';
+import { SplitName } from './split-name';
 import { StrengthPips } from './strength-pips';
 import { useLiveText } from './text-context';
 
@@ -191,7 +191,7 @@ export function RoleButton({
           <CurseIcon curse={id} tone="team" />
         )}
         <span className="role-button-name" aria-hidden="true">
-          {splitName(name)}
+          <SplitName name={name} />
         </span>
         <span className="role-button-meta" aria-hidden="true">
           {lean ??

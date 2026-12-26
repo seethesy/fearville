@@ -1,6 +1,8 @@
-// Where a long role or curse name may break inside a narrow tile. The soft
-// hyphens show only at a break, and readers never hear them (the tile's
-// accessible name is the plain one).
+// A role or curse name that may break inside a narrow tile. The soft hyphen
+// is drawn by the stylesheet (`.soft-break`), so the text itself stays the
+// plain name for screen readers and searches.
+import { Fragment } from 'react';
+
 const BREAKS: Record<string, string> = {
   Amnesiac: 'Amne-siac',
   Apothecary: 'Apothe-cary',
@@ -27,7 +29,16 @@ const BREAKS: Record<string, string> = {
   Watchman: 'Watch-man',
 };
 
-export const splitName = (name: string) =>
-  name.replace(/\p{L}+/gu, (word) =>
-    BREAKS[word] ? BREAKS[word].replace('-', '\u00AD') : word,
-  );
+export function SplitName({ name }: { name: string }) {
+  return name.split(/(?<=\s)/).map((word, i) => (
+    <Fragment key={i}>
+      {(BREAKS[word.trim()] ?? word.trim()).split('-').map((part, j) => (
+        <Fragment key={j}>
+          {j > 0 && <span className="soft-break" />}
+          {part}
+        </Fragment>
+      ))}
+      {word.slice(word.trimEnd().length)}
+    </Fragment>
+  ));
+}

@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { Check, CircleCheck, TriangleAlert } from 'lucide-react';
 import { RoleButton } from '@/components/role-button';
-import { splitName } from '@/components/split-name';
+import { SplitName } from '@/components/split-name';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import { postAction } from '@/hooks/use-live-save';
 import { useTableActions } from '@/hooks/use-table-actions';
@@ -160,7 +160,7 @@ export function SetupDecisionCards({
               }
               note={
                 <small>
-                  {splitName(role(p?.role ?? '')?.name ?? 'No role')}
+                  <SplitName name={role(p?.role ?? '')?.name ?? 'No role'} />
                 </small>
               }
               onChoose={() => {

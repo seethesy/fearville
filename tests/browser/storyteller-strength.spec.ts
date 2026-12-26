@@ -1,5 +1,5 @@
 // The Storyteller sees team strength while setting up: the Roles step's
-// balance card has Good and Evil bars and a verdict, and a curse in the role
+// balance card has scales with Good and Evil and a verdict, and a curse in the role
 // set lowers Good. In the Setup step every role a decision offers carries its
 // strength. A Divine Celestials table shows role pips and the Good and Evil
 // bars too. Desktop, then phone width.
@@ -18,7 +18,7 @@ const rolesStep = (page: Page) =>
   page.getByRole('region', { name: 'Roles step' });
 const balance = (page: Page) =>
   rolesStep(page).getByRole('region', { name: 'Balance (Storyteller only)' });
-/** Good's strength as the balance card shows it. */
+/** Good's strength as the scales show it. */
 const goodValue = async (page: Page) =>
   Number(
     await balance(page)
@@ -109,12 +109,7 @@ for (const [label, viewport] of [
 
       // Roles: each character carries pips; the balance card has Good and
       // Evil and no Travelers (the script has none).
-      const picker = page
-        .locator('section')
-        .filter({
-          has: page.getByRole('heading', { name: 'Role set', exact: true }),
-        })
-        .first();
+      const picker = page.getByRole('region', { name: 'Role set' });
       await expect(picker).toBeVisible();
       await expect(
         picker.getByRole('button', { name: 'Halo', exact: true }),

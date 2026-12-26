@@ -494,3 +494,8 @@ progress::-moz-progress-bar {
   box-shadow: inset 0 0 0 1.5px var(--evil-line);
   color: var(--evil-text);
 }
+
+/* Where a long name may break, with a hyphen (components/split-name.tsx). */
+.soft-break::before {
+  content: '\00AD';
+}
