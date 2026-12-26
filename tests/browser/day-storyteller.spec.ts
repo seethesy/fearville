@@ -270,7 +270,9 @@ test.describe('small phone', () => {
       'No execution',
     );
     await viewAs(page, 'Player 3');
-    await expect(page.getByText('No one was executed.')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'No one was executed' }),
+    ).toBeVisible();
     await expect(page.locator('main')).not.toContainText(/spare/i);
   });
 });
