@@ -15,6 +15,10 @@ const safeHostActions = new Set([
   'setPlayerStatus',
   'setRanked',
   'correctVote',
+  // Each names the nomination it was pressed for.
+  'withdrawNomination',
+  'clearVote',
+  'fillVotes',
   'night',
   'nightSkip',
   'nightDefer',
@@ -97,6 +101,9 @@ export function canApplyLatest(actor: Actor, command: Command): boolean {
     case 'resolveDeath':
       return typeof command.death === 'string' && command.death.length > 0;
     case 'correctVote':
+    case 'withdrawNomination':
+    case 'clearVote':
+    case 'fillVotes':
       return typeof command.ballot === 'string' && command.ballot.length > 0;
     default:
       return true;

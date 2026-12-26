@@ -11,6 +11,7 @@ import { eligibleVoters } from '../engine.ts';
 import { hmsControls } from '../hms-view.ts';
 import { check, select, overrideFields, input, voteChoice } from './fields.ts';
 import { hostPhaseControls } from './host.ts';
+import { nominationControls } from './nominations.ts';
 import { hostSeatControls } from './seats.ts';
 import { automaticLobbyIssue, organizes } from '../storyteller/table.ts';
 export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
@@ -127,6 +128,7 @@ export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
         ...(a.host ? overrideFields : []),
       ],
     );
+  if (a.host) nominationControls(g, add);
   const voters = eligibleVoters(g);
   if (
     g.phase === 'voting' &&

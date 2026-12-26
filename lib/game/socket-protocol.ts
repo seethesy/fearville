@@ -26,7 +26,7 @@ export function normalizeCommand(value: unknown): Command {
   if (typeof command.action !== 'string')
     throw new UserError('Choose an action.');
   if (
-    ['vote', 'correctVote'].includes(command.action) &&
+    ['vote', 'correctVote', 'fillVotes'].includes(command.action) &&
     typeof command.yes === 'string'
   ) {
     if (!['true', 'false', 'null'].includes(command.yes))

@@ -53,6 +53,7 @@ export {
   dayStep,
   type Player,
   type Nomination,
+  type Sway,
   type Message,
   type Log,
   type NightChoice,

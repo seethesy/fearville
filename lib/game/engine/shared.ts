@@ -82,6 +82,12 @@ export function enforce(condition: unknown, message: string, c: Command) {
     message + ' Use a Storyteller override if needed.',
   );
 }
+/** Everyone who may answer the open vote. */
+export function eligibleVoters(g: Game) {
+  return g.players.filter(
+    (p) => p.id !== g.active?.target && !p.departed && (p.alive || p.ghost),
+  );
+}
 export function candidate(g: Game) {
   const eligible = g.ballots.filter(
     (b) => b.count !== undefined && b.count >= b.threshold,

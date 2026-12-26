@@ -86,6 +86,20 @@ export type Nomination = {
   threshold: number;
   count?: number;
   invalid?: string[];
+  /** The Storyteller entered or cleared an answer in this vote, so it does
+   * not close by itself on an answer they entered. */
+  entered?: true;
+  /** At a closed vote: the answer a role replaced in the count. Only the
+   * Storyteller is ever sent it. */
+  sway?: Sway;
+};
+/** One player's vote that counts as another's: `own` is their own answer,
+ * `counts` what is counted for them, null for no vote. */
+export type Sway = {
+  player: string;
+  by: string;
+  own: boolean | null;
+  counts: boolean | null;
 };
 export type Message = {
   participants?: string[];
