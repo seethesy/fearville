@@ -184,10 +184,10 @@ test('at 320px with Larger text both controls fit and are large enough to touch'
 test('an account read that began before a change does not undo it', async () => {
   settings = { largerText: false };
   function Comfort() {
-    const { preferences, preview, refresh } = useAccount();
+    const { preferences, changeSetting, refresh } = useAccount();
     return (
       <>
-        <button onClick={() => preview({ ...preferences, largerText: true })}>
+        <button onClick={() => void changeSetting('largerText', true)}>
           Larger
         </button>
         <button onClick={() => void refresh().then(() => setReads())}>

@@ -27,6 +27,9 @@ export type AccountView = {
     host: number;
     phase: string;
     hostName: string;
+    script?: string;
+    /** How many players are seated. */
+    players?: number;
   }[];
   pending: { requests: number; invites: number };
   /** Present while the admin browses the normal UI. */

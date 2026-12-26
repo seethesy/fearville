@@ -147,8 +147,9 @@ script and registration module unavailable.
 - Server authority: clients send commands; the engine validates every rule and
   permission (`requireThat` in `lib/game/engine/shared.ts`).
 - Write endpoints check origin (`checkOrigin`) and rate limits from
-  `lib/http.ts`. Per client IP (`limited`): session entry/create,
-  social, feedback, reports, tutorials, presence, OAuth start/exchange,
+  `lib/http.ts`. Per client IP (`limited`): session entry/create, table
+  previews (`GET /api/session/preview`, 30 a minute, counted apart from
+  joining), social, feedback, reports, tutorials, presence, OAuth start/exchange,
   standalone puzzles and the staging seed. Per player credential: table
   actions over `POST /api/game`, `POST /api/rite` and the socket, 600 a minute
   in one shared bucket counted in memory by the table's Durable Object

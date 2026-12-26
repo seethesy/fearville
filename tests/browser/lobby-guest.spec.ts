@@ -123,7 +123,7 @@ test('guests see only device settings in the Settings dialog', async ({
     .click();
   const own = page.getByRole('dialog', { name: 'Settings' });
   await expect(
-    own.getByRole('heading', { name: 'Privacy & social' }),
+    own.getByRole('heading', { name: 'Privacy', exact: true }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(own).toBeHidden();
@@ -143,9 +143,10 @@ test('guests see only device settings in the Settings dialog', async ({
       await expect(dialog).toBeVisible();
       await expectWithinWidth(dialog);
       // Device settings.
-      await expect(
-        dialog.getByRole('heading', { name: 'Sound & comfort' }),
-      ).toBeVisible();
+      for (const name of ['Sound', 'Display'])
+        await expect(
+          dialog.getByRole('heading', { name, exact: true }),
+        ).toBeVisible();
       await expect(
         dialog.getByRole('slider', { name: 'Music volume' }),
       ).toBeVisible();
@@ -157,37 +158,24 @@ test('guests see only device settings in the Settings dialog', async ({
         'Reduce motion',
         'Larger text',
         'Keep screen awake during games',
+        'Show role tips',
       ])
         await expect(dialog.getByRole('checkbox', { name })).toBeVisible();
-      await expect(
-        dialog.getByRole('heading', { name: 'Role tips' }),
-      ).toBeVisible();
       await expect(
         dialog.getByText(/^Sign in to keep these settings on your account/),
       ).toBeVisible();
       // No account settings.
       await expect(
-        dialog.getByRole('heading', { name: 'Privacy & social' }),
-      ).toHaveCount(0);
-      await expect(
-        dialog.getByRole('checkbox', { name: 'Show online status to friends' }),
+        dialog.getByRole('heading', { name: 'Privacy' }),
       ).toHaveCount(0);
       for (const name of [
-        'Public profile statistics',
+        'Show online status to friends',
         'Receive friend requests',
+        'Receive game invitations',
       ])
-        await expect(
-          dialog.getByRole('checkbox', { name: new RegExp(name) }),
-        ).toHaveCount(0);
-      for (const label of [
-        'Record visibility',
-        'Game history visibility',
-        'Game invitations',
-      ])
+        await expect(dialog.getByRole('checkbox', { name })).toHaveCount(0);
+      for (const label of ['Record visibility', 'Game history visibility'])
         await expect(dialog.getByLabel(label)).toHaveCount(0);
-      await expect(
-        dialog.getByRole('button', { name: 'Save settings' }),
-      ).toHaveCount(0);
       await guest.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
     }

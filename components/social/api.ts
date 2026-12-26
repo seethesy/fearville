@@ -30,11 +30,13 @@ export type TableSocial = {
 };
 export async function social<T = { ok: true }>(
   body: Record<string, unknown>,
+  request: RequestInit = {},
 ): Promise<T> {
   const r = await fetch('/api/social', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    ...request,
   });
   const data = (await r.json()) as T & { error?: string };
   if (!r.ok) throw Error(data.error || 'Request failed.');

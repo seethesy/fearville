@@ -42,7 +42,7 @@ const SIGNED_IN = {
   '/account?tab=settings': 'far-hills',
   '/wallet': 'far-hills',
   '/shop': 'far-hills',
-  '/profile?handle=stage_qa_player_1': 'far-hills',
+  '/profile?handle=stage_qa_player_1': 'lake',
 };
 
 /** Contrast faults axe finds, words over a picture included as it can. */
@@ -58,7 +58,10 @@ async function contrastFaults(page: Page) {
 /** The bytes of every file the scene on screen uses. */
 async function sceneWeight(page: Page) {
   const files = await scene(page).evaluate((root) => {
-    const urls = [...root.querySelectorAll('*')].flatMap((el) => [
+    // The player in the boat is the page's own, not the scene's.
+    const urls = [
+      ...root.querySelectorAll('*:not(.scene-sailor, .scene-sailor *)'),
+    ].flatMap((el) => [
       el.getAttribute('src') ?? '',
       /url\("(.*?)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? '',
     ]);
@@ -184,8 +187,8 @@ test('a page works under the plain night sky when its pictures fail', async ({
   await page.goto('/');
   await expect(page.locator('.scene-picture')).toBeEmpty();
   await expect(page.locator('.scene-moon')).toBeHidden();
-  await page.getByRole('textbox', { name: 'Session code' }).fill('ABCDEF');
-  await expect(page.getByRole('textbox', { name: 'Session code' })).toHaveValue(
+  await page.getByRole('textbox', { name: 'Enter A Code' }).fill('ABCDEF');
+  await expect(page.getByRole('textbox', { name: 'Enter A Code' })).toHaveValue(
     'ABCDEF',
   );
 });

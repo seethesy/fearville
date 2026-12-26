@@ -1,0 +1,108 @@
+/* History and Settings on the account page. */
+
+/* Settings: a tab of the page, and the same groups in the Settings dialog. */
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+/* A title, then its settings on one frame: a row each, with a rule between. */
+.settings-group + .settings-group {
+  margin-top: 28px;
+}
+.settings-group > h2 {
+  position: relative;
+  margin: 0 0 12px;
+}
+/* The titles stand straight on the scene, over a soft patch of night. */
+.settings-layout .settings-group > h2::before {
+  content: '';
+  position: absolute;
+  inset: -8px auto -8px -20px;
+  width: min(16rem, 100%);
+  z-index: -1;
+  border-radius: 32px;
+  background: color-mix(in srgb, var(--night) 62%, transparent);
+  filter: blur(18px);
+  pointer-events: none;
+}
+.settings-rows {
+  padding: 4px 20px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+}
+.settings-rows > * + * {
+  border-top: 1px solid var(--line);
+}
+.settings-rows > .setting-row:not(:has(> .check-setting)) {
+  padding: 16px 0;
+}
+.settings-rows .sound-control {
+  padding: 12px 0 8px;
+}
+/* The name on the left and its switch at the end of the row. */
+.settings-rows .check-setting {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 56px;
+  margin: 0;
+  padding: 8px 0;
+  color: var(--text);
+  font-weight: 700;
+}
+.settings-rows .check-setting input {
+  flex: none;
+}
+.settings-rows .check-setting small,
+.settings-rows .setting-row > .hint {
+  color: var(--soft);
+  font-weight: 500;
+}
+.settings-rows .setting-row > .hint {
+  margin: 10px 0 0;
+  font-size: 0.8125rem;
+}
+.settings-rows .setting-row > .bubble-field {
+  margin: 0;
+}
+.settings-rows .bubble-label {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.settings-rows .error {
+  margin: 8px 0 12px;
+}
+.settings-rows .setting-row > .muted {
+  margin: 0 0 12px;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+.settings-rows .account-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.setting-actions {
+  display: grid;
+  gap: 12px;
+}
+/* A popup is a frame already, and frames do not nest; it spaces its parts. */
+.settings-dialog .settings-group {
+  margin-top: 0;
+}
+.settings-dialog .settings-rows {
+  background: var(--well);
+  box-shadow: none;
+}
+@media (max-width: 800px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .settings-rows {
+    padding-inline: 16px;
+  }
+}

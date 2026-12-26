@@ -358,13 +358,13 @@ export function TableScreen({
                 )}
               </TabsContent>
               <TabsContent value="script" aria-label="Rules & roles">
-                <div className="panel" data-tutorial="rules-panel">
+                <div data-tutorial="rules-panel">
                   <h2>Rules & roles</h2>
                   <AppLink className="quiet-link" href="/rules">
                     Open the full reference page →
                   </AppLink>
                   <RulesReference
-                    script={game.script}
+                    table={game.script}
                     riteGuides={riteGuides}
                     strength={game.host}
                   />

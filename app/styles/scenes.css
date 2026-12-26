@@ -237,6 +237,32 @@
   );
 }
 
+/* The town gate: two leaves on their hinges, and the light of the town that
+   shows once they part. */
+.scene-gate {
+  position: absolute;
+  inset: 0;
+  perspective: calc(620 * var(--u));
+  perspective-origin: 50% calc(250 * var(--u));
+}
+.scene-gate-left {
+  transform-origin: calc(11 * var(--u)) 50%;
+}
+.scene-gate-right {
+  transform-origin: calc(104 * var(--u)) 50%;
+}
+.scene-gate-light {
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--gold-top),
+    color-mix(in srgb, var(--gold) 63%, transparent) 26%,
+    color-mix(in srgb, var(--fire) 19%, transparent) 52%,
+    transparent 70%
+  );
+  opacity: 0;
+}
+
 .scene-fog {
   position: absolute;
   left: calc(-90 * var(--u));
@@ -489,6 +515,29 @@
   position: absolute;
   inset: 0;
   transform-origin: 50% calc(410 * var(--u));
+}
+/* The player in the boat, and their way to the next level. */
+.scene-sailor :is(.portrait-stage, .player-avatar) {
+  width: 100%;
+  height: 100%;
+}
+.scene-ring {
+  overflow: visible;
+}
+.scene-ring path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--teal-line) 38%, transparent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.scene-ring path + path {
+  stroke: var(--fire);
+  stroke-width: 5;
+}
+.scene-ring circle {
+  fill: var(--bright);
+  stroke: var(--fire);
+  stroke-width: 3;
 }
 .scene-sway {
   transform-origin: 50% 100%;
@@ -814,17 +863,17 @@
   overflow-x: clip;
 }
 .hub-title h1,
+.play-code h2,
 .puzzle-play-title,
-.entry-intro p,
 .hub .shell-footer,
-.hub .shell-main > :is(p, output, .quiet-link, .account-tabs) {
+.hub .shell-main > :is(p, output, .quiet-link) {
   position: relative;
 }
 .hub-title h1::before,
+.play-code h2::before,
 .puzzle-play-title::before,
-.entry-intro p::before,
 .hub .shell-footer::before,
-.hub .shell-main > :is(p, output, .quiet-link, .account-tabs)::before {
+.hub .shell-main > :is(p, output, .quiet-link)::before {
   content: '';
   position: absolute;
   inset: -20px -30px;
@@ -835,7 +884,7 @@
   pointer-events: none;
 }
 .hub .shell-footer::before,
-.hub .shell-main > :is(p, output, .quiet-link, .account-tabs)::before {
+.hub .shell-main > :is(p, output, .quiet-link)::before {
   inset: -8px -20px;
   background: color-mix(in srgb, var(--night) 62%, transparent);
 }
@@ -851,12 +900,6 @@
 @media (min-width: 801px) {
   .shell > .scene {
     --scene-shift: calc(var(--nav-width) / 2);
-  }
-}
-/* The guest home keeps the crest clear of its join panel. */
-@media (min-width: 801px) {
-  .public-home > .scene {
-    --scene-shift: -8.6vw;
   }
 }
 /* The end of a game: the sidebar is out of sight, so the picture stands in

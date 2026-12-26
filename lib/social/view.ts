@@ -1,6 +1,5 @@
 import { UserError } from '../http/response.ts';
 import { database } from '@/db';
-import { normalizeAvatar } from '@/lib/game/avatars';
 import {
   accountByHandle,
   friendLists,
@@ -9,45 +8,42 @@ import {
   type PublicAccount,
   type RelationStatus,
 } from './friends';
+import {
+  friendFigures,
+  type FriendFigures,
+  type FriendPresence,
+} from './friend-figures';
 import { incomingInvites, sessionInvites } from './invites';
 import { receivedRatings, ratingContext } from './ratings';
 import { gamesTogether, recentGames, statsFor, type Stats } from './stats';
 import { normalizeHandle } from './derive';
 import { canView, privacyFor } from './privacy';
 
-export type Friend = PublicAccount & {
-  since: number;
-  together: number;
-  lastPlayed: number | null;
-  online: boolean;
-  avatar?: string;
-};
+export type Friend = PublicAccount &
+  FriendPresence &
+  FriendFigures & {
+    since: number;
+    together: number;
+    lastPlayed: number | null;
+  };
 
 // The signed-in player's whole social picture, for the Friends page.
 export async function socialView(me: string, now: number) {
-  const [lists, together, invites, stats, recent, ratings, privacy] =
+  const [lists, figures, together, invites, stats, recent, ratings, privacy] =
     await Promise.all([
       friendLists(me),
+      friendFigures(me, now),
       gamesTogether(me),
       incomingInvites(me, now),
       statsFor(me),
-      recentGames(me),
+      recentGames(me, { ratingsAt: now }),
       receivedRatings(me),
       privacyFor(me),
     ]);
-  const presence = await database()
-    .prepare(
-      "SELECT p.account,p.avatar,CASE WHEN p.online_visible=1 AND p.last_seen>? THEN 1 ELSE 0 END AS online FROM account_profiles p WHERE p.account IN (SELECT CASE WHEN requester=? THEN addressee ELSE requester END FROM friendships WHERE status='accepted' AND (requester=? OR addressee=?))",
-    )
-    .bind(now - 90000, me, me, me)
-    .all<{ account: string; avatar: string; online: number }>();
   return {
     friends: lists.friends.map<Friend>((f) => ({
       ...f,
-      avatar: normalizeAvatar(
-        presence.results.find((p) => p.account === f.id)?.avatar,
-      ),
-      online: !!presence.results.find((p) => p.account === f.id)?.online,
+      ...(figures.get(f.id) ?? { online: false }),
       together: together.get(f.id)?.games || 0,
       lastPlayed: together.get(f.id)?.last ?? null,
     })),
@@ -80,13 +76,13 @@ export async function profileView(
 ): Promise<Profile> {
   const handle = normalizeHandle(handleValue);
   const account = await accountByHandle(handle);
-  if (!account) throw new UserError('No player has that handle.');
+  if (!account) throw new UserError('No player has that username.');
   const relation =
     account.id === viewer
       ? 'self'
       : relationStatus(viewer, await relations(viewer, account.id));
   if (relation === 'unavailable')
-    throw new UserError('No player has that handle.');
+    throw new UserError('No player has that username.');
   const privacy = await privacyFor(account.id);
   const full = canView(privacy.stats, relation);
   const stats = full ? await statsFor(account.id) : null;
@@ -125,7 +121,8 @@ export async function tableView(me: string, code: string, now: number) {
     .all<{ account: string }>();
   const present = new Set(seated.results.map((s) => s.account));
   return {
-    friends: lists.friends.map((f) => ({
+    // Without the pictures: a table asks again every few seconds.
+    friends: lists.friends.map(({ avatar: _picture, ...f }) => ({
       ...f,
       seated: present.has(f.id),
       invitesAllowed: !preferences.results.some(

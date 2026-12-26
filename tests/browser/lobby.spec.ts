@@ -1,7 +1,7 @@
 // A player joining from a second browser appears on the Storyteller's
 // lobby without a reload (socket push or polling, not navigation).
 import { expect, test } from '@playwright/test';
-import { createLobby, skipTutorials } from './support';
+import { createLobby, joinAsGuest, skipTutorials } from './support';
 
 test('Storyteller sees a joining player appear without a reload @webkit', async ({
   page,
@@ -23,15 +23,7 @@ test('Storyteller sees a joining player appear without a reload @webkit', async 
   const second = await browser.newContext();
   try {
     const joiner = await second.newPage();
-    await joiner.goto('/?join=' + code);
-    await joiner
-      .getByRole('textbox', { name: 'Lobby name' })
-      .fill('Smoke Joiner');
-    await expect(
-      joiner.getByRole('textbox', { name: 'Session code' }),
-    ).toHaveValue(code);
-    await joiner.getByRole('button', { name: 'Join game' }).click();
-    await joiner.waitForURL('**/table');
+    await joinAsGuest(joiner, code, 'Smoke Joiner');
 
     await expect(page.getByText('Smoke Joiner').first()).toBeVisible();
     expect(

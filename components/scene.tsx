@@ -86,32 +86,6 @@ function Lantern({ x, y, late = 0 }: { x: number; y: number; late?: number }) {
   );
 }
 
-/** A shop sign on its chains; it swings from the beam. */
-function Sign({
-  src,
-  at: [x, y, w, h],
-  late,
-}: {
-  src: string;
-  at: readonly [number, number, number, number];
-  late: number;
-}) {
-  return (
-    <span
-      className="scene-at scene-swing"
-      style={style({
-        '--x': x,
-        '--y': y,
-        '--w': w,
-        '--h': h,
-        '--late': `${-late}s`,
-      })}
-    >
-      <Art src={src} at={[0, 0, w, h]} />
-    </span>
-  );
-}
-
 /** The night under a picture that ends above the scene's lower edge. */
 function Ground({ y }: { y: number }) {
   return <i className="scene-ground" style={style({ '--y': y - 1 })} />;
@@ -254,14 +228,69 @@ function Fire() {
   );
 }
 
-const PICTURES: Record<Place, () => ReactNode> = {
-  // The two leaves hang in front of the town and behind the arch, so the
-  // gate can open.
+/** The parts of the gate's picture that move as it opens. */
+export const GATE = {
+  scene: '.scene[data-place="gate"]',
+  left: '.scene-gate-left',
+  right: '.scene-gate-right',
+  light: '.scene-gate-light',
+} as const;
+
+/** Who sits in the lake's boat, and how far their level has come. */
+export type Sailor = {
+  /** Their framed picture (`PlayerAvatar`). */
+  picture: ReactNode;
+  /** From 0 to 1; leave it out when it is private. */
+  progress?: number;
+};
+
+// The way to the next level, as light around the moon: from the water on the
+// left over the top to the water on the right.
+const RING = { x: 195, y: 240, r: 157, from: 146, sweep: 248 };
+function LevelRing({ progress }: { progress: number }) {
+  const { x, y, r, from, sweep } = RING;
+  const at = (part: number) => {
+    const angle = ((from + sweep * part) * Math.PI) / 180;
+    return [x + r * Math.cos(angle), y + r * Math.sin(angle)];
+  };
+  const arc = `M${at(0).join(' ')}A${r} ${r} 0 1 1 ${at(1).join(' ')}`;
+  const [endX, endY] = at(progress);
+  return (
+    <svg
+      className="scene-at scene-ring"
+      viewBox="0 0 390 500"
+      style={style({ '--x': 0, '--y': 0, '--w': 390, '--h': 500 })}
+    >
+      <path d={arc} />
+      <path d={arc} pathLength={1} strokeDasharray={`${progress} 2`} />
+      <circle cx={endX} cy={endY} r={7} />
+    </svg>
+  );
+}
+
+const PICTURES: Record<Place, (sailor?: Sailor) => ReactNode> = {
+  // The two leaves hang in front of the town and behind the arch, half of the
+  // crest on each. They stand closed; components/hub/play/gate-walk.tsx opens
+  // them (`GATE`).
   gate: () => (
     <>
       <Art src="gate.webp" at={[0, 0, 390, 470]} />
-      <Art src="gate-left.webp" at={[80, 132, 115, 222]} />
-      <Art src="gate-right.webp" at={[195, 132, 115, 222]} />
+      <div className="scene-gate">
+        <i
+          className="scene-at scene-gate-light"
+          style={style({ '--x': 45, '--y': 100, '--w': 300, '--h': 300 })}
+        />
+        <Art
+          className="scene-gate-left"
+          src="gate-left.webp"
+          at={[80, 132, 115, 222]}
+        />
+        <Art
+          className="scene-gate-right"
+          src="gate-right.webp"
+          at={[195, 132, 115, 222]}
+        />
+      </div>
       <Art src="gate-arch.webp" at={[0, 0, 390, 350]} />
       <Fog top={268} height={90} />
       <Lantern x={68} y={186} />
@@ -282,17 +311,19 @@ const PICTURES: Record<Place, () => ReactNode> = {
       <Fire />
     </>
   ),
+  // The street under the shop signs, which the Rules page hangs in front of it
+  // (components/shop-signs.tsx).
   signpost: () => (
     <>
       <Art src="roofs.svg" at={[0, 0, 390, 346]} />
       <Fog top={262} height={84} />
-      <Sign src="sign-book.svg" at={[10, 34, 120, 152]} late={0} />
-      <Sign src="sign-mask.svg" at={[142, 34, 108, 162]} late={1.7} />
-      <Sign src="sign-moon.svg" at={[262, 34, 120, 162]} late={3.4} />
     </>
   ),
-  lake: () => (
+  lake: (sailor) => (
     <>
+      {sailor?.progress !== undefined && (
+        <LevelRing progress={sailor.progress} />
+      )}
       <Art src="shore.webp" at={[0, 0, 390, 656]} />
       <Fog top={338} height={92} />
       <Art className="scene-glint" src="glints-1.svg" at={[0, 300, 390, 250]} />
@@ -303,6 +334,17 @@ const PICTURES: Record<Place, () => ReactNode> = {
       />
       <div className="scene-sail">
         <Art src="boat.webp" at={[48, 330, 308, 164]} />
+        {sailor && (
+          <>
+            <div
+              className="scene-at scene-sailor"
+              style={style({ '--x': 98, '--y': 234, '--w': 194, '--h': 194 })}
+            >
+              {sailor.picture}
+            </div>
+            <Art src="boat-front.webp" at={[48, 330, 308, 164]} />
+          </>
+        )}
         <Lantern x={333} y={337} />
       </div>
       <Fog top={428} height={74} slow />
@@ -414,11 +456,13 @@ const PICTURES: Record<Place, () => ReactNode> = {
  */
 function Picture({
   place,
+  sailor,
   arriving,
   leaving,
   onGone,
 }: {
   place: Place;
+  sailor?: Sailor;
   arriving: boolean;
   leaving: boolean;
   onGone: () => void;
@@ -478,7 +522,7 @@ function Picture({
         <>
           <i className="scene-side" />
           <i className="scene-side scene-side-right" />
-          {PICTURES[place]()}
+          {PICTURES[place](sailor)}
         </>
       )}
     </div>
@@ -522,11 +566,13 @@ type SceneProps = {
   place: Place;
   /** Only the top of the picture, low and dim, behind a page's title. */
   strip?: boolean;
+  /** Sits in the lake's boat. */
+  sailor?: Sailor;
 };
 
 type Layer = { id: number; place: Place; arriving: boolean };
 
-function SceneStage({ place, strip }: SceneProps) {
+function SceneStage({ place, strip, sailor }: SceneProps) {
   const still = useReducedMotion();
   const hidden = useSyncExternalStore(
     watchHidden,
@@ -610,6 +656,7 @@ function SceneStage({ place, strip }: SceneProps) {
         <Picture
           key={layer.id}
           place={layer.place}
+          sailor={sailor}
           arriving={layer.arriving}
           leaving={layer !== current}
           onGone={() =>

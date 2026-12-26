@@ -9,8 +9,8 @@ export const SAVE_DELAY = 600;
 export const RETRY_DELAYS = [5_000, 30_000];
 
 /**
- * Carries changed volumes and mutes to the account, apart from the settings
- * that wait for Save settings. It holds no React state: account-context.tsx
+ * Carries changed volumes and mutes to the account once the slider rests; the
+ * other settings go one by one (setting-saver.ts). It holds no React state: account-context.tsx
  * owns the settings on screen and asks `loaded` which side is newer when an
  * account's saved settings arrive.
  */
@@ -29,17 +29,12 @@ export function soundSaver(
   let version = 0;
   let retries = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let queue: Promise<unknown> = Promise.resolve();
+  let queue = Promise.resolve();
 
-  /** Run an account write after the ones before it, so none lands late. */
-  function inOrder<T>(write: () => Promise<T>): Promise<T> {
-    const result = queue.then(write);
-    queue = result.catch(() => {});
-    return result;
-  }
   function schedule(delay: number) {
     clearTimeout(timer);
-    timer = setTimeout(() => void inOrder(post), delay);
+    // After the save before it, so none lands late.
+    timer = setTimeout(() => (queue = queue.then(post)), delay);
   }
   async function post() {
     const sound = unsaved;
@@ -56,7 +51,6 @@ export function soundSaver(
     } else if (retries < RETRY_DELAYS.length) schedule(RETRY_DELAYS[retries++]);
   }
   return {
-    inOrder,
     version: () => version,
     change(sound: SoundSettings) {
       version++;

@@ -1,22 +1,40 @@
 'use client';
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { RulesReference } from '@/components/rules-reference';
-import { type ReferenceTab } from '@/lib/game/rules-reference';
+import {
+  REFERENCE_SCRIPTS,
+  type ReferenceScript,
+} from '@/lib/game/rules-reference';
 
 const ALL_GUIDES = ['board', 'grid', 'ritual', 'lab'];
 
-// The public rules: a Rules tab with what every script shares, then one tab
-// per script.
+/** localStorage: the script whose sign was chosen last on this device. */
+const SCRIPT_KEY = 'fearville-rules-script';
+function lastScript() {
+  try {
+    const id = window.localStorage.getItem(SCRIPT_KEY);
+    return REFERENCE_SCRIPTS.find((script) => script.id === id)?.id;
+  } catch {
+    return undefined;
+  }
+}
+function rememberScript(script: ReferenceScript) {
+  try {
+    window.localStorage.setItem(SCRIPT_KEY, script);
+  } catch {
+    /* The next visit starts on the first script. */
+  }
+}
+const never = () => () => {};
+
+/** The public rules, starting on the script chosen last. */
 export function RulesBrowser() {
-  const [tab, setTab] = useState<ReferenceTab>('rules');
+  const start = useSyncExternalStore(never, lastScript, () => undefined);
   return (
-    <div className="rules-browser">
-      <RulesReference
-        common={tab === 'rules'}
-        script={tab === 'rules' ? undefined : tab}
-        riteGuides={ALL_GUIDES}
-        tabs={{ active: tab, onSelect: setTab }}
-      />
-    </div>
+    <RulesReference
+      start={start}
+      onScript={rememberScript}
+      riteGuides={ALL_GUIDES}
+    />
   );
 }

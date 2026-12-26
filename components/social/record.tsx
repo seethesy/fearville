@@ -1,12 +1,10 @@
 'use client';
 import { useId, useState } from 'react';
-import { load, when } from './api';
-import { SCRIPTS, TEAM_NAMES } from '@/lib/game/types';
+import { TEAM_NAMES } from '@/lib/game/types';
 import { countOf } from '@/lib/utils';
-import { HistoryRecap } from '@/components/hub/history-recap';
-import type { Stats, RecentGame, Breakdown } from '@/lib/social/stats';
+import type { Stats, Breakdown } from '@/lib/social/stats';
 import { BubblePicker } from '@/components/bubble-picker';
-export type { Stats, RecentGame } from '@/lib/social/stats';
+export type { Stats } from '@/lib/social/stats';
 const names: Record<string, string | undefined> = TEAM_NAMES;
 const number = (n: number) =>
   n.toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -207,121 +205,6 @@ export function Record({ stats }: { stats: Stats }) {
             </tbody>
           </table>
         </section>
-      )}
-    </>
-  );
-}
-
-export function RecentGames({
-  games,
-  handle,
-}: {
-  games: RecentGame[];
-  handle?: string;
-}) {
-  return (
-    <History
-      key={
-        (handle ?? 'self') +
-        games.map((g) => `${g.id}:${g.xp}:${g.eloDelta}`).join('|')
-      }
-      games={games}
-      handle={handle}
-    />
-  );
-}
-function History({ games, handle }: { games: RecentGame[]; handle?: string }) {
-  const [rows, setRows] = useState(games),
-    [next, setNext] = useState<number | null>(games.length === 20 ? 20 : null),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  async function more() {
-    setBusy(true);
-    setError('');
-    try {
-      const page = await load<{
-        games: RecentGame[];
-        nextOffset: number | null;
-      }>(
-        `/api/social/history?offset=${next}${handle ? '&handle=' + encodeURIComponent(handle) : ''}`,
-      );
-      setRows((existing) => [
-        ...existing,
-        ...page.games.filter((g) => !existing.some((r) => r.id === g.id)),
-      ]);
-      setNext(page.nextOffset);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load history.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  if (!rows.length)
-    return <p className="muted">Finished games will be listed here.</p>;
-  return (
-    <>
-      <div className="friend-rows">
-        {rows.map((g) => (
-          <div key={g.id} className="friend-row match-row">
-            <div>
-              <strong>
-                {g.storyteller ? 'Storyteller' : (g.roleName ?? 'Player')} ·{' '}
-                {g.winner === 'good' ? 'Good' : 'Evil'} won
-              </strong>
-              <small>
-                {when(g.ended)} ·{' '}
-                {SCRIPTS[g.script as keyof typeof SCRIPTS] ?? 'Legacy script'} ·{' '}
-                {g.ranked ? 'Ranked' : 'Casual'} · {g.players} players
-              </small>
-              <small>
-                {g.storyteller ? 'Your table' : g.hostName + '’s table'} ·{' '}
-                {g.code} ·{' '}
-                {Math.max(0, Math.round((g.ended - g.started) / 60000))} min
-              </small>
-              <small>
-                {number(g.xp)} XP
-                {g.mvpVotes ? ` · ${g.mvpVotes} MVP votes` : ''}
-                {g.ranked && !g.storyteller
-                  ? ` · Elo ${g.eloDelta >= 0 ? '+' : ''}${g.eloDelta} (started at ${g.ratingBefore})`
-                  : ''}
-              </small>
-              {!g.storyteller && (
-                <small>
-                  Opponent Elo{' '}
-                  {g.averageOpponentElo == null
-                    ? '—'
-                    : Math.round(g.averageOpponentElo)}{' '}
-                  · Teammate Elo{' '}
-                  {g.averageTeamElo == null
-                    ? '—'
-                    : Math.round(g.averageTeamElo)}
-                </small>
-              )}
-            </div>
-            {!handle && <HistoryRecap id={g.id} />}
-            <span
-              className={
-                'status-pill ' + (g.storyteller ? '' : g.won ? 'win' : 'loss')
-              }
-            >
-              {g.storyteller ? g.reason : g.won ? 'Won' : 'Lost'}
-            </span>
-          </div>
-        ))}
-      </div>
-      {next !== null && (
-        <button
-          className="secondary full"
-          disabled={busy}
-          onClick={() => void more()}
-        >
-          {busy ? 'Loading…' : 'Load older games'}
-        </button>
-      )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
       )}
     </>
   );

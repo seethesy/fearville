@@ -21,6 +21,8 @@ export const MOTION = {
   pageFade: 190,
   /** Going deeper or back (slide). */
   pageSlide: 300,
+  /** The town gate opens and the view walks through, on the way into a table. */
+  gate: 2700,
   /** How long a "done" state shows before the screen moves on. */
   done: 600,
   /** A phase's sign dropping in on its chains and lifting away. */

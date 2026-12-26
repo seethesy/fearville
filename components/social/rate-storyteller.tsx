@@ -3,7 +3,8 @@ import AppLink from '@/components/app-link';
 import { useCallback, useEffect, useState } from 'react';
 import { social, load } from './api';
 
-const RATED = 'fearville:storyteller-rated';
+/** Sent on the window with the game's ID once its rating is saved. */
+export const RATED = 'fearville:storyteller-rated';
 type Rating = {
   game: string;
   storyteller: { name: string; handle: string | null } | null;
@@ -20,13 +21,16 @@ type Rating = {
 // account history. Every screen reads and writes the same rating row, so a
 // revision anywhere shows everywhere and nothing is counted twice.
 // `explain` shows short explanations to ineligible viewers (the popup);
-// recap lists stay quiet instead.
+// recap lists stay quiet instead. `brief` is a line and the stars, for a list
+// of games.
 export function RecapRating({
   game,
   explain = false,
+  brief = false,
 }: {
   game: string;
   explain?: boolean;
+  brief?: boolean;
 }) {
   const [rating, setRating] = useState<Rating | null>(null),
     [account, setAccount] = useState<string | null | undefined>(undefined),
@@ -123,11 +127,12 @@ export function RecapRating({
     ) : null;
   return (
     <div className="social-inline recap-rating">
-      <h3>Rate your Storyteller</h3>
+      {!brief && <h3>Rate your Storyteller</h3>}
       <p className="muted">
         How was {rating.storyteller?.name || rating.hostName}&rsquo;s
-        storytelling? Only the Storyteller sees your comment; the average is
-        public to their friends.
+        storytelling?
+        {(!brief || stars > 0) &&
+          ' Only the Storyteller sees your comment; the average is public to their friends.'}
       </p>
       <fieldset className="star-row">
         <legend className="sr-only">Storyteller rating</legend>
@@ -139,7 +144,7 @@ export function RecapRating({
           >
             <input
               type="radio"
-              name={'stars-' + game}
+              name={(brief ? 'row-stars-' : 'stars-') + game}
               value={n}
               className="sr-only"
               checked={stars === n}

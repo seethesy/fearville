@@ -131,10 +131,10 @@ export function normalizeHandle(value: unknown): string {
   const handle = text(value, 40).replace(/^@/, '').toLowerCase();
   if (!/^[a-z0-9_]{3,20}$/.test(handle))
     throw new UserError(
-      'Handles are 3–20 characters: lowercase letters, numbers, and underscores.',
+      'Usernames are 3–20 characters: lowercase letters, numbers, and underscores.',
     );
   if (RESERVED_HANDLES.has(handle))
-    throw new UserError('That handle is reserved.');
+    throw new UserError('That username is reserved.');
   return handle;
 }
 
@@ -170,4 +170,17 @@ export function ratingBlock(input: {
           : input.now - input.ended >= RATING_WINDOW
             ? 'The rating window for this game has closed.'
             : '';
+}
+
+/** How a finished game ended for one player, in a word and a tone. */
+export function gameOutcome(game: {
+  storyteller: boolean;
+  won: number | null;
+  team: string | null;
+}) {
+  if (game.storyteller) return { word: 'Ran', tone: 'told' };
+  if (game.won) return { word: 'Won', tone: 'won' };
+  return game.team === 'neutral'
+    ? { word: 'Neutral', tone: 'neutral' }
+    : { word: 'Lost', tone: 'lost' };
 }

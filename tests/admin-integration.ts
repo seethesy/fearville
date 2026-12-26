@@ -953,6 +953,14 @@ void test('The admin console', async (t) => {
         assert.ok(watching, 'observing sets the table credential');
         const watch = <P extends string>(route: P) =>
           req(route, 'admin', undefined, bearer(watching));
+        // The Play page's way back tells an observer what they are.
+        const seat: Json = await watch('/api/session');
+        assert.equal(seat.status, 200, JSON.stringify(seat));
+        assert.equal(seat.observer, true);
+        assert.equal(seat.host, false);
+        assert.equal(seat.code, seen.code);
+        assert.equal(typeof seat.players, 'number');
+        assert.equal(typeof seat.scriptName, 'string');
         const texts = (feed: Json): string[] =>
           feed.items.map((m: Json) => m.text);
         for (const [pov, me, sees] of [

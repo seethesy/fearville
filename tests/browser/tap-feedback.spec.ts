@@ -227,9 +227,9 @@ for (const [label, viewport] of [
 
       test('an inline error rises in beside its field', async ({ page }) => {
         await page.goto('/');
-        await page.locator('#join-code').fill('000000');
-        const name = page.locator('input[name="name"]');
-        if (await name.count()) await name.fill('Tapper');
+        await page
+          .getByRole('textbox', { name: 'Enter A Code' })
+          .fill('000000');
         await page.getByRole('button', { name: 'Join game' }).click();
         const error = page.locator('.error').first();
         await expect(error).toBeVisible();
