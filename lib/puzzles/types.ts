@@ -23,8 +23,11 @@ export type PuzzleSource =
   | { source: 'campaign'; pattern: Pattern; stage: number }
   | { source: 'saved'; save: string };
 
-/** What a player marks beside a puzzle: the clues they have crossed out. */
-export type AttemptNotes = { marked?: string[] };
+/**
+ * What a player writes beside a puzzle: the clues they have crossed out, in
+ * that order, and the marked squares of their notes (lib/rite/case-notes.ts).
+ */
+export type AttemptNotes = { marked?: string[]; squares?: string[] };
 
 /** Where an attempt stands, as every answer about it says. */
 export type AttemptState = {

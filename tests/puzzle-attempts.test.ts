@@ -444,6 +444,8 @@ void test('a request says what it means or is refused', () => {
     { run: 'yes' },
     { idle: -5 },
     { notes: { marked: 'q' } },
+    { notes: { marked: [], squares: ['l1c1'] } },
+    { notes: { marked: [], squares: Array(101).fill('l1c1x') } },
   ])
     assert.throws(() => wordFrom({ ...word, ...change }), /not valid/);
   assert.deepEqual(sourceFrom({ source: 'free', pattern: 'lab', level: 3 }), {
