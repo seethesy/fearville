@@ -24,6 +24,7 @@ import {
   type PhaseClock,
 } from './phase.ts';
 import { pageTitle } from './tabs.ts';
+import { tellerTitle } from './teller-text.ts';
 
 /**
  * What stands over the table's scene. On the game itself: the code, the day
@@ -58,6 +59,8 @@ export function PhaseBanner({
   | 'compact'
 >) {
   const { title, day, detail } = phaseHeadline(game);
+  // The Storyteller's own words for the vote and the end of the day.
+  const own = tellerTitle(game);
   const page = tab === 'flow' ? null : pageTitle(game, tab);
   // A new phase by day: its sign drops in, and the title follows it.
   const sign = usePhaseSign(game, title);
@@ -93,7 +96,7 @@ export function PhaseBanner({
           {timer?.note && <span className="phase-note">{timer.note}</span>}
           {!page && <TableFacts game={game} />}
         </div>
-        <h1>{page ?? title}</h1>
+        <h1>{page ?? own ?? title}</h1>
         {detail && !page && <p className="phase-detail">{detail}</p>}
       </div>
       {(page || !DAY_PHASES.includes(game.phase)) && (

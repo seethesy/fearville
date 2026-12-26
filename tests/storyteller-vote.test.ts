@@ -70,10 +70,10 @@ void test('a withdrawn nomination leaves nothing behind: both can nominate and b
     for (const n of [1, 2, 3]) {
       const v = seen(g, n);
       assert.deepEqual(v.ballots, []);
-      const form = v.controls.find((c) => c.action === 'nominate')!;
+      const form = v.controls.find((c) => c.action === 'nominate');
       if (n !== 2)
         assert.ok(
-          form.fields[0].options!.some((o) => o.value === P(g, 2).id),
+          form?.fields[0]?.options?.some((o) => o.value === P(g, 2).id),
           'Player 2 can be nominated again',
         );
       // The table is told, and not by whom the vote went.
@@ -145,7 +145,7 @@ void test('everyone waiting is answered in one step that one Undo takes back', (
         ? /^Everyone waiting abstains on P2: P4, P5, P6\./
         : /^Everyone waiting votes no on P2: P4, P5, P6\./,
     );
-    assert.ok(g.decisions!.at(-1)!.playerIds.includes(P(g, 5).id));
+    assert.ok(g.decisions!.at(-1)!.playerIds?.includes(P(g, 5).id));
     execute(g, host, { action: 'undo' }, 300);
     assert.deepEqual(g.active!.votes, before);
     assert.throws(

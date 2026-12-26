@@ -4,10 +4,10 @@
 .teller-day {
   display: grid;
   gap: 14px;
-  align-items: start;
 }
 .teller-column {
   display: grid;
+  align-content: start;
   gap: 14px;
   min-width: 0;
 }
@@ -24,26 +24,348 @@
   font-size: 1.5rem;
   line-height: 1.15;
 }
-@media (min-width: 1100px) {
+@media (min-width: 801px) {
   .teller-day {
-    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(0, 1fr);
-    gap: 20px;
+    grid-template: auto 1fr / minmax(270px, 340px) minmax(0, 1fr);
+    gap: 18px 20px;
   }
-  .teller-day:has(> .teller-column:empty) {
-    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  .teller-stage {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .teller-left {
+    grid-area: 2 / 1;
+  }
+  .teller-middle {
+    grid-area: 2 / 2;
+  }
+  .teller-right {
+    grid-area: 2 / 2;
+  }
+  .teller-middle:not(:empty) + .teller-right,
+  .teller-middle:not(:empty) + .teller-left + .teller-right {
+    grid-area: 3 / 1 / 4 / -1;
   }
 }
-@media (min-width: 801px) and (max-width: 1099px) {
-  .teller-day {
-    grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
-    gap: 18px;
+@media (min-width: 1100px) {
+  .teller-day:has(> :is(.teller-stage, .teller-middle:not(:empty))) {
+    grid-template: auto 1fr / minmax(0, 0.95fr) minmax(0, 1.1fr) minmax(
+        0,
+        0.95fr
+      );
   }
-  .teller-day > :nth-child(3) {
-    grid-column: 1 / -1;
+  .teller-stage {
+    grid-area: 1 / 2;
   }
-  .teller-day:has(> .teller-column:empty) > :nth-child(3) {
-    grid-column: 2;
+  .teller-day:not(:has(> .teller-stage)) > .teller-middle {
+    grid-area: 1 / 2 / 3 / 3;
   }
+  .teller-day:has(> :is(.teller-stage, .teller-middle:not(:empty)))
+    > .teller-left {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .teller-day:has(> :is(.teller-stage, .teller-middle:not(:empty)))
+    > .teller-right {
+    grid-area: 1 / 3 / 3 / 4;
+  }
+}
+
+/* Who stands on the scaffold, on the scene itself. */
+.teller-stage {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  text-align: center;
+}
+.teller-stage .nominee-picture {
+  width: clamp(64px, 22vw, 86px);
+  height: clamp(64px, 22vw, 86px);
+}
+/* The boards it stands on take its shadow. */
+.teller-stage .nominee-picture::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 -5px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--night);
+  opacity: 0.6;
+  filter: blur(3px);
+}
+.teller-stage p {
+  display: grid;
+  margin: 0;
+  text-shadow:
+    0 1px 3px var(--night),
+    0 0 8px var(--night);
+}
+.teller-stage p strong {
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.teller-stage p small {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.teller-stage .vote-lanterns {
+  width: min(100%, 420px);
+}
+.teller-stage .lantern {
+  width: min(34px, 100%);
+}
+@media (max-width: 800px) {
+  .phase-band:has(~ * .teller-stage) {
+    margin-bottom: 6px;
+  }
+}
+@media (min-width: 801px) {
+  .teller-stage {
+    /* Down to the boards, wherever the window's width puts them. */
+    padding-top: calc(250 * var(--u) - 285px);
+  }
+  .teller-stage .nominee-picture {
+    width: 100px;
+    height: 100px;
+  }
+}
+
+/* The vote: the count stays in view while the rows scroll. */
+.teller-vote {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.teller-counts {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  z-index: 4;
+  padding: 9px 8px 11px;
+  border-radius: var(--shape-field);
+  background: linear-gradient(var(--slate-top), var(--slate-end));
+  box-shadow:
+    inset 0 0 0 1.5px var(--edge),
+    0 6px 14px color-mix(in srgb, var(--night) 70%, transparent);
+  text-align: center;
+}
+.teller-counts dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+}
+.teller-counts dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.teller-counts dt {
+  color: var(--mute);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.teller-counts dd {
+  margin: 0;
+  color: var(--soft);
+  font-size: 2.0625rem;
+  line-height: 1.05;
+}
+.teller-counts [data-answer='yes'] dd {
+  color: var(--good);
+}
+.teller-counts [data-answer='no'] dd {
+  color: var(--horror);
+}
+.teller-counts [data-answer='waiting'] dd {
+  color: var(--gold);
+}
+.teller-counts p {
+  margin: 4px 0 0;
+  color: var(--soft);
+  font-weight: 700;
+}
+.teller-counts p[data-enough] {
+  color: var(--gold);
+}
+.teller-day .teller-sway {
+  margin: 4px 0 0;
+  color: var(--curse);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.teller-votes {
+  list-style: none;
+}
+.teller-day .teller-votes {
+  padding: 4px 10px 4px 14px;
+}
+.teller-voter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 11px;
+  min-height: 60px;
+  padding: 6px 0;
+}
+.teller-voter + .teller-voter {
+  border-top: 1px solid var(--line);
+}
+.teller-voter .portrait-stage {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+.teller-voter-name {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.teller-voter-name strong {
+  overflow-wrap: anywhere;
+}
+.teller-voter-name small {
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+.teller-voter[data-answer='none'] strong {
+  color: var(--mute);
+}
+.teller-voter .error {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+}
+.teller-fill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+}
+.teller-fill legend {
+  float: left;
+  flex: 1;
+  padding: 0;
+  color: var(--soft);
+  font-weight: 700;
+}
+.teller-fill button {
+  min-height: 48px;
+  padding: 0 16px;
+}
+.teller-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* A phone's step while the rows scroll, above the tab bar. */
+.teller-bar {
+  position: fixed;
+  right: 0;
+  bottom: var(--bar-space);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  gap: 6px;
+  padding: 26px 16px 4px;
+  background: linear-gradient(transparent, var(--night) 22px);
+}
+:has(> .teller-day .teller-bar) {
+  padding-bottom: 72px;
+}
+
+.teller-result .vote-result {
+  margin: 0;
+}
+
+/* Today's votes. */
+.day-nominations > ul,
+.ballot-answers ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.day-nominations > ul {
+  margin-top: 6px;
+}
+.day-nominations > ul > li {
+  border-top: 1px solid var(--line);
+}
+.day-nominations summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  cursor: pointer;
+  list-style: none;
+}
+.day-nominations summary::-webkit-details-marker {
+  display: none;
+}
+.day-nominations summary > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--soft);
+}
+.day-nominations details[open] summary > svg {
+  rotate: 180deg;
+}
+.day-nominations .nominee-picture {
+  width: 40px;
+  height: 40px;
+}
+.day-nomination-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.day-nomination-name strong {
+  overflow-wrap: anywhere;
+}
+.day-nomination-name small {
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+.day-nominations summary img {
+  width: 34px;
+  height: 34px;
+}
+.day-nominations summary .figure {
+  color: var(--gold);
+  font-size: 1.625rem;
+}
+.teller-day .day-leader {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-weight: 700;
+}
+.ballot-answers {
+  padding: 0 0 10px;
+}
+.ballot-answers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+}
+.ballot-answers li > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ballot-answers .storyteller-vote {
+  flex: none;
+  width: auto;
+}
+.ballot-answers li > [data-answer] {
+  color: var(--soft);
+  font-weight: 700;
 }
 
 /* Fifteen seconds less, pause with the time left, fifteen seconds more. */
@@ -206,7 +528,7 @@
 }
 .town-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
   gap: 8px 4px;
   margin: 0;
   padding: 0;

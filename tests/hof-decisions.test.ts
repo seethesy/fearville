@@ -310,6 +310,8 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'engine/status',
     'engine/phases',
     'engine/ballots',
+    'engine/clock',
+    'engine/nominations',
     'hof/night',
     'hof/death',
     'hof/actions',

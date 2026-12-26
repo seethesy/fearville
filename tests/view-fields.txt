@@ -512,11 +512,13 @@ winner: string
 [storyteller]
 active: null | object
 active.by: string
+active.counted: number
 active.eligible: array
 active.eligible[]: string
 active.id: string
 active.myVote: null
 active.myVoteSubmitted: boolean
+active.sway: null
 active.target: string
 active.threshold: number
 active.votes: object
@@ -536,6 +538,7 @@ ballots[].eligible[]: string
 ballots[].id: string
 ballots[].invalid: array
 ballots[].invalid[]: string
+ballots[].sway: null
 ballots[].target: string
 ballots[].threshold: number
 ballots[].votes: object

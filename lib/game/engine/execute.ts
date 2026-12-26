@@ -89,9 +89,7 @@ export function executeCommand(
     actor.host &&
     typeof c.phaseToken === 'string' &&
     // A withdrawal names its nomination, whose vote may just have opened.
-    !['edit', 'undo', 'rewind', 'chat', 'withdrawNomination'].includes(
-      c.action,
-    )
+    !['edit', 'undo', 'rewind', 'chat', 'withdrawNomination'].includes(c.action)
   )
     requireThat(
       c.phaseToken === `${g.day}:${g.night}:${g.phase}`,

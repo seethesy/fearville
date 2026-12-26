@@ -306,6 +306,7 @@ export function TableScreen({
                   open,
                   clock,
                   timer,
+                  compact,
                   setChatPlayer,
                 }}
               />

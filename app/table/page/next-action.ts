@@ -9,6 +9,8 @@ export type NextAction = {
   label: string;
   /** Absent when the phase offers no forward step now. */
   control?: Control;
+  /** Runs instead of a control: a step on this screen alone. */
+  press?: () => void;
   /** Why the button is disabled. */
   reason?: string;
 };

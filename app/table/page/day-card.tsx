@@ -1,5 +1,6 @@
 'use client';
 import { ArrowRight, Lock } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { Control } from '@/lib/game/types';
 import { type TableContext } from './display.tsx';
 import { ActionLabel } from '@/components/action-label';
@@ -16,7 +17,9 @@ import { waitingReason, type NextAction } from './next-action.ts';
 export function NextActionCard({
   next,
   quiet = false,
+  bar = false,
   actions = [],
+  children,
   game,
   open,
   socket,
@@ -27,44 +30,25 @@ export function NextActionCard({
 }: {
   next: NextAction;
   quiet?: boolean;
+  /** The step stands in a bar above the tab bar, not in the card. */
+  bar?: boolean;
   actions?: Control[];
+  children?: ReactNode;
 } & Pick<
   TableContext,
   'game' | 'open' | 'socket' | 'submit' | 'controlPending' | 'clock' | 'timer'
 >) {
-  const pending = next.control ? controlPending(next.control) : 'idle';
-  const reason =
-    next.reason ??
-    (next.control ? waitingReason(socket.connected, pending) : undefined);
   const other = game.controls.find((c) => c.action === 'overridePhase');
+  const step = (
+    <StepButton {...{ next, quiet, open, socket, controlPending }} />
+  );
   return (
     <section
-      className={'panel next-action' + (quiet ? '' : ' frame-gold')}
+      className={'panel next-action' + (quiet || bar ? '' : ' frame-gold')}
       aria-label="Next step"
       data-tutorial="flow-panel"
     >
-      {reason && (
-        <p className="next-action-reason" id="next-action-reason">
-          <Lock aria-hidden="true" />
-          {reason}
-        </p>
-      )}
-      <button
-        type="button"
-        className={
-          (quiet ? 'secondary full' : 'primary full') +
-          (pending === 'sending' ? ' action-pending' : '')
-        }
-        aria-describedby={reason ? 'next-action-reason' : undefined}
-        aria-busy={pending === 'sending' || undefined}
-        disabled={!next.control || !!reason || pending !== 'idle'}
-        onClick={() => next.control && open(next.control)}
-      >
-        <ActionLabel state={pending}>
-          {next.label}
-          <ArrowRight aria-hidden="true" />
-        </ActionLabel>
-      </button>
+      {bar ? <div className="teller-bar">{step}</div> : step}
       <ClockControls
         {...{ game, timer, clock, submit, controlPending, socket }}
       />
@@ -85,6 +69,7 @@ export function NextActionCard({
           </button>
         );
       })}
+      {children}
       {other && (
         <button
           type="button"
@@ -95,5 +80,52 @@ export function NextActionCard({
         </button>
       )}
     </section>
+  );
+}
+
+/** The step itself, with the reason beside it while it cannot be taken. */
+function StepButton({
+  next,
+  quiet,
+  open,
+  socket,
+  controlPending,
+}: { next: NextAction; quiet: boolean } & Pick<
+  TableContext,
+  'open' | 'socket' | 'controlPending'
+>) {
+  const pending = next.control ? controlPending(next.control) : 'idle';
+  const reason =
+    next.reason ??
+    (next.control ? waitingReason(socket.connected, pending) : undefined);
+  return (
+    <>
+      {reason && (
+        <p className="next-action-reason" id="next-action-reason">
+          <Lock aria-hidden="true" />
+          {reason}
+        </p>
+      )}
+      <button
+        type="button"
+        className={
+          (quiet ? 'secondary full' : 'primary full') +
+          (pending === 'sending' ? ' action-pending' : '')
+        }
+        aria-describedby={reason ? 'next-action-reason' : undefined}
+        aria-busy={pending === 'sending' || undefined}
+        disabled={
+          !(next.control || next.press) || !!reason || pending !== 'idle'
+        }
+        onClick={() =>
+          next.press ? next.press() : next.control && open(next.control)
+        }
+      >
+        <ActionLabel state={pending}>
+          {next.label}
+          <ArrowRight aria-hidden="true" />
+        </ActionLabel>
+      </button>
+    </>
   );
 }

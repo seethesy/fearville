@@ -33,6 +33,7 @@ export function TableFlow({
   open,
   clock,
   timer,
+  compact,
   setChatPlayer,
 }: Pick<
   TableContext,
@@ -55,6 +56,7 @@ export function TableFlow({
   | 'open'
   | 'clock'
   | 'timer'
+  | 'compact'
   | 'setChatPlayer'
 > & {
   tonight: Tonight;
@@ -176,6 +178,7 @@ export function TableFlow({
           open,
           clock,
           timer,
+          compact,
           setActiveTab,
           setChatPlayer,
         }}

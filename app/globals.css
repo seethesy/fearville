@@ -715,8 +715,7 @@ footer {
   gap: 8px;
   align-items: start;
 }
-.vote-group-label,
-.vote-count-chip {
+.vote-group-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -729,8 +728,7 @@ footer {
   padding-top: 3px;
 }
 .vote-abstain svg,
-.vote-group-label svg,
-.vote-count-chip svg {
+.vote-group-label svg {
   width: 16px;
   height: 16px;
 }
@@ -766,88 +764,6 @@ footer {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
-}
-/* The Storyteller's vote grid: a count bar held at the top of the screen
-   (clear of a phone's status bar, and away from the floating bar at the
-   bottom) while the rows scroll, then one row per player. While a vote runs
-   the phase's next step sits on its own above the other actions. On a wide
-   screen the rows stay narrow enough to read a name with its control. */
-.storyteller-ballot {
-  max-width: 720px;
-  margin-top: 16px;
-}
-.vote-count-bar {
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 18px;
-  padding: 12px 14px;
-  border-radius: var(--shape-field);
-  background: var(--well);
-  box-shadow:
-    inset 0 0 0 1.5px var(--edge),
-    0 6px 10px #0006;
-}
-.vote-count-chip {
-  color: var(--soft);
-}
-/* The mark, the count, then its word. */
-.vote-count-chip svg {
-  order: -2;
-}
-.vote-count-chip .figure {
-  order: -1;
-  color: var(--bright);
-  font-size: 1.625rem;
-}
-.vote-count-needed {
-  flex-basis: 100%;
-  color: var(--gold);
-}
-.vote-grid {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.vote-grid-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  min-height: 52px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--border);
-}
-.vote-grid-name {
-  display: grid;
-  flex: 1 1 0;
-  min-width: 0;
-}
-.vote-grid-name,
-.vote-grid-name small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.vote-grid-name {
-  font-weight: 600;
-}
-.vote-grid-name small,
-.vote-grid-status {
-  color: var(--muted-foreground);
-  font-size: 0.8125rem;
-}
-.vote-grid .storyteller-vote {
-  display: grid;
-  flex: none;
-  justify-items: end;
-}
-.vote-grid .storyteller-vote .error {
-  margin: 6px 0 0;
 }
 .alignment {
   text-transform: uppercase;
@@ -2151,7 +2067,7 @@ h3,
   width: 18px;
   height: 18px;
 }
-/* One row of Y, N, A for the Storyteller's vote grid. */
+/* One row of Y, N, A for the Storyteller's rows of votes. */
 .vote-choices.is-compact {
   display: inline-grid;
   grid-template-columns: repeat(3, 44px);
