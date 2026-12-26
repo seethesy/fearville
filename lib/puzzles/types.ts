@@ -4,7 +4,11 @@ import type { Pattern } from '../rite/types.ts';
 import type { OpenPuzzle } from './run.ts';
 
 /** The games with a campaign. */
-export const CAMPAIGN_GAMES = ['board', 'lab'] as const satisfies Pattern[];
+export const CAMPAIGN_GAMES = [
+  'board',
+  'lab',
+  'grid',
+] as const satisfies Pattern[];
 
 /** Which puzzle to open: a new or named one, a campaign level, a saved one. */
 export type PuzzleSource =
