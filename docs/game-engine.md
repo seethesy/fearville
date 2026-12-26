@@ -24,8 +24,8 @@ reached through `riteAction`), accounts and social records
 | `app/api/table/socket/route.ts`, `feed/`, `recap/`         | WebSocket upgrade, older feed pages, recaps                                                                                                                        |
 | `lib/game/table-object/`                                   | `GameTable` Durable Object: host class, storage, persistence, actions, sockets                                                                                     |
 | `lib/game/engine.ts` → `engine/`                           | `execute()` and shared rules: seats, setup, status, phases, ballots, voting, lifecycle                                                                             |
-| `lib/game/hms.ts` → `rules/`                                 | Queued night engine shared by both scripts (tasks, choices, resolution, deaths, dawn, actions)                                                                     |
-| `lib/game/hof.ts` → `hof/`                                 | Horrors of Fearville rules. Divine Celestials lives in `hms/`. Both implement `ScriptRules`                                                                                                 |
+| `lib/game/hms.ts` → `rules/`                               | Queued night engine shared by both scripts (tasks, choices, resolution, deaths, dawn, actions)                                                                     |
+| `lib/game/hof.ts` → `hof/`                                 | Horrors of Fearville rules. Divine Celestials lives in `hms/`. Both implement `ScriptRules`                                                                        |
 | `lib/game/view.ts` → `view/`; `hms-view.ts`, `hof-view.ts` | Per-player view and controls                                                                                                                                       |
 | `lib/game/visible-view.ts`                                 | Applies chat blocks, then builds the view for HTTP and socket                                                                                                      |
 | `lib/game/types.ts` → `types/`                             | `Game`, `Command`, role catalogs, setup counts, night orders                                                                                                       |
@@ -189,6 +189,42 @@ Observed in code:
   preview.
 - **Timers.** One alarm per table covers phase deadlines, night-choice expiry
   and Rite deadlines (`tick`, `nextDeadline`; see [realtime.md](realtime.md)).
+- **The Storyteller's clock.** `pause`, `resume` and `extend` (seconds, below
+  zero to take time off) go through `clockCommand` (`engine/clock.ts`) for the
+  day's phases and for the night choice window alike. Time never goes under
+  zero: taking the last seconds off runs the phase out exactly as its deadline
+  does (`runOut`), and `phaseToken` lets only the first of two such taps end a
+  phase. At night a pause stores the moment it began
+  (`Game.nightChoicePausedAt`); resuming moves every deadline still ahead, and
+  a Rite lock that is still running (`lib/rite/engine/lock.ts`), on by the
+  pause's length. Every view carries `nightChoicePaused`, the seconds left
+  while the choices stand still, else null. Tables the server runs keep their
+  own pauses.
+- **An open nomination** (`engine/nominations.ts`). `withdrawNomination` gives
+  both players their nomination back and returns to nominations with the full
+  time; no ballot is recorded, and players see it only in the log.
+  `clearVote` deletes an answer, so the player counts as waiting on every
+  device. `fillVotes` answers No or Abstain for every living player still
+  waiting, in one snapshot; a dead player's last vote is never answered for
+  them. Each names its `ballot`, so one that arrives after the vote closed is
+  refused, and answers follow the order they reach the server. A vote closes
+  by itself only when a player's own first answer is the last one missing
+  (`finishVotingIfReady`); answers the Storyteller enters leave it open for
+  `advance`. When a role replaces an answer, `active.counted`, `active.sway`
+  and `ballots[].sway` say so in the Storyteller's view only.
+- **The end of a day** (`engine/ruling.ts`, `view/ruling.ts`). At a
+  Storyteller's table the day review waits for one ruling: `execute` or
+  `noExecution`. `dayLeader` names whom the votes execute, or why nobody. With
+  `resolve: true`, `execute` settles the death with the picks sent along and
+  every death that follows and asks for nothing, all in one snapshot; a
+  missing pick is refused. `finishDay` then starts the night. It never ends
+  the game: `rulesWinner` (Storyteller only) says that a side has won by the
+  rules, and `end` announces it. `Game.noExecution` holds the day and, for the
+  Storyteller and the recap, whom they spared. Every view carries the optional
+  `noExecution`, true from the ruling until the next dawn, whatever the
+  reason. `ruling`, with what each execution would ask for, is in the
+  Storyteller's view only. At a table the server runs `finishDay` executes the
+  leader and may end the game, and `noExecution` stays false.
 
 ## Data and dependencies
 
@@ -221,12 +257,12 @@ scripts), `hms/` or `hof/` module, add it to the host list in `execute.ts` if
 it is Storyteller-only, add it to `concurrency.ts` only if it is safe against newer state, then expose a
 control in `lib/game/view/` (or `hms-view/`, `hof-view/`).
 
-| Test                                                                                                                                                   | Covers                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `tests/engine.test.ts`, `tests/voting.test.ts`, `tests/night-choice.test.ts`, `tests/assignment.test.ts`                                               | Core rules                                     |
-| `tests/hms.test.ts`, `tests/hof.test.ts`                                                                                                               | Script rules                                   |
-| `tests/saved-state.test.ts`, `tests/game-parts.test.ts`                                                                                                | Saved tables and part storage                  |
-| `tests/concurrency.test.ts`, `tests/scoped-update.test.ts`, `tests/socket-client.test.ts`                                                              | Concurrent writes and transport                |
+| Test                                                                                                                                              | Covers                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `tests/engine.test.ts`, `tests/voting.test.ts`, `tests/night-choice.test.ts`, `tests/assignment.test.ts`                                          | Core rules                                     |
+| `tests/hms.test.ts`, `tests/hof.test.ts`                                                                                                          | Script rules                                   |
+| `tests/saved-state.test.ts`, `tests/game-parts.test.ts`                                                                                           | Saved tables and part storage                  |
+| `tests/concurrency.test.ts`, `tests/scoped-update.test.ts`, `tests/socket-client.test.ts`                                                         | Concurrent writes and transport                |
 | `tests/integration.ts`, `tests/hof-integration.ts`, `tests/hms-integration.ts`, `tests/socket-integration.ts`, `tests/concurrency-integration.ts` | HTTP suites (CI; see [testing.md](testing.md)) |
 
 Run one file: `npm run test:unit -- tests/engine.test.ts`.
