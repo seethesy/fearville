@@ -147,8 +147,8 @@ void test("A finished game's recap", async (t) => {
         ),
       );
       assert.deepEqual(
-        votes.map((r) => r.status).sort((a, b) => a - b),
-        [200, 400],
+        votes.map((r) => r.status),
+        [200, 200],
       );
       for (let i = 0; i < 3; i++)
         await act({ action: 'mvpVote', recap, player: ids[i] });

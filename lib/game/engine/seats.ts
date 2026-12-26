@@ -32,6 +32,7 @@ import {
   log,
   masksTaskKey,
 } from './shared.ts';
+import { castMvpVote } from './mvp.ts';
 import { lastMarkedNight, notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask, UNSAVED } from './lifecycle.ts';
 import { resetOnline } from '../online.ts';
@@ -86,38 +87,7 @@ export function executeSeatCommand(
       ? `Moved ${player.name} to seat ${seat}.`
       : `Seated ${player.name} in seat ${seat}.`;
   }
-  if (c.action === 'mvpVote') {
-    const current = g.phase === 'ended' ? recapOf(g, now) : null;
-    const recap =
-      current?.id === c.recap
-        ? current
-        : g.recaps?.find((r) => r.id === c.recap);
-    requireThat(recap, 'Choose a completed session.');
-    requireThat(
-      actor.host || recap.players.some((p) => p.id === actor.id),
-      'Only participants can vote.',
-    );
-    const target = clean(c.player);
-    requireThat(
-      recap.players.some((p) => p.id === target),
-      'Choose a player from this session.',
-    );
-    requireThat(
-      actor.host || target !== actor.id,
-      'You cannot vote for yourself.',
-    );
-    const votes =
-      current === recap ? (g.mvpVotes ??= {}) : (recap.votes ??= {});
-    const key = actor.host ? 'host' : actor.id;
-    const picks = votes[key] ?? [];
-    requireThat(!picks.includes(target), 'You already voted for this player.');
-    requireThat(
-      picks.length < (actor.host ? 3 : 1),
-      'You have used all your MVP votes.',
-    );
-    votes[key] = [...picks, target];
-    return 'MVP vote saved.';
-  }
+  if (c.action === 'mvpVote') return castMvpVote(g, actor, c, now);
   if (c.action === 'saveNotebook') {
     requireThat(!actor.host, 'Only players have notebooks.');
     const book = c.notebook as import('../types.ts').Notebook;

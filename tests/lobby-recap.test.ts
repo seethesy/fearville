@@ -122,7 +122,7 @@ void test('elapsed time freezes at victory and remains frozen across polls and r
   assert.equal(g.gameStartedAt, undefined);
   assert.equal(g.gameEndedAt, undefined);
 });
-void test('MVP votes enforce eligibility, no self-votes, one player vote and three distinct host votes', () => {
+void test('MVP votes enforce eligibility, no self-votes, one player vote that moves and three distinct host votes', () => {
   const g = finished();
   const ids = g.players.map((p) => p.id);
   const recap = view(g, host, 1, 70000).recaps[0].id;
@@ -131,17 +131,83 @@ void test('MVP votes enforce eligibility, no self-votes, one player vote and thr
   assert.throws(() => vote(actor(ids[0]), ids[0]), /yourself/);
   assert.throws(() => vote(actor('stranger'), ids[0]), /no longer/);
   assert.throws(() => vote(host, 'missing'), /Choose a player/);
+  // Two quick changes end on the last one, and a repeat changes nothing.
+  vote(actor(ids[0]), ids[2]);
   vote(actor(ids[0]), ids[1]);
-  assert.throws(() => vote(actor(ids[0]), ids[2]), /all your MVP/);
+  vote(actor(ids[0]), ids[1]);
   vote(host, ids[0]);
-  assert.throws(() => vote(host, ids[0]), /already voted/);
+  vote(host, ids[0]);
   vote(host, ids[1]);
   vote(host, ids[2]);
-  assert.throws(() => vote(host, ids[3]), /all your MVP/);
+  const names = g.players.slice(0, 3).map((p) => p.name);
+  assert.throws(
+    () => vote(host, ids[3]),
+    (e: Error) =>
+      e.message ===
+      `You have given all three votes. Take one back first: ${names[0]}, ${names[1]} or ${names[2]}.`,
+  );
   const v = view(g, actor(ids[0]), 2, 75000).recaps[0];
   assert.equal(v.mvpCounts[ids[1]], 2);
   assert.deepEqual(v.myVotes, [ids[1]]);
   assert.ok(!('votes' in v));
+});
+void test('an MVP vote is taken back, and the Storyteller moves one by taking it back first', () => {
+  const g = finished();
+  const ids = g.players.map((p) => p.id);
+  const recap = view(g, host, 1, 70000).recaps[0].id;
+  const vote = (who: typeof host, player: string, withdraw = false) =>
+    execute(g, who, { action: 'mvpVote', player, recap, withdraw }, 70000);
+  const counts = () => view(g, host, 1, 70000).recaps[0].mvpCounts;
+  vote(actor(ids[0]), ids[1]);
+  vote(actor(ids[0]), ids[1], true);
+  vote(actor(ids[0]), ids[1], true);
+  assert.deepEqual(counts(), {});
+  assert.deepEqual(view(g, actor(ids[0]), 1, 1).recaps[0].myVotes, []);
+  for (const id of ids.slice(0, 3)) vote(host, id);
+  vote(host, ids[1], true);
+  vote(host, ids[3]);
+  assert.deepEqual(counts(), { [ids[0]]: 1, [ids[2]]: 1, [ids[3]]: 1 });
+});
+void test('voting stays open in the lobby and closes when the next game starts', () => {
+  const g = finished();
+  const ids = g.players.map((p) => p.id);
+  const recap = view(g, host, 1, 70000).recaps[0].id;
+  const open = () =>
+    view(g, actor(ids[0]), 1, 1).recaps.map((r) => r.voting ?? false);
+  const vote = (player: string) =>
+    execute(g, actor(ids[0]), { action: 'mvpVote', player, recap }, 70000);
+  vote(ids[1]);
+  execute(g, host, { action: 'returnLobby' }, 71000);
+  assert.deepEqual(open(), [true]);
+  vote(ids[2]);
+  // The next game, and that one finished as well.
+  g.phase = 'night';
+  g.gameStartedAt = 80000;
+  assert.deepEqual(open(), [false]);
+  assert.throws(() => vote(ids[1]), /next game has started/);
+  g.phase = 'ended';
+  g.gameEndedAt = 90000;
+  g.winner = 'Evil';
+  assert.deepEqual(open(), [false, true]);
+  assert.throws(() => vote(ids[1]), /next game has started/);
+  assert.deepEqual(g.recaps![0].votes, { [ids[0]]: [ids[2]] });
+});
+void test('everyone sees who won a finished game, a winning Traveler among them', () => {
+  const g = finished();
+  const [traveler] = g.players;
+  traveler.role = 'executioner';
+  g.hms = { ...g.hms, travelerWins: [traveler.id] } as typeof g.hms;
+  for (const who of [host, actor(g.players[1].id)]) {
+    const { winners, players } = view(g, who, 1, 70000).recaps[0];
+    assert.ok(winners.includes(traveler.id));
+    const good = players.filter(
+      (p) => p.team === 'townsfolk' || p.team === 'outsider',
+    );
+    assert.deepEqual(
+      winners.filter((id) => id !== traveler.id).sort(),
+      good.map((p) => p.id).sort(),
+    );
+  }
 });
 void test('another player returning does not close voting or duplicate a recap', () => {
   const g = finished(),
@@ -268,7 +334,6 @@ void test('a table the AI Storyteller runs marks its recaps, keeps them through 
   // One vote for a seat, the organizer included; none for a Storyteller.
   assert.throws(() => vote(host, ids[0]), /runs itself/);
   vote(actor(ids[0]), ids[1]);
-  assert.throws(() => vote(actor(ids[0]), ids[2]), /all your MVP/);
   // Only the organizer takes the group back, and the table stays the
   // server's, with the finished game's recap marked as it was.
   assert.throws(

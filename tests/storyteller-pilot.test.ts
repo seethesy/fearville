@@ -143,15 +143,15 @@ void test('eight devices start and finish a game with no Storyteller; each seat 
     (e: Error) => e.message === NO_STORYTELLER,
   );
   await voteAll(p, now + 2);
-  for (const n of SEATS) {
-    await assert.rejects(
-      p.table.act(
+  // Each moves it once and back: still one vote each.
+  for (const n of SEATS)
+    for (const target of [next(next(n)), next(n)])
+      await p.table.act(
         seat(n),
-        { action: 'mvpVote', recap, player: seatId(next(next(n))) },
+        { action: 'mvpVote', recap, player: seatId(target) },
         now + 3,
-      ),
-      /used all your MVP votes/,
-    );
+      );
+  for (const n of SEATS) {
     const mine = lastRecap(p.table, n, now + 3);
     assert.deepEqual(mine.myVotes, [seatId(next(n))]);
     assert.equal(mine.myReward?.mvpXp, 12.5);
@@ -348,6 +348,25 @@ void test('a retry, a late MVP vote, a seat saved to an account, the lobby and a
     { action: 'mvpVote', recap: recap.id, player: seatId(6) },
     now + 1,
   );
+  // It moves to another seat and is taken back, and the records follow.
+  const shares = () => first().seats.map((s) => [s.mvp_votes, s.mvp_xp]);
+  const late = (n: number, withdraw?: boolean) =>
+    p.table.act(
+      seat(5),
+      { action: 'mvpVote', recap: recap.id, player: seatId(n), withdraw },
+      now + 1,
+    );
+  await late(8);
+  assert.deepEqual(
+    shares(),
+    SEATS.map((n) => ((n >= 2 && n <= 5) || n === 8 ? [1, 20] : [0, 0])),
+  );
+  await late(8, true);
+  assert.deepEqual(
+    shares(),
+    SEATS.map((n) => (n >= 2 && n <= 5 ? [1, 25] : [0, 0])),
+  );
+  await late(6);
   assert.equal(first().seats.length, 8);
   assert.deepEqual(
     first().seats.map((s) => [s.mvp_votes, s.mvp_xp]),

@@ -52,6 +52,15 @@ export function recapOf(g: Game, ended: number): SessionRecap {
   };
 }
 
+/**
+ * The finished game whose MVP votes can still change: the last one, until
+ * the next game starts. Returning to the lobby keeps it open.
+ */
+export function openVote(g: Game, now: number): string | undefined {
+  if (g.phase === 'ended') return recapOf(g, now).id;
+  return g.phase === 'lobby' ? g.recaps?.at(-1)?.id : undefined;
+}
+
 export function returnToLobby(g: Game, now: number) {
   const recap = recapOf(g, now);
   const fresh = newGame(g.code, g.hostName, g.hostAvatar);

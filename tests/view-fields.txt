@@ -374,7 +374,10 @@ recaps[].storyNotes[].wrong: object
 recaps[].storyNotes[].wrong.night: number
 recaps[].storyNotes[].wrong.recipient: string
 recaps[].storyteller: string
+recaps[].voting: boolean
 recaps[].winner: string
+recaps[].winners: array
+recaps[].winners[]: string
 remaining: number
 rite: null | object
 rite.enabled: boolean
@@ -793,7 +796,10 @@ recaps[].script: string
 recaps[].square: string
 recaps[].started: number
 recaps[].storyteller: string
+recaps[].voting: boolean
 recaps[].winner: string
+recaps[].winners: array
+recaps[].winners[]: string
 remaining: number
 rite: null | object
 rite.config: object
