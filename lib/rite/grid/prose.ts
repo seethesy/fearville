@@ -1,6 +1,6 @@
 import { shuffle } from '../random.ts';
 import type { Ent, Logic } from '../types.ts';
-import { LOCATIONS, CHARACTERS } from './vocabulary.ts';
+import { LOCATIONS, CHARACTERS, KILLING } from './vocabulary.ts';
 // ---------------------------------------------------------------------------
 // Wording
 // ---------------------------------------------------------------------------
@@ -17,13 +17,52 @@ export const IN = [
   'in the Graveyard',
 ];
 export const PLACE = LOCATIONS.map((l) => `the ${l}`);
-export const GERUND = ['reading', 'eating', 'biking', 'shopping', 'sleeping'];
+// The wording tables below follow the order of ACTIVITIES. A riddle's wording is
+// drawn from them by its seed, so a row keeps its length and its order. The
+// killing is named by the person: nobody "was killing".
+export const GERUND = [
+  'reading',
+  'eating',
+  'biking',
+  'shopping',
+  'sleeping',
+  'painting',
+  'fishing',
+  'baking',
+  'singing',
+  'writing',
+  'knitting',
+  'stargazing',
+  'sweeping',
+  'playing chess',
+  'drinking tea',
+  'the killer',
+];
 export const ACT_NOUN = [
   ['the reader', 'whoever was reading', 'the person who was reading'],
   ['whoever was eating', 'the person who was eating', 'the one eating'],
   ['the cyclist', 'whoever was biking', 'the person out biking'],
   ['the shopper', 'whoever was shopping', 'the person out shopping'],
   ['the sleeper', 'whoever was sleeping', 'the person who was asleep'],
+  ['the painter', 'whoever was painting', 'the person who was painting'],
+  ['whoever was fishing', 'the person out fishing', 'the one fishing'],
+  ['the baker', 'whoever was baking', 'the person who was baking'],
+  ['the singer', 'whoever was singing', 'the person who was singing'],
+  ['the writer', 'whoever was writing', 'the person who was writing'],
+  ['the knitter', 'whoever was knitting', 'the person who was knitting'],
+  ['the stargazer', 'whoever was stargazing', 'the person out stargazing'],
+  ['whoever was sweeping', 'the person who was sweeping', 'the one sweeping'],
+  [
+    'the chess player',
+    'whoever was playing chess',
+    'the person who was playing chess',
+  ],
+  [
+    'the tea drinker',
+    'whoever was drinking tea',
+    'the person who was drinking tea',
+  ],
+  ['the killer', 'whoever did the killing', 'the one behind the killing'],
 ];
 export const ACT_YES = [
   ['was reading', 'spent the night reading', 'had their nose in a book'],
@@ -31,6 +70,29 @@ export const ACT_YES = [
   ['was biking', 'spent the night biking', 'was out on a bike'],
   ['was shopping', 'spent the night shopping', 'was out shopping'],
   ['was sleeping', 'spent the night asleep', 'was fast asleep'],
+  ['was painting', 'spent the night painting', 'was busy at an easel'],
+  ['was fishing', 'spent the night fishing', 'was out with a fishing rod'],
+  ['was baking', 'spent the night baking', 'was busy at the oven'],
+  ['was singing', 'spent the night singing', 'was in full song'],
+  ['was writing', 'spent the night writing', 'was busy with pen and ink'],
+  [
+    'was knitting',
+    'spent the night knitting',
+    'was busy with wool and needles',
+  ],
+  ['was stargazing', 'spent the night stargazing', 'was watching the stars'],
+  ['was sweeping', 'spent the night sweeping', 'was busy with a broom'],
+  [
+    'was playing chess',
+    'spent the night playing chess',
+    'was busy at a chessboard',
+  ],
+  [
+    'was drinking tea',
+    'spent the night drinking tea',
+    'was having a cup of tea',
+  ],
+  ['was the killer', 'did the killing', 'was behind the killing'],
 ];
 export const ACT_NO = [
   ['wasn’t reading', 'wasn’t the one reading', 'never opened a book'],
@@ -38,6 +100,25 @@ export const ACT_NO = [
   ['wasn’t biking', 'wasn’t the cyclist', 'never got on a bike'],
   ['wasn’t shopping', 'wasn’t the shopper', 'did no shopping'],
   ['wasn’t sleeping', 'wasn’t the sleeper', 'didn’t sleep a wink'],
+  ['wasn’t painting', 'wasn’t the painter', 'never picked up a paintbrush'],
+  ['wasn’t fishing', 'wasn’t the one fishing', 'never cast a line'],
+  ['wasn’t baking', 'wasn’t the baker', 'did no baking'],
+  ['wasn’t singing', 'wasn’t the singer', 'didn’t sing a note'],
+  ['wasn’t writing', 'wasn’t the writer', 'never picked up a pen'],
+  ['wasn’t knitting', 'wasn’t the knitter', 'didn’t knit a stitch'],
+  ['wasn’t stargazing', 'wasn’t the stargazer', 'never looked at the stars'],
+  ['wasn’t sweeping', 'wasn’t the one sweeping', 'never touched a broom'],
+  [
+    'wasn’t playing chess',
+    'wasn’t the chess player',
+    'never moved a chess piece',
+  ],
+  [
+    'wasn’t drinking tea',
+    'wasn’t the one drinking tea',
+    'didn’t drink a drop of tea',
+  ],
+  ['wasn’t the killer', 'didn’t do the killing', 'had no part in the killing'],
 ];
 export function noun(r: R, e: Ent) {
   if (e.cat === 'character') return `the ${CHARACTERS[e.id]}`;
@@ -66,6 +147,12 @@ export const list = (xs: string[], joiner = 'and') =>
   xs.length < 3
     ? xs.join(` ${joiner} `)
     : `${xs.slice(0, -1).join(', ')} ${joiner} ${xs.at(-1)}`;
+const killing = (e: Ent) => e.cat === 'activity' && e.id === KILLING;
+// "the killer or reading" reads better than "reading or the killer".
+const killerFirst = (es: Ent[]) =>
+  es.some(killing)
+    ? [...es.filter(killing), ...es.filter((e) => !killing(e))]
+    : es;
 // Characters read best as subjects, so put one first when there is one.
 export function ordered(a: Ent, b: Ent): [Ent, Ent] {
   return b.cat === 'character' && a.cat !== 'character' ? [b, a] : [a, b];
@@ -102,7 +189,7 @@ export function render(r: R, l: Logic, form?: string): string {
     }
     case 'oneOf': {
       const A = noun(r, l.a),
-        bs = l.bs.map(bare);
+        bs = killerFirst(l.bs).map(bare);
       if (l.bs[0].cat === 'character')
         return l.bs.length === 2
           ? pick(r, [
@@ -118,6 +205,7 @@ export function render(r: R, l: Logic, form?: string): string {
           `${cap(A)} was either ${bs[0]} or ${bs[1]}.`,
           `${cap(A)} was ${bs[0]} or else ${bs[1]}.`,
         ]);
+      if (l.bs.some(killing)) return `${cap(A)} was ${list(bs, 'or')}.`;
       return l.bs[0].cat === 'location'
         ? pick(r, [
             `${cap(A)} was in one of three places: ${list(
@@ -133,7 +221,7 @@ export function render(r: R, l: Logic, form?: string): string {
     }
     case 'none': {
       const A = noun(r, l.a),
-        bs = l.bs.map(bare);
+        bs = killerFirst(l.bs).map(bare);
       if (l.bs[0].cat === 'character')
         return pick(r, [
           `Neither ${bs[0]} nor ${bs[1]} ${pred(r, l.a)}.`,
@@ -144,6 +232,8 @@ export function render(r: R, l: Logic, form?: string): string {
           `${cap(A)} was neither ${bs[0]} nor ${bs[1]}.`,
           `Neither ${PLACE[l.bs[0].id]} nor ${PLACE[l.bs[1].id]} was where ${A} spent the night.`,
         ]);
+      if (l.bs.some(killing))
+        return `${cap(A)} was neither ${bs[0]} nor ${bs[1]}.`;
       return pick(r, [
         `${cap(A)} was neither ${bs[0]} nor ${bs[1]}.`,
         `${cap(A)} spent the night neither ${bs[0]} nor ${bs[1]}.`,
@@ -160,6 +250,12 @@ export function render(r: R, l: Logic, form?: string): string {
           `Of ${subject}, one ${pred(r, l.bs[0])} and the other ${pred(r, l.bs[1])}.`,
           `Between ${subject}, one ${pred(r, l.bs[0])}, while the other ${pred(r, l.bs[1])}.`,
         ]);
+      if (l.bs.some(killing)) {
+        const [first, ...rest] = killerFirst(l.bs).map((b) => `was ${bare(b)}`);
+        return rest.length === 1
+          ? `Of ${subject}, one ${first} and the other ${rest[0]}.`
+          : `Of ${subject}, ${list([first, ...rest].map((x) => `one ${x}`))}.`;
+      }
       const bs =
         l.bs[0].cat === 'location'
           ? `spent the night at ${list(l.bs.map((b) => PLACE[b.id]))}`

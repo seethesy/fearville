@@ -6,6 +6,7 @@ import {
   type Level,
   type PuzzleDifficulty,
 } from '@/lib/rite/levels';
+import { CASES } from '@/lib/rite/edition';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 
 /** The puzzle an address asks to play; a free one is named by its seed. */
@@ -50,6 +51,7 @@ export function readAddress(search: string): PuzzleAddress | null {
     level: levelFrom(query.get('level'), query.get('difficulty')) ?? 1,
     seed,
     revision: whole(query.get('revision')),
+    ...(whole(query.get('edition')) === CASES ? { edition: CASES } : {}),
   };
 }
 
@@ -68,6 +70,9 @@ export function puzzleUrl(address: PuzzleAddress) {
             ...(address.revision === undefined
               ? {}
               : { revision: String(address.revision) }),
+            ...(address.edition === undefined
+              ? {}
+              : { edition: String(address.edition) }),
           };
   url.search = new URLSearchParams(query).toString();
   return url;
@@ -75,9 +80,16 @@ export function puzzleUrl(address: PuzzleAddress) {
 
 /** Where an attempt's puzzle is found again. */
 export function addressOf(attempt: AttemptView): PuzzleAddress {
-  const { pattern, level, seed, revision, stage, save } = attempt;
+  const { pattern, level, seed, revision, edition, stage, save } = attempt;
   if (attempt.source === 'campaign')
     return { source: 'campaign', pattern, stage: stage ?? 1 };
   if (attempt.source === 'saved' && save) return { source: 'saved', save };
-  return { source: 'free', pattern, level, seed, revision };
+  return {
+    source: 'free',
+    pattern,
+    level,
+    seed,
+    revision,
+    ...(edition ? { edition } : {}),
+  };
 }

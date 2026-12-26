@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Vial } from '@/lib/rite/types';
+import { culpritLine } from '@/lib/rite/placing';
 import { sameShelves } from '@/lib/rite/vials';
 import type { RitePuzzleView } from '@/lib/rite/view';
 import { InlineFeedback } from '@/components/feedback/inline';
@@ -70,6 +71,7 @@ export function VigilResult({
         <h3 id={heading} tabIndex={-1}>
           Solved
         </h3>
+        {own.culprit && <p>{culpritLine(own.culprit)}</p>}
         <p>Your vigil’s puzzle is complete.</p>
       </section>
       {/* Rate this puzzle (sampled, dismissible). */}

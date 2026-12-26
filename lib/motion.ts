@@ -65,6 +65,16 @@ export const MOTION = {
   nudge: 200,
   /** How long the blocker of a refused move stays outlined. */
   blockerOutline: 600,
+  /**
+   * Crack the Case: the red rule through one line of a clue, a rule wiped
+   * away, a clue sliding a row and a long way down the list, and the street
+   * after a wrong check.
+   */
+  clueLine: 190,
+  clueWipe: 320,
+  clueNear: 300,
+  clueFar: 420,
+  shake: 340,
   /** A puzzle's solved moment: the board dims, rings, then the Solved card. */
   solved: 1000,
   /**

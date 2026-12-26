@@ -3,7 +3,7 @@
 // node scripts/import-rite-art.mjs --supplement <small pack>
 //   adds or replaces only the images that pack's manifest names.
 // Supply Sharp outside app dependencies with FEARVILLE_SHARP_MODULE if needed.
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -94,6 +94,7 @@ async function writeManifest(sources, files) {
  * ({ name, file, width, height }) and `surfaces` ({ id, file, width, height,
  * board? }): one source at 2x each, sizes at 1x, and for an Escape board its
  * squares and gate. The 1x and 2x exports are lossy, so they stay light.
+ * `remove` names the surfaces nothing draws any more.
  */
 async function importSupplement(root) {
   const pack = JSON.parse(
@@ -130,9 +131,20 @@ async function importSupplement(root) {
           { ...asset.board, asset: name },
         ].sort((a, b) => a.n - b.n);
     }
+  const gone = new Set();
+  for (const name of pack.remove ?? []) {
+    const { src, src2x } = data.surfaces[name];
+    for (const file of [src, src2x])
+      if (file) {
+        gone.add(file);
+        await unlink(path.join(destination, file.replace('/rite/', '')));
+      }
+    delete data.surfaces[name];
+  }
   await writeIndex(data);
   const files = new Map(manifest.files.map((entry) => [entry.file, entry]));
   for (const entry of imported) files.set(entry.file, entry);
+  for (const file of gone) files.delete(file);
   await writeManifest({ ...manifest.sources, supplement: pack.created }, [
     ...files.values(),
   ]);
@@ -177,7 +189,6 @@ for (const id of [
   'escape/board-6x6',
   'escape/board-7x7',
   'escape/board-8x8',
-  'sphinx/street',
   'divination/omens-tablet',
   'grimoire/closed-cover',
 ]) {
@@ -198,8 +209,6 @@ for (const [name, source] of Object.entries({
   'grimoire-page': 'masters/parts/single-page.png',
   'grimoire-spread': 'masters/clean/grimoire-tall-spread.png',
   'grimoire-spread-short': 'masters/parts/open-book.png',
-  'character-tray': 'masters/parts/character-tray.png',
-  'activity-tray': 'masters/parts/activity-tray.png',
 })) {
   const input = path.join(surfaceRoot, source);
   const { width, height } = await sharp(input).metadata();

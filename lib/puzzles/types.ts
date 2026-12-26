@@ -1,9 +1,14 @@
 import type { Level } from '../rite/levels.ts';
+import type { PuzzleRequest } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
 import type { OpenPuzzle } from './run.ts';
 
 /** The games with a campaign. */
-export const CAMPAIGN_GAMES = ['board', 'lab'] as const satisfies Pattern[];
+export const CAMPAIGN_GAMES = [
+  'board',
+  'lab',
+  'grid',
+] as const satisfies Pattern[];
 
 /** Which puzzle to open: a new or named one, a campaign level, a saved one. */
 export type PuzzleSource =
@@ -13,12 +18,16 @@ export type PuzzleSource =
       level: Level;
       seed?: string;
       revision?: number;
+      edition?: PuzzleRequest['edition'];
     }
   | { source: 'campaign'; pattern: Pattern; stage: number }
   | { source: 'saved'; save: string };
 
-/** What a player marks beside a puzzle: the clues they have crossed out. */
-export type AttemptNotes = { marked?: string[] };
+/**
+ * What a player writes beside a puzzle: the clues they have crossed out, in
+ * that order, and the marked squares of their notes (lib/rite/case-notes.ts).
+ */
+export type AttemptNotes = { marked?: string[]; squares?: string[] };
 
 /** Where an attempt stands, as every answer about it says. */
 export type AttemptState = {
@@ -44,6 +53,7 @@ export type AttemptView = AttemptState & {
   level: Level;
   seed: string;
   revision: number;
+  edition?: PuzzleRequest['edition'];
   puzzle: OpenPuzzle;
   /** The steps since the last reset. */
   steps: string[];
@@ -79,6 +89,7 @@ export type PuzzleShelf = {
     level: Level;
     seed: string;
     revision: number;
+    edition?: PuzzleRequest['edition'];
     active: number;
   }[];
   saved: SavedPuzzle[];

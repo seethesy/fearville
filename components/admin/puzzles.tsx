@@ -216,11 +216,11 @@ export function PuzzleTuning() {
           level to level. Laboratory sizes and their most pours: {LAB_LIMITS}.
           Night Rite tables always use 6 by 6 Escape boards and{' '}
           {NIGHT_LAB_SIZE.colors} liquids of {NIGHT_LAB_SIZE.units} units, with
-          the move ranges of the Night Rite level. The Sphinx and the Ritual
-          have settings at levels 2, 4 and 6; the levels between use the nearest
-          one below, and level 1 uses level 2. Sphinx rounds are a selection
-          target; every result has one solution. Ritual rules are shown to
-          players in execution order.
+          the move ranges of the Night Rite level. The case and the Ritual have
+          settings at levels 2, 4 and 6; the levels between use the nearest one
+          below, and level 1 uses level 2. Case rounds are a selection target;
+          every case has one solution. Ritual rules are shown to players in
+          execution order.
         </p>
         <label className="field">
           Preview seed

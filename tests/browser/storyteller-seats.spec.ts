@@ -18,7 +18,7 @@ import {
 
 const WIDE = { width: 1440, height: 900 };
 const TEAMS = /\b(Villagers?|Travell?ers?|Haunts?|Horrors?|Good|Evil)\b/;
-const VIGILS = /\b(Escape|Riddles|Ritual|Alchemy)\b/;
+const VIGILS = /\b(Escape|Case|Ritual|Alchemy)\b/;
 
 const seats = (page: Page) => page.getByRole('tabpanel', { name: 'Seats' });
 

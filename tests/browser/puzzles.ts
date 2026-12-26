@@ -9,7 +9,10 @@ import {
 import type { AttemptWord } from '../../lib/puzzles/attempts.ts';
 import { startRun, takeStep, type OpenPuzzle } from '../../lib/puzzles/run.ts';
 import type { AttemptView } from '../../lib/puzzles/types.ts';
+import { CASES } from '../../lib/rite/edition.ts';
+import { KILLING, LOCATIONS } from '../../lib/rite/grid/vocabulary.ts';
 import { solveLab } from '../../lib/rite/lab.ts';
+import { pieceName } from '../../lib/rite/placing.ts';
 import { controlLabel, OFFERINGS } from '../../lib/rite/ritual.ts';
 import type { StandalonePuzzle } from '../../lib/rite/puzzle.ts';
 import { slideBlocker, slideRange } from '../../lib/rite/motion.ts';
@@ -23,7 +26,7 @@ export type PuzzlePattern = 'board' | 'lab' | 'grid' | 'ritual';
 /** Each game's name: its picture on the choosing screen and its `h1` in play. */
 export const PUZZLE_NAMES: Record<PuzzlePattern, string> = {
   board: 'Escape Fearville',
-  grid: 'The Sphinx’s Riddles',
+  grid: 'Crack the Case',
   ritual: 'Ritual of Divination',
   lab: 'Alchemist’s Laboratory',
 };
@@ -59,7 +62,10 @@ export async function openPuzzle(
   level = 2,
 ) {
   await ownRateLimit(page);
-  await page.goto(`/puzzles?pattern=${pattern}&level=${level}&seed=${seed}`);
+  const edition = pattern === 'grid' ? `&edition=${CASES}` : '';
+  await page.goto(
+    `/puzzles?pattern=${pattern}&level=${level}&seed=${seed}${edition}`,
+  );
   await expectPlaying(page, pattern);
 }
 
@@ -371,44 +377,59 @@ export async function readShelves(
   });
 }
 
-/** Practice puzzles carry their solution for local checks. */
-export async function solveSphinx(page: Page, seed: string) {
-  const response = await page.request.post('/api/puzzles', {
-    data: { pattern: 'grid', level: 2, seed },
+/** A suspect or an activity of a case, and the place it belongs to. */
+export type CasePiece = {
+  kind: 'suspect' | 'activity';
+  name: string;
+  place: number;
+};
+
+/**
+ * What has to be placed to solve a case: everything but the killing. Practice
+ * puzzles carry their solution for local checks.
+ */
+export async function caseAnswer(page: Page, seed: string, level: number) {
+  await ownRateLimit(page);
+  const { grid } = await practicePuzzle(page, 'grid', seed, level);
+  const pieces = (kind: 'character' | 'activity') =>
+    grid!.solution
+      .filter((row) => kind === 'character' || row.activity !== KILLING)
+      .map((row): CasePiece => ({
+        kind: kind === 'character' ? 'suspect' : 'activity',
+        name: pieceName({ kind, value: row[kind] }),
+        place: row.location,
+      }));
+  return [...pieces('character'), ...pieces('activity')];
+}
+/** A piece in its row under the street. */
+export const casePiece = (page: Page, name: string) =>
+  page
+    .getByRole('group', { name: /^(Suspects|Activities)$/ })
+    .getByRole('button', { name, exact: true });
+/** The slot on the street that holds `what`, a piece's name or `empty`. */
+export const caseSlot = (
+  page: Page,
+  { kind, place }: Pick<CasePiece, 'kind' | 'place'>,
+  what: string,
+) =>
+  page.getByRole('button', {
+    name: `${LOCATIONS[place]}, ${kind}, ${what}`,
+    exact: true,
   });
-  expect(response.ok(), await response.text()).toBe(true);
-  const { puzzle } = (await response.json()) as {
-    puzzle: {
-      grid: {
-        solution: { character: number; location: number; activity: number }[];
-      };
-    };
-  };
-  const characters = [
-    'Watchman',
-    'Doctor',
-    'Librarian',
-    'Detective',
-    'Mortician',
-  ];
-  const places = ['Library', 'Garden', 'House', 'Market', 'Graveyard'];
-  const activities = ['Reading', 'Eating', 'Biking', 'Shopping', 'Sleeping'];
-  for (const row of puzzle.grid.solution)
-    for (const [names, value] of [
-      [characters, row.character],
-      [activities, row.activity],
-    ] as const) {
-      await page
-        .getByRole('group', { name: /^(Characters|Activities)$/ })
-        .getByRole('button', { name: new RegExp(`^${names[value]}(,|$)`) })
-        .click();
-      await page
-        .getByRole('button', {
-          name: `Put ${names[value]} at the ${places[row.location]}`,
-        })
-        .click();
-    }
-  await page.getByRole('button', { name: 'Check solution' }).click();
+export const caseClues = (page: Page) => page.locator('.case-clue');
+
+/** Solves the open case by taps, or places `pieces` instead, and checks. */
+export async function solveCase(
+  page: Page,
+  seed: string,
+  level = 2,
+  pieces?: CasePiece[],
+) {
+  for (const piece of pieces ?? (await caseAnswer(page, seed, level))) {
+    await casePiece(page, piece.name).click();
+    await caseSlot(page, piece, 'empty').click();
+  }
+  await page.getByRole('button', { name: /^Check solution/ }).click();
 }
 
 /** The Puzzle Room puzzle a replay URL opens. */
@@ -419,7 +440,12 @@ async function practicePuzzle(
   level: number,
 ) {
   const response = await page.request.post('/api/puzzles', {
-    data: { pattern, level, seed },
+    data: {
+      pattern,
+      level,
+      seed,
+      ...(pattern === 'grid' ? { edition: CASES } : {}),
+    },
   });
   expect(response.ok(), await response.text()).toBe(true);
   return ((await response.json()) as { puzzle: StandalonePuzzle }).puzzle;
@@ -439,7 +465,7 @@ export async function pressSlide(
 
 /**
  * Solve the open Puzzle Room puzzle through its own controls: arrow keys on
- * Escape blocks, taps on vials, tokens on the street, settings on the altar.
+ * Escape blocks, taps on vials, pieces on the street, settings on the altar.
  */
 export async function solvePuzzle(
   page: Page,
@@ -447,7 +473,7 @@ export async function solvePuzzle(
   seed = 'browser-1',
   level = 2,
 ) {
-  if (pattern === 'grid') return solveSphinx(page, seed);
+  if (pattern === 'grid') return solveCase(page, seed, level);
   const puzzle = await practicePuzzle(page, pattern, seed, level);
   if (puzzle.board) {
     const size = boardSize(puzzle.board);

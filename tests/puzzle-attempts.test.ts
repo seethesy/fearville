@@ -405,7 +405,7 @@ void test('a game that is off opens nothing and keeps what was left', async () =
   assert.deepEqual(shelf.unfinished, []);
   assert.deepEqual(
     shelf.campaign.map((game) => game.pattern),
-    ['lab'],
+    ['grid', 'lab'],
   );
   assert.equal(shelf.saved[0].available, false);
   await assert.rejects(r.start(ann, free, 3, 'page', off), /not available/);
@@ -444,6 +444,8 @@ void test('a request says what it means or is refused', () => {
     { run: 'yes' },
     { idle: -5 },
     { notes: { marked: 'q' } },
+    { notes: { marked: [], squares: ['l1c1'] } },
+    { notes: { marked: [], squares: Array(101).fill('l1c1x') } },
   ])
     assert.throws(() => wordFrom({ ...word, ...change }), /not valid/);
   assert.deepEqual(sourceFrom({ source: 'free', pattern: 'lab', level: 3 }), {
@@ -462,4 +464,26 @@ void test('a request says what it means or is refused', () => {
     { source: 'saved', save: "'" },
   ])
     assert.throws(() => sourceFrom(body), { status: 400 });
+});
+
+void test('a new case is one of today’s, and a link opens the kind it names', async () => {
+  const r = room();
+  const grid = { source: 'free', pattern: 'grid', level: 1 } as const;
+  const fresh = await r.start(ann, grid, 0);
+  assert.equal(fresh.edition, 2);
+  const { scope } = fresh.puzzle.grid!;
+  assert.equal(scope?.suspects.length, 3);
+  assert.ok(!JSON.stringify(fresh).includes('solution'));
+  await r.play(ann, { id: fresh.id, run: true }, 1);
+  const [left] = (await r.shelf(ann, 2)).unfinished;
+  assert.equal(left.edition, 2);
+  // The same seed is another case in a link without the edition.
+  const { seed, revision } = fresh;
+  const old = await r.start(bob, { ...grid, seed, revision }, 3);
+  assert.equal(old.edition, undefined);
+  assert.equal(old.puzzle.grid!.scope, undefined);
+  const again = await r.start(ann, { source: 'free', ...left }, 4);
+  assert.equal(again.id, fresh.id);
+  const other = await r.start(ann, { ...grid, seed, revision }, 5);
+  assert.notEqual(other.id, fresh.id);
 });

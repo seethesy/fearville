@@ -1,4 +1,5 @@
 import { UserError } from '../http/response.ts';
+import { MOST_MARKS, STORED_MARK } from '../rite/case-notes.ts';
 import { puzzleRequest } from '../rite/puzzle.ts';
 import { PATTERNS, type Pattern } from '../rite/types.ts';
 import type { AttemptWord } from './attempts.ts';
@@ -56,9 +57,16 @@ export function sourceFrom(body: Body): PuzzleSource {
 
 function notesFrom(value: unknown): AttemptNotes | undefined {
   if (value === undefined) return undefined;
-  const marked = (value as AttemptNotes | null)?.marked;
-  if (!Array.isArray(marked) || marked.length > CLUES) throw bad();
-  return { marked: marked.map(idFrom) };
+  const { marked, squares = [] } = (value ?? {}) as AttemptNotes;
+  if (
+    !Array.isArray(marked) ||
+    marked.length > CLUES ||
+    !Array.isArray(squares) ||
+    squares.length > MOST_MARKS ||
+    !squares.every((mark) => STORED_MARK.test(idFrom(mark)))
+  )
+    throw bad();
+  return { marked: marked.map(idFrom), ...(squares.length ? { squares } : {}) };
 }
 
 /** What a page in play reports. */

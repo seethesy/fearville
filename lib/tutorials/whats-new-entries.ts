@@ -8,6 +8,17 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-26',
+    id: '2026-12-26-d',
+    points: [
+      'The Sphinx’s Riddles are now Crack the Case: there has been a killing in Fearville, and you know where. Work out who was standing there.',
+      'The street is one picture now. Drag suspects and activities to their places, or tap one and then a place.',
+      'Every case has a notes grid. Tap a square to rule it out, again to confirm it, and move or zoom the grid with your fingers.',
+      'Tap a clue to cross it out, and pull the top edge of the clues to see more of them.',
+      'Cases come in six sizes and strengths, from three suspects at level 1 to five at the top, with ten activities instead of five. Crack the Case has a campaign of its own, too.',
+    ],
+  },
+  {
+    date: '2026-12-26',
     id: '2026-12-26-c',
     points: [
       'Every phase of a game now has its own place: the town by night, the square by day, and the court with its stage for nominations and votes.',

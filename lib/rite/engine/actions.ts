@@ -131,8 +131,8 @@ export function riteAction(
   );
   if (c.action === 'riteNotes') {
     check(
-      s.state.type === 'grid' && validPlacements(c.placements),
-      'Choose five different characters, places, and activities.',
+      s.state.type === 'grid' && validPlacements(c.placements, s.state.scope),
+      'Use each suspect and activity once, and leave the killing where it is.',
     );
     s.state.placements[actor.id] = structuredClone(c.placements);
     return 'Working board saved.';
@@ -148,7 +148,10 @@ export function riteAction(
     failure,
   );
   if (c.action === 'riteGridSubmit') {
-    check(s.state.type === 'grid' && validTriples(c.solution), failure);
+    check(
+      s.state.type === 'grid' && validTriples(c.solution, s.state.scope),
+      failure,
+    );
     s.state.submissions[actor.id] = structuredClone(c.solution);
     return 'Your submission was recorded.';
   }

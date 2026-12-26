@@ -5,9 +5,11 @@ import {
 } from '../flags/catalog.ts';
 import type { Level } from '../rite/levels.ts';
 import type { Pattern } from '../rite/types.ts';
-import { OWNED, SHOWN, type Owner } from './attempts.ts';
+import { EDITION, OWNED, SHOWN, type Owner } from './attempts.ts';
 import { campaignLength } from './campaign.ts';
 import type { PuzzleShelf } from './types.ts';
+
+type Unfinished = PuzzleShelf['unfinished'][number];
 
 /**
  * What a player finds in the Puzzle Room: the puzzle each game has left
@@ -24,10 +26,10 @@ export async function puzzleShelf(
   const [left, saved, stages, waiting] = await Promise.all([
     db
       .prepare(
-        `SELECT pattern,level,seed,revision,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
+        `SELECT pattern,level,seed,revision,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
       )
       .bind(...mine, now)
-      .all<PuzzleShelf['unfinished'][number]>(),
+      .all<Unfinished & { edition: Unfinished['edition'] | null }>(),
     db
       .prepare(
         'SELECT id,pattern,level,EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.account=s.account AND a.board_key=s.board_key AND a.solved IS NOT NULL) AS solved FROM puzzle_saves s WHERE account=? ORDER BY created DESC, rowid DESC',
@@ -58,9 +60,12 @@ export async function puzzleShelf(
   return {
     signedIn: !!owner.account,
     unclaimed: !!waiting,
-    unfinished: games.flatMap(
-      (game) => left.results.find((row) => row.pattern === game) ?? [],
-    ),
+    unfinished: games.flatMap((game) => {
+      const row = left.results.find(({ pattern }) => pattern === game);
+      if (!row) return [];
+      const { edition, ...rest } = row;
+      return edition ? { ...rest, edition } : rest;
+    }),
     saved: saved.results.map(({ solved, ...row }) => ({
       ...row,
       solved: !!solved,

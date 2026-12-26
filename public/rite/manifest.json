@@ -3,7 +3,7 @@
   "sources": {
     "sprites": "2026-10-13",
     "surfaces": "2026-10-14",
-    "supplement": "2026-12-25"
+    "supplement": "2026-12-26"
   },
   "files": [
     {
@@ -190,73 +190,73 @@
     },
     {
       "file": "/rite/sprites/sphinx/character-0.webp",
-      "width": 64,
-      "height": 64,
-      "bytes": 6856,
-      "sourceSha256": "c3f5b16ae0703280e3fa2190b6553da5ce7a3da82e3209bd6f385e84405f997a"
+      "width": 96,
+      "height": 96,
+      "bytes": 5090,
+      "sourceSha256": "763d8c29eb72dbe6fc75822dea3835141641dc21a3187776b2b3c4605c56c927"
     },
     {
       "file": "/rite/sprites/sphinx/character-0@2x.webp",
-      "width": 128,
-      "height": 128,
-      "bytes": 21336,
-      "sourceSha256": "f406a271b5dab04e7de5b5ca92e6ad6700e805bd1a10e32fdd3f59bc8426ff96"
+      "width": 192,
+      "height": 192,
+      "bytes": 11316,
+      "sourceSha256": "763d8c29eb72dbe6fc75822dea3835141641dc21a3187776b2b3c4605c56c927"
     },
     {
       "file": "/rite/sprites/sphinx/character-1.webp",
-      "width": 64,
-      "height": 64,
-      "bytes": 6386,
-      "sourceSha256": "8ba0f01d57b5158541704364aabba0f3cee1c436236a801b8b266b4d73968683"
+      "width": 96,
+      "height": 96,
+      "bytes": 5008,
+      "sourceSha256": "ec751d7a0f2894eb1ac4e6812f70d1cd8f71a36cff361017ac3f1cff26f7d2d2"
     },
     {
       "file": "/rite/sprites/sphinx/character-1@2x.webp",
-      "width": 128,
-      "height": 128,
-      "bytes": 19720,
-      "sourceSha256": "aa9d427a43bd54a7da1de1b201725dee32440efaaea9716fdc50f714d9b01689"
+      "width": 192,
+      "height": 192,
+      "bytes": 11188,
+      "sourceSha256": "ec751d7a0f2894eb1ac4e6812f70d1cd8f71a36cff361017ac3f1cff26f7d2d2"
     },
     {
       "file": "/rite/sprites/sphinx/character-2.webp",
-      "width": 64,
-      "height": 64,
-      "bytes": 7242,
-      "sourceSha256": "68242c2c9047f98ebfe8a2cef2f0c0d5d9d90fd20e3720b17ddc8c88c17db4cd"
+      "width": 96,
+      "height": 96,
+      "bytes": 5440,
+      "sourceSha256": "620ab6ca7bb6766ffd357592bb841937754394e2b2ecca8decd1adb7d4da2cee"
     },
     {
       "file": "/rite/sprites/sphinx/character-2@2x.webp",
-      "width": 128,
-      "height": 128,
-      "bytes": 23042,
-      "sourceSha256": "147d48d7b687a55dc0d9f03ef7b7f64691f6cb0fe502b992436da5bed2f06076"
+      "width": 192,
+      "height": 192,
+      "bytes": 12664,
+      "sourceSha256": "620ab6ca7bb6766ffd357592bb841937754394e2b2ecca8decd1adb7d4da2cee"
     },
     {
       "file": "/rite/sprites/sphinx/character-3.webp",
-      "width": 64,
-      "height": 64,
-      "bytes": 6666,
-      "sourceSha256": "cc578b64c0a8649d7e2151d14dc13126c66445278274ff22e1f88e9d6a7955d0"
+      "width": 96,
+      "height": 96,
+      "bytes": 5120,
+      "sourceSha256": "023caa20d7bc6446cd5ccee6e83883aa5df3adc4f8d646304d963d2333b2f4d0"
     },
     {
       "file": "/rite/sprites/sphinx/character-3@2x.webp",
-      "width": 128,
-      "height": 128,
-      "bytes": 20850,
-      "sourceSha256": "18f3ae24807b41a722f19be0ad7580cd3ad9596ea4b22cb34c84fd33a5363dd2"
+      "width": 192,
+      "height": 192,
+      "bytes": 11544,
+      "sourceSha256": "023caa20d7bc6446cd5ccee6e83883aa5df3adc4f8d646304d963d2333b2f4d0"
     },
     {
       "file": "/rite/sprites/sphinx/character-4.webp",
-      "width": 64,
-      "height": 64,
-      "bytes": 6850,
-      "sourceSha256": "99bf47d906e262159dd9718761a7193ceb64eb3ee87f689fe4e67d85d4ac667c"
+      "width": 96,
+      "height": 96,
+      "bytes": 4682,
+      "sourceSha256": "756c5f5a911218786a0b4a5331a8dfb2b10f5d88784ad06902bb8747c590103d"
     },
     {
       "file": "/rite/sprites/sphinx/character-4@2x.webp",
-      "width": 128,
-      "height": 128,
-      "bytes": 21210,
-      "sourceSha256": "8e8c1f06f3b36a6b38f5eec32bf7bf87611f574fbefb5794a1f0105037358a65"
+      "width": 192,
+      "height": 192,
+      "bytes": 10400,
+      "sourceSha256": "756c5f5a911218786a0b4a5331a8dfb2b10f5d88784ad06902bb8747c590103d"
     },
     {
       "file": "/rite/sprites/sphinx/activity-0.webp",
@@ -945,20 +945,6 @@
       "sourceSha256": "74c7b097842cda9b6a8a1027276d33f61b969013c27a3c77a0a62140a3ff5bdb"
     },
     {
-      "file": "/rite/surfaces/sphinx/street.webp",
-      "width": 720,
-      "height": 104,
-      "bytes": 92974,
-      "sourceSha256": "b27e73ea9114b34b9035557c72b050decf637b524eac1447946e38dcdc410577"
-    },
-    {
-      "file": "/rite/surfaces/sphinx/street@2x.webp",
-      "width": 1440,
-      "height": 208,
-      "bytes": 331268,
-      "sourceSha256": "56df4b584d630e5d1729e6b212ccea031d8ef19fc58c906a564f7647634ab463"
-    },
-    {
       "file": "/rite/surfaces/divination/omens-tablet.webp",
       "width": 320,
       "height": 452,
@@ -1006,20 +992,6 @@
       "height": 705,
       "bytes": 1012642,
       "sourceSha256": "079f51f0204a6b427d4dc869e279bbe3caf56289e472587f86a77eff00e2595b"
-    },
-    {
-      "file": "/rite/frames/character-tray.webp",
-      "width": 2038,
-      "height": 201,
-      "bytes": 425698,
-      "sourceSha256": "3de364df82a426a711d79ec9bd70ededc0b0814dd5f7c4af1a255392a779699d"
-    },
-    {
-      "file": "/rite/frames/activity-tray.webp",
-      "width": 2105,
-      "height": 152,
-      "bytes": 329534,
-      "sourceSha256": "0a9afb5070b4cd9ed302a3b4bbaefef024cf9e6d85749f2f1441325667d7f84e"
     },
     {
       "file": "/rite/scenes/village-portrait.webp",
@@ -1195,6 +1167,328 @@
       "height": 1844,
       "bytes": 94668,
       "sourceSha256": "135f8a8b31c925491e5e532e70834b50c364bf173a752a1efb0c9c91f09ea0df"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-5.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2912,
+      "sourceSha256": "a02e8fc52dac3c1d9b608e77a99476f93bac5a3ab7ad1e5617f4a80dc0bcb3cb"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-5@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 6598,
+      "sourceSha256": "a02e8fc52dac3c1d9b608e77a99476f93bac5a3ab7ad1e5617f4a80dc0bcb3cb"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-6.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2728,
+      "sourceSha256": "137673c7c75fc963ba943a9f55238d6e7689d58f3c53fa93d8a94037f0cbf4b3"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-6@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 6262,
+      "sourceSha256": "137673c7c75fc963ba943a9f55238d6e7689d58f3c53fa93d8a94037f0cbf4b3"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-7.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2688,
+      "sourceSha256": "0e99d32dd3a51af2b1fcf106a454ea504dab95601618739a3e4742d632baa6ac"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-7@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 6194,
+      "sourceSha256": "0e99d32dd3a51af2b1fcf106a454ea504dab95601618739a3e4742d632baa6ac"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-8.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2782,
+      "sourceSha256": "f05d4c3d20f1ea1493ed15b9a851b9cb8a99cb3ce826f7e8b215df7e13ff75f6"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-8@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 6288,
+      "sourceSha256": "f05d4c3d20f1ea1493ed15b9a851b9cb8a99cb3ce826f7e8b215df7e13ff75f6"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-9.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2682,
+      "sourceSha256": "a37adf718ec70d77a0034c79bae84b58b274dc29222faf79057ef03f060f4ec1"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-9@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 6254,
+      "sourceSha256": "a37adf718ec70d77a0034c79bae84b58b274dc29222faf79057ef03f060f4ec1"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-10.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2818,
+      "sourceSha256": "97c40a95c248df0603858c5be479cc075164c9b64daf195a7023cc26c58cb470"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-10@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 6528,
+      "sourceSha256": "97c40a95c248df0603858c5be479cc075164c9b64daf195a7023cc26c58cb470"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-11.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2876,
+      "sourceSha256": "741e52c6252797c2ecaeb51d27943a3b3414c68cc80122bd7d5a7e87280f333f"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-11@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 6688,
+      "sourceSha256": "741e52c6252797c2ecaeb51d27943a3b3414c68cc80122bd7d5a7e87280f333f"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-12.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2568,
+      "sourceSha256": "773e948aacb83b6185134cd7c389942018965a61ce23dca7eaa6d18d670ba6cc"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-12@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 5942,
+      "sourceSha256": "773e948aacb83b6185134cd7c389942018965a61ce23dca7eaa6d18d670ba6cc"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-13.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2700,
+      "sourceSha256": "de3c1fd4a16f14a5d9d26f71bbd061fe7fd464053b6a5fda2aca73fab6e0c5ad"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-13@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 5980,
+      "sourceSha256": "de3c1fd4a16f14a5d9d26f71bbd061fe7fd464053b6a5fda2aca73fab6e0c5ad"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-14.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2908,
+      "sourceSha256": "2e0be06d52aa413b988ff201833413f5e4f314ac0fc4c8125a7b593559a8f291"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-14@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 6664,
+      "sourceSha256": "2e0be06d52aa413b988ff201833413f5e4f314ac0fc4c8125a7b593559a8f291"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-15.webp",
+      "width": 64,
+      "height": 64,
+      "bytes": 2606,
+      "sourceSha256": "f4c75e6e532f3e1d188bf0dc8dc15e894964a8b74578ef271ab82372392606b3"
+    },
+    {
+      "file": "/rite/sprites/sphinx/activity-15@2x.webp",
+      "width": 128,
+      "height": 128,
+      "bytes": 6024,
+      "sourceSha256": "f4c75e6e532f3e1d188bf0dc8dc15e894964a8b74578ef271ab82372392606b3"
+    },
+    {
+      "file": "/rite/surfaces/case/street-0-3.webp",
+      "width": 390,
+      "height": 275,
+      "bytes": 31956,
+      "sourceSha256": "6adccc1577ab25ff130299e645e500296ea2d0bd0f270ce9204dea9f13283c0f"
+    },
+    {
+      "file": "/rite/surfaces/case/street-0-3@2x.webp",
+      "width": 780,
+      "height": 550,
+      "bytes": 102238,
+      "sourceSha256": "6adccc1577ab25ff130299e645e500296ea2d0bd0f270ce9204dea9f13283c0f"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-0-3.webp",
+      "width": 800,
+      "height": 300,
+      "bytes": 76646,
+      "sourceSha256": "cb21743d84eeb041e180080d0f78bfaa8b20a459329ba1151dcd3b3f7219352a"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-0-3@2x.webp",
+      "width": 1600,
+      "height": 600,
+      "bytes": 215002,
+      "sourceSha256": "cb21743d84eeb041e180080d0f78bfaa8b20a459329ba1151dcd3b3f7219352a"
+    },
+    {
+      "file": "/rite/surfaces/case/street-1-3.webp",
+      "width": 390,
+      "height": 275,
+      "bytes": 31532,
+      "sourceSha256": "cf13ea5f39b23cd94ef470684e7e10028c8fb3b6220d775d2a80abac88a7fb05"
+    },
+    {
+      "file": "/rite/surfaces/case/street-1-3@2x.webp",
+      "width": 780,
+      "height": 550,
+      "bytes": 97454,
+      "sourceSha256": "cf13ea5f39b23cd94ef470684e7e10028c8fb3b6220d775d2a80abac88a7fb05"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-1-3.webp",
+      "width": 800,
+      "height": 300,
+      "bytes": 76108,
+      "sourceSha256": "fb440804e7e04b879569f79fa5213c2a6490976f66232df98dd2df787c2f9e8e"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-1-3@2x.webp",
+      "width": 1600,
+      "height": 600,
+      "bytes": 210546,
+      "sourceSha256": "fb440804e7e04b879569f79fa5213c2a6490976f66232df98dd2df787c2f9e8e"
+    },
+    {
+      "file": "/rite/surfaces/case/street-2-3.webp",
+      "width": 390,
+      "height": 275,
+      "bytes": 31580,
+      "sourceSha256": "0023eeacbfe68f5d26852f4c6e6763a380771f180d53813d346110d76f997bcb"
+    },
+    {
+      "file": "/rite/surfaces/case/street-2-3@2x.webp",
+      "width": 780,
+      "height": 550,
+      "bytes": 99396,
+      "sourceSha256": "0023eeacbfe68f5d26852f4c6e6763a380771f180d53813d346110d76f997bcb"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-2-3.webp",
+      "width": 800,
+      "height": 300,
+      "bytes": 74828,
+      "sourceSha256": "62d869e8971d333fbd87cf133e788ad465fd201105668a4a34ae53bcec7723a2"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-2-3@2x.webp",
+      "width": 1600,
+      "height": 600,
+      "bytes": 206482,
+      "sourceSha256": "62d869e8971d333fbd87cf133e788ad465fd201105668a4a34ae53bcec7723a2"
+    },
+    {
+      "file": "/rite/surfaces/case/street-0-4.webp",
+      "width": 390,
+      "height": 275,
+      "bytes": 32204,
+      "sourceSha256": "257ee0211a99553b35f27687f6d6127067035d69e413f005f07f7a216f6adf1f"
+    },
+    {
+      "file": "/rite/surfaces/case/street-0-4@2x.webp",
+      "width": 780,
+      "height": 550,
+      "bytes": 105390,
+      "sourceSha256": "257ee0211a99553b35f27687f6d6127067035d69e413f005f07f7a216f6adf1f"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-0-4.webp",
+      "width": 800,
+      "height": 300,
+      "bytes": 78022,
+      "sourceSha256": "19aa954035e81835060f8ba1345a64412bae93e170fb91eebbb48239f5b4ec9d"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-0-4@2x.webp",
+      "width": 1600,
+      "height": 600,
+      "bytes": 218968,
+      "sourceSha256": "19aa954035e81835060f8ba1345a64412bae93e170fb91eebbb48239f5b4ec9d"
+    },
+    {
+      "file": "/rite/surfaces/case/street-1-4.webp",
+      "width": 390,
+      "height": 275,
+      "bytes": 32402,
+      "sourceSha256": "6c78fcc69b2e238cb831dca8299fbb69206b84c6d50cb1e4fb3b20a03b8fb272"
+    },
+    {
+      "file": "/rite/surfaces/case/street-1-4@2x.webp",
+      "width": 780,
+      "height": 550,
+      "bytes": 103374,
+      "sourceSha256": "6c78fcc69b2e238cb831dca8299fbb69206b84c6d50cb1e4fb3b20a03b8fb272"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-1-4.webp",
+      "width": 800,
+      "height": 300,
+      "bytes": 77220,
+      "sourceSha256": "7926d7226e196ff80eebd6adf493eb7ab90cc63ab8e25ef2a41998f8fefc6f75"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-1-4@2x.webp",
+      "width": 1600,
+      "height": 600,
+      "bytes": 218412,
+      "sourceSha256": "7926d7226e196ff80eebd6adf493eb7ab90cc63ab8e25ef2a41998f8fefc6f75"
+    },
+    {
+      "file": "/rite/surfaces/case/street-0-5.webp",
+      "width": 390,
+      "height": 275,
+      "bytes": 33098,
+      "sourceSha256": "9a81fe483b6eec0d4565c0a26c97d066a5dbe2d6dec9233027004d26c3fe3768"
+    },
+    {
+      "file": "/rite/surfaces/case/street-0-5@2x.webp",
+      "width": 780,
+      "height": 550,
+      "bytes": 108520,
+      "sourceSha256": "9a81fe483b6eec0d4565c0a26c97d066a5dbe2d6dec9233027004d26c3fe3768"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-0-5.webp",
+      "width": 800,
+      "height": 300,
+      "bytes": 80800,
+      "sourceSha256": "1050ba4a5ec3cf6bfb62444947db12ba6c2f4a61049b1fdc09a5c8ca0036047b"
+    },
+    {
+      "file": "/rite/surfaces/case/street-wide-0-5@2x.webp",
+      "width": 1600,
+      "height": 600,
+      "bytes": 224984,
+      "sourceSha256": "1050ba4a5ec3cf6bfb62444947db12ba6c2f4a61049b1fdc09a5c8ca0036047b"
     }
   ]
 }

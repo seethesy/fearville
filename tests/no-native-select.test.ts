@@ -4,10 +4,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Every choice outside the admin pages is a bubble picker
-// (components/bubble-picker.tsx). The Puzzle Room's puzzle controls keep
-// theirs.
+// (components/bubble-picker.tsx).
 const ROOTS = ['app', 'components'];
-const EXEMPT = ['components/admin/', 'components/puzzles/controls.tsx'];
+const EXEMPT = 'components/admin/';
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -20,7 +19,7 @@ function sources(dir: string): string[] {
 void test('no <select> or NativeSelect outside the admin pages', () => {
   const offenders = ROOTS.flatMap(sources)
     .map((path) => path.split('\\').join('/'))
-    .filter((path) => !EXEMPT.some((e) => path.startsWith(e)))
+    .filter((path) => !path.startsWith(EXEMPT))
     .flatMap((path) =>
       readFileSync(path, 'utf8')
         .split('\n')
