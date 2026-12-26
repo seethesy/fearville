@@ -2,12 +2,10 @@
 import {
   createContext,
   useContext,
-  useEffect,
   type ReactNode,
   type CSSProperties,
 } from 'react';
 import { useAccount } from './hub/account-context';
-import { tableMusic } from './hub/music';
 
 const EffectsContext = createContext(true);
 // Whether this device plays the table's music; undefined away from a table.
@@ -27,19 +25,12 @@ export function TableAtmosphere({
   children,
 }: {
   night: boolean;
-  /** This device plays the table's soundtrack (`playsTableMusic`). */
+  /** This device plays the soundtrack at this table (`playsTableMusic`). */
   music: boolean;
   children: ReactNode;
 }) {
   const { preferences } = useAccount();
   const motion = !preferences.reducedMotion;
-  // The soundtrack starts once the browser allows sound (at once after an
-  // earlier tap, else on the first tap or key press here) and fades out on
-  // leaving the table.
-  useEffect(() => {
-    tableMusic(music);
-    return () => tableMusic(false);
-  }, [music]);
   return (
     <MusicContext.Provider value={music}>
       <EffectsContext.Provider value={motion}>

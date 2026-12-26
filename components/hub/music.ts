@@ -3,27 +3,35 @@ import {
   MUSIC_TRACKS,
   crossfadeCurves,
   musicOrder,
-  musicUrl,
+  parseMusicPlace,
+  type MusicPlace,
 } from '../../lib/sound/music.ts';
 import {
   audioContext,
   audioMuted,
   audioPreferences,
+  audioSettingsKnown,
   onAudioChange,
   resumeAudio,
+  soundLevel,
 } from './audio.ts';
+import { dropMusicFile, musicFile, trackUrl } from './music-files.ts';
 
-// The table's soundtrack player. Tracks play from two media elements (a
+// The soundtrack player, for every page (./soundtrack.tsx tells it which is
+// open). Tracks play from two media elements (a
 // decoded 4.5-minute track would be about 95 MB of samples), so at most the
 // playing track and the next one are loaded. Each track is downloaded whole
-// (about 10 MB) and the element plays the downloaded copy: the host answers a
+// (about 10 MB, on a phone 4 MB; ./music-files.ts) and the element plays the downloaded copy: the host answers a
 // byte-range request with the whole file, and Safari (iOS and the app shell
 // included) refuses to stream media from a server that serves no ranges. Each element feeds its own
 // Web Audio gain (iOS ignores a media element's volume), and both feed one
 // gain at the Music level. The next track starts two seconds before the
-// current one ends, under an equal-power crossfade. Nothing plays away from
-// a table, at Music zero, or before the browser allows sound; a track that
-// fails to load is skipped, and with none left the table stays silent.
+// current one ends, under an equal-power crossfade. Nothing plays or is
+// downloaded on a silent page, at Music zero or muted, where the device asks
+// to save data, or before the viewer's settings are known, the page has
+// loaded and the browser allows sound. A track that fails to load is skipped,
+// and with none left the page stays silent. A page that loads anew goes on
+// where the last one in this tab stopped.
 
 type Deck = {
   element: HTMLAudioElement;
@@ -32,6 +40,8 @@ type Deck = {
   track?: number;
   /** Played once in a gesture, so iOS lets it play again without one. */
   blessed: boolean;
+  /** The second to start the track at, until the element is there. */
+  start?: number;
   /** The downloaded copy of the track the element holds, once it arrived. */
   url?: string;
   /** The track's download, while it runs. */
@@ -47,17 +57,25 @@ const FADE_OUT_MS = 300;
 const SILENT_CLIP =
   'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
 
-let atTable = false;
+/** An effect that matters lowers the music to this while it sounds. */
+const DUCKED = 0.3;
+/** Where the soundtrack was, per tab. */
+const PLACE_KEY = 'fearville-music';
+
+let page: 'silent' | 'table' | 'plays' = 'silent';
+let tablePlays: boolean | undefined;
 let state: 'off' | 'playing' | 'paused' = 'off';
 let master: GainNode | undefined;
+let ducker: GainNode | undefined;
 let decks: Deck[] = [];
 let current: Deck | undefined;
 let next: Deck | undefined;
 let outgoing: Deck | undefined;
-let blocked = false;
 // The track that started last, which the next one never repeats.
 let lastTrack: number | undefined;
-const order = musicOrder();
+let order = musicOrder();
+// Where the soundtrack stopped; null until the stored place is read.
+let place: MusicPlace | null | undefined = null;
 const broken = new Set<number>();
 let stepTimer: ReturnType<typeof setTimeout> | undefined;
 let fadeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -65,24 +83,65 @@ let pauseTimer: ReturnType<typeof setTimeout> | undefined;
 let releaseTimer: ReturnType<typeof setTimeout> | undefined;
 let leaving: Deck[] = [];
 
-const wanted = () => atTable && audioPreferences().music > 0;
+const connection = () =>
+  (
+    globalThis.navigator as
+      | (Navigator & {
+          connection?: EventTarget & { saveData?: boolean };
+        })
+      | undefined
+  )?.connection;
 
-/** Turn the soundtrack on at a table and off when leaving it. */
-export function tableMusic(on: boolean) {
-  atTable = on;
+/**
+ * This page and device may play. A table whose view has not arrived decides
+ * nothing: music already playing goes on and none starts, so the Storyteller
+ * hears no gap and a player's phone in the room no burst.
+ */
+function allowed() {
+  if (page === 'silent' || !audioSettingsKnown() || connection()?.saveData)
+    return false;
+  return page === 'plays' || (tablePlays ?? state !== 'off');
+}
+const wanted = () => allowed() && soundLevel('music') > 0;
+
+/** Tell the soundtrack which kind of page is open. */
+export function pageMusic(kind: typeof page) {
+  page = kind;
   update();
+}
+
+/**
+ * On the table page, whether this device plays (`playsTableMusic`):
+ * undefined until the table's view has arrived.
+ */
+export function tableMusic(plays: boolean | undefined) {
+  tablePlays = plays;
+  update();
+}
+
+/** The page has loaded; until it has, a track would slow it down. */
+function pageLoaded() {
+  if (document.readyState === 'complete') return true;
+  window.addEventListener('load', update, { once: true });
+  return false;
 }
 
 function update() {
   if (!wanted()) {
-    if (state !== 'off') stop();
+    const level = audioPreferences().music;
+    if (allowed() && level > 0) mute();
+    // Turned down to zero, the next track is a new one; otherwise the music
+    // comes back where it stopped.
+    else if (state !== 'off') stop(level > 0);
     return;
   }
   const context = audioContext();
   if (!context || !setup(context)) return;
   if (audioMuted()) pause();
-  else if (state === 'off') begin();
-  else if (state === 'paused') resume();
+  else if (state === 'off') {
+    if (pageLoaded()) begin();
+  } else if (state === 'paused') resume();
+  else wake();
   level(context);
 }
 
@@ -91,9 +150,12 @@ function setup(context: AudioContext) {
   try {
     const out = context.createGain();
     out.gain.value = 0;
-    out.connect(context.destination);
+    const under = context.createGain();
+    out.connect(under);
+    under.connect(context.destination);
     decks = [deck(context, out), deck(context, out)];
     master = out;
+    ducker = under;
     return true;
   } catch {
     decks = [];
@@ -117,7 +179,13 @@ function deck(context: AudioContext, out: GainNode): Deck {
   element.addEventListener('ended', () => {
     if (made.url) ended(made);
   });
-  element.addEventListener('loadedmetadata', () => step());
+  element.addEventListener('loadedmetadata', () => {
+    if (!made.url) return;
+    if (made.start && made.start < element.duration)
+      element.currentTime = made.start;
+    made.start = undefined;
+    step();
+  });
   element.addEventListener('timeupdate', () => step());
   return made;
 }
@@ -128,7 +196,7 @@ function level(context: AudioContext) {
   const on = state === 'playing' && wanted() && !audioMuted();
   try {
     master.gain.setTargetAtTime(
-      on ? audioPreferences().music / 100 : 0,
+      on ? soundLevel('music') : 0,
       context.currentTime,
       on ? 0.05 : FADE_OUT_MS / 5000,
     );
@@ -157,19 +225,47 @@ function curve(deck: Deck, values: Float32Array, at: number, seconds: number) {
   }
 }
 
+const ducks = new Set<{ until: number }>();
+
+/**
+ * Lower the music for `seconds` while an effect that matters sounds. Returns
+ * a function that brings it back early, for an effect cut short.
+ */
+export function duckMusic(seconds: number) {
+  const context = audioContext();
+  if (!context || !ducker || state !== 'playing') return () => {};
+  const mine = { until: context.currentTime + seconds };
+  ducks.add(mine);
+  duck(context);
+  return () => {
+    if (ducks.delete(mine)) duck(context);
+  };
+}
+
+function duck(context: AudioContext) {
+  if (!ducker) return;
+  const now = context.currentTime;
+  for (const each of ducks) if (each.until <= now) ducks.delete(each);
+  const until = Math.max(now, ...[...ducks].map((each) => each.until));
+  try {
+    ducker.gain.cancelScheduledValues(now);
+    if (until > now) ducker.gain.setTargetAtTime(DUCKED, now, 0.03);
+    ducker.gain.setTargetAtTime(1, until, 0.25);
+  } catch {
+    /* Level unchanged. */
+  }
+}
+
 // ── Elements ────────────────────────────────────────────────────────────────
-function load(deck: Deck, track: number) {
+function load(deck: Deck, track: number, start?: number) {
   forget(deck);
   deck.track = track;
+  deck.start = start;
   const download = new AbortController();
   deck.download = download;
   const mine = () => deck.download === download && deck.track === track;
   void Promise.resolve()
-    .then(() => fetch(musicUrl(track), { signal: download.signal }))
-    .then((response) => {
-      if (!response.ok) throw new Error(`Track ${response.status}`);
-      return response.blob();
-    })
+    .then(() => musicFile(trackUrl(track), download.signal))
     .then(
       (blob) => {
         if (!mine()) return;
@@ -208,20 +304,30 @@ function play(deck: Deck) {
       () => {
         deck.blessed = true;
       },
-      (error: unknown) => {
-        // The browser wants a gesture first: the next tap starts it.
-        if ((error as { name?: string } | null)?.name === 'NotAllowedError')
-          blocked = true;
-      },
+      // The browser wants a gesture first: the next tap starts it.
+      () => {},
     );
   } catch {
-    blocked = true;
+    /* The next tap tries again. */
   }
+}
+
+/**
+ * Play on where the browser refused to start the track or the system stopped
+ * it (a locked phone, a call, another app).
+ */
+function wake() {
+  if (state !== 'playing' || !current?.url) return;
+  const { paused, ended } = current.element;
+  if (!paused || ended) return;
+  void resumeAudio();
+  play(current);
 }
 
 /** Empty the element and drop its download. */
 function release(deck: Deck) {
   deck.track = undefined;
+  deck.start = undefined;
   forget(deck);
   hold(deck, 0);
   try {
@@ -291,6 +397,45 @@ function pick(avoid?: number) {
   return MUSIC_TRACKS.findIndex((_, track) => !broken.has(track));
 }
 
+/** Where the soundtrack is now: what {@link begin} needs to go on. */
+function here(): MusicPlace | null | undefined {
+  if (current?.track === undefined) return place;
+  const { track, start, url, element } = current;
+  return {
+    track,
+    at: start ?? (url ? element.currentTime : 0),
+    // The next track was drawn early but has not played.
+    cycle: [
+      ...(next?.track === undefined ? [] : [next.track]),
+      ...order.left(),
+    ],
+    last: lastTrack,
+  };
+}
+
+/** The place to go on from, once: this page's own, else the last page's. */
+function takePlace() {
+  let from = place;
+  if (from === null)
+    try {
+      from = parseMusicPlace(globalThis.sessionStorage?.getItem(PLACE_KEY));
+    } catch {
+      from = undefined;
+    }
+  place = undefined;
+  return from;
+}
+
+function keepPlace() {
+  const now = here();
+  if (!now) return;
+  try {
+    globalThis.sessionStorage?.setItem(PLACE_KEY, JSON.stringify(now));
+  } catch {
+    /* The next page starts a new track. */
+  }
+}
+
 const idleDeck = () =>
   decks.find((d) => d !== current && d !== next && d !== outgoing);
 
@@ -301,14 +446,19 @@ function clearTimers() {
   clearTimeout(pauseTimer);
 }
 
-/** Start a track from its beginning, with no fade. */
+/** Start a track, with no fade: a new one, or the one that was stopped. */
 function begin() {
   flushLeaving();
   state = 'playing';
   const deck = idleDeck();
-  const track = pick(lastTrack);
+  const from = takePlace();
+  if (from) {
+    order = musicOrder(MUSIC_TRACKS.length, Math.random, from);
+    lastTrack = from.last;
+  }
+  const track = from?.track ?? pick(lastTrack);
   if (!deck || track === undefined) return;
-  load(deck, track);
+  load(deck, track, from?.track === undefined ? undefined : from.at);
   hold(deck, 1);
   current = deck;
   lastTrack = track;
@@ -390,6 +540,7 @@ function ended(deck: Deck) {
 function failed(deck: Deck) {
   if (deck.track === undefined) return;
   broken.add(deck.track);
+  if (deck.url) void dropMusicFile(trackUrl(deck.track));
   release(deck);
   if (deck === next) {
     next = undefined;
@@ -411,17 +562,45 @@ function pause() {
   }, FADE_OUT_MS);
 }
 
+/**
+ * Muted: fade out and hold the playing track, so unmuting goes on with it.
+ * Nothing is downloaded meanwhile, so a track still arriving is dropped.
+ */
+function mute() {
+  if (state === 'off') return;
+  if (!current?.url) return stop(true);
+  if (next && !next.url) {
+    release(next);
+    next = undefined;
+  }
+  pause();
+  const context = audioContext();
+  if (context) level(context);
+}
+
 function resume() {
   state = 'playing';
   clearTimeout(pauseTimer);
-  if (!current) return begin();
+  if (!current) return retry();
   void resumeAudio();
   play(current);
   step();
 }
 
-/** Fade out, then empty both elements so nothing more is fetched. */
-function stop() {
+/** With every track failed (a phone offline), try them again. */
+function retry() {
+  if (state !== 'playing' || current) return;
+  broken.clear();
+  begin();
+}
+
+/**
+ * Fade out, then empty both elements so nothing more is fetched. The order
+ * goes on from here, and with `keep` so does the track.
+ */
+function stop(keep: boolean) {
+  place = here();
+  if (place && !keep) place.track = undefined;
   state = 'off';
   clearTimers();
   const context = audioContext();
@@ -429,7 +608,6 @@ function stop() {
   leaving = decks.filter((d) => d.track !== undefined);
   current = next = outgoing = undefined;
   broken.clear();
-  blocked = false;
   clearTimeout(releaseTimer);
   releaseTimer = setTimeout(flushLeaving, FADE_OUT_MS);
 }
@@ -443,17 +621,33 @@ function flushLeaving() {
 
 onAudioChange(update);
 
+connection()?.addEventListener?.('change', update);
+// The place is stored when the page goes, not as the track plays. A phone may
+// end a hidden page without a word, so hiding it stores the place too.
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', keepPlace);
+  window.addEventListener('online', () => {
+    broken.clear();
+    retry();
+  });
+  // Back to a page the browser had set aside: its track is paused.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) update();
+  });
+}
+
 // A gesture lets a blocked track start, and readies an unused element so a
 // later crossfade needs none (iOS asks for one per element).
 if (typeof document !== 'undefined' && document.addEventListener) {
   const gesture = () => {
     if (!wanted() || !master) return;
-    if (blocked && state === 'playing') {
-      blocked = false;
-      if (current) play(current);
-    }
+    audioSession(true);
+    wake();
     for (const deck of decks) prime(deck);
   };
   for (const type of ['pointerdown', 'keydown', 'touchend'])
     document.addEventListener(type, gesture, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) keepPlace();
+  });
 }

@@ -182,6 +182,36 @@ void test('Accounts and saved seats', async (t) => {
     },
   );
 
+  await step(
+    'the volumes and mutes are saved apart from the other settings',
+    async () => {
+      const save = (body: Body) => call('/api/accounts', tokenB, body);
+      const saved = async () =>
+        (await call('/api/accounts', tokenB)).data.profile.settings;
+      // The first save of an account that has no profile yet.
+      assert.equal(
+        (await save({ action: 'sound', sound: { music: 0 } })).status,
+        200,
+      );
+      assert.equal((await saved()).music, 0);
+      assert.equal((await saved()).sfx, 60);
+      const settings = { ...(await saved()), reducedMotion: true };
+      await save({ action: 'preferences', settings });
+      const sound = { music: 25, sfx: 80, musicMuted: true, sfxMuted: false };
+      const answer = await save({
+        action: 'sound',
+        sound: { ...sound, reducedMotion: false },
+      });
+      assert.deepEqual(answer.data, { sound });
+      assert.deepEqual(await saved(), { ...settings, ...sound });
+      assert.equal(
+        (await save({ action: 'sound', sound: { sfx: 101 } })).status,
+        400,
+      );
+      assert.deepEqual(await saved(), { ...settings, ...sound });
+    },
+  );
+
   await step('signing out ends that session and its seat', async () => {
     assert.equal(
       (await call('/api/accounts', tokenA, { action: 'signout' }, member))

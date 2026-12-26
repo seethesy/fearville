@@ -1,13 +1,13 @@
 'use client';
-import { Fragment, useEffect, useState } from 'react';
-import { useAccount, accountAction } from './account-context';
+import { useEffect, useState } from 'react';
+import { useAccount } from './account-context';
 import { load, social } from '@/components/social/api';
 import { defaultPrivacy, type Privacy } from '@/lib/social/privacy-options';
 import { RoleTipsToggle } from '@/components/role-tips';
 import { BubblePicker } from '@/components/bubble-picker';
 import { ActionLabel } from '@/components/action-label';
 import { useDone } from '@/hooks/use-tap';
-import { useMusicElsewhere } from '@/components/table-atmosphere';
+import { SoundControls } from '@/components/sound-controls';
 import { playSound } from './sound';
 const VISIBILITY = [
   { value: 'public', label: 'Public' },
@@ -19,7 +19,8 @@ const INVITES = [
   { value: 'nobody', label: 'Nobody' },
 ];
 export function SettingsPanel() {
-  const { state, preferences, preview, refresh } = useAccount();
+  const { state, preferences, preview, savePreferences, refresh } =
+    useAccount();
   // Privacy, online status and saving belong to an account. Signed out, the
   // dialog keeps only the settings that work on this device.
   const signedIn = !!state?.account;
@@ -29,7 +30,6 @@ export function SettingsPanel() {
     [message, setMessage] = useState(''),
     [error, setError] = useState('');
   const [done, finish] = useDone();
-  const musicElsewhere = useMusicElsewhere();
   useEffect(() => {
     if (!signedIn) return;
     let live = true;
@@ -52,7 +52,7 @@ export function SettingsPanel() {
     setError('');
     setMessage('');
     try {
-      await accountAction({ action: 'preferences', settings: preferences });
+      await savePreferences(preferences);
       await social({ action: 'privacy', privacy });
       await refresh();
       await finish();
@@ -66,38 +66,7 @@ export function SettingsPanel() {
   return (
     <section className="panel settings-panel">
       <h2>Sound & comfort</h2>
-      {(['music', 'sfx'] as const).map((key) => (
-        <Fragment key={key}>
-          <label className="mixer-field">
-            <span>
-              {key === 'music' ? 'Music' : 'Sound effects'}
-              <output>{preferences[key]}%</output>
-            </span>
-            <input
-              type="range"
-              aria-label={
-                key === 'music' ? 'Music volume' : 'Sound effects volume'
-              }
-              aria-describedby={
-                key === 'music' && musicElsewhere
-                  ? 'music-elsewhere'
-                  : undefined
-              }
-              min="0"
-              max="100"
-              value={preferences[key]}
-              onChange={(e) =>
-                preview({ ...preferences, [key]: Number(e.target.value) })
-              }
-            />
-          </label>
-          {key === 'music' && musicElsewhere && (
-            <p className="hint" id="music-elsewhere">
-              At this table, music plays only on the Storyteller’s device.
-            </p>
-          )}
-        </Fragment>
-      ))}
+      <SoundControls />
       {(
         [
           ['muteInBackground', 'Mute when the app is in the background'],

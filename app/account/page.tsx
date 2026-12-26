@@ -18,6 +18,7 @@ import {
   type RecentGame,
 } from '@/components/social/record';
 import { load, when } from '@/components/social/api';
+import { goFromHere, keepAddress } from '@/lib/page-change';
 import { ReportDialog } from '@/components/social/report-dialog';
 import {
   AlertDialog,
@@ -81,11 +82,12 @@ export default function Account() {
     };
   }, [accountId]);
   async function act(action: string, seat?: string) {
+    const go = goFromHere();
     setBusy(true);
     setError('');
     try {
       await accountAction({ action, seat, confirm });
-      if (action === 'resume') location.assign('/table');
+      if (action === 'resume') go('/table');
       else if (action === 'signout' || action === 'delete')
         location.assign('/');
       else await refresh();
@@ -97,7 +99,7 @@ export default function Account() {
   }
   function selectTab(value: string) {
     setTab(value);
-    history.replaceState(null, '', '/account?tab=' + value);
+    keepAddress('/account?tab=' + value);
   }
   return (
     <HubShell

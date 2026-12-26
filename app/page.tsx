@@ -18,6 +18,7 @@ import { Brand, HubShell } from '@/components/hub/shell';
 import { useSwitch } from '@/components/remote-switches';
 import { ActionLabel } from '@/components/action-label';
 import { useDone } from '@/hooks/use-tap';
+import { goFromHere } from '@/lib/page-change';
 import { playSound } from '@/components/hub/sound';
 import {
   Dialog,
@@ -108,6 +109,7 @@ export default function Home() {
     action: 'join' | 'create' | 'createSandbox',
     storyteller?: 'ai',
   ) {
+    const go = goFromHere();
     setBusy(true);
     setJoining(action === 'join');
     setError('');
@@ -139,17 +141,18 @@ export default function Home() {
         playSound('seat.claim');
         await finishJoin();
       }
-      location.assign('/table');
+      go('/table');
     } catch (e) {
       fail(action === 'join' ? 'join' : 'run', e, 'Connection failed.');
     }
   }
   async function resume(seat: string) {
+    const go = goFromHere();
     setBusy(true);
     setError('');
     try {
       await accountAction({ action: 'resume', seat });
-      location.assign('/table');
+      go('/table');
     } catch (e) {
       fail('tables', e, 'Could not resume.');
     }

@@ -8,9 +8,10 @@ import { MOTION, prefersReducedMotion } from './motion.ts';
 export type PageMotion = 'fade' | 'slide-in' | 'slide-back';
 
 /**
- * sessionStorage item a link leaves for the document it opens: the hub's
- * destinations are separate documents, so the first-paint script
- * (lib/first-paint.ts) reads it and plays the change from the first frame.
+ * sessionStorage item a link leaves for the page it opens. A page that opens
+ * in place takes it (components/page-changes.tsx); one that loads in full
+ * finds it in the first-paint script (lib/first-paint.ts), which plays the
+ * change from the first frame.
  */
 export const PAGE_CHANGE_KEY = 'fearville-page-change';
 
@@ -21,7 +22,24 @@ export function pageMotionLength(kind: PageMotion) {
   return kind === 'fade' ? MOTION.pageFade : MOTION.pageSlide;
 }
 
-/** Leave a note that the document `href` opens with `kind`. */
+/**
+ * Take the note back: the page `path` opened in place. The kind of change it
+ * asks for, or null when the note is for another page or there is none.
+ */
+export function takePageChange(path: string): PageMotion | null {
+  try {
+    const raw = window.sessionStorage.getItem(PAGE_CHANGE_KEY);
+    window.sessionStorage.removeItem(PAGE_CHANGE_KEY);
+    const note = raw
+      ? (JSON.parse(raw) as { kind: PageMotion; path: string })
+      : null;
+    return note?.path === path ? note.kind : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Leave a note that the page `href` opens with `kind`. */
 export function notePageChange(kind: PageMotion, href: string) {
   try {
     const path = new URL(href, window.location.href).pathname;
@@ -92,6 +110,14 @@ export function viewerTapped() {
   return lastInputKind === 'pointer';
 }
 
+/**
+ * A page has just opened. What it does as it settles (a puzzle its address
+ * names, its first tab) is part of opening, not a change the viewer made.
+ */
+export function pageOpened() {
+  lastInput = -Infinity;
+}
+
 /** The browser already animated the last history step (a back swipe). */
 export function browserAnimatedStep() {
   return performance.now() - browserAnimated < 1000;
@@ -125,6 +151,32 @@ export function enterPage(el: HTMLElement | null, kind: PageMotion) {
 
 function focusable(el: HTMLElement) {
   return el.tabIndex >= 0 || el.hasAttribute('tabindex');
+}
+
+/** How long a page may take to show its heading after it opened. */
+const HEADING_WAIT = 2000;
+
+/**
+ * Calls `shown` with the page and its heading once both are there (at once,
+ * or when what the page loads arrives), or `missed` if they never come.
+ * Returns what stops the wait.
+ */
+export function whenPageShows(
+  shown: (main: HTMLElement, heading: HTMLElement) => void,
+  missed: () => void = () => {},
+) {
+  const start = performance.now();
+  let frame = 0;
+  const find = () => {
+    const main = document.getElementById('main-content');
+    const heading = main?.querySelector<HTMLElement>('h1');
+    if (main && heading) shown(main, heading);
+    else if (performance.now() - start < HEADING_WAIT)
+      frame = requestAnimationFrame(find);
+    else missed();
+  };
+  find();
+  return () => cancelAnimationFrame(frame);
 }
 
 /**

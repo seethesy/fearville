@@ -61,13 +61,21 @@ posts to; `SENTRY_BROWSER_DSN` turns them on per environment
 - **iOS**: a Capacitor shell in [mobile/](../mobile/README.md) loads the hosted
   web UI; native features go through `lib/native/` bridges. Decision record:
   [mobile-shell-decision.md](mobile-shell-decision.md). There is no Android shell yet.
-  Event sounds and the table's soundtrack play from the web layer in the
+  Event sounds and the soundtrack play from the web layer in the
   shell as in Safari, and need no native change
   ([mobile.md](mobile.md#sound)).
 
+Moving between the app's pages keeps the document, the root layout and its
+providers (`lib/page-change.ts`, `components/page-changes.tsx`). The
+framework's router fetches the next page and has no time limit of its own, so
+a change that shows nothing within `CHANGE_LIMIT`, fails, or gets an answer
+from another build loads the page in full once. The router keeps no page
+answers (`staleTimes` in `next.config.ts`), so each move to another page
+checks the build.
+
 The table page keeps a WebSocket to the table (`hooks/use-table-socket.ts`,
 `lib/game/socket-client.ts`) and falls back to polling `GET /api/game`
-(`FALLBACK_POLL_MS`). Actions post to `POST /api/game` or travel over the
+(`FALLBACK_POLL_MS`); leaving the page closes it and ends the polling. Actions post to `POST /api/game` or travel over the
 socket.
 
 ## Live table request path

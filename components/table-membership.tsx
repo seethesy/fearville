@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { GameView } from '@/lib/game/view';
+import { goFromHere } from '@/lib/page-change';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -33,6 +34,7 @@ export function TableMembership({
     name?: string;
   } | null>(null);
   async function act(action: string, player?: string) {
+    const go = goFromHere();
     setBusy(true);
     setError('');
     setNotice('');
@@ -49,7 +51,7 @@ export function TableMembership({
         action === 'leaveLobby' ||
         action === 'deleteLobby'
       ) {
-        location.assign('/');
+        go('/');
         return;
       }
       setPending(null);

@@ -6,6 +6,7 @@ import {
   MUSIC_TRACKS,
   crossfadeCurves,
   musicOrder,
+  parseMusicPlace,
   playsTableMusic,
 } from '../lib/sound/music.ts';
 
@@ -132,7 +133,12 @@ class Media extends EventTarget {
     this.paused = true;
   }
 }
-const page = Object.assign(new EventTarget(), { hidden: false });
+const page = Object.assign(new EventTarget(), {
+  hidden: false,
+  readyState: 'complete',
+});
+const win = new EventTarget();
+const stored = new Map<string, string>();
 const define = (name: string, value: unknown) =>
   Object.defineProperty(globalThis, name, {
     value,
@@ -140,6 +146,11 @@ const define = (name: string, value: unknown) =>
     writable: true,
   });
 define('document', page);
+define('window', win);
+define('sessionStorage', {
+  getItem: (key: string) => stored.get(key) ?? null,
+  setItem: (key: string, value: string) => stored.set(key, value),
+});
 define('AudioContext', Context);
 define('Audio', Media);
 define('fetch', (url: string) => {
@@ -156,11 +167,14 @@ Object.assign(URL, {
 });
 // Safari's Audio Session API.
 const session = { type: 'auto' };
-define('navigator', { audioSession: session });
+const connection = Object.assign(new EventTarget(), { saveData: false });
+define('navigator', { audioSession: session, connection });
 
 const { setAudioPreferences, toneCue } =
   await import('../components/hub/audio.ts');
-const { tableMusic } = await import('../components/hub/music.ts');
+const { duckMusic, pageMusic, tableMusic } =
+  await import('../components/hub/music.ts');
+pageMusic('table');
 const errorCue = () => toneCue(180);
 const playCue = () => toneCue(660);
 const settings = (over: Partial<typeof defaultPreferences>) =>
@@ -292,6 +306,40 @@ void test('at Music zero nothing is fetched; raised, one track plays at the Musi
   tableMusic(false);
 });
 
+void test('muted, the track fades out and is held; unmuted, it goes on at the same volume', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  settings({ music: 60, musicMuted: true });
+  Media.requests = [];
+  tableMusic(true);
+  await settle();
+  assert.equal(Media.requests.length, 0, 'nothing is fetched while muted');
+
+  settings({ music: 60 });
+  await settle();
+  const [track] = playing();
+  assert.ok(track);
+  track.currentTime = 42;
+  settings({ music: 60, musicMuted: true });
+  assert.equal(master().gain.value, 0);
+  t.mock.timers.tick(300);
+  assert.equal(playing().length, 0);
+
+  settings({ music: 60 });
+  await settle();
+  only(playing(), track);
+  assert.equal(track.currentTime, 42);
+  assert.equal(master().gain.value, 0.6);
+  assert.equal(Media.requests.length, 1, 'the held track is not fetched again');
+  leave(t);
+});
+
+/** End a test: Music to zero forgets the track, so the next starts anew. */
+function leave(t: { mock: typeof mock }) {
+  settings({ music: 0 });
+  tableMusic(false);
+  t.mock.timers.tick(300);
+}
+
 /** Play the current track up to `left` seconds before its end. */
 function advanceTo(track: Media, left: number, t: { mock: typeof mock }) {
   const step = track.duration - left - track.currentTime;
@@ -373,8 +421,7 @@ void test('tracks follow in shuffled cycles under 2-second equal-power crossfade
     assert.notEqual(index[i], index[i - 1]);
   // Only two elements were ever made: every track reuses one of them.
   assert.equal(Media.all.length, 2);
-  tableMusic(false);
-  t.mock.timers.tick(300);
+  leave(t);
 });
 
 void test('a track plays from its downloaded copy, since the host serves no byte ranges, and leaving frees the copy', async (t) => {
@@ -399,8 +446,7 @@ void test('a track plays from its downloaded copy, since the host serves no byte
   assert.equal(Media.requests.length, 2);
   assert.equal(loaded().length, 2);
 
-  tableMusic(false);
-  t.mock.timers.tick(300);
+  leave(t);
   assert.equal(loaded().length, 0);
   assert.ok(Media.revoked.includes(copy), 'the copy is let go');
   assert.equal(Media.revoked.length, 2);
@@ -441,8 +487,7 @@ void test('a crossfade waits for the next track to finish downloading', async (t
   const out = deckGain(now).curves.at(-1)!;
   assert.ok(Math.abs(out.seconds - 1) <= 0.1);
   define('fetch', real);
-  tableMusic(false);
-  t.mock.timers.tick(300);
+  leave(t);
 });
 
 void test('hidden with mute in background the music fades out, and comes back on the same track where it stopped', async (t) => {
@@ -474,8 +519,7 @@ void test('hidden with mute in background the music fades out, and comes back on
   only(playing(), track);
   page.hidden = false;
   page.dispatchEvent(new Event('visibilitychange'));
-  tableMusic(false);
-  t.mock.timers.tick(300);
+  leave(t);
 });
 
 void test('leaving the table fades the music out within 0.3 s and fetches nothing more', async (t) => {
@@ -531,9 +575,215 @@ void test('a missing track is skipped; with all missing the table is silent and 
   assert.doesNotThrow(() => settings({ music: 90 }));
   t.mock.timers.tick(60_000);
   assert.deepEqual(logged, []);
-  tableMusic(false);
-  t.mock.timers.tick(300);
+  leave(t);
   Media.missing.clear();
+});
+
+void test('nothing is fetched before the settings are known, before the page has loaded, or where the device saves data', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  Media.requests = [];
+  const nothing = async (why: string) => {
+    page.dispatchEvent(new Event('pointerdown'));
+    await settle();
+    assert.equal(Media.requests.length, 0, why);
+  };
+  // The page opens with the defaults, whatever the viewer saved.
+  setAudioPreferences(defaultPreferences, false);
+  pageMusic('plays');
+  await nothing('before the account has loaded');
+  settings({ musicMuted: true });
+  await nothing('muted');
+  page.readyState = 'interactive';
+  settings({ music: 60 });
+  await nothing('while the page loads');
+  connection.saveData = true;
+  page.readyState = 'complete';
+  win.dispatchEvent(new Event('load'));
+  await nothing('saving data');
+  connection.saveData = false;
+  connection.dispatchEvent(new Event('change'));
+  await settle();
+  assert.equal(Media.requests.length, 1);
+  leave(t);
+  pageMusic('silent');
+  settings({ music: 60 });
+  await settle();
+  assert.equal(Media.requests.length, 1, 'a silent page plays none');
+  pageMusic('table');
+});
+
+void test('opening a table decides nothing until its view arrives; a player’s music comes back where it stopped after leaving', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  // A page that opens on the table starts nothing by itself.
+  settings({ music: 60 });
+  Media.requests = [];
+  tableMusic(undefined);
+  page.dispatchEvent(new Event('pointerdown'));
+  await settle();
+  assert.equal(Media.requests.length, 0);
+
+  pageMusic('plays');
+  await settle();
+  const [track] = playing();
+  track.currentTime = 40;
+  const name = trackOf(track);
+  // The Storyteller: no gap from the home page to the table and back.
+  pageMusic('table');
+  only(playing(), track);
+  assert.equal(master().gain.value, 0.6);
+  tableMusic(true);
+  tableMusic(undefined);
+  pageMusic('plays');
+  t.mock.timers.tick(300);
+  only(playing(), track);
+  assert.equal(track.currentTime, 40);
+  assert.equal(Media.requests.length, 1);
+
+  // A player in the room: silent at the table.
+  pageMusic('table');
+  tableMusic(false);
+  assert.equal(master().gain.value, 0);
+  t.mock.timers.tick(300);
+  assert.equal(loaded().length, 0);
+  tableMusic(undefined);
+  pageMusic('plays');
+  await settle();
+  const [back] = playing();
+  assert.equal(trackOf(back), name);
+  assert.equal(back.currentTime, 40);
+  pageMusic('table');
+  leave(t);
+});
+
+/** The player as a page that loads anew has it: only what is stored stays. */
+async function newPage(n: number) {
+  const url = `../components/hub/music.ts?page=${n}`;
+  return (await import(url)) as { pageMusic: typeof pageMusic };
+}
+
+void test('a page that loads anew goes on with the same track, near the same point and in the same order', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  stored.clear();
+  settings({ music: 60 });
+  tableMusic(true);
+  await settle();
+  const [track] = playing();
+  const name = trackOf(track);
+  track.dispatchEvent(new Event('timeupdate'));
+  advanceTo(track, 50, t);
+  await settle();
+  const [next] = loaded().filter((m) => m !== track);
+  const nextName = trackOf(next);
+  assert.equal(stored.size, 0, 'nothing is stored while the track plays');
+  win.dispatchEvent(new Event('pagehide'));
+  leave(t);
+
+  settings({ music: 60 });
+  const fresh = await newPage(1);
+  fresh.pageMusic('plays');
+  await settle();
+  await settle();
+  const [again] = playing();
+  assert.notEqual(again, track);
+  assert.equal(trackOf(again), name);
+  assert.equal(again.currentTime, LENGTH - 50);
+  // The next track is the one that was already drawn.
+  const [then] = loaded().filter((m) => m !== again);
+  assert.equal(trackOf(then), nextName);
+  fresh.pageMusic('silent');
+  t.mock.timers.tick(300);
+
+  // Stored junk is ignored.
+  stored.set('fearville-music', '{"track":9');
+  const junk = await newPage(2);
+  junk.pageMusic('plays');
+  await settle();
+  assert.equal(playing().length, 1);
+  assert.equal(playing()[0].currentTime, 0);
+  junk.pageMusic('silent');
+  t.mock.timers.tick(300);
+  stored.clear();
+});
+
+void test('a stored place holds only tracks there are', () => {
+  const place = { track: 2, at: 31.5, cycle: [1, 3], last: 2 };
+  assert.deepEqual(parseMusicPlace(JSON.stringify(place)), place);
+  for (const junk of [null, '', 'null', '[]', '{"cycle":[7]}', '{"track":1}'])
+    assert.equal(parseMusicPlace(junk), undefined, String(junk));
+  assert.deepEqual(parseMusicPlace('{"track":8,"at":-3,"cycle":[0,0]}'), {
+    track: undefined,
+    at: 0,
+    cycle: [0],
+    last: undefined,
+  });
+});
+
+void test('a track the system stopped (a locked phone, a call) plays on when the page shows again, or at the next tap', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  // Mute in background off, so the player itself does not pause.
+  settings({ music: 60, muteInBackground: false });
+  tableMusic(true);
+  await settle();
+  const [track] = playing();
+  track.currentTime = 70;
+  track.pause();
+  page.dispatchEvent(new Event('visibilitychange'));
+  only(playing(), track);
+  assert.equal(track.currentTime, 70);
+  track.pause();
+  page.dispatchEvent(new Event('pointerdown'));
+  only(playing(), track);
+  leave(t);
+});
+
+void test('tracks that failed offline are tried again once the device is back online', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  settings({ music: 60 });
+  for (const track of MUSIC_TRACKS) Media.missing.add(`/audio/music/${track}`);
+  tableMusic(true);
+  for (let i = 0; i < 6; i++) await settle();
+  assert.equal(playing().length, 0);
+  Media.missing.clear();
+  win.dispatchEvent(new Event('online'));
+  await settle();
+  assert.equal(playing().length, 1);
+  leave(t);
+});
+
+void test('the music dips while an effect that matters sounds, not for a knock or an effect with no file', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  settings({ music: 60 });
+  tableMusic(true);
+  await settle();
+  const { playSound } = await import('../components/hub/sound.ts');
+  const under = master().to as Gain;
+  const dips = () => under.gain.targets.splice(0);
+  const real = globalThis.fetch;
+  define('__FEARVILLE_SOUND_FILES__', ['puzzle.solved.mp3', 'page.change.wav']);
+  define('fetch', () => Promise.resolve(new Response(new ArrayBuffer(8))));
+  Object.assign(context(), {
+    decodeAudioData: () => Promise.resolve({ duration: 1.5 }),
+    createBufferSource: () => ({ connect() {}, start() {}, stop() {} }),
+  });
+  dips();
+  playSound('page.change');
+  playSound('death.public');
+  await settle();
+  assert.deepEqual(dips(), []);
+  const solved = playSound('puzzle.solved', 'one');
+  await settle();
+  const [low, up] = dips();
+  assert.ok(low < 0.5 && up === 1, 'down, then up at its end');
+  // Two at once: cutting one short keeps the dip for the other.
+  const release = duckMusic(3);
+  dips();
+  solved.stop();
+  assert.equal(dips()[0], low);
+  release();
+  assert.deepEqual(dips(), [1]);
+  assert.equal(master().gain.value, 0.6, 'its own level is untouched');
+  define('fetch', real);
+  leave(t);
 });
 
 void test('the soundtrack makes no oscillators', () => {
