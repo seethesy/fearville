@@ -41,15 +41,12 @@ const decision = (page: Page, title: string) =>
   setupStep(page).getByRole('region', { name: title, exact: true });
 const chip = (card: Locator) => card.locator('.decision-chip');
 
-/** Choose the first allowed player in a decision's bubble picker. */
+/** Choose the first allowed player in a decision's tiles. */
 async function choosePlayer(card: Locator) {
-  const option = card
-    .getByRole('radio')
-    .and(card.locator(':not([aria-disabled="true"])'))
-    .first();
-  const name = (await option.getAttribute('aria-label'))!;
+  const option = card.locator('.player-tile:enabled').first();
+  const name = await option.locator('strong').innerText();
   await option.click();
-  await expect(option).toHaveAttribute('aria-checked', 'true');
+  await expect(option).toHaveAttribute('aria-pressed', 'true');
   await expect(chip(card)).toHaveText(name);
   await expect(chip(card)).toHaveAttribute('data-done');
 }

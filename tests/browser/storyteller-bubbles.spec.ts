@@ -1,7 +1,7 @@
 // The Storyteller's setup decisions in the Setup tab's Setup step: player
-// picks are team-coloured inline bubble pickers, role picks the Roles step's
-// role buttons with their strength and card. No pick is a select.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+// picks are tiles with the players' pictures, names and roles, role picks the
+// Roles step's role buttons with their strength and card. No pick is a select.
+import { expect, test, type Page } from '@playwright/test';
 import {
   expectNoSidewaysScroll,
   expectWithinWidth,
@@ -28,52 +28,26 @@ async function openSetupDecisions(page: Page) {
   return step;
 }
 
-/** The color a token of app/styles/tokens.css paints. */
-const tokenColor = (page: Page, token: string) =>
-  page.evaluate((name) => {
-    const probe = document.createElement('i');
-    probe.style.color = `var(${name})`;
-    document.body.appendChild(probe);
-    const { color } = getComputedStyle(probe);
-    probe.remove();
-    return color;
-  }, token);
-
-const background = (locator: Locator) =>
-  locator.evaluate((el) => getComputedStyle(el).backgroundColor);
-
-test('no selects; the Horror is grey as the Executioner’s target and never picked', async ({
+test('no selects; the Horror is dim as the Executioner’s target, says why and is never picked', async ({
   page,
 }) => {
   const step = await openSetupDecisions(page);
-  // Every pick is a bubble picker or a role button.
+  // Every pick is a player's tile or a role button.
   await expect(step.locator('select')).toHaveCount(0);
   await expect(step.getByRole('combobox')).toHaveCount(0);
 
-  const target = step
-    .getByRole('region', { name: 'Executioner’s target' })
-    .getByRole('radiogroup', { name: 'Executioner’s target' });
-  const horror = target.getByRole('radio').filter({ hasText: /is the Horror/ });
+  const target = step.getByRole('group', { name: 'Executioner’s target' });
+  await expect(target.getByRole('button')).toHaveCount(12);
+  const horror = target
+    .getByRole('button')
+    .filter({ hasText: 'The Executioner’s target is never the Horror.' });
   await expect(horror).toHaveCount(1);
-  await expect(horror).toHaveAttribute('aria-disabled', 'true');
-  expect(await background(horror)).toBe(await tokenColor(page, '--card')); // grey
-  // Its card says why.
-  await horror.hover();
-  const name = (await horror.getAttribute('aria-label'))!;
-  const card = step.getByRole('note', { name: `${name} card` });
-  await expect(card).toContainText(
-    'Can’t pick: ' +
-      name +
-      ' is the Horror. The Executioner’s target is never the Horror.',
-  );
-  await expect(card).toContainText('Horror · Evil');
-  // A click on a greyed bubble never picks it (force: Playwright won't click
-  // an aria-disabled element otherwise).
-  await horror.click({ force: true });
-  await expect(horror).toHaveAttribute('aria-checked', 'false');
-  // An allowed player's bubble is team-coloured.
-  const villager = target.locator('[role="radio"][data-tone="good"]').first();
-  await expect(villager).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(horror).toBeDisabled();
+  await horror.dispatchEvent('click');
+  await expect(horror).toHaveAttribute('aria-pressed', 'false');
+  // An allowed player's tile has the role under the name.
+  const allowed = target.getByRole('button', { disabled: false }).first();
+  await expect(allowed.locator('small')).not.toBeEmpty();
 });
 
 test('a Horror mask is a role button with its strength, and its card opens as in the Roles step', async ({
@@ -147,19 +121,19 @@ test('the Storyteller makes every setup decision by keyboard and starts the firs
     await page.keyboard.press('Space');
     await expect(masks.nth(i)).toHaveAttribute('aria-checked', 'true');
   }
-  // Each player pick: arrow to the first choosable bubble and press Space.
+  // Each other pick: focus the first choosable tile and press Space.
   for (const card of await step.locator('.decision-card').all()) {
-    const group = card.getByRole('radiogroup');
-    if (!(await group.count())) continue;
-    const radios = group.getByRole('radio');
-    await radios.first().focus();
-    for (let i = 0; i < 20; i++) {
-      const blocked = await page.evaluate(
-        () => document.activeElement?.getAttribute('aria-disabled') === 'true',
-      );
-      if (!blocked) break;
-      await page.keyboard.press('ArrowRight');
-    }
+    if (
+      (await card.locator('.decision-chip').getAttribute('data-done')) !== null
+    )
+      continue;
+    const option = card
+      .locator(
+        '.player-tile:enabled, .role-button:not([aria-disabled="true"]):enabled',
+      )
+      .first();
+    await expect(option).toBeEnabled();
+    await option.focus();
     await page.keyboard.press('Space');
     await expect(card.locator('.decision-chip')).toHaveAttribute('data-done');
   }
@@ -188,14 +162,14 @@ test.describe('phone', () => {
   }) => {
     const step = await openSetupDecisions(page);
     await expectNoSidewaysScroll(page);
-    // Every bubble and role button's box, measured in the page.
+    // Every tile's box, measured in the page.
     const boxes = await step
-      .locator('[role="radio"], [role="checkbox"]')
+      .locator('.player-tile, [role="radio"], [role="checkbox"]')
       .evaluateAll((options) =>
         options.map((el) => {
           const r = el.getBoundingClientRect();
           return {
-            name: el.getAttribute('aria-label'),
+            name: el.getAttribute('aria-label') ?? el.textContent,
             height: r.height,
             left: r.left,
             right: r.right,

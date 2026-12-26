@@ -14,31 +14,22 @@ test('the Horror is never the Executioner’s target, and a missing pick keeps t
   const card = page.getByRole('region', { name: 'Executioner’s target' });
   await expect(card).toContainText('Not chosen');
 
-  // The target is an inline bubble picker; a bubble's description
-  // carries its reason.
-  const target = card.getByRole('radiogroup', {
-    name: 'Executioner’s target',
-  });
-  const horror = target.getByRole('radio').filter({ hasText: /is the Horror/ });
-  await expect(horror).toBeVisible();
-  await expect(horror).toHaveAttribute('aria-disabled', 'true');
-  await expect(horror).toContainText(
-    'The Executioner’s target is never the Horror.',
-  );
-  await horror.click({ force: true });
-  await expect(horror).toHaveAttribute('aria-checked', 'false');
-  await expect(card).toContainText('Not chosen');
+  // Every player is a tile with their picture, name and role; one who cannot
+  // be chosen says why.
+  const target = card.getByRole('group', { name: 'Executioner’s target' });
+  const horror = target
+    .getByRole('button')
+    .filter({ hasText: 'The Executioner’s target is never the Horror.' });
+  await expect(horror).toHaveCount(1);
+  await expect(horror).toBeDisabled();
+  await expect(horror).toHaveAttribute('aria-pressed', 'false');
 
-  // A player with no reason (not the Horror, not the Executioner) is
-  // choosable: the pick saves and the chip turns into a check with the name.
-  const allowed = target
-    .getByRole('radio')
-    .filter({ hasNotText: / is the / })
-    .first();
-  await expect(allowed).not.toHaveAttribute('aria-disabled', 'true');
-  const name = (await allowed.getAttribute('aria-label'))!.split(',')[0];
+  // An allowed player: the pick saves and the chip turns into a check with
+  // the name.
+  const allowed = target.getByRole('button', { disabled: false }).first();
+  const name = await allowed.locator('strong').innerText();
   await allowed.click();
-  await expect(allowed).toHaveAttribute('aria-checked', 'true');
+  await expect(allowed).toHaveAttribute('aria-pressed', 'true');
   await expect(card.locator('.decision-chip')).toHaveText(name);
   await expect(card.locator('.decision-chip')).toHaveAttribute('data-done');
 
@@ -49,6 +40,6 @@ test('the Horror is never the Executioner’s target, and a missing pick keeps t
       .getByRole('button', { name: 'Setup, something left to do' }),
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Setup step' })).toContainText(
-    'Choose three distinct',
+    'Choose 3 more out-of-play roles.',
   );
 });
