@@ -1,0 +1,234 @@
+/* What stands over a table's scene (app/table/page/banner.tsx): the clock,
+   the row of facts, the phase or the page's name and the Storyteller's
+   timer controls. The words stand straight on the picture, so each has a
+   shadow of night under it. */
+.phase-band,
+.table-clock {
+  --on-scene: 0 1px 3px var(--night), 0 2px 8px var(--night);
+}
+.phase-band {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 24px;
+  margin: 0 0 clamp(28px, 10vh, 104px);
+  padding: 26px 0 0;
+}
+.phase-band[data-page] {
+  margin-bottom: 26px;
+}
+.table-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--bright);
+  text-shadow: var(--on-scene);
+}
+.phase-band > .table-clock {
+  grid-column: 1;
+  justify-self: start;
+}
+.table-clock svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+  filter: drop-shadow(0 1px 3px var(--night));
+}
+.table-clock strong {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.table-clock[data-urgent] :is(svg, strong) {
+  color: color-mix(in srgb, var(--evil) 60%, var(--red-top));
+}
+.phase-banner {
+  grid-column: 2;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+.phase-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 14px;
+  color: var(--soft);
+  font-size: 0.875rem;
+  text-shadow: var(--on-scene);
+}
+/* The table code: gold figures whose tap target reaches 44px. */
+.phase-code {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-family: var(--font-figures);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.5625rem;
+  letter-spacing: 0.09em;
+  line-height: 1;
+  cursor: pointer;
+}
+.phase-code::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+.phase-code:hover {
+  color: var(--gold-top);
+}
+.phase-code svg {
+  width: 17px;
+  height: 17px;
+  color: var(--soft);
+}
+/* Back to the game, under the name of its phase. */
+.phase-back {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: var(--bright);
+  font-weight: 700;
+  cursor: pointer;
+}
+.phase-back::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+.phase-back:hover {
+  color: var(--gold-top);
+}
+.phase-back svg {
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+}
+.phase-day,
+.phase-note {
+  color: var(--bright);
+  font-weight: 700;
+}
+.phase-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.phase-day svg {
+  width: 17px;
+  height: 17px;
+  color: var(--gold);
+}
+.phase-band h1 {
+  margin: 0;
+  color: var(--bright);
+  font-size: 2.875rem;
+  line-height: 1.05;
+  text-shadow:
+    0 2px 8px var(--night),
+    0 0 18px var(--night);
+  overflow-wrap: anywhere;
+}
+/* The Traveler result under a finished game's verdict. */
+.phase-detail {
+  margin: 6px 0 0;
+  color: var(--bright);
+  font-weight: 600;
+  text-shadow:
+    0 1px 4px var(--night),
+    0 0 12px var(--night);
+  overflow-wrap: anywhere;
+}
+.phase-facts summary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  cursor: pointer;
+}
+.phase-facts summary::-webkit-details-marker {
+  display: none;
+}
+/* A 44px tap target over the one-line summary. */
+.phase-facts summary::after {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
+}
+.phase-facts summary svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.phase-facts[open] {
+  flex-basis: 100%;
+}
+.phase-facts[open] summary svg {
+  transform: rotate(180deg);
+}
+.phase-setup {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0;
+  padding: 8px 14px;
+  border-radius: var(--shape-small);
+  background: color-mix(in srgb, var(--night) 72%, transparent);
+  color: var(--foreground);
+}
+.timer-actions {
+  grid-column: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+@media (min-width: 801px) and (max-width: 1150px) {
+  .timer-actions {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+@media (max-width: 800px) {
+  .phase-band {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0 0 66px;
+    padding: 2px 0 0;
+  }
+  .phase-band:has(.timer-actions) {
+    margin-bottom: 40px;
+  }
+  .phase-band[data-page] {
+    margin-bottom: 18px;
+  }
+  .phase-banner,
+  .timer-actions {
+    grid-column: 1;
+  }
+  .timer-actions {
+    justify-content: center;
+  }
+  .table-clock strong {
+    font-size: 1.625rem;
+  }
+  .phase-band h1 {
+    font-size: clamp(2.125rem, 10.8vw, 2.625rem);
+  }
+}

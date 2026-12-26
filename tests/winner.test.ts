@@ -95,14 +95,14 @@ void test('the QAENDT fixture reads as one sentence', () => {
 void test('the verdict is a short headline with the Traveler result under it', () => {
   assert.deepEqual(winnerVerdict(label('Good', null)), {
     side: 'good',
-    headline: 'Good wins.',
+    headline: 'Good Wins',
     detail: null,
   });
   assert.deepEqual(
     winnerVerdict(label('Evil', [{ name: 'Player 7', role: 'Guardian' }])),
     {
       side: 'evil',
-      headline: 'Evil wins.',
+      headline: 'Evil Wins',
       detail: 'The Traveler Player 7 (Guardian) also wins.',
     },
   );
@@ -125,7 +125,7 @@ void test('the verdict is a short headline with the Traveler result under it', (
 void test('the verdict keeps other notes and endings readable', () => {
   assert.deepEqual(winnerVerdict('Good · The Storyteller was executed'), {
     side: 'good',
-    headline: 'Good wins.',
+    headline: 'Good Wins',
     detail: 'The Storyteller was executed.',
   });
   assert.deepEqual(winnerVerdict('Canceled by administration'), {

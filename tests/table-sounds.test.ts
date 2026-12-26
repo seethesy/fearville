@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { buildFixture } from '../lib/staging/fixtures.ts';
-import { MOTION } from '../lib/motion.ts';
 import { isTableSpeaker } from '../lib/sound/speaker.ts';
 import { strokeAt, type DeathMoment } from '../app/table/page/moment-keys.ts';
 import {
@@ -44,7 +43,7 @@ void test('a day phase change asks for the phase cue once, named by its event', 
   assert.deepEqual(tableChangeSounds(after, after), []);
 });
 
-void test('nightfall and dawn are left to their title card', () => {
+void test('nightfall and dawn are left to their change of sky', () => {
   const day = buildFixture('day-review', NOW);
   const before = view(day, host, 1, NOW);
   const after = {
@@ -78,7 +77,7 @@ void test('each change in the public votes asks for one vote sound, and the publ
     (id) => !Object.hasOwn(before.active!.votes, id),
   );
   assert.ok(voters.length >= 2);
-  execute(g, seatOf(voters[0]), { action: 'vote', yes: true }, NOW + 1);
+  execute(g, seatOf(voters[0]), { action: 'vote', yes: null }, NOW + 1);
   execute(g, seatOf(voters[1]), { action: 'vote', yes: false }, NOW + 2);
   const after = view(g, host, 2, NOW + 2);
   assert.deepEqual(
@@ -215,7 +214,7 @@ void test('the timer warns once on crossing into its last 10 seconds and sounds 
   assert.equal(shownDeadline({ deadline: 9, nightChoiceDeadline: 5 }, 10), 9);
 });
 
-void test('a death announcement plays its cue at once and a lighter slam on each further death’s stroke', () => {
+void test('a death announcement plays its cue at once, a lighter slam on each further death’s stroke and the sound of every stroke', () => {
   const dawn: DeathMoment = {
     key: 'death:dawn-1',
     kind: 'dawn',
@@ -225,23 +224,48 @@ void test('a death announcement plays its cue at once and a lighter slam on each
       { id: 'b', name: 'Ben' },
     ],
   };
-  assert.deepEqual(deathSounds(dawn, strokeAt), [
-    { event: 'death.public', occurrence: 'death:dawn-1', at: 0 },
-    {
-      event: 'death.public.second',
-      occurrence: 'death:dawn-1:b',
-      at: MOTION.deathStroke + MOTION.deathExtra,
-    },
+  const heard = (moment: DeathMoment) =>
+    deathSounds(moment, strokeAt).map(({ event, at }) => [event, at]);
+  assert.deepEqual(heard(dawn), [
+    ['death.public', 0],
+    ['death.stroke', 1800],
+    ['death.stroke', 1980],
+    ['death.public.second', 2320],
+    ['death.stroke', 2320],
+    ['death.stroke', 2500],
   ]);
-  const execution: DeathMoment = {
-    ...dawn,
-    kind: 'execution',
-    players: [dawn.players[0]],
+  // Each plays once for its event.
+  const keys = deathSounds(dawn, strokeAt).map((s) => s.event + s.occurrence);
+  assert.equal(new Set(keys).size, keys.length);
+  const one = [
+    ['death.public', 0],
+    ['death.stroke', 1800],
+    ['death.stroke', 1980],
+  ];
+  const single = { ...dawn, players: [dawn.players[0]] };
+  assert.deepEqual(heard({ ...single, kind: 'execution' }), one);
+  // Only a declared kill has the shot, on the first stroke.
+  assert.deepEqual(heard({ ...single, kind: 'declaration' }), [
+    ...one,
+    ['vigilante.shot', 1800],
+  ]);
+});
+
+void test('the plank sounds when it lands on a picture, and not when it lifts', () => {
+  const before = view(buildFixture('voting', NOW), host, 1, NOW);
+  const active = before.active!;
+  const all = {
+    ...before,
+    active: {
+      ...active,
+      votes: Object.fromEntries(active.eligible.map((id) => [id, true])),
+    },
   };
-  assert.deepEqual(
-    deathSounds(execution, strokeAt).map((s) => s.event),
-    ['execution.confirm'],
-  );
+  const slams = (a: typeof before, b: typeof before) =>
+    tableChangeSounds(a, b).filter((s) => s.event === 'plank.slam').length;
+  assert.equal(slams(before, all), 1);
+  assert.equal(slams(all, all), 0);
+  assert.equal(slams(all, before), 0);
 });
 
 void test('the Storyteller’s own controls have their own sounds', () => {

@@ -404,7 +404,7 @@
 :is(.reduce-motion, [data-reduced-motion='true']) .shell-nav {
   --current-size: 1;
 }
-/* The table in the shell. Its page keeps the atmosphere layer behind it. */
+/* The table in the shell, over its phase's scene. */
 .table-shell {
   background: none;
 }

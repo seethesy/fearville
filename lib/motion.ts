@@ -25,15 +25,20 @@ export const MOTION = {
   gate: 2700,
   /** How long a "done" state shows before the screen moves on. */
   done: 600,
-  /** The phase banner's title change. */
-  banner: 560,
-  /** Nightfall and dawn title card. */
-  titleCard: 2500,
+  /** A phase's sign dropping in on its chains and lifting away. */
+  phaseSign: 1800,
+  /** A vote's lantern flaring as it lights. */
+  flare: 500,
+  /** The Doomed plank slamming onto a picture. */
+  plank: 300,
+  /** Night falling and the sun rising in the scene, with the title. */
+  nightfall: 2400,
+  sunrise: 3200,
   /** One death announcement, and its first stroke. */
   death: 4800,
   deathStroke: 1800,
   /** Added for each further death in the same announcement. */
-  deathExtra: 500,
+  deathExtra: 520,
   /** First open of a session, and every later open. */
   ember: 2300,
   reopenFade: 200,

@@ -1,14 +1,18 @@
-// The drawn scene behind each page outside a table: which place a page stands
+// The drawn scene behind each page and table: which place a page stands
 // in, that a page load carries the moon on from the page before, how heavy a
 // scene is, and that a page works without its pictures.
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
+  closeNightPopups,
   motionOn,
+  openFixture,
+  patchViews,
   PHONE,
   SMALL_PHONE,
   skipTutorials,
+  viewAs,
 } from './support';
 
 const scene = (page: Page) => page.locator('.scene');
@@ -51,6 +55,32 @@ async function contrastFaults(page: Page) {
   );
 }
 
+/** The bytes of every file the scene on screen uses. */
+async function sceneWeight(page: Page) {
+  const files = await scene(page).evaluate((root) => {
+    // The player in the boat is the page's own, not the scene's.
+    const urls = [
+      ...root.querySelectorAll('*:not(.scene-sailor, .scene-sailor *)'),
+    ].flatMap((el) => [
+      el.getAttribute('src') ?? '',
+      /url\("(.*?)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? '',
+    ]);
+    return [
+      ...new Set(
+        urls.filter(Boolean).map((url) => new URL(url, location.href).pathname),
+      ),
+    ];
+  });
+  expect(files.length).toBeGreaterThan(2);
+  let weight = 0;
+  for (const file of files) {
+    const art = await page.request.get(file);
+    expect(art.ok(), file).toBe(true);
+    weight += (await art.body()).length;
+  }
+  return weight;
+}
+
 for (const [who, places] of [
   ['a guest', GUEST],
   ['a signed-in player', SIGNED_IN],
@@ -65,31 +95,7 @@ for (const [who, places] of [
       await page.setViewportSize(DESKTOP);
       await page.goto(path);
       await expect(scene(page), path).toHaveAttribute('data-place', place);
-      const files = await scene(page).evaluate((root) => {
-        // The player in the boat is the page's own, not the scene's.
-        const urls = [
-          ...root.querySelectorAll('*:not(.scene-sailor, .scene-sailor *)'),
-        ].flatMap((el) => [
-          el.getAttribute('src') ?? '',
-          /url\("(.*?)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ??
-            '',
-        ]);
-        return [
-          ...new Set(
-            urls
-              .filter(Boolean)
-              .map((url) => new URL(url, location.href).pathname),
-          ),
-        ];
-      });
-      expect(files.length, path).toBeGreaterThan(2);
-      let weight = 0;
-      for (const file of files) {
-        const art = await page.request.get(file);
-        expect(art.ok(), file).toBe(true);
-        weight += (await art.body()).length;
-      }
-      expect(weight, `${path}: ${files.join(' ')}`).toBeLessThan(100_000);
+      expect(await sceneWeight(page), path).toBeLessThan(100_000);
       for (const size of [SMALL_PHONE, PHONE, DESKTOP]) {
         await page.setViewportSize(size);
         expect(await contrastFaults(page), `${path} at ${size.width}`).toEqual(
@@ -98,6 +104,31 @@ for (const [who, places] of [
       }
     }
   });
+
+test('a table’s scenes weigh at most 100 kB, and the words over them are readable', async ({
+  page,
+}) => {
+  test.slow();
+  await skipTutorials(page);
+  await closeNightPopups(page);
+  for (const [fixture, place] of [
+    ['lobby', 'square'],
+    ['night-2-no-rite', 'night'],
+    ['discovery', 'day'],
+    ['nomination', 'court'],
+  ]) {
+    await page.setViewportSize(DESKTOP);
+    await openFixture(page, fixture);
+    await expect(scene(page)).toHaveAttribute('data-place', place);
+    expect(await sceneWeight(page), place).toBeLessThan(100_000);
+    for (const size of [SMALL_PHONE, PHONE, DESKTOP]) {
+      await page.setViewportSize(size);
+      expect(await contrastFaults(page), `${place} at ${size.width}`).toEqual(
+        [],
+      );
+    }
+  }
+});
 
 test('a page load carries the moon on from the page before', async ({
   page,
@@ -160,4 +191,84 @@ test('a page works under the plain night sky when its pictures fail', async ({
   await expect(page.getByRole('textbox', { name: 'Enter A Code' })).toHaveValue(
     'ABCDEF',
   );
+});
+
+/** The table's page over the scene. */
+const tableOver = (page: Page) => page.locator('.table-shell > .shell-body');
+
+/** The Storyteller ends the game at `page`'s table with `winner`. */
+async function endGame(page: Page, winner: 'good' | 'evil') {
+  const { version } = (await (await page.request.get('/api/game')).json()) as {
+    version: number;
+  };
+  const ended = await page.request.post('/api/game', {
+    data: { action: 'end', winner, version },
+  });
+  expect(ended.ok(), await ended.text()).toBe(true);
+}
+
+for (const winner of ['good', 'evil'] as const)
+  test(`when ${winner} wins, everyone stands in that side’s scene, of at most 200 kB, and its art loads only then`, async ({
+    page,
+  }) => {
+    test.slow();
+    await skipTutorials(page);
+    await closeNightPopups(page);
+    const art: string[] = [];
+    page.on('request', (request) => {
+      const file = new URL(request.url()).pathname;
+      if (/\/scenes\/(good|evil)|scene-fire/.test(file)) art.push(file);
+    });
+    await page.setViewportSize(PHONE);
+    await openFixture(page, 'voting-no-rite');
+    await viewAs(page, 'Player 2');
+    expect(art).toEqual([]);
+    await endGame(page, winner);
+    const title = winner === 'good' ? 'Good Wins' : 'Evil Wins';
+    const verdict = page.getByRole('dialog', { name: title });
+    await expect(verdict).toBeVisible();
+    await expect(scene(page)).toHaveAttribute('data-place', winner);
+    // The page steps aside, so the scene is all there is behind the popup.
+    await expect(tableOver(page)).toHaveCSS('opacity', '0');
+    expect(await sceneWeight(page)).toBeLessThan(200_000);
+    expect(art).not.toEqual([]);
+    for (const size of [SMALL_PHONE, PHONE, DESKTOP]) {
+      await page.setViewportSize(size);
+      await expect(verdict.getByRole('heading', { level: 2 })).toBeInViewport({
+        ratio: 1,
+      });
+      for (const button of ['Leave lobby', 'Return to lobby'])
+        await expect(
+          verdict.getByRole('button', { name: button }),
+        ).toBeInViewport({ ratio: 1 });
+      expect(await contrastFaults(page), `${size.width}`).toEqual([]);
+    }
+    // The Storyteller's own page, loaded after the end.
+    await page.reload();
+    await expect(verdict).toContainText('3 of 3 votes remaining.');
+    await expect(scene(page)).toHaveAttribute('data-place', winner);
+  });
+
+test('the ending follows the game: a corrected winner, a dead player, an end undone and a game with no winner', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  await closeNightPopups(page);
+  let now: Record<string, unknown> = {};
+  await patchViews(page, (view) => Object.assign(view, now), {
+    dropDeltas: true,
+  });
+  const place = async (change: typeof now, expected: string) => {
+    now = change;
+    await page.reload();
+    await expect(scene(page)).toHaveAttribute('data-place', expected);
+  };
+  await openFixture(page, 'ended-no-rite');
+  await expect(scene(page)).toHaveAttribute('data-place', 'good');
+  await place({ winner: 'Evil' }, 'evil');
+  await place({ winner: 'Evil', alive: false }, 'evil');
+  await place({ phase: 'voting', phaseLabel: 'Voting' }, 'court');
+  await expect(tableOver(page)).toHaveCSS('opacity', '1');
+  await place({ winner: 'Canceled by administration' }, 'square');
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

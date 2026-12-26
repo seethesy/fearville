@@ -19,9 +19,10 @@ import {
   type Place,
 } from '@/lib/scene';
 import { prefersReducedMotion } from '@/lib/motion';
+import { Blaze } from './scene-blaze';
 
-// The drawn scene behind a page outside a table: one night sky and moon, and
-// the picture of the place the page is in. Every measure is in the picture's
+// The drawn scene behind a page: one night sky and moon, and the picture of
+// the place the page or the table's phase is in. Every measure is in the picture's
 // own pixels (390 wide); app/styles/scenes.css turns them into page pixels.
 
 const style = (values: Record<string, string | number>) =>
@@ -82,6 +83,105 @@ function Lantern({ x, y, late = 0 }: { x: number; y: number; late?: number }) {
       <i className="scene-glow" />
       <Art src="lantern.svg" at={[37, 0, 22, 40]} />
     </span>
+  );
+}
+
+/** The night under a picture that ends above the scene's lower edge. */
+function Ground({ y }: { y: number }) {
+  return <i className="scene-ground" style={style({ '--y': y - 1 })} />;
+}
+
+/** The owl's eyelids: it blinks once, then twice, every nine seconds. */
+function Eyelids() {
+  return (
+    <svg
+      className="scene-at scene-eyelids"
+      viewBox="321 172 18 16"
+      style={style({ '--x': 321, '--y': 172, '--w': 18, '--h': 16 })}
+    >
+      {[321.2, 330.2].map((x) => (
+        <g key={x}>
+          <path d={`M${x} 180.1a4.3 4.3 0 0 1 8.6 0 4.3 4.3 0 0 1-8.6 0z`} />
+          <path d={`M${x + 1.1} 181.3q3.2 2.3 6.4 0`} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+const BIRD =
+  'M0 0c7-9 14-8 20-1v8l-3-2C13 0 8-2 0 0Z|M20-1c6-8 13-9 20-3-8 0-13 3-17 9l-3 2Z'.split(
+    '|',
+  );
+
+/** A bird at (x, y): its size, how far it glides each way and in how many
+    seconds. */
+type Bird = readonly [
+  x: number,
+  y: number,
+  size: number,
+  across: number,
+  down: number,
+  seconds: number,
+];
+
+function Birds({ of }: { of: readonly Bird[] }) {
+  return (
+    <div className="scene-flock">
+      {of.map(([x, y, size, across, down, seconds]) => (
+        <span
+          key={x}
+          className="scene-at scene-bird"
+          style={style({
+            '--x': x,
+            '--y': y,
+            '--w': 40 * size,
+            '--h': 24 * size,
+            '--across': across,
+            '--down': down,
+            '--glide': `${seconds}s`,
+          })}
+        >
+          <i>
+            <svg viewBox="0 -12 40 24">
+              {BIRD.map((wing) => (
+                <path key={wing} d={wing} />
+              ))}
+            </svg>
+          </i>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const DAY_BIRDS: readonly Bird[] = [
+  [168, 146, 0.5, 16, 5, 7],
+  [206, 134, 0.36, 22, 6, 9],
+  [146, 130, 0.3, 18, 5, 8],
+  [238, 160, 0.3, 14, 4, 6],
+];
+
+const FIRE_BIRDS: readonly Bird[] = [
+  [190, 140, 0.5, 46, 15, 9],
+  [150, 128, 0.36, 60, 18, 12],
+  [226, 156, 0.3, 52, 12, 11],
+  [20, 150, 0.4, 34, 14, 10],
+  [300, 118, 0.32, 58, 12, 13],
+];
+
+/** The crow on the bare tree; it hops now and then. */
+function Crow() {
+  return (
+    <svg
+      className="scene-at scene-crow"
+      viewBox="0 0 30 30"
+      style={style({ '--x': 329, '--y': 276.5, '--w': 24, '--h': 24 })}
+    >
+      <path d="M2 8.5 7 6.3C8 4 10.2 3 12.3 3.6c2 .6 3 2.2 3.2 4.2 1.6 1.2 3.4 4 6.5 9.7-2.5-.6-3.7-.9-5-1.2-1 1.3-2.5 2-4.2 2l.4 3h1.7M10.5 21.3l-.5-3.2C7.8 17.2 6 14.6 6.3 11 6.4 9.9 6.5 9.2 6.7 8.6Z" />
+      <circle cx="9.8" cy="6.4" r=".95" />
+      <path d="M15.5 8.5C17 10 18.5 12.5 20 15" />
+    </svg>
   );
 }
 
@@ -258,6 +358,94 @@ const PICTURES: Record<Place, (sailor?: Sailor) => ReactNode> = {
       <Fog top={240} height={80} slow />
     </>
   ),
+  square: () => (
+    <>
+      <Art src="square.webp" at={[0, 0, 390, 470]} />
+      <Ground y={470} />
+      <Fog top={300} height={90} />
+      <Fog top={380} height={70} slow />
+    </>
+  ),
+  night: () => (
+    <>
+      <Art src="night.webp" at={[0, 0, 390, 400]} />
+      <Ground y={400} />
+      <Eyelids />
+      <Fog top={236} height={80} />
+      <Fog top={300} height={70} slow />
+    </>
+  ),
+  // The sun stands between the sky and the roofs, so it can rise. The dusk,
+  // the flush of red and the rays show only while it does (sky-moves.ts).
+  day: () => (
+    <>
+      <Art src="day-sky.webp" at={[0, 0, 390, 400]} />
+      <i className="scene-flush" />
+      <i className="scene-dusk" />
+      <i
+        className="scene-at scene-rays"
+        style={style({ '--x': 4, '--y': -160, '--w': 600, '--h': 600 })}
+      />
+      <i
+        className="scene-at scene-sun"
+        style={style({ '--x': 184, '--y': 20, '--w': 240, '--h': 240 })}
+      >
+        <b className="scene-sun-low" />
+      </i>
+      <Art src="day-town.webp" at={[0, 0, 390, 400]} className="scene-town" />
+      <Ground y={400} />
+      <Birds of={DAY_BIRDS} />
+      <Fog top={232} height={70} />
+      <Fog top={290} height={70} slow />
+    </>
+  ),
+  court: () => (
+    <>
+      <Art src="court.webp" at={[0, 0, 390, 400]} />
+      <Ground y={400} />
+      <Fog top={270} height={80} />
+    </>
+  ),
+  // Good won: the gate stands open and the sun comes up behind it.
+  good: () => (
+    <>
+      <Art src="good.webp" at={[0, 0, 390, 470]} />
+      <Ground y={470} />
+      <i
+        className="scene-at scene-sunglow"
+        style={style({ '--x': 45, '--y': 130, '--w': 300, '--h': 260 })}
+      />
+      <Fog top={300} height={80} />
+    </>
+  ),
+  // Evil won: the chapel burns. The face in the smoke drifts between the sky
+  // and the town, and the fire burns between the chapel and the graves.
+  evil: () => (
+    <>
+      <Art src="evil-sky.webp" at={[0, 0, 390, 470]} />
+      <div className="scene-face">
+        <Art src="evil-hood.webp" at={[0, 0, 390, 470]} />
+        <Art src="evil-eyes.webp" at={[0, 0, 390, 470]} />
+        <Art src="evil-grin.webp" at={[0, 0, 390, 470]} />
+      </div>
+      <Birds of={FIRE_BIRDS} />
+      <Art src="evil-town.webp" at={[0, 0, 390, 470]} />
+      <i
+        className="scene-at scene-firelight"
+        style={style({ '--x': 20, '--y': 92, '--w': 240, '--h': 240 })}
+      />
+      <Blaze />
+      <Art src="evil-front.webp" at={[0, 0, 390, 470]} />
+      <Ground y={470} />
+      <i
+        className="scene-at scene-firelight scene-heat"
+        style={style({ '--x': 0, '--y': 110, '--w': 280, '--h': 230 })}
+      />
+      <Crow />
+      <Fog top={300} height={90} />
+      <Fog top={370} height={80} slow />
+    </>
+  ),
 };
 
 /**
@@ -374,9 +562,17 @@ function useSkyFollow(sky: React.RefObject<HTMLElement | null>, on: boolean) {
   }, [sky, on]);
 }
 
+type SceneProps = {
+  place: Place;
+  /** Only the top of the picture, low and dim, behind a page's title. */
+  strip?: boolean;
+  /** Sits in the lake's boat. */
+  sailor?: Sailor;
+};
+
 type Layer = { id: number; place: Place; arriving: boolean };
 
-function SceneStage({ place, sailor }: { place: Place; sailor?: Sailor }) {
+function SceneStage({ place, strip, sailor }: SceneProps) {
   const still = useReducedMotion();
   const hidden = useSyncExternalStore(
     watchHidden,
@@ -431,6 +627,7 @@ function SceneStage({ place, sailor }: { place: Place; sailor?: Sailor }) {
       className="scene"
       aria-hidden="true"
       data-place={place}
+      data-strip={strip || undefined}
       data-still={still || undefined}
       data-paused={hidden || undefined}
     >
@@ -490,12 +687,11 @@ class LeaveOut extends Component<{ children: ReactNode }> {
 }
 
 /** The scene of `place` behind the page. Put it beside the page's content,
-    never inside an element that moves or makes its own layer. `sailor` sits
-    in the lake's boat. */
-export function Scene({ place, sailor }: { place: Place; sailor?: Sailor }) {
+    never inside an element that moves or makes its own layer. */
+export function Scene(props: SceneProps) {
   return (
     <LeaveOut>
-      <SceneStage place={place} sailor={sailor} />
+      <SceneStage {...props} />
     </LeaveOut>
   );
 }

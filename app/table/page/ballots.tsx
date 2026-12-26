@@ -1,10 +1,13 @@
 'use client';
 import { StorytellerVote } from '@/components/storyteller-vote';
 import { type TableContext } from './display.tsx';
+import { doomedPlayer } from './doomed.ts';
+import { NomineePicture } from './nominee-picture.tsx';
 
 /**
  * Today's finished votes: each nominee's yes count, the submitted votes
- * behind it and who leads. The Storyteller corrects the latest one here.
+ * behind it and who leads, with the Doomed plank on their picture. The
+ * Storyteller corrects the latest one here.
  */
 export function DayBallots({
   game,
@@ -12,11 +15,15 @@ export function DayBallots({
   refresh,
 }: Pick<TableContext, 'game' | 'name' | 'refresh'>) {
   if (!game.ballots.length) return null;
+  const doomed = doomedPlayer(game);
   return (
     <div className="ballots">
       {game.ballots.map((b) => (
         <div key={b.id}>
-          <span>{name(b.target)}</span>
+          <span className="ballot-nominee">
+            <NomineePicture game={game} id={b.target} doomed={doomed} />
+            {name(b.target)}
+          </span>
           <strong>
             {b.count} <small>yes</small>
           </strong>

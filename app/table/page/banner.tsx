@@ -1,26 +1,37 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Copy, Sun } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  Copy,
+  Hourglass,
+  Pause,
+  Sun,
+} from 'lucide-react';
 import { UiText } from '@/components/ui-text';
 import { showNotice } from '@/components/short-notice';
 import { type TableContext } from './display.tsx';
 import { SeatedChip } from './seated-chip.tsx';
-import { useBannerChange } from './moments.tsx';
+import { usePhaseSign } from './moments.tsx';
+import { PhaseSign } from './phase-sign.tsx';
 import {
   distributionText,
   phaseHeadline,
   setupKind,
   type PhaseClock,
 } from './phase.ts';
+import { pageTitle } from './tabs.ts';
 
 const TIMER_ACTIONS = ['pause', 'resume', 'extend'];
 
 /**
- * The phase banner: the table's one title band, the same for the Storyteller
- * and players. The clock ring sits left of the table code, the day, the
- * phase as the headline and the table's facts; the Storyteller's timer
- * controls follow it. In the lobby the Storyteller's code chip has the
- * seated count beside it.
+ * What stands over the table's scene. On the game itself: the code, the day
+ * and the head count in one row, then the phase as the page's title with
+ * nothing written under it. On the table's other pages the title is the
+ * page's own, and the row starts with the way back to the game. The
+ * Storyteller's timer controls follow on every page. In their lobby the
+ * code has the seated count beside it.
  */
 export function PhaseBanner({
   game,
@@ -30,42 +41,59 @@ export function PhaseBanner({
   refresh,
   tab,
   setActiveTab,
+  compact,
 }: Pick<
   TableContext,
-  'game' | 'timer' | 'clock' | 'button' | 'refresh' | 'tab' | 'setActiveTab'
+  | 'game'
+  | 'timer'
+  | 'clock'
+  | 'button'
+  | 'refresh'
+  | 'tab'
+  | 'setActiveTab'
+  | 'compact'
 >) {
-  const { title, day } = phaseHeadline(game);
-  // A change of phase by day: the old title rises out, the new one in.
-  const change = useBannerChange(game, title);
+  const { title, day, detail } = phaseHeadline(game);
+  const page = tab === 'flow' ? null : pageTitle(game, tab);
+  // A new phase by day: its sign drops in, and the title follows it.
+  const sign = usePhaseSign(game, title);
   const controls = game.host
     ? game.controls.filter((c) => TIMER_ACTIONS.includes(c.action))
     : [];
   return (
-    <div className={change ? 'phase-band is-changing' : 'phase-band'}>
+    <div
+      className={sign && !page ? 'phase-band is-changing' : 'phase-band'}
+      data-page={page ? '' : undefined}
+    >
+      {sign && <PhaseSign key={sign} name={title} />}
+      {/* A phone has the clock in its top row, beside the buttons. */}
+      {timer && !compact && <TableClock timer={timer} clock={clock} />}
       <div className="phase-banner">
-        {timer && <PhaseRing timer={timer} clock={clock} />}
-        <div className="phase-text">
-          <div className="phase-meta">
-            <CodeChip code={game.code} />
-            <SeatedChip {...{ game, refresh, tab, setActiveTab }} />
-            {day && (
-              <span className="phase-day">
-                <Sun aria-hidden="true" />
-                {day}
-              </span>
-            )}
-            {timer?.note && <span className="phase-note">{timer.note}</span>}
-          </div>
-          <div className="phase-title">
-            {change && (
-              <span className="phase-title-ghost" aria-hidden="true">
-                {change.from}
-              </span>
-            )}
-            <h1 key={change?.key}>{title}</h1>
-          </div>
-          <TableFacts game={game} />
+        <div className="phase-meta">
+          {page && (
+            <button
+              type="button"
+              className="phase-back"
+              aria-label={`${title}, back to the game`}
+              onClick={() => setActiveTab('flow')}
+            >
+              <ChevronLeft aria-hidden="true" />
+              {title}
+            </button>
+          )}
+          <CodeChip code={game.code} />
+          <SeatedChip {...{ game, refresh, tab, setActiveTab }} />
+          {day && !page && (
+            <span className="phase-day">
+              <Sun aria-hidden="true" />
+              {day}
+            </span>
+          )}
+          {timer?.note && <span className="phase-note">{timer.note}</span>}
+          {!page && <TableFacts game={game} />}
         </div>
+        <h1>{page ?? title}</h1>
+        {detail && !page && <p className="phase-detail">{detail}</p>}
       </div>
       {controls.length > 0 && (
         <div className="timer-actions" data-tutorial="timer-actions">
@@ -76,29 +104,28 @@ export function PhaseBanner({
   );
 }
 
-/** Time left as m:ss inside a ring that empties as the clock runs down. */
-function PhaseRing({ timer, clock }: { timer: PhaseClock; clock: string }) {
-  const circumference = 2 * Math.PI * 26;
+/**
+ * Time left as m:ss in equal-width figures: an hourglass while it runs, a
+ * pause mark while it is stopped, red for the last 20 seconds.
+ */
+export function TableClock({
+  timer,
+  clock,
+}: {
+  timer: PhaseClock;
+  clock: string;
+}) {
+  const Mark = timer.note === 'Paused' ? Pause : Hourglass;
   return (
     <div
-      className={'phase-ring' + (timer.urgent ? ' timer-urgent' : '')}
+      className="table-clock"
+      data-urgent={timer.urgent || undefined}
       role="timer"
       aria-label={`${timer.note ?? 'Time left'}: ${clock}`}
       data-tutorial="clock"
     >
-      <svg viewBox="0 0 56 56" aria-hidden="true">
-        <circle className="phase-ring-track" cx="28" cy="28" r="26" />
-        <circle
-          className="phase-ring-left"
-          cx="28"
-          cy="28"
-          r="26"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - timer.left)}
-          transform="rotate(-90 28 28)"
-        />
-      </svg>
-      <strong>{clock}</strong>
+      <Mark aria-hidden="true" />
+      <strong className="figure">{clock}</strong>
     </div>
   );
 }
@@ -138,28 +165,32 @@ function CodeChip({ code }: { code: string }) {
 }
 
 /**
- * The script, the head count and, once a game runs, the living count. The
- * role counts open under it, so the banner stays one line tall on a phone.
+ * The head count, and how many are alive once a game runs. The script, the
+ * full counts and the role counts open under it.
  */
 function TableFacts({ game }: Pick<TableContext, 'game'>) {
   const distribution = distributionText(game);
-  const line = (
-    <>
-      {game.scriptName} ·{' '}
-      <UiText id="lobby.players" values={{ count: game.players.length }} />
-      {game.phase !== 'lobby' &&
-        ` · ${game.players.filter((p) => p.alive).length} alive`}
-    </>
+  const alive = `${game.players.filter((p) => p.alive).length} alive`;
+  const players = (
+    <UiText id="lobby.players" values={{ count: game.players.length }} />
   );
-  if (!distribution) return <span className="phase-facts">{line}</span>;
+  const lobby = game.phase === 'lobby';
   return (
     <details className="phase-facts">
       <summary>
-        <span>{line}</span>
+        <span>{lobby ? players : alive}</span>
         <ChevronDown aria-hidden="true" />
       </summary>
       <span className="phase-setup">
-        {setupKind(game)} setup: {distribution}
+        <span>
+          {game.scriptName} · {players}
+          {!lobby && ` · ${alive}`}
+        </span>
+        {distribution && (
+          <span>
+            {setupKind(game)} setup: {distribution}
+          </span>
+        )}
       </span>
     </details>
   );

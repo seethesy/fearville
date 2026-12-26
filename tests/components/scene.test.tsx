@@ -156,3 +156,53 @@ test('a picture that fails to load leaves the night sky', async () => {
     'gradient',
   );
 });
+
+/** What the fire's canvas shows: null until it has drawn. */
+const fire = () => {
+  const canvas = document.querySelector<HTMLCanvasElement>('.scene-blaze')!;
+  return canvas.dataset.detail === undefined ? null : canvas.toDataURL();
+};
+
+test('the chapel burns, and its fire rests while the page is hidden', async () => {
+  await render(<Scene place="evil" />);
+  await expect.poll(fire).not.toBeNull();
+  const canvas = document.querySelector<HTMLCanvasElement>('.scene-blaze')!;
+  // Flames stand on the roof's ridge; the sky over them stays clear.
+  const opaque = (x: number, y: number) =>
+    canvas
+      .getContext('2d')!
+      .getImageData((x * canvas.width) / 390, (y * canvas.height) / 330, 1, 1)
+      .data[3];
+  expect(opaque(141, 245)).toBe(255);
+  expect(opaque(330, 20)).toBe(0);
+  const before = fire();
+  await expect.poll(fire).not.toBe(before);
+
+  const hide = (hidden: boolean) => {
+    Object.defineProperty(document, 'hidden', {
+      value: hidden,
+      configurable: true,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  const frames = async (count: number) => {
+    for (let i = 0; i < count; i++)
+      await new Promise((drawn) => requestAnimationFrame(drawn));
+  };
+  hide(true);
+  const resting = fire();
+  await frames(12);
+  expect(fire()).toBe(resting);
+  hide(false);
+  await expect.poll(fire).not.toBe(resting);
+});
+
+test('Reduce motion shows one finished picture of the fire', async () => {
+  document.documentElement.classList.add('reduce-motion');
+  await render(<Scene place="evil" />);
+  await expect.poll(fire).not.toBeNull();
+  const still = fire();
+  for (let i = 0; i < 12; i++)
+    await new Promise((drawn) => requestAnimationFrame(drawn));
+  expect(fire()).toBe(still);
+});

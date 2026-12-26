@@ -3,7 +3,7 @@ import { useId, type CSSProperties } from 'react';
 import { Volume2, VolumeOff } from 'lucide-react';
 import { useAccount } from './hub/account-context';
 import { playSound } from './hub/sound';
-import { useMusicElsewhere } from './table-atmosphere';
+import { useMusicElsewhere } from './table-effects';
 import {
   soundMuted,
   withMute,

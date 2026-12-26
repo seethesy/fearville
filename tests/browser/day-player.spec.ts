@@ -158,10 +158,10 @@ for (const [label, viewport] of [
       await openFixture(page, 'discussion');
       await viewAs(page, 'Player 3');
       await hideSandboxToolbar(page);
-      const ring = page.getByRole('timer');
-      await expect(ring).toHaveClass(/timer-urgent/);
-      await expect(ring).toHaveText(/^0:1\d$/);
-      await expectOnFirstScreen(page, ring);
+      const clock = page.getByRole('timer');
+      await expect(clock).toHaveAttribute('data-urgent');
+      await expect(clock).toHaveText(/^0:1\d$/);
+      await expectOnFirstScreen(page, clock);
       await expectOnFirstScreen(
         page,
         focusCard(page).getByRole('button', { name: 'Message Storyteller' }),

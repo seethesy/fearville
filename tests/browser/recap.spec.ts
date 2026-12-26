@@ -16,7 +16,7 @@ test('game-end popup shows the Storyteller rating and the feedback prompt', asyn
   // The `recap` fixture: a finished game returned to the lobby.
   await openFixture(page, 'recap');
 
-  const popup = page.getByRole('dialog', { name: /wins\.$/ });
+  const popup = page.getByRole('dialog', { name: / Wins$/ });
   await expect(popup).toBeVisible();
   // Storyteller rating block: the Storyteller's own explanation, or the
   // sign-in invitation for a browser without an account.

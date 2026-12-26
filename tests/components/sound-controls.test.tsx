@@ -4,7 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { AccountProvider, useAccount } from '@/components/hub/account-context';
 import { SoundControls } from '@/components/sound-controls';
-import { TableAtmosphere } from '@/components/table-atmosphere';
+import { TableEffects } from '@/components/table-effects';
 import { defaultPreferences } from '@/lib/accounts/preferences';
 
 const slider = (name: string) => page.getByRole('slider', { name });
@@ -147,9 +147,9 @@ test('a guest’s mute and volume are kept on the device and nothing is sent', a
 
 test('a player in person reads that music plays on the Storyteller’s device', async () => {
   await open(
-    <TableAtmosphere night={false} music={false}>
+    <TableEffects music={false}>
       <SoundControls />
-    </TableAtmosphere>,
+    </TableEffects>,
   );
   await expect
     .element(music)

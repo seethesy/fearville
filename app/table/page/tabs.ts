@@ -112,6 +112,11 @@ export function tableTabs(game: Viewer): TableTab[] {
   return tabs;
 }
 
+/** The title of a table page other than the game itself. */
+export function pageTitle(game: Viewer, tab: string) {
+  return tableTabs(game).find((item) => item.value === tab)?.label ?? 'Game';
+}
+
 /** The most items a phone's bar holds in one row. */
 export const BAR_ITEMS = 4;
 /** The order of the tabs a phone lists under More. */

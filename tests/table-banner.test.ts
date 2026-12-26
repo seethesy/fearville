@@ -33,16 +33,22 @@ void test('the headline is the phase, with the day above it by day', () => {
   });
   assert.deepEqual(
     phaseHeadline({ ...game('ended', 'Ended', 3, 3), winner: 'Good' }),
-    { title: 'Good wins.', day: null },
+    { title: 'Good Wins', day: null, detail: null },
+  );
+  assert.deepEqual(
+    phaseHeadline({
+      ...game('ended', 'Ended', 3, 3),
+      winner: 'Evil · Travelers: none won',
+    }),
+    { title: 'Evil Wins', day: null, detail: 'No Traveler wins.' },
   );
 });
 
 void test('the clock shows only while a timer runs or is paused', () => {
   const idle = { running: false, nightChoices: false, seconds: 0 };
-  assert.equal(phaseClock({ ...idle, remaining: 0, length: 300 }), null);
+  assert.equal(phaseClock({ ...idle, remaining: 0 }), null);
   assert.deepEqual(phaseClock({ ...idle, seconds: 42, remaining: 42 }), {
     seconds: 42,
-    left: 1,
     note: 'Paused',
     urgent: false,
   });
@@ -52,9 +58,8 @@ void test('the clock shows only while a timer runs or is paused', () => {
       nightChoices: false,
       seconds: 90,
       remaining: 90,
-      length: 120,
     }),
-    { seconds: 90, left: 0.75, note: null, urgent: false },
+    { seconds: 90, note: null, urgent: false },
   );
   assert.deepEqual(
     phaseClock({
@@ -62,21 +67,9 @@ void test('the clock shows only while a timer runs or is paused', () => {
       nightChoices: true,
       seconds: 15,
       remaining: 0,
-      length: 60,
     }),
-    { seconds: 15, left: 0.25, note: 'Night choices', urgent: true },
+    { seconds: 15, note: 'Night choices', urgent: true },
   );
-});
-
-void test('extra time never fills the ring past full', () => {
-  const clock = phaseClock({
-    running: true,
-    nightChoices: false,
-    seconds: 400,
-    remaining: 400,
-    length: 300,
-  });
-  assert.equal(clock?.left, 1);
 });
 
 void test('the role counts leave out Fools, and Travelers on Divine Celestials', () => {

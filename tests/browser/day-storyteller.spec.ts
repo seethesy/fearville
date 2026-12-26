@@ -202,7 +202,7 @@ test.describe('small phone', () => {
     await expect(dialog).toBeHidden();
     await confirm.click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      /^Night 2$|wins\.$/,
+      /^Night 2$| Wins$/,
     );
     await expect(confirm).toHaveCount(0);
   });

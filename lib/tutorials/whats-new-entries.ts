@@ -8,6 +8,16 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-26',
+    id: '2026-12-26-c',
+    points: [
+      'Every phase of a game now has its own place: the town by night, the square by day, and the court with its stage for nominations and votes.',
+      'Night falls and the sun rises over the town itself, and a sign drops in for every other phase.',
+      'A death crosses out the player’s picture, and a wooden Doomed plank lands on a nominee the moment the votes are enough.',
+      'A game ends at the open town gate when Good wins, and under the burning chapel when Evil wins.',
+    ],
+  },
+  {
+    date: '2026-12-26',
     id: '2026-12-26-b',
     points: [
       'The Puzzle Room has a new screen: pick a game by its picture, set the Difficulty Level from 1 to 10 and press Play. Levels 7 to 10 are new, with larger Escape Fearville boards and more liquids in the Alchemist’s Laboratory. The Sphinx’s Riddles stop at level 6 for now.',

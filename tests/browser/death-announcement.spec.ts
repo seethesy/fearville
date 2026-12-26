@@ -1,7 +1,7 @@
 // A public death is announced on every device that shows it: the player's
 // portrait and name move to the centre and two strokes cross the portrait
 // out (the first at 1.8 s), then the screen the table shows for that moment
-// appears. At dawn the title card comes first. A tap ends it on that device
+// appears. At dawn the sunrise comes first. A tap ends it on that device
 // only; a reload or a rewind never replays it; under Reduce motion nothing
 // moves.
 import {
@@ -36,6 +36,8 @@ test.beforeEach(async ({ page, context }) => {
 
 const card = (page: Page) => page.getByTestId('title-card');
 const announcement = (page: Page) => page.getByTestId('death-announcement');
+/** The gun sight of a declared kill. */
+const sight = (overlay: Locator) => overlay.locator('.moment-death-sight');
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const dawnDialog = (page: Page) =>
   page.getByRole('dialog', { name: 'Dawn · Night 2' });
@@ -187,7 +189,7 @@ for (const [label, viewport] of [
   test.describe(label, () => {
     test.use({ viewport });
 
-    test('dawn plays the title card, then the death on the Storyteller’s and a player’s device, then the dawn dialog; a tap ends it on one device, and a reload does not replay it', async ({
+    test('dawn plays the sunrise, then the death on the Storyteller’s and a player’s device, then the dawn dialog; a tap ends it on one device, and a reload does not replay it', async ({
       page,
     }) => {
       test.setTimeout(120_000);
@@ -202,11 +204,11 @@ for (const [label, viewport] of [
 
       for (const device of [page, player]) {
         await expect(card(device)).toHaveText(/Dawn\s*Day 2/);
-        // The death waits for the card; the dawn dialog waits for both.
+        // The death waits for the sunrise; the dawn dialog waits for both.
         await expect(announcement(device)).toHaveCount(0);
         await expect(dawnDialog(device)).toHaveCount(0);
       }
-      await passTime(page, 2_500);
+      await passTime(page, 3_200);
       for (const device of [page, player]) {
         await expect(announcement(device)).toBeVisible();
         await expect(announcement(device)).toContainText(victim);
@@ -265,13 +267,15 @@ for (const [label, viewport] of [
       const names = overlay.locator('.moment-death-name');
       await expect(names).toHaveCount(2);
       await expect(names.first()).toHaveText(victim);
-      // Each has its own strokes, half a second apart.
-      expect(await strokeDelays(overlay)).toEqual([1800, 2300]);
+      // Each has its own strokes, half a second apart, and no gun sight:
+      // that is for a declared kill.
+      expect(await strokeDelays(overlay)).toEqual([1800, 2320]);
+      await expect(sight(overlay)).toHaveCount(0);
       await player.unrouteAll({ behavior: 'ignoreErrors' });
       await player.close();
     });
 
-    test('an execution plays the same announcement for the executed player, then the nightfall card; a rewind replays neither', async ({
+    test('an execution plays the same announcement for the executed player, then nightfall; a rewind replays neither', async ({
       page,
     }) => {
       test.setTimeout(120_000);
@@ -286,6 +290,7 @@ for (const [label, viewport] of [
         await expect(announcement(device)).toBeVisible();
         await expect(announcement(device)).toContainText('Player 2');
         await expect(announcement(device)).toContainText('Executed.');
+        await expect(sight(announcement(device))).toHaveCount(0);
       }
       await announcement(page).click();
       await expect(announcement(page)).toHaveCount(0);
@@ -298,7 +303,7 @@ for (const [label, viewport] of [
       await card(page).click();
 
       // A device that joins at night, then the Storyteller's rewind back to
-      // the day: neither the dawn card nor the execution plays there.
+      // the day: neither the sunrise nor the execution plays there.
       const late = await playerDevice(page, 'Player 4');
       await expect(heading(late)).toHaveText('Night 2');
       await openTab(page, 'Controls');
@@ -397,6 +402,8 @@ for (const [label, viewport] of [
       await expect(announcement.locator('.moment-death-caption')).toHaveText(
         'is struck down.',
       );
+      // A sight closes on the target before the first stroke.
+      await expect(sight(announcement)).toHaveCount(1);
       await announcement.click();
       await expect(announcement).toHaveCount(0);
       // A reload does not replay it, on the Storyteller's view the Sandbox

@@ -1,10 +1,5 @@
 'use client';
-import {
-  createContext,
-  useContext,
-  type ReactNode,
-  type CSSProperties,
-} from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { useAccount } from './hub/account-context';
 
 const EffectsContext = createContext(true);
@@ -19,12 +14,11 @@ export function useCosmeticMotion() {
   return useContext(EffectsContext) && !preferences.reducedMotion;
 }
 
-export function TableAtmosphere({
-  night,
+/** What every part of a table asks about its device: motion and music. */
+export function TableEffects({
   music,
   children,
 }: {
-  night: boolean;
   /** This device plays the soundtrack at this table (`playsTableMusic`). */
   music: boolean;
   children: ReactNode;
@@ -37,27 +31,6 @@ export function TableAtmosphere({
         <div
           className={`cosmetic-table ${motion ? '' : 'cosmetic-motion-off'}`}
         >
-          <div
-            className={`table-atmosphere ${night ? 'atmosphere-night' : 'atmosphere-day'}`}
-            aria-hidden="true"
-          >
-            <div className="fog-bank fog-bank-one" />
-            <div className="fog-bank fog-bank-two" />
-            {Array.from({ length: 12 }, (_, i) => (
-              <i
-                className="ambient-mote"
-                key={i}
-                style={
-                  {
-                    left: `${(i * 29 + 7) % 100}%`,
-                    top: `${(i * 17 + 13) % 100}%`,
-                    '--delay': `${-i * 1.7}s`,
-                    '--duration': `${14 + (i % 5) * 3}s`,
-                  } as CSSProperties
-                }
-              />
-            ))}
-          </div>
           {children}
         </div>
       </EffectsContext.Provider>

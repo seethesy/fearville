@@ -1,4 +1,4 @@
-import { winnerSentence } from '../../../lib/game/winner.ts';
+import { winnerVerdict } from '../../../lib/game/winner.ts';
 import {
   TEAM_NAMES,
   TEAM_ORDER,
@@ -16,15 +16,19 @@ type PhaseGame = Pick<
 /**
  * The banner's headline and, by day, the day it belongs to (shown above the
  * headline). A night is its own headline ("Night 2"), so it has no line
- * above it.
+ * above it. A finished game's headline is its verdict, with any Traveler
+ * result or other note as the line under it (`detail`).
  */
 export function phaseHeadline(game: PhaseGame): {
   title: string;
   day: string | null;
+  detail?: string | null;
 } {
   if (game.phase === 'lobby') return { title: 'Lobby', day: null };
-  if (game.phase === 'ended')
-    return { title: winnerSentence(game.winner) + '.', day: null };
+  if (game.phase === 'ended') {
+    const { headline, detail } = winnerVerdict(game.winner);
+    return { title: headline, day: null, detail };
+  }
   if (game.phase === 'night')
     return { title: `${game.phaseLabel} ${game.night}`, day: null };
   return { title: game.phaseLabel, day: game.day ? `Day ${game.day}` : null };
@@ -33,8 +37,6 @@ export function phaseHeadline(game: PhaseGame): {
 export type PhaseClock = {
   /** Whole seconds left, never below 0. */
   seconds: number;
-  /** The share of the ring still lit, from 0 to 1. */
-  left: number;
   /** Said beside the clock when it is not the phase's own running timer. */
   note: 'Paused' | 'Night choices' | null;
   /** The last 20 seconds. */
@@ -42,15 +44,14 @@ export type PhaseClock = {
 };
 
 /**
- * The ring's state, or null when no timer runs and none is paused: then the
- * banner shows no clock at all.
+ * The clock's state, or null when no timer runs and none is paused: then no
+ * clock shows at all.
  */
 export function phaseClock({
   running,
   nightChoices,
   seconds,
   remaining,
-  length,
 }: {
   /** A deadline is counting down. */
   running: boolean;
@@ -59,15 +60,11 @@ export function phaseClock({
   seconds: number;
   /** Seconds kept by a paused timer. */
   remaining: number;
-  /** The clock's full length in seconds, 0 or undefined when unknown. */
-  length?: number;
 }): PhaseClock | null {
   if (!running && remaining <= 0) return null;
   const left = Math.max(0, seconds);
-  const total = Math.max(length ?? 0, left);
   return {
     seconds: left,
-    left: total > 0 ? left / total : 0,
     note: nightChoices ? 'Night choices' : running ? null : 'Paused',
     urgent: left <= 20,
   };

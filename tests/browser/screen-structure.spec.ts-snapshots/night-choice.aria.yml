@@ -18,8 +18,8 @@
       - radio /Player \d+/
       - radio /Player \d+/ [checked]
   - button "Copy table code QANGTW"
+  - group: /\d+ alive/
   - heading "Night 2" [level=1]
-  - group: /Horrors of Fearville Plus · \d+ players · \d+ alive/
   - tabpanel "Game":
     - region "Tonight":
       - text: Monster

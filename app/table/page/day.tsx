@@ -3,12 +3,13 @@ import { useRef, type ReactNode } from 'react';
 import { Eye } from 'lucide-react';
 import { RoleRevealCard } from '@/components/role-reveal-card';
 import { RoleTipsPanel } from '@/components/role-tips';
-import { PlayerAvatar } from '@/components/player-avatar';
 import { TabsContent } from '@/components/ui/tabs';
 import { type TableContext } from './display.tsx';
 import { DayBallots } from './ballots.tsx';
+import { doomedPlayer } from './doomed.ts';
+import { NomineePicture } from './nominee-picture.tsx';
 import { PlayerVote } from './vote.tsx';
-import { useVoteResult, VoteResult } from './vote-result.tsx';
+import { readingOut, useVoteResult, VoteResult } from './vote-result.tsx';
 import { votesToExecute } from './tally.ts';
 import { AiTablePause } from '@/components/ai-table-pause';
 
@@ -110,6 +111,7 @@ function DayFocus({
 }: Omit<PlayerGameProps, 'setRevealed' | 'revealed' | 'rite'>) {
   const result = useVoteResult(game);
   const active = game.active;
+  const doomed = doomedPlayer(game, readingOut(result));
   const voting = !!active && game.phase === 'voting';
   const vote = voting ? core.find((c) => c.action === 'vote') : undefined;
   const main = core.find((c) => PHASE_ACTIONS.includes(c.action));
@@ -140,6 +142,7 @@ function DayFocus({
           game={game}
           name={name}
           nomination={result.ballot}
+          doomed={doomed}
           voting
         />
         <VoteResult hold={result} name={name} me={game.me} />
@@ -157,6 +160,7 @@ function DayFocus({
           game={game}
           name={name}
           nomination={active}
+          doomed={doomed}
           voting={voting}
         />
       ) : (
@@ -194,21 +198,17 @@ function NomineeHeading({
   game,
   name,
   nomination: active,
+  doomed,
   voting,
 }: Pick<PlayerGameProps, 'game' | 'name'> & {
   nomination: { by: string; target: string; threshold: number };
+  /** Who carries the Doomed plank. */
+  doomed: string;
   voting: boolean;
 }) {
-  const nominee = game.players.find((p) => p.id === active.target);
   return (
     <div className="nominee-heading">
-      {nominee && (
-        <PlayerAvatar
-          avatar={nominee.avatar}
-          id={nominee.id}
-          dead={!nominee.alive}
-        />
-      )}
+      <NomineePicture game={game} id={active.target} doomed={doomed} />
       <div>
         <h2>
           {voting

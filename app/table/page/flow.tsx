@@ -11,8 +11,10 @@ import { PlayerNight, type Tonight } from './night.tsx';
 import { StorytellerNight } from './night-tasks.tsx';
 import { PlayerGame } from './day.tsx';
 import { DayBallots } from './ballots.tsx';
+import { doomedPlayer } from './doomed.ts';
+import { NomineePicture } from './nominee-picture.tsx';
 import { StorytellerBallot } from './vote.tsx';
-import { useVoteResult, VoteResult } from './vote-result.tsx';
+import { readingOut, useVoteResult, VoteResult } from './vote-result.tsx';
 export function TableFlow({
   game,
   refresh,
@@ -176,34 +178,45 @@ export function TableFlow({
           className={'panel flow-panel' + (flash ? ' rite-flash' : '')}
           data-tutorial="flow-panel"
         >
-          <h2>
-            {shown
-              ? name(shown.target) + ' is nominated'
-              : game.phase === 'discovery'
-                ? 'Find a quiet conversation.'
-                : game.phase === 'discussion'
-                  ? 'Let the town talk.'
-                  : game.phase === 'nomination'
-                    ? 'Who will you nominate?'
-                    : game.phase === 'dayReview'
-                      ? 'The day’s decision.'
-                      : 'Thank you for playing.'}
-          </h2>
-          <p className="muted">
-            {voting || result
-              ? `Nominated by ${name(shown!.by)}.`
-              : game.active
-                ? `Nominated by ${name(game.active.by)}. ${game.active.threshold} yes votes needed to qualify for execution.`
-                : game.phase === 'discovery'
-                  ? 'Speak with other players and compare what you know.'
-                  : game.phase === 'discussion'
-                    ? 'Share information and suspicions with the whole group.'
-                    : game.phase === 'nomination'
-                      ? 'Each living player may nominate once today.'
-                      : game.phase === 'dayReview'
-                        ? 'The Storyteller confirms the execution and any character effects before the next night.'
-                        : ''}
-          </p>
+          <div className="nominee-heading">
+            {shown && (
+              <NomineePicture
+                game={game}
+                id={shown.target}
+                doomed={doomedPlayer(game, readingOut(result))}
+              />
+            )}
+            <div>
+              <h2>
+                {shown
+                  ? name(shown.target) + ' is nominated'
+                  : game.phase === 'discovery'
+                    ? 'Find a quiet conversation.'
+                    : game.phase === 'discussion'
+                      ? 'Let the town talk.'
+                      : game.phase === 'nomination'
+                        ? 'Who will you nominate?'
+                        : game.phase === 'dayReview'
+                          ? 'The day’s decision.'
+                          : 'Thank you for playing.'}
+              </h2>
+              <p className="muted">
+                {voting || result
+                  ? `Nominated by ${name(shown!.by)}.`
+                  : game.active
+                    ? `Nominated by ${name(game.active.by)}. ${game.active.threshold} yes votes needed to qualify for execution.`
+                    : game.phase === 'discovery'
+                      ? 'Speak with other players and compare what you know.'
+                      : game.phase === 'discussion'
+                        ? 'Share information and suspicions with the whole group.'
+                        : game.phase === 'nomination'
+                          ? 'Each living player may nominate once today.'
+                          : game.phase === 'dayReview'
+                            ? 'The Storyteller confirms the execution and any character effects before the next night.'
+                            : ''}
+              </p>
+            </div>
+          </div>
           {game.active && game.phase === 'defense' && (
             <div className="ballot-callout ballot-status">
               <p>Defense is in progress.</p>

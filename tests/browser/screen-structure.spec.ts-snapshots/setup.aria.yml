@@ -17,10 +17,10 @@
       - radio /Player \d+/
       - radio /Player \d+/
       - radio /Player \d+/
+  - button "Lobby, back to the game"
   - button "Copy table code QALOBY"
   - button /\d+ seated/
-  - heading "Lobby" [level=1]
-  - group: /Horrors of Fearville Plus · \d+ players/
+  - heading "Setup" [level=1]
   - tabpanel "Setup":
     - navigation "Setup steps":
       - list:

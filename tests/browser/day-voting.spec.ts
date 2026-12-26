@@ -197,6 +197,44 @@ for (const [label, viewport] of [
       await storyteller.close();
     });
 
+    test('the Doomed plank lands on the vote that is enough, on every device, and lifts when a voter changes to No', async ({
+      page,
+      context,
+    }) => {
+      await skipTutorials(page);
+      await closeNightPopups(page);
+      await openFixture(page, 'voting');
+      await viewAs(page, 'Player 7');
+      const plank = (device: Page) => device.locator('.doomed-plank');
+      await expect(plank(page)).not.toHaveAttribute('data-up');
+      const storyteller = await context.newPage();
+      await skipTutorials(storyteller);
+      await closeNightPopups(storyteller);
+      await storyteller.goto('/table');
+      // One vote short of enough, then Player 7's own Yes.
+      const waiting = await group(page, 'Waiting')
+        .locator('li')
+        .allInnerTexts();
+      for (const name of waiting.filter((n) => n !== 'You')) {
+        const yes = await yesCount(page);
+        if (yes === 5) break;
+        const row = storyteller
+          .locator('.vote-grid-row')
+          .filter({ hasText: new RegExp(`^${name}\\b`) });
+        await row.getByRole('button', { name: 'Yes', exact: true }).click();
+        await expect.poll(() => yesCount(page)).toBe(yes + 1);
+      }
+      for (const device of [page, storyteller])
+        await expect(plank(device)).not.toHaveAttribute('data-up');
+      await choice(page, 'Yes').click();
+      for (const device of [page, storyteller])
+        await expect(plank(device)).toHaveAttribute('data-up');
+      await choice(page, 'No').click();
+      for (const device of [page, storyteller])
+        await expect(plank(device)).not.toHaveAttribute('data-up');
+      await storyteller.close();
+    });
+
     test('the votes needed follow a death during the vote', async ({
       page,
     }) => {
