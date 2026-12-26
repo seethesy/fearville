@@ -1,6 +1,6 @@
 # Own-account Cloudflare deployment
 
-Deployments run only through CI. This PR never deploys or changes DNS. The live Sites project remains `appgprj_6aa01c8cdd5481918e87fb99e4d99696`.
+Deployments run only through CI ([deploy-pipeline.md](deploy-pipeline.md)). The live Sites project remains `appgprj_6aa01c8cdd5481918e87fb99e4d99696`.
 
 `wrangler.jsonc` defines local development plus separate staging/production Workers, DB bindings, custom domains, nodejs_compat and Drizzle migrations. The staging and production IDs were discovered from the target Cloudflare account in CI. The zero UUID is used only for local development.
 
@@ -38,6 +38,6 @@ Live sessions, session parts, snapshots, members, account-seat links, invites, r
 
 ### Sites source access limit
 
-Sites tools confirm DB and its live schema but only expose paginated viewer rows (25 per page, maximum offset 10000), with possible value truncation. They expose no SQL snapshot, database UUID or source Cloudflare credential. Do not use truncated viewer data as a lossless export. Request a full SQL export from the Sites owner/support, or obtain direct source D1 access. Convert an owner-supplied SQL snapshot with `node scripts/export-d1.mjs --source-sql /private/sites.sql --file /private/export.json`, then use the normal import command. If no export is available, a fresh start requires Art's explicit confirmation. Actual transfer and cutover remain pending; no live data is discarded by this PR.
+Sites tools confirm DB and its live schema but only expose paginated viewer rows (25 per page, maximum offset 10000), with possible value truncation. They expose no SQL snapshot, database UUID or source Cloudflare credential. Do not use truncated viewer data as a lossless export. Request a full SQL export from the Sites owner/support, or obtain direct source D1 access. Convert an owner-supplied SQL snapshot with `node scripts/export-d1.mjs --source-sql /private/sites.sql --file /private/export.json`, then use the normal import command. If no export is available, a fresh start requires Art's explicit confirmation. Actual transfer and cutover remain pending.
 
 References: [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/), [D1 import/export](https://developers.cloudflare.com/d1/best-practices/import-export-data/).

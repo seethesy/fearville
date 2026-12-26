@@ -1,8 +1,6 @@
 # Hosting and deploys
 
-Fearville builds for Art's own Cloudflare account `wrangler.jsonc` defines the `fearville-staging` Worker at staging.fearville.app and the `fearville-production` Worker at fearville.app, each with its own D1 database (`DB`) and a `GameTable` Durable Object per table ([realtime.md](realtime.md)). Deploys run only in GitHub Actions. Every merge to `main` whose CI passes, the browser suite included when the merge changes something it covers, deploys staging and then, with no manual approval, production, while the `PRODUCTION_CUTOVER_READY` repository variable is set ([deploy-pipeline.md](deploy-pipeline.md)). Google/Apple secrets are set directly on each Worker; see [account-setup.md](account-setup.md).
-
-Art's own Cloudflare account with a GameTable Durable Object per table, a staging server at staging.fearville.app, and deploys that run only in GitHub Actions: staging, then production, on every merge to `main`. A merge is a production release.
+Fearville builds for Art's own Cloudflare account. `wrangler.jsonc` defines the `fearville-staging` Worker at staging.fearville.app and the `fearville-production` Worker at fearville.app, each with its own D1 database (`DB`) and a `GameTable` Durable Object per table ([realtime.md](realtime.md)). Deploys run only in GitHub Actions. Every merge to `main` whose CI passes, the browser suite included when the merge changes something it covers, deploys staging and then, with no manual approval, production, while the `PRODUCTION_CUTOVER_READY` repository variable is set ([deploy-pipeline.md](deploy-pipeline.md)). Google/Apple secrets are set directly on each Worker; see [account-setup.md](account-setup.md). A merge is a production release.
 
 ## Rules
 

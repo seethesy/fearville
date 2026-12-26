@@ -1,10 +1,10 @@
 # Features and game behaviour
 
-Detailed behaviour notes moved from the README. Domain code: `lib/game/`, `lib/rite/`, `lib/social/`, `lib/tutorials/`.
+Detailed behaviour notes. Domain code: `lib/game/`, `lib/rite/`, `lib/social/`, `lib/tutorials/`.
 
 ## Scope
 
-Horrors of Fearville (default, 5–10 players), Horrors of Fearville Plus (8–20), Divine Celestials (5–10) and Divine Celestials Plus (8–20). Horrors includes neutral Travelers. No arbitrary custom scripts, remote voice chat, or automated Storyteller.
+Horrors of Fearville (default, 5–10 players), Horrors of Fearville Plus (8–20), Divine Celestials (5–10) and Divine Celestials Plus (8–20). Horrors includes neutral Travelers. A person runs the table unless it was made as an [AI Storyteller table](#ai-storyteller-tables). No arbitrary custom scripts or remote voice chat.
 
 ## Session behavior
 
@@ -128,7 +128,7 @@ Signed-in players get a public handle, a friends list, table invitations, a Stor
 - **Invitations.** In a lobby, every seated, signed-in player sees an _Invite friends_ panel on the Lobby tab. Invitations go only to friends, last 24 hours, and lapse when the game starts. The invitee accepts from `/friends` (or the badge on the entry page) and is seated under their account name with the seat saved to their account. Invitation acceptance uses the same join path as the code form, so lobby, capacity, and unique-name rules apply.
 - **Recorded games.** Finished games record the final character, alignment, and result for every seat. Records survive session deletion. Writes are idempotent and rewinding out of victory withdraws the record and rewards.
 - **Rating the Storyteller.** After a game ends, seated players whose seat is saved to an account can rate the Storyteller 1–5 stars with an optional comment (Game tab). Ratings are credited only when the Storyteller's seat is linked to an account, can be revised for 14 days, and count once per player per game. The Storyteller sees stars and comments on `/stats`; comments are never shown to anyone else. Friends see the average.
-- **Records.** `/stats` shows progression, character and script results, team results, MVP awards, ranked Elo, and Storyteller feedback. Profiles honor each account’s privacy settings. Neutral Travelers have personal win conditions and their games must be casual.
+- **Records.** `/stats` shows progression, character and script results, team results, MVP awards, ranked Elo, and Storyteller feedback. Profiles honor each account’s privacy settings. Neutral Travelers win or lose by their personal win conditions ([how they are rated](social-system.md#ranked-elo)).
 - **Deletion.** Deleting an account removes its identities, profile, friendships, invitations and seat links. Finished and live seats become "Former player"; their uploaded photos, notes and chat are removed, including rewind snapshots. That holds for the recaps of earlier games at a table the player has since left, which the open table still keeps. A deleted Storyteller's recorded games lose their name, their chat and their name on decisions. Ratings received are deleted; ratings given retain anonymous stars without comments so Storyteller averages remain correct. The public `/delete-account` page explains retention and allows signed-in deletion.
 - **API.** `GET/POST /api/social` (actions: `handle`, `request`, `accept`, `dismiss`, `remove`, `block`, `unblock`, `invite`, `acceptInvite`, `declineInvite`, `revokeInvite`, `rate`), `GET /api/social/profile?handle=`, and `GET /api/social/table?code=`. All accept the same account and seat credentials as the existing routes, and are used by the shared web UI in browsers and mobile shells.
 

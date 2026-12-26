@@ -417,7 +417,7 @@ refused there.
   and `startAutomatic` (`start.ts`) checks the lobby as it stands
   (`automaticLobbyIssue`: the organizer still at the table, five to ten
   real players on seats 1 to that many with no gap, the standard counts,
-  no Sandbox, no Night Rite). The command is never previewed. It carries the table revision
+  no Sandbox, no Night Rite but the listed one). The command is never previewed. It carries the table revision
   the organizer's client last saw and is refused when anything a start
   is decided on changed since (`sawTableAsItStands`, `decidedOn`): a seat
   taken, left or swapped refuses it, a chat message or a move in the
@@ -569,7 +569,8 @@ beside the game last from the deal to the game's end and no longer.
 game of a listed setup ([The positive list](#the-positive-list)) on its
 first night at a table made for the server to run, with its curses, second
 role, Sinful Villager, target and masks as the deal rules say, never a
-ranked, Sandbox or Night Rite table. A saved game that matches no listed
+ranked or Sandbox table, nor one with a Night Rite other than
+[the listed one](#the-night-rite). A saved game that matches no listed
 setup stays a human table.
 
 ### Who may do what
