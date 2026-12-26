@@ -125,7 +125,8 @@ export async function tableView(me: string, code: string, now: number) {
     .all<{ account: string }>();
   const present = new Set(seated.results.map((s) => s.account));
   return {
-    friends: lists.friends.map((f) => ({
+    // Without the pictures: a table asks again every few seconds.
+    friends: lists.friends.map(({ avatar: _picture, ...f }) => ({
       ...f,
       seated: present.has(f.id),
       invitesAllowed: !preferences.results.some(

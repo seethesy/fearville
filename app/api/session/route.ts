@@ -205,7 +205,7 @@ export async function POST(r: Request) {
       }
     }
     const defaults = account
-      ? await profileDefaults(account.id, account.name)
+      ? await profileDefaults(account.id, account.handle ?? '')
       : undefined;
     const name = String(body.name || defaults?.lobbyName || '')
       .trim()

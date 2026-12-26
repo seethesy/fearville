@@ -15,6 +15,10 @@ import {
   type ProfileDefaults,
 } from './preferences';
 
+/**
+ * What an account brings to a table. `fallbackName` stands in until a display
+ * name is saved: the username, never the name of the Google or Apple account.
+ */
 export async function profileDefaults(
   account: string,
   fallbackName = '',

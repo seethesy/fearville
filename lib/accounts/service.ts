@@ -278,7 +278,7 @@ export async function accountView(r: Request) {
         .bind(account.id)
         .all<{ item: string }>()
     ).results.map((x) => x.item),
-    profile: await profileDefaults(account.id, account.name),
+    profile: await profileDefaults(account.id, account.handle ?? ''),
     providers,
     connections: connections.results.map((c) => c.provider),
     seats: seats.results,

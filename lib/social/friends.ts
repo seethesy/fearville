@@ -1,6 +1,8 @@
 import { UserError } from '../http/response.ts';
 import { database } from '@/db';
+import { DEFAULT_AVATAR, normalizeAvatar } from '@/lib/game/avatars';
 import { normalizeHandle } from './derive';
+import { shownName, withProfile } from './names';
 import { privacyFor } from './privacy';
 import { HANDLE_COOLDOWN } from '@/lib/accounts/preferences';
 import { isObjectionableHandle, OBJECTIONABLE_HANDLE } from './moderation';
@@ -17,10 +19,18 @@ export type PublicAccount = {
 };
 type Relation = { requester: string; addressee: string; status: string };
 
+// What every list and search says of a player, and the same with the picture.
+const NAMED = `a.id,${shownName()} AS name,a.handle`;
+const PUBLIC = `${NAMED},p.avatar`;
+const pictured = <T extends PublicAccount>(row: T): T => ({
+  ...row,
+  avatar: normalizeAvatar(row.avatar) ?? DEFAULT_AVATAR,
+});
+
 export async function accountByHandle(handle: string) {
   return database()
     .prepare(
-      'SELECT a.id,a.name,a.handle,p.avatar FROM accounts a LEFT JOIN account_profiles p ON p.account=a.id WHERE a.role="player" AND a.handle=?',
+      `SELECT ${PUBLIC} FROM accounts a ${withProfile()} WHERE a.role='player' AND a.handle=?`,
     )
     .bind(handle)
     .first<PublicAccount>();
@@ -28,7 +38,7 @@ export async function accountByHandle(handle: string) {
 export async function accountByID(id: string) {
   return database()
     .prepare(
-      'SELECT a.id,a.name,a.handle,p.avatar FROM accounts a LEFT JOIN account_profiles p ON p.account=a.id WHERE a.role="player" AND a.id=?',
+      `SELECT ${PUBLIC} FROM accounts a ${withProfile()} WHERE a.role='player' AND a.id=?`,
     )
     .bind(id)
     .first<PublicAccount>();
@@ -260,34 +270,37 @@ async function notifySharedTables(me: string, other: string) {
 
 export async function friendLists(me: string) {
   const db = database();
-  const friends = await db
-    .prepare(
-      "SELECT a.id,a.name,a.handle,f.updated AS since FROM friendships f JOIN accounts a ON a.id=CASE WHEN f.requester=? THEN f.addressee ELSE f.requester END WHERE f.status='accepted' AND (f.requester=? OR f.addressee=?) ORDER BY a.name COLLATE NOCASE",
-    )
-    .bind(me, me, me)
-    .all<PublicAccount & { since: number }>();
-  const incoming = await db
-    .prepare(
-      "SELECT a.id,a.name,a.handle,f.created FROM friendships f JOIN accounts a ON a.id=f.requester WHERE f.addressee=? AND f.status='pending' ORDER BY f.created DESC",
-    )
-    .bind(me)
-    .all<PublicAccount & { created: number }>();
-  const outgoing = await db
-    .prepare(
-      "SELECT a.id,a.name,a.handle,f.created FROM friendships f JOIN accounts a ON a.id=f.addressee WHERE f.requester=? AND f.status='pending' ORDER BY f.created DESC",
-    )
-    .bind(me)
-    .all<PublicAccount & { created: number }>();
-  const blocked = await db
-    .prepare(
-      "SELECT a.id,a.name,a.handle FROM friendships f JOIN accounts a ON a.id=f.addressee WHERE f.requester=? AND f.status='blocked' ORDER BY a.name COLLATE NOCASE",
-    )
-    .bind(me)
-    .all<PublicAccount>();
+  const list = async <T>(sql: string, ...values: string[]) =>
+    (
+      await db
+        .prepare(sql)
+        .bind(...values)
+        .all<PublicAccount & T>()
+    ).results;
+  const [friends, incoming, outgoing, blocked] = await Promise.all([
+    list<{ since: number }>(
+      `SELECT ${PUBLIC},f.updated AS since FROM friendships f JOIN accounts a ON a.id=CASE WHEN f.requester=? THEN f.addressee ELSE f.requester END ${withProfile()} WHERE f.status='accepted' AND (f.requester=? OR f.addressee=?) ORDER BY name COLLATE NOCASE,a.id`,
+      me,
+      me,
+      me,
+    ),
+    list<{ created: number }>(
+      `SELECT ${PUBLIC},f.created FROM friendships f JOIN accounts a ON a.id=f.requester ${withProfile()} WHERE f.addressee=? AND f.status='pending' ORDER BY f.created DESC`,
+      me,
+    ),
+    list<{ created: number }>(
+      `SELECT ${PUBLIC},f.created FROM friendships f JOIN accounts a ON a.id=f.addressee ${withProfile()} WHERE f.requester=? AND f.status='pending' ORDER BY f.created DESC`,
+      me,
+    ),
+    list(
+      `SELECT ${NAMED} FROM friendships f JOIN accounts a ON a.id=f.addressee ${withProfile()} WHERE f.requester=? AND f.status='blocked' ORDER BY name COLLATE NOCASE,a.id`,
+      me,
+    ),
+  ]);
   return {
-    friends: friends.results,
-    incoming: incoming.results,
-    outgoing: outgoing.results,
-    blocked: blocked.results,
+    friends: friends.map(pictured),
+    incoming: incoming.map(pictured),
+    outgoing: outgoing.map(pictured),
+    blocked,
   };
 }

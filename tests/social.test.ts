@@ -14,6 +14,8 @@ import {
   HOST_XP,
   NO_STORYTELLER_TO_RATE,
 } from '../lib/social/derive.ts';
+import { migratedD1 } from './sqlite-d1.ts';
+import { workerEnvironment } from './worker-modules.ts';
 
 const host = { id: 'host', host: true };
 function game(roles: string[]) {
@@ -143,4 +145,137 @@ void test('Storyteller rating eligibility and its two-week window', () => {
       ratingBlock({ ...input, automatic: true }),
       NO_STORYTELLER_TO_RATE,
     );
+});
+
+const { socialView, profileView, tableView } =
+  await import('../lib/social/view.ts');
+const { incomingInvites, sessionInvites } =
+  await import('../lib/social/invites.ts');
+const { sendRequest } = await import('../lib/social/friends.ts');
+const { ratingForGame } = await import('../lib/social/ratings.ts');
+const { profileDefaults, saveProfile } =
+  await import('../lib/accounts/profile.ts');
+
+const ACCOUNT_NAME = 'Legal Name';
+/** A database where every account's sign-in name is `ACCOUNT_NAME` + its id. */
+function town(ids: string[], friends: [string, string, string][] = []) {
+  const { db, sqlite } = migratedD1();
+  workerEnvironment.DB = db;
+  for (const id of ids)
+    sqlite
+      .prepare(
+        "INSERT INTO accounts(id,name,email,created,role,handle) VALUES (?,?,?,0,'player',?)",
+      )
+      .run(id, `${ACCOUNT_NAME} ${id}`, `${id}@example.invalid`, `h_${id}`);
+  for (const [from, to, status] of friends)
+    sqlite
+      .prepare(
+        'INSERT INTO friendships(requester,addressee,status,created,updated) VALUES (?,?,?,1,1)',
+      )
+      .run(from, to, status);
+  return sqlite;
+}
+const AVATAR = 'scarf:sea';
+
+void test('other players see the display name, or the username, and never the account name', async () => {
+  const sqlite = town(
+    ['me', 'friend', 'asks', 'asked', 'blocked', 'stranger'],
+    [
+      ['friend', 'me', 'accepted'],
+      ['asks', 'me', 'pending'],
+      ['me', 'asked', 'pending'],
+      ['me', 'blocked', 'blocked'],
+    ],
+  );
+  const now = 1000;
+  const g = newGame('ABCDEF', 'Host');
+  sqlite
+    .prepare(
+      'INSERT INTO sessions(code,state,version,created) VALUES (?,?,1,0)',
+    )
+    .run('ABCDEF', JSON.stringify(g));
+  const invited = sqlite.prepare(
+    "INSERT INTO session_invites(id,code,sender,recipient,status,created,expires) VALUES (?,'ABCDEF',?,?,'pending',0,?)",
+  );
+  invited.run('in', 'friend', 'me', now * 1000);
+  invited.run('out', 'me', 'friend', now * 1000);
+  sqlite.exec(
+    "INSERT INTO games(id,code,host_account,host_name,winner,reason,players,days,nights,started,ended,script) VALUES ('g','ABCDEF','friend','Host','good','Good',1,1,1,0,1,'horrors');" +
+      "INSERT INTO game_players(game,player,account,name,role,team,won,alive) VALUES ('g','p','me','Seat','judge','good',1,1)",
+  );
+  const answers = async () => ({
+    social: await socialView('me', now),
+    incoming: await incomingInvites('me', now),
+    sent: await sessionInvites('ABCDEF', now),
+    table: await tableView('me', 'ABCDEF', now),
+    rating: await ratingForGame('me', 'g', now),
+    friend: await profileView('me', 'h_friend'),
+    stranger: await profileView('me', 'h_stranger'),
+  });
+  const before = await answers();
+  assert.ok(!JSON.stringify(before).includes(ACCOUNT_NAME));
+  assert.equal(before.social.friends[0].name, 'h_friend');
+  assert.equal(before.rating?.storyteller?.name, 'h_friend');
+
+  for (const id of ['friend', 'asks', 'asked', 'blocked', 'stranger'])
+    await saveProfile(id, { lobbyName: 'Shown ' + id, avatar: AVATAR });
+  const after = await answers();
+  assert.ok(!JSON.stringify(after).includes(ACCOUNT_NAME));
+  const { social } = after;
+  assert.deepEqual(
+    [social.friends, social.incoming, social.outgoing, social.blocked].map(
+      ([a]) => [a.name, a.handle],
+    ),
+    ['friend', 'asks', 'asked', 'blocked'].map((id) => [
+      'Shown ' + id,
+      'h_' + id,
+    ]),
+  );
+  assert.deepEqual(
+    [
+      after.incoming[0].sender.name,
+      after.sent[0].name,
+      after.table.friends[0].name,
+      after.rating?.storyteller?.name,
+      after.friend.account.name,
+      after.stranger.account.name,
+    ],
+    [
+      'Shown friend',
+      'Shown friend',
+      'Shown friend',
+      'Shown friend',
+      'Shown friend',
+      'Shown stranger',
+    ],
+  );
+  // What a search answers.
+  const found = await sendRequest('me', 'h_stranger', now);
+  assert.ok(!JSON.stringify(found).includes(ACCOUNT_NAME));
+  assert.equal(found.account.name, 'Shown stranger');
+});
+
+void test('friends stand in the order of the names they are shown under', async () => {
+  town(
+    ['me', 'a', 'b', 'c'],
+    [
+      ['me', 'a', 'accepted'],
+      ['b', 'me', 'accepted'],
+      ['me', 'c', 'accepted'],
+    ],
+  );
+  await saveProfile('a', { lobbyName: 'zoe', avatar: AVATAR });
+  await saveProfile('b', { lobbyName: 'Yann', avatar: AVATAR });
+  const { friends } = await socialView('me', 1000);
+  assert.deepEqual(
+    friends.map((f) => f.name),
+    ['h_c', 'Yann', 'zoe'],
+  );
+});
+
+void test('a seat falls back to the username until a display name is saved', async () => {
+  town(['me']);
+  assert.equal((await profileDefaults('me', 'h_me')).lobbyName, 'h_me');
+  await saveProfile('me', { lobbyName: ' Ash ', avatar: AVATAR });
+  assert.equal((await profileDefaults('me', 'h_me')).lobbyName, 'Ash');
 });

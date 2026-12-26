@@ -13,9 +13,7 @@ export function ProfileEditor() {
   const { state, refresh } = useAccount();
   const savedAvatar = normalizeAvatar(state?.profile?.avatar) ?? DEFAULT_AVATAR;
   const [avatar, setAvatar] = useState(savedAvatar);
-  const [lobbyName, setLobbyName] = useState(
-    state?.profile?.lobbyName || state?.account?.name || '',
-  );
+  const [lobbyName, setLobbyName] = useState(state?.profile?.lobbyName || '');
   const [handle, setHandle] = useState(state?.account?.handle || '');
   const [error, setError] = useState(''),
     [notice, setNotice] = useState(''),

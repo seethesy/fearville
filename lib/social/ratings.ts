@@ -9,6 +9,7 @@ import {
 } from './derive';
 import { linkSeatRecords } from './results';
 import { isObjectionable, OBJECTIONABLE_COMMENT } from './moderation';
+import { shownName, withProfile } from './names';
 import { ratingRef } from './reports';
 
 // Ratings stay open for two weeks after a game ends, and can be revised
@@ -64,7 +65,9 @@ async function ratingFor(me: string, game: GameRow, now: number) {
   const db = database();
   const storyteller = game.host_account
     ? await db
-        .prepare('SELECT id,name,handle FROM accounts WHERE id=?')
+        .prepare(
+          `SELECT a.id,${shownName()} AS name,a.handle FROM accounts a ${withProfile()} WHERE a.id=?`,
+        )
         .bind(game.host_account)
         .first<{ id: string; name: string; handle: string | null }>()
     : null;
