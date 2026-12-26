@@ -1,7 +1,3 @@
-.account-tabs {
-  max-width: 500px;
-  margin-bottom: 26px;
-}
 .signin-dialog .account-panel {
   margin: 0;
   padding: 0;
@@ -50,52 +46,6 @@
 }
 .presence.online::before {
   background: var(--good);
-}
-.profile-identity {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 24px;
-}
-.profile-portrait {
-  position: relative;
-  width: 88px;
-  height: 88px;
-  flex: 0 0 88px;
-}
-.profile-portrait .player-avatar {
-  width: 100%;
-  height: 100%;
-}
-.profile-portrait .portrait-stage {
-  width: 100%;
-  height: 100%;
-}
-.profile-editor fieldset {
-  border-top: 1px solid var(--border);
-  margin: 28px 0;
-  padding-top: 20px;
-  min-width: 0;
-}
-.profile-editor legend {
-  padding-right: 12px;
-  color: var(--bright);
-  font-weight: 700;
-  font-size: 1rem;
-}
-.input-action {
-  display: flex;
-  gap: 12px;
-}
-.input-action button {
-  flex-shrink: 0;
-}
-.upload-button {
-  cursor: pointer;
-}
-.upload-button:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
 }
 .hub .stat-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));

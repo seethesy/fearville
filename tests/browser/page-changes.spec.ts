@@ -19,7 +19,7 @@ const TABS = [
   { name: 'Puzzles', path: '/puzzles', title: 'Puzzle Room' },
   { name: 'Social', path: '/friends', title: '' },
   { name: 'Rules', path: '/rules', title: 'Know the town.' },
-  { name: 'Profile', path: '/account', title: 'Your place in the town.' },
+  { name: 'Profile', path: '/account', title: 'Profile' },
 ] as const;
 
 const link = (page: Page, name: string) =>

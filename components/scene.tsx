@@ -136,7 +136,39 @@ export const GATE = {
   light: '.scene-gate-light',
 } as const;
 
-const PICTURES: Record<Place, () => ReactNode> = {
+/** Who sits in the lake's boat, and how far their level has come. */
+export type Sailor = {
+  /** Their framed picture (`PlayerAvatar`). */
+  picture: ReactNode;
+  /** From 0 to 1; leave it out when it is private. */
+  progress?: number;
+};
+
+// The way to the next level, as light around the moon: from the water on the
+// left over the top to the water on the right.
+const RING = { x: 195, y: 240, r: 157, from: 146, sweep: 248 };
+function LevelRing({ progress }: { progress: number }) {
+  const { x, y, r, from, sweep } = RING;
+  const at = (part: number) => {
+    const angle = ((from + sweep * part) * Math.PI) / 180;
+    return [x + r * Math.cos(angle), y + r * Math.sin(angle)];
+  };
+  const arc = `M${at(0).join(' ')}A${r} ${r} 0 1 1 ${at(1).join(' ')}`;
+  const [endX, endY] = at(progress);
+  return (
+    <svg
+      className="scene-at scene-ring"
+      viewBox="0 0 390 500"
+      style={style({ '--x': 0, '--y': 0, '--w': 390, '--h': 500 })}
+    >
+      <path d={arc} />
+      <path d={arc} pathLength={1} strokeDasharray={`${progress} 2`} />
+      <circle cx={endX} cy={endY} r={7} />
+    </svg>
+  );
+}
+
+const PICTURES: Record<Place, (sailor?: Sailor) => ReactNode> = {
   // The two leaves hang in front of the town and behind the arch, half of the
   // crest on each. They stand closed; components/hub/play/gate-walk.tsx opens
   // them (`GATE`).
@@ -187,8 +219,11 @@ const PICTURES: Record<Place, () => ReactNode> = {
       <Fog top={262} height={84} />
     </>
   ),
-  lake: () => (
+  lake: (sailor) => (
     <>
+      {sailor?.progress !== undefined && (
+        <LevelRing progress={sailor.progress} />
+      )}
       <Art src="shore.webp" at={[0, 0, 390, 656]} />
       <Fog top={338} height={92} />
       <Art className="scene-glint" src="glints-1.svg" at={[0, 300, 390, 250]} />
@@ -199,6 +234,17 @@ const PICTURES: Record<Place, () => ReactNode> = {
       />
       <div className="scene-sail">
         <Art src="boat.webp" at={[48, 330, 308, 164]} />
+        {sailor && (
+          <>
+            <div
+              className="scene-at scene-sailor"
+              style={style({ '--x': 98, '--y': 234, '--w': 194, '--h': 194 })}
+            >
+              {sailor.picture}
+            </div>
+            <Art src="boat-front.webp" at={[48, 330, 308, 164]} />
+          </>
+        )}
         <Lantern x={333} y={337} />
       </div>
       <Fog top={428} height={74} slow />
@@ -222,11 +268,13 @@ const PICTURES: Record<Place, () => ReactNode> = {
  */
 function Picture({
   place,
+  sailor,
   arriving,
   leaving,
   onGone,
 }: {
   place: Place;
+  sailor?: Sailor;
   arriving: boolean;
   leaving: boolean;
   onGone: () => void;
@@ -286,7 +334,7 @@ function Picture({
         <>
           <i className="scene-side" />
           <i className="scene-side scene-side-right" />
-          {PICTURES[place]()}
+          {PICTURES[place](sailor)}
         </>
       )}
     </div>
@@ -328,7 +376,7 @@ function useSkyFollow(sky: React.RefObject<HTMLElement | null>, on: boolean) {
 
 type Layer = { id: number; place: Place; arriving: boolean };
 
-function SceneStage({ place }: { place: Place }) {
+function SceneStage({ place, sailor }: { place: Place; sailor?: Sailor }) {
   const still = useReducedMotion();
   const hidden = useSyncExternalStore(
     watchHidden,
@@ -411,6 +459,7 @@ function SceneStage({ place }: { place: Place }) {
         <Picture
           key={layer.id}
           place={layer.place}
+          sailor={sailor}
           arriving={layer.arriving}
           leaving={layer !== current}
           onGone={() =>
@@ -441,11 +490,12 @@ class LeaveOut extends Component<{ children: ReactNode }> {
 }
 
 /** The scene of `place` behind the page. Put it beside the page's content,
-    never inside an element that moves or makes its own layer. */
-export function Scene({ place }: { place: Place }) {
+    never inside an element that moves or makes its own layer. `sailor` sits
+    in the lake's boat. */
+export function Scene({ place, sailor }: { place: Place; sailor?: Sailor }) {
   return (
     <LeaveOut>
-      <SceneStage place={place} />
+      <SceneStage place={place} sailor={sailor} />
     </LeaveOut>
   );
 }

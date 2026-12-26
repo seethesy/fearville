@@ -1,10 +1,12 @@
 'use client';
 import AppLink from '@/components/app-link';
+import { History, Settings, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HubShell } from '@/components/hub/shell';
 import { AccountPanel } from '@/components/account-panel';
 import { TrustBalance } from '@/components/trust-balance';
 import { useAccount, accountAction } from '@/components/hub/account-context';
+import { Level, sailorOf } from '@/components/hub/profile-head';
 import { AccountProfile } from '@/components/hub/account-profile';
 import {
   AccountHistory,
@@ -23,6 +25,11 @@ function openingTab() {
       : new URLSearchParams(location.search).get('tab');
   return tab === 'history' || tab === 'settings' ? tab : 'profile';
 }
+const TABS = [
+  { id: 'profile', name: 'Profile', Icon: UserRound },
+  { id: 'history', name: 'History', Icon: History },
+  { id: 'settings', name: 'Settings', Icon: Settings },
+];
 export default function Account() {
   const { state, refresh, error: accountError } = useAccount();
   const [view, setView] = useState<AccountRecord | null>(null),
@@ -38,7 +45,8 @@ export default function Account() {
     }, 0);
     return () => clearTimeout(timer);
   }, []);
-  const accountId = state?.account?.id;
+  const account = state?.account;
+  const accountId = account?.id;
   useEffect(() => {
     let live = true;
     if (accountId)
@@ -77,30 +85,37 @@ export default function Account() {
     <HubShell
       active="Profile"
       place={tab === 'profile' ? 'lake' : 'far-hills'}
-      title={
-        tab === 'settings' ? 'Your preferences.' : 'Your place in the town.'
+      sailor={
+        account
+          ? sailorOf(state.profile?.avatar, account.id, view?.stats)
+          : undefined
       }
     >
-      <TrustBalance />
-      <fieldset className="account-tabs tab-row" aria-label="Account sections">
-        <button
-          className={tab === 'profile' ? 'active' : ''}
-          onClick={() => selectTab('profile')}
-        >
-          Profile
-        </button>
-        <button
-          className={tab === 'history' ? 'active' : ''}
-          onClick={() => selectTab('history')}
-        >
-          History
-        </button>
-        {tab === 'settings' && (
-          <button className="active" onClick={() => selectTab('settings')}>
-            Settings
-          </button>
+      <div className="account-head">
+        <h1 className="sr-only">{TABS.find(({ id }) => id === tab)!.name}</h1>
+        {account && (
+          <fieldset className="account-tabs" aria-label="Account pages">
+            {TABS.map(({ id, name, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={tab === id}
+                aria-label={name}
+                onClick={() => selectTab(id)}
+              >
+                <Icon size={24} aria-hidden="true" />
+                <span aria-hidden="true">{name}</span>
+              </button>
+            ))}
+          </fieldset>
         )}
-      </fieldset>
+        {(!account || tab === 'profile') && (
+          <div className="account-standing">
+            {view && <Level stats={view.stats} />}
+            <TrustBalance />
+          </div>
+        )}
+      </div>
       {(error || accountError) && (
         <p className="error" role="alert">
           {error || accountError}
@@ -119,11 +134,7 @@ export default function Account() {
       ) : (
         <>
           {tab === 'profile' && (
-            <AccountProfile
-              key={state.account.id}
-              account={state.account.id}
-              view={view}
-            />
+            <AccountProfile key={state.account.id} state={state} view={view} />
           )}
           {tab === 'history' && (
             <AccountHistory state={state} view={view} busy={busy} act={act} />
