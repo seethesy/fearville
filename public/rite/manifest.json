@@ -945,20 +945,6 @@
       "sourceSha256": "74c7b097842cda9b6a8a1027276d33f61b969013c27a3c77a0a62140a3ff5bdb"
     },
     {
-      "file": "/rite/surfaces/sphinx/street.webp",
-      "width": 720,
-      "height": 104,
-      "bytes": 92974,
-      "sourceSha256": "b27e73ea9114b34b9035557c72b050decf637b524eac1447946e38dcdc410577"
-    },
-    {
-      "file": "/rite/surfaces/sphinx/street@2x.webp",
-      "width": 1440,
-      "height": 208,
-      "bytes": 331268,
-      "sourceSha256": "56df4b584d630e5d1729e6b212ccea031d8ef19fc58c906a564f7647634ab463"
-    },
-    {
       "file": "/rite/surfaces/divination/omens-tablet.webp",
       "width": 320,
       "height": 452,
@@ -1006,20 +992,6 @@
       "height": 705,
       "bytes": 1012642,
       "sourceSha256": "079f51f0204a6b427d4dc869e279bbe3caf56289e472587f86a77eff00e2595b"
-    },
-    {
-      "file": "/rite/frames/character-tray.webp",
-      "width": 2038,
-      "height": 201,
-      "bytes": 425698,
-      "sourceSha256": "3de364df82a426a711d79ec9bd70ededc0b0814dd5f7c4af1a255392a779699d"
-    },
-    {
-      "file": "/rite/frames/activity-tray.webp",
-      "width": 2105,
-      "height": 152,
-      "bytes": 329534,
-      "sourceSha256": "0a9afb5070b4cd9ed302a3b4bbaefef024cf9e6d85749f2f1441325667d7f84e"
     },
     {
       "file": "/rite/scenes/village-portrait.webp",

@@ -627,14 +627,6 @@ export const RITE_ART = {
       width: 496,
       height: 496,
     },
-    'sphinx/street': {
-      src: '/rite/surfaces/sphinx/street.webp',
-      src2x: '/rite/surfaces/sphinx/street@2x.webp',
-      srcSet:
-        '/rite/surfaces/sphinx/street.webp 1x, /rite/surfaces/sphinx/street@2x.webp 2x',
-      width: 720,
-      height: 104,
-    },
     'divination/omens-tablet': {
       src: '/rite/surfaces/divination/omens-tablet.webp',
       src2x: '/rite/surfaces/divination/omens-tablet@2x.webp',
@@ -665,16 +657,6 @@ export const RITE_ART = {
       src: '/rite/frames/grimoire-spread-short.webp',
       width: 1214,
       height: 705,
-    },
-    'character-tray': {
-      src: '/rite/frames/character-tray.webp',
-      width: 2038,
-      height: 201,
-    },
-    'activity-tray': {
-      src: '/rite/frames/activity-tray.webp',
-      width: 2105,
-      height: 152,
     },
     'escape/board-5x5': {
       src: '/rite/surfaces/escape/board-5x5.webp',

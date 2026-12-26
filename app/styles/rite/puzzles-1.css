@@ -360,29 +360,3 @@
 .rite-vote-sheet p {
   margin: 0;
 }
-/* The five places stand in a row along one street, west to east. */
-.town-map {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  padding: 14px;
-}
-.town-place {
-  text-align: center;
-  min-width: 0;
-}
-.town-street {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 12px;
-  border-radius: var(--shape-chip);
-  background: color-mix(in srgb, var(--night) 88%, transparent);
-  color: var(--gold);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-.town-street span:nth-child(2) {
-  color: var(--mute);
-}
