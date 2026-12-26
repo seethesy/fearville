@@ -221,7 +221,7 @@ test('from home through every main tab and into a puzzle the same track plays wi
   const navigation = page.getByRole('navigation', {
     name: 'Main navigation',
   });
-  for (const tab of ['Social', 'Rules', 'Account', 'Play', 'Puzzles']) {
+  for (const tab of ['Social', 'Rules', 'Profile', 'Play', 'Puzzles']) {
     await navigation.getByRole('link', { name: tab, exact: true }).click();
     await expect(
       navigation.getByRole('link', { name: tab, exact: true }),

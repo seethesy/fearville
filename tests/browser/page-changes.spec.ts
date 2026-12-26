@@ -19,7 +19,7 @@ const TABS = [
   { name: 'Puzzles', path: '/puzzles', title: 'Puzzle Room' },
   { name: 'Social', path: '/friends', title: '' },
   { name: 'Rules', path: '/rules', title: 'Know the town.' },
-  { name: 'Account', path: '/account', title: 'Your place in the town.' },
+  { name: 'Profile', path: '/account', title: 'Your place in the town.' },
 ] as const;
 
 const link = (page: Page, name: string) =>
@@ -307,10 +307,10 @@ test('a page opens at the address its link names, also from itself', async ({
   ).toBeVisible();
 
   // The account's sections are part of its address.
-  await link(page, 'Account').click();
+  await link(page, 'Profile').click();
   await page.getByRole('button', { name: 'History' }).click();
   await expect(page).toHaveURL(/tab=history$/);
-  await link(page, 'Account').click();
+  await link(page, 'Profile').click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByRole('heading', { name: 'Past games' })).toHaveCount(
     0,
@@ -386,7 +386,7 @@ test.describe('a change that cannot happen in place loads the page in full, once
       await open(page, '/rules');
       const loads = documents(page);
       await page.route(pageContent, answer);
-      await link(page, 'Account').click();
+      await link(page, 'Profile').click();
       if (silent) {
         await passTime(page, CHANGE_LIMIT - 1000);
         expect(loads).toEqual([]);
@@ -415,7 +415,7 @@ test.describe('a change that cannot happen in place loads the page in full, once
         ? route.continue()
         : route.fulfill({ status: 404, body: '' }),
     );
-    await link(page, 'Account').click();
+    await link(page, 'Profile').click();
     await expect.poll(() => loads.length).toBe(1);
     await expectTab(page, TABS[4]);
     expect(loads).toEqual(['/account']);

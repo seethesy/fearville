@@ -2,7 +2,10 @@ import { uuid, type Game } from '../../game/types.ts';
 import type { BoardState, GridState, LabState, Squad } from '../types.ts';
 import { preparedPuzzle } from '../bank.ts';
 import { settledBoard } from '../board.ts';
-import { NIGHT_RITE_BOARD_SIZE, nightLabOptions } from '../generation-settings.ts';
+import {
+  NIGHT_RITE_BOARD_SIZE,
+  nightLabOptions,
+} from '../generation-settings.ts';
 import { sameSolution } from '../grid.ts';
 import { check } from './setup.ts';
 import {

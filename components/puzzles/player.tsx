@@ -70,10 +70,33 @@ export function PuzzlePlayer(props: PlayerProps) {
   );
 }
 
+/**
+ * The tools' height, set on the player as `--puzzle-dock-height`, for a
+ * control that must stay on screen just above them (the Sphinx's Check
+ * solution while its clues scroll).
+ */
+function useDockHeight() {
+  const dock = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = dock.current;
+    const player = element?.parentElement;
+    if (!element || !player || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() =>
+      player.style.setProperty(
+        '--puzzle-dock-height',
+        `${element.offsetHeight}px`,
+      ),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return dock;
+}
+
 function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
   const solvedId = useId();
   const solvedCard = useRef<HTMLElement>(null);
-  const dock = useRef<HTMLDivElement>(null);
+  const dock = useDockHeight();
   const [position, setPosition] = useState(() => startPosition(puzzle));
   const [history, setHistory] = useState<Position[]>([]);
   const [moves, setMoves] = useState(0);
@@ -135,21 +158,6 @@ function PuzzleSession({ puzzle, onComplete, solvedActions }: PlayerProps) {
     card.scrollIntoView?.({ block: 'nearest' });
     card.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }, [result]);
-  // The tools' height, for a control that must stay on screen just above
-  // them (the Sphinx's Check solution while its clues scroll).
-  useEffect(() => {
-    const element = dock.current;
-    const player = element?.parentElement;
-    if (!element || !player || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() =>
-      player.style.setProperty(
-        '--puzzle-dock-height',
-        `${element.offsetHeight}px`,
-      ),
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
   /** The move sound for going from the present position to `next`. */
   const sound = (next: Position) => {
     const event = MOVE_SOUND[puzzle.pattern];
