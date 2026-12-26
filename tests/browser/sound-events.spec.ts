@@ -113,9 +113,10 @@ const card = (page: Page) => page.getByTestId('title-card');
 
 /** The day ends with no nomination: the Execution review, then the night. */
 async function startNight(page: Page) {
-  await page.getByRole('button', { name: 'Close nominations' }).click();
-  await expect(heading(page)).toHaveText('Execution review');
-  await page.getByRole('button', { name: 'Start the night' }).click();
+  await page.getByRole('button', { name: 'End the day' }).click();
+  await expect(heading(page)).toHaveText('End of the day');
+  await page.getByRole('button', { name: 'No execution' }).click();
+  await page.getByRole('button', { name: 'Start night 2' }).click();
 }
 
 for (const [label, viewport] of [
@@ -147,13 +148,14 @@ for (const [label, viewport] of [
         await expect(card(player)).toBeVisible();
         await expect.poll(() => heard(page)).toContain('night.start');
         const storyteller = await ears(page);
-        // The phase change to the Execution review, then nightfall, each
-        // once and named after its event.
+        // The phase change to the end of the day, the ruling's own tap, then
+        // nightfall, each once and named after its event.
         expect(storyteller.sounds.map((s) => s.event)).toEqual([
           'phase.change',
+          'ui.tap',
           'night.start',
         ]);
-        const nightfall = storyteller.sounds[1];
+        const nightfall = storyteller.sounds[2];
         expect(nightfall.occurrence).toMatch(/:night:2$/);
         // It starts with the card.
         expect(storyteller.cardAt).not.toBeNull();

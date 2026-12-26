@@ -2,8 +2,21 @@
 // the Succubus takes a player's votes, the Magistrate pardons the player
 // about to be executed, and the Juror wins by voting players out. The Ghoul's
 // second kill reads g.execution (see targetCount in rules/shared.ts).
-import { type Game, type Player, type Nomination } from '../types.ts';
-import { nameOf, log, message, candidate, healthy } from '../engine/shared.ts';
+import {
+  type Game,
+  type Player,
+  type Nomination,
+  type Sway,
+} from '../types.ts';
+import {
+  nameOf,
+  log,
+  message,
+  candidate,
+  eligibleVoters,
+  healthy,
+} from '../engine/shared.ts';
+import { ruledToday } from '../engine/ruling.ts';
 import { hms, actsAs } from '../rules/shared.ts';
 import { isHof, isDay, roleName, isWoken } from './shared.ts';
 import { winTraveler } from './traveler.ts';
@@ -14,30 +27,54 @@ export function succubusToday(g: Game) {
   const sc = isHof(g) ? g.hms?.succubus : undefined;
   return sc && sc.day === g.day ? sc : undefined;
 }
+// Whose vote the Succubus's replaces on this nomination, and with what. If the
+// Succubus didn't vote, couldn't vote or is the nominee, the target's vote
+// doesn't count. Only eligible voters have a vote to replace, so a dead target
+// with no ghost vote adds nothing; a dead target's replaced yes spends their
+// ghost vote like any other yes. An answer still missing counts as no vote.
+export function succubusSway(g: Game, b: Nomination): Sway | undefined {
+  const sc = succubusToday(g);
+  if (!sc || sc.target === b.target) return;
+  if (
+    b.voterState
+      ? !Object.hasOwn(b.votes, sc.target)
+      : !eligibleVoters(g).some((p) => p.id === sc.target)
+  )
+    return;
+  return {
+    player: sc.target,
+    by: sc.player,
+    own: b.votes[sc.target] ?? null,
+    counts: sc.player === b.target ? null : (b.votes[sc.player] ?? null),
+  };
+}
 // At the tally, the visited player's vote becomes a copy of the Succubus's.
-// If the Succubus didn't vote, couldn't vote or is the nominee, the target's
-// vote doesn't count. Only eligible voters have a vote to replace, so a dead
-// target with no ghost vote adds nothing; a dead target's replaced yes spends
-// their ghost vote like any other yes. The target is never told; only the
-// Storyteller's private log records it. `corrected` is a voter whose vote the
-// Storyteller just corrected: a correction to the target's vote stands.
+// The target is never told; only the Storyteller's private log and the vote's
+// `sway` record it. `corrected` is a voter whose vote the Storyteller just
+// corrected: a correction to the target's vote stands.
 export function succubusVote(
   g: Game,
   b: Nomination,
   at: number,
   corrected = '',
 ) {
-  const sc = succubusToday(g);
-  if (!sc || sc.target === b.target || corrected === sc.target) return;
-  if (!Object.hasOwn(b.votes, sc.target)) return;
-  const own = b.votes[sc.target];
-  const copy = sc.player === b.target ? null : (b.votes[sc.player] ?? null);
-  b.votes[sc.target] = copy;
+  const sway = succubusSway(g, b);
+  if (!sway) return;
+  if (corrected === sway.player) {
+    delete b.sway;
+    return;
+  }
+  // A correction to another vote copies again; the player's own answer is
+  // the one they gave before the first copy.
+  const before = b.sway;
+  if (before?.player === sway.player) sway.own = before.own;
+  b.votes[sway.player] = sway.counts;
+  b.sway = sway;
   const word = (v: boolean | null | undefined) =>
     v === true ? 'yes' : v === false ? 'no' : 'no vote';
   log(
     g,
-    `Succubus: ${nameOf(g, sc.target)}’s vote on ${nameOf(g, b.target)} (${word(own)}) counts as ${nameOf(g, sc.player)}’s (${word(copy)}).`,
+    `Succubus: ${nameOf(g, sway.player)}’s vote on ${nameOf(g, b.target)} (${word(sway.own)}) counts as ${nameOf(g, sway.by)}’s (${word(sway.counts)}).`,
     at,
   );
 }
@@ -59,7 +96,7 @@ export const pardonPending = (g: Game) => isHof(g) && !!g.hms?.magistrate;
 // The player about to be executed: today's ballot leader, once no ballot is
 // open and nobody has been executed or pardoned.
 export function aboutToBeExecuted(g: Game) {
-  if (!isHof(g) || !isDay(g) || g.active || g.execution) return '';
+  if (!isHof(g) || !isDay(g) || g.active || ruledToday(g)) return '';
   if (pardonedToday(g) || pardonPending(g)) return '';
   const target = candidate(g).target;
   if (

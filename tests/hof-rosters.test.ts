@@ -15,6 +15,7 @@ import { execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { dealRoles, storytellerPicks } from './setup-picks.ts';
+import { nightOrWinner } from './end-day.ts';
 
 const host = { id: 'host', host: true };
 const retired = HOF_RETIRED_ROLES.map((r) => r.id);
@@ -96,7 +97,7 @@ for (const [script, n] of [
       );
       execute(g, host, { action: 'execute', target: horror.id }, later());
       settle(g);
-      execute(g, host, { action: 'finishDay' }, later());
+      nightOrWinner(g, later());
       assert.equal(g.phase, 'ended', `${script} ${seed} ends`);
       assert.match(g.winner, /^Good/);
     }

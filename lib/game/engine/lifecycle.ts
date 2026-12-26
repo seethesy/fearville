@@ -16,6 +16,7 @@ import {
   choiceWindow,
   nightChoiceDeadlineFor,
 } from '../rules/choices.ts';
+import { heldInPause } from '../rules/choice-clock.ts';
 import { hmsSetupChecks } from '../rules/start.ts';
 import { hmsBeginNight } from '../rules/night.ts';
 import { hmsWinHints } from '../rules/dawn.ts';
@@ -153,6 +154,32 @@ export function death(g: Game, p: Player, at: number, reason: string) {
   if (g.phase !== 'night') p.publicAlive = false;
   log(g, `${p.name} died (${reason}).`, at, g.phase !== 'night');
 }
+/**
+ * What a day phase does when its time is up: `at` is when it ran out, and
+ * `now` when that is carried out, which can be later.
+ */
+export function runOut(g: Game, at: number, now: number) {
+  switch (g.phase) {
+    case 'discovery':
+      setPhase(g, 'discussion', at);
+      break;
+    case 'discussion':
+      setPhase(g, 'nomination', at);
+      break;
+    case 'nomination':
+      // A late alarm still owes the table the full review.
+      setPhase(g, 'dayReview', rulesFor(g).reviewSeconds?.(g) ? now : at);
+      break;
+    case 'defense':
+      setPhase(g, 'voting', at);
+      break;
+    case 'voting':
+      tally(g, at);
+      break;
+    default:
+      g.deadline = null;
+  }
+}
 export function tick(g: Game, now: number) {
   const riteChanged = tickRite(g, now);
   if (g.sandbox) return riteChanged;
@@ -162,26 +189,7 @@ export function tick(g: Game, now: number) {
     const at = g.deadline;
     snapshot(g, `${phaseName[g.phase]} timer ended`, at);
     changed = true;
-    switch (g.phase) {
-      case 'discovery':
-        setPhase(g, 'discussion', at);
-        break;
-      case 'discussion':
-        setPhase(g, 'nomination', at);
-        break;
-      case 'nomination':
-        // A late alarm still owes the table the full review.
-        setPhase(g, 'dayReview', rulesFor(g).reviewSeconds?.(g) ? now : at);
-        break;
-      case 'defense':
-        setPhase(g, 'voting', at);
-        break;
-      case 'voting':
-        tally(g, at);
-        break;
-      default:
-        g.deadline = null;
-    }
+    runOut(g, at, now);
   }
   const onlineChanged = tickOnline(g, now);
   return changed || riteChanged || onlineChanged;
@@ -190,7 +198,8 @@ export function nextDeadline(g: Game, after = 0): number | null {
   if (g.sandbox || g.phase === 'lobby' || g.phase === 'ended') return null;
   const times = [g.deadline ?? 0, ...riteDeadlines(g), ...onlineDeadlines(g)];
   if (g.phase === 'night') {
-    times.push(g.nightChoiceDeadline ?? 0);
+    if (!heldInPause(g, g.nightChoiceDeadline ?? 0))
+      times.push(g.nightChoiceDeadline ?? 0);
     for (const task of g.nightChoiceTasks ?? [])
       if (!task.done && !g.nightChoices?.[task.key])
         times.push(nightChoiceDeadlineFor(g, task));

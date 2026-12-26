@@ -15,6 +15,7 @@ import {
 } from './types.ts';
 import { boardSize, settledBoard } from './board.ts';
 import { KILLING } from './grid/vocabulary.ts';
+import { riteHeld, riteNow } from './engine/lock.ts';
 import { riteSetupIssues } from './engine/setup.ts';
 export type RitePuzzleView = {
   type: 'board' | 'lab' | 'grid' | 'ritual';
@@ -65,8 +66,12 @@ export type RitePuzzleView = {
 // A read never writes, so a saved board is settled for the view alone.
 const settled = (s: Squad): Squad =>
   s.state.type === 'board' ? { ...s, state: settledBoard(s.state) } : s;
-export function riteView(g: Game, a: Actor, now: number) {
+export function riteView(g: Game, a: Actor, at: number) {
   const r = g.rite;
+  // While the Storyteller has the night choices paused, a lock still running
+  // stands still: it has no time to count down to.
+  const held = riteHeld(g);
+  const now = riteNow(g, at);
   if (a.host)
     return {
       host: true as const,
@@ -81,8 +86,8 @@ export function riteView(g: Game, a: Actor, now: number) {
       squads: (r?.squads ?? []).map(settled),
       status: r?.status ?? 'dormant',
       epoch: r?.epoch ?? '',
-      lockUntil: r?.lockUntil,
-      windowEnd: r?.windowEnd,
+      lockUntil: r?.lockUntil && r.lockUntil + (at - now),
+      windowEnd: r?.windowEnd && r.windowEnd + (at - now),
       needed: r ? Math.ceil(r.config.threshold * r.squads.length) : 0,
       preparing:
         !!r?.config.enabled &&
@@ -112,8 +117,8 @@ export function riteView(g: Game, a: Actor, now: number) {
     redealing: !!r.pendingRedeal?.includes(plan.id),
     status: r.status,
     epoch: r.epoch,
-    lockUntil: g.phase === 'night' ? r.lockUntil : undefined,
-    windowEnd: g.phase === 'night' ? r.windowEnd : undefined,
+    lockUntil: g.phase === 'night' && !held ? r.lockUntil : undefined,
+    windowEnd: g.phase === 'night' && !held ? r.windowEnd : undefined,
     squad: {
       id: plan.id,
       kind: plan.kind,
@@ -138,7 +143,7 @@ export function riteView(g: Game, a: Actor, now: number) {
             ? 'locked'
             : 'wait';
   const puzzle: RitePuzzleView = { type: s.kind, phase };
-  puzzle.deadline = phase === 'lock' ? r.lockUntil : r.windowEnd;
+  if (!held) puzzle.deadline = phase === 'lock' ? r.lockUntil : r.windowEnd;
   if (state.type === 'board' || state.type === 'lab') {
     const t = state.turn,
       current = t?.order[t.cursor % t.order.length] === a.id;

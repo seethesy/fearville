@@ -181,10 +181,12 @@ nightChoice.round: string
 nightChoice.task: string
 nightChoice.text: boolean
 nightChoiceDeadline: null | number
+nightChoicePaused: null
 nightConfirmation: null
 nightIntroduction: null | object
 nightIntroduction.id: string
 nightIntroduction.text: string
+noExecution: boolean
 notebook: null | object
 notebook.players: object
 notebook.players{}: object
@@ -531,11 +533,13 @@ winner: string
 [storyteller]
 active: null | object
 active.by: string
+active.counted: number
 active.eligible: array
 active.eligible[]: string
 active.id: string
 active.myVote: null
 active.myVoteSubmitted: boolean
+active.sway: null
 active.target: string
 active.threshold: number
 active.votes: object
@@ -555,6 +559,7 @@ ballots[].eligible[]: string
 ballots[].id: string
 ballots[].invalid: array
 ballots[].invalid[]: string
+ballots[].sway: null
 ballots[].target: string
 ballots[].threshold: number
 ballots[].votes: object
@@ -673,6 +678,7 @@ messages[].to: string
 night: number
 nightChoice: null
 nightChoiceDeadline: null | number
+nightChoicePaused: null
 nightConfirmation: null | object
 nightConfirmation.ability: string
 nightConfirmation.answer: null | object
@@ -729,6 +735,7 @@ nightConfirmation.statuses[].locked: boolean
 nightConfirmation.statuses[].name: string
 nightConfirmation.task: string
 nightIntroduction: null
+noExecution: boolean
 notebook: null
 observer: boolean
 online: null | object
@@ -1091,6 +1098,20 @@ roleSet.curses[]: string
 roleSet.preset: null | string
 roleSet.roles: array
 roleSet.roles[]: string
+rulesWinner: null
+ruling: null | object
+ruling.about: string
+ruling.executions: array
+ruling.executions[]: object
+ruling.executions[].fields: array
+ruling.executions[].guardian: string
+ruling.executions[].notes: array
+ruling.executions[].player: string
+ruling.executions[].saved: string
+ruling.leader: string
+ruling.ruled: string
+ruling.spared: string
+ruling.why: string
 sandbox: boolean
 sandboxHost: boolean
 script: string

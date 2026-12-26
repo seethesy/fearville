@@ -10,6 +10,7 @@ import {
 import { requireThat } from '../engine/shared.ts';
 import { type Task, ST, isHms, clean } from './shared.ts';
 import { hmsTasks } from './tasks.ts';
+import { heldInPause, resumeNightChoices } from './choice-clock.ts';
 // What a player may submit during the night-choice window.
 export type ChoiceSpec = {
   count: number;
@@ -37,8 +38,7 @@ export function choiceTasks(g: Game) {
 // choice that opens on its own timer mid-night (a Fractured player told their
 // role, a player the Medium reached, a renewed window) keeps that timer, so
 // one that opens after the lock still gets its full time.
-export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
-  if (g.sandbox) return Number.MAX_SAFE_INTEGER;
+function setDeadline(g: Game, t: Pick<Task, 'key'>) {
   const own = g.nightChoiceDeadlines?.[t.key];
   if (own !== undefined) return own;
   const deadline = g.nightChoiceDeadline ?? 0;
@@ -48,12 +48,24 @@ export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
     ? Math.min(deadline, g.rite.lockUntil ?? deadline)
     : deadline;
 }
+/**
+ * When a task's choice closes. It never does in a sandbox, nor while the
+ * Storyteller has the night choices paused with time still left on it.
+ */
+export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
+  const deadline = setDeadline(g, t);
+  return g.sandbox || heldInPause(g, deadline)
+    ? Number.MAX_SAFE_INTEGER
+    : deadline;
+}
 export function afterNightChoice(g: Game, t: Task, now: number) {
   // Automatic play keeps the whole window open, so a fast last choice never
   // cuts short what other seats are still being shown. A reply to a renewed
   // window closes that window alone.
   if (g.director) return closeChoiceWindow(g, t.key);
-  if (nightChoicesReady(g, now)) g.nightChoiceDeadline = now;
+  if (!nightChoicesReady(g, now)) return;
+  resumeNightChoices(g, now);
+  g.nightChoiceDeadline = now;
 }
 // ---------------------------------------------------------------- renewed windows
 //
@@ -110,11 +122,24 @@ export function nightChoicesReady(g: Game, now: number) {
     return !!g.nightChoices?.[t.key] || now >= nightChoiceDeadlineFor(g, t);
   });
 }
-export function nightChoiceWindowDeadline(g: Game) {
+/** When the last choice still owed closes, whether or not it is paused. */
+function windowDeadline(g: Game) {
   const pending = (g.nightChoiceTasks ?? [])
     .filter((t) => choiceSpec(g, t) && !g.nightChoices?.[t.key])
-    .map((t) => nightChoiceDeadlineFor(g, t));
+    .map((t) => setDeadline(g, t));
   return pending.length ? Math.max(...pending) : (g.nightChoiceDeadline ?? 0);
+}
+/** The same, or null while the clock does not run: paused, or a sandbox. */
+export function nightChoiceWindowDeadline(g: Game) {
+  const deadline = windowDeadline(g);
+  return g.sandbox || heldInPause(g, deadline) ? null : deadline;
+}
+/** Seconds the paused night choices have left, or null when none is paused. */
+export function nightChoiceTimeLeft(g: Game) {
+  const deadline = windowDeadline(g);
+  return heldInPause(g, deadline)
+    ? Math.ceil((deadline - g.nightChoicePausedAt!) / 1000)
+    : null;
 }
 export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
   const spec = choiceSpec(g, t);

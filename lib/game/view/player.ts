@@ -18,6 +18,7 @@ import {
   setupIssues,
   setupChecks,
   winHints,
+  automaticWinner,
   nightChoiceTask,
   alignment,
 } from '../engine.ts';
@@ -25,6 +26,7 @@ import {
   choiceLapsed,
   nightChoiceDeadlineFor,
   nightChoiceWindowDeadline,
+  nightChoiceTimeLeft,
 } from '../hms.ts';
 import { isRated } from '../../social/progression.ts';
 import { fracturedRoles } from '../rules/setup.ts';
@@ -35,6 +37,7 @@ import { seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
 import { aftermathFields, nightFields, type ChoiceTask } from './night.ts';
 import { recapFields } from './recaps.ts';
+import { rulingFields } from './ruling.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
 import {
@@ -167,6 +170,10 @@ function seatFields(g: Game, a: Actor) {
       hasNominated: g.nominators.includes(p.id),
     }));
 }
+const rulesWinner = (g: Game) => {
+  const side = automaticWinner(g);
+  return side === 'Good' || side === 'Evil' ? side : null;
+};
 // The Storyteller's own lists; empty for everybody else.
 function storytellerFields(g: Game, a: Actor) {
   return {
@@ -177,6 +184,11 @@ function storytellerFields(g: Game, a: Actor) {
     setupChecks: a.host && g.phase === 'lobby' ? setupChecks(g) : [],
     // Win conditions mean nothing before the deal.
     hints: a.host && g.phase !== 'lobby' ? winHints(g) : [],
+    // The side that has won by the rules while the game still runs. The first
+    // of `hints` says why. Nobody but the Storyteller is ever sent it.
+    ...(a.host && {
+      rulesWinner: ['lobby', 'ended'].includes(g.phase) ? null : rulesWinner(g),
+    }),
   };
 }
 // The messages and log lines the viewer may read, newest page only, and where
@@ -236,6 +248,9 @@ export function view(
     version,
     serverNow: now,
     nightChoiceDeadline: choiceDeadline(g, choiceTask),
+    // Seconds the night choices have left while the Storyteller has them
+    // paused, and null otherwise. No deadline counts down meanwhile.
+    nightChoicePaused: g.sandbox || g.director ? null : nightChoiceTimeLeft(g),
     automatic: automaticView(g, a, choiceTask, now),
     storyteller: storytellerView(g, a),
     deadline: g.deadline,
@@ -253,13 +268,14 @@ export function view(
     ratingPreview: ratingPreview(g, a),
     notebook: ownNotebook(g, a),
     execution: g.execution,
+    ...rulingFields(g, a),
     recaps: recapFields(g, a, now, compactRecaps),
     players: seatFields(g, a),
     character: characterView(g, a, me),
     ...storytellerFields(g, a),
     ...voteFields(g, a),
     ...feedFields(g, a),
-    controls: controls(g, a),
+    controls: controls(g, a, now),
   };
 }
 // The viewer's own character card, once roles are dealt. Hidden curses (Drunk,

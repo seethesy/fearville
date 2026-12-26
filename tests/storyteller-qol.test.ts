@@ -285,7 +285,7 @@ void test('Nightmare state bubbles can bind and redirect a player', () => {
   assert.equal(g.hms?.nightmare?.bound, '');
 });
 
-void test('day confirmation automatically executes the ballot leader and checks wins', () => {
+void test('the day review offers the ballot leader’s execution or none, then the night', () => {
   const g = horrors(['mortician', 'teacher', 'judge', 'basilisk', 'monster']);
   g.phase = 'dayReview';
   g.day = 1;
@@ -299,14 +299,10 @@ void test('day confirmation automatically executes the ballot leader and checks 
       count: 3,
     },
   ];
-  const finish = controls(g, host).find(
-    (control) => control.action === 'finishDay',
-  )!;
-  assert.deepEqual(
-    finish.fields.filter((f) => f.type !== 'hidden'),
-    [],
-  );
-  execute(g, host, { action: 'finishDay' }, 5);
+  const offered = () => controls(g, host).map((control) => control.action);
+  assert.ok(offered().includes('execute') && offered().includes('noExecution'));
+  assert.ok(!offered().includes('finishDay'));
+  execute(g, host, { action: 'execute', target: g.players[0].id }, 5);
   execute(
     g,
     host,

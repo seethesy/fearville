@@ -1,0 +1,97 @@
+'use client';
+import { ChevronRight, MessageSquare } from 'lucide-react';
+import { useMessagePreferences } from '@/components/message-preferences';
+import type { Control } from '@/lib/game/types';
+import { type TableContext } from './display.tsx';
+
+/**
+ * What the table wants from the Storyteller now, above the town:
+ * declarations waiting for a ruling and unread private messages first, then
+ * the day abilities they can record, and the day's reminders as text. Null
+ * when there is nothing.
+ */
+export function DayNeeds({
+  game,
+  controls,
+  hints,
+  open,
+  setChatPlayer,
+  setActiveTab,
+}: Pick<TableContext, 'game' | 'open' | 'setChatPlayer' | 'setActiveTab'> & {
+  /** Declarations and day abilities. */
+  controls: Control[];
+  hints: string[];
+}) {
+  const { prefs } = useMessagePreferences(game.code, game.me);
+  const unread = game.players
+    .map((p) => ({
+      ...p,
+      unread: game.messages.filter(
+        (m) => m.from === p.id && m.to === 'host' && !prefs.read.includes(m.id),
+      ).length,
+    }))
+    .filter((p) => p.unread);
+  const waiting = controls.filter((c) => c.waiting);
+  const abilities = controls.filter((c) => !c.waiting);
+  if (!controls.length && !unread.length && !hints.length) return null;
+  return (
+    <section className="panel day-needs" aria-labelledby="day-needs-title">
+      <h2 id="day-needs-title">For you now</h2>
+      {(waiting.length > 0 || unread.length > 0) && (
+        <ul className="need-rows">
+          {waiting.map((c) => (
+            <li key={c.action}>
+              <button
+                type="button"
+                className="need-row is-lit"
+                onClick={() => open(c)}
+              >
+                <strong>{c.title}</strong>
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+          {unread.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                className="need-row"
+                onClick={() => {
+                  setChatPlayer(p.id);
+                  setActiveTab('messages');
+                }}
+              >
+                <MessageSquare aria-hidden="true" />
+                <strong>
+                  {p.unread === 1
+                    ? `Message from ${p.name}`
+                    : `${p.unread} messages from ${p.name}`}
+                </strong>
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {hints.map((h) => (
+        <p className="day-hint" key={h}>
+          {h}
+        </p>
+      ))}
+      {abilities.length > 0 && (
+        <div className="day-abilities">
+          {abilities.map((c) => (
+            <button
+              type="button"
+              className="secondary"
+              key={c.action}
+              onClick={() => open(c)}
+            >
+              {c.title}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

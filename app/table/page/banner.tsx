@@ -13,7 +13,9 @@ import {
 import { UiText } from '@/components/ui-text';
 import { showNotice } from '@/components/short-notice';
 import { shareInvite } from '@/components/share-invite';
+import { ClockControls } from './clock-controls.tsx';
 import { type TableContext } from './display.tsx';
+import { DAY_PHASES } from './next-action.ts';
 import { SeatedChip } from './seated-chip.tsx';
 import { usePhaseSign } from './moments.tsx';
 import { PhaseSign } from './phase-sign.tsx';
@@ -24,22 +26,25 @@ import {
   type PhaseClock,
 } from './phase.ts';
 import { pageTitle } from './tabs.ts';
-
-const TIMER_ACTIONS = ['pause', 'resume', 'extend'];
+import { tellerTitle } from './teller-text.ts';
 
 /**
  * What stands over the table's scene. On the game itself: the code, the day
  * and the head count in one row, then the phase as the page's title with
  * nothing written under it. On the table's other pages the title is the
  * page's own, and the row starts with the way back to the game. The
- * Storyteller's timer controls follow on every page. Their lobby leads with
- * the code to join by, large, with Copy and Share.
+ * Storyteller's clock follows, except by day on the game itself, where the
+ * day card holds it. Their lobby leads with the code to join by, large, with
+ * Copy and Share.
  */
 export function PhaseBanner({
   game,
   timer,
   clock,
-  button,
+  submit,
+  controlPending,
+  socket,
+  refresh,
   tab,
   setActiveTab,
   compact,
@@ -48,18 +53,20 @@ export function PhaseBanner({
   | 'game'
   | 'timer'
   | 'clock'
-  | 'button'
+  | 'submit'
+  | 'controlPending'
+  | 'socket'
+  | 'refresh'
   | 'tab'
   | 'setActiveTab'
   | 'compact'
 >) {
   const { title, day, detail } = phaseHeadline(game);
+  // The Storyteller's own words for the vote and the end of the day.
+  const own = tellerTitle(game);
   const page = tab === 'flow' ? null : pageTitle(game, tab);
   // A new phase by day: its sign drops in, and the title follows it.
   const sign = usePhaseSign(game, title);
-  const controls = game.host
-    ? game.controls.filter((c) => TIMER_ACTIONS.includes(c.action))
-    : [];
   if (game.host && game.phase === 'lobby' && !page)
     return <LobbyBand game={game} title={title} />;
   return (
@@ -94,13 +101,13 @@ export function PhaseBanner({
           {timer?.note && <span className="phase-note">{timer.note}</span>}
           {!page && <TableFacts game={game} />}
         </div>
-        <h1>{page ?? title}</h1>
+        <h1>{page ?? own ?? title}</h1>
         {detail && !page && <p className="phase-detail">{detail}</p>}
       </div>
-      {controls.length > 0 && (
-        <div className="timer-actions" data-tutorial="timer-actions">
-          {controls.map((c) => button(c))}
-        </div>
+      {(page || !DAY_PHASES.includes(game.phase)) && (
+        <ClockControls
+          {...{ game, timer, clock, submit, controlPending, socket }}
+        />
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import '../../app/styles/overlays.css';
 import '../../app/styles/bubble-picker.css';
 import '../../app/styles/role-button.css';
 import '../../app/styles/teller-night.css';
+import '../../app/styles/teller-day.css';
 import '../../app/styles/motion.css';
 import '../../app/rite.css';
 

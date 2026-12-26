@@ -22,6 +22,7 @@ import { pendingDeath } from '../lib/game/hms.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { fillRequiredPicks, placeRoleSet } from './setup-picks.ts';
 import { presetsFor } from '../lib/game/hof/presets.ts';
+import { followVotes } from './end-day.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -149,17 +150,19 @@ function ballot(
       later(),
     );
   }
+  // The Storyteller entered the answers, so they close the vote too.
+  assert.equal(g.phase, 'voting');
+  execute(g, host, { action: 'advance' }, later());
   assert.equal(g.phase, 'nomination', 'the ballot closed');
   return g.ballots.at(-1)!;
 }
-// Ends the day: the automatic execution, its death, then night.
+// Ends the day as the votes have it: the leader's execution, their death, then
+// night.
 function endDay(g: Game) {
   execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
+  followVotes(g, later());
+  settle(g);
   execute(g, host, { action: 'finishDay' }, later());
-  if (pendingDeath(g)) {
-    settle(g);
-    execute(g, host, { action: 'finishDay' }, later());
-  }
 }
 
 // ---------------------------------------------------------------- Succubus
@@ -269,6 +272,73 @@ void test('a feared Succubus’s visit replaces nothing; a corrected Succubus vo
   assert.equal(b2.count, 0);
 });
 
+void test('only the Storyteller learns that the count differs from the votes, and whose vote replaces whose', () => {
+  const g = succubusDay(3);
+  execute(g, host, { action: 'overridePhase', phase: 'nomination' }, later());
+  execute(
+    g,
+    host,
+    { action: 'nominate', by: P(g, 4).id, target: P(g, 5).id },
+    later(),
+  );
+  execute(g, host, { action: 'advance' }, later());
+  const vote = (n: number, yes: boolean) =>
+    execute(g, as(g, n), { action: 'vote', yes }, later());
+  vote(3, true);
+  const live = () => view(g, host, 1, clock).active!;
+  // The Succubus has not answered: the Doctor's yes counts as no vote yet.
+  assert.equal(live().counted, 0);
+  assert.deepEqual(live().sway, {
+    player: P(g, 3).id,
+    by: P(g, 1).id,
+    own: true,
+    counts: null,
+  });
+  vote(1, true);
+  assert.equal(live().counted, 2);
+  vote(1, false);
+  assert.equal(live().counted, 0);
+  // Every player, the Doctor and the Succubus too, sees the public vote only.
+  for (const p of g.players) {
+    const seen = view(g, { id: p.id, host: false }, 1, clock);
+    assert.equal(seen.active!.votes[P(g, 3).id], true);
+    assert.ok(!('sway' in seen.active!) && !('counted' in seen.active!));
+    assert.doesNotMatch(JSON.stringify(seen), /sway|counts as/);
+  }
+  execute(g, host, { action: 'advance' }, later());
+  assert.deepEqual(view(g, host, 1, clock).ballots[0].sway, {
+    player: P(g, 3).id,
+    by: P(g, 1).id,
+    own: true,
+    counts: false,
+  });
+  for (const p of g.players) {
+    const seen = view(g, { id: p.id, host: false }, 1, clock);
+    assert.ok(!('sway' in seen.ballots[0]));
+    assert.doesNotMatch(JSON.stringify(seen), /sway|counts as/);
+  }
+  // Correcting the Succubus's vote keeps what the Doctor answered; correcting
+  // the Doctor's own vote makes that the one that counts.
+  const b = g.ballots[0];
+  const correct = (n: number, yes: boolean) =>
+    execute(
+      g,
+      host,
+      { action: 'correctVote', ballot: b.id, player: P(g, n).id, yes },
+      later(),
+    );
+  correct(1, true);
+  assert.deepEqual(b.sway, {
+    player: P(g, 3).id,
+    by: P(g, 1).id,
+    own: true,
+    counts: true,
+  });
+  correct(3, false);
+  assert.equal(b.sway, undefined);
+  assert.equal(b.count, 1);
+});
+
 // ---------------------------------------------------------------- Magistrate
 
 // Magistrate 1, Monster 2, Doctor 3, Watchman 4, Judge 5, Hunter 6,
@@ -311,7 +381,12 @@ void test('a pardon after a passed vote stops that execution and any other that 
       (l) => l.public && /P8 is pardoned and is not executed/.test(l.text),
     ),
   );
-  assert.match(form(g, 'finishDay')!.description, /Pardoned today: P8/);
+  const { ruling } = view(g, host, 1, later());
+  assert.deepEqual(
+    [ruling!.leader, ruling!.why, ruling!.about],
+    ['', 'pardoned', P(g, 8).id],
+  );
+  assert.ok(!form(g, 'execute') && form(g, 'noExecution'));
   // A later nomination that passes is not executed either.
   ballot(g, 5, 7, [1, 3, 4, 5, 6]);
   execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
@@ -417,7 +492,7 @@ void test('a Juror who voted yes on two executions of other players wins as a Tr
   dawn(g);
   ballot(g, 4, 9, ALL_YES);
   execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
-  execute(g, host, { action: 'finishDay' }, later());
+  followVotes(g, later());
   const death = form(g, 'resolveDeath')!;
   assert.match(
     death.description ?? '',

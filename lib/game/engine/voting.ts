@@ -1,7 +1,7 @@
 import { rulesFor } from './script.ts';
-export { candidate } from './shared.ts';
+export { candidate, eligibleVoters } from './shared.ts';
 import { type Game } from '../types.ts';
-import { requireThat, log, nameOf } from './shared.ts';
+import { requireThat, log, nameOf, eligibleVoters } from './shared.ts';
 import { snapshot, setPhase } from './phase.ts';
 /**
  * Yes votes a nominee needs to qualify for execution: half the living
@@ -11,13 +11,15 @@ import { snapshot, setPhase } from './phase.ts';
 export function voteThreshold(g: Game) {
   return Math.ceil(g.players.filter((p) => p.alive).length / 2);
 }
-export function eligibleVoters(g: Game) {
-  return g.players.filter(
-    (p) => p.id !== g.active?.target && !p.departed && (p.alive || p.ghost),
-  );
-}
-export function finishVotingIfReady(g: Game, at: number) {
+/**
+ * Closes the vote once everyone eligible has answered, unless the Storyteller
+ * has been entering answers: then it is theirs to close, or the clock's.
+ * `last` is a player's own first answer, which closes the vote it completes
+ * whoever gave the others.
+ */
+export function finishVotingIfReady(g: Game, at: number, last = false) {
   if (g.phase !== 'voting' || !g.active) return false;
+  if (g.active.entered && !last) return false;
   if (!eligibleVoters(g).every((p) => Object.hasOwn(g.active!.votes, p.id)))
     return false;
   snapshot(g, 'All eligible votes received', at);

@@ -114,7 +114,10 @@ function DayFocus({
   const nominating = predictions.find(
     (p) => p.action === 'nominate' && p.me === game.me,
   );
-  const [title, detail] = TASKS[game.phase] ?? ['', ''];
+  const [title, detail] =
+    game.phase === 'dayReview' && game.noExecution
+      ? ['No one was executed.', '']
+      : (TASKS[game.phase] ?? ['', '']);
   const buttons: ReactNode[] = [
     ...(main ? [button(main, true)] : []),
     ...(chat ? [button(chat)] : []),

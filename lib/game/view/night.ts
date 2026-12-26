@@ -68,7 +68,11 @@ function ownNightChoice(
             choiceTask.role,
             choiceTask.role === 'nightmare' && !!g.hms?.nightmare?.bound,
           ),
-    deadline: g.sandbox ? null : nightChoiceDeadlineFor(g, choiceTask),
+    // None in a sandbox, or while the Storyteller has the choices paused.
+    deadline:
+      nightChoiceDeadlineFor(g, choiceTask) === Number.MAX_SAFE_INTEGER
+        ? null
+        : nightChoiceDeadlineFor(g, choiceTask),
     conditional: false,
     round: choiceTask.round,
     count: choiceTask.count,

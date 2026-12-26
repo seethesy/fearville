@@ -1,15 +1,8 @@
 import { rulesFor } from '../engine/script.ts';
 import { role, scriptRoles, type Game, type Command } from '../types.ts';
-import {
-  requireThat,
-  person,
-  nameOf,
-  log,
-  message,
-  candidate,
-} from '../engine/shared.ts';
-import { clean, team, roleName, enforce, polestarShielded } from './shared.ts';
-import { enqueueDeath, requireNoPendingDeath } from './night.ts';
+import { executePlayer } from '../engine/ruling.ts';
+import { requireThat, log, message } from '../engine/shared.ts';
+import { team, roleName } from './shared.ts';
 import { resolveDeath } from './death.ts';
 // Day and anytime actions. Returns null when the action is not an HMS one.
 export function hmsAction(
@@ -54,35 +47,7 @@ export function hmsAction(
     }
     case 'execute': {
       requireThat(actor.host, 'Only the Storyteller can do that.');
-      requireThat(
-        g.phase === 'dayReview' && !g.execution,
-        'Execution is decided once, in the day review.',
-      );
-      requireNoPendingDeath(g);
-      requireThat(
-        !rulesFor(g).pardonPending?.(g),
-        'Resolve the Magistrate’s pardon before executing.',
-      );
-      enforce(
-        !rulesFor(g).pardoned?.(g),
-        'The Magistrate pardoned today’s execution: nobody is executed today.',
-        c,
-      );
-      const target = clean(c.target);
-      const p = person(g, target);
-      requireThat(p.alive, 'Choose a living player.');
-      // The Polestar's player can't be executed today, and if they
-      // lead the vote nobody is.
-      const shielded = polestarShielded(g);
-      enforce(
-        !shielded || (shielded !== p.id && candidate(g).target !== shielded),
-        `The Polestar shielded ${nameOf(g, shielded)} today: ${shielded === p.id ? 'they can’t be executed' : 'they lead the vote, so nobody is executed'}.`,
-        c,
-      );
-      g.execution = p.id;
-      enqueueDeath(g, p.id, 'execution');
-      log(g, `${p.name} is executed.`, now, true);
-      return `Execute ${p.name}. Resolve the death now.`;
+      return executePlayer(g, c, now);
     }
   }
   return null;

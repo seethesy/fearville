@@ -11,7 +11,7 @@ import {
 } from './setup-picks.ts';
 import { rosterRoleSet } from '../lib/staging/role-set.ts';
 const host = { id: 'host', host: true };
-void test('new tables use requested default phase times and 30-second Add Time', () => {
+void test('new tables use requested default phase times and a clock that moves by 15 seconds', () => {
   const g = lobby();
   assert.deepEqual(g.timers, {
     nightChoice: 60,
@@ -25,7 +25,7 @@ void test('new tables use requested default phase times and 30-second Add Time',
   assert.equal(
     view(g, host, 1, 1).controls.find((c) => c.action === 'extend')?.fields[0]
       .value,
-    30,
+    15,
   );
 });
 function lobby(count = 7) {

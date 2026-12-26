@@ -97,7 +97,7 @@ export const HOST_TOUR: Tutorial[] = [
     steps: [
       {
         title: 'Your next task',
-        body: 'At night this panel walks you through the night order one task at a time. By day a card names the next step, such as Open nominations or Start the night, and this panel runs discussion, nominations and votes below it.',
+        body: 'At night this panel walks you through the night order one task at a time. By day its gold button is the next step, such as Open nominations or End the day. What needs you now and the whole town follow below it.',
         target: 'flow-panel',
         tab: 'flow',
         illustration: 'flow',
@@ -109,7 +109,7 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Timers',
-        body: 'Pause, resume or extend the current timer. Timers keep running on the server even if your screen sleeps.',
+        body: 'Take 15 seconds off, pause or resume, or add 15 seconds. At night the same buttons move the players’ time to choose. Timers keep running on the server even if your screen sleeps.',
         target: 'timer-actions',
         illustration: 'clock',
       },

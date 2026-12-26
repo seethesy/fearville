@@ -369,9 +369,12 @@ export async function withTimer(
             },
         {
           action: 'extend',
-          title: 'Add time',
-          description: 'Extend this timer.',
-          fields: [token],
+          title: 'Change the time',
+          description: 'Add seconds to this timer, or take them off.',
+          fields: [
+            token,
+            { key: 'seconds', label: 'Seconds', type: 'number', value: 15 },
+          ],
         },
       ];
     }

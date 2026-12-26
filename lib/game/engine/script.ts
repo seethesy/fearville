@@ -8,6 +8,7 @@ import type {
   SetupCheck,
   DeathItem,
   Nomination,
+  Sway,
   RoleDef,
   Option,
   Actor,
@@ -69,6 +70,9 @@ export interface ScriptRules {
   dawn?(g: Game, now: number): void;
   reviewSeconds?(g: Game): number;
   tally?(g: Game, b: Nomination, at: number, corrected?: string): void;
+  /** The one answer a role replaces when this vote is counted, as things
+   * stand. Asking changes nothing. */
+  sway?(g: Game, b: Nomination): Sway | undefined;
   pardoned?(g: Game): boolean;
   pardonPending?(g: Game): boolean;
   finish?(g: Game, at: number): void;

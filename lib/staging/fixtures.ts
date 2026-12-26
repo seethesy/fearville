@@ -14,6 +14,7 @@ import {
   minPlayers,
   playerRange,
   SCRIPTS,
+  type Actor,
   type Command,
   type Game,
 } from '../game/types.ts';
@@ -222,11 +223,11 @@ class Driver {
     // Every action is stamped in the recent past and strictly ordered.
     this.t = now - 120_000;
   }
-  run(c: Command) {
+  run(c: Command, actor: Actor = host) {
     this.t += 1000;
     // The server ticks before every action; it also selects certified Rite puzzles.
     tick(this.g, this.t);
-    return execute(this.g, host, c, this.t);
+    return execute(this.g, actor, c, this.t);
   }
   seat() {
     for (let i = this.g.players.length + 1; i <= this.seats; i++)
@@ -354,8 +355,9 @@ class Driver {
     this.run({ action: 'nominate', by: alive[0].id, target: alive[1].id });
   }
   vote(count: number) {
+    // Each on their own phone, so the last answer closes the vote.
     for (const p of eligibleVoters(this.g).slice(0, count))
-      this.run({ action: 'vote', player: p.id, yes: true });
+      this.run({ action: 'vote', yes: true }, { id: p.id, host: false });
   }
   // A quiet day: no nomination, so no execution to resolve.
   finishDay() {

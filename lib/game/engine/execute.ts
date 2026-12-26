@@ -17,6 +17,7 @@ import { statusCommand } from './status.ts';
 import { phaseCommand } from './phases.ts';
 import { voteCommand } from './ballots.ts';
 import { announceDawn, stepCommand } from './announce.ts';
+import { nominationCommand, stillWaiting } from './nominations.ts';
 import { isOnlineAction, onlineCommand, settleOnline } from '../online.ts';
 import {
   NO_STORYTELLER,
@@ -39,12 +40,19 @@ function requireAutomaticPlay(g: Game, actor: Actor, c: Command) {
     ORGANIZER_ONLY,
   );
 }
-// What the undo and the decision history call the command.
-function snapshotName(g: Game, c: Command) {
-  if (c.action === 'night') return 'Resolve night task';
-  if (c.action === 'edit') return 'Edit ' + nameOf(g, clean(c.player));
-  return c.action === 'announceDawn' ? 'dawn' : c.action;
-}
+/** How a decision is named where the Storyteller can go back to it. */
+const DECISION: Record<string, string> = {
+  night: 'Resolve night task',
+  announceDawn: 'dawn',
+  execute: 'Execution',
+  noExecution: 'No execution',
+  withdrawNomination: 'Withdraw a nomination',
+  fillVotes: 'Answer for everyone waiting',
+};
+const snapshotName = (g: Game, c: Command) =>
+  c.action === 'edit'
+    ? 'Edit ' + nameOf(g, clean(c.player))
+    : (DECISION[c.action] ?? c.action);
 export function executeCommand(
   g: Game,
   actor: Actor,
@@ -94,7 +102,8 @@ export function executeCommand(
   if (
     actor.host &&
     typeof c.phaseToken === 'string' &&
-    !['edit', 'undo', 'rewind', 'chat'].includes(c.action)
+    // A withdrawal names its nomination, whose vote may just have opened.
+    !['edit', 'undo', 'rewind', 'chat', 'withdrawNomination'].includes(c.action)
   )
     requireThat(
       c.phaseToken === `${g.day}:${g.night}:${g.phase}`,
@@ -138,6 +147,7 @@ export function executeCommand(
     'nightSkip',
     'nightDefer',
     'finishDay',
+    'noExecution',
     'undo',
     'rewind',
     'end',
@@ -146,12 +156,15 @@ export function executeCommand(
     'resolveDeath',
     'soberFools',
     'execute',
+    'withdrawNomination',
+    'clearVote',
+    'fillVotes',
   ];
   if (hostActions.includes(c.action))
     requireThat(actor.host, 'Only the Storyteller can do that.');
   const seatResult = executeSeatCommand(g, actor, c, now);
   if (seatResult !== undefined) return seatResult;
-  if (!['vote', 'chat'].includes(c.action))
+  if (!['vote', 'clearVote', 'chat'].includes(c.action))
     snapshot(g, snapshotName(g, c), now);
   if (
     g.phase === 'night' &&
@@ -182,6 +195,8 @@ export function executeCommand(
   if (phaseCommandResult !== undefined) return phaseCommandResult;
   const voteCommandResult = voteCommand(g, actor, c, now);
   if (voteCommandResult !== undefined) return voteCommandResult;
+  const nominationResult = nominationCommand(g, c, now);
+  if (nominationResult !== undefined) return nominationResult;
   throw new UserError('Unknown action.');
 }
 export function execute(
@@ -209,6 +224,8 @@ function executeLogged(
   const task =
     c.action === 'night' ? tasks(g).find((t) => t.key === c.task) : null;
   const ballot = g.active;
+  const filled =
+    c.action === 'fillVotes' ? stillWaiting(g).map((p) => p.id) : [];
   const day = g.day,
     night = g.night;
   const summary = run();
@@ -282,6 +299,16 @@ function executeLogged(
     if (choice?.guesses?.length)
       text += `\nGuesses: ${choice.guesses.map((guess) => `${nameOf(g, guess.player)}: ${role(guess.role)?.name ?? guess.role}`).join('; ')}.`;
   }
+  if (
+    ballot &&
+    ['withdrawNomination', 'clearVote', 'fillVotes'].includes(c.action)
+  ) {
+    involved.add(ballot.target);
+    if (c.action === 'withdrawNomination') involved.add(ballot.by);
+    for (const id of filled) involved.add(id);
+  }
+  if (c.action === 'noExecution' && g.noExecution?.spared)
+    involved.add(g.noExecution.spared);
   if (c.action === 'vote' || c.action === 'correctVote') {
     const voter = actor.host ? clean(c.player) : actor.id;
     involved.add(voter);

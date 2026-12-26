@@ -22,6 +22,20 @@ import {
   type PendingActions,
   type Prediction,
 } from './pending.ts';
+/** What the Storyteller's day answers by itself: the page that follows shows
+ * what the tap did, so no notice says it again. */
+const SHOWN = new Set([
+  'pause',
+  'resume',
+  'extend',
+  'advance',
+  'nominate',
+  'withdrawNomination',
+  'fillVotes',
+  'execute',
+  'noExecution',
+  'finishDay',
+]);
 export function useTableState() {
   const [serverGame, setGame] = useState<GameView | null>(null),
     [error, setError] = useState(''),
@@ -328,7 +342,7 @@ export function useTableState() {
         (!isTableSpeaker(game) || latestGame.current?.phase === game?.phase)
       )
         playSound(sound);
-      setNotice(data.summary);
+      setNotice(game?.host && SHOWN.has(control.action) ? '' : data.summary);
       ok = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Action failed.');

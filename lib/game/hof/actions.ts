@@ -27,6 +27,7 @@ import {
 } from '../engine/shared.ts';
 import { hms, seats, actsAs } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
+import { heldInPause } from '../rules/choice-clock.ts';
 import {
   clean,
   isDay,
@@ -291,7 +292,8 @@ export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
     (woken ? g.nightChoiceDeadlines?.['sphinx:' + me.id] : undefined) ??
     g.nightChoiceDeadline ??
     0;
-  if (!g.sandbox && now >= deadline) return null;
+  const still = g.sandbox || heldInPause(g, deadline);
+  if (!still && now >= deadline) return null;
   const ordered = seats(g);
   let roles = ordered.map((p) => p.role);
   if (!healthy(me)) {
@@ -310,7 +312,7 @@ export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
   return {
     id: `${g.night}:${me.id}`,
     night: g.night,
-    deadline: g.sandbox ? null : deadline,
+    deadline: still ? null : deadline,
     entries: ordered.map((p, i) => ({
       seat: p.seat,
       name: p.name,

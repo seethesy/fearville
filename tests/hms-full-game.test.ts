@@ -20,6 +20,7 @@ import { view } from '../lib/game/view.ts';
 import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
 import { randomizeRoles, storytellerPicks } from './setup-picks.ts';
 import { settled } from './night-answer.ts';
+import { nightOrWinner } from './end-day.ts';
 
 const host = { id: 'host', host: true };
 const retired = HMS_RETIRED_ROLES.map((r) => r.id);
@@ -175,8 +176,7 @@ function day(g: Game, pick: () => number) {
   const target = living[Math.floor(pick() * living.length)];
   execute(g, host, { action: 'execute', target: target.id }, later());
   settle(g);
-  if (g.phase === 'dayReview')
-    execute(g, host, { action: 'finishDay' }, later());
+  if (g.phase === 'dayReview') nightOrWinner(g, later());
 }
 
 for (const [script, n] of [

@@ -196,7 +196,10 @@ export function TableScreen({
                   game,
                   timer,
                   clock,
-                  button,
+                  submit,
+                  controlPending,
+                  socket,
+                  refresh,
                   tab,
                   setActiveTab,
                   compact,
@@ -329,6 +332,8 @@ export function TableScreen({
                   clock,
                   actionPending,
                   error,
+                  timer,
+                  setChatPlayer,
                 }}
               />
               {game.host && game.phase === 'lobby' ? (

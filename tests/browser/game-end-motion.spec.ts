@@ -31,7 +31,7 @@ async function openGame(page: Page, seats?: number) {
   );
   if (seats) await openSizedFixture(page, 'voting-no-rite', { seats });
   else await openFixture(page, 'voting-no-rite');
-  await expect(page.locator('.storyteller-ballot')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Live votes' })).toBeVisible();
   // A table tour opens once tutorial progress loads. Let it open and be
   // skipped now: skipping it later could outlast the two-second entrance.
   // Once the page has an answer to the same question asked after the
