@@ -17,6 +17,7 @@ export const SCREENS = [
   'notes',
   'night rite',
   'game end',
+  'player ending',
   'help',
   'profile',
   'friend card',

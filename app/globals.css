@@ -1429,6 +1429,7 @@ h3,
   border: none;
 }
 .star {
+  position: relative;
   display: grid;
   place-items: center;
   width: 46px;
@@ -4538,6 +4539,7 @@ button.glossary-trigger:focus-visible {
   border: 0;
 }
 .star-rating label {
+  position: relative;
   display: inline-grid;
   place-items: center;
   min-width: 44px;

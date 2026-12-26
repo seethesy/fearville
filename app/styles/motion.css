@@ -1218,12 +1218,12 @@ html[data-first-open='reopen'] body {
   }
 }
 
-/* Game end: the popup fades in, the winner line rises, the players arrive
-   one after another (the winning side pops in, the losing side fades in
-   dimmed and comes up to full as the entrance ends), then the buttons and
-   the rest of the popup rise. Times come from gameEndTimeline as custom
+/* Game end, in the Storyteller's popup and on a player's page: it fades in,
+   the winner line rises, the players arrive one after another (the winning
+   side pops in, the losing side fades in dimmed and comes up to full as the
+   entrance ends), then the buttons and the rest rise. Times come from gameEndTimeline as custom
    properties; without `.game-end-entrance` the popup is its finished self. */
-[data-ending] .table-shell > :not(.scene) {
+[data-ending=''] .table-shell > :not(.scene) {
   opacity: 0;
 }
 .game-end-entrance {
@@ -1235,7 +1235,7 @@ html[data-first-open='reopen'] body {
 .game-end-entrance .mvp-prompt {
   animation: game-end-rise 320ms var(--ease-out) var(--game-end-prompt) both;
 }
-.game-end-entrance .mvp-candidate[data-entrance='won'] {
+.game-end-entrance [data-entrance='won'] {
   animation: game-end-pop 400ms var(--ease-pop) var(--game-end-at) both;
 }
 .game-end-entrance .mvp-candidate[data-entrance='lost'] {
@@ -1245,7 +1245,9 @@ html[data-first-open='reopen'] body {
 }
 .game-end-entrance .game-end-body > :not(.mvp-list),
 .game-end-entrance .game-end-panel > .error,
-.game-end-entrance .mvp-actions {
+.game-end-entrance .mvp-actions,
+.game-end-entrance .ending-column > :not(.ending-winners),
+.game-end-entrance .ending-ways {
   animation: game-end-rise 320ms var(--ease-out) var(--game-end-buttons) both;
 }
 @keyframes game-end-fade {
