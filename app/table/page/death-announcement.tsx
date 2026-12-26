@@ -40,8 +40,8 @@ const byLine = (by: NonNullable<DeathMoment['by']>) =>
  * A public death: each dead player's portrait and name move from their
  * seat (or rise in) to the centre, two heartbeats pass, and two strokes
  * cross the portrait out, one death after another in the announcement's
- * order. On a declared kill a sight closes on the portrait first. It names only what
- * the announcement makes public. A tap or a key ends it; under Reduce
+ * order. On a declared kill a sight closes on the portrait first. It names
+ * only what the announcement makes public. A tap or a key ends it; under Reduce
  * motion the portraits show crossed out at once, without movement.
  */
 export function DeathAnnouncement({

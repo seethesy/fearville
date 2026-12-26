@@ -6,7 +6,8 @@ import { NomineePicture } from './nominee-picture.tsx';
 
 /**
  * Today's finished votes: each nominee's yes count, the submitted votes
- * behind it and who leads, with the Doomed plank on their picture. The Storyteller corrects the latest one here.
+ * behind it and who leads, with the Doomed plank on their picture. The
+ * Storyteller corrects the latest one here.
  */
 export function DayBallots({
   game,

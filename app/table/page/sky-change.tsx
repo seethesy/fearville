@@ -135,14 +135,19 @@ export function SkyChange({
         );
       at(from + 270, change);
     };
-    if (strip || window.scrollY > 4)
+    if (strip) {
       behindDark(0, () => {
-        if (strip) root().dataset.skyOpen = '';
-        else window.scrollTo(0, 0);
+        root().dataset.skyOpen = '';
       });
-    if (strip)
       behindDark(over - 270, () => {
         delete root().dataset.skyOpen;
+      });
+    }
+    // Asking how far a page is scrolled lays the whole new page out, so it
+    // waits until the change itself is on its way.
+    else
+      at(0, () => {
+        if (window.scrollY > 4) behindDark(0, () => window.scrollTo(0, 0));
       });
     // The page comes back; the words on it wait for the big ones to land.
     at(over, () => {

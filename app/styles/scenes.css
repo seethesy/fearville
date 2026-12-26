@@ -1,6 +1,6 @@
 /* The drawn scene behind a page or a table (components/scene.tsx). It lies
-   under everything, straight on the body, and scrolls away with the page. All measures are in picture pixels, 390 across: `--u` is the size of
-   one. A phone shows the picture edge to edge; a wider screen stops at one
+   under everything, straight on the body, and scrolls away with the page. All
+   measures are in picture pixels, 390 across: `--u` is the size of one. A phone shows the picture edge to edge; a wider screen stops at one
    and a half times that size and carries the picture on to both sides, so
    nothing stretches. */
 :root {

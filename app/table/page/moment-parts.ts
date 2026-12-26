@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { playSound, type SoundHandle } from '@/components/hub/sound';
 import type { SoundCall } from './sound-keys.ts';
 
@@ -32,6 +32,8 @@ export function useSkipKey(skip: () => void) {
  * does, once for its event, and plays on under Reduce motion, where the
  * moment shows still or not at all. Returns the skip: a tap or a key stops
  * every sound the moment started (and any still to come) with a short fade.
+ * Call it before the moment's own layout work, so that never holds the sound
+ * back.
  */
 export function useMomentSound(
   speaker: boolean,
@@ -40,7 +42,7 @@ export function useMomentSound(
   const handles = useRef<SoundHandle[]>([]);
   const timers = useRef<number[]>([]);
   const list = useRef(sounds);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!speaker) return;
     const playing = handles.current;
     for (const { event, occurrence, at } of list.current())
