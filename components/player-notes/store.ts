@@ -13,6 +13,18 @@ export const notesKey = (game: Omit<NotesGame, 'notebook'>) =>
 
 const CHANGED = 'fearville:notes';
 
+let wanted = '';
+/** Opens the Notes tab on one player's note the next time it shows. */
+export function openNoteOn(player: string) {
+  wanted = player;
+}
+/** The player whose note was asked for, or ''; `done` once it is open. */
+export function wantedNote(done = false) {
+  const player = wanted;
+  if (done) wanted = '';
+  return player;
+}
+
 /** A stored notebook, or null when the value is not one. */
 export function asNotebook(value: unknown): Notebook | null {
   const n = value as Notebook | null;

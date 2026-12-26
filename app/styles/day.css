@@ -1,0 +1,445 @@
+/* A player's day (app/table/page/day.tsx, town.tsx, day-deeds.tsx): who the
+   night took, the town round the fire, then what this player can do now. A
+   PC has the two side by side. */
+.day-page,
+.day-main,
+.day-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+.day-page .panel {
+  margin: 0;
+}
+@media (min-width: 801px) {
+  .day-page {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 20px;
+  }
+}
+.day-main .seat-ring {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+.town-alive {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  color: var(--bright);
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow:
+    0 1px 3px var(--night),
+    0 0 10px var(--night);
+}
+.town-alive .figure {
+  color: var(--gold);
+  font-size: 2.5rem;
+}
+
+/* One line that stays for the day. */
+.panel.dawn-row,
+.panel.dead-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.dawn-row p,
+.dead-row :is(h2, p) {
+  margin: 0;
+}
+.dawn-row p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dawn-row-pictures {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 50%;
+}
+.dead-row h2 {
+  font-size: 1.25rem;
+}
+.dead-row p {
+  color: var(--soft);
+}
+.dead-row .portrait-stage {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+/* What the player can do now. */
+.panel.day-deeds {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 15px 17px 17px;
+  text-align: center;
+}
+.day-deeds :is(h2, p) {
+  margin: 0;
+}
+.day-deeds h2 {
+  font-size: 1.5rem;
+}
+.day-deeds button {
+  margin-top: 6px;
+}
+.day-side > button {
+  width: 100%;
+}
+
+/* The sheets of the day: one player, and a declaration. */
+.town-player {
+  display: grid;
+  gap: 8px;
+}
+.town-player p {
+  margin: 0;
+}
+.town-player-life {
+  display: flex;
+  gap: 14px;
+}
+.town-player-note {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  overflow-wrap: anywhere;
+}
+.sheet-head .portrait-stage {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+.deed-list {
+  display: grid;
+  gap: 10px;
+}
+.deed-text {
+  margin: 0;
+  color: var(--soft);
+}
+.deed-target {
+  justify-self: center;
+}
+.deed-target .portrait-stage {
+  width: 96px;
+  height: 96px;
+}
+.deed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.deed-actions > .error {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.deed-actions > :last-child {
+  flex: 1 1 0;
+}
+
+/* The button that names the choice, in view wherever the page is scrolled. */
+.day-actions {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: grid;
+  gap: 8px;
+}
+.day-actions .error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+.day-actions .action-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  .day-actions {
+    bottom: var(--shell-bar-top);
+  }
+}
+.nominations {
+  display: grid;
+  gap: 12px;
+}
+.day-word {
+  margin: 0;
+  color: var(--bright);
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 3px var(--night);
+}
+
+/* The execution stage: the nominee stands on it, the lanterns hang under. */
+.day-stage {
+  display: grid;
+  justify-items: center;
+}
+.day-stage .nominee-picture {
+  width: clamp(76px, 15svh, 124px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.stage-count {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.stage-lanterns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+}
+.stage-lanterns .vote-lanterns {
+  flex: 0 1 auto;
+  width: 100%;
+}
+.stage-lanterns > b {
+  color: var(--gold);
+  font-size: 1.375rem;
+}
+.stage-words {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+  text-align: center;
+  text-shadow: 0 1px 3px var(--night);
+}
+.stage-words strong {
+  color: var(--gold);
+  font-size: 1.0625rem;
+}
+.panel.day-box {
+  display: grid;
+  gap: 6px;
+  padding: 15px 17px;
+  text-align: center;
+}
+.day-box :is(h2, p) {
+  margin: 0;
+}
+.day-box h2 {
+  font-size: 1.5rem;
+}
+.day-box p {
+  color: var(--soft);
+}
+
+/* A player's vote. */
+.player-vote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+.vote-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+.vote-buttons > button {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 6px;
+  font-size: 1.25rem;
+}
+.vote-buttons :is(img, svg) {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+.vote-buttons > [aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2.5px var(--ink),
+    0 0 0 5px var(--gold),
+    0 0 18px var(--fire);
+}
+.vote-mine {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+.voters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 12px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.voters li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.voters .portrait-stage {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 3px;
+}
+.voter-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.voters strong {
+  color: var(--mute);
+}
+.voters [data-answer='yes'] strong {
+  color: var(--mint-top);
+}
+.voters [data-answer='no'] strong {
+  color: var(--red-top);
+}
+.voters [data-answer='waiting'] .portrait-stage {
+  opacity: 0.55;
+}
+.player-vote .vote-count {
+  color: var(--bright);
+  font-size: 1rem;
+  justify-content: center;
+  gap: 4px;
+}
+.player-vote .vote-count strong {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.75rem;
+}
+.player-vote .vote-result-verdict {
+  justify-content: center;
+  text-align: center;
+}
+.vote-result .voters [data-shown] strong {
+  animation: vote-answer-in 240ms var(--ease-pop) both;
+}
+
+/* Today's finished votes, the latest first. */
+.panel.day-votes {
+  display: grid;
+  padding: 4px 14px;
+}
+.day-votes > p {
+  margin: 0;
+  padding: 10px 0;
+  color: var(--gold);
+  font-weight: 700;
+}
+.day-vote + :is(.day-vote, p) {
+  border-top: 1px solid var(--line);
+}
+.day-vote summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 7px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.day-vote summary::-webkit-details-marker {
+  display: none;
+}
+.day-vote .nominee-picture {
+  width: 44px;
+  height: 44px;
+}
+.day-vote-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.day-vote small {
+  display: block;
+  color: var(--mute);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.day-vote-total {
+  flex: none;
+  color: var(--soft);
+  text-align: right;
+}
+.day-vote-total b {
+  color: var(--bright);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.day-vote ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 4px 18px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.day-vote li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.day-vote li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.day-vote > p {
+  margin: 0 0 10px;
+  font-size: 0.8125rem;
+}
+.day-vote-open {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--mute);
+}
+.day-vote[open] .day-vote-open {
+  rotate: 180deg;
+}
+/* A tall phone keeps the empty stage in sight above the tiles. */
+@media (max-width: 800px) {
+  .day-page[data-phase='nomination'] {
+    padding-top: clamp(0px, 100svh - 744px, 104px);
+  }
+}
+/* On a PC the words stand over the drawn planks. */
+@media (min-width: 801px) {
+  .stage-words {
+    padding: 4px 16px 6px;
+    border-radius: var(--shape-field);
+    background: var(--well);
+  }
+}

@@ -294,14 +294,23 @@ export function useTableState() {
     haptic('error');
     setTimeout(() => setFlash(false), 400);
   };
-  async function submit(control = actionControl, payload = effectiveValues) {
-    if (!control || !socket.connected) return;
+  /**
+   * Send an action. Returns why it was refused, or '' once the server took
+   * it. `ownError` leaves showing the reason to the caller; without it the
+   * open dialog or the page shows it.
+   */
+  async function submit(
+    control = actionControl,
+    payload = effectiveValues,
+    ownError = false,
+  ) {
+    if (!control || !socket.connected) return 'Not sent. Try again.';
     const key = pendingKey(control.action, payload, !!game?.host);
-    if (pendingRef.current.has(key)) return;
+    if (pendingRef.current.has(key)) return 'Not sent. Try again.';
     setPendingKey(key, control.action);
     setError('');
     const opened = selected;
-    let ok = false;
+    let refused = 'Action failed.';
     // A player's own vote or nomination shows as cast at once; its dialog
     // closes and the control keeps the pending state until the ack.
     const prediction =
@@ -353,9 +362,10 @@ export function useTableState() {
       )
         playSound(sound);
       setNotice(data.summary);
-      ok = true;
+      refused = '';
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Action failed.');
+      if (e instanceof Error && e.message) refused = e.message;
+      if (!ownError) setError(refused);
       if (prediction) rejectCue();
       else playSound('error.action');
     } finally {
@@ -363,12 +373,13 @@ export function useTableState() {
         setPredictions((old) => old.filter((p) => p.id !== prediction.id));
       setPendingKey(key, null);
     }
-    if (!ok) return;
+    if (refused) return refused;
     // The server's new view is already showing. Only the dialog the action
     // came from waits, with Done on its button, then closes; a dialog
     // opened since is left alone.
     if (opened && !prediction) await holdDone(key, control.action);
     setSelected((current) => (current === opened ? null : current));
+    return '';
   }
   /** Shows Done on a dialog's button for a moment (none under Reduce motion). */
   async function holdDone(key: string, action: string) {

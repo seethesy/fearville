@@ -833,6 +833,38 @@ void test('the Vigilante declares once by day; the Storyteller rules', () => {
   );
 });
 
+void test('a declaration kills whatever side its target is on, and only its maker’s view keeps it, for the day', () => {
+  const g = game([
+    'vigilante',
+    'doctor',
+    'watchman',
+    'basilisk',
+    'monster',
+    'judge',
+  ]);
+  dawn(g);
+  const own = (n: number) => view(g, as(g, n), 1, clock).ownDeclaration;
+  assert.equal(own(1), null);
+  const target = P(g, 4);
+  execute(
+    g,
+    as(g, 1),
+    { action: 'vigilanteDeclare', target: target.id, confirm: true },
+    later(),
+  );
+  assert.deepEqual(own(1), { what: 'kill', target: target.name });
+  assert.equal(own(2), null);
+  execute(g, host, { action: 'vigilante' }, later());
+  settle(g);
+  assert.equal(target.alive, false, 'an Evil target dies too');
+  assert.deepEqual(own(1), { what: 'kill', target: target.name });
+  g.phase = 'night';
+  assert.equal(own(1), null);
+  g.phase = 'discovery';
+  g.day += 1;
+  assert.equal(own(1), null, 'a new day starts without it');
+});
+
 void test('Drifter and Executioner wins are added to the team result', () => {
   const g = game([
     'drifter',

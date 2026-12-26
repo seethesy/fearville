@@ -5,6 +5,7 @@ import {
   type Game,
   type Player,
   type Command,
+  type DeclarationKind,
   type HmsState,
 } from '../types.ts';
 import { requireThat, person, healthy, evil } from '../engine/shared.ts';
@@ -26,6 +27,15 @@ export function fearUntilDawn(g: Game, p: Player, until = g.night) {
 }
 export const fearedToDawn = (g: Game, p: Player, night: number) =>
   !!g.hms?.fearUntilDawn?.some((e) => e.player === p.id && e.night >= night);
+/** Keep that `p` declared this to the whole table today. */
+export function noteDeclaration(
+  g: Game,
+  p: Player,
+  what: DeclarationKind,
+  target?: string,
+) {
+  (hms(g).declared ??= {})[p.id] = { day: g.day, what, target };
+}
 // The Werewolf kills up to 2 at 8-10 players and up to 3 at 11 or
 // more, by the starting player count.
 export const werewolfCap = (g: Game) => (g.players.length >= 11 ? 3 : 2);

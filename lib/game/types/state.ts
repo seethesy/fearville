@@ -192,6 +192,11 @@ export type HmsState = {
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
   owedSince?: Record<string, number>; // Vengeful: when the owner could first declare (death by day, or the dawn after)
   vigilante?: { player: string; target: string }; // declaration awaiting ruling
+  // Each player's latest public declaration, for their own day page.
+  declared?: Record<
+    string,
+    { day: number; what: DeclarationKind; target?: string }
+  >;
   // A ruled Vigilante kill by day, for its public announcement once the
   // target dies of it (`died`). `named`: the public declaration named the
   // Vigilante.
@@ -685,3 +690,11 @@ export function newGame(code: string, name: string, avatar?: string): Game {
     history: [],
   };
 }
+
+/** What a player told the whole table they declare. */
+export type DeclarationKind =
+  | 'kill' // Vigilante
+  | 'pardon' // Magistrate
+  | 'roles' // retired Researcher
+  | 'death' // Vengeful, retired Hag
+  | 'shield'; // Polestar

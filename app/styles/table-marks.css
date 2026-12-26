@@ -348,3 +348,30 @@ button.ring-seat {
     transform: none;
   }
 }
+
+/* A picture with the two strokes of a death across it. */
+.crossed-picture {
+  position: relative;
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+}
+.crossed-picture .portrait-stage {
+  width: 100%;
+  height: 100%;
+}
+.crossed-strokes > i {
+  position: absolute;
+  inset: 38% -8%;
+  background: url('/marks/stroke-first.svg') 0 0 / 100% 100%;
+  transform: rotate(46deg);
+}
+.crossed-strokes > i + i {
+  background-image: url('/marks/stroke-second.svg');
+  transform: rotate(-46deg);
+}
+.farewell-player .crossed-picture {
+  width: 120px;
+  height: 120px;
+  margin: 12px 0;
+}

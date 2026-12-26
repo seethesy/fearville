@@ -3,7 +3,7 @@ import { OwnCard } from './own-card.tsx';
 import { type TableContext } from './display.tsx';
 import { useEffect, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
-import { TableDawn } from '@/components/table-dawn';
+import { TableDawn, useDawnNews } from '@/components/table-dawn';
 import { useMoment, useReducedMotion } from '@/hooks/use-motion';
 import { useVoteResultPlaying } from './vote-result.tsx';
 import { isTableSpeaker } from '@/lib/sound/speaker';
@@ -138,6 +138,8 @@ export function TableMoments({
     card.starting ||
     !!announcement.playing ||
     announcement.starting;
+  // Who died comes before a character card that changed in the same dawn.
+  const dawn = useDawnNews(game);
   useNextSky(title?.kind);
   const deathWaits =
     deathFirst && (!!announcement.playing || announcement.starting);
@@ -160,8 +162,11 @@ export function TableMoments({
           onEnd={announcement.end}
         />
       )}
-      <TableDawn game={game} held={busy} />
-      <OwnCard {...{ game, revealed, setRevealed }} held={busy} />
+      <TableDawn game={game} news={dawn} held={busy} />
+      <OwnCard
+        {...{ game, revealed, setRevealed }}
+        held={busy || dawn.unread}
+      />
     </>
   );
 }
