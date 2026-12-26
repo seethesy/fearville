@@ -91,14 +91,10 @@ test.describe('phone', () => {
       await expect(code(page)).toBeVisible();
       // Sandbox tables run no timers: no clock and nothing in its place.
       await expect(clock(page)).toHaveCount(0);
-      // In the lobby the Storyteller's banner adds the seated count, which
-      // opens the players list; the rest reads the same for everyone.
+      // The lobby's seated count stands inside the ring of seats, not here.
       const seated = banner(page).locator('.phase-seated');
-      await expect(seated).toHaveCount(fixture === 'lobby' ? 1 : 0);
-      const storyteller = (await banner(page).innerText()).replace(
-        /\n\d+( of \d+)? seated(?=\n)/,
-        '',
-      );
+      await expect(seated).toHaveCount(0);
+      const storyteller = await banner(page).innerText();
       expect(storyteller).not.toMatch(/(^|\s)0(\s|$)/);
       expect(await bannerBottom(page), `${fixture}, Storyteller`).toBeLessThan(
         limit,
@@ -108,10 +104,17 @@ test.describe('phone', () => {
       await expect(heading(page)).toHaveText(player);
       await expect(scene(page)).toHaveAttribute('data-place', place);
       await expect(seated).toHaveCount(0);
-      const upper = storyteller.toUpperCase();
+      // The Storyteller's lobby leads with the code to join by, so only the
+      // order differs there.
+      const words = (text: string) =>
+        fixture === 'lobby'
+          ? text.toUpperCase().split('\n').sort().join('\n')
+          : text.toUpperCase();
       await expect
-        .poll(async () => (await banner(page).innerText()).toUpperCase())
-        .toBe(upper.replace(title.toUpperCase(), player.toUpperCase()));
+        .poll(async () => words(await banner(page).innerText()))
+        .toBe(
+          words(storyteller).replace(title.toUpperCase(), player.toUpperCase()),
+        );
       expect(await bannerBottom(page), `${fixture}, player`).toBeLessThan(
         limit,
       );
