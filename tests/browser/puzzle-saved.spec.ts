@@ -60,7 +60,9 @@ test('a guest saves a puzzle by signing in, plays it again and removes it', asyn
   await expect(
     solved.getByRole('button', { name: 'Saved', pressed: true }),
   ).toBeVisible();
-  await solved.getByRole('button', { name: 'Choose another puzzle' }).click();
+  await solved
+    .getByRole('button', { name: 'Puzzle Room', exact: true })
+    .click();
   await savedTab(page).click();
   await expect(rows(page)).toHaveText([
     /Alchemist’s Laboratory\s*Level 2 · Solved/,

@@ -114,6 +114,7 @@ async function attemptView(
   return {
     id: row.id,
     source: row.source,
+    ...(row.ref === 'practice' ? { practice: true } : {}),
     ...(row.source === 'campaign'
       ? { stage: Number(row.ref), stages: campaignLength(row.pattern) }
       : {}),
@@ -192,6 +193,20 @@ async function opened(
 ): Promise<Opened & { pattern: Pattern }> {
   if (wanted.source === 'free') {
     const { pattern, level, revision } = wanted;
+    // A campaign share is practice. It grants no campaign progress.
+    if (
+      revision === 0 &&
+      wanted.seed?.startsWith('campaign-' + pattern + '-')
+    ) {
+      const stage = Number(wanted.seed.split('-').at(-1));
+      if (
+        Number.isInteger(stage) &&
+        wanted.seed === 'campaign-' + pattern + '-' + stage
+      ) {
+        const fixed = campaignPuzzle(pattern, stage);
+        return { pattern, ref: 'practice', puzzle: async () => fixed };
+      }
+    }
     // A new case is one of today's; a replayed one is what its link names.
     const edition = wanted.seed === undefined ? CASES : wanted.edition;
     const seed = wanted.seed ?? `night-${crypto.randomUUID().slice(0, 12)}`;

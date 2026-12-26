@@ -333,6 +333,9 @@ void test('campaign levels open in order, in one account wherever it plays', asy
     return { ...shelf.campaign[0], unclaimed: shelf.unclaimed };
   };
   const reached = {
+    best: {
+      1: { time: 29700, effort: 50000, modifier: 1, stars: 3, total: 79700 },
+    },
     pattern: 'board',
     levels: 10,
     solved: [1],
@@ -494,4 +497,45 @@ void test('a new case is one of today’s, and a link opens the kind it names', 
   assert.equal(again.id, fresh.id);
   const other = await r.start(ann, { ...grid, seed, revision }, 5);
   assert.notEqual(other.id, fresh.id);
+});
+
+void test('a slower campaign replay keeps the best result, including after sign-in', async () => {
+  const r = room();
+  const wanted = { source: 'campaign', pattern: 'board', stage: 1 } as const;
+  const first = await r.start(guest, wanted, 0);
+  const result = await r.play(
+    guest,
+    { id: first.id, steps: r.solution(first.id) },
+    1000,
+  );
+  await claimAttempts(r.db, 'ann', 'browser');
+  const again = await r.start(ann, wanted, 2000);
+  const slower = await r.play(
+    ann,
+    { id: again.id, steps: r.solution(again.id) },
+    202000,
+  );
+  assert.ok(slower.score!.total < result.score!.total);
+  assert.deepEqual(
+    (await r.shelf(ann, 203000)).campaign[0].best?.[1],
+    result.score,
+  );
+  const practice = await r.start(
+    bob,
+    {
+      source: 'free',
+      pattern: 'board',
+      level: 1,
+      seed: first.seed,
+      revision: first.revision,
+    },
+    203000,
+  );
+  assert.deepEqual(practice.puzzle, first.puzzle);
+  await r.play(
+    bob,
+    { id: practice.id, steps: r.solution(practice.id) },
+    204000,
+  );
+  assert.deepEqual((await r.shelf(bob, 205000)).results, []);
 });

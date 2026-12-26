@@ -64,6 +64,7 @@ export type AttemptView = AttemptState & {
   id: string;
   source: PuzzleSource['source'];
   /** The campaign level, counted from 1, and how many there are. */
+  practice?: boolean;
   stage?: number;
   stages?: number;
   /** The saved puzzle it was opened from. */
@@ -94,6 +95,7 @@ export type CampaignProgress = {
   pattern: Pattern;
   levels: number;
   solved: number[];
+  best?: Record<number, PuzzleScore>;
   /** A level left unfinished, with the time played. */
   unfinished: { stage: number; active: number }[];
 };

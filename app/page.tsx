@@ -4,7 +4,7 @@ import { BookOpen, Puzzle } from 'lucide-react';
 import AppLink from '@/components/app-link';
 import { useAccount } from '@/components/hub/account-context';
 import { Play } from '@/components/hub/play/play';
-import { waitingSave } from '@/components/puzzles/device';
+import { waitingResult, waitingSave } from '@/components/puzzles/device';
 import { Brand, HubShell } from '@/components/hub/shell';
 import { Scene } from '@/components/scene';
 import { UiText, useText } from '@/components/ui-text';
@@ -17,7 +17,10 @@ export default function Home() {
   const signedIn = !!state?.account;
   // Signed in to save a puzzle: back to the Puzzle Room, which saves it.
   useEffect(() => {
-    if (signedIn && waitingSave()) goTo('/puzzles?tab=saved');
+    if (!signedIn) return;
+    const back = waitingResult();
+    if (back) goTo('/puzzles' + back.search);
+    else if (waitingSave()) goTo('/puzzles?tab=saved');
   }, [signedIn]);
   const play = <Play signIn={signIn} onSignIn={setSignIn} />;
   if (!state && !error)

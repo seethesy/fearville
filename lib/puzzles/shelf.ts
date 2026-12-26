@@ -7,7 +7,7 @@ import type { Level } from '../rite/levels.ts';
 import type { Pattern } from '../rite/types.ts';
 import { EDITION, OWNED, SHOWN, type Owner } from './attempts.ts';
 import { campaignLength } from './campaign.ts';
-import type { PuzzleShelf, Results } from './types.ts';
+import type { PuzzleShelf, Results, PuzzleScore } from './types.ts';
 
 type Unfinished = PuzzleShelf['unfinished'][number];
 
@@ -38,12 +38,13 @@ export async function puzzleShelf(
       .all<{ id: string; pattern: Pattern; level: Level; solved: number }>(),
     db
       .prepare(
-        `SELECT pattern,ref,solved,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
+        `SELECT pattern,ref,score,solved,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
       )
       .bind(...mine, now)
       .all<{
         pattern: Pattern;
         ref: string;
+        score: string | null;
         solved: number | null;
         active: number;
       }>(),
@@ -57,7 +58,7 @@ export async function puzzleShelf(
       : null,
     db
       .prepare(
-        `SELECT pattern,level,COUNT(*) played, MAX(total) best, AVG(total) average, MIN(active) fastest, AVG(active) meanTime FROM puzzle_attempts WHERE ${OWNED} AND replay=0 AND source!='campaign' AND total IS NOT NULL AND (expires IS NULL OR expires>?3) GROUP BY pattern,level`,
+        `SELECT pattern,level,COUNT(*) played, MAX(total) best, AVG(total) average, MIN(active) fastest, AVG(active) meanTime FROM puzzle_attempts WHERE ${OWNED} AND replay=0 AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL AND (expires IS NULL OR expires>?3) GROUP BY pattern,level`,
       )
       .bind(...mine, now)
       .all<Results>(),
@@ -86,6 +87,17 @@ export async function puzzleShelf(
         return {
           pattern,
           levels: campaignLength(pattern),
+          best: done.reduce<Record<number, PuzzleScore>>((best, row) => {
+            if (row.score) {
+              const { points } = JSON.parse(row.score) as {
+                points: PuzzleScore;
+              };
+              const stage = Number(row.ref);
+              if (points.total > (best[stage]?.total ?? -1))
+                best[stage] = points;
+            }
+            return best;
+          }, {}),
           solved: [...new Set(done.map((row) => Number(row.ref)))].sort(
             (a, b) => a - b,
           ),

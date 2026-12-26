@@ -10,7 +10,7 @@ import {
 import { Check, ChevronDown, Lock } from 'lucide-react';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { useAccount } from '@/components/hub/account-context';
-import type { CampaignProgress } from '@/lib/puzzles/types';
+import type { CampaignProgress, PuzzleScore } from '@/lib/puzzles/types';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
 
 /** The levels one map holds: nine graves and the crypt they lead to. */
@@ -68,12 +68,14 @@ const units = (values: Record<string, number>) =>
 /** A level on the map: its stone, its number and what can be done there. */
 function LevelStone({
   level,
+  best,
   state,
   disabled,
   button,
   onPlay,
 }: {
   level: number;
+  best?: PuzzleScore;
   state: State;
   disabled: boolean;
   button?: RefObject<HTMLButtonElement | null>;
@@ -113,10 +115,22 @@ function LevelStone({
       >
         {level}
       </span>
+      {state === 'solved' && (
+        <span className="campaign-stars">{'★'.repeat(best?.stars ?? 1)}</span>
+      )}
+      {best?.next && (
+        <span className="campaign-target">
+          Next star at {best.next.toLocaleString('en-US')}
+        </span>
+      )}
       {state !== 'waiting' && (
         <span className="campaign-slab">
           {state === 'solved' ? (
-            <Check aria-hidden="true" />
+            best ? (
+              best.total.toLocaleString('en-US')
+            ) : (
+              <Check aria-hidden="true" />
+            )
           ) : state === 'locked' ? (
             <Lock aria-hidden="true" />
           ) : (
@@ -216,6 +230,15 @@ export function CampaignTab({
         ) : (
           <h2>{PATTERNS[game]}</h2>
         )}
+        {progress && (
+          <span aria-label="Campaign stars">
+            ★{' '}
+            {progress.solved.reduce(
+              (n, stage) => n + (progress.best?.[stage]?.stars ?? 1),
+              0,
+            )}
+          </span>
+        )}
         <div aria-live="polite">
           {error && <p className="error">{error}</p>}
         </div>
@@ -235,6 +258,7 @@ export function CampaignTab({
               <LevelStone
                 key={level}
                 level={level}
+                best={progress?.best?.[level]}
                 state={stateOf(level)}
                 disabled={busy}
                 button={level === (left ?? next) ? back : undefined}

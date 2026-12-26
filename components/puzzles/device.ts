@@ -48,3 +48,24 @@ export function keepWaitingSave(attempt: string | null) {
     /* It can be saved again once signed in. */
   }
 }
+
+const RETURN_KEY = 'fearville-puzzle-result';
+export function rememberResult(id: string | null) {
+  try {
+    if (id)
+      sessionStorage.setItem(
+        RETURN_KEY,
+        JSON.stringify({ id, search: location.search }),
+      );
+    else sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    /* Storage is optional. */
+  }
+}
+export function waitingResult(): { id: string; search: string } | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(RETURN_KEY) ?? 'null');
+  } catch {
+    return null;
+  }
+}

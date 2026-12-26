@@ -21,6 +21,8 @@ import {
 } from './address';
 import { useAttempts, type OpenAttempt } from './attempt';
 import {
+  rememberResult,
+  waitingResult,
   rememberedGame,
   rememberedLevel,
   rememberGame,
@@ -48,8 +50,11 @@ const NO_SHELF =
  * campaign's next level. */
 function onwardFrom(attempt: AttemptView) {
   const { source, pattern, level, stage = 1, stages = 1 } = attempt;
-  if (source === 'free')
-    return { label: 'Next puzzle', wanted: { source, pattern, level } };
+  if (source !== 'campaign')
+    return {
+      label: 'New Puzzle',
+      wanted: { source: 'free' as const, pattern, level },
+    };
   if (source === 'campaign' && stage < stages)
     return {
       label: 'Next level',
@@ -135,7 +140,14 @@ export function PuzzleArcade() {
     if (wanted.source === 'free') chooseLevel(wanted.level);
     if (wanted.source !== 'saved') chooseGame(wanted.pattern);
     focusNext.current = 'title';
-    void open(wanted, 'url').then((next) => next && setAttempt(next));
+    const back = waitingResult();
+    const id =
+      window.history.state?.puzzleResult ??
+      (back?.search === location.search ? back.id : undefined);
+    if (back) rememberResult(null);
+    void open(id ? { id } : wanted, 'url').then(
+      (next) => next && setAttempt(next),
+    );
   }, [cancel, chooseGame, chooseLevel, open, setAttempt]);
 
   useEffect(() => {
@@ -164,6 +176,10 @@ export function PuzzleArcade() {
   useEffect(() => {
     const target = focusNext.current;
     if (!target) return;
+    if (attempt?.view.solved) {
+      focusNext.current = null;
+      return;
+    }
     if (target === 'title' && !title.current) return;
     focusNext.current = null;
     window.scrollTo(0, 0);
@@ -197,7 +213,10 @@ export function PuzzleArcade() {
     );
     if (!next || changingPage()) return;
     show(next);
-    keepAddress(puzzleUrl(addressOf(next.view)), window.history.state);
+    keepAddress(puzzleUrl(addressOf(next.view)), {
+      ...window.history.state,
+      puzzleResult: undefined,
+    });
   };
   const back = () => {
     if (window.history.state?.[FROM_CHOOSER]) {

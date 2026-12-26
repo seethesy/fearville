@@ -95,3 +95,5 @@ The HTTP suite uses local D1 fixtures and cleans up the test room and account. U
 ### Personal puzzle results
 
 Escape, laboratory and case attempts store a versioned breakdown with the confirmed solve. The Play tab groups solved first attempts by game and level, excluding campaigns. A visit records the board key even when an unfinished puzzle is discarded. Account deletion cascades to both tables.
+
+The solved card uses the stored breakdown and records the attempt in the browser history entry so reload returns to the result. Share uses the public board address. A shared campaign puzzle is practice and leaves the recipient’s campaign locked until they progress. Each campaign stone uses its best stored score, or one star for an unscored solve.

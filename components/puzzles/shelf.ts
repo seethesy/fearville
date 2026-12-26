@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AttemptLine } from '@/lib/puzzles/line';
 import type { PuzzleShelf } from '@/lib/puzzles/types';
 import { claimPuzzles } from './attempt';
-import { keepWaitingSave, waitingSave } from './device';
+import { keepWaitingSave, waitingSave, waitingResult } from './device';
 import { askToSave } from './saving';
 
 async function read(signal: AbortSignal) {
@@ -39,7 +39,7 @@ export function usePuzzleShelf(
       if (next?.unclaimed && (await claimPuzzles()).status === 200)
         next = await read(controller.signal);
       const waiting = waitingSave();
-      if (next?.signedIn && waiting) {
+      if (next?.signedIn && waiting && !waitingResult()) {
         keepWaitingSave(null);
         setUnsaved(
           (await askToSave({ action: 'save', attempt: waiting })).error ?? '',

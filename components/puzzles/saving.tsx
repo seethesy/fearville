@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { keepWaitingSave } from './device';
+import { rememberResult, waitingSave, keepWaitingSave } from './device';
 
 const NO_ANSWER =
   'That could not be saved. Check your connection and try again.';
@@ -54,6 +54,8 @@ export function useSaving(attempt: string, opened: boolean) {
     setBusy(false);
     if (said.status === 401) {
       keepWaitingSave(attempt);
+      if (window.history.state?.puzzleResult === attempt)
+        rememberResult(attempt);
       setAsking(true);
       // Signed out meanwhile, on another device for one: the page learns it.
       if (signedIn) await refresh();
@@ -70,6 +72,12 @@ export function useSaving(attempt: string, opened: boolean) {
   });
   const out = useRef(false);
   useEffect(() => {
+    if (signedIn && !asking && waitingSave() === attempt) {
+      keepWaitingSave(null);
+      void save.current(true);
+    }
+  }, [signedIn, asking, attempt]);
+  useEffect(() => {
     if (!asking || !signedIn) {
       out.current = asking;
       return;
@@ -77,6 +85,7 @@ export function useSaving(attempt: string, opened: boolean) {
     // Only a sign-in that came after the question answers it.
     if (!out.current) return;
     out.current = false;
+    rememberResult(null);
     const finish = setTimeout(() => {
       setAsking(false);
       void save.current(true);
@@ -91,6 +100,7 @@ export function useSaving(attempt: string, opened: boolean) {
     toggle: () => void set(!saved),
     cancel: () => {
       keepWaitingSave(null);
+      rememberResult(null);
       setAsking(false);
     },
   };

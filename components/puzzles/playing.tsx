@@ -1,5 +1,8 @@
 'use client';
-import { useState, type ReactNode, type RefObject } from 'react';
+import { ScoreCard } from './score-card';
+import { InlineFeedback } from '@/components/feedback/inline';
+import { keepAddress } from '@/lib/page-change';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { ArrowLeft, ArrowRight, Check, Link2 } from 'lucide-react';
 import { useConfirmed } from '@/hooks/use-tap';
 import { ActionLabel } from '@/components/action-label';
@@ -115,7 +118,16 @@ function Playing({
   onReopen,
   onLeave,
 }: PlayingProps & { attempt: OpenAttempt }) {
-  const over = useLine(line)?.over;
+  const status = useLine(line);
+  const over = status?.over;
+  const [feedback, setFeedback] = useState(false);
+  useEffect(() => {
+    if (status?.solved)
+      keepAddress(window.location.href, {
+        ...window.history.state,
+        puzzleResult: view.id,
+      });
+  }, [status?.solved, view.id]);
   const saving = useSaving(view.id, view.saved);
   useLeaving(line, onLeave);
   if (over)
@@ -145,6 +157,7 @@ function Playing({
       )}
       solvedActions={(kept) => (
         <>
+          <ScoreCard view={view} result={status?.result} retry={line.retry} />
           <div className="puzzle-solved-actions">
             {onward && (
               <button
@@ -159,19 +172,24 @@ function Playing({
                 </ActionLabel>
               </button>
             )}
-            {view.source === 'free' && (
-              <CopyReplayLink address={addressOf(view)} />
-            )}
+            <CopyReplayLink address={addressOf({ ...view, source: 'free' })} />
             {kept && <SaveButton saving={saving} />}
             <QuietButton disabled={!kept || busy} onClick={onAgain}>
-              Play again
+              Replay
             </QuietButton>
-            <QuietButton onClick={onBack}>
-              {view.source === 'free'
-                ? 'Choose another puzzle'
-                : 'Back to the Puzzle Room'}
+            <QuietButton onClick={() => setFeedback(!feedback)}>
+              Feedback
             </QuietButton>
+            <QuietButton onClick={onBack}>Puzzle Room</QuietButton>
           </div>
+          {feedback && (
+            <InlineFeedback
+              requested
+              context="puzzle"
+              occasion={view.id}
+              subject={view.pattern}
+            />
+          )}
           <div aria-live="polite">
             {error && <p className="error">{error}</p>}
           </div>
@@ -209,7 +227,7 @@ function CopyReplayLink({
             setNote('Replay link copied.');
             confirmCopied();
           } catch {
-            setNote('Copy this page’s address to share the puzzle.');
+            setNote(puzzleUrl(address).toString());
           }
         }}
       >
@@ -218,7 +236,7 @@ function CopyReplayLink({
         ) : (
           <Link2 size={18} aria-hidden="true" />
         )}
-        Copy replay link
+        {className ? 'Copy replay link' : 'Share'}
       </button>
       <output className="puzzle-copy-note">
         <span key={note} className="tap-note">
